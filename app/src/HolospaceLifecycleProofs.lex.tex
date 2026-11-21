@@ -530,5 +530,122 @@ theorem{
   },
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: lifecycleBreaksInv015,
+  parameters: [request : HolospaceLifecycle::LifecycleRequest],
+  result: Bool,
+  body: (((((((project request phase) <? 4) && ((project request saved) <=? 1000000)) && ((project request chosen) <=? 1000000)) && ((project request action) <? 4)) && (not ((HolospaceLifecycle::lifecycleNextPhase request) =? (project request phase)))) && (not ((((((project request phase) =? (HolospaceLifecycle::lifecyclePhaseProvisioned)) && ((HolospaceLifecycle::lifecycleNextPhase request) =? (HolospaceLifecycle::lifecyclePhaseRunning))) || (((project request phase) =? (HolospaceLifecycle::lifecyclePhaseRunning)) && ((HolospaceLifecycle::lifecycleNextPhase request) =? (HolospaceLifecycle::lifecyclePhaseSuspended)))) || (((project request phase) =? (HolospaceLifecycle::lifecyclePhaseSuspended)) && ((HolospaceLifecycle::lifecycleNextPhase request) =? (HolospaceLifecycle::lifecyclePhaseRunning)))) || ((not ((project request phase) =? (HolospaceLifecycle::lifecyclePhaseTerminated))) && ((HolospaceLifecycle::lifecycleNextPhase request) =? (HolospaceLifecycle::lifecyclePhaseTerminated))))))
+}
+
+theorem{
+  name: lifecycleInv015Holds,
+  parameters: [request : HolospaceLifecycle::LifecycleRequest],
+  statement: ((lifecycleBreaksInv015 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceLifecycle::lifecycleActionResume,
+      HolospaceLifecycle::lifecycleActionStart,
+      HolospaceLifecycle::lifecycleActionSuspend,
+      HolospaceLifecycle::lifecycleActionTerminate,
+      HolospaceLifecycle::lifecycleAnswerEnded,
+      HolospaceLifecycle::lifecycleAnswerPaused,
+      HolospaceLifecycle::lifecycleAnswerRefused,
+      HolospaceLifecycle::lifecycleAnswerResumed,
+      HolospaceLifecycle::lifecycleAnswerStarted,
+      HolospaceLifecycle::lifecycleJudge,
+      HolospaceLifecycle::lifecycleNextPhase,
+      HolospaceLifecycle::lifecycleNextSaved,
+      HolospaceLifecycle::lifecyclePhaseProvisioned,
+      HolospaceLifecycle::lifecyclePhaseRunning,
+      HolospaceLifecycle::lifecyclePhaseSuspended,
+      HolospaceLifecycle::lifecyclePhaseTerminated,
+      HolospaceLifecycle::lifecycleRule1,
+      HolospaceLifecycle::lifecycleRule2,
+      HolospaceLifecycle::lifecycleRule3,
+      HolospaceLifecycle::lifecycleRule4,
+      lifecycleBreaksInv015
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lifecycleBreaksInv016,
+  parameters: [request : HolospaceLifecycle::LifecycleRequest],
+  result: Bool,
+  body: (((((((project request phase) <? 4) && ((project request saved) <=? 1000000)) && ((project request chosen) <=? 1000000)) && ((project request action) <? 4)) && (not ((HolospaceLifecycle::lifecycleNextSaved request) =? (project request saved)))) && (not (((project request phase) =? (HolospaceLifecycle::lifecyclePhaseRunning)) && ((HolospaceLifecycle::lifecycleNextPhase request) =? (HolospaceLifecycle::lifecyclePhaseSuspended)))))
+}
+
+theorem{
+  name: lifecycleInv016Holds,
+  parameters: [request : HolospaceLifecycle::LifecycleRequest],
+  statement: ((lifecycleBreaksInv016 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceLifecycle::lifecycleActionResume,
+      HolospaceLifecycle::lifecycleActionStart,
+      HolospaceLifecycle::lifecycleActionSuspend,
+      HolospaceLifecycle::lifecycleActionTerminate,
+      HolospaceLifecycle::lifecycleAnswerEnded,
+      HolospaceLifecycle::lifecycleAnswerPaused,
+      HolospaceLifecycle::lifecycleAnswerRefused,
+      HolospaceLifecycle::lifecycleAnswerResumed,
+      HolospaceLifecycle::lifecycleAnswerStarted,
+      HolospaceLifecycle::lifecycleJudge,
+      HolospaceLifecycle::lifecycleNextPhase,
+      HolospaceLifecycle::lifecycleNextSaved,
+      HolospaceLifecycle::lifecyclePhaseProvisioned,
+      HolospaceLifecycle::lifecyclePhaseRunning,
+      HolospaceLifecycle::lifecyclePhaseSuspended,
+      HolospaceLifecycle::lifecyclePhaseTerminated,
+      HolospaceLifecycle::lifecycleRule1,
+      HolospaceLifecycle::lifecycleRule2,
+      HolospaceLifecycle::lifecycleRule3,
+      HolospaceLifecycle::lifecycleRule4,
+      lifecycleBreaksInv016
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lifecycleBreaksInv017,
+  parameters: [request : HolospaceLifecycle::LifecycleRequest],
+  result: Bool,
+  body: (((((((project request phase) <? 4) && ((project request saved) <=? 1000000)) && ((project request chosen) <=? 1000000)) && ((project request action) <? 4)) && ((HolospaceLifecycle::lifecycleJudge request) =? (HolospaceLifecycle::lifecycleAnswerRefused))) && ((not ((HolospaceLifecycle::lifecycleNextPhase request) =? (project request phase))) || (not ((HolospaceLifecycle::lifecycleNextSaved request) =? (project request saved)))))
+}
+
+theorem{
+  name: lifecycleInv017Holds,
+  parameters: [request : HolospaceLifecycle::LifecycleRequest],
+  statement: ((lifecycleBreaksInv017 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceLifecycle::lifecycleActionResume,
+      HolospaceLifecycle::lifecycleActionStart,
+      HolospaceLifecycle::lifecycleActionSuspend,
+      HolospaceLifecycle::lifecycleActionTerminate,
+      HolospaceLifecycle::lifecycleAnswerEnded,
+      HolospaceLifecycle::lifecycleAnswerPaused,
+      HolospaceLifecycle::lifecycleAnswerRefused,
+      HolospaceLifecycle::lifecycleAnswerResumed,
+      HolospaceLifecycle::lifecycleAnswerStarted,
+      HolospaceLifecycle::lifecycleJudge,
+      HolospaceLifecycle::lifecycleNextPhase,
+      HolospaceLifecycle::lifecycleNextSaved,
+      HolospaceLifecycle::lifecyclePhaseProvisioned,
+      HolospaceLifecycle::lifecyclePhaseRunning,
+      HolospaceLifecycle::lifecyclePhaseSuspended,
+      HolospaceLifecycle::lifecyclePhaseTerminated,
+      HolospaceLifecycle::lifecycleRule1,
+      HolospaceLifecycle::lifecycleRule2,
+      HolospaceLifecycle::lifecycleRule3,
+      HolospaceLifecycle::lifecycleRule4,
+      lifecycleBreaksInv017
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

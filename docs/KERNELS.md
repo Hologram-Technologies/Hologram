@@ -8,14 +8,14 @@ One request is a kernel word followed by that kernel's fields; `Holospace::dispa
 
 | Word | Module | Theorems |
 |---|---|---|
-| `verdict` | `HolospaceLaunchVerdict` | 8 | Resume uses the most recent snapshot | Proved | `lifecycleInv005`: resume is never answered when the snapshot offered is not the latest. `lifecycleInv004`: never without a snapshot. `lifecycleInv014`: the snapshot number never goes back. The body supplies the two numbers; that it supplies them truthfully is tested. |
+| `verdict` | `HolospaceLaunchVerdict` | 8 |
 | `admission` | `HolospaceAdmission` | 7 |
-| `isolation` | `HolospaceIsolation` | 3 | Terminated is final | Proved | `lifecycleInv006`: every action in the terminated phase is refused. `lifecycleInv013`: the next phase after terminated is terminated. |
+| `isolation` | `HolospaceIsolation` | 3 |
 | `gate` | `HolospaceCapabilityGate` | 16 |
-| `lifecycle` | `HolospaceLifecycle` | 14 |
+| `lifecycle` | `HolospaceLifecycle` | 17 |
 | none (not routed) | `HolospaceIdentity` | 4 |
 
-Proved: the template's gate runs `prismpm verify` on every commit, which is Lean checking all 52 theorems with each one's exact axiom set. The same 52 are also accepted by Lean's kernel as WebAssembly on a developer machine in about 20 s (`prism_prove`), with nothing sent anywhere.
+Proved: the template's gate runs `prismpm verify` on every commit, which is Lean checking all 55 theorems with each one's exact axiom set. The same 55 are also accepted by Lean's kernel as WebAssembly on a developer machine in about 20 s (`prism_prove`), with nothing sent anywhere.
 
 Built: the holo at the page above. Its 48 acceptance vectors pass in the template's build, and again when the earlier shell opens the live bytes and asks its own launch verdict kernel (tested). The fingerprint is shown on the page; it changes with every commit, because the holo's provenance names the commit that built it.
 
@@ -56,17 +56,17 @@ provisioning-identity: hand-written LexLean in `kernels/provisioning-identity/sr
 
 ## The 22 guarantees against the published app
 
-Phase 1 is closed against this table at `b8a4845` (2026-11-20): the gate passed there with all 52 theorems, and every guarantee below is either proved or explicitly marked. Closing Phase 1 does not mean every guarantee is proved; it means none is left unstated.
+Phase 1 is closed against this table at the commit that carries this sentence (2026-11-21): the gate passes there with all 55 theorems, and every guarantee below is either proved or explicitly marked. It was first closed at `b8a4845` with 49; the launch verdict's signature rule added three and the lifecycle's state rules three more. Closing Phase 1 does not mean every guarantee is proved; it means none is left unstated, and no row names a theorem that says something else.
 
 Status words. Proved: a theorem of the published app, checked by Lean in the template's gate. By construction: true of the model's shape, with no theorem. Tested: a property of the running code, covered by the shell's tests, which are not in this repository. Assumed: taken on trust.
 
 | # | Guarantee | Status | Where |
 |---|---|---|---|
 | 1 | One state at a time | By construction | The request carries one `phase`, one of four values. |
-| 2 | Only the four moves happen | Proved | `lifecycleInv001` to `003`: started, paused and resumed are answered only from the phase each needs. `lifecycleInv007` to `010`: each allowed move always succeeds. That the body moves to the phase an answer names is tested. |
-| 3 | Terminated is final | Proved | `lifecycleInv005`: every action in the terminated phase is refused. `lifecycleInv012`: the next phase after terminated is terminated. |
-| 4 | An acknowledged suspend has a snapshot | Proved for the model's step | `lifecycleInv011`: a suspend writes a snapshot numbered one above the last. `lifecycleInv012`: if "suspended implies a snapshot" holds before a step, it holds after, so it holds in every state reached from the start. That the body moves to the model's next state is tested. |
-| 5 | Resume uses the most recent snapshot | Proved in part | `lifecycleInv004`: resume is never answered without a snapshot. That it is the most recent one is tested. |
+| 2 | Only the four moves happen | Proved for the model's step | About answers: `lifecycleInv001` to `003`, started, paused and resumed are answered only from the phase each needs; `007` to `010`, each allowed move always succeeds. About the state: `lifecycleInv015`, the phase changes only along provisioned to running, running to suspended, suspended to running, or anything but terminated to terminated; `017`, a refused action changes neither the phase nor the snapshot number. That the body moves to the model's next state is tested. |
+| 3 | Terminated is final | Proved | `lifecycleInv006`: every action in the terminated phase is refused. `lifecycleInv013`: the next phase after terminated is terminated. |
+| 4 | An acknowledged suspend has a snapshot | Proved for the model's step | `lifecycleInv011`: a suspend writes a snapshot numbered one above the last. `lifecycleInv012`: if "suspended implies a snapshot" holds before a step, it holds after, so it holds in every state reached from the start. `lifecycleInv016`: the snapshot number changes only on the step from running to suspended. That the body moves to the model's next state is tested. |
+| 5 | Resume uses the most recent snapshot | Proved | `lifecycleInv005`: resume is never answered when the snapshot offered is not the latest. `lifecycleInv004`: never without a snapshot. `lifecycleInv014`: the snapshot number never goes back. The body supplies the two numbers; that it supplies them truthfully is tested. |
 | 6 | Same state and event, same result | By construction | The judge is a pure function. |
 | 7 | Every durable key derives from the identity | Tested | A property of the body's key function. |
 | 8 | Different identities never share a key | Assumed | Rests on BLAKE3 having no collisions. `encodingInjective` proves the bytes that are hashed differ. |
@@ -81,11 +81,11 @@ Status words. Proved: a theorem of the published app, checked by Lean in the tem
 | 17 | Everything denied unless granted | Proved | `gateInv001`, `002`: without a grant the answer is never allow or relayed. It is ask or deny. |
 | 18 | A deny wins over a grant | Proved | `gateInv003`. |
 | 19 | Network only under an explicit grant | Proved | `gateInv004`, `005`. |
-| 20 | A connection through an extension or node is labelled not serverless | Proved in part | `gateInv006`, `007`: such a request is never answered allow, so one that proceeds is answered relayed. That the shell shows the label is tested. |
+| 20 | A connection through an extension or node is labelled not serverless | Proved for the answer | `gateInv006`, `007`: such a request is never answered allow, so one that proceeds is answered relayed, which is the label. That the shell shows it is tested. |
 | 21 | Same definition, same identity, on any device | Proved for the bytes hashed | `sameGivesSame`: the same architecture and definition digest give the same 33 bytes. Canonicalising the definition, and "any device", are tested. |
 | 22 | The architecture is part of the identity | Proved for the bytes hashed | `archChangesIdentity`, `encodingInjective`, `preimageFits`: the identity is BLAKE3 of one architecture byte followed by the 32-byte digest of the canonical definition; a different architecture or digest always gives different bytes, and they always fit in 33. |
 
-Count: 13 proved outright, 1 proved in part (20), 3 proved for the model or the bytes hashed (4, 21, 22), 2 by construction, 2 tested only, 1 assumed. Guarantees 7 and 16 cannot become theorems of this app: they are about what the body does. The lifecycle model defines the next phase and next snapshot number of every step (`lifecycleNextPhase`, `lifecycleNextSaved`); the app still answers with one word, and the body is expected to move to exactly that next state. The lifecycle and identity wording was approved on 2026-11-20.
+Count: 12 proved outright (3, 5, 9 to 15, 17 to 19), 5 proved for the model's step, the answer or the bytes hashed (2, 4, 20, 21, 22), 2 by construction (1, 6), 2 tested only (7, 16), 1 assumed (8). Guarantees 7 and 16 cannot become theorems of this app: they are about what the body does. Guarantee 8 cannot become one at all: it is that BLAKE3 has no collisions. The lifecycle model defines the next phase and next snapshot number of every step (`lifecycleNextPhase`, `lifecycleNextSaved`); the app still answers with one word, and the body is expected to move to exactly that next state. The lifecycle and identity wording was approved on 2026-11-20; the three state rules added on 2026-11-21 restate guarantees 2 and 4 about the state and change no answer.
 
 ## Limits
 
