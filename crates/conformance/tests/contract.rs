@@ -72,7 +72,7 @@ fn holospace_hk_03() {
     pinned("isolation", "HolospaceIsolationProofs");
 }
 
-/// `HK-04`: Nothing is allowed without a grant, a denied request is always denied, and a network request through an extension or a node is never answered allow
+/// `HK-04`: Nothing is allowed without a grant except a holospace's read and write of its own storage, a denied request is always denied, and a network request through an extension or a node is never answered allow
 #[test]
 fn holospace_hk_04() {
     pinned("gate", "HolospaceCapabilityGateProofs");

@@ -26,9 +26,9 @@ Feature: holospace
     And requests that begin with isolation are answered by HolospaceIsolation
 
   @HK-04 @build
-  Scenario: Nothing is allowed without a grant, a denied request is always denied, and a network request through an extension or a node is never answered allow
+  Scenario: Nothing is allowed without a grant except a holospace's read and write of its own storage, a denied request is always denied, and a network request through an extension or a node is never answered allow
     Given the model in app/src/HolospaceCapabilityGateProofs.lex.tex
-    When the Lean kernel checks its 16 theorems during prismpm verify
+    When the Lean kernel checks its 22 theorems during prismpm verify
     Then no request meets any condition holospace.pins.tsv lists for gate
     And requests that begin with gate are answered by HolospaceCapabilityGate
 

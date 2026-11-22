@@ -33,7 +33,7 @@ Lean would prove these about the models. Whether the running code obeys the mode
 
 ## Capability gate (reused from Prism IDE, extended)
 
-17. Everything is denied unless granted.
+17. Everything is denied unless granted, except that a holospace reads and writes its own storage when it declares that and the user has not refused it.
 18. A deny always wins over a grant.
 19. A guest or app reaches the network only under an explicit grant.
 20. A connection that leaves the tab through an extension or a node is always labelled as not serverless.
