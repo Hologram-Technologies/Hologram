@@ -11,11 +11,11 @@ One request is a kernel word followed by that kernel's fields; `Holospace::dispa
 | `verdict` | `HolospaceLaunchVerdict` | 8 |
 | `admission` | `HolospaceAdmission` | 7 |
 | `isolation` | `HolospaceIsolation` | 3 |
-| `gate` | `HolospaceCapabilityGate` | 16 |
+| `gate` | `HolospaceCapabilityGate` | 22 |
 | `lifecycle` | `HolospaceLifecycle` | 17 |
 | none (not routed) | `HolospaceIdentity` | 4 |
 
-Proved: the template's gate runs `prismpm verify` on every commit, which is Lean checking all 55 theorems with each one's exact axiom set. The same 55 are also accepted by Lean's kernel as WebAssembly on a developer machine in about 20 s (`prism_prove`), with nothing sent anywhere.
+Proved: the template's gate runs `prismpm verify` on every commit, which is Lean checking all 61 theorems with each one's exact axiom set. The same 55 are also accepted by Lean's kernel as WebAssembly on a developer machine in about 20 s (`prism_prove`), with nothing sent anywhere.
 
 Built: the holo at the page above. Its 48 acceptance vectors pass in the template's build, and again when the earlier shell opens the live bytes and asks its own launch verdict kernel (tested). The fingerprint is shown on the page; it changes with every commit, because the holo's provenance names the commit that built it.
 
@@ -24,7 +24,7 @@ Registered claims: six, `HK-01` to `HK-06`, one per module. Each is every theore
 Changes from the earlier kernels:
 - Isolation is part of the proved, built app; it no longer needs an unproved interpreter.
 - Lifecycle is one step, not a stateful app: phase, the latest snapshot's number, the number of the snapshot offered for resume, and the action go in; the answer comes out. The body applies the change each answer means. The earlier theorem "a suspended holospace always has a snapshot" is restated as an invariant every step preserves (`lifecycleInv011`), and resume is proved never to proceed without a snapshot.
-- The capability gate carries its full 16 theorems.
+- The capability gate carries its full 22 theorems.
 - Every definition carries its kernel's word as a prefix, because the SDK exports all modules into one Rust crate.
 
 Limits:
@@ -78,7 +78,7 @@ Status words. Proved: a theorem of the published app, checked by Lean in the tem
 | 14 | Verified only if every check passes | Proved | `verdictInv001` to `006`: never verified with a broken seal, a differing member, inconsistent provenance, a failed or skipped replay, an invalid signature, or a signature that could not be judged. `007`, `008`: a sound app with no signature, or a valid one, is always verified. No reader can judge a holo's signed statements today, so the body reports only absent or unjudged, and an app that carries statements is blocked. |
 | 15 | Any failed or skipped check is unverified | Proved | The same six; blocked is the only other answer. |
 | 16 | An unverified app does not run | Tested | A property of the shell; its tests alter real apps at many bytes and none runs. |
-| 17 | Everything denied unless granted | Proved | `gateInv001`, `002`: without a grant the answer is never allow or relayed. It is ask or deny. |
+| 17 | Everything denied unless granted, except a holospace's read and write of its own storage | Proved | `gateInv001`, `002`, `017` to `019`: without a grant the answer is never relayed, and is allow only for read or write of the holospace's own storage. `gateInv020`, `021`: that read and write are allowed when declared, in scope and not refused, trusted or not. `gateInv022`: an untrusted holospace writes nothing outside its own storage. That the host says correctly which storage is a holospace's own is tested, not proved. |
 | 18 | A deny wins over a grant | Proved | `gateInv003`. |
 | 19 | Network only under an explicit grant | Proved | `gateInv004`, `005`. |
 | 20 | A connection through an extension or node is labelled not serverless | Proved for the answer | `gateInv006`, `007`: such a request is never answered allow, so one that proceeds is answered relayed, which is the label. That the shell shows it is tested. |

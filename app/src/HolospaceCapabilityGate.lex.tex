@@ -44,6 +44,10 @@ definition{name: gateRouteExtension, parameters: [], result: Nat, body: 1}
 
 definition{name: gateRouteNode, parameters: [], result: Nat, body: 2}
 
+definition{name: gateOwnNo, parameters: [], result: Nat, body: 0}
+
+definition{name: gateOwnYes, parameters: [], result: Nat, body: 1}
+
 definition{name: gateAnswerDeny, parameters: [], result: Nat, body: 0}
 
 definition{name: gateAnswerAsk, parameters: [], result: Nat, body: 1}
@@ -63,7 +67,8 @@ structure{
     {name: trusted, type: Nat},
     {name: inscope, type: Nat},
     {name: granted, type: Nat},
-    {name: route, type: Nat}
+    {name: route, type: Nat},
+    {name: own, type: Nat}
   ]
 }
 
@@ -158,6 +163,13 @@ definition{
 }
 
 definition{
+  name: gateParseOwn,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (gateOwnNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (gateOwnYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
   name: gateSliceOf,
   parameters: [s : Bytes, start : Nat, count : Nat],
   result: Bytes,
@@ -180,12 +192,22 @@ definition{
 }
 
 definition{
+  name: gateDecodeField8,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat, v7 : Nat],
+  result: (Option GateRequest),
+  body: (let e : Nat := (gateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (gateParseOwn (gateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [GateRequest])
+    | Option.some v8 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [GateRequest] (record GateRequest {resource := v1, declared := v2, denied := v3, trusted := v4, inscope := v5, granted := v6, route := v7, own := v8})) else (ctor Option.none [GateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: gateDecodeField7,
   parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
   result: (Option GateRequest),
   body: (let e : Nat := (gateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (gateParseRoute (gateSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [GateRequest])
-    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [GateRequest] (record GateRequest {resource := v1, declared := v2, denied := v3, trusted := v4, inscope := v5, granted := v6, route := v7})) else (ctor Option.none [GateRequest])))),
+    | Option.some v7 => (if (e <? (Foundation.Bytes::byteLength s)) then (gateDecodeField8 s (e + 1) v1 v2 v3 v4 v5 v6 v7) else (ctor Option.none [GateRequest])))),
   axioms: [Quot.sound, propext]
 }
 
@@ -313,10 +335,24 @@ definition{
 }
 
 definition{
+  name: gateRuleOwnRead,
+  parameters: [request : GateRequest],
+  result: Bool,
+  body: (((project request own) =? (gateOwnYes)) && ((project request resource) =? (gateResourceRead)))
+}
+
+definition{
+  name: gateRuleOwnWrite,
+  parameters: [request : GateRequest],
+  result: Bool,
+  body: (((project request own) =? (gateOwnYes)) && ((project request resource) =? (gateResourceWrite)))
+}
+
+definition{
   name: gateJudge,
   parameters: [request : GateRequest],
   result: Nat,
-  body: (if (gateRule1 request) then (gateAnswerDeny) else (if (gateRule2 request) then (gateAnswerDeny) else (if (gateRule3 request) then (gateAnswerDeny) else (if (gateRule4 request) then (gateAnswerDeny) else (if (gateRule5 request) then (gateAnswerDeny) else (if (gateRule6 request) then (gateAnswerDeny) else (if (gateRule7 request) then (gateAnswerDeny) else (if (gateRule8 request) then (gateAnswerRelayed) else (if (gateRule9 request) then (gateAnswerAllow) else (gateAnswerAsk))))))))))
+  body: (if (gateRule1 request) then (gateAnswerDeny) else (if (gateRule2 request) then (gateAnswerDeny) else (if (gateRule3 request) then (gateAnswerDeny) else (if (gateRuleOwnRead request) then (gateAnswerAllow) else (if (gateRuleOwnWrite request) then (gateAnswerAllow) else (if (gateRule4 request) then (gateAnswerDeny) else (if (gateRule5 request) then (gateAnswerDeny) else (if (gateRule6 request) then (gateAnswerDeny) else (if (gateRule7 request) then (gateAnswerDeny) else (if (gateRule8 request) then (gateAnswerRelayed) else (if (gateRule9 request) then (gateAnswerAllow) else (gateAnswerAsk))))))))))))
 }
 
 definition{

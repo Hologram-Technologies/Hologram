@@ -9,7 +9,7 @@ definition{
   name: gateBreaksInv001,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: ((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((project request own) =? (HolospaceCapabilityGate::gateOwnNo))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
 }
 
 theorem{
@@ -31,6 +31,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -49,6 +51,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv001
@@ -61,7 +65,7 @@ definition{
   name: gateBreaksInv002,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: ((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerRelayed)))
+  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerRelayed)))
 }
 
 theorem{
@@ -83,6 +87,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -101,6 +107,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv002
@@ -113,7 +121,7 @@ definition{
   name: gateBreaksInv003,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: ((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedYes))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
+  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedYes))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
 }
 
 theorem{
@@ -135,6 +143,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -153,6 +163,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv003
@@ -165,7 +177,7 @@ definition{
   name: gateBreaksInv004,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
 }
 
 theorem{
@@ -187,6 +199,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -205,6 +219,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv004
@@ -217,7 +233,7 @@ definition{
   name: gateBreaksInv005,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerRelayed)))
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerRelayed)))
 }
 
 theorem{
@@ -239,6 +255,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -257,6 +275,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv005
@@ -269,7 +289,7 @@ definition{
   name: gateBreaksInv006,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request route) =? (HolospaceCapabilityGate::gateRouteExtension))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request route) =? (HolospaceCapabilityGate::gateRouteExtension))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
 }
 
 theorem{
@@ -291,6 +311,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -309,6 +331,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv006
@@ -321,7 +345,7 @@ definition{
   name: gateBreaksInv007,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request route) =? (HolospaceCapabilityGate::gateRouteNode))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request route) =? (HolospaceCapabilityGate::gateRouteNode))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
 }
 
 theorem{
@@ -343,6 +367,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -361,6 +387,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv007
@@ -373,7 +401,7 @@ definition{
   name: gateBreaksInv008,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: ((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredNo))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
+  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredNo))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
 }
 
 theorem{
@@ -395,6 +423,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -413,6 +443,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv008
@@ -425,7 +457,7 @@ definition{
   name: gateBreaksInv009,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: ((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeNo))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
+  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeNo))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
 }
 
 theorem{
@@ -447,6 +479,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -465,6 +499,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv009
@@ -477,7 +513,7 @@ definition{
   name: gateBreaksInv010,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedNo))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceExec))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedNo))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceExec))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
 }
 
 theorem{
@@ -499,6 +535,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -517,6 +555,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv010
@@ -529,7 +569,7 @@ definition{
   name: gateBreaksInv011,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceShow))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
+  body: ((((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceShow))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
 }
 
 theorem{
@@ -551,6 +591,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -569,6 +611,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv011
@@ -581,7 +625,7 @@ definition{
   name: gateBreaksInv012,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceRead))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
+  body: ((((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceRead))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
 }
 
 theorem{
@@ -603,6 +647,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -621,6 +667,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv012
@@ -633,7 +681,7 @@ definition{
   name: gateBreaksInv013,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceWrite))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
+  body: ((((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceWrite))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
 }
 
 theorem{
@@ -655,6 +703,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -673,6 +723,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv013
@@ -685,7 +737,7 @@ definition{
   name: gateBreaksInv014,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceSecrets))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
+  body: ((((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceSecrets))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
 }
 
 theorem{
@@ -707,6 +759,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -725,6 +779,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv014
@@ -737,7 +793,7 @@ definition{
   name: gateBreaksInv015,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: (((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceExec))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
+  body: ((((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceExec))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
 }
 
 theorem{
@@ -759,6 +815,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -777,6 +835,8 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv015
@@ -789,7 +849,7 @@ definition{
   name: gateBreaksInv016,
   parameters: [request : HolospaceCapabilityGate::GateRequest],
   result: Bool,
-  body: ((((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request route) =? (HolospaceCapabilityGate::gateRouteTab))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
+  body: (((((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedYes))) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceNetwork))) && ((project request route) =? (HolospaceCapabilityGate::gateRouteTab))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
 }
 
 theorem{
@@ -811,6 +871,8 @@ theorem{
       HolospaceCapabilityGate::gateInscopeNo,
       HolospaceCapabilityGate::gateInscopeYes,
       HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
       HolospaceCapabilityGate::gateResourceExec,
       HolospaceCapabilityGate::gateResourceNetwork,
       HolospaceCapabilityGate::gateResourceRead,
@@ -829,12 +891,350 @@ theorem{
       HolospaceCapabilityGate::gateRule7,
       HolospaceCapabilityGate::gateRule8,
       HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
       HolospaceCapabilityGate::gateTrustedNo,
       HolospaceCapabilityGate::gateTrustedYes,
       gateBreaksInv016
     ]
   },
   axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: gateBreaksInv017,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  result: Bool,
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceShow))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
+}
+
+theorem{
+  name: gateInv017Holds,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  statement: ((gateBreaksInv017 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCapabilityGate::gateAnswerAllow,
+      HolospaceCapabilityGate::gateAnswerAsk,
+      HolospaceCapabilityGate::gateAnswerDeny,
+      HolospaceCapabilityGate::gateAnswerRelayed,
+      HolospaceCapabilityGate::gateDeclaredNo,
+      HolospaceCapabilityGate::gateDeclaredYes,
+      HolospaceCapabilityGate::gateDeniedNo,
+      HolospaceCapabilityGate::gateDeniedYes,
+      HolospaceCapabilityGate::gateGrantedNo,
+      HolospaceCapabilityGate::gateGrantedYes,
+      HolospaceCapabilityGate::gateInscopeNo,
+      HolospaceCapabilityGate::gateInscopeYes,
+      HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
+      HolospaceCapabilityGate::gateResourceExec,
+      HolospaceCapabilityGate::gateResourceNetwork,
+      HolospaceCapabilityGate::gateResourceRead,
+      HolospaceCapabilityGate::gateResourceSecrets,
+      HolospaceCapabilityGate::gateResourceShow,
+      HolospaceCapabilityGate::gateResourceWrite,
+      HolospaceCapabilityGate::gateRouteExtension,
+      HolospaceCapabilityGate::gateRouteNode,
+      HolospaceCapabilityGate::gateRouteTab,
+      HolospaceCapabilityGate::gateRule1,
+      HolospaceCapabilityGate::gateRule2,
+      HolospaceCapabilityGate::gateRule3,
+      HolospaceCapabilityGate::gateRule4,
+      HolospaceCapabilityGate::gateRule5,
+      HolospaceCapabilityGate::gateRule6,
+      HolospaceCapabilityGate::gateRule7,
+      HolospaceCapabilityGate::gateRule8,
+      HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
+      HolospaceCapabilityGate::gateTrustedNo,
+      HolospaceCapabilityGate::gateTrustedYes,
+      gateBreaksInv017
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: gateBreaksInv018,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  result: Bool,
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceSecrets))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
+}
+
+theorem{
+  name: gateInv018Holds,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  statement: ((gateBreaksInv018 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCapabilityGate::gateAnswerAllow,
+      HolospaceCapabilityGate::gateAnswerAsk,
+      HolospaceCapabilityGate::gateAnswerDeny,
+      HolospaceCapabilityGate::gateAnswerRelayed,
+      HolospaceCapabilityGate::gateDeclaredNo,
+      HolospaceCapabilityGate::gateDeclaredYes,
+      HolospaceCapabilityGate::gateDeniedNo,
+      HolospaceCapabilityGate::gateDeniedYes,
+      HolospaceCapabilityGate::gateGrantedNo,
+      HolospaceCapabilityGate::gateGrantedYes,
+      HolospaceCapabilityGate::gateInscopeNo,
+      HolospaceCapabilityGate::gateInscopeYes,
+      HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
+      HolospaceCapabilityGate::gateResourceExec,
+      HolospaceCapabilityGate::gateResourceNetwork,
+      HolospaceCapabilityGate::gateResourceRead,
+      HolospaceCapabilityGate::gateResourceSecrets,
+      HolospaceCapabilityGate::gateResourceShow,
+      HolospaceCapabilityGate::gateResourceWrite,
+      HolospaceCapabilityGate::gateRouteExtension,
+      HolospaceCapabilityGate::gateRouteNode,
+      HolospaceCapabilityGate::gateRouteTab,
+      HolospaceCapabilityGate::gateRule1,
+      HolospaceCapabilityGate::gateRule2,
+      HolospaceCapabilityGate::gateRule3,
+      HolospaceCapabilityGate::gateRule4,
+      HolospaceCapabilityGate::gateRule5,
+      HolospaceCapabilityGate::gateRule6,
+      HolospaceCapabilityGate::gateRule7,
+      HolospaceCapabilityGate::gateRule8,
+      HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
+      HolospaceCapabilityGate::gateTrustedNo,
+      HolospaceCapabilityGate::gateTrustedYes,
+      gateBreaksInv018
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: gateBreaksInv019,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  result: Bool,
+  body: ((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request granted) =? (HolospaceCapabilityGate::gateGrantedNo))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceExec))) && ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow)))
+}
+
+theorem{
+  name: gateInv019Holds,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  statement: ((gateBreaksInv019 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCapabilityGate::gateAnswerAllow,
+      HolospaceCapabilityGate::gateAnswerAsk,
+      HolospaceCapabilityGate::gateAnswerDeny,
+      HolospaceCapabilityGate::gateAnswerRelayed,
+      HolospaceCapabilityGate::gateDeclaredNo,
+      HolospaceCapabilityGate::gateDeclaredYes,
+      HolospaceCapabilityGate::gateDeniedNo,
+      HolospaceCapabilityGate::gateDeniedYes,
+      HolospaceCapabilityGate::gateGrantedNo,
+      HolospaceCapabilityGate::gateGrantedYes,
+      HolospaceCapabilityGate::gateInscopeNo,
+      HolospaceCapabilityGate::gateInscopeYes,
+      HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
+      HolospaceCapabilityGate::gateResourceExec,
+      HolospaceCapabilityGate::gateResourceNetwork,
+      HolospaceCapabilityGate::gateResourceRead,
+      HolospaceCapabilityGate::gateResourceSecrets,
+      HolospaceCapabilityGate::gateResourceShow,
+      HolospaceCapabilityGate::gateResourceWrite,
+      HolospaceCapabilityGate::gateRouteExtension,
+      HolospaceCapabilityGate::gateRouteNode,
+      HolospaceCapabilityGate::gateRouteTab,
+      HolospaceCapabilityGate::gateRule1,
+      HolospaceCapabilityGate::gateRule2,
+      HolospaceCapabilityGate::gateRule3,
+      HolospaceCapabilityGate::gateRule4,
+      HolospaceCapabilityGate::gateRule5,
+      HolospaceCapabilityGate::gateRule6,
+      HolospaceCapabilityGate::gateRule7,
+      HolospaceCapabilityGate::gateRule8,
+      HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
+      HolospaceCapabilityGate::gateTrustedNo,
+      HolospaceCapabilityGate::gateTrustedYes,
+      gateBreaksInv019
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: gateBreaksInv020,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  result: Bool,
+  body: (((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request own) =? (HolospaceCapabilityGate::gateOwnYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceRead))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
+}
+
+theorem{
+  name: gateInv020Holds,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  statement: ((gateBreaksInv020 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCapabilityGate::gateAnswerAllow,
+      HolospaceCapabilityGate::gateAnswerAsk,
+      HolospaceCapabilityGate::gateAnswerDeny,
+      HolospaceCapabilityGate::gateAnswerRelayed,
+      HolospaceCapabilityGate::gateDeclaredNo,
+      HolospaceCapabilityGate::gateDeclaredYes,
+      HolospaceCapabilityGate::gateDeniedNo,
+      HolospaceCapabilityGate::gateDeniedYes,
+      HolospaceCapabilityGate::gateGrantedNo,
+      HolospaceCapabilityGate::gateGrantedYes,
+      HolospaceCapabilityGate::gateInscopeNo,
+      HolospaceCapabilityGate::gateInscopeYes,
+      HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
+      HolospaceCapabilityGate::gateResourceExec,
+      HolospaceCapabilityGate::gateResourceNetwork,
+      HolospaceCapabilityGate::gateResourceRead,
+      HolospaceCapabilityGate::gateResourceSecrets,
+      HolospaceCapabilityGate::gateResourceShow,
+      HolospaceCapabilityGate::gateResourceWrite,
+      HolospaceCapabilityGate::gateRouteExtension,
+      HolospaceCapabilityGate::gateRouteNode,
+      HolospaceCapabilityGate::gateRouteTab,
+      HolospaceCapabilityGate::gateRule1,
+      HolospaceCapabilityGate::gateRule2,
+      HolospaceCapabilityGate::gateRule3,
+      HolospaceCapabilityGate::gateRule4,
+      HolospaceCapabilityGate::gateRule5,
+      HolospaceCapabilityGate::gateRule6,
+      HolospaceCapabilityGate::gateRule7,
+      HolospaceCapabilityGate::gateRule8,
+      HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
+      HolospaceCapabilityGate::gateTrustedNo,
+      HolospaceCapabilityGate::gateTrustedYes,
+      gateBreaksInv020
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: gateBreaksInv021,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  result: Bool,
+  body: (((((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request denied) =? (HolospaceCapabilityGate::gateDeniedNo))) && ((project request declared) =? (HolospaceCapabilityGate::gateDeclaredYes))) && ((project request inscope) =? (HolospaceCapabilityGate::gateInscopeYes))) && ((project request own) =? (HolospaceCapabilityGate::gateOwnYes))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceWrite))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerAllow))))
+}
+
+theorem{
+  name: gateInv021Holds,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  statement: ((gateBreaksInv021 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCapabilityGate::gateAnswerAllow,
+      HolospaceCapabilityGate::gateAnswerAsk,
+      HolospaceCapabilityGate::gateAnswerDeny,
+      HolospaceCapabilityGate::gateAnswerRelayed,
+      HolospaceCapabilityGate::gateDeclaredNo,
+      HolospaceCapabilityGate::gateDeclaredYes,
+      HolospaceCapabilityGate::gateDeniedNo,
+      HolospaceCapabilityGate::gateDeniedYes,
+      HolospaceCapabilityGate::gateGrantedNo,
+      HolospaceCapabilityGate::gateGrantedYes,
+      HolospaceCapabilityGate::gateInscopeNo,
+      HolospaceCapabilityGate::gateInscopeYes,
+      HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
+      HolospaceCapabilityGate::gateResourceExec,
+      HolospaceCapabilityGate::gateResourceNetwork,
+      HolospaceCapabilityGate::gateResourceRead,
+      HolospaceCapabilityGate::gateResourceSecrets,
+      HolospaceCapabilityGate::gateResourceShow,
+      HolospaceCapabilityGate::gateResourceWrite,
+      HolospaceCapabilityGate::gateRouteExtension,
+      HolospaceCapabilityGate::gateRouteNode,
+      HolospaceCapabilityGate::gateRouteTab,
+      HolospaceCapabilityGate::gateRule1,
+      HolospaceCapabilityGate::gateRule2,
+      HolospaceCapabilityGate::gateRule3,
+      HolospaceCapabilityGate::gateRule4,
+      HolospaceCapabilityGate::gateRule5,
+      HolospaceCapabilityGate::gateRule6,
+      HolospaceCapabilityGate::gateRule7,
+      HolospaceCapabilityGate::gateRule8,
+      HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
+      HolospaceCapabilityGate::gateTrustedNo,
+      HolospaceCapabilityGate::gateTrustedYes,
+      gateBreaksInv021
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: gateBreaksInv022,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  result: Bool,
+  body: (((((((((((((project request resource) <? 6) && ((project request declared) <? 2)) && ((project request denied) <? 2)) && ((project request trusted) <? 2)) && ((project request inscope) <? 2)) && ((project request granted) <? 2)) && ((project request route) <? 3)) && ((project request own) <? 2)) && ((project request trusted) =? (HolospaceCapabilityGate::gateTrustedNo))) && ((project request resource) =? (HolospaceCapabilityGate::gateResourceWrite))) && ((project request own) =? (HolospaceCapabilityGate::gateOwnNo))) && (not ((HolospaceCapabilityGate::gateJudge request) =? (HolospaceCapabilityGate::gateAnswerDeny))))
+}
+
+theorem{
+  name: gateInv022Holds,
+  parameters: [request : HolospaceCapabilityGate::GateRequest],
+  statement: ((gateBreaksInv022 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCapabilityGate::gateAnswerAllow,
+      HolospaceCapabilityGate::gateAnswerAsk,
+      HolospaceCapabilityGate::gateAnswerDeny,
+      HolospaceCapabilityGate::gateAnswerRelayed,
+      HolospaceCapabilityGate::gateDeclaredNo,
+      HolospaceCapabilityGate::gateDeclaredYes,
+      HolospaceCapabilityGate::gateDeniedNo,
+      HolospaceCapabilityGate::gateDeniedYes,
+      HolospaceCapabilityGate::gateGrantedNo,
+      HolospaceCapabilityGate::gateGrantedYes,
+      HolospaceCapabilityGate::gateInscopeNo,
+      HolospaceCapabilityGate::gateInscopeYes,
+      HolospaceCapabilityGate::gateJudge,
+      HolospaceCapabilityGate::gateOwnNo,
+      HolospaceCapabilityGate::gateOwnYes,
+      HolospaceCapabilityGate::gateResourceExec,
+      HolospaceCapabilityGate::gateResourceNetwork,
+      HolospaceCapabilityGate::gateResourceRead,
+      HolospaceCapabilityGate::gateResourceSecrets,
+      HolospaceCapabilityGate::gateResourceShow,
+      HolospaceCapabilityGate::gateResourceWrite,
+      HolospaceCapabilityGate::gateRouteExtension,
+      HolospaceCapabilityGate::gateRouteNode,
+      HolospaceCapabilityGate::gateRouteTab,
+      HolospaceCapabilityGate::gateRule1,
+      HolospaceCapabilityGate::gateRule2,
+      HolospaceCapabilityGate::gateRule3,
+      HolospaceCapabilityGate::gateRule4,
+      HolospaceCapabilityGate::gateRule5,
+      HolospaceCapabilityGate::gateRule6,
+      HolospaceCapabilityGate::gateRule7,
+      HolospaceCapabilityGate::gateRule8,
+      HolospaceCapabilityGate::gateRule9,
+      HolospaceCapabilityGate::gateRuleOwnRead,
+      HolospaceCapabilityGate::gateRuleOwnWrite,
+      HolospaceCapabilityGate::gateTrustedNo,
+      HolospaceCapabilityGate::gateTrustedYes,
+      gateBreaksInv022
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
 }
 \end{semanticmodule}
 \end{lexlean}

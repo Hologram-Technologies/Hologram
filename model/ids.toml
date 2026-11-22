@@ -83,7 +83,7 @@ statement = "A holospace is never allowed another holospace's private state, is 
 id = "HK-04"
 level = "build"
 suite = "holospace"
-statement = "Nothing is allowed without a grant, a denied request is always denied, and a network request through an extension or a node is never answered allow"
+statement = "Nothing is allowed without a grant except a holospace's read and write of its own storage, a denied request is always denied, and a network request through an extension or a node is never answered allow"
 
 [[id]]
 id = "HK-05"
