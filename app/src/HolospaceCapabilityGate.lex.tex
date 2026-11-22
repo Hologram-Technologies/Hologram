@@ -192,12 +192,12 @@ definition{
 }
 
 definition{
-  name: gateDecodeField8,
-  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat, v7 : Nat],
-  result: (Option GateRequest),
+  name: gateDecodeOwn,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option Nat),
   body: (let e : Nat := (gateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (gateParseOwn (gateSliceOf s start (prim subtract e start : Nat)))
-    | Option.none => (ctor Option.none [GateRequest])
-    | Option.some v8 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [GateRequest] (record GateRequest {resource := v1, declared := v2, denied := v3, trusted := v4, inscope := v5, granted := v6, route := v7, own := v8})) else (ctor Option.none [GateRequest])))),
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some v8 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [Nat] v8) else (ctor Option.none [Nat])))),
   axioms: [Quot.sound, propext]
 }
 
@@ -207,7 +207,9 @@ definition{
   result: (Option GateRequest),
   body: (let e : Nat := (gateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (gateParseRoute (gateSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [GateRequest])
-    | Option.some v7 => (if (e <? (Foundation.Bytes::byteLength s)) then (gateDecodeField8 s (e + 1) v1 v2 v3 v4 v5 v6 v7) else (ctor Option.none [GateRequest])))),
+    | Option.some v7 => (if (e <? (Foundation.Bytes::byteLength s)) then (match (gateDecodeOwn s (e + 1))
+      | Option.none => (ctor Option.none [GateRequest])
+      | Option.some v8 => (ctor Option.some [GateRequest] (record GateRequest {resource := v1, declared := v2, denied := v3, trusted := v4, inscope := v5, granted := v6, route := v7, own := v8}))) else (ctor Option.none [GateRequest])))),
   axioms: [Quot.sound, propext]
 }
 
