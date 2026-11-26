@@ -150,28 +150,28 @@ definition{
   name: ideRule1,
   parameters: [request : IdeRequest],
   result: Bool,
-  body: (((project request frame) =? (ideFrameShared)) && true)
+  body: ((project request frame) =? (ideFrameShared))
 }
 
 definition{
   name: ideRule2,
   parameters: [request : IdeRequest],
   result: Bool,
-  body: (((project request space) =? (ideSpaceOther)) && true)
+  body: ((project request space) =? (ideSpaceOther))
 }
 
 definition{
   name: ideRule3,
   parameters: [request : IdeRequest],
   result: Bool,
-  body: (((((project request resource) =? (ideResourceStore)) || ((project request resource) =? (ideResourceKey))) || ((project request resource) =? (ideResourceGrant))) && true)
+  body: ((((project request resource) =? (ideResourceStore)) || ((project request resource) =? (ideResourceKey))) || ((project request resource) =? (ideResourceGrant)))
 }
 
 definition{
   name: ideRule4,
   parameters: [request : IdeRequest],
   result: Bool,
-  body: (((project request gate) =? (ideGateDeny)) && true)
+  body: ((project request gate) =? (ideGateDeny))
 }
 
 definition{

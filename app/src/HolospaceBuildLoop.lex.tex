@@ -192,14 +192,14 @@ definition{
   name: buildLoopRule1,
   parameters: [request : BuildLoopRequest],
   result: Bool,
-  body: (((project request toolchain) =? (buildLoopToolchainOther)) && true)
+  body: ((project request toolchain) =? (buildLoopToolchainOther))
 }
 
 definition{
   name: buildLoopRule2,
   parameters: [request : BuildLoopRequest],
   result: Bool,
-  body: (((project request check) =? (buildLoopCheckPassed)) && (((project request theorems) =? (buildLoopTheoremsProved)) && (((project request vectors) =? (buildLoopVectorsPassed)) && (((project request identity) =? (buildLoopIdentityDerives)) && (((project request verdict) =? (buildLoopVerdictVerified)) && true)))))
+  body: ((((((project request check) =? (buildLoopCheckPassed)) && ((project request theorems) =? (buildLoopTheoremsProved))) && ((project request vectors) =? (buildLoopVectorsPassed))) && ((project request identity) =? (buildLoopIdentityDerives))) && ((project request verdict) =? (buildLoopVerdictVerified)))
 }
 
 definition{
