@@ -809,3 +809,23 @@ accepted; an ignore with no pinning row, a pin with no ignore, an undeclared
 ignore beside a declared one, a changed schedule with a pin declared, a
 duplicate, a wildcard and an empty name are each refused. The existing
 fixed-policy plants still fail with no pins declared.
+
+## The build loop, the workspace and the IDE boundary (HK-07 to HK-09)
+
+Each is a decision table in `app/src/` whose guarantees are `…Breaks… = false`
+theorems, checked by the Lean kernel during `prismpm verify`. `holospace_hk_07`
+to `holospace_hk_09` (`crates/conformance/tests/contract.rs`) pin each
+theorem's condition in `features/suites/holospace.pins.tsv`, so a weakened
+condition that still verifies fails the test. Each test was committed failing,
+before its model existed (R3).
+
+| Gate | Planted defect | Result |
+| --- | --- | --- |
+| `prismpm --project app verify`, HK-07 | the replace rule without `verified` | rejected: `LLV7002`, Lean rejects `HolospaceBuildLoopProofs`; restored, verify passes |
+| same, HK-08 | the workspace without its escape rule | rejected: `LLV7002` with counterexamples, Lean rejects `HolospaceWorkspaceProofs`; restored, verify passes |
+| same, HK-09 | `ideRule3`, which refuses the store, keys and grants, made `false` | rejected: `LLV7002`, Lean rejects `PrismHolospace.HolospaceIdeBoundaryProofs` (`omega could not prove the goal`); restored, verify passes |
+| `audit-prism` | HK-09's test added with nothing removed | rejected: `non-Prism implementation grew by 4 lines (13401 to 13405)`; the declaration lookup in the same file was shortened by four lines, and the gate passes |
+
+HK-09 is the decision, not yet its enforcement. The shell does not ask it yet,
+and until Prism IDE runs in a sandboxed frame the shell's IDE frame is
+`shared`, which HK-09 always refuses.

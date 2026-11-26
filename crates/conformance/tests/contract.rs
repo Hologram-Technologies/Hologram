@@ -13,14 +13,10 @@ fn read(path: &str) -> String {
     std::fs::read_to_string(root.join(path)).unwrap_or_else(|_| panic!("{path} is missing"))
 }
 
-/// The body of the top-level declaration named `name`, up to its closing brace.
+/// The body of the top-level declaration named `name`, up to its closing brace; a panic names it.
 fn declaration<'a>(model: &'a str, name: &str) -> &'a str {
-    let start = model
-        .find(&format!("\n  name: {name},\n"))
-        .unwrap_or_else(|| panic!("{name} is not declared"));
-    let end = model[start..]
-        .find("\n}\n")
-        .unwrap_or_else(|| panic!("{name} is not closed"));
+    let start = model.find(&format!("\n  name: {name},\n")).expect(name);
+    let end = model[start..].find("\n}\n").expect(name);
     &model[start..start + end]
 }
 

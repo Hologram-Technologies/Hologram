@@ -1,0 +1,201 @@
+\begin{lexlean}{HolospaceIdeBoundary}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: ideSpaceOwn, parameters: [], result: Nat, body: 0}
+
+definition{name: ideSpaceOther, parameters: [], result: Nat, body: 1}
+
+definition{name: ideFrameSandboxed, parameters: [], result: Nat, body: 0}
+
+definition{name: ideFrameShared, parameters: [], result: Nat, body: 1}
+
+definition{name: ideResourceFiles, parameters: [], result: Nat, body: 0}
+
+definition{name: ideResourceBuild, parameters: [], result: Nat, body: 1}
+
+definition{name: ideResourceSettings, parameters: [], result: Nat, body: 2}
+
+definition{name: ideResourceStore, parameters: [], result: Nat, body: 3}
+
+definition{name: ideResourceKey, parameters: [], result: Nat, body: 4}
+
+definition{name: ideResourceGrant, parameters: [], result: Nat, body: 5}
+
+definition{name: ideGateAllow, parameters: [], result: Nat, body: 0}
+
+definition{name: ideGateDeny, parameters: [], result: Nat, body: 1}
+
+definition{name: ideAnswerAllow, parameters: [], result: Nat, body: 0}
+
+definition{name: ideAnswerRefuse, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: IdeRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: space, type: Nat},
+    {name: frame, type: Nat},
+    {name: resource, type: Nat},
+    {name: gate, type: Nat}
+  ]
+}
+
+definition{
+  name: ideByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideParseSpace,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f776e : Bool) then (ctor Option.some [Nat] (ideSpaceOwn)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (ideSpaceOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: ideParseFrame,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x73616e64626f786564 : Bool) then (ctor Option.some [Nat] (ideFrameSandboxed)) else (if (prim equal value 0x736861726564 : Bool) then (ctor Option.some [Nat] (ideFrameShared)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: ideParseResource,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x66696c6573 : Bool) then (ctor Option.some [Nat] (ideResourceFiles)) else (if (prim equal value 0x6275696c64 : Bool) then (ctor Option.some [Nat] (ideResourceBuild)) else (if (prim equal value 0x73657474696e6773 : Bool) then (ctor Option.some [Nat] (ideResourceSettings)) else (if (prim equal value 0x73746f7265 : Bool) then (ctor Option.some [Nat] (ideResourceStore)) else (if (prim equal value 0x6b6579 : Bool) then (ctor Option.some [Nat] (ideResourceKey)) else (if (prim equal value 0x6772616e74 : Bool) then (ctor Option.some [Nat] (ideResourceGrant)) else (ctor Option.none [Nat])))))))
+}
+
+definition{
+  name: ideParseGate,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x616c6c6f77 : Bool) then (ctor Option.some [Nat] (ideGateAllow)) else (if (prim equal value 0x64656e79 : Bool) then (ctor Option.some [Nat] (ideGateDeny)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: ideSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: ideFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (ideByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (ideFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: ideDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option IdeRequest),
+  body: (let e : Nat := (ideFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ideParseGate (ideSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IdeRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [IdeRequest] (record IdeRequest {space := v1, frame := v2, resource := v3, gate := v4})) else (ctor Option.none [IdeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option IdeRequest),
+  body: (let e : Nat := (ideFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ideParseResource (ideSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IdeRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (ideDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [IdeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option IdeRequest),
+  body: (let e : Nat := (ideFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ideParseFrame (ideSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IdeRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (ideDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [IdeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option IdeRequest),
+  body: (let e : Nat := (ideFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ideParseSpace (ideSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IdeRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (ideDecodeField2 s (e + 1) v1) else (ctor Option.none [IdeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideRule1,
+  parameters: [request : IdeRequest],
+  result: Bool,
+  body: (((project request frame) =? (ideFrameShared)) && true)
+}
+
+definition{
+  name: ideRule2,
+  parameters: [request : IdeRequest],
+  result: Bool,
+  body: (((project request space) =? (ideSpaceOther)) && true)
+}
+
+definition{
+  name: ideRule3,
+  parameters: [request : IdeRequest],
+  result: Bool,
+  body: (((((project request resource) =? (ideResourceStore)) || ((project request resource) =? (ideResourceKey))) || ((project request resource) =? (ideResourceGrant))) && true)
+}
+
+definition{
+  name: ideRule4,
+  parameters: [request : IdeRequest],
+  result: Bool,
+  body: (((project request gate) =? (ideGateDeny)) && true)
+}
+
+definition{
+  name: ideJudge,
+  parameters: [request : IdeRequest],
+  result: Nat,
+  body: (if (ideRule1 request) then (ideAnswerRefuse) else (if (ideRule2 request) then (ideAnswerRefuse) else (if (ideRule3 request) then (ideAnswerRefuse) else (if (ideRule4 request) then (ideAnswerRefuse) else (ideAnswerAllow)))))
+}
+
+definition{
+  name: ideEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (ideAnswerAllow)) then 0x616c6c6f77 else (if (code =? (ideAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))
+}
+
+definition{
+  name: ideDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (ideDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (ideEncodeAnswer (ideJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
