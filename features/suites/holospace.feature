@@ -58,3 +58,10 @@ Feature: holospace
     When the Lean kernel checks its 7 theorems during prismpm verify
     Then no request meets any condition holospace.pins.tsv lists for workspace
     And requests that begin with workspace are answered by HolospaceWorkspace
+
+  @HK-09 @build
+  Scenario: Prism IDE is answered only from a sandboxed frame, only for the holospace it was opened on, only for that holospace's files, builds and settings, and only when the capability gate allows; the store, keys and grants are never answered
+    Given the model in app/src/HolospaceIdeBoundaryProofs.lex.tex
+    When the Lean kernel checks its 5 theorems during prismpm verify
+    Then no request meets any condition holospace.pins.tsv lists for ide
+    And requests that begin with ide are answered by HolospaceIdeBoundary

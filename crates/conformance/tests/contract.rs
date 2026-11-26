@@ -95,3 +95,9 @@ fn holospace_hk_07() {
 fn holospace_hk_08() {
     pinned("workspace", "HolospaceWorkspaceProofs");
 }
+
+/// `HK-09`: Prism IDE is answered only from a sandboxed frame, only for the holospace it was opened on, only for that holospace's files, builds and settings, and only when the capability gate allows; the store, keys and grants are never answered
+#[test]
+fn holospace_hk_09() {
+    pinned("ide", "HolospaceIdeBoundaryProofs");
+}
