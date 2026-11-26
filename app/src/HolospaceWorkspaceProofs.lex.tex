@@ -1,0 +1,288 @@
+\begin{lexlean}{HolospaceWorkspaceProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceWorkspace}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: workspaceBreaksInv001,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  result: Bool,
+  body: ((((((((project request op) <? 4) && ((project request path) <? 2)) && ((project request base) <? 2)) && ((project request size) <? 2)) && ((project request bytes) <? 2)) && ((project request path) =? (HolospaceWorkspace::workspacePathEscapes))) && (not ((HolospaceWorkspace::workspaceJudge request) =? (HolospaceWorkspace::workspaceAnswerRefused))))
+}
+
+theorem{
+  name: workspaceInv001Holds,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  statement: ((workspaceBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkspace::workspaceAnswerConflict,
+      HolospaceWorkspace::workspaceAnswerOk,
+      HolospaceWorkspace::workspaceAnswerRefused,
+      HolospaceWorkspace::workspaceBaseCurrent,
+      HolospaceWorkspace::workspaceBaseStale,
+      HolospaceWorkspace::workspaceBytesUnverified,
+      HolospaceWorkspace::workspaceBytesVerified,
+      HolospaceWorkspace::workspaceJudge,
+      HolospaceWorkspace::workspaceOpDelete,
+      HolospaceWorkspace::workspaceOpRead,
+      HolospaceWorkspace::workspaceOpRename,
+      HolospaceWorkspace::workspaceOpWrite,
+      HolospaceWorkspace::workspacePathEscapes,
+      HolospaceWorkspace::workspacePathInside,
+      HolospaceWorkspace::workspaceRule1,
+      HolospaceWorkspace::workspaceRule2,
+      HolospaceWorkspace::workspaceRule3,
+      HolospaceWorkspace::workspaceRule4,
+      HolospaceWorkspace::workspaceRule5,
+      HolospaceWorkspace::workspaceSizeOver,
+      HolospaceWorkspace::workspaceSizeWithin,
+      workspaceBreaksInv001
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: workspaceBreaksInv002,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  result: Bool,
+  body: (((((((((project request op) <? 4) && ((project request path) <? 2)) && ((project request base) <? 2)) && ((project request size) <? 2)) && ((project request bytes) <? 2)) && ((project request op) =? (HolospaceWorkspace::workspaceOpRead))) && ((project request bytes) =? (HolospaceWorkspace::workspaceBytesUnverified))) && ((HolospaceWorkspace::workspaceJudge request) =? (HolospaceWorkspace::workspaceAnswerOk)))
+}
+
+theorem{
+  name: workspaceInv002Holds,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  statement: ((workspaceBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkspace::workspaceAnswerConflict,
+      HolospaceWorkspace::workspaceAnswerOk,
+      HolospaceWorkspace::workspaceAnswerRefused,
+      HolospaceWorkspace::workspaceBaseCurrent,
+      HolospaceWorkspace::workspaceBaseStale,
+      HolospaceWorkspace::workspaceBytesUnverified,
+      HolospaceWorkspace::workspaceBytesVerified,
+      HolospaceWorkspace::workspaceJudge,
+      HolospaceWorkspace::workspaceOpDelete,
+      HolospaceWorkspace::workspaceOpRead,
+      HolospaceWorkspace::workspaceOpRename,
+      HolospaceWorkspace::workspaceOpWrite,
+      HolospaceWorkspace::workspacePathEscapes,
+      HolospaceWorkspace::workspacePathInside,
+      HolospaceWorkspace::workspaceRule1,
+      HolospaceWorkspace::workspaceRule2,
+      HolospaceWorkspace::workspaceRule3,
+      HolospaceWorkspace::workspaceRule4,
+      HolospaceWorkspace::workspaceRule5,
+      HolospaceWorkspace::workspaceSizeOver,
+      HolospaceWorkspace::workspaceSizeWithin,
+      workspaceBreaksInv002
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: workspaceBreaksInv003,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  result: Bool,
+  body: (((((((((project request op) <? 4) && ((project request path) <? 2)) && ((project request base) <? 2)) && ((project request size) <? 2)) && ((project request bytes) <? 2)) && (not ((project request op) =? (HolospaceWorkspace::workspaceOpRead)))) && ((project request base) =? (HolospaceWorkspace::workspaceBaseStale))) && ((HolospaceWorkspace::workspaceJudge request) =? (HolospaceWorkspace::workspaceAnswerOk)))
+}
+
+theorem{
+  name: workspaceInv003Holds,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  statement: ((workspaceBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkspace::workspaceAnswerConflict,
+      HolospaceWorkspace::workspaceAnswerOk,
+      HolospaceWorkspace::workspaceAnswerRefused,
+      HolospaceWorkspace::workspaceBaseCurrent,
+      HolospaceWorkspace::workspaceBaseStale,
+      HolospaceWorkspace::workspaceBytesUnverified,
+      HolospaceWorkspace::workspaceBytesVerified,
+      HolospaceWorkspace::workspaceJudge,
+      HolospaceWorkspace::workspaceOpDelete,
+      HolospaceWorkspace::workspaceOpRead,
+      HolospaceWorkspace::workspaceOpRename,
+      HolospaceWorkspace::workspaceOpWrite,
+      HolospaceWorkspace::workspacePathEscapes,
+      HolospaceWorkspace::workspacePathInside,
+      HolospaceWorkspace::workspaceRule1,
+      HolospaceWorkspace::workspaceRule2,
+      HolospaceWorkspace::workspaceRule3,
+      HolospaceWorkspace::workspaceRule4,
+      HolospaceWorkspace::workspaceRule5,
+      HolospaceWorkspace::workspaceSizeOver,
+      HolospaceWorkspace::workspaceSizeWithin,
+      workspaceBreaksInv003
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: workspaceBreaksInv004,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  result: Bool,
+  body: (((((((((project request op) <? 4) && ((project request path) <? 2)) && ((project request base) <? 2)) && ((project request size) <? 2)) && ((project request bytes) <? 2)) && ((project request op) =? (HolospaceWorkspace::workspaceOpWrite))) && ((project request size) =? (HolospaceWorkspace::workspaceSizeOver))) && ((HolospaceWorkspace::workspaceJudge request) =? (HolospaceWorkspace::workspaceAnswerOk)))
+}
+
+theorem{
+  name: workspaceInv004Holds,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  statement: ((workspaceBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkspace::workspaceAnswerConflict,
+      HolospaceWorkspace::workspaceAnswerOk,
+      HolospaceWorkspace::workspaceAnswerRefused,
+      HolospaceWorkspace::workspaceBaseCurrent,
+      HolospaceWorkspace::workspaceBaseStale,
+      HolospaceWorkspace::workspaceBytesUnverified,
+      HolospaceWorkspace::workspaceBytesVerified,
+      HolospaceWorkspace::workspaceJudge,
+      HolospaceWorkspace::workspaceOpDelete,
+      HolospaceWorkspace::workspaceOpRead,
+      HolospaceWorkspace::workspaceOpRename,
+      HolospaceWorkspace::workspaceOpWrite,
+      HolospaceWorkspace::workspacePathEscapes,
+      HolospaceWorkspace::workspacePathInside,
+      HolospaceWorkspace::workspaceRule1,
+      HolospaceWorkspace::workspaceRule2,
+      HolospaceWorkspace::workspaceRule3,
+      HolospaceWorkspace::workspaceRule4,
+      HolospaceWorkspace::workspaceRule5,
+      HolospaceWorkspace::workspaceSizeOver,
+      HolospaceWorkspace::workspaceSizeWithin,
+      workspaceBreaksInv004
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: workspaceBreaksInv005,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  result: Bool,
+  body: ((((((((((project request op) <? 4) && ((project request path) <? 2)) && ((project request base) <? 2)) && ((project request size) <? 2)) && ((project request bytes) <? 2)) && ((project request op) =? (HolospaceWorkspace::workspaceOpRead))) && ((project request path) =? (HolospaceWorkspace::workspacePathInside))) && ((project request bytes) =? (HolospaceWorkspace::workspaceBytesVerified))) && (not ((HolospaceWorkspace::workspaceJudge request) =? (HolospaceWorkspace::workspaceAnswerOk))))
+}
+
+theorem{
+  name: workspaceInv005Holds,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  statement: ((workspaceBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkspace::workspaceAnswerConflict,
+      HolospaceWorkspace::workspaceAnswerOk,
+      HolospaceWorkspace::workspaceAnswerRefused,
+      HolospaceWorkspace::workspaceBaseCurrent,
+      HolospaceWorkspace::workspaceBaseStale,
+      HolospaceWorkspace::workspaceBytesUnverified,
+      HolospaceWorkspace::workspaceBytesVerified,
+      HolospaceWorkspace::workspaceJudge,
+      HolospaceWorkspace::workspaceOpDelete,
+      HolospaceWorkspace::workspaceOpRead,
+      HolospaceWorkspace::workspaceOpRename,
+      HolospaceWorkspace::workspaceOpWrite,
+      HolospaceWorkspace::workspacePathEscapes,
+      HolospaceWorkspace::workspacePathInside,
+      HolospaceWorkspace::workspaceRule1,
+      HolospaceWorkspace::workspaceRule2,
+      HolospaceWorkspace::workspaceRule3,
+      HolospaceWorkspace::workspaceRule4,
+      HolospaceWorkspace::workspaceRule5,
+      HolospaceWorkspace::workspaceSizeOver,
+      HolospaceWorkspace::workspaceSizeWithin,
+      workspaceBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workspaceBreaksInv006,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  result: Bool,
+  body: ((((((((((project request op) <? 4) && ((project request path) <? 2)) && ((project request base) <? 2)) && ((project request size) <? 2)) && ((project request bytes) <? 2)) && (((project request op) =? (HolospaceWorkspace::workspaceOpDelete)) || ((project request op) =? (HolospaceWorkspace::workspaceOpRename)))) && ((project request path) =? (HolospaceWorkspace::workspacePathInside))) && ((project request base) =? (HolospaceWorkspace::workspaceBaseCurrent))) && (not ((HolospaceWorkspace::workspaceJudge request) =? (HolospaceWorkspace::workspaceAnswerOk))))
+}
+
+theorem{
+  name: workspaceInv006Holds,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  statement: ((workspaceBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkspace::workspaceAnswerConflict,
+      HolospaceWorkspace::workspaceAnswerOk,
+      HolospaceWorkspace::workspaceAnswerRefused,
+      HolospaceWorkspace::workspaceBaseCurrent,
+      HolospaceWorkspace::workspaceBaseStale,
+      HolospaceWorkspace::workspaceBytesUnverified,
+      HolospaceWorkspace::workspaceBytesVerified,
+      HolospaceWorkspace::workspaceJudge,
+      HolospaceWorkspace::workspaceOpDelete,
+      HolospaceWorkspace::workspaceOpRead,
+      HolospaceWorkspace::workspaceOpRename,
+      HolospaceWorkspace::workspaceOpWrite,
+      HolospaceWorkspace::workspacePathEscapes,
+      HolospaceWorkspace::workspacePathInside,
+      HolospaceWorkspace::workspaceRule1,
+      HolospaceWorkspace::workspaceRule2,
+      HolospaceWorkspace::workspaceRule3,
+      HolospaceWorkspace::workspaceRule4,
+      HolospaceWorkspace::workspaceRule5,
+      HolospaceWorkspace::workspaceSizeOver,
+      HolospaceWorkspace::workspaceSizeWithin,
+      workspaceBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workspaceBreaksInv007,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  result: Bool,
+  body: (((((((((((project request op) <? 4) && ((project request path) <? 2)) && ((project request base) <? 2)) && ((project request size) <? 2)) && ((project request bytes) <? 2)) && ((project request op) =? (HolospaceWorkspace::workspaceOpWrite))) && ((project request path) =? (HolospaceWorkspace::workspacePathInside))) && ((project request base) =? (HolospaceWorkspace::workspaceBaseCurrent))) && ((project request size) =? (HolospaceWorkspace::workspaceSizeWithin))) && (not ((HolospaceWorkspace::workspaceJudge request) =? (HolospaceWorkspace::workspaceAnswerOk))))
+}
+
+theorem{
+  name: workspaceInv007Holds,
+  parameters: [request : HolospaceWorkspace::WorkspaceRequest],
+  statement: ((workspaceBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkspace::workspaceAnswerConflict,
+      HolospaceWorkspace::workspaceAnswerOk,
+      HolospaceWorkspace::workspaceAnswerRefused,
+      HolospaceWorkspace::workspaceBaseCurrent,
+      HolospaceWorkspace::workspaceBaseStale,
+      HolospaceWorkspace::workspaceBytesUnverified,
+      HolospaceWorkspace::workspaceBytesVerified,
+      HolospaceWorkspace::workspaceJudge,
+      HolospaceWorkspace::workspaceOpDelete,
+      HolospaceWorkspace::workspaceOpRead,
+      HolospaceWorkspace::workspaceOpRename,
+      HolospaceWorkspace::workspaceOpWrite,
+      HolospaceWorkspace::workspacePathEscapes,
+      HolospaceWorkspace::workspacePathInside,
+      HolospaceWorkspace::workspaceRule1,
+      HolospaceWorkspace::workspaceRule2,
+      HolospaceWorkspace::workspaceRule3,
+      HolospaceWorkspace::workspaceRule4,
+      HolospaceWorkspace::workspaceRule5,
+      HolospaceWorkspace::workspaceSizeOver,
+      HolospaceWorkspace::workspaceSizeWithin,
+      workspaceBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

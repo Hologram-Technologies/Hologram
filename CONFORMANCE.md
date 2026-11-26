@@ -38,6 +38,8 @@ model does not sanction.
 | `HK-04` | `build` | Nothing is allowed without a grant except a holospace's read and write of its own storage, a denied request is always denied, and a network request through an extension or a node is never answered allow |
 | `HK-05` | `build` | Start, suspend and resume are answered only in the phase each needs, resume only with the latest snapshot, and nothing follows terminate |
 | `HK-06` | `build` | The same architecture and definition digest give the same identity bytes, and a different architecture or digest always gives different ones |
+| `HK-07` | `build` | A build replaces the running app exactly when it checked, every theorem was proved, every vector passed, its application κ derives from its manifest and it verified under the pinned toolchain; under another toolchain it is answered migrate, and otherwise the running app is kept |
+| `HK-08` | `build` | A workspace operation is refused when its path escapes the workspace, a read is answered only for verified bytes, a change on a stale base is a conflict, and a write never exceeds the quota |
 
 ## Cited authorities
 

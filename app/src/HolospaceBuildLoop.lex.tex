@@ -1,0 +1,229 @@
+\begin{lexlean}{HolospaceBuildLoop}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: buildLoopCheckPassed, parameters: [], result: Nat, body: 0}
+
+definition{name: buildLoopCheckFailed, parameters: [], result: Nat, body: 1}
+
+definition{name: buildLoopTheoremsProved, parameters: [], result: Nat, body: 0}
+
+definition{name: buildLoopTheoremsUnproved, parameters: [], result: Nat, body: 1}
+
+definition{name: buildLoopTheoremsUnsettled, parameters: [], result: Nat, body: 2}
+
+definition{name: buildLoopVectorsPassed, parameters: [], result: Nat, body: 0}
+
+definition{name: buildLoopVectorsFailed, parameters: [], result: Nat, body: 1}
+
+definition{name: buildLoopVectorsNone, parameters: [], result: Nat, body: 2}
+
+definition{name: buildLoopIdentityDerives, parameters: [], result: Nat, body: 0}
+
+definition{name: buildLoopIdentityDiffers, parameters: [], result: Nat, body: 1}
+
+definition{name: buildLoopVerdictVerified, parameters: [], result: Nat, body: 0}
+
+definition{name: buildLoopVerdictBlocked, parameters: [], result: Nat, body: 1}
+
+definition{name: buildLoopToolchainPinned, parameters: [], result: Nat, body: 0}
+
+definition{name: buildLoopToolchainOther, parameters: [], result: Nat, body: 1}
+
+definition{name: buildLoopAnswerReplace, parameters: [], result: Nat, body: 0}
+
+definition{name: buildLoopAnswerKeep, parameters: [], result: Nat, body: 1}
+
+definition{name: buildLoopAnswerMigrate, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: BuildLoopRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: check, type: Nat},
+    {name: theorems, type: Nat},
+    {name: vectors, type: Nat},
+    {name: identity, type: Nat},
+    {name: verdict, type: Nat},
+    {name: toolchain, type: Nat}
+  ]
+}
+
+definition{
+  name: buildLoopByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopParseCheck,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706173736564 : Bool) then (ctor Option.some [Nat] (buildLoopCheckPassed)) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] (buildLoopCheckFailed)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: buildLoopParseTheorems,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70726f766564 : Bool) then (ctor Option.some [Nat] (buildLoopTheoremsProved)) else (if (prim equal value 0x756e70726f766564 : Bool) then (ctor Option.some [Nat] (buildLoopTheoremsUnproved)) else (if (prim equal value 0x756e736574746c6564 : Bool) then (ctor Option.some [Nat] (buildLoopTheoremsUnsettled)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: buildLoopParseVectors,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706173736564 : Bool) then (ctor Option.some [Nat] (buildLoopVectorsPassed)) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] (buildLoopVectorsFailed)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (buildLoopVectorsNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: buildLoopParseIdentity,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x64657269766573 : Bool) then (ctor Option.some [Nat] (buildLoopIdentityDerives)) else (if (prim equal value 0x64696666657273 : Bool) then (ctor Option.some [Nat] (buildLoopIdentityDiffers)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: buildLoopParseVerdict,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7665726966696564 : Bool) then (ctor Option.some [Nat] (buildLoopVerdictVerified)) else (if (prim equal value 0x626c6f636b6564 : Bool) then (ctor Option.some [Nat] (buildLoopVerdictBlocked)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: buildLoopParseToolchain,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (buildLoopToolchainPinned)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (buildLoopToolchainOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: buildLoopSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: buildLoopFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (buildLoopByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (buildLoopFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: buildLoopDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option BuildLoopRequest),
+  body: (let e : Nat := (buildLoopFieldEnd s start (Foundation.Bytes::byteLength s)); (match (buildLoopParseToolchain (buildLoopSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuildLoopRequest])
+    | Option.some v6 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [BuildLoopRequest] (record BuildLoopRequest {check := v1, theorems := v2, vectors := v3, identity := v4, verdict := v5, toolchain := v6})) else (ctor Option.none [BuildLoopRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option BuildLoopRequest),
+  body: (let e : Nat := (buildLoopFieldEnd s start (Foundation.Bytes::byteLength s)); (match (buildLoopParseVerdict (buildLoopSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuildLoopRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (buildLoopDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [BuildLoopRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option BuildLoopRequest),
+  body: (let e : Nat := (buildLoopFieldEnd s start (Foundation.Bytes::byteLength s)); (match (buildLoopParseIdentity (buildLoopSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuildLoopRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (buildLoopDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [BuildLoopRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option BuildLoopRequest),
+  body: (let e : Nat := (buildLoopFieldEnd s start (Foundation.Bytes::byteLength s)); (match (buildLoopParseVectors (buildLoopSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuildLoopRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (buildLoopDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [BuildLoopRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option BuildLoopRequest),
+  body: (let e : Nat := (buildLoopFieldEnd s start (Foundation.Bytes::byteLength s)); (match (buildLoopParseTheorems (buildLoopSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuildLoopRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (buildLoopDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [BuildLoopRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option BuildLoopRequest),
+  body: (let e : Nat := (buildLoopFieldEnd s start (Foundation.Bytes::byteLength s)); (match (buildLoopParseCheck (buildLoopSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuildLoopRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (buildLoopDecodeField2 s (e + 1) v1) else (ctor Option.none [BuildLoopRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopRule1,
+  parameters: [request : BuildLoopRequest],
+  result: Bool,
+  body: (((project request toolchain) =? (buildLoopToolchainOther)) && true)
+}
+
+definition{
+  name: buildLoopRule2,
+  parameters: [request : BuildLoopRequest],
+  result: Bool,
+  body: (((project request check) =? (buildLoopCheckPassed)) && (((project request theorems) =? (buildLoopTheoremsProved)) && (((project request vectors) =? (buildLoopVectorsPassed)) && (((project request identity) =? (buildLoopIdentityDerives)) && (((project request verdict) =? (buildLoopVerdictVerified)) && true)))))
+}
+
+definition{
+  name: buildLoopJudge,
+  parameters: [request : BuildLoopRequest],
+  result: Nat,
+  body: (if (buildLoopRule1 request) then (buildLoopAnswerMigrate) else (if (buildLoopRule2 request) then (buildLoopAnswerReplace) else (buildLoopAnswerKeep)))
+}
+
+definition{
+  name: buildLoopEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (buildLoopAnswerReplace)) then 0x7265706c616365 else (if (code =? (buildLoopAnswerKeep)) then 0x6b656570 else (if (code =? (buildLoopAnswerMigrate)) then 0x6d696772617465 else 0x696e76616c6964)))
+}
+
+definition{
+  name: buildLoopDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (buildLoopDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (buildLoopEncodeAnswer (buildLoopJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

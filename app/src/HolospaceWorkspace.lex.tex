@@ -1,0 +1,228 @@
+\begin{lexlean}{HolospaceWorkspace}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: workspaceOpRead, parameters: [], result: Nat, body: 0}
+
+definition{name: workspaceOpWrite, parameters: [], result: Nat, body: 1}
+
+definition{name: workspaceOpDelete, parameters: [], result: Nat, body: 2}
+
+definition{name: workspaceOpRename, parameters: [], result: Nat, body: 3}
+
+definition{name: workspacePathInside, parameters: [], result: Nat, body: 0}
+
+definition{name: workspacePathEscapes, parameters: [], result: Nat, body: 1}
+
+definition{name: workspaceBaseCurrent, parameters: [], result: Nat, body: 0}
+
+definition{name: workspaceBaseStale, parameters: [], result: Nat, body: 1}
+
+definition{name: workspaceSizeWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: workspaceSizeOver, parameters: [], result: Nat, body: 1}
+
+definition{name: workspaceBytesVerified, parameters: [], result: Nat, body: 0}
+
+definition{name: workspaceBytesUnverified, parameters: [], result: Nat, body: 1}
+
+definition{name: workspaceAnswerOk, parameters: [], result: Nat, body: 0}
+
+definition{name: workspaceAnswerConflict, parameters: [], result: Nat, body: 1}
+
+definition{name: workspaceAnswerRefused, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: WorkspaceRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: op, type: Nat},
+    {name: path, type: Nat},
+    {name: base, type: Nat},
+    {name: size, type: Nat},
+    {name: bytes, type: Nat}
+  ]
+}
+
+definition{
+  name: workspaceByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workspaceParseOp,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72656164 : Bool) then (ctor Option.some [Nat] (workspaceOpRead)) else (if (prim equal value 0x7772697465 : Bool) then (ctor Option.some [Nat] (workspaceOpWrite)) else (if (prim equal value 0x64656c657465 : Bool) then (ctor Option.some [Nat] (workspaceOpDelete)) else (if (prim equal value 0x72656e616d65 : Bool) then (ctor Option.some [Nat] (workspaceOpRename)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: workspaceParsePath,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x696e73696465 : Bool) then (ctor Option.some [Nat] (workspacePathInside)) else (if (prim equal value 0x65736361706573 : Bool) then (ctor Option.some [Nat] (workspacePathEscapes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: workspaceParseBase,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x63757272656e74 : Bool) then (ctor Option.some [Nat] (workspaceBaseCurrent)) else (if (prim equal value 0x7374616c65 : Bool) then (ctor Option.some [Nat] (workspaceBaseStale)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: workspaceParseSize,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (workspaceSizeWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (workspaceSizeOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: workspaceParseBytes,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7665726966696564 : Bool) then (ctor Option.some [Nat] (workspaceBytesVerified)) else (if (prim equal value 0x756e7665726966696564 : Bool) then (ctor Option.some [Nat] (workspaceBytesUnverified)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: workspaceSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: workspaceFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (workspaceByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (workspaceFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: workspaceDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option WorkspaceRequest),
+  body: (let e : Nat := (workspaceFieldEnd s start (Foundation.Bytes::byteLength s)); (match (workspaceParseBytes (workspaceSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WorkspaceRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [WorkspaceRequest] (record WorkspaceRequest {op := v1, path := v2, base := v3, size := v4, bytes := v5})) else (ctor Option.none [WorkspaceRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workspaceDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option WorkspaceRequest),
+  body: (let e : Nat := (workspaceFieldEnd s start (Foundation.Bytes::byteLength s)); (match (workspaceParseSize (workspaceSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WorkspaceRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (workspaceDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [WorkspaceRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workspaceDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option WorkspaceRequest),
+  body: (let e : Nat := (workspaceFieldEnd s start (Foundation.Bytes::byteLength s)); (match (workspaceParseBase (workspaceSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WorkspaceRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (workspaceDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [WorkspaceRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workspaceDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option WorkspaceRequest),
+  body: (let e : Nat := (workspaceFieldEnd s start (Foundation.Bytes::byteLength s)); (match (workspaceParsePath (workspaceSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WorkspaceRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (workspaceDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [WorkspaceRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workspaceDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option WorkspaceRequest),
+  body: (let e : Nat := (workspaceFieldEnd s start (Foundation.Bytes::byteLength s)); (match (workspaceParseOp (workspaceSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WorkspaceRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (workspaceDecodeField2 s (e + 1) v1) else (ctor Option.none [WorkspaceRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workspaceRule1,
+  parameters: [request : WorkspaceRequest],
+  result: Bool,
+  body: (((project request path) =? (workspacePathEscapes)) && true)
+}
+
+definition{
+  name: workspaceRule2,
+  parameters: [request : WorkspaceRequest],
+  result: Bool,
+  body: (((project request op) =? (workspaceOpRead)) && (((project request bytes) =? (workspaceBytesUnverified)) && true))
+}
+
+definition{
+  name: workspaceRule3,
+  parameters: [request : WorkspaceRequest],
+  result: Bool,
+  body: (((project request op) =? (workspaceOpRead)) && true)
+}
+
+definition{
+  name: workspaceRule4,
+  parameters: [request : WorkspaceRequest],
+  result: Bool,
+  body: (((project request base) =? (workspaceBaseStale)) && true)
+}
+
+definition{
+  name: workspaceRule5,
+  parameters: [request : WorkspaceRequest],
+  result: Bool,
+  body: (((project request op) =? (workspaceOpWrite)) && (((project request size) =? (workspaceSizeOver)) && true))
+}
+
+definition{
+  name: workspaceJudge,
+  parameters: [request : WorkspaceRequest],
+  result: Nat,
+  body: (if (workspaceRule1 request) then (workspaceAnswerRefused) else (if (workspaceRule2 request) then (workspaceAnswerRefused) else (if (workspaceRule3 request) then (workspaceAnswerOk) else (if (workspaceRule4 request) then (workspaceAnswerConflict) else (if (workspaceRule5 request) then (workspaceAnswerRefused) else (workspaceAnswerOk))))))
+}
+
+definition{
+  name: workspaceEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (workspaceAnswerOk)) then 0x6f6b else (if (code =? (workspaceAnswerConflict)) then 0x636f6e666c696374 else (if (code =? (workspaceAnswerRefused)) then 0x72656675736564 else 0x696e76616c6964)))
+}
+
+definition{
+  name: workspaceDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (workspaceDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (workspaceEncodeAnswer (workspaceJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
