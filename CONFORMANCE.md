@@ -40,6 +40,7 @@ model does not sanction.
 | `HK-06` | `build` | The same architecture and definition digest give the same identity bytes, and a different architecture or digest always gives different ones |
 | `HK-07` | `build` | A build replaces the running app exactly when it checked, every theorem was proved, every vector passed, its application κ derives from its manifest and it verified under the pinned toolchain; under another toolchain it is answered migrate, and otherwise the running app is kept |
 | `HK-08` | `build` | A workspace operation is refused when its path escapes the workspace, a read is answered only for verified bytes, a change on a stale base is a conflict, and a write never exceeds the quota |
+| `HK-09` | `build` | Prism IDE is answered only from a sandboxed frame, only for the holospace it was opened on, only for that holospace's files, builds and settings, and only when the capability gate allows; the store, keys and grants are never answered |
 
 ## Cited authorities
 

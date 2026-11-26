@@ -1,0 +1,198 @@
+\begin{lexlean}{HolospaceIdeBoundaryProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceIdeBoundary}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: ideBreaksInv001,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  result: Bool,
+  body: (((((((project request space) <? 2) && ((project request frame) <? 2)) && ((project request resource) <? 6)) && ((project request gate) <? 2)) && ((project request frame) =? (HolospaceIdeBoundary::ideFrameShared))) && ((HolospaceIdeBoundary::ideJudge request) =? (HolospaceIdeBoundary::ideAnswerAllow)))
+}
+
+theorem{
+  name: ideInv001Holds,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  statement: ((ideBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIdeBoundary::ideAnswerAllow,
+      HolospaceIdeBoundary::ideAnswerRefuse,
+      HolospaceIdeBoundary::ideFrameSandboxed,
+      HolospaceIdeBoundary::ideFrameShared,
+      HolospaceIdeBoundary::ideGateAllow,
+      HolospaceIdeBoundary::ideGateDeny,
+      HolospaceIdeBoundary::ideJudge,
+      HolospaceIdeBoundary::ideResourceBuild,
+      HolospaceIdeBoundary::ideResourceFiles,
+      HolospaceIdeBoundary::ideResourceGrant,
+      HolospaceIdeBoundary::ideResourceKey,
+      HolospaceIdeBoundary::ideResourceSettings,
+      HolospaceIdeBoundary::ideResourceStore,
+      HolospaceIdeBoundary::ideRule1,
+      HolospaceIdeBoundary::ideRule2,
+      HolospaceIdeBoundary::ideRule3,
+      HolospaceIdeBoundary::ideRule4,
+      HolospaceIdeBoundary::ideSpaceOther,
+      HolospaceIdeBoundary::ideSpaceOwn,
+      ideBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideBreaksInv002,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  result: Bool,
+  body: (((((((project request space) <? 2) && ((project request frame) <? 2)) && ((project request resource) <? 6)) && ((project request gate) <? 2)) && ((project request space) =? (HolospaceIdeBoundary::ideSpaceOther))) && ((HolospaceIdeBoundary::ideJudge request) =? (HolospaceIdeBoundary::ideAnswerAllow)))
+}
+
+theorem{
+  name: ideInv002Holds,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  statement: ((ideBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIdeBoundary::ideAnswerAllow,
+      HolospaceIdeBoundary::ideAnswerRefuse,
+      HolospaceIdeBoundary::ideFrameSandboxed,
+      HolospaceIdeBoundary::ideFrameShared,
+      HolospaceIdeBoundary::ideGateAllow,
+      HolospaceIdeBoundary::ideGateDeny,
+      HolospaceIdeBoundary::ideJudge,
+      HolospaceIdeBoundary::ideResourceBuild,
+      HolospaceIdeBoundary::ideResourceFiles,
+      HolospaceIdeBoundary::ideResourceGrant,
+      HolospaceIdeBoundary::ideResourceKey,
+      HolospaceIdeBoundary::ideResourceSettings,
+      HolospaceIdeBoundary::ideResourceStore,
+      HolospaceIdeBoundary::ideRule1,
+      HolospaceIdeBoundary::ideRule2,
+      HolospaceIdeBoundary::ideRule3,
+      HolospaceIdeBoundary::ideRule4,
+      HolospaceIdeBoundary::ideSpaceOther,
+      HolospaceIdeBoundary::ideSpaceOwn,
+      ideBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideBreaksInv003,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  result: Bool,
+  body: (((((((project request space) <? 2) && ((project request frame) <? 2)) && ((project request resource) <? 6)) && ((project request gate) <? 2)) && ((((project request resource) =? (HolospaceIdeBoundary::ideResourceStore)) || ((project request resource) =? (HolospaceIdeBoundary::ideResourceKey))) || ((project request resource) =? (HolospaceIdeBoundary::ideResourceGrant)))) && ((HolospaceIdeBoundary::ideJudge request) =? (HolospaceIdeBoundary::ideAnswerAllow)))
+}
+
+theorem{
+  name: ideInv003Holds,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  statement: ((ideBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIdeBoundary::ideAnswerAllow,
+      HolospaceIdeBoundary::ideAnswerRefuse,
+      HolospaceIdeBoundary::ideFrameSandboxed,
+      HolospaceIdeBoundary::ideFrameShared,
+      HolospaceIdeBoundary::ideGateAllow,
+      HolospaceIdeBoundary::ideGateDeny,
+      HolospaceIdeBoundary::ideJudge,
+      HolospaceIdeBoundary::ideResourceBuild,
+      HolospaceIdeBoundary::ideResourceFiles,
+      HolospaceIdeBoundary::ideResourceGrant,
+      HolospaceIdeBoundary::ideResourceKey,
+      HolospaceIdeBoundary::ideResourceSettings,
+      HolospaceIdeBoundary::ideResourceStore,
+      HolospaceIdeBoundary::ideRule1,
+      HolospaceIdeBoundary::ideRule2,
+      HolospaceIdeBoundary::ideRule3,
+      HolospaceIdeBoundary::ideRule4,
+      HolospaceIdeBoundary::ideSpaceOther,
+      HolospaceIdeBoundary::ideSpaceOwn,
+      ideBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideBreaksInv004,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  result: Bool,
+  body: (((((((project request space) <? 2) && ((project request frame) <? 2)) && ((project request resource) <? 6)) && ((project request gate) <? 2)) && ((project request gate) =? (HolospaceIdeBoundary::ideGateDeny))) && ((HolospaceIdeBoundary::ideJudge request) =? (HolospaceIdeBoundary::ideAnswerAllow)))
+}
+
+theorem{
+  name: ideInv004Holds,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  statement: ((ideBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIdeBoundary::ideAnswerAllow,
+      HolospaceIdeBoundary::ideAnswerRefuse,
+      HolospaceIdeBoundary::ideFrameSandboxed,
+      HolospaceIdeBoundary::ideFrameShared,
+      HolospaceIdeBoundary::ideGateAllow,
+      HolospaceIdeBoundary::ideGateDeny,
+      HolospaceIdeBoundary::ideJudge,
+      HolospaceIdeBoundary::ideResourceBuild,
+      HolospaceIdeBoundary::ideResourceFiles,
+      HolospaceIdeBoundary::ideResourceGrant,
+      HolospaceIdeBoundary::ideResourceKey,
+      HolospaceIdeBoundary::ideResourceSettings,
+      HolospaceIdeBoundary::ideResourceStore,
+      HolospaceIdeBoundary::ideRule1,
+      HolospaceIdeBoundary::ideRule2,
+      HolospaceIdeBoundary::ideRule3,
+      HolospaceIdeBoundary::ideRule4,
+      HolospaceIdeBoundary::ideSpaceOther,
+      HolospaceIdeBoundary::ideSpaceOwn,
+      ideBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ideBreaksInv005,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  result: Bool,
+  body: ((((((((((project request space) <? 2) && ((project request frame) <? 2)) && ((project request resource) <? 6)) && ((project request gate) <? 2)) && ((project request space) =? (HolospaceIdeBoundary::ideSpaceOwn))) && ((project request frame) =? (HolospaceIdeBoundary::ideFrameSandboxed))) && ((((project request resource) =? (HolospaceIdeBoundary::ideResourceFiles)) || ((project request resource) =? (HolospaceIdeBoundary::ideResourceBuild))) || ((project request resource) =? (HolospaceIdeBoundary::ideResourceSettings)))) && ((project request gate) =? (HolospaceIdeBoundary::ideGateAllow))) && (not ((HolospaceIdeBoundary::ideJudge request) =? (HolospaceIdeBoundary::ideAnswerAllow))))
+}
+
+theorem{
+  name: ideInv005Holds,
+  parameters: [request : HolospaceIdeBoundary::IdeRequest],
+  statement: ((ideBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIdeBoundary::ideAnswerAllow,
+      HolospaceIdeBoundary::ideAnswerRefuse,
+      HolospaceIdeBoundary::ideFrameSandboxed,
+      HolospaceIdeBoundary::ideFrameShared,
+      HolospaceIdeBoundary::ideGateAllow,
+      HolospaceIdeBoundary::ideGateDeny,
+      HolospaceIdeBoundary::ideJudge,
+      HolospaceIdeBoundary::ideResourceBuild,
+      HolospaceIdeBoundary::ideResourceFiles,
+      HolospaceIdeBoundary::ideResourceGrant,
+      HolospaceIdeBoundary::ideResourceKey,
+      HolospaceIdeBoundary::ideResourceSettings,
+      HolospaceIdeBoundary::ideResourceStore,
+      HolospaceIdeBoundary::ideRule1,
+      HolospaceIdeBoundary::ideRule2,
+      HolospaceIdeBoundary::ideRule3,
+      HolospaceIdeBoundary::ideRule4,
+      HolospaceIdeBoundary::ideSpaceOther,
+      HolospaceIdeBoundary::ideSpaceOwn,
+      ideBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
