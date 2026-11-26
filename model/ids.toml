@@ -108,3 +108,9 @@ id = "HK-08"
 level = "build"
 suite = "holospace"
 statement = "A workspace operation is refused when its path escapes the workspace, a read is answered only for verified bytes, a change on a stale base is a conflict, and a write never exceeds the quota"
+
+[[id]]
+id = "HK-09"
+level = "build"
+suite = "holospace"
+statement = "Prism IDE is answered only from a sandboxed frame, only for the holospace it was opened on, only for that holospace's files, builds and settings, and only when the capability gate allows; the store, keys and grants are never answered"
