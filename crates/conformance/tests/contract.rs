@@ -89,3 +89,15 @@ fn holospace_hk_05() {
 fn holospace_hk_06() {
     pinned("identity", "HolospaceIdentity");
 }
+
+/// `HK-07`: A build replaces the running app exactly when it checked, every theorem was proved, every vector passed, its application κ derives from its manifest and it verified under the pinned toolchain; under another toolchain it is answered migrate, and otherwise the running app is kept
+#[test]
+fn holospace_hk_07() {
+    pinned("build", "HolospaceBuildLoopProofs");
+}
+
+/// `HK-08`: A workspace operation is refused when its path escapes the workspace, a read is answered only for verified bytes, a change on a stale base is a conflict, and a write never exceeds the quota
+#[test]
+fn holospace_hk_08() {
+    pinned("workspace", "HolospaceWorkspaceProofs");
+}

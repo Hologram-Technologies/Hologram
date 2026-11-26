@@ -44,3 +44,17 @@ Feature: holospace
     Given the model in app/src/HolospaceIdentity.lex.tex
     When the Lean kernel checks its 4 theorems during prismpm verify
     Then no request meets any condition holospace.pins.tsv lists for identity
+
+  @HK-07 @build
+  Scenario: A build replaces the running app exactly when it checked, every theorem was proved, every vector passed, its application κ derives from its manifest and it verified under the pinned toolchain; under another toolchain it is answered migrate, and otherwise the running app is kept
+    Given the model in app/src/HolospaceBuildLoopProofs.lex.tex
+    When the Lean kernel checks its 8 theorems during prismpm verify
+    Then no request meets any condition holospace.pins.tsv lists for build
+    And requests that begin with build are answered by HolospaceBuildLoop
+
+  @HK-08 @build
+  Scenario: A workspace operation is refused when its path escapes the workspace, a read is answered only for verified bytes, a change on a stale base is a conflict, and a write never exceeds the quota
+    Given the model in app/src/HolospaceWorkspaceProofs.lex.tex
+    When the Lean kernel checks its 7 theorems during prismpm verify
+    Then no request meets any condition holospace.pins.tsv lists for workspace
+    And requests that begin with workspace are answered by HolospaceWorkspace

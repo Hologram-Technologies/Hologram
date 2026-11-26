@@ -96,3 +96,15 @@ id = "HK-06"
 level = "build"
 suite = "holospace"
 statement = "The same architecture and definition digest give the same identity bytes, and a different architecture or digest always gives different ones"
+
+[[id]]
+id = "HK-07"
+level = "build"
+suite = "holospace"
+statement = "A build replaces the running app exactly when it checked, every theorem was proved, every vector passed, its application κ derives from its manifest and it verified under the pinned toolchain; under another toolchain it is answered migrate, and otherwise the running app is kept"
+
+[[id]]
+id = "HK-08"
+level = "build"
+suite = "holospace"
+statement = "A workspace operation is refused when its path escapes the workspace, a read is answered only for verified bytes, a change on a stale base is a conflict, and a write never exceeds the quota"
