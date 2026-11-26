@@ -1,0 +1,320 @@
+\begin{lexlean}{HolospaceBuildLoopProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceBuildLoop}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: buildLoopBreaksInv001,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  result: Bool,
+  body: (((((((((project request check) <? 2) && ((project request theorems) <? 3)) && ((project request vectors) <? 3)) && ((project request identity) <? 2)) && ((project request verdict) <? 2)) && ((project request toolchain) <? 2)) && ((project request check) =? (HolospaceBuildLoop::buildLoopCheckFailed))) && ((HolospaceBuildLoop::buildLoopJudge request) =? (HolospaceBuildLoop::buildLoopAnswerReplace)))
+}
+
+theorem{
+  name: buildLoopInv001Holds,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  statement: ((buildLoopBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuildLoop::buildLoopAnswerKeep,
+      HolospaceBuildLoop::buildLoopAnswerMigrate,
+      HolospaceBuildLoop::buildLoopAnswerReplace,
+      HolospaceBuildLoop::buildLoopCheckFailed,
+      HolospaceBuildLoop::buildLoopCheckPassed,
+      HolospaceBuildLoop::buildLoopIdentityDerives,
+      HolospaceBuildLoop::buildLoopIdentityDiffers,
+      HolospaceBuildLoop::buildLoopJudge,
+      HolospaceBuildLoop::buildLoopRule1,
+      HolospaceBuildLoop::buildLoopRule2,
+      HolospaceBuildLoop::buildLoopTheoremsProved,
+      HolospaceBuildLoop::buildLoopTheoremsUnproved,
+      HolospaceBuildLoop::buildLoopTheoremsUnsettled,
+      HolospaceBuildLoop::buildLoopToolchainOther,
+      HolospaceBuildLoop::buildLoopToolchainPinned,
+      HolospaceBuildLoop::buildLoopVectorsFailed,
+      HolospaceBuildLoop::buildLoopVectorsNone,
+      HolospaceBuildLoop::buildLoopVectorsPassed,
+      HolospaceBuildLoop::buildLoopVerdictBlocked,
+      HolospaceBuildLoop::buildLoopVerdictVerified,
+      buildLoopBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopBreaksInv002,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  result: Bool,
+  body: (((((((((project request check) <? 2) && ((project request theorems) <? 3)) && ((project request vectors) <? 3)) && ((project request identity) <? 2)) && ((project request verdict) <? 2)) && ((project request toolchain) <? 2)) && (not ((project request theorems) =? (HolospaceBuildLoop::buildLoopTheoremsProved)))) && ((HolospaceBuildLoop::buildLoopJudge request) =? (HolospaceBuildLoop::buildLoopAnswerReplace)))
+}
+
+theorem{
+  name: buildLoopInv002Holds,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  statement: ((buildLoopBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuildLoop::buildLoopAnswerKeep,
+      HolospaceBuildLoop::buildLoopAnswerMigrate,
+      HolospaceBuildLoop::buildLoopAnswerReplace,
+      HolospaceBuildLoop::buildLoopCheckFailed,
+      HolospaceBuildLoop::buildLoopCheckPassed,
+      HolospaceBuildLoop::buildLoopIdentityDerives,
+      HolospaceBuildLoop::buildLoopIdentityDiffers,
+      HolospaceBuildLoop::buildLoopJudge,
+      HolospaceBuildLoop::buildLoopRule1,
+      HolospaceBuildLoop::buildLoopRule2,
+      HolospaceBuildLoop::buildLoopTheoremsProved,
+      HolospaceBuildLoop::buildLoopTheoremsUnproved,
+      HolospaceBuildLoop::buildLoopTheoremsUnsettled,
+      HolospaceBuildLoop::buildLoopToolchainOther,
+      HolospaceBuildLoop::buildLoopToolchainPinned,
+      HolospaceBuildLoop::buildLoopVectorsFailed,
+      HolospaceBuildLoop::buildLoopVectorsNone,
+      HolospaceBuildLoop::buildLoopVectorsPassed,
+      HolospaceBuildLoop::buildLoopVerdictBlocked,
+      HolospaceBuildLoop::buildLoopVerdictVerified,
+      buildLoopBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopBreaksInv003,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  result: Bool,
+  body: (((((((((project request check) <? 2) && ((project request theorems) <? 3)) && ((project request vectors) <? 3)) && ((project request identity) <? 2)) && ((project request verdict) <? 2)) && ((project request toolchain) <? 2)) && (not ((project request vectors) =? (HolospaceBuildLoop::buildLoopVectorsPassed)))) && ((HolospaceBuildLoop::buildLoopJudge request) =? (HolospaceBuildLoop::buildLoopAnswerReplace)))
+}
+
+theorem{
+  name: buildLoopInv003Holds,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  statement: ((buildLoopBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuildLoop::buildLoopAnswerKeep,
+      HolospaceBuildLoop::buildLoopAnswerMigrate,
+      HolospaceBuildLoop::buildLoopAnswerReplace,
+      HolospaceBuildLoop::buildLoopCheckFailed,
+      HolospaceBuildLoop::buildLoopCheckPassed,
+      HolospaceBuildLoop::buildLoopIdentityDerives,
+      HolospaceBuildLoop::buildLoopIdentityDiffers,
+      HolospaceBuildLoop::buildLoopJudge,
+      HolospaceBuildLoop::buildLoopRule1,
+      HolospaceBuildLoop::buildLoopRule2,
+      HolospaceBuildLoop::buildLoopTheoremsProved,
+      HolospaceBuildLoop::buildLoopTheoremsUnproved,
+      HolospaceBuildLoop::buildLoopTheoremsUnsettled,
+      HolospaceBuildLoop::buildLoopToolchainOther,
+      HolospaceBuildLoop::buildLoopToolchainPinned,
+      HolospaceBuildLoop::buildLoopVectorsFailed,
+      HolospaceBuildLoop::buildLoopVectorsNone,
+      HolospaceBuildLoop::buildLoopVectorsPassed,
+      HolospaceBuildLoop::buildLoopVerdictBlocked,
+      HolospaceBuildLoop::buildLoopVerdictVerified,
+      buildLoopBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopBreaksInv004,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  result: Bool,
+  body: (((((((((project request check) <? 2) && ((project request theorems) <? 3)) && ((project request vectors) <? 3)) && ((project request identity) <? 2)) && ((project request verdict) <? 2)) && ((project request toolchain) <? 2)) && ((project request identity) =? (HolospaceBuildLoop::buildLoopIdentityDiffers))) && ((HolospaceBuildLoop::buildLoopJudge request) =? (HolospaceBuildLoop::buildLoopAnswerReplace)))
+}
+
+theorem{
+  name: buildLoopInv004Holds,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  statement: ((buildLoopBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuildLoop::buildLoopAnswerKeep,
+      HolospaceBuildLoop::buildLoopAnswerMigrate,
+      HolospaceBuildLoop::buildLoopAnswerReplace,
+      HolospaceBuildLoop::buildLoopCheckFailed,
+      HolospaceBuildLoop::buildLoopCheckPassed,
+      HolospaceBuildLoop::buildLoopIdentityDerives,
+      HolospaceBuildLoop::buildLoopIdentityDiffers,
+      HolospaceBuildLoop::buildLoopJudge,
+      HolospaceBuildLoop::buildLoopRule1,
+      HolospaceBuildLoop::buildLoopRule2,
+      HolospaceBuildLoop::buildLoopTheoremsProved,
+      HolospaceBuildLoop::buildLoopTheoremsUnproved,
+      HolospaceBuildLoop::buildLoopTheoremsUnsettled,
+      HolospaceBuildLoop::buildLoopToolchainOther,
+      HolospaceBuildLoop::buildLoopToolchainPinned,
+      HolospaceBuildLoop::buildLoopVectorsFailed,
+      HolospaceBuildLoop::buildLoopVectorsNone,
+      HolospaceBuildLoop::buildLoopVectorsPassed,
+      HolospaceBuildLoop::buildLoopVerdictBlocked,
+      HolospaceBuildLoop::buildLoopVerdictVerified,
+      buildLoopBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopBreaksInv005,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  result: Bool,
+  body: (((((((((project request check) <? 2) && ((project request theorems) <? 3)) && ((project request vectors) <? 3)) && ((project request identity) <? 2)) && ((project request verdict) <? 2)) && ((project request toolchain) <? 2)) && ((project request verdict) =? (HolospaceBuildLoop::buildLoopVerdictBlocked))) && ((HolospaceBuildLoop::buildLoopJudge request) =? (HolospaceBuildLoop::buildLoopAnswerReplace)))
+}
+
+theorem{
+  name: buildLoopInv005Holds,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  statement: ((buildLoopBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuildLoop::buildLoopAnswerKeep,
+      HolospaceBuildLoop::buildLoopAnswerMigrate,
+      HolospaceBuildLoop::buildLoopAnswerReplace,
+      HolospaceBuildLoop::buildLoopCheckFailed,
+      HolospaceBuildLoop::buildLoopCheckPassed,
+      HolospaceBuildLoop::buildLoopIdentityDerives,
+      HolospaceBuildLoop::buildLoopIdentityDiffers,
+      HolospaceBuildLoop::buildLoopJudge,
+      HolospaceBuildLoop::buildLoopRule1,
+      HolospaceBuildLoop::buildLoopRule2,
+      HolospaceBuildLoop::buildLoopTheoremsProved,
+      HolospaceBuildLoop::buildLoopTheoremsUnproved,
+      HolospaceBuildLoop::buildLoopTheoremsUnsettled,
+      HolospaceBuildLoop::buildLoopToolchainOther,
+      HolospaceBuildLoop::buildLoopToolchainPinned,
+      HolospaceBuildLoop::buildLoopVectorsFailed,
+      HolospaceBuildLoop::buildLoopVectorsNone,
+      HolospaceBuildLoop::buildLoopVectorsPassed,
+      HolospaceBuildLoop::buildLoopVerdictBlocked,
+      HolospaceBuildLoop::buildLoopVerdictVerified,
+      buildLoopBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopBreaksInv006,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  result: Bool,
+  body: (((((((((project request check) <? 2) && ((project request theorems) <? 3)) && ((project request vectors) <? 3)) && ((project request identity) <? 2)) && ((project request verdict) <? 2)) && ((project request toolchain) <? 2)) && ((project request toolchain) =? (HolospaceBuildLoop::buildLoopToolchainOther))) && (not ((HolospaceBuildLoop::buildLoopJudge request) =? (HolospaceBuildLoop::buildLoopAnswerMigrate))))
+}
+
+theorem{
+  name: buildLoopInv006Holds,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  statement: ((buildLoopBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuildLoop::buildLoopAnswerKeep,
+      HolospaceBuildLoop::buildLoopAnswerMigrate,
+      HolospaceBuildLoop::buildLoopAnswerReplace,
+      HolospaceBuildLoop::buildLoopCheckFailed,
+      HolospaceBuildLoop::buildLoopCheckPassed,
+      HolospaceBuildLoop::buildLoopIdentityDerives,
+      HolospaceBuildLoop::buildLoopIdentityDiffers,
+      HolospaceBuildLoop::buildLoopJudge,
+      HolospaceBuildLoop::buildLoopRule1,
+      HolospaceBuildLoop::buildLoopRule2,
+      HolospaceBuildLoop::buildLoopTheoremsProved,
+      HolospaceBuildLoop::buildLoopTheoremsUnproved,
+      HolospaceBuildLoop::buildLoopTheoremsUnsettled,
+      HolospaceBuildLoop::buildLoopToolchainOther,
+      HolospaceBuildLoop::buildLoopToolchainPinned,
+      HolospaceBuildLoop::buildLoopVectorsFailed,
+      HolospaceBuildLoop::buildLoopVectorsNone,
+      HolospaceBuildLoop::buildLoopVectorsPassed,
+      HolospaceBuildLoop::buildLoopVerdictBlocked,
+      HolospaceBuildLoop::buildLoopVerdictVerified,
+      buildLoopBreaksInv006
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopBreaksInv007,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  result: Bool,
+  body: ((((((((((((((project request check) <? 2) && ((project request theorems) <? 3)) && ((project request vectors) <? 3)) && ((project request identity) <? 2)) && ((project request verdict) <? 2)) && ((project request toolchain) <? 2)) && ((project request toolchain) =? (HolospaceBuildLoop::buildLoopToolchainPinned))) && ((project request check) =? (HolospaceBuildLoop::buildLoopCheckPassed))) && ((project request theorems) =? (HolospaceBuildLoop::buildLoopTheoremsProved))) && ((project request vectors) =? (HolospaceBuildLoop::buildLoopVectorsPassed))) && ((project request identity) =? (HolospaceBuildLoop::buildLoopIdentityDerives))) && ((project request verdict) =? (HolospaceBuildLoop::buildLoopVerdictVerified))) && (not ((HolospaceBuildLoop::buildLoopJudge request) =? (HolospaceBuildLoop::buildLoopAnswerReplace))))
+}
+
+theorem{
+  name: buildLoopInv007Holds,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  statement: ((buildLoopBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuildLoop::buildLoopAnswerKeep,
+      HolospaceBuildLoop::buildLoopAnswerMigrate,
+      HolospaceBuildLoop::buildLoopAnswerReplace,
+      HolospaceBuildLoop::buildLoopCheckFailed,
+      HolospaceBuildLoop::buildLoopCheckPassed,
+      HolospaceBuildLoop::buildLoopIdentityDerives,
+      HolospaceBuildLoop::buildLoopIdentityDiffers,
+      HolospaceBuildLoop::buildLoopJudge,
+      HolospaceBuildLoop::buildLoopRule1,
+      HolospaceBuildLoop::buildLoopRule2,
+      HolospaceBuildLoop::buildLoopTheoremsProved,
+      HolospaceBuildLoop::buildLoopTheoremsUnproved,
+      HolospaceBuildLoop::buildLoopTheoremsUnsettled,
+      HolospaceBuildLoop::buildLoopToolchainOther,
+      HolospaceBuildLoop::buildLoopToolchainPinned,
+      HolospaceBuildLoop::buildLoopVectorsFailed,
+      HolospaceBuildLoop::buildLoopVectorsNone,
+      HolospaceBuildLoop::buildLoopVectorsPassed,
+      HolospaceBuildLoop::buildLoopVerdictBlocked,
+      HolospaceBuildLoop::buildLoopVerdictVerified,
+      buildLoopBreaksInv007
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: buildLoopBreaksInv008,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  result: Bool,
+  body: ((((((((((project request check) <? 2) && ((project request theorems) <? 3)) && ((project request vectors) <? 3)) && ((project request identity) <? 2)) && ((project request verdict) <? 2)) && ((project request toolchain) <? 2)) && ((project request toolchain) =? (HolospaceBuildLoop::buildLoopToolchainPinned))) && ((project request check) =? (HolospaceBuildLoop::buildLoopCheckFailed))) && (not ((HolospaceBuildLoop::buildLoopJudge request) =? (HolospaceBuildLoop::buildLoopAnswerKeep))))
+}
+
+theorem{
+  name: buildLoopInv008Holds,
+  parameters: [request : HolospaceBuildLoop::BuildLoopRequest],
+  statement: ((buildLoopBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuildLoop::buildLoopAnswerKeep,
+      HolospaceBuildLoop::buildLoopAnswerMigrate,
+      HolospaceBuildLoop::buildLoopAnswerReplace,
+      HolospaceBuildLoop::buildLoopCheckFailed,
+      HolospaceBuildLoop::buildLoopCheckPassed,
+      HolospaceBuildLoop::buildLoopIdentityDerives,
+      HolospaceBuildLoop::buildLoopIdentityDiffers,
+      HolospaceBuildLoop::buildLoopJudge,
+      HolospaceBuildLoop::buildLoopRule1,
+      HolospaceBuildLoop::buildLoopRule2,
+      HolospaceBuildLoop::buildLoopTheoremsProved,
+      HolospaceBuildLoop::buildLoopTheoremsUnproved,
+      HolospaceBuildLoop::buildLoopTheoremsUnsettled,
+      HolospaceBuildLoop::buildLoopToolchainOther,
+      HolospaceBuildLoop::buildLoopToolchainPinned,
+      HolospaceBuildLoop::buildLoopVectorsFailed,
+      HolospaceBuildLoop::buildLoopVectorsNone,
+      HolospaceBuildLoop::buildLoopVectorsPassed,
+      HolospaceBuildLoop::buildLoopVerdictBlocked,
+      HolospaceBuildLoop::buildLoopVerdictVerified,
+      buildLoopBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

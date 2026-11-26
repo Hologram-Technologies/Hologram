@@ -8,14 +8,8 @@
 //! data, in `features/suites/holospace.pins.tsv`: kernel, module, declaration,
 //! and the text that declaration must contain.
 
-use std::path::PathBuf;
-
 fn read(path: &str) -> String {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(2)
-        .expect("crates/conformance is two below the root")
-        .to_path_buf();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     std::fs::read_to_string(root.join(path)).unwrap_or_else(|_| panic!("{path} is missing"))
 }
 
