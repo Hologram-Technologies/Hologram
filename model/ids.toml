@@ -1,116 +1,64 @@
-# model/ids.toml --- the conformance ID register.
-#
-# Every ID this repository claims, in one place, so that nothing is referenced
-# without being defined. `CONFORMANCE.md` is generated from this file. A test
-# whose name ends in an ID not listed here fails `check-model`, and an ID listed
-# here with no scenario and no test fails it too (CM-02).
-#
-# `level` is the honesty level (R2):
-#   some-true  a fact reproduced from an authority; not established here
-#   build      constructed here and validated against its oracle
-#   open       measured and reported, never asserted
-#
-# Every row here has a scenario in `features/suites/` and a test whose name ends
-# in the ID, lowercased with underscores (R3, CM-02). There is no "pending"
-# state: a capability that is not built does not get a row, and every row in this
-# file is built.
-#
-# A row that specifies a public failure declares its error type (R5):
-#
-#   failure   the error type, as written in `Result<_, E>`
-#   negative  the ID of the `build` row whose test provokes the refusal and
-#             observes it; this row's own ID when the row is that claim
-#
-# `cargo xtask audit-limits` lets a shipped crate name an error type in a
-# `Result` only when a row here declares it and the negative test exists. A type
-# is declared once. Nothing else sanctions a type: there is no list in the gate.
-#
-# The first row is the template's own Prism application in `app/` (TC-01).
-# A capability starts with a row here; `just new-capability` writes the row,
-# its scenario and its failing test in the order `AGENTS.md` sets out.
-
-spec = "template/1"
-
-[[id]]
-id = "FR-01"
-level = "build"
-suite = "frame"
-statement = "With a working worker, the page loads and verifies the archive only in that worker before using its identities or guest"
-
-[[id]]
-id = "FR-02"
-level = "build"
-suite = "frame"
-statement = "A returning browser whose worker kept an earlier deploy serves this deploy from the navigation that brings its page"
-
-[[id]]
-id = "FR-03"
-level = "build"
-suite = "frame"
-statement = "A first visit's bytes are counted once the page has started, the frame's and the app's each within its own budget"
-
-[[id]]
-id = "FR-04"
-level = "build"
-suite = "frame"
-statement = "An app's workspace key opens only on a device of the Prism ID that made it, follows the ID when it joins or is recovered, and stays locked on a removed device"
-
-[[id]]
-id = "FR-05"
-level = "build"
-suite = "frame"
-statement = "An app's pages on every device of one Prism ID meet on a relay topic only those devices derive, per app, with every message sealed to the ID, and a removed device is left behind"
+spec = "template/2"
 
 [[id]]
 id = "HK-01"
 level = "build"
 suite = "holospace"
 statement = "An app is answered verified exactly when its seal, members, provenance and acceptance vectors all pass and its signature is absent or valid, and blocked otherwise"
+theorems = ["HolospaceLaunchVerdictProofs.verdictInv001Holds", "HolospaceLaunchVerdictProofs.verdictInv002Holds", "HolospaceLaunchVerdictProofs.verdictInv003Holds", "HolospaceLaunchVerdictProofs.verdictInv004Holds", "HolospaceLaunchVerdictProofs.verdictInv005Holds", "HolospaceLaunchVerdictProofs.verdictInv006Holds", "HolospaceLaunchVerdictProofs.verdictInv007Holds", "HolospaceLaunchVerdictProofs.verdictInv008Holds"]
 
 [[id]]
 id = "HK-02"
 level = "build"
 suite = "holospace"
 statement = "Bytes whose hash differs from the requested name are never accepted or re-keyed, and a SHA-256 name is re-keyed only at import"
+theorems = ["HolospaceAdmissionProofs.admissionInv001Holds", "HolospaceAdmissionProofs.admissionInv002Holds", "HolospaceAdmissionProofs.admissionInv003Holds", "HolospaceAdmissionProofs.admissionInv004Holds", "HolospaceAdmissionProofs.admissionInv005Holds", "HolospaceAdmissionProofs.admissionInv006Holds", "HolospaceAdmissionProofs.admissionInv007Holds"]
 
 [[id]]
 id = "HK-03"
 level = "build"
 suite = "holospace"
 statement = "A holospace is never allowed another holospace's private state, is always allowed its own, and never writes shared content"
+theorems = ["HolospaceIsolationProofs.isolationInv001Holds", "HolospaceIsolationProofs.isolationInv002Holds", "HolospaceIsolationProofs.isolationInv003Holds"]
 
 [[id]]
 id = "HK-04"
 level = "build"
 suite = "holospace"
 statement = "Nothing is allowed without a grant except a holospace's read and write of its own storage, a denied request is always denied, and a network request through an extension or a node is never answered allow"
+theorems = ["HolospaceCapabilityGateProofs.gateInv001Holds", "HolospaceCapabilityGateProofs.gateInv002Holds", "HolospaceCapabilityGateProofs.gateInv003Holds", "HolospaceCapabilityGateProofs.gateInv004Holds", "HolospaceCapabilityGateProofs.gateInv005Holds", "HolospaceCapabilityGateProofs.gateInv006Holds", "HolospaceCapabilityGateProofs.gateInv007Holds", "HolospaceCapabilityGateProofs.gateInv008Holds", "HolospaceCapabilityGateProofs.gateInv009Holds", "HolospaceCapabilityGateProofs.gateInv010Holds", "HolospaceCapabilityGateProofs.gateInv011Holds", "HolospaceCapabilityGateProofs.gateInv012Holds", "HolospaceCapabilityGateProofs.gateInv013Holds", "HolospaceCapabilityGateProofs.gateInv014Holds", "HolospaceCapabilityGateProofs.gateInv015Holds", "HolospaceCapabilityGateProofs.gateInv016Holds", "HolospaceCapabilityGateProofs.gateInv017Holds", "HolospaceCapabilityGateProofs.gateInv018Holds", "HolospaceCapabilityGateProofs.gateInv019Holds", "HolospaceCapabilityGateProofs.gateInv020Holds", "HolospaceCapabilityGateProofs.gateInv021Holds", "HolospaceCapabilityGateProofs.gateInv022Holds"]
 
 [[id]]
 id = "HK-05"
 level = "build"
 suite = "holospace"
 statement = "Start, suspend and resume are answered only in the phase each needs, resume only with the latest snapshot, and nothing follows terminate"
+theorems = ["HolospaceLifecycleProofs.lifecycleInv001Holds", "HolospaceLifecycleProofs.lifecycleInv002Holds", "HolospaceLifecycleProofs.lifecycleInv003Holds", "HolospaceLifecycleProofs.lifecycleInv004Holds", "HolospaceLifecycleProofs.lifecycleInv005Holds", "HolospaceLifecycleProofs.lifecycleInv006Holds", "HolospaceLifecycleProofs.lifecycleInv007Holds", "HolospaceLifecycleProofs.lifecycleInv008Holds", "HolospaceLifecycleProofs.lifecycleInv009Holds", "HolospaceLifecycleProofs.lifecycleInv010Holds", "HolospaceLifecycleProofs.lifecycleInv011Holds", "HolospaceLifecycleProofs.lifecycleInv012Holds", "HolospaceLifecycleProofs.lifecycleInv013Holds", "HolospaceLifecycleProofs.lifecycleInv014Holds", "HolospaceLifecycleProofs.lifecycleInv015Holds", "HolospaceLifecycleProofs.lifecycleInv016Holds", "HolospaceLifecycleProofs.lifecycleInv017Holds"]
 
 [[id]]
 id = "HK-06"
 level = "build"
 suite = "holospace"
 statement = "The same architecture and definition digest give the same identity bytes, and a different architecture or digest always gives different ones"
+theorems = ["HolospaceIdentity.sameGivesSame", "HolospaceIdentity.archChangesIdentity", "HolospaceIdentity.encodingInjective", "HolospaceIdentity.preimageFits"]
 
 [[id]]
 id = "HK-07"
 level = "build"
 suite = "holospace"
 statement = "A build replaces the running app exactly when it checked, every theorem was proved, every vector passed, its application κ derives from its manifest and it verified under the pinned toolchain; under another toolchain it is answered migrate, and otherwise the running app is kept"
+theorems = ["HolospaceBuildLoopProofs.buildLoopInv001Holds", "HolospaceBuildLoopProofs.buildLoopInv002Holds", "HolospaceBuildLoopProofs.buildLoopInv003Holds", "HolospaceBuildLoopProofs.buildLoopInv004Holds", "HolospaceBuildLoopProofs.buildLoopInv005Holds", "HolospaceBuildLoopProofs.buildLoopInv006Holds", "HolospaceBuildLoopProofs.buildLoopInv007Holds", "HolospaceBuildLoopProofs.buildLoopInv008Holds"]
 
 [[id]]
 id = "HK-08"
 level = "build"
 suite = "holospace"
 statement = "A workspace operation is refused when its path escapes the workspace, a read is answered only for verified bytes, a change on a stale base is a conflict, and a write never exceeds the quota"
+theorems = ["HolospaceWorkspaceProofs.workspaceInv001Holds", "HolospaceWorkspaceProofs.workspaceInv002Holds", "HolospaceWorkspaceProofs.workspaceInv003Holds", "HolospaceWorkspaceProofs.workspaceInv004Holds", "HolospaceWorkspaceProofs.workspaceInv005Holds", "HolospaceWorkspaceProofs.workspaceInv006Holds", "HolospaceWorkspaceProofs.workspaceInv007Holds"]
 
 [[id]]
 id = "HK-09"
 level = "build"
 suite = "holospace"
 statement = "Prism IDE is answered only from a sandboxed frame, only for the holospace it was opened on, only for that holospace's files, builds and settings, and only when the capability gate allows; the store, keys and grants are never answered"
+theorems = ["HolospaceIdeBoundaryProofs.ideInv001Holds", "HolospaceIdeBoundaryProofs.ideInv002Holds", "HolospaceIdeBoundaryProofs.ideInv003Holds", "HolospaceIdeBoundaryProofs.ideInv004Holds", "HolospaceIdeBoundaryProofs.ideInv005Holds"]

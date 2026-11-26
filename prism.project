@@ -1,0 +1,5 @@
+# The identity of this project to a holospace. `prism-code init` made it once, from 32 random bytes, and never
+# rewrites it. A holospace opened from this project is named by it, so it keeps its files and storage as the
+# model changes. A copy of this folder is the same project to a holospace: change the ID to make it another.
+# No build reads this file, so it is not part of the app and does not change the app's address.
+id = "df36a007ee9038bce273e44b691fa5ea93d16d097cf1267919919302ee009759"

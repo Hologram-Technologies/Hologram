@@ -170,35 +170,35 @@ definition{
   name: workspaceRule1,
   parameters: [request : WorkspaceRequest],
   result: Bool,
-  body: (((project request path) =? (workspacePathEscapes)) && true)
+  body: ((project request path) =? (workspacePathEscapes))
 }
 
 definition{
   name: workspaceRule2,
   parameters: [request : WorkspaceRequest],
   result: Bool,
-  body: (((project request op) =? (workspaceOpRead)) && (((project request bytes) =? (workspaceBytesUnverified)) && true))
+  body: (((project request op) =? (workspaceOpRead)) && ((project request bytes) =? (workspaceBytesUnverified)))
 }
 
 definition{
   name: workspaceRule3,
   parameters: [request : WorkspaceRequest],
   result: Bool,
-  body: (((project request op) =? (workspaceOpRead)) && true)
+  body: ((project request op) =? (workspaceOpRead))
 }
 
 definition{
   name: workspaceRule4,
   parameters: [request : WorkspaceRequest],
   result: Bool,
-  body: (((project request base) =? (workspaceBaseStale)) && true)
+  body: ((project request base) =? (workspaceBaseStale))
 }
 
 definition{
   name: workspaceRule5,
   parameters: [request : WorkspaceRequest],
   result: Bool,
-  body: (((project request op) =? (workspaceOpWrite)) && (((project request size) =? (workspaceSizeOver)) && true))
+  body: (((project request op) =? (workspaceOpWrite)) && ((project request size) =? (workspaceSizeOver)))
 }
 
 definition{
