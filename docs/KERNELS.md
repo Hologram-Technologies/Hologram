@@ -1,5 +1,9 @@
 # Holospace kernels: what is proved
 
+## Split into two holos (2026-11-27)
+
+A returning visit to the shell opened and checked the whole kernel before anything else: 3,059,764 bytes, every one hashed several times by the fixed rule that opens it (its label, its seal, each member). Measured in the shell, that was the largest part of the visit in Firefox and WebKit. The kernel is now two apps, each its own holo and its own template contract 2 workspace. The Holospace kernel (the root: HK-01 to HK-06) holds what every visit needs before an app runs, and is 1,757,849 bytes. The work kernel (`work/`: HK-07 to HK-13) holds the work inside a running holospace, and a host opens it only when one of its words is first asked. Each module moved whole with its theorems; each acceptance vector moved to the kernel whose word it asks, and each kernel also answers one request of each of the other's words `invalid`. TEMPLATE-VERIFICATION.md records both builds and a planted defect in the work kernel.
+
 ## Current state: one LexLean app, published (2026-11-20)
 
 The kernels are one hand-maintained LexLean app, started from the Prism SDK's `decision-app` starter (prism-code 0.10.1) and published from a Prism template instance: https://github.com/Hologram-Technologies/holospace, page https://hologram-technologies.github.io/holospace/. Everything below this section describes the earlier per-kernel builds and is kept as history.

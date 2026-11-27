@@ -1,28 +1,30 @@
 # Holospace kernel
 
-The Holospace kernel is a Prism app. It decides every Holospace question in a proved LexLean model, one request and one answer each. Browser hosts such as [holospace-shell](https://github.com/Hologram-Technologies/holospace-shell) and Prism Foundry run it, and hold no rules of their own.
+The Holospace kernel decides every Holospace question in proved LexLean models, one request and one answer each. Browser hosts such as [holospace-shell](https://github.com/Hologram-Technologies/holospace-shell) and Prism Foundry run it, and hold no rules of their own.
 
-| Route | Kernel | Decides |
-| --- | --- | --- |
-| `verdict` | HK-01 `HolospaceLaunchVerdict` | whether an app is verified: seal, members, provenance, vectors, signature |
-| `admission` | HK-02 `HolospaceAdmission` | whether bytes are taken under the name they were asked for |
-| `isolation` | HK-03 `HolospaceIsolation` | whether one holospace may touch another's state |
-| `gate` | HK-04 `HolospaceCapabilityGate` | whether a request is allowed, denied or asked, by grant |
-| `lifecycle` | HK-05 `HolospaceLifecycle` | start, suspend, resume and terminate |
-| (identity) | HK-06 `HolospaceIdentity` | a holospace's identity bytes, from architecture and definition digest |
-| `build` | HK-07 `HolospaceBuildLoop` | whether a build replaces the running app, is kept, or must migrate |
-| `workspace` | HK-08 `HolospaceWorkspace` | whether a file operation is ok, a conflict, or refused |
-| `ide` | HK-09 `HolospaceIdeBoundary` | what Prism IDE may get from the holospace it was opened on |
-| `imports` | HK-10 `HolospaceProgramImports` | which of a program's declared imports it is linked to |
-| `process` | HK-11 `HolospaceProcess` | whether a process starts, and what is delivered, ended or ignored |
-| `command` | HK-12 `HolospaceCommand` | whether a command line runs a builtin, a program from the table, or nothing |
-| `route` | HK-13 `HolospaceRouting` | which build answers a request to a holospace's server |
+It is two Prism apps, each its own holo, so that a visit opens only what it needs. The Holospace kernel, in `app/`, decides what every visit needs before an app runs, and a host opens it with its page. The work kernel, in `work/`, decides the work inside a running holospace, and a host opens it only when one of its words is first asked. Each answers the other's words `invalid`. Splitting changed no decision: each module, its theorems and its vectors moved whole.
 
-`CONFORMANCE.md` lists every claim with the theorems that prove it. It is generated from `model/ids.toml`.
+| Route | Kernel | Holo | Decides |
+| --- | --- | --- | --- |
+| `verdict` | HK-01 `HolospaceLaunchVerdict` | Holospace kernel | whether an app is verified: seal, members, provenance, vectors, signature |
+| `admission` | HK-02 `HolospaceAdmission` | Holospace kernel | whether bytes are taken under the name they were asked for |
+| `isolation` | HK-03 `HolospaceIsolation` | Holospace kernel | whether one holospace may touch another's state |
+| `gate` | HK-04 `HolospaceCapabilityGate` | Holospace kernel | whether a request is allowed, denied or asked, by grant |
+| `lifecycle` | HK-05 `HolospaceLifecycle` | Holospace kernel | start, suspend, resume and terminate |
+| (identity) | HK-06 `HolospaceIdentity` | Holospace kernel | a holospace's identity bytes, from architecture and definition digest |
+| `build` | HK-07 `HolospaceBuildLoop` | work kernel | whether a build replaces the running app, is kept, or must migrate |
+| `workspace` | HK-08 `HolospaceWorkspace` | work kernel | whether a file operation is ok, a conflict, or refused |
+| `ide` | HK-09 `HolospaceIdeBoundary` | work kernel | what Prism IDE may get from the holospace it was opened on |
+| `imports` | HK-10 `HolospaceProgramImports` | work kernel | which of a program's declared imports it is linked to |
+| `process` | HK-11 `HolospaceProcess` | work kernel | whether a process starts, and what is delivered, ended or ignored |
+| `command` | HK-12 `HolospaceCommand` | work kernel | whether a command line runs a builtin, a program from the table, or nothing |
+| `route` | HK-13 `HolospaceRouting` | work kernel | which build answers a request to a holospace's server |
+
+Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06), `work/` for the work kernel (HK-07 to HK-13). In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
 
 ## Check, build and verify
 
-The project is template contract 2. Node.js 22 or later and `prism-code` are all it needs. LexLean and Lean's kernel run in the same process as WebAssembly, with no container, server or host toolchain.
+The project is template contract 2. Node.js 22 or later and `prism-code` are all it needs. LexLean and Lean's kernel run in the same process as WebAssembly, with no container, server or host toolchain. Run each command here for the Holospace kernel, and in `work/` for the work kernel, which writes `work/app/.prism/build/holospace-work-kernel.holo`.
 
 ```
 npx prism-code@0.11.5 check --json    # the model checks, every theorem is proved, the contract holds
@@ -30,13 +32,13 @@ npx prism-code@0.11.5 build --json    # check, then write app/.prism/build/holos
 npx prism-code@0.11.5 verify --json   # prove again, require the holo to be the build of the model, replay every vector
 ```
 
-The `pages` workflow runs `build` and `verify` on every push and pull request. On `main`, it publishes the holo at https://hologram-technologies.github.io/holospace/app.holo with signed build provenance.
+The `pages` workflow runs `build` and `verify` on every push and pull request. On `main`, it publishes the Holospace kernel at https://hologram-technologies.github.io/holospace/app.holo and the work kernel at https://hologram-technologies.github.io/holospace/work/app.holo, each with signed build provenance.
 
 ## Where things are
 
-- `app/src/` holds the model: one module per kernel, its proofs beside it, and `Holospace.lex.tex`, which routes a request by its first word and carries the acceptance vectors.
-- `model/ids.toml` is the claim register.
-- `features/suites/holospace.feature` holds one scenario per claim.
+- `app/src/` holds the Holospace kernel's model: one module per kernel, its proofs beside it, and `Holospace.lex.tex`, which routes a request by its first word and carries the acceptance vectors. `work/app/src/` holds the work kernel's the same way, routed by `HolospaceWork.lex.tex`.
+- `model/ids.toml` and `work/model/ids.toml` are the claim registers.
+- `features/suites/holospace.feature` and `work/features/suites/holospace.feature` hold one scenario per claim.
 - `docs/` explains the design, starting with `docs/KERNELS.md`.
 - `AGENTS.md` sets the rules every change follows.
 

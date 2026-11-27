@@ -1,8 +1,9 @@
-# Checks, builds and verifies the Holospace kernel with prism-code, the only tool template contract 2 needs, and
-# publishes it. Project content, not universal policy.
+# Checks, builds and verifies the Holospace kernel and the work kernel with prism-code, the only tool template
+# contract 2 needs, and publishes both. Project content, not universal policy.
 #
-# The page carries app.holo at the address holospace-shell pins (kernels/kernel.json, `source`), with the
-# signed provenance of the run that built it, and an index that opens the kernel in a holospace by its label.
+# The page carries app.holo and work/app.holo at the addresses holospace-shell pins (kernels/kernel.json, `source`
+# and each on-demand kernel's `source`), with the signed provenance of the run that built them, and an index that
+# opens the Holospace kernel in a holospace by its label.
 name: pages
 
 on:
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    name: check, build and verify the kernel; sign its provenance
+    name: check, build and verify both kernels; sign their provenance
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -43,19 +44,29 @@ jobs:
       - name: Verify
         run: npx -y prism-code@0.11.5 verify --json > verify.json || { cat verify.json; exit 1; }
       # build writes CONFORMANCE.md from model/ids.toml; the committed bytes must be that output (R1).
+      # The work kernel is a workspace of its own, in work/: the same three gates, there.
+      - name: Build the work kernel
+        working-directory: work
+        run: npx -y prism-code@0.11.5 build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the work kernel
+        working-directory: work
+        run: npx -y prism-code@0.11.5 verify --json > verify.json || { cat verify.json; exit 1; }
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- CONFORMANCE.md
+        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md
       - name: The page
         run: |
           address=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("verify.json","utf8")).summary.address)')
           cp -r app/.prism/site site
+          mkdir -p site/work && cp work/app/.prism/site/app.holo work/app/.prism/site/app.holo.json site/work/
           open="https://hologram-technologies.github.io/holospace-shell/space.html#app=${address}&holo=https://hologram-technologies.github.io/holospace/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/index.html
       - name: Sign the holo's build provenance
         if: github.event_name != 'pull_request'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: site/app.holo
+          subject-path: |
+            site/app.holo
+            site/work/app.holo
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
