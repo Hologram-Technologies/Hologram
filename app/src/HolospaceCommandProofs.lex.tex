@@ -1,0 +1,184 @@
+\begin{lexlean}{HolospaceCommandProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceCommand}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: commandBreaksInv001,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  result: Bool,
+  body: ((((((project request found) <? 3) && ((project request verified) <? 2)) && ((project request path) <? 2)) && ((project request path) =? (HolospaceCommand::commandPathOutside))) && ((HolospaceCommand::commandJudge request) =? (HolospaceCommand::commandAnswerRun)))
+}
+
+theorem{
+  name: commandInv001Holds,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  statement: ((commandBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCommand::commandAnswerBuiltin,
+      HolospaceCommand::commandAnswerNotfound,
+      HolospaceCommand::commandAnswerRefuse,
+      HolospaceCommand::commandAnswerRun,
+      HolospaceCommand::commandFoundBuiltin,
+      HolospaceCommand::commandFoundNone,
+      HolospaceCommand::commandFoundTable,
+      HolospaceCommand::commandJudge,
+      HolospaceCommand::commandPathInside,
+      HolospaceCommand::commandPathOutside,
+      HolospaceCommand::commandRule1,
+      HolospaceCommand::commandRule2,
+      HolospaceCommand::commandRule3,
+      HolospaceCommand::commandRule4,
+      HolospaceCommand::commandVerifiedNo,
+      HolospaceCommand::commandVerifiedYes,
+      commandBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: commandBreaksInv002,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  result: Bool,
+  body: ((((((project request found) <? 3) && ((project request verified) <? 2)) && ((project request path) <? 2)) && ((project request path) =? (HolospaceCommand::commandPathOutside))) && ((HolospaceCommand::commandJudge request) =? (HolospaceCommand::commandAnswerBuiltin)))
+}
+
+theorem{
+  name: commandInv002Holds,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  statement: ((commandBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCommand::commandAnswerBuiltin,
+      HolospaceCommand::commandAnswerNotfound,
+      HolospaceCommand::commandAnswerRefuse,
+      HolospaceCommand::commandAnswerRun,
+      HolospaceCommand::commandFoundBuiltin,
+      HolospaceCommand::commandFoundNone,
+      HolospaceCommand::commandFoundTable,
+      HolospaceCommand::commandJudge,
+      HolospaceCommand::commandPathInside,
+      HolospaceCommand::commandPathOutside,
+      HolospaceCommand::commandRule1,
+      HolospaceCommand::commandRule2,
+      HolospaceCommand::commandRule3,
+      HolospaceCommand::commandRule4,
+      HolospaceCommand::commandVerifiedNo,
+      HolospaceCommand::commandVerifiedYes,
+      commandBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: commandBreaksInv003,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  result: Bool,
+  body: ((((((project request found) <? 3) && ((project request verified) <? 2)) && ((project request path) <? 2)) && ((project request verified) =? (HolospaceCommand::commandVerifiedNo))) && ((HolospaceCommand::commandJudge request) =? (HolospaceCommand::commandAnswerRun)))
+}
+
+theorem{
+  name: commandInv003Holds,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  statement: ((commandBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCommand::commandAnswerBuiltin,
+      HolospaceCommand::commandAnswerNotfound,
+      HolospaceCommand::commandAnswerRefuse,
+      HolospaceCommand::commandAnswerRun,
+      HolospaceCommand::commandFoundBuiltin,
+      HolospaceCommand::commandFoundNone,
+      HolospaceCommand::commandFoundTable,
+      HolospaceCommand::commandJudge,
+      HolospaceCommand::commandPathInside,
+      HolospaceCommand::commandPathOutside,
+      HolospaceCommand::commandRule1,
+      HolospaceCommand::commandRule2,
+      HolospaceCommand::commandRule3,
+      HolospaceCommand::commandRule4,
+      HolospaceCommand::commandVerifiedNo,
+      HolospaceCommand::commandVerifiedYes,
+      commandBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: commandBreaksInv004,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  result: Bool,
+  body: (((((((project request found) <? 3) && ((project request verified) <? 2)) && ((project request path) <? 2)) && ((project request found) =? (HolospaceCommand::commandFoundNone))) && ((project request path) =? (HolospaceCommand::commandPathInside))) && (not ((HolospaceCommand::commandJudge request) =? (HolospaceCommand::commandAnswerNotfound))))
+}
+
+theorem{
+  name: commandInv004Holds,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  statement: ((commandBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCommand::commandAnswerBuiltin,
+      HolospaceCommand::commandAnswerNotfound,
+      HolospaceCommand::commandAnswerRefuse,
+      HolospaceCommand::commandAnswerRun,
+      HolospaceCommand::commandFoundBuiltin,
+      HolospaceCommand::commandFoundNone,
+      HolospaceCommand::commandFoundTable,
+      HolospaceCommand::commandJudge,
+      HolospaceCommand::commandPathInside,
+      HolospaceCommand::commandPathOutside,
+      HolospaceCommand::commandRule1,
+      HolospaceCommand::commandRule2,
+      HolospaceCommand::commandRule3,
+      HolospaceCommand::commandRule4,
+      HolospaceCommand::commandVerifiedNo,
+      HolospaceCommand::commandVerifiedYes,
+      commandBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: commandBreaksInv005,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  result: Bool,
+  body: ((((((((project request found) <? 3) && ((project request verified) <? 2)) && ((project request path) <? 2)) && ((project request found) =? (HolospaceCommand::commandFoundTable))) && ((project request verified) =? (HolospaceCommand::commandVerifiedYes))) && ((project request path) =? (HolospaceCommand::commandPathInside))) && (not ((HolospaceCommand::commandJudge request) =? (HolospaceCommand::commandAnswerRun))))
+}
+
+theorem{
+  name: commandInv005Holds,
+  parameters: [request : HolospaceCommand::CommandRequest],
+  statement: ((commandBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCommand::commandAnswerBuiltin,
+      HolospaceCommand::commandAnswerNotfound,
+      HolospaceCommand::commandAnswerRefuse,
+      HolospaceCommand::commandAnswerRun,
+      HolospaceCommand::commandFoundBuiltin,
+      HolospaceCommand::commandFoundNone,
+      HolospaceCommand::commandFoundTable,
+      HolospaceCommand::commandJudge,
+      HolospaceCommand::commandPathInside,
+      HolospaceCommand::commandPathOutside,
+      HolospaceCommand::commandRule1,
+      HolospaceCommand::commandRule2,
+      HolospaceCommand::commandRule3,
+      HolospaceCommand::commandRule4,
+      HolospaceCommand::commandVerifiedNo,
+      HolospaceCommand::commandVerifiedYes,
+      commandBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

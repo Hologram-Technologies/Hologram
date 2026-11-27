@@ -13,6 +13,10 @@ The Holospace kernel is a Prism app. It decides every Holospace question in a pr
 | `build` | HK-07 `HolospaceBuildLoop` | whether a build replaces the running app, is kept, or must migrate |
 | `workspace` | HK-08 `HolospaceWorkspace` | whether a file operation is ok, a conflict, or refused |
 | `ide` | HK-09 `HolospaceIdeBoundary` | what Prism IDE may get from the holospace it was opened on |
+| `imports` | HK-10 `HolospaceProgramImports` | which of a program's declared imports it is linked to |
+| `process` | HK-11 `HolospaceProcess` | whether a process starts, and what is delivered, ended or ignored |
+| `command` | HK-12 `HolospaceCommand` | whether a command line runs a builtin, a program from the table, or nothing |
+| `route` | HK-13 `HolospaceRouting` | which build answers a request to a holospace's server |
 
 `CONFORMANCE.md` lists every claim with the theorems that prove it. It is generated from `model/ids.toml`.
 

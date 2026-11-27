@@ -1,0 +1,141 @@
+\begin{lexlean}{HolospaceRoutingProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceRouting}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: routeBreaksInv001,
+  parameters: [request : HolospaceRouting::RouteRequest],
+  result: Bool,
+  body: ((((((project request space) <? 2) && ((project request handler) <? 2)) && ((project request build) <? 3)) && ((project request space) =? (HolospaceRouting::routeSpaceOther))) && ((HolospaceRouting::routeJudge request) =? (HolospaceRouting::routeAnswerServe)))
+}
+
+theorem{
+  name: routeInv001Holds,
+  parameters: [request : HolospaceRouting::RouteRequest],
+  statement: ((routeBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRouting::routeAnswerNone,
+      HolospaceRouting::routeAnswerRefuse,
+      HolospaceRouting::routeAnswerServe,
+      HolospaceRouting::routeBuildCandidate,
+      HolospaceRouting::routeBuildCurrent,
+      HolospaceRouting::routeBuildStale,
+      HolospaceRouting::routeHandlerAbsent,
+      HolospaceRouting::routeHandlerPresent,
+      HolospaceRouting::routeJudge,
+      HolospaceRouting::routeRule1,
+      HolospaceRouting::routeRule2,
+      HolospaceRouting::routeRule3,
+      HolospaceRouting::routeSpaceOther,
+      HolospaceRouting::routeSpaceOwn,
+      routeBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: routeBreaksInv002,
+  parameters: [request : HolospaceRouting::RouteRequest],
+  result: Bool,
+  body: ((((((project request space) <? 2) && ((project request handler) <? 2)) && ((project request build) <? 3)) && ((project request build) =? (HolospaceRouting::routeBuildStale))) && ((HolospaceRouting::routeJudge request) =? (HolospaceRouting::routeAnswerServe)))
+}
+
+theorem{
+  name: routeInv002Holds,
+  parameters: [request : HolospaceRouting::RouteRequest],
+  statement: ((routeBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRouting::routeAnswerNone,
+      HolospaceRouting::routeAnswerRefuse,
+      HolospaceRouting::routeAnswerServe,
+      HolospaceRouting::routeBuildCandidate,
+      HolospaceRouting::routeBuildCurrent,
+      HolospaceRouting::routeBuildStale,
+      HolospaceRouting::routeHandlerAbsent,
+      HolospaceRouting::routeHandlerPresent,
+      HolospaceRouting::routeJudge,
+      HolospaceRouting::routeRule1,
+      HolospaceRouting::routeRule2,
+      HolospaceRouting::routeRule3,
+      HolospaceRouting::routeSpaceOther,
+      HolospaceRouting::routeSpaceOwn,
+      routeBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: routeBreaksInv003,
+  parameters: [request : HolospaceRouting::RouteRequest],
+  result: Bool,
+  body: ((((((project request space) <? 2) && ((project request handler) <? 2)) && ((project request build) <? 3)) && ((project request build) =? (HolospaceRouting::routeBuildCandidate))) && ((HolospaceRouting::routeJudge request) =? (HolospaceRouting::routeAnswerServe)))
+}
+
+theorem{
+  name: routeInv003Holds,
+  parameters: [request : HolospaceRouting::RouteRequest],
+  statement: ((routeBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRouting::routeAnswerNone,
+      HolospaceRouting::routeAnswerRefuse,
+      HolospaceRouting::routeAnswerServe,
+      HolospaceRouting::routeBuildCandidate,
+      HolospaceRouting::routeBuildCurrent,
+      HolospaceRouting::routeBuildStale,
+      HolospaceRouting::routeHandlerAbsent,
+      HolospaceRouting::routeHandlerPresent,
+      HolospaceRouting::routeJudge,
+      HolospaceRouting::routeRule1,
+      HolospaceRouting::routeRule2,
+      HolospaceRouting::routeRule3,
+      HolospaceRouting::routeSpaceOther,
+      HolospaceRouting::routeSpaceOwn,
+      routeBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: routeBreaksInv004,
+  parameters: [request : HolospaceRouting::RouteRequest],
+  result: Bool,
+  body: ((((((((project request space) <? 2) && ((project request handler) <? 2)) && ((project request build) <? 3)) && ((project request space) =? (HolospaceRouting::routeSpaceOwn))) && ((project request handler) =? (HolospaceRouting::routeHandlerPresent))) && ((project request build) =? (HolospaceRouting::routeBuildCurrent))) && (not ((HolospaceRouting::routeJudge request) =? (HolospaceRouting::routeAnswerServe))))
+}
+
+theorem{
+  name: routeInv004Holds,
+  parameters: [request : HolospaceRouting::RouteRequest],
+  statement: ((routeBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRouting::routeAnswerNone,
+      HolospaceRouting::routeAnswerRefuse,
+      HolospaceRouting::routeAnswerServe,
+      HolospaceRouting::routeBuildCandidate,
+      HolospaceRouting::routeBuildCurrent,
+      HolospaceRouting::routeBuildStale,
+      HolospaceRouting::routeHandlerAbsent,
+      HolospaceRouting::routeHandlerPresent,
+      HolospaceRouting::routeJudge,
+      HolospaceRouting::routeRule1,
+      HolospaceRouting::routeRule2,
+      HolospaceRouting::routeRule3,
+      HolospaceRouting::routeSpaceOther,
+      HolospaceRouting::routeSpaceOwn,
+      routeBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

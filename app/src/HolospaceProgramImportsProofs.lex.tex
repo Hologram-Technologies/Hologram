@@ -1,0 +1,282 @@
+\begin{lexlean}{HolospaceProgramImportsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceProgramImports}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: importsBreaksInv001,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  result: Bool,
+  body: (((((((project request iface) <? 7) && ((project request declared) <? 2)) && ((project request granted) <? 2)) && ((project request scope) <? 2)) && ((project request iface) =? (HolospaceProgramImports::importsIfaceSockets))) && ((HolospaceProgramImports::importsJudge request) =? (HolospaceProgramImports::importsAnswerLink)))
+}
+
+theorem{
+  name: importsInv001Holds,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  statement: ((importsBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProgramImports::importsAnswerLink,
+      HolospaceProgramImports::importsAnswerRefuse,
+      HolospaceProgramImports::importsDeclaredNo,
+      HolospaceProgramImports::importsDeclaredYes,
+      HolospaceProgramImports::importsGrantedNo,
+      HolospaceProgramImports::importsGrantedYes,
+      HolospaceProgramImports::importsIfaceCli,
+      HolospaceProgramImports::importsIfaceClocks,
+      HolospaceProgramImports::importsIfaceFilesystem,
+      HolospaceProgramImports::importsIfaceHttpout,
+      HolospaceProgramImports::importsIfaceIo,
+      HolospaceProgramImports::importsIfaceRandom,
+      HolospaceProgramImports::importsIfaceSockets,
+      HolospaceProgramImports::importsJudge,
+      HolospaceProgramImports::importsRule1,
+      HolospaceProgramImports::importsRule2,
+      HolospaceProgramImports::importsRule3,
+      HolospaceProgramImports::importsRule4,
+      HolospaceProgramImports::importsScopeInside,
+      HolospaceProgramImports::importsScopeOutside,
+      importsBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsBreaksInv002,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  result: Bool,
+  body: (((((((project request iface) <? 7) && ((project request declared) <? 2)) && ((project request granted) <? 2)) && ((project request scope) <? 2)) && ((project request declared) =? (HolospaceProgramImports::importsDeclaredNo))) && ((HolospaceProgramImports::importsJudge request) =? (HolospaceProgramImports::importsAnswerLink)))
+}
+
+theorem{
+  name: importsInv002Holds,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  statement: ((importsBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProgramImports::importsAnswerLink,
+      HolospaceProgramImports::importsAnswerRefuse,
+      HolospaceProgramImports::importsDeclaredNo,
+      HolospaceProgramImports::importsDeclaredYes,
+      HolospaceProgramImports::importsGrantedNo,
+      HolospaceProgramImports::importsGrantedYes,
+      HolospaceProgramImports::importsIfaceCli,
+      HolospaceProgramImports::importsIfaceClocks,
+      HolospaceProgramImports::importsIfaceFilesystem,
+      HolospaceProgramImports::importsIfaceHttpout,
+      HolospaceProgramImports::importsIfaceIo,
+      HolospaceProgramImports::importsIfaceRandom,
+      HolospaceProgramImports::importsIfaceSockets,
+      HolospaceProgramImports::importsJudge,
+      HolospaceProgramImports::importsRule1,
+      HolospaceProgramImports::importsRule2,
+      HolospaceProgramImports::importsRule3,
+      HolospaceProgramImports::importsRule4,
+      HolospaceProgramImports::importsScopeInside,
+      HolospaceProgramImports::importsScopeOutside,
+      importsBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsBreaksInv003,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  result: Bool,
+  body: ((((((((project request iface) <? 7) && ((project request declared) <? 2)) && ((project request granted) <? 2)) && ((project request scope) <? 2)) && ((project request iface) =? (HolospaceProgramImports::importsIfaceFilesystem))) && ((project request scope) =? (HolospaceProgramImports::importsScopeOutside))) && ((HolospaceProgramImports::importsJudge request) =? (HolospaceProgramImports::importsAnswerLink)))
+}
+
+theorem{
+  name: importsInv003Holds,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  statement: ((importsBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProgramImports::importsAnswerLink,
+      HolospaceProgramImports::importsAnswerRefuse,
+      HolospaceProgramImports::importsDeclaredNo,
+      HolospaceProgramImports::importsDeclaredYes,
+      HolospaceProgramImports::importsGrantedNo,
+      HolospaceProgramImports::importsGrantedYes,
+      HolospaceProgramImports::importsIfaceCli,
+      HolospaceProgramImports::importsIfaceClocks,
+      HolospaceProgramImports::importsIfaceFilesystem,
+      HolospaceProgramImports::importsIfaceHttpout,
+      HolospaceProgramImports::importsIfaceIo,
+      HolospaceProgramImports::importsIfaceRandom,
+      HolospaceProgramImports::importsIfaceSockets,
+      HolospaceProgramImports::importsJudge,
+      HolospaceProgramImports::importsRule1,
+      HolospaceProgramImports::importsRule2,
+      HolospaceProgramImports::importsRule3,
+      HolospaceProgramImports::importsRule4,
+      HolospaceProgramImports::importsScopeInside,
+      HolospaceProgramImports::importsScopeOutside,
+      importsBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsBreaksInv004,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  result: Bool,
+  body: ((((((((project request iface) <? 7) && ((project request declared) <? 2)) && ((project request granted) <? 2)) && ((project request scope) <? 2)) && ((project request iface) =? (HolospaceProgramImports::importsIfaceHttpout))) && ((project request granted) =? (HolospaceProgramImports::importsGrantedNo))) && ((HolospaceProgramImports::importsJudge request) =? (HolospaceProgramImports::importsAnswerLink)))
+}
+
+theorem{
+  name: importsInv004Holds,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  statement: ((importsBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProgramImports::importsAnswerLink,
+      HolospaceProgramImports::importsAnswerRefuse,
+      HolospaceProgramImports::importsDeclaredNo,
+      HolospaceProgramImports::importsDeclaredYes,
+      HolospaceProgramImports::importsGrantedNo,
+      HolospaceProgramImports::importsGrantedYes,
+      HolospaceProgramImports::importsIfaceCli,
+      HolospaceProgramImports::importsIfaceClocks,
+      HolospaceProgramImports::importsIfaceFilesystem,
+      HolospaceProgramImports::importsIfaceHttpout,
+      HolospaceProgramImports::importsIfaceIo,
+      HolospaceProgramImports::importsIfaceRandom,
+      HolospaceProgramImports::importsIfaceSockets,
+      HolospaceProgramImports::importsJudge,
+      HolospaceProgramImports::importsRule1,
+      HolospaceProgramImports::importsRule2,
+      HolospaceProgramImports::importsRule3,
+      HolospaceProgramImports::importsRule4,
+      HolospaceProgramImports::importsScopeInside,
+      HolospaceProgramImports::importsScopeOutside,
+      importsBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsBreaksInv005,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  result: Bool,
+  body: ((((((((project request iface) <? 7) && ((project request declared) <? 2)) && ((project request granted) <? 2)) && ((project request scope) <? 2)) && (((project request iface) =? (HolospaceProgramImports::importsIfaceCli)) || ((project request iface) =? (HolospaceProgramImports::importsIfaceIo)))) && ((project request declared) =? (HolospaceProgramImports::importsDeclaredYes))) && (not ((HolospaceProgramImports::importsJudge request) =? (HolospaceProgramImports::importsAnswerLink))))
+}
+
+theorem{
+  name: importsInv005Holds,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  statement: ((importsBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProgramImports::importsAnswerLink,
+      HolospaceProgramImports::importsAnswerRefuse,
+      HolospaceProgramImports::importsDeclaredNo,
+      HolospaceProgramImports::importsDeclaredYes,
+      HolospaceProgramImports::importsGrantedNo,
+      HolospaceProgramImports::importsGrantedYes,
+      HolospaceProgramImports::importsIfaceCli,
+      HolospaceProgramImports::importsIfaceClocks,
+      HolospaceProgramImports::importsIfaceFilesystem,
+      HolospaceProgramImports::importsIfaceHttpout,
+      HolospaceProgramImports::importsIfaceIo,
+      HolospaceProgramImports::importsIfaceRandom,
+      HolospaceProgramImports::importsIfaceSockets,
+      HolospaceProgramImports::importsJudge,
+      HolospaceProgramImports::importsRule1,
+      HolospaceProgramImports::importsRule2,
+      HolospaceProgramImports::importsRule3,
+      HolospaceProgramImports::importsRule4,
+      HolospaceProgramImports::importsScopeInside,
+      HolospaceProgramImports::importsScopeOutside,
+      importsBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsBreaksInv006,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  result: Bool,
+  body: ((((((((project request iface) <? 7) && ((project request declared) <? 2)) && ((project request granted) <? 2)) && ((project request scope) <? 2)) && (((project request iface) =? (HolospaceProgramImports::importsIfaceClocks)) || ((project request iface) =? (HolospaceProgramImports::importsIfaceRandom)))) && ((project request declared) =? (HolospaceProgramImports::importsDeclaredYes))) && (not ((HolospaceProgramImports::importsJudge request) =? (HolospaceProgramImports::importsAnswerLink))))
+}
+
+theorem{
+  name: importsInv006Holds,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  statement: ((importsBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProgramImports::importsAnswerLink,
+      HolospaceProgramImports::importsAnswerRefuse,
+      HolospaceProgramImports::importsDeclaredNo,
+      HolospaceProgramImports::importsDeclaredYes,
+      HolospaceProgramImports::importsGrantedNo,
+      HolospaceProgramImports::importsGrantedYes,
+      HolospaceProgramImports::importsIfaceCli,
+      HolospaceProgramImports::importsIfaceClocks,
+      HolospaceProgramImports::importsIfaceFilesystem,
+      HolospaceProgramImports::importsIfaceHttpout,
+      HolospaceProgramImports::importsIfaceIo,
+      HolospaceProgramImports::importsIfaceRandom,
+      HolospaceProgramImports::importsIfaceSockets,
+      HolospaceProgramImports::importsJudge,
+      HolospaceProgramImports::importsRule1,
+      HolospaceProgramImports::importsRule2,
+      HolospaceProgramImports::importsRule3,
+      HolospaceProgramImports::importsRule4,
+      HolospaceProgramImports::importsScopeInside,
+      HolospaceProgramImports::importsScopeOutside,
+      importsBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsBreaksInv007,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  result: Bool,
+  body: (((((((((project request iface) <? 7) && ((project request declared) <? 2)) && ((project request granted) <? 2)) && ((project request scope) <? 2)) && ((project request iface) =? (HolospaceProgramImports::importsIfaceFilesystem))) && ((project request declared) =? (HolospaceProgramImports::importsDeclaredYes))) && ((project request scope) =? (HolospaceProgramImports::importsScopeInside))) && (not ((HolospaceProgramImports::importsJudge request) =? (HolospaceProgramImports::importsAnswerLink))))
+}
+
+theorem{
+  name: importsInv007Holds,
+  parameters: [request : HolospaceProgramImports::ImportsRequest],
+  statement: ((importsBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProgramImports::importsAnswerLink,
+      HolospaceProgramImports::importsAnswerRefuse,
+      HolospaceProgramImports::importsDeclaredNo,
+      HolospaceProgramImports::importsDeclaredYes,
+      HolospaceProgramImports::importsGrantedNo,
+      HolospaceProgramImports::importsGrantedYes,
+      HolospaceProgramImports::importsIfaceCli,
+      HolospaceProgramImports::importsIfaceClocks,
+      HolospaceProgramImports::importsIfaceFilesystem,
+      HolospaceProgramImports::importsIfaceHttpout,
+      HolospaceProgramImports::importsIfaceIo,
+      HolospaceProgramImports::importsIfaceRandom,
+      HolospaceProgramImports::importsIfaceSockets,
+      HolospaceProgramImports::importsJudge,
+      HolospaceProgramImports::importsRule1,
+      HolospaceProgramImports::importsRule2,
+      HolospaceProgramImports::importsRule3,
+      HolospaceProgramImports::importsRule4,
+      HolospaceProgramImports::importsScopeInside,
+      HolospaceProgramImports::importsScopeOutside,
+      importsBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

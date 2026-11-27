@@ -1,0 +1,201 @@
+\begin{lexlean}{HolospaceProcess}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: processPhaseNone, parameters: [], result: Nat, body: 0}
+
+definition{name: processPhaseRunning, parameters: [], result: Nat, body: 1}
+
+definition{name: processPhaseExited, parameters: [], result: Nat, body: 2}
+
+definition{name: processEventStart, parameters: [], result: Nat, body: 0}
+
+definition{name: processEventOutput, parameters: [], result: Nat, body: 1}
+
+definition{name: processEventInput, parameters: [], result: Nat, body: 2}
+
+definition{name: processEventResize, parameters: [], result: Nat, body: 3}
+
+definition{name: processEventKill, parameters: [], result: Nat, body: 4}
+
+definition{name: processEventExit, parameters: [], result: Nat, body: 5}
+
+definition{name: processVerifiedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: processVerifiedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: processAnswerStart, parameters: [], result: Nat, body: 0}
+
+definition{name: processAnswerDeliver, parameters: [], result: Nat, body: 1}
+
+definition{name: processAnswerEnd, parameters: [], result: Nat, body: 2}
+
+definition{name: processAnswerIgnore, parameters: [], result: Nat, body: 3}
+
+definition{name: processAnswerRefuse, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: ProcessRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: phase, type: Nat},
+    {name: event, type: Nat},
+    {name: verified, type: Nat}
+  ]
+}
+
+definition{
+  name: processByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processParsePhase,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (processPhaseNone)) else (if (prim equal value 0x72756e6e696e67 : Bool) then (ctor Option.some [Nat] (processPhaseRunning)) else (if (prim equal value 0x657869746564 : Bool) then (ctor Option.some [Nat] (processPhaseExited)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: processParseEvent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7374617274 : Bool) then (ctor Option.some [Nat] (processEventStart)) else (if (prim equal value 0x6f7574707574 : Bool) then (ctor Option.some [Nat] (processEventOutput)) else (if (prim equal value 0x696e707574 : Bool) then (ctor Option.some [Nat] (processEventInput)) else (if (prim equal value 0x726573697a65 : Bool) then (ctor Option.some [Nat] (processEventResize)) else (if (prim equal value 0x6b696c6c : Bool) then (ctor Option.some [Nat] (processEventKill)) else (if (prim equal value 0x65786974 : Bool) then (ctor Option.some [Nat] (processEventExit)) else (ctor Option.none [Nat])))))))
+}
+
+definition{
+  name: processParseVerified,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (processVerifiedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (processVerifiedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: processSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: processFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (processByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (processFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: processDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ProcessRequest),
+  body: (let e : Nat := (processFieldEnd s start (Foundation.Bytes::byteLength s)); (match (processParseVerified (processSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ProcessRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ProcessRequest] (record ProcessRequest {phase := v1, event := v2, verified := v3})) else (ctor Option.none [ProcessRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ProcessRequest),
+  body: (let e : Nat := (processFieldEnd s start (Foundation.Bytes::byteLength s)); (match (processParseEvent (processSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ProcessRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (processDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ProcessRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ProcessRequest),
+  body: (let e : Nat := (processFieldEnd s start (Foundation.Bytes::byteLength s)); (match (processParsePhase (processSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ProcessRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (processDecodeField2 s (e + 1) v1) else (ctor Option.none [ProcessRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processRule1,
+  parameters: [request : ProcessRequest],
+  result: Bool,
+  body: (((project request event) =? (processEventStart)) && (((project request phase) =? (processPhaseRunning)) || ((project request phase) =? (processPhaseExited))))
+}
+
+definition{
+  name: processRule2,
+  parameters: [request : ProcessRequest],
+  result: Bool,
+  body: (((project request event) =? (processEventStart)) && ((project request verified) =? (processVerifiedNo)))
+}
+
+definition{
+  name: processRule3,
+  parameters: [request : ProcessRequest],
+  result: Bool,
+  body: ((project request event) =? (processEventStart))
+}
+
+definition{
+  name: processRule4,
+  parameters: [request : ProcessRequest],
+  result: Bool,
+  body: ((project request phase) =? (processPhaseExited))
+}
+
+definition{
+  name: processRule5,
+  parameters: [request : ProcessRequest],
+  result: Bool,
+  body: ((project request phase) =? (processPhaseNone))
+}
+
+definition{
+  name: processRule6,
+  parameters: [request : ProcessRequest],
+  result: Bool,
+  body: (((project request event) =? (processEventKill)) || ((project request event) =? (processEventExit)))
+}
+
+definition{
+  name: processJudge,
+  parameters: [request : ProcessRequest],
+  result: Nat,
+  body: (if (processRule1 request) then (processAnswerRefuse) else (if (processRule2 request) then (processAnswerRefuse) else (if (processRule3 request) then (processAnswerStart) else (if (processRule4 request) then (processAnswerIgnore) else (if (processRule5 request) then (processAnswerRefuse) else (if (processRule6 request) then (processAnswerEnd) else (processAnswerDeliver)))))))
+}
+
+definition{
+  name: processEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (processAnswerStart)) then 0x7374617274 else (if (code =? (processAnswerDeliver)) then 0x64656c69766572 else (if (code =? (processAnswerEnd)) then 0x656e64 else (if (code =? (processAnswerIgnore)) then 0x69676e6f7265 else (if (code =? (processAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: processDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (processDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (processEncodeAnswer (processJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

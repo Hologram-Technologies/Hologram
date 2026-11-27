@@ -1,0 +1,261 @@
+\begin{lexlean}{HolospaceProcessProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceProcess}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: processBreaksInv001,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  result: Bool,
+  body: (((((((project request phase) <? 3) && ((project request event) <? 6)) && ((project request verified) <? 2)) && ((project request event) =? (HolospaceProcess::processEventStart))) && ((project request verified) =? (HolospaceProcess::processVerifiedNo))) && ((HolospaceProcess::processJudge request) =? (HolospaceProcess::processAnswerStart)))
+}
+
+theorem{
+  name: processInv001Holds,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  statement: ((processBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProcess::processAnswerDeliver,
+      HolospaceProcess::processAnswerEnd,
+      HolospaceProcess::processAnswerIgnore,
+      HolospaceProcess::processAnswerRefuse,
+      HolospaceProcess::processAnswerStart,
+      HolospaceProcess::processEventExit,
+      HolospaceProcess::processEventInput,
+      HolospaceProcess::processEventKill,
+      HolospaceProcess::processEventOutput,
+      HolospaceProcess::processEventResize,
+      HolospaceProcess::processEventStart,
+      HolospaceProcess::processJudge,
+      HolospaceProcess::processPhaseExited,
+      HolospaceProcess::processPhaseNone,
+      HolospaceProcess::processPhaseRunning,
+      HolospaceProcess::processRule1,
+      HolospaceProcess::processRule2,
+      HolospaceProcess::processRule3,
+      HolospaceProcess::processRule4,
+      HolospaceProcess::processRule5,
+      HolospaceProcess::processRule6,
+      HolospaceProcess::processVerifiedNo,
+      HolospaceProcess::processVerifiedYes,
+      processBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processBreaksInv002,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  result: Bool,
+  body: ((((((project request phase) <? 3) && ((project request event) <? 6)) && ((project request verified) <? 2)) && ((project request phase) =? (HolospaceProcess::processPhaseExited))) && ((HolospaceProcess::processJudge request) =? (HolospaceProcess::processAnswerDeliver)))
+}
+
+theorem{
+  name: processInv002Holds,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  statement: ((processBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProcess::processAnswerDeliver,
+      HolospaceProcess::processAnswerEnd,
+      HolospaceProcess::processAnswerIgnore,
+      HolospaceProcess::processAnswerRefuse,
+      HolospaceProcess::processAnswerStart,
+      HolospaceProcess::processEventExit,
+      HolospaceProcess::processEventInput,
+      HolospaceProcess::processEventKill,
+      HolospaceProcess::processEventOutput,
+      HolospaceProcess::processEventResize,
+      HolospaceProcess::processEventStart,
+      HolospaceProcess::processJudge,
+      HolospaceProcess::processPhaseExited,
+      HolospaceProcess::processPhaseNone,
+      HolospaceProcess::processPhaseRunning,
+      HolospaceProcess::processRule1,
+      HolospaceProcess::processRule2,
+      HolospaceProcess::processRule3,
+      HolospaceProcess::processRule4,
+      HolospaceProcess::processRule5,
+      HolospaceProcess::processRule6,
+      HolospaceProcess::processVerifiedNo,
+      HolospaceProcess::processVerifiedYes,
+      processBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processBreaksInv003,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  result: Bool,
+  body: ((((((project request phase) <? 3) && ((project request event) <? 6)) && ((project request verified) <? 2)) && ((project request phase) =? (HolospaceProcess::processPhaseNone))) && ((HolospaceProcess::processJudge request) =? (HolospaceProcess::processAnswerDeliver)))
+}
+
+theorem{
+  name: processInv003Holds,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  statement: ((processBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProcess::processAnswerDeliver,
+      HolospaceProcess::processAnswerEnd,
+      HolospaceProcess::processAnswerIgnore,
+      HolospaceProcess::processAnswerRefuse,
+      HolospaceProcess::processAnswerStart,
+      HolospaceProcess::processEventExit,
+      HolospaceProcess::processEventInput,
+      HolospaceProcess::processEventKill,
+      HolospaceProcess::processEventOutput,
+      HolospaceProcess::processEventResize,
+      HolospaceProcess::processEventStart,
+      HolospaceProcess::processJudge,
+      HolospaceProcess::processPhaseExited,
+      HolospaceProcess::processPhaseNone,
+      HolospaceProcess::processPhaseRunning,
+      HolospaceProcess::processRule1,
+      HolospaceProcess::processRule2,
+      HolospaceProcess::processRule3,
+      HolospaceProcess::processRule4,
+      HolospaceProcess::processRule5,
+      HolospaceProcess::processRule6,
+      HolospaceProcess::processVerifiedNo,
+      HolospaceProcess::processVerifiedYes,
+      processBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processBreaksInv004,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  result: Bool,
+  body: (((((((project request phase) <? 3) && ((project request event) <? 6)) && ((project request verified) <? 2)) && ((project request phase) =? (HolospaceProcess::processPhaseRunning))) && ((project request event) =? (HolospaceProcess::processEventKill))) && (not ((HolospaceProcess::processJudge request) =? (HolospaceProcess::processAnswerEnd))))
+}
+
+theorem{
+  name: processInv004Holds,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  statement: ((processBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProcess::processAnswerDeliver,
+      HolospaceProcess::processAnswerEnd,
+      HolospaceProcess::processAnswerIgnore,
+      HolospaceProcess::processAnswerRefuse,
+      HolospaceProcess::processAnswerStart,
+      HolospaceProcess::processEventExit,
+      HolospaceProcess::processEventInput,
+      HolospaceProcess::processEventKill,
+      HolospaceProcess::processEventOutput,
+      HolospaceProcess::processEventResize,
+      HolospaceProcess::processEventStart,
+      HolospaceProcess::processJudge,
+      HolospaceProcess::processPhaseExited,
+      HolospaceProcess::processPhaseNone,
+      HolospaceProcess::processPhaseRunning,
+      HolospaceProcess::processRule1,
+      HolospaceProcess::processRule2,
+      HolospaceProcess::processRule3,
+      HolospaceProcess::processRule4,
+      HolospaceProcess::processRule5,
+      HolospaceProcess::processRule6,
+      HolospaceProcess::processVerifiedNo,
+      HolospaceProcess::processVerifiedYes,
+      processBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processBreaksInv005,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  result: Bool,
+  body: ((((((((project request phase) <? 3) && ((project request event) <? 6)) && ((project request verified) <? 2)) && ((project request phase) =? (HolospaceProcess::processPhaseNone))) && ((project request event) =? (HolospaceProcess::processEventStart))) && ((project request verified) =? (HolospaceProcess::processVerifiedYes))) && (not ((HolospaceProcess::processJudge request) =? (HolospaceProcess::processAnswerStart))))
+}
+
+theorem{
+  name: processInv005Holds,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  statement: ((processBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProcess::processAnswerDeliver,
+      HolospaceProcess::processAnswerEnd,
+      HolospaceProcess::processAnswerIgnore,
+      HolospaceProcess::processAnswerRefuse,
+      HolospaceProcess::processAnswerStart,
+      HolospaceProcess::processEventExit,
+      HolospaceProcess::processEventInput,
+      HolospaceProcess::processEventKill,
+      HolospaceProcess::processEventOutput,
+      HolospaceProcess::processEventResize,
+      HolospaceProcess::processEventStart,
+      HolospaceProcess::processJudge,
+      HolospaceProcess::processPhaseExited,
+      HolospaceProcess::processPhaseNone,
+      HolospaceProcess::processPhaseRunning,
+      HolospaceProcess::processRule1,
+      HolospaceProcess::processRule2,
+      HolospaceProcess::processRule3,
+      HolospaceProcess::processRule4,
+      HolospaceProcess::processRule5,
+      HolospaceProcess::processRule6,
+      HolospaceProcess::processVerifiedNo,
+      HolospaceProcess::processVerifiedYes,
+      processBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: processBreaksInv006,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  result: Bool,
+  body: (((((((project request phase) <? 3) && ((project request event) <? 6)) && ((project request verified) <? 2)) && ((project request phase) =? (HolospaceProcess::processPhaseRunning))) && (((project request event) =? (HolospaceProcess::processEventOutput)) || ((project request event) =? (HolospaceProcess::processEventInput)))) && (not ((HolospaceProcess::processJudge request) =? (HolospaceProcess::processAnswerDeliver))))
+}
+
+theorem{
+  name: processInv006Holds,
+  parameters: [request : HolospaceProcess::ProcessRequest],
+  statement: ((processBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProcess::processAnswerDeliver,
+      HolospaceProcess::processAnswerEnd,
+      HolospaceProcess::processAnswerIgnore,
+      HolospaceProcess::processAnswerRefuse,
+      HolospaceProcess::processAnswerStart,
+      HolospaceProcess::processEventExit,
+      HolospaceProcess::processEventInput,
+      HolospaceProcess::processEventKill,
+      HolospaceProcess::processEventOutput,
+      HolospaceProcess::processEventResize,
+      HolospaceProcess::processEventStart,
+      HolospaceProcess::processJudge,
+      HolospaceProcess::processPhaseExited,
+      HolospaceProcess::processPhaseNone,
+      HolospaceProcess::processPhaseRunning,
+      HolospaceProcess::processRule1,
+      HolospaceProcess::processRule2,
+      HolospaceProcess::processRule3,
+      HolospaceProcess::processRule4,
+      HolospaceProcess::processRule5,
+      HolospaceProcess::processRule6,
+      HolospaceProcess::processVerifiedNo,
+      HolospaceProcess::processVerifiedYes,
+      processBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
