@@ -1,0 +1,177 @@
+\begin{lexlean}{HolospaceCommand}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: commandFoundBuiltin, parameters: [], result: Nat, body: 0}
+
+definition{name: commandFoundTable, parameters: [], result: Nat, body: 1}
+
+definition{name: commandFoundNone, parameters: [], result: Nat, body: 2}
+
+definition{name: commandVerifiedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: commandVerifiedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: commandPathInside, parameters: [], result: Nat, body: 0}
+
+definition{name: commandPathOutside, parameters: [], result: Nat, body: 1}
+
+definition{name: commandAnswerBuiltin, parameters: [], result: Nat, body: 0}
+
+definition{name: commandAnswerRun, parameters: [], result: Nat, body: 1}
+
+definition{name: commandAnswerNotfound, parameters: [], result: Nat, body: 2}
+
+definition{name: commandAnswerRefuse, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: CommandRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: found, type: Nat},
+    {name: verified, type: Nat},
+    {name: path, type: Nat}
+  ]
+}
+
+definition{
+  name: commandByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: commandParseFound,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6275696c74696e : Bool) then (ctor Option.some [Nat] (commandFoundBuiltin)) else (if (prim equal value 0x7461626c65 : Bool) then (ctor Option.some [Nat] (commandFoundTable)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (commandFoundNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: commandParseVerified,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (commandVerifiedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (commandVerifiedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: commandParsePath,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x696e73696465 : Bool) then (ctor Option.some [Nat] (commandPathInside)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (commandPathOutside)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: commandSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: commandFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (commandByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (commandFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: commandDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option CommandRequest),
+  body: (let e : Nat := (commandFieldEnd s start (Foundation.Bytes::byteLength s)); (match (commandParsePath (commandSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CommandRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [CommandRequest] (record CommandRequest {found := v1, verified := v2, path := v3})) else (ctor Option.none [CommandRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: commandDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option CommandRequest),
+  body: (let e : Nat := (commandFieldEnd s start (Foundation.Bytes::byteLength s)); (match (commandParseVerified (commandSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CommandRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (commandDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [CommandRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: commandDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option CommandRequest),
+  body: (let e : Nat := (commandFieldEnd s start (Foundation.Bytes::byteLength s)); (match (commandParseFound (commandSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CommandRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (commandDecodeField2 s (e + 1) v1) else (ctor Option.none [CommandRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: commandRule1,
+  parameters: [request : CommandRequest],
+  result: Bool,
+  body: ((project request path) =? (commandPathOutside))
+}
+
+definition{
+  name: commandRule2,
+  parameters: [request : CommandRequest],
+  result: Bool,
+  body: ((project request found) =? (commandFoundNone))
+}
+
+definition{
+  name: commandRule3,
+  parameters: [request : CommandRequest],
+  result: Bool,
+  body: ((project request found) =? (commandFoundBuiltin))
+}
+
+definition{
+  name: commandRule4,
+  parameters: [request : CommandRequest],
+  result: Bool,
+  body: ((project request verified) =? (commandVerifiedNo))
+}
+
+definition{
+  name: commandJudge,
+  parameters: [request : CommandRequest],
+  result: Nat,
+  body: (if (commandRule1 request) then (commandAnswerRefuse) else (if (commandRule2 request) then (commandAnswerNotfound) else (if (commandRule3 request) then (commandAnswerBuiltin) else (if (commandRule4 request) then (commandAnswerRefuse) else (commandAnswerRun)))))
+}
+
+definition{
+  name: commandEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (commandAnswerBuiltin)) then 0x6275696c74696e else (if (code =? (commandAnswerRun)) then 0x72756e else (if (code =? (commandAnswerNotfound)) then 0x6e6f74666f756e64 else (if (code =? (commandAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))))
+}
+
+definition{
+  name: commandDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (commandDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (commandEncodeAnswer (commandJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,203 @@
+\begin{lexlean}{HolospaceProgramImports}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: importsIfaceCli, parameters: [], result: Nat, body: 0}
+
+definition{name: importsIfaceIo, parameters: [], result: Nat, body: 1}
+
+definition{name: importsIfaceClocks, parameters: [], result: Nat, body: 2}
+
+definition{name: importsIfaceRandom, parameters: [], result: Nat, body: 3}
+
+definition{name: importsIfaceFilesystem, parameters: [], result: Nat, body: 4}
+
+definition{name: importsIfaceHttpout, parameters: [], result: Nat, body: 5}
+
+definition{name: importsIfaceSockets, parameters: [], result: Nat, body: 6}
+
+definition{name: importsDeclaredYes, parameters: [], result: Nat, body: 0}
+
+definition{name: importsDeclaredNo, parameters: [], result: Nat, body: 1}
+
+definition{name: importsGrantedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: importsGrantedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: importsScopeInside, parameters: [], result: Nat, body: 0}
+
+definition{name: importsScopeOutside, parameters: [], result: Nat, body: 1}
+
+definition{name: importsAnswerLink, parameters: [], result: Nat, body: 0}
+
+definition{name: importsAnswerRefuse, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: ImportsRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: iface, type: Nat},
+    {name: declared, type: Nat},
+    {name: granted, type: Nat},
+    {name: scope, type: Nat}
+  ]
+}
+
+definition{
+  name: importsByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsParseIface,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636c69 : Bool) then (ctor Option.some [Nat] (importsIfaceCli)) else (if (prim equal value 0x696f : Bool) then (ctor Option.some [Nat] (importsIfaceIo)) else (if (prim equal value 0x636c6f636b73 : Bool) then (ctor Option.some [Nat] (importsIfaceClocks)) else (if (prim equal value 0x72616e646f6d : Bool) then (ctor Option.some [Nat] (importsIfaceRandom)) else (if (prim equal value 0x66696c6573797374656d : Bool) then (ctor Option.some [Nat] (importsIfaceFilesystem)) else (if (prim equal value 0x687474706f7574 : Bool) then (ctor Option.some [Nat] (importsIfaceHttpout)) else (if (prim equal value 0x736f636b657473 : Bool) then (ctor Option.some [Nat] (importsIfaceSockets)) else (ctor Option.none [Nat]))))))))
+}
+
+definition{
+  name: importsParseDeclared,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (importsDeclaredYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (importsDeclaredNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: importsParseGranted,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (importsGrantedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (importsGrantedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: importsParseScope,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x696e73696465 : Bool) then (ctor Option.some [Nat] (importsScopeInside)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (importsScopeOutside)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: importsSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: importsFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (importsByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (importsFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: importsDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ImportsRequest),
+  body: (let e : Nat := (importsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (importsParseScope (importsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImportsRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ImportsRequest] (record ImportsRequest {iface := v1, declared := v2, granted := v3, scope := v4})) else (ctor Option.none [ImportsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ImportsRequest),
+  body: (let e : Nat := (importsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (importsParseGranted (importsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImportsRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (importsDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ImportsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ImportsRequest),
+  body: (let e : Nat := (importsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (importsParseDeclared (importsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImportsRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (importsDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ImportsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ImportsRequest),
+  body: (let e : Nat := (importsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (importsParseIface (importsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImportsRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (importsDecodeField2 s (e + 1) v1) else (ctor Option.none [ImportsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: importsRule1,
+  parameters: [request : ImportsRequest],
+  result: Bool,
+  body: ((project request iface) =? (importsIfaceSockets))
+}
+
+definition{
+  name: importsRule2,
+  parameters: [request : ImportsRequest],
+  result: Bool,
+  body: ((project request declared) =? (importsDeclaredNo))
+}
+
+definition{
+  name: importsRule3,
+  parameters: [request : ImportsRequest],
+  result: Bool,
+  body: (((project request iface) =? (importsIfaceFilesystem)) && ((project request scope) =? (importsScopeOutside)))
+}
+
+definition{
+  name: importsRule4,
+  parameters: [request : ImportsRequest],
+  result: Bool,
+  body: (((project request iface) =? (importsIfaceHttpout)) && ((project request granted) =? (importsGrantedNo)))
+}
+
+definition{
+  name: importsJudge,
+  parameters: [request : ImportsRequest],
+  result: Nat,
+  body: (if (importsRule1 request) then (importsAnswerRefuse) else (if (importsRule2 request) then (importsAnswerRefuse) else (if (importsRule3 request) then (importsAnswerRefuse) else (if (importsRule4 request) then (importsAnswerRefuse) else (importsAnswerLink)))))
+}
+
+definition{
+  name: importsEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (importsAnswerLink)) then 0x6c696e6b else (if (code =? (importsAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))
+}
+
+definition{
+  name: importsDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (importsDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (importsEncodeAnswer (importsJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
