@@ -1,0 +1,50 @@
+spec = "template/2"
+
+[[id]]
+id = "HK-07"
+level = "build"
+suite = "holospace"
+statement = "A build replaces the running app exactly when it checked, every theorem was proved, every vector passed, its application κ derives from its manifest and it verified under the pinned toolchain; under another toolchain it is answered migrate, and otherwise the running app is kept"
+theorems = ["HolospaceBuildLoopProofs.buildLoopInv001Holds", "HolospaceBuildLoopProofs.buildLoopInv002Holds", "HolospaceBuildLoopProofs.buildLoopInv003Holds", "HolospaceBuildLoopProofs.buildLoopInv004Holds", "HolospaceBuildLoopProofs.buildLoopInv005Holds", "HolospaceBuildLoopProofs.buildLoopInv006Holds", "HolospaceBuildLoopProofs.buildLoopInv007Holds", "HolospaceBuildLoopProofs.buildLoopInv008Holds"]
+
+[[id]]
+id = "HK-08"
+level = "build"
+suite = "holospace"
+statement = "A workspace operation is refused when its path escapes the workspace, a read is answered only for verified bytes, a change on a stale base is a conflict, and a write never exceeds the quota"
+theorems = ["HolospaceWorkspaceProofs.workspaceInv001Holds", "HolospaceWorkspaceProofs.workspaceInv002Holds", "HolospaceWorkspaceProofs.workspaceInv003Holds", "HolospaceWorkspaceProofs.workspaceInv004Holds", "HolospaceWorkspaceProofs.workspaceInv005Holds", "HolospaceWorkspaceProofs.workspaceInv006Holds", "HolospaceWorkspaceProofs.workspaceInv007Holds"]
+
+[[id]]
+id = "HK-09"
+level = "build"
+suite = "holospace"
+statement = "Prism IDE is answered only from a sandboxed frame, only for the holospace it was opened on, only for that holospace's files, builds and settings, and only when the capability gate allows; the store, keys and grants are never answered"
+theorems = ["HolospaceIdeBoundaryProofs.ideInv001Holds", "HolospaceIdeBoundaryProofs.ideInv002Holds", "HolospaceIdeBoundaryProofs.ideInv003Holds", "HolospaceIdeBoundaryProofs.ideInv004Holds", "HolospaceIdeBoundaryProofs.ideInv005Holds"]
+
+[[id]]
+id = "HK-10"
+level = "build"
+suite = "holospace"
+statement = "A program is linked to exactly the imports it declares that may be granted: sockets never, the file system only inside its workspace, outgoing HTTP only with a grant, and its own input, output, clock and randomness always when declared"
+theorems = ["HolospaceProgramImportsProofs.importsInv001Holds", "HolospaceProgramImportsProofs.importsInv002Holds", "HolospaceProgramImportsProofs.importsInv003Holds", "HolospaceProgramImportsProofs.importsInv004Holds", "HolospaceProgramImportsProofs.importsInv005Holds", "HolospaceProgramImportsProofs.importsInv006Holds", "HolospaceProgramImportsProofs.importsInv007Holds"]
+
+[[id]]
+id = "HK-11"
+level = "build"
+suite = "holospace"
+statement = "A process starts only once and only from a verified program; nothing is delivered before it starts or after it exits; a kill or an exit always ends it; while it runs, its input and output are delivered"
+theorems = ["HolospaceProcessProofs.processInv001Holds", "HolospaceProcessProofs.processInv002Holds", "HolospaceProcessProofs.processInv003Holds", "HolospaceProcessProofs.processInv004Holds", "HolospaceProcessProofs.processInv005Holds", "HolospaceProcessProofs.processInv006Holds"]
+
+[[id]]
+id = "HK-12"
+level = "build"
+suite = "holospace"
+statement = "A command runs only from the holospace's own command table and only when its program is verified; a name not found is answered not found; nothing runs, builtin or not, outside the workspace"
+theorems = ["HolospaceCommandProofs.commandInv001Holds", "HolospaceCommandProofs.commandInv002Holds", "HolospaceCommandProofs.commandInv003Holds", "HolospaceCommandProofs.commandInv004Holds", "HolospaceCommandProofs.commandInv005Holds"]
+
+[[id]]
+id = "HK-13"
+level = "build"
+suite = "holospace"
+statement = "A request to a holospace's server is answered only by that holospace's current verified build; another holospace's, a candidate's or a stale build's handler never answers; with no handler it is answered none"
+theorems = ["HolospaceRoutingProofs.routeInv001Holds", "HolospaceRoutingProofs.routeInv002Holds", "HolospaceRoutingProofs.routeInv003Holds", "HolospaceRoutingProofs.routeInv004Holds"]
