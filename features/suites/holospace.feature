@@ -65,3 +65,31 @@ Feature: holospace
     When prism-code check proves its 5 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with ide are answered by HolospaceIdeBoundary
+
+  @HK-10 @build
+  Scenario: A program is linked to exactly the imports it declares that may be granted: sockets never, the file system only inside its workspace, outgoing HTTP only with a grant, and its own input, output, clock and randomness always when declared
+    Given the model in app/src/HolospaceProgramImportsProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with imports are answered by HolospaceProgramImports
+
+  @HK-11 @build
+  Scenario: A process starts only once and only from a verified program; nothing is delivered before it starts or after it exits; a kill or an exit always ends it; while it runs, its input and output are delivered
+    Given the model in app/src/HolospaceProcessProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with process are answered by HolospaceProcess
+
+  @HK-12 @build
+  Scenario: A command runs only from the holospace's own command table and only when its program is verified; a name not found is answered not found; nothing runs, builtin or not, outside the workspace
+    Given the model in app/src/HolospaceCommandProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with command are answered by HolospaceCommand
+
+  @HK-13 @build
+  Scenario: A request to a holospace's server is answered only by that holospace's current verified build; another holospace's, a candidate's or a stale build's handler never answers; with no handler it is answered none
+    Given the model in app/src/HolospaceRoutingProofs.lex.tex
+    When prism-code check proves its 4 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with route are answered by HolospaceRouting
