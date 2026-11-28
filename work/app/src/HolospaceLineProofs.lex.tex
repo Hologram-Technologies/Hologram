@@ -9,7 +9,7 @@ definition{
   name: lineBreaksInv001,
   parameters: [s : Nat, c : Nat],
   result: Bool,
-  body: ((((((s <? 17) && (c <? 20)) && (s =? 2)) && (not (c =? 2))) && ((not (c =? 0)) && (not (c =? 18)))) && (not (((HolospaceLine::lineNext s c) =? 2) && ((HolospaceLine::lineAction s c) =? 1))))
+  body: (((((((s <? 17) || (s =? 19)) && (c <? 21)) && (s =? 2)) && (not (c =? 2))) && ((not (c =? 0)) && (not (c =? 18)))) && (not (((HolospaceLine::lineNext s c) =? 2) && ((HolospaceLine::lineAction s c) =? 1))))
 }
 
 definition{
@@ -28,14 +28,14 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ rest => ((lineRowInv001 s 0 20) && (lineAllInv001 (s + 1) rest))),
+    | Nat.succ rest => ((lineRowInv001 s 0 21) && (lineAllInv001 (s + 1) rest))),
   recursive_argument: fuel
 }
 
 theorem{
   name: lineInv001Holds,
   parameters: [],
-  statement: ((lineAllInv001 0 17) = true),
+  statement: ((lineAllInv001 0 20) = true),
   proof: reflexivity{},
   axioms: [Quot.sound, propext]
 }
@@ -44,7 +44,7 @@ definition{
   name: lineBreaksInv002,
   parameters: [s : Nat, c : Nat],
   result: Bool,
-  body: (((((s <? 17) && (c <? 20)) && (9 <=? (HolospaceLine::lineAction s c))) && ((HolospaceLine::lineAction s c) <=? 15)) && ((1 <? s) && (s <? 14)))
+  body: ((((((s <? 17) || (s =? 19)) && (c <? 21)) && (9 <=? (HolospaceLine::lineAction s c))) && ((HolospaceLine::lineAction s c) <=? 15)) && ((1 <? s) && (s <? 14)))
 }
 
 definition{
@@ -63,14 +63,14 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ rest => ((lineRowInv002 s 0 20) && (lineAllInv002 (s + 1) rest))),
+    | Nat.succ rest => ((lineRowInv002 s 0 21) && (lineAllInv002 (s + 1) rest))),
   recursive_argument: fuel
 }
 
 theorem{
   name: lineInv002Holds,
   parameters: [],
-  statement: ((lineAllInv002 0 17) = true),
+  statement: ((lineAllInv002 0 20) = true),
   proof: reflexivity{},
   axioms: [Quot.sound, propext]
 }
@@ -79,7 +79,7 @@ definition{
   name: lineBreaksInv003,
   parameters: [s : Nat, c : Nat],
   result: Bool,
-  body: ((((s <? 17) && (c <? 20)) && ((HolospaceLine::lineNext s c) =? 17)) && (1 <? s))
+  body: (((((s <? 17) || (s =? 19)) && (c <? 21)) && ((HolospaceLine::lineNext s c) =? 17)) && ((1 <? s) && (s <? 17)))
 }
 
 definition{
@@ -98,14 +98,14 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ rest => ((lineRowInv003 s 0 20) && (lineAllInv003 (s + 1) rest))),
+    | Nat.succ rest => ((lineRowInv003 s 0 21) && (lineAllInv003 (s + 1) rest))),
   recursive_argument: fuel
 }
 
 theorem{
   name: lineInv003Holds,
   parameters: [],
-  statement: ((lineAllInv003 0 17) = true),
+  statement: ((lineAllInv003 0 20) = true),
   proof: reflexivity{},
   axioms: [Quot.sound, propext]
 }
@@ -114,7 +114,7 @@ definition{
   name: lineBreaksInv004,
   parameters: [s : Nat, c : Nat],
   result: Bool,
-  body: ((((s <? 17) && (c <? 20)) && (HolospaceLine::lineRedo s c)) && (HolospaceLine::lineRedo (HolospaceLine::lineNext s c) c))
+  body: (((((s <? 17) || (s =? 19)) && (c <? 21)) && (HolospaceLine::lineRedo s c)) && (HolospaceLine::lineRedo (HolospaceLine::lineNext s c) c))
 }
 
 definition{
@@ -133,14 +133,14 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ rest => ((lineRowInv004 s 0 20) && (lineAllInv004 (s + 1) rest))),
+    | Nat.succ rest => ((lineRowInv004 s 0 21) && (lineAllInv004 (s + 1) rest))),
   recursive_argument: fuel
 }
 
 theorem{
   name: lineInv004Holds,
   parameters: [],
-  statement: ((lineAllInv004 0 17) = true),
+  statement: ((lineAllInv004 0 20) = true),
   proof: reflexivity{},
   axioms: [Quot.sound, propext]
 }
@@ -149,7 +149,7 @@ definition{
   name: lineBreaksInv005,
   parameters: [s : Nat, c : Nat],
   result: Bool,
-  body: (((((s <? 17) && (c <? 20)) && (c =? 18)) && (not (HolospaceLine::lineRedo s c))) && (not ((HolospaceLine::lineNext s c) =? 18)))
+  body: ((((((s <? 17) || (s =? 19)) && (c <? 21)) && (c =? 18)) && (not (HolospaceLine::lineRedo s c))) && (not ((HolospaceLine::lineNext s c) =? 18)))
 }
 
 definition{
@@ -168,14 +168,14 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ rest => ((lineRowInv005 s 0 20) && (lineAllInv005 (s + 1) rest))),
+    | Nat.succ rest => ((lineRowInv005 s 0 21) && (lineAllInv005 (s + 1) rest))),
   recursive_argument: fuel
 }
 
 theorem{
   name: lineInv005Holds,
   parameters: [],
-  statement: ((lineAllInv005 0 17) = true),
+  statement: ((lineAllInv005 0 20) = true),
   proof: reflexivity{},
   axioms: [Quot.sound, propext]
 }
@@ -184,7 +184,7 @@ definition{
   name: lineBreaksInv006,
   parameters: [s : Nat, c : Nat],
   result: Bool,
-  body: (((s <? 17) && (c <? 20)) && (not (((HolospaceLine::lineNext s c) <? 19) && ((HolospaceLine::lineAction s c) <? 25))))
+  body: ((((s <? 17) || (s =? 19)) && (c <? 21)) && (not (((HolospaceLine::lineNext s c) <? 20) && ((HolospaceLine::lineAction s c) <? 25))))
 }
 
 definition{
@@ -203,14 +203,189 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ rest => ((lineRowInv006 s 0 20) && (lineAllInv006 (s + 1) rest))),
+    | Nat.succ rest => ((lineRowInv006 s 0 21) && (lineAllInv006 (s + 1) rest))),
   recursive_argument: fuel
 }
 
 theorem{
   name: lineInv006Holds,
   parameters: [],
-  statement: ((lineAllInv006 0 17) = true),
+  statement: ((lineAllInv006 0 20) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groupBreaksInv001,
+  parameters: [g : Nat, e : Nat],
+  result: Bool,
+  body: (((((g <? 8) && (e <? 7)) && (g <? 3)) && ((3 <=? e) && (e <=? 5))) && (not ((HolospaceLine::groupRefusal g e) =? 25)))
+}
+
+definition{
+  name: groupRowInv001,
+  parameters: [g : Nat, e : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (groupBreaksInv001 g e)) && (groupRowInv001 g (e + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: groupAllInv001,
+  parameters: [g : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((groupRowInv001 g 0 7) && (groupAllInv001 (g + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: groupInv001Holds,
+  parameters: [],
+  statement: ((groupAllInv001 0 8) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groupBreaksInv002,
+  parameters: [g : Nat, e : Nat],
+  result: Bool,
+  body: (((((g <? 8) && (e <? 7)) && ((g =? 6) || (g =? 7))) && (2 <=? e)) && (not ((HolospaceLine::groupRefusal g e) =? 27)))
+}
+
+definition{
+  name: groupRowInv002,
+  parameters: [g : Nat, e : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (groupBreaksInv002 g e)) && (groupRowInv002 g (e + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: groupAllInv002,
+  parameters: [g : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((groupRowInv002 g 0 7) && (groupAllInv002 (g + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: groupInv002Holds,
+  parameters: [],
+  statement: ((groupAllInv002 0 8) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groupBreaksInv003,
+  parameters: [g : Nat, e : Nat],
+  result: Bool,
+  body: (((((g <? 8) && (e <? 7)) && (e <? 2)) && ((HolospaceLine::groupRole g e) =? 97)) && (((g =? 4) || (g =? 6)) || ((g =? 7) || (e =? 0))))
+}
+
+definition{
+  name: groupRowInv003,
+  parameters: [g : Nat, e : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (groupBreaksInv003 g e)) && (groupRowInv003 g (e + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: groupAllInv003,
+  parameters: [g : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((groupRowInv003 g 0 7) && (groupAllInv003 (g + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: groupInv003Holds,
+  parameters: [],
+  statement: ((groupAllInv003 0 8) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groupBreaksInv004,
+  parameters: [g : Nat, e : Nat],
+  result: Bool,
+  body: (((((g <? 8) && (e <? 7)) && (e =? 6)) && ((HolospaceLine::groupRefusal g e) =? 0)) && (((g =? 1) || (g =? 2)) || ((g =? 5) || ((g =? 6) || (g =? 7)))))
+}
+
+definition{
+  name: groupRowInv004,
+  parameters: [g : Nat, e : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (groupBreaksInv004 g e)) && (groupRowInv004 g (e + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: groupAllInv004,
+  parameters: [g : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((groupRowInv004 g 0 7) && (groupAllInv004 (g + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: groupInv004Holds,
+  parameters: [],
+  statement: ((groupAllInv004 0 8) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groupBreaksInv005,
+  parameters: [g : Nat, e : Nat],
+  result: Bool,
+  body: (((g <? 8) && (e <? 7)) && (not (((HolospaceLine::groupNext g e) <? 8) && (((HolospaceLine::groupRefusal g e) =? 0) || ((25 <=? (HolospaceLine::groupRefusal g e)) && ((HolospaceLine::groupRefusal g e) <=? 27))))))
+}
+
+definition{
+  name: groupRowInv005,
+  parameters: [g : Nat, e : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (groupBreaksInv005 g e)) && (groupRowInv005 g (e + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: groupAllInv005,
+  parameters: [g : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((groupRowInv005 g 0 7) && (groupAllInv005 (g + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: groupInv005Holds,
+  parameters: [],
+  statement: ((groupAllInv005 0 8) = true),
   proof: reflexivity{},
   axioms: [Quot.sound, propext]
 }
