@@ -1,0 +1,218 @@
+\begin{lexlean}{HolospaceLineProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceLine}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: lineBreaksInv001,
+  parameters: [s : Nat, c : Nat],
+  result: Bool,
+  body: ((((((s <? 17) && (c <? 20)) && (s =? 2)) && (not (c =? 2))) && ((not (c =? 0)) && (not (c =? 18)))) && (not (((HolospaceLine::lineNext s c) =? 2) && ((HolospaceLine::lineAction s c) =? 1))))
+}
+
+definition{
+  name: lineRowInv001,
+  parameters: [s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (lineBreaksInv001 s c)) && (lineRowInv001 s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: lineAllInv001,
+  parameters: [s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((lineRowInv001 s 0 20) && (lineAllInv001 (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: lineInv001Holds,
+  parameters: [],
+  statement: ((lineAllInv001 0 17) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lineBreaksInv002,
+  parameters: [s : Nat, c : Nat],
+  result: Bool,
+  body: (((((s <? 17) && (c <? 20)) && (9 <=? (HolospaceLine::lineAction s c))) && ((HolospaceLine::lineAction s c) <=? 15)) && ((1 <? s) && (s <? 14)))
+}
+
+definition{
+  name: lineRowInv002,
+  parameters: [s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (lineBreaksInv002 s c)) && (lineRowInv002 s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: lineAllInv002,
+  parameters: [s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((lineRowInv002 s 0 20) && (lineAllInv002 (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: lineInv002Holds,
+  parameters: [],
+  statement: ((lineAllInv002 0 17) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lineBreaksInv003,
+  parameters: [s : Nat, c : Nat],
+  result: Bool,
+  body: ((((s <? 17) && (c <? 20)) && ((HolospaceLine::lineNext s c) =? 17)) && (1 <? s))
+}
+
+definition{
+  name: lineRowInv003,
+  parameters: [s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (lineBreaksInv003 s c)) && (lineRowInv003 s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: lineAllInv003,
+  parameters: [s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((lineRowInv003 s 0 20) && (lineAllInv003 (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: lineInv003Holds,
+  parameters: [],
+  statement: ((lineAllInv003 0 17) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lineBreaksInv004,
+  parameters: [s : Nat, c : Nat],
+  result: Bool,
+  body: ((((s <? 17) && (c <? 20)) && (HolospaceLine::lineRedo s c)) && (HolospaceLine::lineRedo (HolospaceLine::lineNext s c) c))
+}
+
+definition{
+  name: lineRowInv004,
+  parameters: [s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (lineBreaksInv004 s c)) && (lineRowInv004 s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: lineAllInv004,
+  parameters: [s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((lineRowInv004 s 0 20) && (lineAllInv004 (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: lineInv004Holds,
+  parameters: [],
+  statement: ((lineAllInv004 0 17) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lineBreaksInv005,
+  parameters: [s : Nat, c : Nat],
+  result: Bool,
+  body: (((((s <? 17) && (c <? 20)) && (c =? 18)) && (not (HolospaceLine::lineRedo s c))) && (not ((HolospaceLine::lineNext s c) =? 18)))
+}
+
+definition{
+  name: lineRowInv005,
+  parameters: [s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (lineBreaksInv005 s c)) && (lineRowInv005 s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: lineAllInv005,
+  parameters: [s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((lineRowInv005 s 0 20) && (lineAllInv005 (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: lineInv005Holds,
+  parameters: [],
+  statement: ((lineAllInv005 0 17) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lineBreaksInv006,
+  parameters: [s : Nat, c : Nat],
+  result: Bool,
+  body: (((s <? 17) && (c <? 20)) && (not (((HolospaceLine::lineNext s c) <? 19) && ((HolospaceLine::lineAction s c) <? 25))))
+}
+
+definition{
+  name: lineRowInv006,
+  parameters: [s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (lineBreaksInv006 s c)) && (lineRowInv006 s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: lineAllInv006,
+  parameters: [s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((lineRowInv006 s 0 20) && (lineAllInv006 (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: lineInv006Holds,
+  parameters: [],
+  statement: ((lineAllInv006 0 17) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

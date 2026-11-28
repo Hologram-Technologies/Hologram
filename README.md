@@ -19,8 +19,9 @@ It is two Prism apps, each its own holo, so that a visit opens only what it need
 | `process` | HK-11 `HolospaceProcess` | work kernel | whether a process starts, and what is delivered, ended or ignored |
 | `command` | HK-12 `HolospaceCommand` | work kernel | whether a command line runs a builtin, a program from the table, or nothing |
 | `route` | HK-13 `HolospaceRouting` | work kernel | which build answers a request to a holospace's server |
+| `line` | HK-14 `HolospaceLine` | work kernel | how a command line is read: its words, quotes, variables and operators, or why it is refused |
 
-Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06), `work/` for the work kernel (HK-07 to HK-13). In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
+Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06), `work/` for the work kernel (HK-07 to HK-14). In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
 
 ## Check, build and verify
 

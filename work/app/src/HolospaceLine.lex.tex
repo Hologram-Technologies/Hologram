@@ -1,0 +1,104 @@
+\begin{lexlean}{HolospaceLine}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: lineClass,
+  parameters: [b : Nat],
+  result: Nat,
+  body: (if (b =? 32) then 1 else (if (b =? 9) then 1 else (if (b =? 10) then 1 else (if (b =? 13) then 1 else (if (b =? 39) then 2 else (if (b =? 34) then 3 else (if (b =? 92) then 4 else (if (b =? 36) then 5 else (if (b =? 124) then 6 else (if (b =? 38) then 7 else (if (b =? 59) then 8 else (if (b =? 60) then 9 else (if (b =? 62) then 10 else (if (b =? 35) then 11 else (if (b =? 63) then 14 else (if (b =? 123) then 15 else (if (b =? 125) then 16 else (if (b =? 96) then 17 else (if (b =? 95) then 12 else (if ((65 <=? b) && (b <=? 90)) then 12 else (if ((97 <=? b) && (b <=? 122)) then 12 else (if ((48 <=? b) && (b <=? 57)) then 13 else (if (b <? 32) then 18 else (if (b =? 127) then 18 else 19))))))))))))))))))))))))
+}
+
+definition{
+  name: lineNext,
+  parameters: [s : Nat, c : Nat],
+  result: Nat,
+  body: (if (s =? 0) then (if (c =? 0) then 17 else (if (c =? 1) then 0 else (if (c =? 2) then 2 else (if (c =? 3) then 3 else (if (c =? 4) then 4 else (if (c =? 5) then 6 else (if (c =? 6) then 15 else (if (c =? 7) then 14 else (if (c =? 8) then 0 else (if (c =? 9) then 0 else (if (c =? 10) then 16 else (if (c =? 11) then 17 else (if (c =? 18) then 18 else 1))))))))))))) else (if (s =? 1) then (if (c =? 0) then 17 else (if (c =? 1) then 0 else (if (c =? 2) then 2 else (if (c =? 3) then 3 else (if (c =? 4) then 4 else (if (c =? 5) then 6 else (if (c =? 6) then 15 else (if (c =? 7) then 14 else (if (c =? 8) then 0 else (if (c =? 9) then 0 else (if (c =? 10) then 16 else (if (c =? 18) then 18 else 1)))))))))))) else (if (s =? 2) then (if (c =? 0) then 18 else (if (c =? 2) then 1 else (if (c =? 18) then 18 else 2))) else (if (s =? 3) then (if (c =? 0) then 18 else (if (c =? 3) then 1 else (if (c =? 4) then 5 else (if (c =? 5) then 7 else (if (c =? 18) then 18 else 3))))) else (if (s =? 4) then (if (c =? 0) then 18 else (if (c =? 18) then 18 else 1)) else (if (s =? 5) then (if (c =? 0) then 18 else 3) else (if (s =? 6) then (if (c =? 12) then 8 else (if (c =? 15) then 10 else 1)) else (if (s =? 7) then (if (c =? 12) then 9 else (if (c =? 15) then 11 else 3)) else (if (s =? 8) then (if (c =? 12) then 8 else (if (c =? 13) then 8 else 1)) else (if (s =? 9) then (if (c =? 12) then 9 else (if (c =? 13) then 9 else 3)) else (if (s =? 10) then (if (c =? 12) then 12 else 18) else (if (s =? 11) then (if (c =? 12) then 13 else 18) else (if (s =? 12) then (if (c =? 12) then 12 else (if (c =? 13) then 12 else (if (c =? 16) then 1 else 18))) else (if (s =? 13) then (if (c =? 12) then 13 else (if (c =? 13) then 13 else (if (c =? 16) then 3 else 18))) else (if (s =? 14) then (if (c =? 7) then 0 else 18) else (if (s =? 15) then 0 else (if (s =? 16) then 0 else s)))))))))))))))))
+}
+
+definition{
+  name: lineAction,
+  parameters: [s : Nat, c : Nat],
+  result: Nat,
+  body: (if (s =? 0) then (if (c =? 0) then 0 else (if (c =? 1) then 0 else (if (c =? 2) then 2 else (if (c =? 3) then 2 else (if (c =? 4) then 0 else (if (c =? 5) then 0 else (if (c =? 6) then 0 else (if (c =? 7) then 0 else (if (c =? 8) then 15 else (if (c =? 9) then 14 else (if (c =? 10) then 0 else (if (c =? 11) then 0 else (if (c =? 18) then 24 else 1))))))))))))) else (if (s =? 1) then (if (c =? 0) then 0 else (if (c =? 1) then 0 else (if (c =? 2) then 2 else (if (c =? 3) then 2 else (if (c =? 4) then 0 else (if (c =? 5) then 0 else (if (c =? 6) then 0 else (if (c =? 7) then 0 else (if (c =? 8) then 15 else (if (c =? 9) then 14 else (if (c =? 10) then 0 else (if (c =? 18) then 24 else 1)))))))))))) else (if (s =? 2) then (if (c =? 0) then 20 else (if (c =? 2) then 0 else (if (c =? 18) then 24 else 1))) else (if (s =? 3) then (if (c =? 0) then 20 else (if (c =? 3) then 0 else (if (c =? 4) then 0 else (if (c =? 5) then 0 else (if (c =? 18) then 24 else 1))))) else (if (s =? 4) then (if (c =? 0) then 21 else (if (c =? 18) then 24 else 1)) else (if (s =? 5) then (if (c =? 0) then 20 else (if (c =? 3) then 1 else (if (c =? 4) then 1 else (if (c =? 5) then 1 else (if (c =? 17) then 1 else 4))))) else (if (s =? 6) then (if (c =? 12) then 5 else (if (c =? 14) then 6 else (if (c =? 15) then 8 else 3))) else (if (s =? 7) then (if (c =? 12) then 5 else (if (c =? 14) then 6 else (if (c =? 15) then 8 else 3))) else (if (s =? 8) then (if (c =? 12) then 1 else (if (c =? 13) then 1 else 7)) else (if (s =? 9) then (if (c =? 12) then 1 else (if (c =? 13) then 1 else 7)) else (if (s =? 10) then (if (c =? 12) then 1 else 23) else (if (s =? 11) then (if (c =? 12) then 1 else 23) else (if (s =? 12) then (if (c =? 12) then 1 else (if (c =? 13) then 1 else (if (c =? 16) then 7 else 23))) else (if (s =? 13) then (if (c =? 12) then 1 else (if (c =? 13) then 1 else (if (c =? 16) then 7 else 23))) else (if (s =? 14) then (if (c =? 7) then 9 else 22) else (if (s =? 15) then (if (c =? 6) then 10 else 11) else (if (s =? 16) then (if (c =? 10) then 12 else 13) else 0)))))))))))))))))
+}
+
+definition{
+  name: lineRedo,
+  parameters: [s : Nat, c : Nat],
+  result: Bool,
+  body: (if (s =? 0) then false else (if (s =? 1) then false else (if (s =? 2) then false else (if (s =? 3) then false else (if (s =? 4) then false else (if (s =? 5) then (if (c =? 0) then false else (if (c =? 3) then false else (if (c =? 4) then false else (if (c =? 5) then false else (if (c =? 17) then false else true))))) else (if (s =? 6) then (if (c =? 12) then false else (if (c =? 14) then false else (if (c =? 15) then false else true))) else (if (s =? 7) then (if (c =? 12) then false else (if (c =? 14) then false else (if (c =? 15) then false else true))) else (if (s =? 8) then (if (c =? 12) then false else (if (c =? 13) then false else true)) else (if (s =? 9) then (if (c =? 12) then false else (if (c =? 13) then false else true)) else (if (s =? 10) then false else (if (s =? 11) then false else (if (s =? 12) then false else (if (s =? 13) then false else (if (s =? 14) then false else (if (s =? 15) then (if (c =? 6) then false else true) else (if (s =? 16) then (if (c =? 10) then false else true) else false)))))))))))))))))
+}
+
+definition{
+  name: lineByteAt,
+  parameters: [line : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index line i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lineClassAt,
+  parameters: [line : Bytes, i : Nat],
+  result: Nat,
+  body: (match (lineByteAt line i)
+    | Option.none => 0
+    | Option.some b => (lineClass b)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: linePiece,
+  parameters: [line : Bytes, i : Nat],
+  result: Bytes,
+  body: (match (prim slice line i 1 : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: lineBegun,
+  parameters: [out : Bytes, s : Nat, n : Nat],
+  result: Bytes,
+  body: (if (((s =? 0) && (1 <=? n)) && (n <=? 13)) then (prim append out 0x1f57 : Bytes) else out)
+}
+
+definition{
+  name: lineEmit,
+  parameters: [out : Bytes, a : Nat, piece : Bytes],
+  result: Bytes,
+  body: (if (a =? 1) then (prim append out piece : Bytes) else (if (a =? 2) then (prim append out 0x1d : Bytes) else (if (a =? 3) then (prim append out 0x24 : Bytes) else (if (a =? 4) then (prim append out 0x5c : Bytes) else (if (a =? 5) then (prim append (prim append out 0x1e : Bytes) piece : Bytes) else (if (a =? 6) then (prim append out 0x1e3f1e : Bytes) else (if (a =? 7) then (prim append out 0x1e : Bytes) else (if (a =? 8) then (prim append out 0x1e : Bytes) else (if (a =? 9) then (prim append out 0x1f4f2626 : Bytes) else (if (a =? 10) then (prim append out 0x1f4f7c7c : Bytes) else (if (a =? 11) then (prim append out 0x1f4f7c : Bytes) else (if (a =? 12) then (prim append out 0x1f4f3e3e : Bytes) else (if (a =? 13) then (prim append out 0x1f4f3e : Bytes) else (if (a =? 14) then (prim append out 0x1f4f3c : Bytes) else (if (a =? 15) then (prim append out 0x1f4f3b : Bytes) else out)))))))))))))))
+}
+
+definition{
+  name: lineRefusal,
+  parameters: [a : Nat],
+  result: Bytes,
+  body: (if (a =? 20) then 0x7265667573652071756f7465 else (if (a =? 21) then 0x72656675736520657363617065 else (if (a =? 22) then 0x726566757365206261636b67726f756e64 else (if (a =? 23) then 0x726566757365207661726961626c65 else 0x72656675736520636f6e74726f6c))))
+}
+
+definition{
+  name: lineRun,
+  parameters: [line : Bytes, i : Nat, s : Nat, out : Bytes, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => 0x726566757365206c6f6e67
+    | Nat.succ rest => (let c : Nat := (lineClassAt line i); (let n : Nat := (lineNext s c); (let a : Nat := (lineAction s c); (if (20 <=? a) then (lineRefusal a) else (let o : Bytes := (lineEmit (lineBegun out s n) a (linePiece line i)); (if (n =? 17) then (prim append 0x6f6b o : Bytes) else (lineRun line (if (lineRedo s c) then i else (i + 1)) n o rest)))))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: lineDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (512 <? (prim length value : Nat)) then 0x726566757365206c6f6e67 else (lineRun value 0 0 0x (((prim length value : Nat) + (prim length value : Nat)) + 4))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
