@@ -48,3 +48,10 @@ level = "build"
 suite = "holospace"
 statement = "A request to a holospace's server is answered only by that holospace's current verified build; another holospace's, a candidate's or a stale build's handler never answers; with no handler it is answered none"
 theorems = ["HolospaceRoutingProofs.routeInv001Holds", "HolospaceRoutingProofs.routeInv002Holds", "HolospaceRoutingProofs.routeInv003Holds", "HolospaceRoutingProofs.routeInv004Holds"]
+
+[[id]]
+id = "HK-14"
+level = "build"
+suite = "holospace"
+statement = "A command line is read one character at a time by one table: inside single quotes every character is itself; an operator is read only outside quotes; a line never ends as read inside a quote, an escape or a variable; a character put back is read at most once more; a control character is refused"
+theorems = ["HolospaceLineProofs.lineInv001Holds", "HolospaceLineProofs.lineInv002Holds", "HolospaceLineProofs.lineInv003Holds", "HolospaceLineProofs.lineInv004Holds", "HolospaceLineProofs.lineInv005Holds", "HolospaceLineProofs.lineInv006Holds"]
