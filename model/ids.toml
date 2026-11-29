@@ -41,3 +41,10 @@ level = "build"
 suite = "holospace"
 statement = "The same architecture and definition digest give the same identity bytes, and a different architecture or digest always gives different ones"
 theorems = ["HolospaceIdentity.sameGivesSame", "HolospaceIdentity.archChangesIdentity", "HolospaceIdentity.encodingInjective", "HolospaceIdentity.preimageFits"]
+
+[[id]]
+id = "HK-16"
+level = "build"
+suite = "holospace"
+statement = "A holospace opens on what it was asked for: a named app is always opened as itself, and nothing else opens one; the start page is shown when it is asked for, and when nothing is named unless the person turned it off, and then a project is begun; a choice made on the start page is the one carried out"
+theorems = ["HolospaceStartProofs.startInv001Holds", "HolospaceStartProofs.startInv002Holds", "HolospaceStartProofs.startInv003Holds", "HolospaceStartProofs.startInv004Holds", "HolospaceStartProofs.startInv005Holds", "HolospaceStartProofs.startInv006Holds"]

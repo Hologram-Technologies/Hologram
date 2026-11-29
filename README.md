@@ -11,6 +11,7 @@ It is two Prism apps, each its own holo, so that a visit opens only what it need
 | `isolation` | HK-03 `HolospaceIsolation` | Holospace kernel | whether one holospace may touch another's state |
 | `gate` | HK-04 `HolospaceCapabilityGate` | Holospace kernel | whether a request is allowed, denied or asked, by grant |
 | `lifecycle` | HK-05 `HolospaceLifecycle` | Holospace kernel | start, suspend, resume and terminate |
+| `start` | HK-16 `HolospaceStart` | Holospace kernel | what a holospace opens on: the app it was asked for, the start page, a new project, or what was chosen on the start page |
 | (identity) | HK-06 `HolospaceIdentity` | Holospace kernel | a holospace's identity bytes, from architecture and definition digest |
 | `build` | HK-07 `HolospaceBuildLoop` | work kernel | whether a build replaces the running app, is kept, or must migrate |
 | `workspace` | HK-08 `HolospaceWorkspace` | work kernel | whether a file operation is ok, a conflict, or refused |
@@ -21,7 +22,7 @@ It is two Prism apps, each its own holo, so that a visit opens only what it need
 | `route` | HK-13 `HolospaceRouting` | work kernel | which build answers a request to a holospace's server |
 | `line` | HK-14 and HK-15 `HolospaceLine` | work kernel | how a command line is read (its words, quotes, variables and operators) and grouped (each word an assignment, a word of the command or a redirection's file), or why it is refused |
 
-Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06), `work/` for the work kernel (HK-07 to HK-15). In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
+Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06 and HK-16), `work/` for the work kernel (HK-07 to HK-15). In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
 
 ## Check, build and verify
 

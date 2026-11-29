@@ -1,0 +1,278 @@
+\begin{lexlean}{HolospaceStartProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceStart}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: startBreaksInv001,
+  parameters: [a : Nat, s : Nat, c : Nat],
+  result: Bool,
+  body: (((((a <? 3) && (s <? 2)) && (c <? 4)) && (a =? 2)) && (not ((HolospaceStart::startJudge a s c) =? 2)))
+}
+
+definition{
+  name: startChoicesInv001,
+  parameters: [a : Nat, s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (startBreaksInv001 a s c)) && (startChoicesInv001 a s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startSettingsInv001,
+  parameters: [a : Nat, s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startChoicesInv001 a s 0 4) && (startSettingsInv001 a (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startAllInv001,
+  parameters: [a : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startSettingsInv001 a 0 2) && (startAllInv001 (a + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: startInv001Holds,
+  parameters: [],
+  statement: ((startAllInv001 0 3) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: startBreaksInv002,
+  parameters: [a : Nat, s : Nat, c : Nat],
+  result: Bool,
+  body: ((((((a <? 3) && (s <? 2)) && (c <? 4)) && (a =? 1)) && (c =? 0)) && (not ((HolospaceStart::startJudge a s c) =? 0)))
+}
+
+definition{
+  name: startChoicesInv002,
+  parameters: [a : Nat, s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (startBreaksInv002 a s c)) && (startChoicesInv002 a s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startSettingsInv002,
+  parameters: [a : Nat, s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startChoicesInv002 a s 0 4) && (startSettingsInv002 a (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startAllInv002,
+  parameters: [a : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startSettingsInv002 a 0 2) && (startAllInv002 (a + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: startInv002Holds,
+  parameters: [],
+  statement: ((startAllInv002 0 3) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: startBreaksInv003,
+  parameters: [a : Nat, s : Nat, c : Nat],
+  result: Bool,
+  body: ((((((a <? 3) && (s <? 2)) && (c <? 4)) && (a =? 0)) && (c =? 0)) && (not (if (s =? 0) then ((HolospaceStart::startJudge a s c) =? 0) else ((HolospaceStart::startJudge a s c) =? 1))))
+}
+
+definition{
+  name: startChoicesInv003,
+  parameters: [a : Nat, s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (startBreaksInv003 a s c)) && (startChoicesInv003 a s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startSettingsInv003,
+  parameters: [a : Nat, s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startChoicesInv003 a s 0 4) && (startSettingsInv003 a (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startAllInv003,
+  parameters: [a : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startSettingsInv003 a 0 2) && (startAllInv003 (a + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: startInv003Holds,
+  parameters: [],
+  statement: ((startAllInv003 0 3) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: startBreaksInv004,
+  parameters: [a : Nat, s : Nat, c : Nat],
+  result: Bool,
+  body: ((((((a <? 3) && (s <? 2)) && (c <? 4)) && (not (a =? 2))) && (not (c =? 0))) && (not (if (c =? 1) then ((HolospaceStart::startJudge a s c) =? 1) else (if (c =? 2) then ((HolospaceStart::startJudge a s c) =? 3) else ((HolospaceStart::startJudge a s c) =? 4)))))
+}
+
+definition{
+  name: startChoicesInv004,
+  parameters: [a : Nat, s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (startBreaksInv004 a s c)) && (startChoicesInv004 a s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startSettingsInv004,
+  parameters: [a : Nat, s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startChoicesInv004 a s 0 4) && (startSettingsInv004 a (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startAllInv004,
+  parameters: [a : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startSettingsInv004 a 0 2) && (startAllInv004 (a + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: startInv004Holds,
+  parameters: [],
+  statement: ((startAllInv004 0 3) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: startBreaksInv005,
+  parameters: [a : Nat, s : Nat, c : Nat],
+  result: Bool,
+  body: (((((a <? 3) && (s <? 2)) && (c <? 4)) && ((HolospaceStart::startJudge a s c) =? 2)) && (not (a =? 2)))
+}
+
+definition{
+  name: startChoicesInv005,
+  parameters: [a : Nat, s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (startBreaksInv005 a s c)) && (startChoicesInv005 a s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startSettingsInv005,
+  parameters: [a : Nat, s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startChoicesInv005 a s 0 4) && (startSettingsInv005 a (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startAllInv005,
+  parameters: [a : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startSettingsInv005 a 0 2) && (startAllInv005 (a + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: startInv005Holds,
+  parameters: [],
+  statement: ((startAllInv005 0 3) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: startBreaksInv006,
+  parameters: [a : Nat, s : Nat, c : Nat],
+  result: Bool,
+  body: ((((a <? 3) && (s <? 2)) && (c <? 4)) && (not ((HolospaceStart::startJudge a s c) <? 5)))
+}
+
+definition{
+  name: startChoicesInv006,
+  parameters: [a : Nat, s : Nat, c : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((not (startBreaksInv006 a s c)) && (startChoicesInv006 a s (c + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startSettingsInv006,
+  parameters: [a : Nat, s : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startChoicesInv006 a s 0 4) && (startSettingsInv006 a (s + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: startAllInv006,
+  parameters: [a : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((startSettingsInv006 a 0 2) && (startAllInv006 (a + 1) rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: startInv006Holds,
+  parameters: [],
+  statement: ((startAllInv006 0 3) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

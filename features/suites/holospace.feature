@@ -45,3 +45,10 @@ Feature: holospace
     Given the model in app/src/HolospaceIdentity.lex.tex
     When prism-code check proves its 4 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
+
+  @HK-16 @build
+  Scenario: A holospace opens on what it was asked for: a named app is always opened as itself, and nothing else opens one; the start page is shown when it is asked for, and when nothing is named unless the person turned it off, and then a project is begun; a choice made on the start page is the one carried out
+    Given the model in app/src/HolospaceStartProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with start are answered by the Holospace kernel, by HolospaceStart
