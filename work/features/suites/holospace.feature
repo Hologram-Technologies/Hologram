@@ -53,3 +53,17 @@ Feature: holospace
     When prism-code check proves its 4 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with route are answered by the work kernel, by HolospaceRouting
+
+  @HK-14 @build
+  Scenario: A command line is read one character at a time by one table: inside single quotes every character is itself; an operator is read only outside quotes; a line never ends as read inside a quote, an escape or a variable; a character put back is read at most once more; a control character is refused
+    Given the model in app/src/HolospaceLineProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with line are answered by the work kernel, by HolospaceLine
+
+  @HK-15 @build
+  Scenario: The words of a command line are grouped by one table: an operator with nothing to run before it is refused; after a redirection only a word is taken, as its file; a word is an assignment only before the first word of its command; a line never ends as read after a pipe, an and or an or, or with a redirection and nothing to run
+    Given the model in app/src/HolospaceLineProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with line are answered by the work kernel, by HolospaceLine
