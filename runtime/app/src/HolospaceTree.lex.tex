@@ -1,0 +1,276 @@
+\begin{lexlean}{HolospaceTree}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: treeEntryFile, parameters: [], result: Nat, body: 0}
+
+definition{name: treeEntryDir, parameters: [], result: Nat, body: 1}
+
+definition{name: treeEntryLink, parameters: [], result: Nat, body: 2}
+
+definition{name: treeNameOk, parameters: [], result: Nat, body: 0}
+
+definition{name: treeNameEmpty, parameters: [], result: Nat, body: 1}
+
+definition{name: treeNameDot, parameters: [], result: Nat, body: 2}
+
+definition{name: treeNameDotdot, parameters: [], result: Nat, body: 3}
+
+definition{name: treeNameSlash, parameters: [], result: Nat, body: 4}
+
+definition{name: treeNameNul, parameters: [], result: Nat, body: 5}
+
+definition{name: treeNameLong, parameters: [], result: Nat, body: 6}
+
+definition{name: treeDepthWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: treeDepthOver, parameters: [], result: Nat, body: 1}
+
+definition{name: treeTargetNone, parameters: [], result: Nat, body: 0}
+
+definition{name: treeTargetInside, parameters: [], result: Nat, body: 1}
+
+definition{name: treeTargetOutside, parameters: [], result: Nat, body: 2}
+
+definition{name: treeAnswerAdmit, parameters: [], result: Nat, body: 0}
+
+definition{name: treeAnswerBadname, parameters: [], result: Nat, body: 1}
+
+definition{name: treeAnswerDeep, parameters: [], result: Nat, body: 2}
+
+definition{name: treeAnswerEscapes, parameters: [], result: Nat, body: 3}
+
+definition{name: treeAnswerMalformed, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: TreeRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: entry, type: Nat},
+    {name: name, type: Nat},
+    {name: depth, type: Nat},
+    {name: target, type: Nat}
+  ]
+}
+
+definition{
+  name: treeByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeParseEntry,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x66696c65 : Bool) then (ctor Option.some [Nat] (treeEntryFile)) else (if (prim equal value 0x646972 : Bool) then (ctor Option.some [Nat] (treeEntryDir)) else (if (prim equal value 0x6c696e6b : Bool) then (ctor Option.some [Nat] (treeEntryLink)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: treeParseName,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f6b : Bool) then (ctor Option.some [Nat] (treeNameOk)) else (if (prim equal value 0x656d707479 : Bool) then (ctor Option.some [Nat] (treeNameEmpty)) else (if (prim equal value 0x646f74 : Bool) then (ctor Option.some [Nat] (treeNameDot)) else (if (prim equal value 0x646f74646f74 : Bool) then (ctor Option.some [Nat] (treeNameDotdot)) else (if (prim equal value 0x736c617368 : Bool) then (ctor Option.some [Nat] (treeNameSlash)) else (if (prim equal value 0x6e756c : Bool) then (ctor Option.some [Nat] (treeNameNul)) else (if (prim equal value 0x6c6f6e67 : Bool) then (ctor Option.some [Nat] (treeNameLong)) else (ctor Option.none [Nat]))))))))
+}
+
+definition{
+  name: treeParseDepth,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (treeDepthWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (treeDepthOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: treeParseTarget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (treeTargetNone)) else (if (prim equal value 0x696e73696465 : Bool) then (ctor Option.some [Nat] (treeTargetInside)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (treeTargetOutside)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: treeSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: treeFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (treeByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (treeFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: treeDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option TreeRequest),
+  body: (let e : Nat := (treeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (treeParseTarget (treeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TreeRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [TreeRequest] (record TreeRequest {entry := v1, name := v2, depth := v3, target := v4})) else (ctor Option.none [TreeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option TreeRequest),
+  body: (let e : Nat := (treeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (treeParseDepth (treeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TreeRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (treeDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [TreeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option TreeRequest),
+  body: (let e : Nat := (treeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (treeParseName (treeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TreeRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (treeDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [TreeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option TreeRequest),
+  body: (let e : Nat := (treeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (treeParseEntry (treeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TreeRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (treeDecodeField2 s (e + 1) v1) else (ctor Option.none [TreeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeRule1,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: ((project request name) =? (treeNameEmpty))
+}
+
+definition{
+  name: treeRule2,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: ((project request name) =? (treeNameDot))
+}
+
+definition{
+  name: treeRule3,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: ((project request name) =? (treeNameDotdot))
+}
+
+definition{
+  name: treeRule4,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: ((project request name) =? (treeNameSlash))
+}
+
+definition{
+  name: treeRule5,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: ((project request name) =? (treeNameNul))
+}
+
+definition{
+  name: treeRule6,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: ((project request name) =? (treeNameLong))
+}
+
+definition{
+  name: treeRule7,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: ((project request depth) =? (treeDepthOver))
+}
+
+definition{
+  name: treeRule8,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: (((project request entry) =? (treeEntryLink)) && ((project request target) =? (treeTargetNone)))
+}
+
+definition{
+  name: treeRule9,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: (((project request entry) =? (treeEntryFile)) && ((project request target) =? (treeTargetInside)))
+}
+
+definition{
+  name: treeRule10,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: (((project request entry) =? (treeEntryFile)) && ((project request target) =? (treeTargetOutside)))
+}
+
+definition{
+  name: treeRule11,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: (((project request entry) =? (treeEntryDir)) && ((project request target) =? (treeTargetInside)))
+}
+
+definition{
+  name: treeRule12,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: (((project request entry) =? (treeEntryDir)) && ((project request target) =? (treeTargetOutside)))
+}
+
+definition{
+  name: treeRule13,
+  parameters: [request : TreeRequest],
+  result: Bool,
+  body: (((project request entry) =? (treeEntryLink)) && ((project request target) =? (treeTargetOutside)))
+}
+
+definition{
+  name: treeJudge,
+  parameters: [request : TreeRequest],
+  result: Nat,
+  body: (if (treeRule1 request) then (treeAnswerBadname) else (if (treeRule2 request) then (treeAnswerBadname) else (if (treeRule3 request) then (treeAnswerBadname) else (if (treeRule4 request) then (treeAnswerBadname) else (if (treeRule5 request) then (treeAnswerBadname) else (if (treeRule6 request) then (treeAnswerBadname) else (if (treeRule7 request) then (treeAnswerDeep) else (if (treeRule8 request) then (treeAnswerMalformed) else (if (treeRule9 request) then (treeAnswerMalformed) else (if (treeRule10 request) then (treeAnswerMalformed) else (if (treeRule11 request) then (treeAnswerMalformed) else (if (treeRule12 request) then (treeAnswerMalformed) else (if (treeRule13 request) then (treeAnswerEscapes) else (treeAnswerAdmit))))))))))))))
+}
+
+definition{
+  name: treeEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (treeAnswerAdmit)) then 0x61646d6974 else (if (code =? (treeAnswerBadname)) then 0x6261646e616d65 else (if (code =? (treeAnswerDeep)) then 0x64656570 else (if (code =? (treeAnswerEscapes)) then 0x65736361706573 else (if (code =? (treeAnswerMalformed)) then 0x6d616c666f726d6564 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: treeDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (treeDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (treeEncodeAnswer (treeJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

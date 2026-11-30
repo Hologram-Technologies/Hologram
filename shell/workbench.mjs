@@ -52,8 +52,9 @@ export function workbenchProvider(provider, { root = "/workspace", clock = () =>
   // by a stat that found another size or label, or by the watch below. It starts again at each load.
   const touched = new Map();
   const seen = new Map(); // path -> the size and label stat last answered with
-  // Watching. Neither folder announces a change made behind this provider (a program in the machine,
-  // another tab), so while the workbench watches, the folder is compared with what it was, `every` ms.
+  // Watching. The store's folder and the machine's announce no change made behind this provider (a program in the
+  // machine, another tab), so while the workbench watches one, it is compared with what it was, `every` ms. The live
+  // tree announces every change, so it is compared only when it announces one.
   let pattern = null; // a URI of the workbench's, from which the URI of a changed file is made
   let baseline = null;
   let watchers = 0;
@@ -107,13 +108,22 @@ export function workbenchProvider(provider, { root = "/workspace", clock = () =>
     watch(resource) {
       pattern ??= resource;
       watchers += 1;
-      if (watchers === 1) { check(); ticking = timer.set(() => { check(); }, every); }
+      if (watchers === 1) {
+        check();
+        // A folder that announces its own changes (the live tree, vfs.mjs) is compared when it announces one, all the
+        // changes of one turn together; only a folder that announces nothing is compared on the clock.
+        if (typeof provider.subscribe === "function") {
+          let queued = false;
+          const announced = provider.subscribe(() => { if (queued) return; queued = true; setTimeout(() => { queued = false; check(); }, 0); });
+          ticking = { announced };
+        } else ticking = timer.set(() => { check(); }, every);
+      }
       let live = true;
       return { dispose() {
         if (!live) return;
         live = false;
         watchers -= 1;
-        if (watchers === 0) { timer.clear(ticking); ticking = null; baseline = null; }
+        if (watchers === 0) { if (ticking?.announced) ticking.announced.close(); else timer.clear(ticking); ticking = null; baseline = null; }
       } };
     },
     /** Compare the watched folder now, without waiting for the timer. Gives the changes it announced. */

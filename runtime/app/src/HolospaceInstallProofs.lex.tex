@@ -1,0 +1,659 @@
+\begin{lexlean}{HolospaceInstallProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceInstall}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: installBreaksInv001,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request integrity) =? (HolospaceInstall::installIntegrityDiffers))) && (not ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerRefuse))))
+}
+
+theorem{
+  name: installInv001Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv002,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request integrity) =? (HolospaceInstall::installIntegrityPending))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerTake)))
+}
+
+theorem{
+  name: installInv002Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv003,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request source) =? (HolospaceInstall::installSourceInsecure))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerTake)))
+}
+
+theorem{
+  name: installInv003Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv004,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request source) =? (HolospaceInstall::installSourceInsecure))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerFetch)))
+}
+
+theorem{
+  name: installInv004Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv005,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request source) =? (HolospaceInstall::installSourceElsewhere))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerFetch)))
+}
+
+theorem{
+  name: installInv005Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv006,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request source) =? (HolospaceInstall::installSourceElsewhere))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerTake)))
+}
+
+theorem{
+  name: installInv006Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv007,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request spec) =? (HolospaceInstall::installSpecOther))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerFetch)))
+}
+
+theorem{
+  name: installInv007Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv008,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request spec) =? (HolospaceInstall::installSpecOther))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerTake)))
+}
+
+theorem{
+  name: installInv008Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv009,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request integrity) =? (HolospaceInstall::installIntegrityNone))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerTake)))
+}
+
+theorem{
+  name: installInv009Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv010,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: (((((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request spec) =? (HolospaceInstall::installSpecRange))) && ((project request integrity) =? (HolospaceInstall::installIntegrityPending))) && ((project request platform) =? (HolospaceInstall::installPlatformOther))) && ((project request optional) =? (HolospaceInstall::installOptionalNo))) && (not ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerRefuse))))
+}
+
+theorem{
+  name: installInv010Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv011,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: ((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request platform) =? (HolospaceInstall::installPlatformOther))) && ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerFetch)))
+}
+
+theorem{
+  name: installInv011Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv012,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: (((((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request spec) =? (HolospaceInstall::installSpecRange))) && ((project request source) =? (HolospaceInstall::installSourceRegistry))) && ((project request integrity) =? (HolospaceInstall::installIntegrityPending))) && ((project request platform) =? (HolospaceInstall::installPlatformHere))) && (not ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerFetch))))
+}
+
+theorem{
+  name: installInv012Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installBreaksInv013,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  result: Bool,
+  body: (((((((((((project request spec) <? 2) && ((project request source) <? 3)) && ((project request integrity) <? 5)) && ((project request platform) <? 2)) && ((project request optional) <? 2)) && ((project request spec) =? (HolospaceInstall::installSpecRange))) && ((project request source) =? (HolospaceInstall::installSourceRegistry))) && ((project request integrity) =? (HolospaceInstall::installIntegritySha512))) && ((project request platform) =? (HolospaceInstall::installPlatformHere))) && (not ((HolospaceInstall::installJudge request) =? (HolospaceInstall::installAnswerTake))))
+}
+
+theorem{
+  name: installInv013Holds,
+  parameters: [request : HolospaceInstall::InstallRequest],
+  statement: ((installBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstall::installAnswerFetch,
+      HolospaceInstall::installAnswerRefuse,
+      HolospaceInstall::installAnswerSkip,
+      HolospaceInstall::installAnswerTake,
+      HolospaceInstall::installIntegrityDiffers,
+      HolospaceInstall::installIntegrityNone,
+      HolospaceInstall::installIntegrityPending,
+      HolospaceInstall::installIntegritySha1,
+      HolospaceInstall::installIntegritySha512,
+      HolospaceInstall::installJudge,
+      HolospaceInstall::installOptionalNo,
+      HolospaceInstall::installOptionalYes,
+      HolospaceInstall::installPlatformHere,
+      HolospaceInstall::installPlatformOther,
+      HolospaceInstall::installRule1,
+      HolospaceInstall::installRule10,
+      HolospaceInstall::installRule11,
+      HolospaceInstall::installRule12,
+      HolospaceInstall::installRule2,
+      HolospaceInstall::installRule3,
+      HolospaceInstall::installRule4,
+      HolospaceInstall::installRule5,
+      HolospaceInstall::installRule6,
+      HolospaceInstall::installRule7,
+      HolospaceInstall::installRule8,
+      HolospaceInstall::installRule9,
+      HolospaceInstall::installSourceElsewhere,
+      HolospaceInstall::installSourceInsecure,
+      HolospaceInstall::installSourceRegistry,
+      HolospaceInstall::installSpecOther,
+      HolospaceInstall::installSpecRange,
+      installBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

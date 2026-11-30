@@ -260,8 +260,12 @@ export function createVfs({ now = () => Date.now() } = {}) {
     put(treeIn, full);
   }
 
-  /** The whole tree as plain data, inodes and hard links kept, for the store. */
-  function snapshot() {
+  /**
+   * The whole tree as plain data, inodes and hard links kept, for the store. With `copy: false` a file's `data` is
+   * its bytes as held, not a copy: the same array for as long as the file is not written, so a caller can know an
+   * unchanged file by identity (persist.mjs). Such a caller must not change them.
+   */
+  function snapshot({ copy = true } = {}) {
     const seen = new Map();
     const list = [];
     const visit = (n) => {
@@ -270,7 +274,7 @@ export function createVfs({ now = () => Date.now() } = {}) {
       const entry = { type: n.type, mode: n.mode, atime: n.atime, mtime: n.mtime, ctime: n.ctime, birthtime: n.birthtime };
       list.push(entry);
       if (n.type === "dir") entry.children = [...n.children].map(([name, c]) => [name, visit(c)]);
-      else if (n.type === "file") entry.data = n.data.slice();
+      else if (n.type === "file") entry.data = copy ? n.data.slice() : n.data;
       else entry.target = n.target;
       return id;
     };
@@ -352,5 +356,7 @@ export async function vfsProvider(vfs, root = "/") {
     visit(normalize(root), "");
     return out;
   };
-  return Object.freeze({ ...provider, files });
+  // Each change under the root, as the workspace path it is at, for a running program to be told of (wasi.mjs).
+  const subscribe = (listener) => vfs.fs.watch(normalize(root), { recursive: true }, (_event, name) => listener(name));
+  return Object.freeze({ ...provider, files, subscribe });
 }

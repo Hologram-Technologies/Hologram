@@ -37,9 +37,32 @@ test("maxSatisfying picks npm's version for every range", async () => {
 });
 
 test("ranges it does not resolve are refused with a code, never guessed", () => {
-  assert.throws(() => parseRange(">=1.2.3-beta.1"), { code: "semver.prerelease" });
+  assert.throws(() => parseRange(">=1.2-beta.1"), { code: "semver.prerelease" }, "a prerelease on a partial version");
   assert.throws(() => parseRange("1.2.3.4"), { code: "semver.range" });
   assert.throws(() => parseRange("x.2"), { code: "semver.range" });
   assert.throws(() => parseRange("01.2.3"), { code: "semver.range" });
   assert.throws(() => semverResolver(null), { code: "semver.decide" });
+});
+
+// Prerelease bounds and versions, held to npm's semver 7.7.3 (test/vectors/semver-prerelease-make.mjs wrote the cases).
+// Every case is npm's answer, or refused (semver.prerelease) where it needs an order between two prereleases of one
+// version, which the kernel does not answer; a release version is never refused.
+test("prerelease bounds and versions are answered as npm answers them, or refused, never guessed", async () => {
+  const { satisfies } = await json("./vectors/semver-prerelease-npm-7.7.3.json");
+  const resolver = semverResolver((line) => kernels.semver.decide(line));
+  let answered = 0, refused = 0;
+  for (const [version, range, expected] of satisfies) {
+    let got;
+    try { got = await resolver.satisfies(version, range); } catch (error) {
+      assert.equal(error.code, "semver.prerelease", `${version} ${range}`);
+      assert.match(version, /-/, `a release version is never refused: ${version} ${range}`);
+      refused += 1; continue;
+    }
+    assert.equal(got, expected, `${version} satisfies ${range}`);
+    answered += 1;
+  }
+  assert.ok(answered >= 280, `answered ${answered}, refused ${refused}`);
+  // gensync publishes only prereleases; Babel names it ^1.0.0-beta.2, and npm takes its latest, 1.0.0-beta.2.
+  assert.equal(await resolver.maxSatisfying(["1.0.0-beta.2"], "^1.0.0-beta.2"), "1.0.0-beta.2");
+  assert.equal(await resolver.maxSatisfying(["7.24.0", "7.0.0-beta.3", "8.0.0"], "^7.0.0-0"), "7.24.0");
 });

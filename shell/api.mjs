@@ -41,10 +41,17 @@ export async function reloadPreview(preview, hardRefreshTimeout = 200) {
   });
 }
 
-/** Opens the kernels the shell pins (kernels/kernel.json beside this module), once. */
+/**
+ * Opens the kernels the shell pins (kernels/kernel.json beside this module), once. On a page, in a worker of their own
+ * (kernel-worker.mjs), so the page's policy need not allow WebAssembly to compile; a page that cannot start that
+ * worker opens them itself. Elsewhere (Node, a worker), here.
+ */
 let pinnedKernels = null;
 async function openPinnedKernels() {
   pinnedKernels ??= (async () => {
+    if (typeof window === "object" && typeof Worker === "function") {
+      try { return await kernelsInWorker(); } catch (error) { if (error?.code !== "kernel.worker") throw error; }
+    }
     const { openKernels, onDemandOf } = await import("./kernel.mjs");
     const base = new URL("./", import.meta.url);
     const bytes = async (path) => new Uint8Array(await (await fetch(new URL(path, base))).arrayBuffer());
@@ -56,15 +63,62 @@ async function openPinnedKernels() {
   return pinnedKernels;
 }
 
-export class WebContainer {
-  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options;
+/** The kernels as kernel.mjs gives them, each `decide(line)` answered by the kernel worker. */
+async function kernelsInWorker() {
+  const { scriptURL } = await import("./trusted-types.mjs");
+  let worker;
+  try { worker = new Worker(scriptURL(new URL("./kernel-worker.bundle.mjs", import.meta.url)), { type: "module" }); } catch (error) { throw Object.assign(new Error(`the kernel worker did not start: ${error?.message ?? error}`), { code: "kernel.worker" }); }
+  const waiting = new Map();
+  let next = 0;
+  const opened = await new Promise((resolve, reject) => {
+    worker.onerror = (event) => { event.preventDefault?.(); reject(Object.assign(new Error(`the kernel worker failed: ${event.message ?? "it did not load"}`), { code: "kernel.worker" })); };
+    worker.onmessage = ({ data }) => {
+      if (data.opened) return resolve(data.opened);
+      if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
+      const pending = waiting.get(data.id);
+      if (!pending) return;
+      waiting.delete(data.id);
+      if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code })); else pending.resolve(data.answer);
+    };
+  }).catch((error) => { worker.terminate(); throw error; });
+  const ask = (kernel, line) => new Promise((resolve, reject) => { const id = (next += 1); waiting.set(id, { resolve, reject }); worker.postMessage({ id, kernel, line: String(line) }); });
+  const words = Object.fromEntries(opened.names.map((name) => [name, Object.freeze({ name, source: "kernel worker", decide: (line) => ask(name, line) })]));
+  return Object.freeze({ address: opened.address, sha256: opened.sha256, vectors: opened.vectors, ...words });
+}
 
-  /** One instance at a time, as WebContainers. Holospace options beside WebContainers' own: `kernels` (an opened set, as kernel.mjs's openKernels gives). */
+export class WebContainer {
+  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null;
+
+  /**
+   * One instance at a time, as WebContainers. Holospace options beside WebContainers' own: `kernels` (an opened set,
+   * as kernel.mjs's openKernels gives) and `persist: { name, store? }`, which restores the tree kept under `name` and
+   * keeps every change from then on (persist.mjs), in `store` or else the best durable store this browser has.
+   */
   static async boot(options = {}) {
     if (booted) throw failure("api.boot", "Only a single WebContainer instance can be booted");
+    const name = options.workdirName;
+    if (name !== undefined && (typeof name !== "string" || name === "" || name.includes("/") || name === ".." || name === ".")) throw failure("api.boot", "workdirName should be a valid folder name");
     const container = new WebContainer(options);
     booted = container;
+    if (options.persist) {
+      try { await container.#keep(options.persist); } catch (error) { booted = null; container.#torn = true; throw error; }
+    }
     return container;
+  }
+
+  async #keep({ name, store }) {
+    const { persistTree } = await import("./persist.mjs");
+    const kernels = await (this.#kernels ??= openPinnedKernels());
+    if (!store) {
+      const { openStore, bestBacking } = await import("./store.mjs");
+      store = openStore(await bestBacking(), kernels);
+    }
+    this.#keeper = persistTree(this.#vfs, store, String(name), { tree: (line) => kernels.tree.decide(line), onError: (error) => this.#emit("error", { message: `the tree was not kept: ${error?.message ?? error}` }) });
+    await this.#keeper.open();
+    // A kept tree from an earlier visit may predate this workdir.
+    this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
+    // The last changes before a tab goes are written if the browser gives the time.
+    globalThis.addEventListener?.("pagehide", () => { this.#keeper?.flush().catch(() => {}); });
   }
 
   constructor(options = {}) {
@@ -92,6 +146,22 @@ export class WebContainer {
         remove: (name) => this.#commands.delete(name),
         list: () => [...this.#commands.keys()].sort(),
       }),
+      /** The kept tree, when booted with `persist`: flush() writes every change so far and gives the manifest's label. */
+      persist: Object.freeze({
+        flush: () => (this.#keeper ? this.#keeper.flush() : Promise.reject(failure("api.persist", "this container was not booted with persist"))),
+        label: () => this.#keeper?.label() ?? null,
+      }),
+      /**
+       * Installs package.json's dependencies under the workdir (or `cwd` in it) from the npm registry (install.mjs):
+       * versions by the kernel's semver word, every tarball verified, kept in the store when booted with `persist`.
+       * Not `npm`: no package's scripts are run. Gives the installer's report.
+       */
+      install: async ({ cwd = ".", registry, platform } = {}) => {
+        this.#alive();
+        const [{ install }, { semverResolver }] = await Promise.all([import("./install.mjs"), import("./semver.mjs")]);
+        const kernels = await (this.#kernels ??= openPinnedKernels());
+        return install({ fs: this.#vfs.fs, cwd: this.#at(cwd), semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line), store: this.#keeper?.store ?? null, ...(registry ? { registry } : {}), ...(platform ? { platform } : {}) });
+      },
       snapshot: () => this.#vfs.snapshot(),
       restore: (data) => this.#vfs.restore(data),
       options: Object.freeze({ ...this.#options }),
@@ -102,7 +172,9 @@ export class WebContainer {
   get path() { this.#alive(); return "/bin:/usr/bin:/usr/local/bin"; }
 
   #alive() { if (this.#torn) throw failure("api.torn", "this WebContainer was torn down"); }
-  #at(path) { return normalize(path, this.#workdir); }
+  // As WebContainers' fs: a path is the workdir's, absolute or not ('/index.js' is the workdir's index.js), and no
+  // path reaches above the workdir.
+  #at(path) { const inside = normalize(String(path), "/"); return inside === "/" ? this.#workdir : `${this.#workdir}${inside}`; }
   #emit(event, ...args) { for (const listener of this.#events.get(event) ?? []) { try { listener(...args); } catch {} } }
 
   #fileSystem() {
@@ -134,7 +206,15 @@ export class WebContainer {
   async mount(tree, { mountPoint } = {}) {
     this.#alive();
     const at = mountPoint === undefined ? this.#workdir : this.#at(mountPoint);
-    if (tree instanceof ArrayBuffer || ArrayBuffer.isView(tree)) tree = fromBinary(tree instanceof ArrayBuffer ? new Uint8Array(tree) : new Uint8Array(tree.buffer, tree.byteOffset, tree.byteLength));
+    if (tree instanceof ArrayBuffer || ArrayBuffer.isView(tree)) {
+      const bytes = tree instanceof ArrayBuffer ? new Uint8Array(tree) : new Uint8Array(tree.buffer, tree.byteOffset, tree.byteLength);
+      // Bytes are either what @webcontainer/snapshot writes, or this API's own binary export.
+      const snapshot = await import("./wc-snapshot.mjs");
+      tree = snapshot.isWebContainerSnapshot(bytes) ? snapshot.readWebContainerSnapshot(bytes) : fromBinary(bytes);
+    }
+    // Every entry is the runtime kernel's to admit (HK-21) before any of the tree is taken in.
+    const [{ admitEntries, fileSystemTreeEntries }, kernels] = await Promise.all([import("./tree.mjs"), this.#kernels ??= openPinnedKernels()]);
+    await admitEntries(fileSystemTreeEntries(tree, at), (line) => kernels.tree.decide(line));
     this.#vfs.mount(tree, at);
   }
 
@@ -197,6 +277,7 @@ export class WebContainer {
     if (this.#torn) return;
     this.#torn = true;
     this.#events.clear();
+    this.#keeper?.close().catch(() => {});
     if (booted === this) booted = null;
   }
 }
@@ -212,8 +293,8 @@ function finished(text, code, options) {
   };
 }
 
-// The binary form of a tree: "HSFT", a version byte, then JSON whose file contents are base64. Holospace's own; the
-// bytes @webcontainer/snapshot writes are not read yet (open, docs/WEBCONTAINERS-PARITY.md).
+// The binary form of a tree this API exports: "HSFT", a version byte, then JSON whose file contents are base64.
+// Holospace's own, as it keeps symbolic links; mount also takes what @webcontainer/snapshot writes (wc-snapshot.mjs).
 const MAGIC = [0x48, 0x53, 0x46, 0x54, 1];
 const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 function toBinary(tree) {
@@ -253,6 +334,11 @@ function zip(tree) {
   const out = new Uint8Array(all.reduce((n, p) => n + p.length, 0));
   let at = 0; for (const p of all) { out.set(p, at); at += p.length; }
   return out;
+}
+
+/** Whether `data` is a message a preview sent (WebContainers' isPreviewMessage). */
+export function isPreviewMessage(data) {
+  return data !== null && typeof data === "object" && Object.values(PreviewMessageType).includes(data.type) && typeof data.previewId === "string";
 }
 
 export { glob };

@@ -216,4 +216,41 @@ Done:
 
 - Speed by content address: see the section above.
 
-Not done yet, in order: a `resolve` word (Node's module resolution); the store keeping the live tree on every change; WASI programs on the live tree instead of a copy; the kappa-registry client and its conformance suite; reading `@webcontainer/snapshot` bytes.
+- HK-20 `resolve`: 9 theorems; `shell/resolve.mjs` answers as Node 22.21.0 in 72 cases of `require` and `import`.
+
+- The live tree kept (`shell/persist.mjs`): written to the store after every change as an OCI manifest (inode table as config, files as blobs), read back verified; a save after one edit hashes one file; a second tab's later save is refused, not lost. `WebContainer.boot({ persist })`. Kept across a reload in Chromium and Firefox; open in Playwright's WebKit on Windows, whose Cache API keeps nothing across a reload.
+- WASI programs' writes reach the live tree while they run (gathered for 16 ms), not only at exit; a program still reads its own view of the tree as it started.
+- `mount` reads `@webcontainer/snapshot` 0.1.0's bytes (`shell/wc-snapshot.mjs`), held to a snapshot that package wrote.
+- `@holospace/api`'s `fs` scoped to the workdir as WebContainers' is (the quickstart's `/index.js` had gone to the root).
+- kappa-registry client (`shell/kappa-remote.mjs`) and its conformance suite, against kappa-server built from kappa-registry at `1607bbf`: blobs pushed and read by BLAKE3 label (the registry's `sha256:` alias checked), a kept tree pushed as one tagged object and pulled whole into an empty store, and kept through a sweep (`shell/test/kappa-remote.test.mjs`, 4 of 4); a page pulls it across origins in Chromium, Firefox and WebKit, verified there, and its own push is refused, as the registry answers a write's preflight 405 (`shell/test/kappa-remote.browser.test.mjs`, 3 of 3). Without its pins, the sweep removed the blobs of a tagged manifest named by BLAKE3 labels: pinning is required, as noted above.
+- Gate: the webcontainers.io quickstart's `mount`, `fs` and `spawn` steps pass in Chromium, Firefox and WebKit (`shell/test/api.browser.test.mjs`), with no cross-origin isolation.
+
+- `@holospace/api` opens its kernels in a worker of their own (`shell/kernel-worker.mjs`): the quickstart gate now passes under the shell's strictest page policy, with no `'wasm-unsafe-eval'`, in all three engines.
+- A running WASI program is told of others' changes to the live tree, and its view takes them when it next waits; input sent after a change is read after it (`shell/test/wasi-cases.mjs`, Chromium, the one engine here with JSPI; Firefox and WebKit skip it, as a program there cannot wait).
+
+Not done yet: a program that never waits still reads the tree as it was when it started (a read of the live tree on every call needs a synchronous call from the worker, which a page without cross-origin isolation has only through a service worker).
+
+## Phase 1 completed (2026-11-30)
+
+Each of Phase 1's seven items, against what it asked:
+
+1. Decisions: D1 to D4 recorded as proposals (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`). Accepting them is the owner's: GOVERNANCE.md names no accountable owner yet, so the action stays open, as do the domain's name and the alias's legal review.
+2. prism-code 0.11.9 pinned. `npx prism-code@latest` is 0.11.12: its `init`, run on a copy of `runtime/`, leaves the model as it is and adds only the Prism skill, and its `check` proves the runtime kernel too (41 of 41 before HK-21). The pin stays 0.11.9 until the pin workflow moves it.
+3. Baseline: `bench/results/` in three engines, every VERIFY answered above.
+4. Runtime kernel: HK-17 `blocking`, HK-18 `builtin`, HK-19 `semver`, HK-20 `resolve`, and now HK-21 `tree` (13 theorems, rendered from `shell/test/specs/tree.json` by the same renderer that reproduces HK-17, HK-18 and HK-20 byte for byte): 54 of 54 theorems, 994 of 994 vectors, `verify` exits 0; a planted rule that admits a link leading out was refused by `check` (`treeInv007Holds`, `treeInv010Holds`).
+5. Live VFS: one tree for processes, WASI, the API and the IDE; kept in the store on every change and read back verified, with what it holds admitted by HK-21; WASI writes reach it while a program runs and others' changes reach a program when it waits; the workbench is told of changes as they happen over the live tree (no clock; the one-second comparison stays only for the store's and the machine's folders, which announce nothing).
+6. Blocking: all three strategies behind HK-17, measured (median round trip over 50 calls, Playwright on Windows, 2026-11-30): Atomics 0.07 ms in Chromium, 0.32 ms in Firefox, 30.6 ms in WebKit; synchronous XHR to the service worker 3.3, 11.0 and 31.0 ms; JSPI suspends a WebAssembly caller in Chromium only (Firefox and WebKit here have no JSPI). WebKit's Atomics figure is a worker's postMessage delivered late while it waits, not the channel (the same code is 0.07 ms in Chromium); the cause is not established.
+7. `@holospace/api`: `boot`, `mount`, `fs`, `spawn`, `on`, `export`, `teardown` over the live tree; type-compatible with 1.5.3 and 1.6.4 (`npm run test:types`; the check found its `code` event's types wrong, now right).
+
+Gate: decisions recorded (not yet accepted: an owner action); baseline published; runtime kernel `verify` exits 0; the quickstart's `mount`, `fs` and `spawn` steps pass against a WASI program in Chromium, Firefox and WebKit, under the shell's strictest page policy. The three-phase prompt's further bar, the same tests in Playwright's Linux image, is not run here (Windows only).
+
+## Phase 2 progress (2026-11-30)
+
+- HK-22 `install` (13 theorems): every decision the installer made in JavaScript is now the runtime kernel's. Each package is asked about before its tarball is fetched and after its bytes are hashed; a tarball on another host or without HTTPS is refused before any fetch (it was fetched before), and a required package for another platform is refused as npm refuses it (it was installed before). Every tarball path goes to HK-21. The runtime kernel: 67 of 67 theorems, 902 of 902 vectors, `verify` exits 0; a planted rule fetching over plain HTTP was refused (`installInv004Holds`). LexLean reads at most 1,024 nesting levels and the vector list nests one per vector, so HK-21 and HK-22 carry a covering set (one request per rule, the examples, four malformed requests); every combination is still held to the spec by the shell's tests against the built kernel.
+
+D1 to D4 are still proposals (an open owner action), so only work that serves either answer to D1 is done here.
+
+- The installer (`shell/install.mjs`, item 2's "fast installer"): resolves, lays out and writes `node_modules` and `package-lock.json` as npm 11.11.1 does on two witness projects (101 and 256 packages; the same locations, versions and integrity, and 1,065 files byte for byte), every tarball verified, every tarball and file kept by BLAKE3, so a repeat lockfile installs from the store alone (85 ms for 101 packages in Node; 6 to 13 ms for 9 in the three browsers, nothing fetched). Runs in Chromium, Firefox and WebKit against the registry directly. No package's scripts are run.
+- `semver.mjs` reads prerelease bounds as npm does wherever the kernel can answer: a release against a prerelease bound exactly, a prerelease by equality or by the order of its release version; held to npm's semver on 320 more cases. An order between two prereleases of one version is refused, not guessed: HK-19 orders release versions only.
+
+Not done: `egress` for the registry fetch; prerelease order in HK-19; git, file, URL and alias dependencies (refused, install.spec); a first install in Chromium spends most of its 5 s on kernel round trips, to be measured and cut.

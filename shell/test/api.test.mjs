@@ -20,17 +20,21 @@ test("boot: one instance at a time; teardown frees it; key and auth are accepted
   assert.equal(a.path, "/bin:/usr/bin:/usr/local/bin");
   a.teardown();
   await assert.rejects(a.fs.readdir("."), { code: "api.torn" });
+  for (const workdirName of ["a/b", "..", "."]) await assert.rejects(WebContainer.boot({ workdirName }), { code: "api.boot" });
   const b = await WebContainer.boot();
   assert.equal(b.workdir, "/home/project");
   b.teardown();
 });
 
 test("fs and mount: relative to the workdir, Node's errors, symlinks in the tree", async () => {
-  const c = await WebContainer.boot();
+  const c = await WebContainer.boot({ kernels });
   try {
     await c.mount({ "package.json": { file: { contents: '{"name":"x"}' } }, src: { directory: { "a.js": { file: { contents: "1" } } } }, link: { file: { symlink: "src/a.js" } } });
     assert.equal(await c.fs.readFile("package.json", "utf8"), '{"name":"x"}');
-    assert.equal(await c.fs.readFile("/home/project/link", "utf8"), "1");
+    // Scoped to the workdir, as @webcontainer/api 1.6.4's FileSystemAPI states: "/" is the workdir, and ".." stops there.
+    assert.equal(await c.fs.readFile("/link", "utf8"), "1");
+    assert.equal(await c.fs.readFile("../../../package.json", "utf8"), '{"name":"x"}');
+    await assert.rejects(c.fs.readFile("/home/project/link"), { code: "ENOENT" });
     assert.deepEqual(await c.fs.readdir("."), ["link", "package.json", "src"]);
     assert.deepEqual((await c.fs.readdir("src", { withFileTypes: true })).map((d) => [d.name, d.isFile()]), [["a.js", true]]);
     assert.deepEqual(await c.fs.readdir("src", "buffer"), [new TextEncoder().encode("a.js")]);
@@ -53,7 +57,7 @@ test("fs and mount: relative to the workdir, Node's errors, symlinks in the tree
 });
 
 test("export: json, a binary that mount takes back, and a zip", async () => {
-  const c = await WebContainer.boot();
+  const c = await WebContainer.boot({ kernels });
   try {
     await c.mount({ a: { file: { contents: "A" } }, d: { directory: { b: { file: { contents: new Uint8Array([0, 1, 2]) } } } }, node_modules: { directory: { m: { file: { contents: "" } } } } });
     const json = await c.export(".", { excludes: ["node_modules/**"] });
@@ -70,7 +74,7 @@ test("export: json, a binary that mount takes back, and a zip", async () => {
 });
 
 test("on: the events WebContainers names, each with an unsubscribe; others refused", async () => {
-  const c = await WebContainer.boot();
+  const c = await WebContainer.boot({ kernels });
   try {
     for (const event of ["port", "server-ready", "error", "preview-message", "xdg-open", "code"]) assert.equal(typeof c.on(event, () => {}), "function");
     assert.throws(() => c.on("nope", () => {}), { code: "api.event" });
@@ -94,5 +98,15 @@ test("spawn: a WASI program from the command table runs by the kernels, in the w
     assert.equal(await missing.exit, 127);
     const quiet = await c.spawn("probe", ["args", "x"], { output: false });
     assert.equal(await quiet.exit, 0);
+  } finally { c.teardown(); }
+});
+
+test("mount takes a tree in only as the runtime kernel admits it (HK-21): a link out of the tree is refused whole", async () => {
+  const c = await WebContainer.boot({ kernels });
+  try {
+    await assert.rejects(c.mount({ "a.js": { file: { contents: "1" } }, out: { file: { symlink: "../../../etc/passwd" } } }), (error) => error.code === "tree.refused" && error.answer === "escapes");
+    assert.deepEqual(await c.fs.readdir("."), [], "nothing of the refused tree was written");
+    await c.mount({ src: { directory: { "a.js": { file: { contents: "1" } } } }, link: { file: { symlink: "src/a.js" } }, up: { file: { symlink: "../project/src" } } });
+    assert.equal(await c.fs.readFile("link", "utf8"), "1", "a link that stays inside is taken");
   } finally { c.teardown(); }
 });

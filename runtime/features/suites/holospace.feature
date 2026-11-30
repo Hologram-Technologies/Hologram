@@ -25,3 +25,24 @@ Feature: holospace
     When prism-code check proves its 15 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with semver are answered by the runtime kernel, by HolospaceSemver, as npm's semver 7.7.3 answers them for release versions
+
+  @HK-20 @build
+  Scenario: A module resolves only where the runtime kernel allows: never from a URL, never outside the workspace, a built-in only when the runtime provides it, a bare name through node_modules unless the package's exports map hides that subpath, a # specifier only through its package's imports map, and a relative path only as a file
+    Given the model in app/src/HolospaceResolveProofs.lex.tex
+    When prism-code check proves its 9 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with resolve are answered by the runtime kernel, by HolospaceResolve
+
+  @HK-21 @build
+  Scenario: A tree from outside the holospace is taken in only entry by entry as the runtime kernel admits: never a name a file system does not hold (empty, '.', '..', one holding '/' or NUL, one over 255 bytes), never deeper than 256 folders, never a link that leads out of the tree or has no target, and a target only on a link
+    Given the model in app/src/HolospaceTreeProofs.lex.tex
+    When prism-code check proves its 13 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with tree are answered by the runtime kernel, by HolospaceTree
+
+  @HK-22 @build
+  Scenario: A package is fetched only as a version range from the registry, over HTTPS from the registry's own host, for this platform; it is taken into the tree only once its bytes match the registry's integrity; tampered bytes refuse the install, and an optional package that cannot be had is skipped
+    Given the model in app/src/HolospaceInstallProofs.lex.tex
+    When prism-code check proves its 13 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with install are answered by the runtime kernel, by HolospaceInstall

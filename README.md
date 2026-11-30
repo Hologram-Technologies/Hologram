@@ -24,6 +24,9 @@ It is three Prism apps, each its own holo, so that a visit opens only what it ne
 | `blocking` | HK-17 `HolospaceBlocking` | runtime kernel | how a Node process waits on a synchronous call: Atomics when the page is isolated, else JSPI, else a request its service worker answers, else refused |
 | `builtin` | HK-18 `HolospaceBuiltin` | runtime kernel | which path runs a workload: the in-tab Node runtime, a WebAssembly substitute for a native addon, the Linux guest, or refused |
 | `semver` | HK-19 `HolospaceSemver` | runtime kernel | how two release versions compare for package resolution (eq, gt, gte, lt, lte, caret, tilde), as npm's semver does; a prerelease or build-tagged version is refused |
+| `resolve` | HK-20 `HolospaceResolve` | runtime kernel | where a module specifier may resolve: never a URL, never outside the workspace, a built-in only when the runtime provides it, a package subpath only when its exports map names it, a `#` import only through its package's imports map |
+| `tree` | HK-21 `HolospaceTree` | runtime kernel | what a tree from outside (a mount, a snapshot, a kept tree read back, a pulled object) may hold, entry by entry: never a name a file system does not hold, never deeper than 256 folders, never a link that leads out of the tree |
+| `install` | HK-22 `HolospaceInstall` | runtime kernel | what a package install may take: asked before each fetch and after each tarball is hashed; only a registry range, over HTTPS from the registry's own host, for this platform, whose bytes match the registry's integrity; tampered bytes refuse the install; an optional package that cannot be had is skipped |
 
 Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06 and HK-16), `work/` for the work kernel (HK-07 to HK-15). In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
 

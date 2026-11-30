@@ -139,7 +139,7 @@ export class Exit extends Error {
  *   refused(path)      each path refused as outside the workspace
  *   jspi               a call that must wait answers with a promise (the program is suspended), instead of refusing
  *   cwd                the program's initial directory, a workspace path ("" its root), as wasi:cli/environment says it
- * Gives { imports, input(bytes), end(), streams }: `streams` makes the host's own wasi:io streams and pollables from a
+ * Gives { imports, input(bytes), end(), update(op), streams }: `streams` makes the host's own wasi:io streams and pollables from a
  * source or a sink (as stdin's and stdout's are made), for another interface whose resources are streams (wasi:http).
  */
 export function wasiHost({ args = [], env = [], stdin = { chunks: [], closed: true }, tree = null, output = () => {}, change = () => {}, refused = () => {}, jspi = false, cwd = "" } = {}) {
@@ -448,5 +448,7 @@ export function wasiHost({ args = [], env = [], stdin = { chunks: [], closed: tr
     streams: Object.freeze({ input: (source) => new InputStream(source), output: (sink) => new OutputStream(sink), pollable: (ready, wait) => new Pollable(ready, wait), closed: () => CLOSED, failed, IoError }),
     input(bytes) { if (input.closed) return; input.chunks.push(bytes.slice()); wake(); },
     end() { input.closed = true; wake(); },
+    /** A change made to the workspace by someone else while the program runs, applied to its view and not reported back. */
+    update(op) { if (tree !== null) applyOp(tree, op); },
   };
 }

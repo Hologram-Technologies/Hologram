@@ -1,0 +1,423 @@
+\begin{lexlean}{HolospaceResolveProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceResolve}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: resolveBreaksInv001,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request kind) =? (HolospaceResolve::resolveKindUrl))) && (not ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerRefuse))))
+}
+
+theorem{
+  name: resolveInv001Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveBreaksInv002,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request inside) =? (HolospaceResolve::resolveInsideNo))) && (not ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerRefuse))))
+}
+
+theorem{
+  name: resolveInv002Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveBreaksInv003,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request kind) =? (HolospaceResolve::resolveKindBuiltin))) && ((project request provided) =? (HolospaceResolve::resolveProvidedNo))) && ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerBuiltin)))
+}
+
+theorem{
+  name: resolveInv003Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveBreaksInv004,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request kind) =? (HolospaceResolve::resolveKindBare))) && ((project request mapped) =? (HolospaceResolve::resolveMappedNo))) && ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerPackage)))
+}
+
+theorem{
+  name: resolveInv004Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveBreaksInv005,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request kind) =? (HolospaceResolve::resolveKindHash))) && ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerFile)))
+}
+
+theorem{
+  name: resolveInv005Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveBreaksInv006,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request kind) =? (HolospaceResolve::resolveKindRelative))) && ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerPackage)))
+}
+
+theorem{
+  name: resolveInv006Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveBreaksInv007,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request kind) =? (HolospaceResolve::resolveKindBare))) && ((project request inside) =? (HolospaceResolve::resolveInsideYes))) && ((project request mapped) =? (HolospaceResolve::resolveMappedNone))) && (not ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerPackage))))
+}
+
+theorem{
+  name: resolveInv007Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveBreaksInv008,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request kind) =? (HolospaceResolve::resolveKindRelative))) && ((project request inside) =? (HolospaceResolve::resolveInsideYes))) && (not ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerFile))))
+}
+
+theorem{
+  name: resolveInv008Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveBreaksInv009,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 6) && ((project request provided) <? 2)) && ((project request inside) <? 2)) && ((project request mapped) <? 3)) && ((project request kind) =? (HolospaceResolve::resolveKindBare))) && ((HolospaceResolve::resolveJudge request) =? (HolospaceResolve::resolveAnswerBuiltin)))
+}
+
+theorem{
+  name: resolveInv009Holds,
+  parameters: [request : HolospaceResolve::ResolveRequest],
+  statement: ((resolveBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceResolve::resolveAnswerBuiltin,
+      HolospaceResolve::resolveAnswerFile,
+      HolospaceResolve::resolveAnswerImports,
+      HolospaceResolve::resolveAnswerPackage,
+      HolospaceResolve::resolveAnswerRefuse,
+      HolospaceResolve::resolveInsideNo,
+      HolospaceResolve::resolveInsideYes,
+      HolospaceResolve::resolveJudge,
+      HolospaceResolve::resolveKindAbsolute,
+      HolospaceResolve::resolveKindBare,
+      HolospaceResolve::resolveKindBuiltin,
+      HolospaceResolve::resolveKindHash,
+      HolospaceResolve::resolveKindRelative,
+      HolospaceResolve::resolveKindUrl,
+      HolospaceResolve::resolveMappedNo,
+      HolospaceResolve::resolveMappedNone,
+      HolospaceResolve::resolveMappedYes,
+      HolospaceResolve::resolveProvidedNo,
+      HolospaceResolve::resolveProvidedYes,
+      HolospaceResolve::resolveRule1,
+      HolospaceResolve::resolveRule2,
+      HolospaceResolve::resolveRule3,
+      HolospaceResolve::resolveRule4,
+      HolospaceResolve::resolveRule5,
+      HolospaceResolve::resolveRule6,
+      HolospaceResolve::resolveRule7,
+      HolospaceResolve::resolveRule8,
+      resolveBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

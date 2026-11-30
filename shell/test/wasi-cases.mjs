@@ -100,6 +100,20 @@ export const CASES = [
     equal(removed.code, 0, "exit code of rm");
     equal((await workspace.stat("old.txt").then(() => "there", (error) => error.code)), "fs.absent", "the removed file");
   }],
+  ["what a program writes reaches the workspace while it is still running", async ({ wasi, probe, decide, folder }) => {
+    const workspace = folder();
+    const run = await wasi.spawnComponent(probe, { args: ["write-spin", "/live.txt", "seen before the end"], decide, workspace, timeoutMs: 20000 });
+    const started = Date.now();
+    let seen = null;
+    while (seen === null && Date.now() - started < 15000) {
+      seen = await workspace.readFile("live.txt").then((bytes) => text(bytes), () => null);
+      if (seen === null) await new Promise((done) => setTimeout(done, 20));
+    }
+    run.kill();
+    await refusal(run.exit, "engine.killed", "the running program, killed once its file was seen");
+    equal(seen, "seen before the end", "the file, read from the workspace while the program ran");
+    noWorkers(wasi, "a kill");
+  }],
   ["a path outside the workspace is refused", async ({ wasi, probe, decide, folder }) => {
     const run = await wasi.runComponent(probe, { args: ["cat", "../secret.txt"], decide, workspace: folder() });
     equal(run.code, 1, "exit code (the program exits 3 on a refused file request; WASI 0.2's exit carries failure as 1)");
@@ -164,6 +178,24 @@ export const CASES = [
     await reading;
     equal(text(new Uint8Array(out)), "FIRST THEN LATER", "stdout");
     noWorkers(wasi, "a streamed run");
+  }],
+  ["a change made by others while a program waits is what it reads next (JSPI only)", async ({ wasi, probe, decide, jspi }) => {
+    if (!jspi) return "skipped: no JSPI";
+    const { createVfs, vfsProvider } = await import("../vfs.mjs");
+    const vfs = createVfs();
+    vfs.fs.mkdir("/w", { recursive: true });
+    vfs.fs.writeFile("/w/note.txt", "before");
+    const spawned = await wasi.spawnComponent(probe, { args: ["wait-cat", "/note.txt"], open: true, decide, workspace: await vfsProvider(vfs, "/w") });
+    const out = [];
+    const reading = (async () => { for (const reader = spawned.stdout.getReader(); ;) { const { done, value } = await reader.read(); if (done) return; out.push(...value); } })();
+    await new Promise((done) => setTimeout(done, 50));
+    vfs.fs.writeFile("/w/note.txt", "written by someone else while it waited");
+    spawned.end();
+    equal((await spawned.exit).code, 0, "exit code");
+    await reading;
+    equal(text(new Uint8Array(out)), "written by someone else while it waited", "what the program read after waiting");
+    equal(vfs.fs.readFile("/w/note.txt", "utf8"), "written by someone else while it waited", "the other writer's file is left as it wrote it");
+    noWorkers(wasi, "a waiting run");
   }],
 ];
 

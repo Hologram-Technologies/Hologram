@@ -1,0 +1,698 @@
+\begin{lexlean}{HolospaceTreeProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceTree}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: treeBreaksInv001,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: (((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request name) =? (HolospaceTree::treeNameEmpty))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerBadname))))
+}
+
+theorem{
+  name: treeInv001Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv002,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: (((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request name) =? (HolospaceTree::treeNameDot))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerBadname))))
+}
+
+theorem{
+  name: treeInv002Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv003,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: (((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request name) =? (HolospaceTree::treeNameDotdot))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerBadname))))
+}
+
+theorem{
+  name: treeInv003Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv004,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: (((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request name) =? (HolospaceTree::treeNameSlash))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerBadname))))
+}
+
+theorem{
+  name: treeInv004Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv005,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: (((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request name) =? (HolospaceTree::treeNameNul))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerBadname))))
+}
+
+theorem{
+  name: treeInv005Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv006,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: (((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request name) =? (HolospaceTree::treeNameLong))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerBadname))))
+}
+
+theorem{
+  name: treeInv006Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv007,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: (((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request target) =? (HolospaceTree::treeTargetOutside))) && ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerAdmit)))
+}
+
+theorem{
+  name: treeInv007Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv008,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: (((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request depth) =? (HolospaceTree::treeDepthOver))) && ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerAdmit)))
+}
+
+theorem{
+  name: treeInv008Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv009,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: ((((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request entry) =? (HolospaceTree::treeEntryLink))) && ((project request target) =? (HolospaceTree::treeTargetNone))) && ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerAdmit)))
+}
+
+theorem{
+  name: treeInv009Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv010,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: ((((((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request entry) =? (HolospaceTree::treeEntryLink))) && ((project request name) =? (HolospaceTree::treeNameOk))) && ((project request depth) =? (HolospaceTree::treeDepthWithin))) && ((project request target) =? (HolospaceTree::treeTargetOutside))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerEscapes))))
+}
+
+theorem{
+  name: treeInv010Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv011,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: ((((((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request entry) =? (HolospaceTree::treeEntryFile))) && ((project request name) =? (HolospaceTree::treeNameOk))) && ((project request depth) =? (HolospaceTree::treeDepthWithin))) && ((project request target) =? (HolospaceTree::treeTargetNone))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerAdmit))))
+}
+
+theorem{
+  name: treeInv011Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv012,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: ((((((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request entry) =? (HolospaceTree::treeEntryDir))) && ((project request name) =? (HolospaceTree::treeNameOk))) && ((project request depth) =? (HolospaceTree::treeDepthWithin))) && ((project request target) =? (HolospaceTree::treeTargetNone))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerAdmit))))
+}
+
+theorem{
+  name: treeInv012Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treeBreaksInv013,
+  parameters: [request : HolospaceTree::TreeRequest],
+  result: Bool,
+  body: ((((((((((project request entry) <? 3) && ((project request name) <? 7)) && ((project request depth) <? 2)) && ((project request target) <? 3)) && ((project request entry) =? (HolospaceTree::treeEntryLink))) && ((project request name) =? (HolospaceTree::treeNameOk))) && ((project request depth) =? (HolospaceTree::treeDepthWithin))) && ((project request target) =? (HolospaceTree::treeTargetInside))) && (not ((HolospaceTree::treeJudge request) =? (HolospaceTree::treeAnswerAdmit))))
+}
+
+theorem{
+  name: treeInv013Holds,
+  parameters: [request : HolospaceTree::TreeRequest],
+  statement: ((treeBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTree::treeAnswerAdmit,
+      HolospaceTree::treeAnswerBadname,
+      HolospaceTree::treeAnswerDeep,
+      HolospaceTree::treeAnswerEscapes,
+      HolospaceTree::treeAnswerMalformed,
+      HolospaceTree::treeDepthOver,
+      HolospaceTree::treeDepthWithin,
+      HolospaceTree::treeEntryDir,
+      HolospaceTree::treeEntryFile,
+      HolospaceTree::treeEntryLink,
+      HolospaceTree::treeJudge,
+      HolospaceTree::treeNameDot,
+      HolospaceTree::treeNameDotdot,
+      HolospaceTree::treeNameEmpty,
+      HolospaceTree::treeNameLong,
+      HolospaceTree::treeNameNul,
+      HolospaceTree::treeNameOk,
+      HolospaceTree::treeNameSlash,
+      HolospaceTree::treeRule1,
+      HolospaceTree::treeRule10,
+      HolospaceTree::treeRule11,
+      HolospaceTree::treeRule12,
+      HolospaceTree::treeRule13,
+      HolospaceTree::treeRule2,
+      HolospaceTree::treeRule3,
+      HolospaceTree::treeRule4,
+      HolospaceTree::treeRule5,
+      HolospaceTree::treeRule6,
+      HolospaceTree::treeRule7,
+      HolospaceTree::treeRule8,
+      HolospaceTree::treeRule9,
+      HolospaceTree::treeTargetInside,
+      HolospaceTree::treeTargetNone,
+      HolospaceTree::treeTargetOutside,
+      treeBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

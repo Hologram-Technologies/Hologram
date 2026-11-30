@@ -4,8 +4,8 @@
  "command": "cargo build --release --locked --target wasm32-wasip2",
  "components": {
   "probe.wasm": {
-   "blake3": "blake3:1599dbd96485f313c34f98b76433e6d53d47a57d85a4aae03f0bfb1e848bcdf8",
-   "size": 138796
+   "blake3": "blake3:4fd35a9b01d7a23033872587cb31141e49705486646ca4fe8b761628894973b2",
+   "size": 139952
   },
   "sockets.wasm": {
    "blake3": "blake3:4991934b46c5e27bc9e2a171e8002d7a125fee3752ab6309b7b986631a057773",

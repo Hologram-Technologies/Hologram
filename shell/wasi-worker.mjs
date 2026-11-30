@@ -4,8 +4,8 @@
 //   { job: "serve", program, linked, request, body, limit, ... } one request to a component that exports
 //                                       wasi:http/incoming-handler, to the end of its handle()
 // During a run the page may send { input: bytes } and { end: true } for its standard input (for a request, its
-// body); they reach the program only while it is suspended (JSPI), since a program that runs without suspending
-// holds the thread. The worker reports { output: fd, bytes } and { change: op } as they happen, then { exit: code }
+// body), and { external: [op] } for changes others made to the workspace; they reach the program only while it is
+// suspended (JSPI), since a program that runs without suspending holds the thread. The worker reports { output: fd, bytes } and { change: op } as they happen, then { exit: code }
 // or { failed: { code, message } }. A request reports { head: { status, headers } | { error } }, { body: bytes },
 // { finished } or { aborted: { code, message } } as they happen, then { handled: true } or { failed }.
 import { Exit, wasiHost, treeOf, ifaceOf } from "./wasi-host.mjs";
@@ -108,6 +108,7 @@ async function serve({ program, linked, request, body, limit, jspi }) {
 port.on(async (message) => {
   if (message.input) { (http ?? host)?.input(message.input); return; }
   if (message.end) { (http ?? host)?.end(); return; }
+  if (message.external) { for (const op of message.external) host?.update(op); return; }
   try {
     if (message.job === "transpile") {
       const { transpile } = await import(/* @vite-ignore */ new URL(JCO_ENTRY, import.meta.url).href);

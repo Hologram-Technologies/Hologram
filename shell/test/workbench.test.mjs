@@ -160,3 +160,33 @@ test("a machine that is not running is unavailable to the workbench, not empty",
   await assert.rejects(provider.readdir(uri("/workspace")), (error) => error.code === "Unavailable");
   await assert.rejects(provider.writeFile(uri("/workspace/a.txt"), enc.encode("a"), {}), (error) => error.code === "Unavailable");
 });
+
+test("over the live tree the workbench is told of a change behind it when it happens, with no clock", async () => {
+  const { createVfs, vfsProvider } = await import("../vfs.mjs");
+  const vfs = createVfs();
+  vfs.fs.mkdir("/w", { recursive: true });
+  vfs.fs.writeFile("/w/a.txt", "a");
+  const ticks = [];
+  const provider = workbenchProvider(await vfsProvider(vfs, "/w"), { timer: { set: (work, ms) => { ticks.push(ms); return 1; }, clear: () => {} } });
+  const heard = [];
+  provider.onDidChangeFile((changes) => heard.push(...changes.map((c) => `${c.type} ${c.resource.path}`)));
+  const watching = provider.watch({ path: "/workspace" });
+  await provider.poll();
+  // A program writes, behind the workbench: one change, then several in one turn.
+  vfs.fs.writeFile("/w/b.txt", "new");
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(heard, [`${FileChangeType.ADDED} /workspace/b.txt`]);
+  vfs.fs.writeFile("/w/a.txt", "changed"); vfs.fs.rm("/w/b.txt");
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(heard.slice(1).sort(), [`${FileChangeType.DELETED} /workspace/b.txt`, `${FileChangeType.UPDATED} /workspace/a.txt`].sort());
+  assert.deepEqual(ticks, [], "no timer was set");
+  // A write through the workbench is announced once, not again when the tree announces it.
+  heard.length = 0;
+  await provider.writeFile({ path: "/workspace/c.txt" }, new TextEncoder().encode("c"));
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(heard, [`${FileChangeType.ADDED} /workspace/c.txt`]);
+  watching.dispose();
+  vfs.fs.writeFile("/w/d.txt", "after");
+  await new Promise((done) => setTimeout(done, 20));
+  assert.equal(heard.length, 1, "nothing after the watch ends");
+});

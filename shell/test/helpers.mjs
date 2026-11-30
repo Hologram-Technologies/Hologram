@@ -20,6 +20,9 @@ export const SPECS = {
   routing: "./specs/routing.json",
   blocking: "./specs/blocking.json",
   builtin: "./specs/builtin.json",
+  resolve: "./specs/resolve.json",
+  tree: "./specs/tree.json",
+  install: "./specs/install.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");
