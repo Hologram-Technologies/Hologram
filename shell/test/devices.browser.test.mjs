@@ -119,7 +119,8 @@ const NO_ROUTE = () => {
 
 // The frame fetches its panels and Prism ID from where it is published (frame/build.mjs bakes the site's address in):
 // they are answered from this build's frame/published/, which is what the site would serve once released.
-const PUBLISHED = "https://hologram-technologies.github.io/holospace-shell/frame/published/";
+// Where the built frame fetches its parts (frame/build.mjs, its `host`): answered here from frame/published.
+const PUBLISHED = "https://hologram-technologies.github.io/holospace/frame/published/";
 // The service worker is kept out: a request it answers is not one the context's route sees (Playwright), and opening
 // an app does not need it.
 async function device(browser, relayUrl) {
