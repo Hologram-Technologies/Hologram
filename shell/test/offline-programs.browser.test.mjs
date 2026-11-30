@@ -11,6 +11,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { labelOf } from "../store.mjs";
+import { reloadOffline, restore } from "./offline-reload.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -83,7 +84,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // A returning visit with no network: the Terminal opens, the program runs again, and so does one never run.
       down = true;
-      await page.reload();
+      await reloadOffline(page, name, { server, up: () => { down = false; } });
       await opened();
       await terminal();
       const started = Date.now();
@@ -94,6 +95,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // WebKit reports each request the network refused while offline (what the page asks fresh first, and keeps a copy
       // of) as an error of the page; they are the network's, and nothing else may be.
       assert.deepEqual(errors.filter((error) => !(offline(error) && name === "webkit")), []);
-    } finally { down = false; await browser.close(); }
+    } finally { down = false; await restore(server); await browser.close(); }
   });
 }

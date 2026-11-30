@@ -89,6 +89,112 @@
   html.terminal-on body { padding-bottom: 40vh; }
   #terminal:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; height: 40vh; z-index: 7; padding: 0.5rem; box-sizing: border-box; border-top: 1px solid var(--border); background: var(--term-background); }
   #terminal-screen { width: 100%; height: 100%; }
+  /* A holospace with no app named: a start page in place of an app, as an editor opens on its Welcome tab. There is
+     no bar above it (studio), and none above a project begun from it: the IDE takes the whole window. */
+  html.studio prism-frame { display: none !important; }
+  html.studio.framed main { padding-top: 1rem; }
+  /* The studio is laid out as an editor is: the editor at the left, the running app at the right under a small bar
+     of its own, the terminal a panel along the foot of the editor, and a status bar under everything. */
+  html.studio { --status: 0px; --panel: 0px; --gap: 0.375rem; }
+  html.studio.terminal-on { --panel: 34vh; }
+  html.studio, html.studio body { background: var(--card); }
+  html.studio.ide-open #ide-mount:not([hidden]) { top: 0; left: 0; bottom: var(--panel); }
+  html.studio.framed #mount:not([hidden]) { top: 0; right: 0; bottom: 0; left: 0; border-radius: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--background); overflow: hidden; }
+  html.studio.framed #view { height: 100% !important; }
+  /* An editor that shows the app itself, in a tab of its own, is the whole window: the page draws no second preview. */
+  html.studio.ide-open.ide-previews #mount:not([hidden]), html.studio.ide-open.ide-previews #split { display: none !important; }
+  #preview-bar { display: none; }
+  html.studio #preview-bar { display: flex; align-items: center; gap: 0.375rem; height: 2.1875rem; padding: 0 0.5rem; box-sizing: border-box; border-bottom: 1px solid var(--border); font: 0.8125rem/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted-foreground); background: var(--background); }
+  #preview-bar button { display: grid; place-items: center; height: 1.5rem; min-width: 1.5rem; padding: 0 0.375rem; font: inherit; color: inherit; background: none; border: 0; border-radius: 0.3125rem; cursor: pointer; }
+  #preview-bar button:is(:hover, :focus-visible) { background: var(--muted); color: var(--foreground); outline: none; }
+  #preview-bar svg { width: 0.9375rem; height: 0.9375rem; }
+  #preview-where { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
+  #preview-where b { font-weight: 400; color: var(--foreground); }
+  #studio-verdict { display: flex; align-items: center; gap: 0.375rem; padding: 0 0.25rem; white-space: nowrap; }
+  #studio-verdict::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--muted-foreground); }
+  #studio-verdict[data-state="good"]::before { background: var(--success); }
+  #studio-verdict[data-state="bad"]::before { background: var(--destructive); }
+  #studio-said:empty { display: none; }
+  html.studio #terminal-open { display: none; }
+  html.studio.terminal-on body { padding-bottom: 0; }
+  html.studio #terminal:not([hidden]) { left: 0; right: 0; bottom: 0; height: var(--panel); padding: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border-top: 1px solid var(--border); }
+  html.studio #terminal::before { content: "TERMINAL"; display: block; padding: 0.5625rem 0.875rem 0.4375rem; font: 400 0.6875rem/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.04em; color: var(--foreground); }
+  html.studio #terminal-screen { padding: 0.25rem 0.5rem; box-sizing: border-box; }
+  /* Until the editor has asked for its first file, the window shows the editor's own outline: the bar of views, the
+     files' column, the row of tabs, so what is coming is plain while it loads. */
+  html.studio #ide-mount { background:
+    linear-gradient(var(--border), var(--border)) 3rem 0 / 1px 100% no-repeat,
+    linear-gradient(var(--border), var(--border)) 18rem 0 / 1px 100% no-repeat,
+    linear-gradient(var(--border), var(--border)) 18rem 2.1875rem / 100% 1px no-repeat,
+    linear-gradient(var(--card), var(--card)) 0 0 / 3rem 100% no-repeat,
+    var(--background); }
+  html.studio:not(.ide-live) #ide { opacity: 0; }
+  html.studio #ide { transition: opacity 0.25s; }
+  html.studio:not(.ide-live) #ide-mount::after { content: "Loading the editor…"; position: absolute; left: 19rem; top: 3.25rem; font: 0.8125rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted-foreground); }
+  html.studio:not(.ide-live) #ide-mount::before { content: "EXPLORER"; position: absolute; left: 4rem; top: 0.75rem; font: 600 0.6875rem/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.06em; color: var(--muted-foreground); }
+  /* The start page is drawn as the editor's own window with nothing open: the bar of views, the Explorer saying no
+     project is open, a Welcome tab (Start, Recent, Walkthroughs) and the status bar, in the editor's dark colours,
+     so the editor that follows a choice is the same window filled in. One screen, never scrolled. */
+  html.welcome, html.welcome body { height: 100%; margin: 0; overflow: hidden; background: var(--card); }
+  html.welcome main, html.welcome.studio.framed main { max-width: none; height: 100dvh; margin: 0; padding: 0; }
+  html.welcome header, html.welcome #verdict, html.welcome #container, html.welcome #ide-state { display: none; }
+  #welcome { --wb-bg: var(--background); --wb-side: var(--card); --wb-line: var(--border); --wb-text: var(--foreground); --wb-dim: var(--muted-foreground); --wb-link: var(--primary, var(--ring)); --wb-button: var(--primary, var(--ring)); --wb-on: var(--primary-foreground, var(--background)); --wb-hover: var(--muted);
+    height: 100dvh; display: grid; grid-template: "title title title" 2.1875rem "bar side editor" minmax(0, 1fr) "status status status" 1.375rem / 3rem minmax(13rem, 19rem) minmax(0, 1fr);
+    font: 0.8125rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--wb-text); background: var(--wb-side); text-align: left; }
+  #welcome svg { width: 1rem; height: 1rem; flex: none; }
+  #welcome button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  #wb-title { grid-area: title; display: grid; grid-template-columns: 1fr minmax(0, 38rem) 1fr; align-items: center; gap: 0.75rem; padding: 0 0.625rem; }
+  #wb-title .mark { font-weight: 600; letter-spacing: -0.01em; color: var(--wb-text); }
+  #welcome-open { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+  #welcome-open svg { color: var(--wb-dim); }
+  #welcome-name { flex: 1 1 auto; min-width: 0; height: 1.5rem; padding: 0 0.5rem; font: inherit; text-align: center; color: var(--wb-text); background: var(--wb-bg); border: 1px solid var(--wb-line); border-radius: 0.375rem; box-sizing: border-box; }
+  #welcome-name:focus-visible { outline: none; border-color: var(--wb-button); text-align: left; }
+  #welcome-name::placeholder { color: var(--wb-dim); }
+  #wb-title .layout { justify-self: end; display: flex; gap: 0.5rem; color: var(--wb-dim); }
+  #wb-bar { grid-area: bar; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.375rem 0; color: var(--wb-dim); }
+  #wb-bar span { display: grid; place-items: center; width: 3rem; height: 2.5rem; border-left: 2px solid transparent; box-sizing: border-box; }
+  #wb-bar span.on { color: var(--wb-text); border-left-color: var(--wb-button); }
+  #wb-bar svg { width: 1.5rem; height: 1.5rem; stroke-width: 1.2; }
+  #wb-bar .foot { margin-top: auto; }
+  #wb-side { grid-area: side; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--wb-line); border-radius: 0.5rem; margin: 0 0.25rem 0.25rem 0; overflow: hidden; }
+  #wb-side h2 { display: flex; justify-content: space-between; margin: 0; padding: 0.625rem 0.75rem 0.5rem 1.25rem; font-size: 0.8125rem; font-weight: 400; color: var(--wb-text); }
+  #wb-side h3 { display: flex; align-items: center; gap: 0.25rem; margin: 0; padding: 0.25rem 0.5rem; font-size: 0.8125rem; font-weight: 600; }
+  #wb-side .none { padding: 0.5rem 1.25rem 0; display: grid; gap: 0.75rem; }
+  #wb-side p { margin: 0; }
+  #welcome .action { display: block; width: 100%; padding: 0.3125rem 0.75rem; text-align: center; color: var(--wb-on); background: var(--wb-button); border-radius: 0.1875rem; }
+  #welcome .action:is(:hover, :focus-visible) { filter: brightness(0.9); outline: none; }
+  #wb-side .more { margin-top: auto; border-top: 1px solid var(--wb-line); }
+  #wb-editor { grid-area: editor; min-width: 0; display: grid; grid-template-rows: 2.1875rem minmax(0, 1fr); border: 1px solid var(--wb-line); border-radius: 0.5rem; margin: 0 0.25rem 0.25rem 0; background: var(--wb-bg); overflow: hidden; }
+  #wb-tabs { display: flex; background: var(--wb-side); border-bottom: 1px solid var(--wb-line); }
+  #wb-tabs span { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.625rem 0 0.75rem; font-style: italic; color: var(--wb-text); background: var(--wb-bg); border-top: 1px solid var(--wb-button); border-right: 1px solid var(--wb-line); }
+  #wb-page { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0 clamp(1rem, 4vw, 3rem); }
+  #wb-columns { align-self: center; width: 100%; max-width: 58rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 6vw, 5rem); }
+  #wb-columns h2 { margin: 0 0 0.5rem; font-size: 1.25rem; font-weight: 400; color: var(--wb-text); }
+  #wb-columns ul { list-style: none; margin: 0 0 clamp(0.75rem, 3vh, 1.75rem); padding: 0; display: grid; gap: 0.125rem; }
+  #welcome .link { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.1875rem 0; color: var(--wb-link); }
+  #welcome .link:is(:hover, :focus-visible) { text-decoration: underline; outline: none; }
+  #welcome .link svg { width: 1.125rem; height: 1.125rem; }
+  #wb-recent { margin: 0; color: var(--wb-text); }
+  #wb-walk { display: grid; gap: 0.75rem; }
+  #wb-walk button { display: grid; grid-template-columns: 1.5rem 1fr; column-gap: 0.75rem; width: 100%; padding: 0.75rem 1rem; text-align: left; background: var(--wb-hover); border-radius: 0.375rem; }
+  #wb-walk button:is(:hover, :focus-visible) { filter: brightness(1.15); outline: none; }
+  #wb-walk svg { width: 1.25rem; height: 1.25rem; color: var(--wb-link); grid-row: span 2; align-self: start; margin-top: 0.125rem; }
+  #wb-walk b { font-weight: 600; color: var(--wb-text); }
+  #wb-walk small { font-size: inherit; color: var(--wb-text); }
+  #wb-foot { display: flex; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.75rem 0 1rem; color: var(--wb-text); }
+  #wb-foot input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--wb-button); }
+  #wb-status { grid-area: status; display: flex; align-items: center; gap: 0.875rem; padding: 0 0.625rem; font-size: 0.75rem; color: var(--wb-text); }
+  #wb-status span { display: flex; align-items: center; gap: 0.25rem; }
+  #wb-status svg { width: 0.875rem; height: 0.875rem; }
+  #welcome-said { margin: 0 0 0 auto; }
+  @media (max-width: 760px) {
+    #welcome { grid-template: "title title" 2.1875rem "bar editor" minmax(0, 1fr) "status status" 1.375rem / 3rem minmax(0, 1fr); }
+    #wb-side, #wb-title .layout { display: none; }
+    #wb-title { grid-template-columns: auto minmax(0, 1fr); }
+    #wb-columns { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-height: 560px), (max-width: 760px) and (max-height: 720px) { #wb-walk small, #wb-walk button + button { display: none; } }
+  @media (max-height: 430px) { #wb-walk, #wb-columns > div:last-child { display: none; } }
   #split { display: none; }
   @media (min-width: 900px) {
     html.framed.ide-open #ide-mount:not([hidden]) { right: var(--preview, 42%); }
@@ -98,6 +204,12 @@
     html.framed.ide-open #split::after { content: ""; position: absolute; inset: 0 2px; background: color-mix(in srgb, var(--foreground) 12%, transparent); transition: background-color 0.15s; }
     html.framed.ide-open #split:is(:hover, :focus-visible, .moving)::after { background: color-mix(in srgb, var(--foreground) 35%, transparent); }
     html.splitting iframe { pointer-events: none; }
+    html.studio.framed.ide-open #mount:not([hidden]) { top: var(--gap); right: var(--gap); bottom: var(--gap); left: calc(100% - var(--preview, 42%) + var(--gap) / 2); border: 1px solid var(--border); border-radius: 0.5rem; }
+    html.studio.framed.ide-open #split { top: 0; bottom: 0; }
+    html.studio.framed.ide-open #split::after { background: transparent; }
+    html.studio #terminal:not([hidden]) { right: var(--preview, 42%); }
+    html.studio.ide-previews #terminal:not([hidden]) { right: 0; }
+    html.studio.framed.ide-open.ide-previews #ide-mount:not([hidden]) { right: 0; }
   }
 </style>
 </head>
@@ -126,6 +238,53 @@
     <p id="identity"></p>
     <p id="run-state"></p>
   </details>
+  <section id="welcome" hidden aria-label="Welcome">
+    <div id="wb-title">
+      <span class="mark">Holospace</span>
+      <form id="welcome-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><input id="welcome-name" type="text" aria-label="Open an app: paste a link, or type owner/repository" placeholder="Workspace" data-hint="Paste a link, or type owner/repository, then press Enter" autocomplete="off" spellcheck="false"></form>
+      <span class="layout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M10 5v14"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 14h16"/></svg></span>
+    </div>
+    <div id="wb-bar" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3H8a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6z"/><path d="M15 3v3h3"/><path d="M7 7H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg></span><span class="foot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></span></div>
+    <aside id="wb-side" aria-label="Explorer">
+      <h2>Explorer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="0.6"/><circle cx="12" cy="12" r="0.6"/><circle cx="18" cy="12" r="0.6"/></svg></h2>
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg> No Project Opened</h3>
+      <div class="none">
+        <p>You have not yet opened a project.</p>
+        <button class="action" type="button" data-do="new">New Project</button>
+        <button class="action" type="button" data-do="file">Open File</button>
+        <p>You can open an app someone shared with you, from its link.</p>
+        <button class="action" type="button" data-do="link">Open Link</button>
+      </div>
+      <div class="more"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> Outline</h3></div>
+    </aside>
+    <div id="wb-editor">
+      <div id="wb-tabs"><span>Welcome <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+      <div id="wb-page">
+        <div id="wb-columns">
+          <div>
+            <h2>Start</h2>
+            <ul>
+              <li><button class="link" type="button" data-do="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5v3"/><circle cx="17" cy="17" r="4"/><path d="M17 15v4M15 17h4"/></svg>New Project...</button></li>
+              <li><button class="link" type="button" data-do="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l3-3 3 3M12 11v6"/></svg>Open File...</button></li>
+              <li><button class="link" type="button" data-do="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>Open Link...</button></li>
+            </ul>
+            <h2>Recent</h2>
+            <p id="wb-recent">You have no recent projects, <button class="link" type="button" data-do="new">create a project</button> to start.</p>
+          </div>
+          <div>
+            <h2>Walkthroughs</h2>
+            <div id="wb-walk">
+              <button type="button" data-do="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z"/></svg><b>Get Started with Holospace</b><small>Edit your app, check it, run it and share it with a link</small></button>
+              <button type="button" data-do="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.300 1 2.1h5c0-.8.4-1.600 1-2.100A6 6 0 0 0 12 3z"/></svg><b>Learn the Fundamentals</b></button>
+            </div>
+          </div>
+        </div>
+        <label id="wb-foot"><input id="welcome-show" type="checkbox" checked> Show welcome page on startup</label>
+      </div>
+    </div>
+    <input id="welcome-pick" type="file" accept=".holo,application/octet-stream" hidden>
+    <div id="wb-status"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg> 0 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg> 0</span><p id="welcome-said" role="status"></p></div>
+  </section>
   <section id="choose" hidden>
     <label for="pick">This browser does not hold the app, and the link does not say where it is published. Choose its .holo file, or drop it here. It is opened only if it is the app this link names.</label>
     <input id="pick" type="file" accept=".holo,application/octet-stream">
@@ -138,6 +297,7 @@
     <canvas id="screen" title="The machine's display: click it to type into it"></canvas>
   </section>
   <section id="mount" hidden aria-label="The app">
+    <div id="preview-bar"><button id="preview-reload" type="button" aria-label="Reload the preview" title="Reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><span id="preview-where"><b>Preview</b><span id="preview-name"></span></span><span id="studio-said"></span><span id="studio-verdict" role="status">Starting…</span><button id="studio-terminal" type="button" aria-controls="terminal" aria-label="Toggle the terminal" title="Terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l4 4-4 4"/><path d="M12 17h7"/></svg></button></div>
     <iframe id="view" allow="clipboard-write" title="The app" referrerpolicy="no-referrer"></iframe>
   </section>
   <output id="ide-state" aria-live="polite"></output>
