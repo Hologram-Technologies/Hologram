@@ -18,7 +18,8 @@ It must be better on the things Cursor cannot offer: every decision proved, ever
 2. `docs/ARCHITECTURE.md`, `docs/KERNELS.md`, `docs/GUARANTEES.md`, `docs/WEBCONTAINERS-PARITY.md`, `HOLOSPACE-THREE-PHASE-PROMPT.md`, `holospace-webcontainers-prompt.md`, `shell/README.md`.
 3. The kernels: `model/` (HK-01 to HK-06, HK-16), `work/model/` (HK-07 to HK-15), `runtime/model/` (HK-17 to HK-22).
 4. The shell's boundaries you will extend: `shell/ide-bridge.mjs` (`holospace-ide/1`, HK-09), `shell/workbench.mjs`, `shell/vfs.mjs`, `shell/store.mjs`, `shell/kappa.mjs`, `shell/kappa-remote.mjs`, `shell/relay.mjs`, `shell/device-sync.mjs`, `shell/derived.mjs`, `shell/kernel.mjs`.
-5. The sources: Cursor's own pages (`docs/CURSOR-PARITY.md`, section 2, has each fact with its URL); VerdantUI (https://github.com/afflom/VerdantUI); Foundry's MCP bridge (UOR-Foundation/foundry PR 275, FA-96 and FA-97, the `grant` word).
+5. The engine and protocol: Hologram (https://github.com/Hologram-Technologies/hologram: KappaStore contract, piece tables, `StreamVerifier`, `GraphMemo`, lazy weights, int8 WebAssembly compute, `resume_lazy`) and UOR-Foundation/mcp (https://github.com/UOR-Foundation/mcp: a Lean-checked, stateless MCP 2026-07-28 core). The plan's sections 4.4 and 4.5 say what is taken and what each lacks in a browser.
+6. The sources: Cursor's own pages (`docs/CURSOR-PARITY.md`, section 2, has each fact with its URL); VerdantUI (https://github.com/afflom/VerdantUI); Foundry's MCP bridge (UOR-Foundation/foundry PR 275, FA-96 and FA-97, the `grant` word).
 
 ## Non-negotiables
 
@@ -31,7 +32,8 @@ It must be better on the things Cursor cannot offer: every decision proved, ever
 7. External LLMs both ways. The tab calls frontier models with a key the person granted (direct where the provider allows browser calls, else through a labelled relay). External agents such as Claude Code drive the tab over MCP through a local bridge on the Foundry pattern: signed calls, each decided by the kernel's tool word, fail closed.
 8. Lean. A first visit to a holospace pays zero bytes for any of this. The AI surface, its kernel, the index and any local model load on first use, each within the budgets in the plan. Kernel size is first-visit weight: the agent kernel is a fourth holo opened on demand.
 9. Fast, by measurement. Each phase ends with its budgets measured in Chromium, Firefox and WebKit, medians and runs stated. A regression past a budget blocks the phase. Never present a vendor claim (Cursor's or a model provider's) as a measured fact.
-10. Honest proof boundary. Lean proves the decisions. The JavaScript body, the models' outputs and the providers' behaviour are tested, never called proved. A model's reply is untrusted data: it can propose a tool call, never authorise one.
+10. Never compute twice. Every step is keyed by the BLAKE3 κ of all its inputs and reused only under the proved `memo` word; a suggestion is shown as verified only under the `claim` word, with the verdict that names the tree shown. Throughput comes from batching kernel asks per turn, transferring buffers between workers instead of copying them, verified streaming writes, and fetching large objects in verified 1 MiB pieces from several sources at once.
+11. Honest proof boundary. Lean proves the decisions. The JavaScript body, the models' outputs and the providers' behaviour are tested, never called proved. A model's reply is untrusted data: it can propose a tool call, never authorise one.
 
 ## Rules of engagement
 
@@ -44,9 +46,9 @@ It must be better on the things Cursor cannot offer: every decision proved, ever
 
 ## Phases (detail in the plan)
 
-Phase 1. Ask, edit, complete, safely: keys sealed, model calls decided, context packs by κ, chat and inline edit with multi-file diffs and checkpoints, Tab completion, MCP both ways.
-Phase 2. The agent that does the work: agent mode with tools, terminal, indexing and semantic search, rules and memories, the CLI and headless agent over MCP, local models.
-Phase 3. Agents in the background and together: delegated agents on the person's own devices and Verdant peers carried as STCH capsules, review, team policy, extensions, and the parity evidence.
+Phase 1. Ask, edit, complete, safely: keys sealed, model calls decided, context packs by κ, chat and inline edit with multi-file diffs and checkpoints, Tab completion, MCP both ways on UOR-Foundation/mcp's core and Foundry's signed bridge, the memo layer, throughput plumbing.
+Phase 2. The agent that does the work: agent mode with tools, terminal, local index and search, rules and memories, the CLI and headless agent over MCP, local models on Hologram's compute with weights in verified pieces, verified speculation, parallel agents.
+Phase 3. Agents in the background and together: delegated agents on the person's own devices and Verdant peers carried as STCH capsules, sessions that suspend and resume across devices by κ, index and memo shared between devices, review, team policy, extensions, and the evidence for every "beyond Cursor" claim (plan section 11).
 
 ## Done means
 

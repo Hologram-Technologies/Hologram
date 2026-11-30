@@ -2,17 +2,28 @@
 
 2026-11-30. Status: proposed, research and planning only; nothing here is built. The prompt that drives it is `cursor-parity-prompt.md` at the repository root.
 
-It rests on decisions D1 to D4, which are proposals awaiting the accountable owner (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`; GOVERNANCE.md names no owner). Everything that rests on them is conditional, and section 9 names the further decisions, D5 to D18, that belong to the owner.
+It rests on decisions D1 to D4, which are proposals awaiting the accountable owner (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`; GOVERNANCE.md names no owner). Everything that rests on them is conditional, and section 9 names the further decisions, D5 to D22, that belong to the owner.
 
 ## 1. Answer
 
 Cursor is a desktop editor whose intelligence runs on Cursor's servers: every request, even with the person's own key, passes through Cursor's backend, and its index lives there (section 2). Holospace can deliver the same capabilities with the opposite shape: the agent loop, index, checkpoints and transcripts live in the tab, named by BLAKE3 κ-labels; the only things that leave are calls to a model provider or peer the person chose, each decided by a proved kernel word.
 
-The work is one new on-demand kernel (the agent kernel, a fourth holo, words HK-23 to HK-36), a secret worker that holds keys no page script can read, an agent loop and context builder in a worker, a κ-addressed index, an MCP bridge on Foundry's pattern for external agents, and Verdant-compatible delegation for background agents.
+The work is one new on-demand kernel (the agent kernel, a fourth holo, words HK-23 to HK-38), a secret worker that holds keys no page script can read, an agent loop and context builder in a worker, a κ-addressed index, an MCP bridge on Foundry's pattern for external agents, and Verdant-compatible delegation for background agents.
 
 Phase 1: ask, edit, complete, safely (keys, model calls, context packs, chat, inline edit, Tab, checkpoints, MCP both ways). Phase 2: the agent that does the work (agent mode, terminal, index and search, rules, memories, CLI, local models). Phase 3: agents in the background and together (delegation over Verdant, STCH capsules, review, team policy, extensions, evidence).
 
 What Holospace cannot match by design: Cursor's own trained models (its Tab and Composer models) are not available outside Cursor. Holospace uses the providers' and open models instead, and says so in the gap table.
+
+Where it goes beyond Cursor (section 11), each claim to be shown by a test or a number, not asserted:
+1. Nothing is computed twice. Every step (context pack, prompt, completion, embedding, tool result on an immutable tree, check verdict) is keyed by the BLAKE3 κ of its inputs and remembered under a proved reuse rule (HK-37), using Hologram's `GraphMemo` pattern (a memo hit 150 ns against 584 µs cold in Hologram's own benchmark). A repeated Tab context answers within one frame; an index of a tree already seen on any of the person's devices is a lookup.
+2. Suggestions that are proved, not just plausible. Candidate edits are checked in parallel scratch trees before the person sees them, and a suggestion is labelled verified only when its check verdict names exactly the tree it shows (HK-38). Cursor's agent runs tests; Holospace attaches the receipt.
+3. A security boundary that is a theorem. Cursor's command guard is an LLM classifier its own docs call "not a security boundary". Here every tool, model and network call is decided by a proved word, and the exfiltration path (private context, untrusted input, a new host) is refused by theorem (HK-31).
+4. No backend in the middle. Cursor builds every prompt on its servers, even with the person's key. Here the prompt is built in the tab and its κ is shown; the network log of every test lists only hosts a kernel allowed.
+5. Offline and local. Local models with weights fetched in 1 MiB BLAKE3-verified pieces (Hologram's piece tables) and paged in on first use; the index local; the whole loop works with the network off.
+6. Agents that move. An agent session is a κ chain plus a checkpoint; it suspends in one tab and resumes on another device by κ, pages fetched on touch (Hologram's `resume_lazy` pattern), with no cloud VM.
+7. Replayable work. Any agent session can be replayed, forked at any step or audited by anyone holding its head κ.
+
+The engine underneath is Hologram's (κ store, piece tables, streaming verification, memo, int8 WebAssembly compute) and UOR-Foundation/mcp's proved, stateless MCP core for the protocol layer (section 4.4, 4.5).
 
 ## 2. Cursor, as published
 
@@ -125,6 +136,37 @@ FA-97, the bridge (`studio/shell/host.js`, `verification/mcp-agent-bridge.md`): 
 | `verdant/prism-capsule/1` | adapted as the delegation capsule's outer framing, with each file entry also carrying its BLAKE3 label (D11) | compatibility both ways without dropping κ |
 | GGUF in-tab runtime, weights by URL | runtime idea taken; weights only by κ (HK-25 refuses an unpinned file) | Verdant's catalog has no hashes |
 
+### 4.4 UOR-Foundation/mcp, the protocol layer
+
+Read 2026-11-30 at `UOR-Foundation/mcp@2f307e2e96e90357e03db2f005378b948e64644d`; line-level citations in `docs/cursor-parity-sources/uor-mcp-notes.md`.
+
+What it is: a pure, stateless MCP server core for the MCP 2026-07-28 revision, written in LexLean 1.2, checked by Lean and exported as generated Rust ("UorMcp" is its module prefix). It maps one request frame to one response frame with no I/O; a "perform" outcome asks the host to carry out an effect. MIT OR Apache-2.0; no release yet (v0.1.0 is issue 16); its write-up reports 37 of 37 required conformance scenarios passing, while its README still says nothing is checked. `lexlean-mcp` pins it and checks it byte for byte.
+
+What it does not have: no client role, no transport (no stdio, WebSocket or postMessage), no κ-labels or BLAKE3, no authentication, signatures, per-tool grants or consent. Today's agents send `initialize` (the 2025-11-25 revision), which a 2026-07-28 core lacks; Foundry's design doc names that as its blocker too. Its JSON codec measured 1 to 2 MB/s in test builds at opt-level 1; release-build and wasm32 speed are unverified.
+
+What this plan takes:
+1. The core as the tab's MCP layer, for inbound calls (6.5), compiled to WebAssembly and pinned by κ, checked byte for byte as `lexlean-mcp` does. Its "perform" outcome is the seam where HK-28 and HK-27 are asked before any effect.
+2. Its proved checks as they are: the Origin and Host allow-list, header and params agreement, the fixed check order, closed typed refusals, the rate-limit gate, and the sealed request state (HMAC-SHA-256 bound to one method, name and key) for multi-round exchanges; replay protection stays HK-28's.
+3. Its codec and schema validator to check what remote MCP servers send back in the outbound direction (1.11), where it has no client of its own.
+4. A thin compatibility shim for `initialize` until agents speak 2026-07-28 (D19).
+
+### 4.5 Hologram, the engine
+
+Read 2026-11-30 at `Hologram-Technologies/hologram@d63cce2cd245a42eb500909e4fae847bdb637363` (file contents from a local checkout four commits behind, which differ only in emulator files); citations in `docs/cursor-parity-sources/hologram-notes.md`. All numbers below are Hologram's own published ones (`BENCHMARKS.md`), measured natively or under wasmtime, not in a browser.
+
+| Primitive | Where | Used here for | Gap to close here |
+|---|---|---|---|
+| KappaStore contract: put by axis, pin, range, `put_writer(axis, expected)` (unverified bytes never visible), synchronous storage in a worker | `specs/refactor/02-space-contract.md`, `hologram-space` | every object of 6.3; streamed model replies and downloads written as they arrive and visible only once their κ holds | OPFS store's `pin` is a no-op and its index is not persisted upstream; Holospace's `store.mjs` already does both |
+| Piece tables: 1 MiB pieces as real BLAKE3 subtrees (`HPTREE01`, 32 bytes per MiB), self-certifying against the plain `blake3:` κ; `StreamVerifier` | `hologram-space/src/piece.rs`; 5.99 GB/s stream verify, 6.77 GB/s piece verify (one thread, native) | local model weights, large files and indexes fetched in verified pieces from several sources; a read touches only its pieces | `fetch_pieces` is native only; a browser `fetch()` Range loop over `PieceTree` is new work |
+| `GraphMemo`: LRU from input κ-labels to output κ-labels; per-node κ derivation elides common prefixes | `hologram-exec/src/session.rs` L40-125; 584 µs cold vs 150 ns hit | HK-37: completions, embeddings, tool results, check verdicts | its warm-start store is a trusted cache, unsafe to share across peers: HK-37 refuses peer reuse unless re-derived |
+| Lazy weights: `WeightProvider`, `pin_lazy`, LRU byte budget | `hologram-exec/src/buffer.rs` | local models paged in on use within a memory budget | paged weights are length-checked, not hash-checked: each piece goes through admission (HK-02) here |
+| int8 compute: wasm SIMD128 decode GEMV 11.5 to 19 GB/s, relaxed-SIMD +26% on a 7B shape; pooled decode attention 3 to 4x at 8K context | `hologram-compute`; wasmtime numbers | local Tab and embedding models in the tab | no WebGPU path (wgpu backend native only); the pool needs shared memory, so cross-origin isolation (HK-17 decides; D3 keeps it optional); no tokenizer, top-k or vector search (built here); inference lives in `hologram-ai`, not studied (D21) |
+| `Cpu::resume_lazy`: RAM as 4 KiB BLAKE3 pages fetched and verified on first touch; snapshots chained, quota-bound; live migration example | `hologram-emulator/src/emulator/x64_pager.rs`, `hologram-runtime` | agent sessions (and their machines) suspended on one device and resumed on another by κ (3.9) | |
+| Capabilities with `admits` (delegation containment, with the "0 = unbounded" fix) | `hologram-space` `substrate.rs` L486-600 | HK-34's subset rule mirrors it | signatures, AEAD and key wrapping are traits only upstream (real crypto in tests); `NetworkTier::admits` is called by no transport; wasmi has no fuel or memory limit: Holospace's own kernels decide and WebCrypto signs |
+| `BareNetSync` over WebRTC data channels, verify on receipt | `hologram-net/src/bare.rs` | piece and object transfer between the person's devices and peers | no gossip and no signed mutable head: transcript heads are signed here (Verdant envelope, 4.3) |
+
+Maturity: MIT/Apache-2.0, workspace 0.14.0, latest release v0.13.0, about 1,250 tests; CI green at that SHA, nightly Release CI failing.
+
 ## 5. Gap table
 
 Status words: missing, partial, ahead. Phase is where the gap closes.
@@ -235,6 +277,9 @@ Numbered after HK-22. Each is a LexLean module in the agent kernel (HK-23 may la
 | HK-35 | `policy` | a team policy applies | a policy signed by a key the person accepted only narrows (deny wins, as HK-04); it never widens a grant; a revoked signer's policy is ignored; with no policy, the person's grants stand | a policy that widens a model grant |
 | HK-36 | `review` | a review agent's output is admitted | review runs with read effect only; findings are comments on a branch, never edits; a fix it proposes goes through HK-29 | a review finding applied as an edit |
 
+| HK-37 | `memo` | a remembered result is reused | only when the κ of every input matches (pack, model weights or model id and provider, tool and its code κ, tree κ, toolchain κ); only for pure steps (class 0 on an immutable tree, embeddings, deterministic decoding, check and build verdicts as holospace#16 keys them); never for `verify` (PrismPM's rule); never from a peer's cache unless re-derived or signed by the person's own device; a remote model's sampled reply is reused only as the same transcript, never as a new answer | a verdict reused across a changed model file |
+| HK-38 | `claim` | a suggestion or change may be shown as verified | only when a check verdict (or test receipt) names exactly the tree κ that is shown, under the pinned toolchain; a stale or partial verdict shows unverified; speculative candidates run only in scratch trees with class 0 or 1 effects and no network | a suggestion labelled verified with a verdict for another tree |
+
 Words not needed: Open VSX extensions are already a principal decided by `extensionGate` (HK-04 facts) and HK-09; they get no key and no tool grant except through HK-24 and HK-27.
 
 The proof boundary: these words decide from facts the body supplies (a path match, a signature check, a hash comparison, a taint event). That the body computes those facts truly is tested with differential tests, as for every kernel here. Whether a model obeys a rule is not provable and is not claimed.
@@ -249,7 +294,7 @@ Goal: a person grants a key or a local model once, then chats about their code, 
 
 | # | Item | Kernel words | Browser work | Acceptance test and planted defect |
 |---|---|---|---|---|
-| 1.1 | Agent kernel | HK-23 to HK-29 registered, proved, vectors | `npx prism-code@<pin> init agent`; pinned on demand in `kernel.mjs`; second readings as `test/specs/*.json` | `verify` exits 0; a decision ≤ 1 ms. Defect: each word's row in section 7, refused by `check`. |
+| 1.1 | Agent kernel | HK-23 to HK-29 and HK-37 registered, proved, vectors | `npx prism-code@<pin> init agent`; pinned on demand in `kernel.mjs`; second readings as `test/specs/*.json` | `verify` exits 0; a decision ≤ 1 ms. Defect: each word's row in section 7, refused by `check`. |
 | 1.2 | Secret worker | HK-24, HK-23 | A worker on the shell's origin (D9) holding provider keys sealed under a non-extractable AES-GCM key in the store; a grant UI in the shell, not the IDE; `fetch` and SSE only from this worker; CSP `connect-src` per granted host | An IDE-frame script, an extension and a View each try to read or use the key: all refused, and a network log shows the key only in requests to its granted host. Defect: expose the key on `holospace-ide/1`; the test fails. |
 | 1.3 | Provider adapters | HK-25 | Messages (Anthropic), chat completions (OpenAI-compatible), Gemini: streaming, tool calls, prompt caching; recorded-provider fixtures; CORS checked per provider and recorded in this file | Same pack κ gives the same prompt κ; a refused model call sends no bytes. Defect: send before `model` answers. |
 | 1.4 | Context packs | HK-26 | `@file`, `@folder`, `@code` (symbol), `@terminal` (last output), `@diagnostics`, `@git` (local history via the live tree's tags), `@docs` and `@web` via HK-23; `.cursorignore` and `.holoignore` read | An ignored `.env` never appears in any prompt κ across 1,000 generated packs. Defect: skip the ignore fact. |
@@ -261,6 +306,9 @@ Goal: a person grants a key or a local model once, then chats about their code, 
 | 1.10 | MCP inbound (external agents drive the tab) | HK-28, HK-27 | `@holospace/mcp-bridge` (stdio to ws://127.0.0.1), pairing by code in the shell, P-256 signed calls, the tools in 6.5; same tools in-page over `postMessage` | Claude Code connects, reads, edits on a branch, runs `check`, and the person accepts; an unpaired key, a replayed nonce and an expired call are each refused. Defect: accept a replayed nonce. |
 | 1.11 | MCP outbound (the tab uses MCP servers) | HK-27, HK-23, HK-24 | Streamable-HTTP MCP client in the agent worker; each server's tools listed with an effect class the person assigns; OAuth tokens held by the secret worker | A tool with no assigned class is denied. Defect: default class `read`. |
 | 1.12 | Model choice | HK-25 | Per-holospace model list; BYOK only (D7); budget per day; local models in Phase 2 | A model not granted is refused before any byte is sent. Defect: fall back to another model silently. |
+| 1.13 | Memo layer | HK-37 | One memo for the agent worker, index worker and Tab: input κ to output κ, LRU in memory over the store's derived records (`derived.mjs`, sealed), the `GraphMemo` pattern; prefix-stable prompt layout so provider prompt caches hit too | A repeated Tab context is answered from the memo with no network request; a changed input byte misses. Defect: key without the model's κ. |
+| 1.14 | MCP protocol layer | none new (UorMcp's own proofs), HK-28 | UOR-Foundation/mcp core compiled to WebAssembly, pinned by κ, as the inbound frame handler; `initialize` shim (D19); its Origin/Host allow-list and typed refusals in front of HK-28 | MCP conformance scenarios pass through the bridge; a frame from a non-allowed origin is refused before any tool. Defect: skip the Origin check. |
+| 1.15 | Throughput plumbing | HK-17 (isolation facts) | Kernel asks batched per turn (one round trip for all tool calls of a turn); `Transferable` buffers between workers, never copies; streamed writes visible only once their κ holds (`put_writer`); BLAKE3 in WebAssembly SIMD on the hot path (`hash.mjs`) | Agent turn with 20 parallel tool calls costs ≤ 2 kernel round trips. Defect: one ask per call. |
 
 Phase 1 budgets (targets, open until measured in three engines):
 
@@ -274,11 +322,14 @@ Phase 1 budgets (targets, open until measured in three engines):
 | Holospace overhead before the first byte is sent (pack, kernel words, signing) | ≤ 30 ms p50 |
 | Chat or agent first token | provider's time to first token + ≤ 50 ms |
 | Tab completion, keystroke to ghost text, remote fast model on the recorded provider with real-provider latency injected | p50 ≤ 300 ms, p90 ≤ 600 ms; Holospace's own share ≤ 20 ms |
+| Tab completion, memo hit | ≤ 16 ms (one frame), no network |
+| Kernel round trips per agent turn | ≤ 2, however many tool calls |
+| BLAKE3 of streamed bytes on the hot path | ≥ 1 GB/s in Chromium (measure; Hologram's native figure is 5.99 GB/s) |
 | Apply a 20-file diff and write its checkpoint | ≤ 50 ms p50 |
 | Restore a checkpoint | ≤ 100 ms p50 |
 | MCP bridge round trip (signature, kernel, a `read`) | ≤ 15 ms p50 |
 
-Gate: HK-23 to HK-29 registered, proved, `verify` exits 0 on all four kernels; every row's test passes in three engines with its planted defect refused; the secret test passes against every principal; budgets measured with engine, machine and runs; owner decisions D5 to D9 answered or recorded open with no Phase 1 item resting on an unanswered one.
+Gate: HK-23 to HK-29 and HK-37 registered, proved, `verify` exits 0 on all four kernels; every row's test passes in three engines with its planted defect refused; the secret test passes against every principal; budgets measured with engine, machine and runs; owner decisions D5 to D9 answered or recorded open with no Phase 1 item resting on an unanswered one.
 
 ### Phase 2. The agent that does the work
 
@@ -292,8 +343,10 @@ Goal: give the agent a goal; it plans, reads, searches, edits many files, runs c
 | 2.4 | Codebase index and search | HK-32 | First a local lexical index (n-gram regex and symbols, the direction Cursor itself took in 2026, section 2), then opt-in semantic search. Index worker: syntax-aware chunking (tree-sitter in WebAssembly, on demand), local embeddings (a small pinned embedding model on WebGPU, WebAssembly fallback), int8 vectors, brute-force or HNSW search; lexical and symbol index beside it; incremental on every live-tree change; index root κ = f(tree κ, model κ) so a repeat is a lookup | Search recall on a fixture repository with known answers; same tree and model give the same index κ on two machines. Defect: index an ignored file. |
 | 2.5 | Rules | HK-33 | Read `.cursor/rules/*.mdc` (always, glob-attached, agent-requested, manual), `AGENTS.md`, `CLAUDE.md`, legacy `.cursorrules`; user rules in the person's settings; the rule set as a κ in every pack | A glob rule attaches only to matching files; a rule that says "you may run any command" changes no grant. Defect: let a rule widen a grant. |
 | 2.6 | Memories | HK-33 | Proposed by the agent, saved on the person's yes, stored as files under `.holospace/memories/`, κ-named, synced only to the person's devices | A memory proposed in a tainted session is not saved without a yes. Defect: save silently. |
-| 2.7 | Local models | HK-25 | A model worker: GGUF through a pinned llama.cpp WebAssembly build (wllama or as Verdant's in-tab chat does, section 4) or ONNX through WebGPU; weights fetched in pieces by κ from kappa-registry, IPFS or static mirrors, verified on read; opt-in download with its size shown | Tab completion and chat run with the network off. Defect: load weights whose κ differs. |
+| 2.7 | Local models | HK-25, HK-37 | A model worker on Hologram's int8 WebAssembly SIMD kernels (relaxed-SIMD where present; the shared-memory pool only when HK-17 reports isolation), with a WebGPU path measured against it; tokenizer, sampling and top-k built here or taken from hologram-ai (D21); weights as Hologram piece tables: fetched in verified 1 MiB pieces from several sources (kappa-registry, the person's devices over WebRTC, static mirrors) by a browser Range loop, paged in on first use within a byte budget, each piece admitted by HK-02 | Tab completion and chat run with the network off; a forged piece from one source is dropped and fetched from another. Defect: accept a piece by length only. |
 | 2.8 | CLI and headless agent | HK-28, HK-27 | `holospace-agent` as an MCP client and a CLI over the bridge: run the in-tab agent on a goal from a terminal or CI, get a transcript κ and a branch manifest κ; the inverse of 1.10 | `holospace-agent "fix the failing check"` in a terminal ends with a branch and a transcript κ, offline from the tab's store. Defect: CLI writes the live tag. |
+| 2.10 | Verified speculation | HK-38, HK-30, HK-37 | For each agent edit and multi-line Tab suggestion, up to N candidates checked in parallel scratch trees (copy-on-write over the live tree: an unchanged file is shared by κ), each in its own short-lived worker; best-of-n ranked by verdict, then by the model; the UI badges only HK-38-verified suggestions | On a fixture with one correct and two wrong candidates, only the correct one is badged verified. Defect: badge from a verdict of another tree. |
+| 2.11 | Parallel agents | HK-27, HK-29 | Several agent loops in one tab, each on its own branch tag over the shared tree (forking is O(1): a tag); `/best-of-n` across models | Three agents on one task produce three branches, none touching the live tag. |
 | 2.9 | Prompt and proof caching | none (pure, by κ) | Provider prompt caching keyed by stable prefix order; holospace#16's verdict, build and image keys for the agent's check loop; derived-cache entries for embeddings | A second identical check in an agent loop is remembered; `verify` takes none. Defect: reuse a verdict across a changed model file. |
 
 Phase 2 budgets:
@@ -306,9 +359,12 @@ Phase 2 budgets:
 | Semantic search query, 100,000 chunks | ≤ 100 ms p50 |
 | Agent tool call overhead (kernel, κ-write) | ≤ 5 ms p50 |
 | Agent check loop, model unchanged (with #16) | ≤ 3 s, from the measured 2.5 s |
-| Local completion model, opt-in | weight ≤ 400 MB; p50 ≤ 250 ms on a WebGPU desktop; not offered where WebGPU is absent unless measured usable |
+| Local completion model, opt-in | weight ≤ 400 MB; Tab p50 ≤ 150 ms on a desktop (int8 WebAssembly SIMD or WebGPU, whichever measures faster); not offered where measured unusable |
+| Local model first use, 400 MB of weights | first token after ≤ 64 MB fetched (paged in on touch), the rest in the background |
+| Verified speculation, 3 candidates on the template app, model unchanged | verdicts ≤ 3 s (holospace#16's warm check is 2.5 s) |
+| Memo hit, any step | ≤ 1 ms lookup |
 
-Gate: HK-30 to HK-33 proved and verified; the fixture agent task passes in three engines with a recorded provider and once live with a person's key; the injection test refuses; index recall and budgets measured; the CLI round trip works offline.
+Gate: HK-30 to HK-33 and HK-38 proved and verified; verified speculation badges only verified candidates; the fixture agent task passes in three engines with a recorded provider and once live with a person's key; the injection test refuses; index recall and budgets measured; the CLI round trip works offline.
 
 ### Phase 3. Agents in the background and together
 
@@ -323,6 +379,8 @@ Goal: start an agent and close the tab; it runs on another of the person's devic
 | 3.5 | Team policy and enterprise controls | HK-35 | A policy object signed by a team key: allowed models and providers, MCP servers, hosts, privacy class floor, auto-run off; audit as the κ transcript chain; no SSO server (identity is keys, D14) | A policy denying a provider blocks it for every member; a policy trying to widen is refused. Defect: widen. |
 | 3.6 | Extensions | HK-04 (`extensionGate`), HK-09 | Open VSX in Prism IDE (WebContainers Phase 3 item 1); extensions get no key and no tool grant except through HK-24 and HK-27 | An extension that calls `ai.secret.*` is refused. |
 | 3.7 | Sharing and sync | HK-34, HK-32 | Transcripts, checkpoints and indexes synced sealed to the person's devices; pushed to kappa-registry only by choice; IPNS names for a shared transcript (D10) | A synced index on a second device gives the same search results with no re-embedding. |
+| 3.9 | Agents that move | HK-34, HK-05 (lifecycle) | An agent session suspended as a κ snapshot (transcript head, checkpoint, memo index, model KV state as pages); resumed on another device with pages fetched and verified on first touch (Hologram's `resume_lazy` pattern), over `BareNetSync`-style framing on WebRTC | Suspend mid-task on one browser, resume on another, same next step; a forged page is refused. Defect: accept a page without its hash. |
+| 3.10 | Index and memo shared across devices | HK-32, HK-37 | Index roots and memo entries synced sealed between the person's devices by κ; a device re-derives or trusts only its own signed entries | A second device searches a known tree with zero re-embedding. Defect: use a peer's unsigned memo. |
 | 3.8 | Evidence | none | Bench: the same scenarios in Holospace and, for reference, Cursor's published figures (never presented as measured by us); `CONFORMANCE.md` of the agent kernel lists every gap-table row at its level; security review | Every row at its level; numbers with engine, machine and runs. |
 
 Phase 3 budgets:
@@ -357,6 +415,10 @@ None of these is decided here. Each is recorded as a proposal for the accountabl
 | D16 | Telemetry for latency and acceptance | none, bench only; opt-in, κ-addressed, sent to a host the person names | none; budgets come from the bench | all budgets |
 | D17 | Names and marks | own names only; "Cursor-compatible" in docs | own names; read `.cursor/` files for compatibility, no Cursor or Grok marks in the product | all |
 | D18 | Local model weights to pin and where to mirror them | a small list by κ on kappa-registry; IPFS; static mirrors | a short list by κ with licences checked, mirrored on kappa-registry | 2.7 |
+| D19 | UOR-Foundation/mcp as the tab's MCP layer, and an `initialize` shim for 2025-11-25 clients | adopt core plus shim; adopt core and wait for clients; own layer | adopt core plus a shim, shared with Foundry (its design doc plans the same); ask the mcp repo's owners for a release and a wasm32 build | 1.10, 1.14 |
+| D20 | Upstream fixes to Hologram this plan relies on (browser piece fetch, hash-checked lazy weights, OPFS pin and index, wasmi fuel and memory limits, signatures beyond traits) | contribute upstream; carry in Holospace; avoid | contribute upstream, carry a tested copy until merged, pinned by κ | 1.15, 2.7, 3.9 |
+| D21 | Local inference stack | hologram-ai (not studied); Hologram compute plus own tokenizer and sampling; a llama.cpp WebAssembly build; WebGPU runtime | study hologram-ai first; choose by measurement in three engines | 2.7 |
+| D22 | Cross-origin isolation to unlock shared-memory compute pools | never; opt-in per holospace when the host can send COOP/COEP; default | opt-in only, as D3 says: isolation accelerates, never required | 2.7, 2.10 |
 
 Also open, from earlier actions and still needed here: D2's domain name, and kappa-registry's cross-origin writes (WEBCONTAINERS-PARITY.md); until registry writes work, transcripts and indexes are pushed through a labelled relay or not at all.
 
@@ -368,7 +430,26 @@ Risks:
 3. Prompt injection is not solved by proof. HK-31 bounds what a tainted session may do (no new host, no publish, no secret), not what the model believes. The planted-page test is the evidence, and it is a test, not a theorem.
 4. Tab quality. Cursor trains its own next-edit model on its users' data; Holospace has providers' general models and small open models. Latency can be met; acceptance rate may not be. Measure acceptance on a fixture, and say so.
 5. Local model weight. Useful local completion models are hundreds of MB; WebGPU is absent or limited in some engines. Local is opt-in and never a default.
-6. Kernel weight. Fourteen words with theorems and vectors could make a holo as large as today's (1.9 MB uncompressed). Serving compressed and the on-demand split keep it off first visits; measure.
+6. Kernel weight. Sixteen words with theorems and vectors could make a holo as large as today's (1.9 MB uncompressed). Serving compressed and the on-demand split keep it off first visits; measure.
 7. Background agents on others' machines move code off the person's devices. That is D13, not a technical default.
+8. Hologram's numbers are native or wasmtime figures; none is measured in a browser yet, and its fast compute pool needs shared memory, which a page without cross-origin isolation lacks. Budgets that lean on them are targets until the browser bench says otherwise.
+9. Memo correctness is the new attack surface: a wrong key reuses a wrong answer everywhere. HK-37's planted defects, and a differential test that recomputes a sample of hits, carry it.
+10. UOR-Foundation/mcp is unreleased and speaks only the 2026-07-28 revision; its codec speed in release and wasm32 builds is unmeasured.
 
-Not verified in this research (each said where it is used): each provider's CORS policy; Cursor figures marked unverified in section 2; any VerdantUI behaviour not read in source in section 4; the WebGPU performance of local models in Firefox and WebKit; whether Prism IDE can host the inline-completion and inline-chat contributions without carrying a rule.
+Not verified in this research (each said where it is used): each provider's CORS policy; Cursor figures marked unverified in section 2; any VerdantUI behaviour not read in source in section 4; the WebGPU performance of local models in Firefox and WebKit; whether Prism IDE can host the inline-completion and inline-chat contributions without carrying a rule; any Hologram figure in a browser; hologram-ai's loaders, tokenizers and browser build; UOR-Foundation/mcp on wasm32.
+
+## 11. Beyond Cursor, and how each claim is shown
+
+| # | Claim | Cursor, as published | Holospace mechanism | Evidence that would show it |
+|---|---|---|---|---|
+| B1 | Nothing is computed twice | prompt caching at providers; index reuse across teammates' clones on Cursor's servers (section 2) | HK-37 memo over κ of all inputs; index root κ = f(tree κ, model κ); synced between the person's devices | memo hit rate and saved milliseconds on a recorded week of fixture edits; zero re-embedding on a second device (3.10) |
+| B2 | Verified suggestions | agent runs tests; no receipt | HK-38: a badge only with a verdict naming the shown tree; parallel scratch-tree checks (2.10) | fixture with planted wrong candidates: badges only on correct ones; verdict κ shown with each badge |
+| B3 | The guard is a theorem | LLM classifier, "not a security boundary"; OS sandboxes, no Windows | HK-23 to HK-31 proved; the browser is the sandbox on every engine | planted-page exfiltration refused in three engines; each word's planted defect refused by `check` |
+| B4 | No backend in the middle | final prompt built on Cursor's servers even with your key | prompt built in the tab, its κ shown; key never leaves the secret worker except to its granted host | network log of every acceptance test lists only allowed hosts |
+| B5 | Offline and local | needs Cursor's servers | local index, local models by verified pieces, memo | Tab, chat, search and agent check loop pass with the network off |
+| B6 | Agents that move without a cloud | cloud VMs on Cursor's AWS, conversations kept indefinitely by default | suspend and resume a session by κ on the person's devices (3.9) | resume on a second browser with the same next step |
+| B7 | Replayable, auditable work | audit logs without prompts or code (Enterprise) | the transcript is a hash-linked κ chain of every prompt, reply, call and result | replay a session from its head κ in a fresh browser and get the same tree κ |
+| B8 | Zero first-visit weight | a desktop app install | everything on demand, kernel included | first-visit bytes unchanged (Phase 1 budget) |
+| B9 | One proved protocol layer | MCP client, OAuth | UOR-Foundation/mcp's Lean-checked core plus Foundry's signed bridge and `grant` | MCP conformance through the bridge; replayed and unsigned calls refused |
+
+None of these is a claim until its evidence exists. Cursor's figures are quoted from its pages, never measured here, and comparisons say so.
