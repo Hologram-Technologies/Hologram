@@ -114,7 +114,9 @@ test("a build is not given a check's verdict: it needs the kernel-proof record, 
   const verified = await line("verify");
   assert.equal(verified.status, 0, verified.err + verified.out);
   assert.match(verified.out, /theorems proved by Lean's kernel in this page/);
-  assert.doesNotMatch(verified.err, /kept/);
+  // The kernel may resume from its kept image (the kernel with its library loaded, not a verdict); a kept holo or a
+  // remembered verdict, never.
+  assert.doesNotMatch(verified.err, /the holo built from these exact files, kept|remembered/);
   // And the holospace judges that build on its own, re-proving its record: run takes it.
   const ran = await line("run");
   assert.equal(ran.status, 0, ran.err + ran.out);
