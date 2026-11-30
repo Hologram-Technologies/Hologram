@@ -595,7 +595,7 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const opened = await prism.open(bytes, { prove: false });
     if (opened.verdict !== "verified") { err(`share: /${target}: ${label} is not shared: the launch verdict is ${opened.verdict}\n`); return 1; }
     const version = prism.version ?? "latest";
-    const page = prism.page ?? "https://hologram-technologies.github.io/holospace-shell/space.html";
+    const page = prism.page ?? "https://hologram-technologies.github.io/holospace/space.html";
     const result = { schema: "prism/share-result/1", label, size: bytes.length, file, published: false, store: null, holo: null, link: `${page}#app=${label}`, run: null, downloaded: false, publish: `npx prism-code@${version} push ${file} github:<you>/<repo>` };
     if (typeof prism.publish?.put === "function") {
       const store = prism.publish.store;

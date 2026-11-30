@@ -35,7 +35,7 @@ export const TOOLCHAIN_TIMEOUT_MS = 300000;
 /** Where a build is written, under the model's folder, as `prism-code build` writes it. */
 export const BUILD_FOLDER = ".prism/build";
 /** The holospace page a built holo is opened on (prism-code's holospace-link.mjs HOLOSPACE_PAGE). */
-export const HOLOSPACE_PAGE = "https://hologram-technologies.github.io/holospace-shell/space.html";
+export const HOLOSPACE_PAGE = "https://hologram-technologies.github.io/holospace/space.html";
 export const LISTING_SCHEMA = "holospace/toolchain/2";
 
 const LABEL = /^blake3:[0-9a-f]{64}$/;
@@ -98,6 +98,19 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
 /** prism/report/1, as model-cli.mjs answers every model verb. */
 export const reportOf = (command, durationMs, code, summary, diagnostics) => ({ schema: REPORT_SCHEMA, ok: code === EXIT.OK, command, durationMs, summary, diagnostics });
 
+// What a first open downloads, as prism-code build says it (journey/weight.mjs weightLine, line for line).
+const FIRST_OPEN_BUDGET = 200 * 1024;
+const sizeOf = (n) => (n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+function weightLine(weight) {
+  const parts = weight.parts.slice(0, 3).map((p) => `${p.part} ${sizeOf(p.bytes)}`).join(", ");
+  const over = weight.bytes > FIRST_OPEN_BUDGET;
+  const view = weight.parts.find((p) => p.part === "view")?.bytes ?? 0;
+  const hint = !over ? "under the first-open budget" : view > FIRST_OPEN_BUDGET / 2
+    ? `over the first-open budget of ${sizeOf(FIRST_OPEN_BUDGET)}: keep large images and media out of view/ and load them from the page as it runs`
+    : `over the first-open budget of ${sizeOf(FIRST_OPEN_BUDGET)}`;
+  return `${sizeOf(weight.bytes)} to open (${parts}); ${hint}`;
+}
+
 /** The report as a person reads it (model-cli.mjs formatReport, line for line where the browser has the member). */
 export function formatReport(r) {
   const lines = [`${r.ok ? "ok      " : "failed  "} ${r.command}, in ${r.durationMs} ms`];
@@ -105,6 +118,7 @@ export function formatReport(r) {
   if (s.modulesChecked !== undefined) lines.push(`  model      ${s.modulesChecked} module${s.modulesChecked === 1 ? "" : "s"}; ${s.theoremsVerified} of ${s.theoremsDeclared} theorems proved by Lean's kernel in this page`);
   if (s.idsRegistered !== undefined) lines.push(`  contract   ${s.idsRegistered} IDs, ${s.scenarios} scenarios, ${s.authorities} authorities, ${s.claims} claims; ${s.contractViolations} violation${s.contractViolations === 1 ? "" : "s"}`);
   if (s.artifact) lines.push(`  artifact   ${s.artifact}${s.address ? ` (${s.address})` : ""}`);
+  if (s.weight) lines.push(`  size       ${weightLine(s.weight)}`);
   if (s.vectorsTotal !== undefined) lines.push(`  vectors    ${s.vectorsPassed} of ${s.vectorsTotal} acceptance vectors pass`);
   if (s.holospace) lines.push(`  holospace  ${s.holospace.run}: runs it in this holospace, judged again here`, `             or open ${s.holospace.link}`, `             and choose ${s.holospace.choose}: the app runs there, in its own holospace, in your browser`);
   if (s.identitiesVerified !== undefined) lines.push(`  identities ${s.identitiesVerified ? "verified" : "NOT verified"}${s.verdict ? `; the launch verdict ${s.verdict}` : ""}`);
@@ -408,7 +422,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         }
         const address = labelOf(holo);
         const artifact = shownFrom(path);
-        return answer(EXIT.OK, { ...result.summary, holospace: { run: "run", link: holospaceLink(address), choose: artifact }, artifact, address, bytes: holo.length, site: null }, result.diagnostics, options.json);
+        return answer(EXIT.OK, { ...result.summary, holospace: { run: "run", link: holospaceLink(address), choose: artifact }, artifact, address, bytes: holo.length, ...(result.weight ? { weight: result.weight } : {}), site: null }, result.diagnostics, options.json);
       }
       // verify of a project: the gate again, then what build wrote, which must be the build of the model as it is.
       if (result.code !== null) return answer(result.code, result.summary, result.diagnostics, options.json);
