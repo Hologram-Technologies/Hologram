@@ -1,6 +1,6 @@
 # WebContainers parity
 
-2026-11-30. Status: proposed. The decisions it rests on (D1 to D4) are an open owner action: `docs/qortara/governance-actions/webcontainers-parity-decisions.json`.
+2026-11-30. Status: accepted. The owner (`humuhumu33`, named in `GOVERNANCE.md`) accepted D1 to D4 as proposed on 2026-11-30; open still are D2's domain, the alias's legal review and Qortara's own checks of the acceptance (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`).
 
 Goal: Holospace as a drop-in replacement for StackBlitz WebContainers (`@webcontainer/api` 1.5.x), with Prism IDE as its workbench, browser-native and serverless, and better by measurement. The full brief, with the WebContainers API surface researched on 2026-11-30, is `docs/WEBCONTAINERS-BRIEF.md`.
 
@@ -234,7 +234,7 @@ Not done yet: a program that never waits still reads the tree as it was when it 
 
 Each of Phase 1's seven items, against what it asked:
 
-1. Decisions: D1 to D4 recorded as proposals (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`). Accepting them is the owner's: GOVERNANCE.md names no accountable owner yet, so the action stays open, as do the domain's name and the alias's legal review.
+1. Decisions: D1 to D4 accepted by the owner, `humuhumu33`, on 2026-11-30, and the owner named in GOVERNANCE.md (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`). Not verified by the Qortara runtime, which was not available; D2's domain and the alias's legal review stay open.
 2. prism-code 0.11.9 pinned. `npx prism-code@latest` is 0.11.12: its `init`, run on a copy of `runtime/`, leaves the model as it is and adds only the Prism skill, and its `check` proves the runtime kernel too (41 of 41 before HK-21). The pin stays 0.11.9 until the pin workflow moves it.
 3. Baseline: `bench/results/` in three engines, every VERIFY answered above.
 4. Runtime kernel: HK-17 `blocking`, HK-18 `builtin`, HK-19 `semver`, HK-20 `resolve`, and now HK-21 `tree` (13 theorems, rendered from `shell/test/specs/tree.json` by the same renderer that reproduces HK-17, HK-18 and HK-20 byte for byte): 54 of 54 theorems, 994 of 994 vectors, `verify` exits 0; a planted rule that admits a link leading out was refused by `check` (`treeInv007Holds`, `treeInv010Holds`).
@@ -242,13 +242,13 @@ Each of Phase 1's seven items, against what it asked:
 6. Blocking: all three strategies behind HK-17, measured (median round trip over 50 calls, Playwright on Windows, 2026-11-30): Atomics 0.07 ms in Chromium, 0.32 ms in Firefox, 30.6 ms in WebKit; synchronous XHR to the service worker 3.3, 11.0 and 31.0 ms; JSPI suspends a WebAssembly caller in Chromium only (Firefox and WebKit here have no JSPI). WebKit's Atomics figure is a worker's postMessage delivered late while it waits, not the channel (the same code is 0.07 ms in Chromium); the cause is not established.
 7. `@holospace/api`: `boot`, `mount`, `fs`, `spawn`, `on`, `export`, `teardown` over the live tree; type-compatible with 1.5.3 and 1.6.4 (`npm run test:types`; the check found its `code` event's types wrong, now right).
 
-Gate: decisions recorded (not yet accepted: an owner action); baseline published; runtime kernel `verify` exits 0; the quickstart's `mount`, `fs` and `spawn` steps pass against a WASI program in Chromium, Firefox and WebKit, under the shell's strictest page policy. The three-phase prompt's further bar, the same tests in Playwright's Linux image, is not run here (Windows only).
+Gate: decisions accepted by the owner; baseline published; runtime kernel `verify` exits 0; the quickstart's `mount`, `fs` and `spawn` steps pass against a WASI program in Chromium, Firefox and WebKit, under the shell's strictest page policy. The three-phase prompt's further bar, the same tests in Playwright's Linux image, is not run here (Windows only).
 
 ## Phase 2 progress (2026-11-30)
 
 - HK-22 `install` (13 theorems): every decision the installer made in JavaScript is now the runtime kernel's. Each package is asked about before its tarball is fetched and after its bytes are hashed; a tarball on another host or without HTTPS is refused before any fetch (it was fetched before), and a required package for another platform is refused as npm refuses it (it was installed before). Every tarball path goes to HK-21. The runtime kernel: 67 of 67 theorems, 902 of 902 vectors, `verify` exits 0; a planted rule fetching over plain HTTP was refused (`installInv004Holds`). LexLean reads at most 1,024 nesting levels and the vector list nests one per vector, so HK-21 and HK-22 carry a covering set (one request per rule, the examples, four malformed requests); every combination is still held to the spec by the shell's tests against the built kernel.
 
-D1 to D4 are still proposals (an open owner action), so only work that serves either answer to D1 is done here.
+D1 to D4 were proposals while this was done, so only work that serves either answer to D1 was done; they are now accepted (2026-11-30).
 
 - The installer (`shell/install.mjs`, item 2's "fast installer"): resolves, lays out and writes `node_modules` and `package-lock.json` as npm 11.11.1 does on two witness projects (101 and 256 packages; the same locations, versions and integrity, and 1,065 files byte for byte), every tarball verified, every tarball and file kept by BLAKE3, so a repeat lockfile installs from the store alone (85 ms for 101 packages in Node; 6 to 13 ms for 9 in the three browsers, nothing fetched). Runs in Chromium, Firefox and WebKit against the registry directly. No package's scripts are run.
 - `semver.mjs` reads prerelease bounds as npm does wherever the kernel can answer: a release against a prerelease bound exactly, a prerelease by equality or by the order of its release version; held to npm's semver on 320 more cases. An order between two prereleases of one version is refused, not guessed: HK-19 orders release versions only.

@@ -1,6 +1,6 @@
 # Node decision
 
-2026-11-30. Proposed; replaces the 2026-11-20 decision below. Ratification is an open owner action (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`), because the accountable owner is NOT_ESTABLISHED in `GOVERNANCE.md`.
+2026-11-30. Accepted by the owner (`humuhumu33`) on 2026-11-30; replaces the 2026-11-20 decision below (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`).
 
 ## Answer
 

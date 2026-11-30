@@ -1,28 +1,54 @@
 {
-  "schema": "qortara.repository-governance-owner-action/v1",
-  "id": "webcontainers-parity-decisions",
-  "status": "OPEN_OWNER_ACTION",
-  "opened": "2026-11-30",
-  "file": "docs/WEBCONTAINERS-PARITY.md",
-  "acceptance_verified": false,
-  "host_authority_verified": false,
-  "owner_role": "repository owner or authorized administrator",
-  "context": "Answers given by the requesting maintainer in an agent session on 2026-11-30. GOVERNANCE.md leaves the accountable owner and approval process NOT_ESTABLISHED, so these answers are recorded as proposals, not approvals.",
-  "proposed_decisions": [
-    { "id": "D1", "answer": "Ship a Node.js runtime in the tab on the browser's JavaScript engine; the Linux guest is the fallback.", "supersedes": "docs/NODE-DECISION.md of 2026-11-20" },
-    { "id": "D2", "answer": "Dev-server previews get their own origin per holospace and port, on a wildcard domain served statically (DNS only, no server)." },
-    { "id": "D3", "answer": "Cross-origin isolation stays optional and only accelerates; an opt-in relay for raw TCP and non-CORS hosts is allowed and is always labelled not serverless." },
-    { "id": "D4", "answer": "The VS Code-style workbench stays in Prism IDE; Holospace supplies files, terminal, ports, preview and the Node runtime.", "keeps": "docs/ARCHITECTURE.md, Editor" }
+ "schema": "qortara.repository-governance-owner-action/v1",
+ "id": "webcontainers-parity-decisions",
+ "status": "OWNER_ACCEPTED",
+ "opened": "2026-11-30",
+ "file": "docs/WEBCONTAINERS-PARITY.md",
+ "acceptance_verified": false,
+ "host_authority_verified": false,
+ "owner_role": "repository owner or authorized administrator",
+ "context": "Answers given by the requesting maintainer in an agent session on 2026-11-30. GOVERNANCE.md leaves the accountable owner and approval process NOT_ESTABLISHED, so these answers are recorded as proposals, not approvals.",
+ "proposed_decisions": [
+  {
+   "id": "D1",
+   "answer": "Ship a Node.js runtime in the tab on the browser's JavaScript engine; the Linux guest is the fallback.",
+   "supersedes": "docs/NODE-DECISION.md of 2026-11-20"
+  },
+  {
+   "id": "D2",
+   "answer": "Dev-server previews get their own origin per holospace and port, on a wildcard domain served statically (DNS only, no server)."
+  },
+  {
+   "id": "D3",
+   "answer": "Cross-origin isolation stays optional and only accelerates; an opt-in relay for raw TCP and non-CORS hosts is allowed and is always labelled not serverless."
+  },
+  {
+   "id": "D4",
+   "answer": "The VS Code-style workbench stays in Prism IDE; Holospace supplies files, terminal, ports, preview and the Node runtime.",
+   "keeps": "docs/ARCHITECTURE.md, Editor"
+  }
+ ],
+ "still_open": [
+  "Name the wildcard domain for D2 (the approach is accepted).",
+  "Legal review of an @webcontainer/api compatibility alias (API compatibility only, no trademark use) and its package name: held for legal review by the owner.",
+  "Run Qortara's mandatory checks (repository-documents, architecture-index, all) with the Qortara runtime."
+ ],
+ "owner_todo": [
+  "Name D2's domain.",
+  "Commission the alias's legal review.",
+  "Run Qortara's checks, then close this action with that evidence."
+ ],
+ "accepted": {
+  "by": "humuhumu33",
+  "on": "2026-11-30",
+  "decisions": [
+   "D1",
+   "D2",
+   "D3",
+   "D4"
   ],
-  "still_open": [
-    "Name the wildcard domain for D2.",
-    "Legal review of an @webcontainer/api compatibility alias (API compatibility only, no trademark use) and its package name.",
-    "Establish the accountable owner in GOVERNANCE.md so D1 to D4 can be accepted."
-  ],
-  "owner_todo": [
-    "Accept, amend or reject D1 to D4.",
-    "Resolve each still_open item.",
-    "Run Qortara's mandatory checks; the qortara CLI was not available in the session that opened this action, so they were not run.",
-    "Close only after independently verified acceptance evidence."
-  ]
+  "as": "proposed",
+  "how": "The owner stated, in a Claude Code session on 2026-11-30, that they are the owner and accepted D1 to D4 as proposed; the agent recorded it here and named them in GOVERNANCE.md at their direction."
+ },
+ "verification_note": "Neither the acceptance nor the owner's identity was verified by the Qortara runtime: no qortara CLI was available in the session (not on npm, pip or cargo, none installed). Run Qortara's checks to verify, and keep .qortara/ journals to the runtime."
 }
