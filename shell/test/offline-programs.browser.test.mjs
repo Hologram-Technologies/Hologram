@@ -33,7 +33,7 @@ await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const url = `http://127.0.0.1:${server.address().port}/`;
 test.after(() => server.close());
 
-const offline = (error) => /^(FetchEvent\.respondWith received an error: TypeError: Load failed|Fetch API cannot load http:)/.test(error);
+const offline = (error) => /^(FetchEvent\.respondWith received an error: TypeError: Load failed|Response served by service worker is an error|Fetch API cannot load http:)/.test(error);
 // The host, jco and the terminal: what a first visit must not load.
 const LATER = /\/(wasi-worker|wasi-jco)\.bundle\.mjs$|\/wasi\/jco\/|\/terminal(\.mjs$|\/)/;
 const app = `${url}space.html#app=${labelOf(new Uint8Array(await readFile(join(root, "fixtures/Calculator.v6.holo"))))}&holo=${encodeURIComponent(`${url}fixtures/Calculator.v6.holo`)}`;
