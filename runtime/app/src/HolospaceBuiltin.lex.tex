@@ -1,0 +1,201 @@
+\begin{lexlean}{HolospaceBuiltin}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: builtinKindJs, parameters: [], result: Nat, body: 0}
+
+definition{name: builtinKindWasm, parameters: [], result: Nat, body: 1}
+
+definition{name: builtinKindAddon, parameters: [], result: Nat, body: 2}
+
+definition{name: builtinKindBinary, parameters: [], result: Nat, body: 3}
+
+definition{name: builtinProvidedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: builtinProvidedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: builtinSubstituteYes, parameters: [], result: Nat, body: 0}
+
+definition{name: builtinSubstituteNo, parameters: [], result: Nat, body: 1}
+
+definition{name: builtinGuestYes, parameters: [], result: Nat, body: 0}
+
+definition{name: builtinGuestNo, parameters: [], result: Nat, body: 1}
+
+definition{name: builtinAnswerRuntime, parameters: [], result: Nat, body: 0}
+
+definition{name: builtinAnswerSubstitute, parameters: [], result: Nat, body: 1}
+
+definition{name: builtinAnswerGuest, parameters: [], result: Nat, body: 2}
+
+definition{name: builtinAnswerRefuse, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: BuiltinRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: provided, type: Nat},
+    {name: substitute, type: Nat},
+    {name: guest, type: Nat}
+  ]
+}
+
+definition{
+  name: builtinByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6a73 : Bool) then (ctor Option.some [Nat] (builtinKindJs)) else (if (prim equal value 0x7761736d : Bool) then (ctor Option.some [Nat] (builtinKindWasm)) else (if (prim equal value 0x6164646f6e : Bool) then (ctor Option.some [Nat] (builtinKindAddon)) else (if (prim equal value 0x62696e617279 : Bool) then (ctor Option.some [Nat] (builtinKindBinary)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: builtinParseProvided,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (builtinProvidedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (builtinProvidedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: builtinParseSubstitute,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (builtinSubstituteYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (builtinSubstituteNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: builtinParseGuest,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (builtinGuestYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (builtinGuestNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: builtinSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: builtinFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (builtinByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (builtinFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: builtinDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option BuiltinRequest),
+  body: (let e : Nat := (builtinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (builtinParseGuest (builtinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuiltinRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [BuiltinRequest] (record BuiltinRequest {kind := v1, provided := v2, substitute := v3, guest := v4})) else (ctor Option.none [BuiltinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option BuiltinRequest),
+  body: (let e : Nat := (builtinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (builtinParseSubstitute (builtinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuiltinRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (builtinDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [BuiltinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option BuiltinRequest),
+  body: (let e : Nat := (builtinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (builtinParseProvided (builtinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuiltinRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (builtinDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [BuiltinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option BuiltinRequest),
+  body: (let e : Nat := (builtinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (builtinParseKind (builtinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BuiltinRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (builtinDecodeField2 s (e + 1) v1) else (ctor Option.none [BuiltinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinRule1,
+  parameters: [request : BuiltinRequest],
+  result: Bool,
+  body: (((project request kind) =? (builtinKindJs)) && ((project request provided) =? (builtinProvidedYes)))
+}
+
+definition{
+  name: builtinRule2,
+  parameters: [request : BuiltinRequest],
+  result: Bool,
+  body: (((project request kind) =? (builtinKindWasm)) && ((project request provided) =? (builtinProvidedYes)))
+}
+
+definition{
+  name: builtinRule3,
+  parameters: [request : BuiltinRequest],
+  result: Bool,
+  body: (((project request kind) =? (builtinKindAddon)) && ((project request substitute) =? (builtinSubstituteYes)))
+}
+
+definition{
+  name: builtinRule4,
+  parameters: [request : BuiltinRequest],
+  result: Bool,
+  body: ((project request guest) =? (builtinGuestYes))
+}
+
+definition{
+  name: builtinJudge,
+  parameters: [request : BuiltinRequest],
+  result: Nat,
+  body: (if (builtinRule1 request) then (builtinAnswerRuntime) else (if (builtinRule2 request) then (builtinAnswerRuntime) else (if (builtinRule3 request) then (builtinAnswerSubstitute) else (if (builtinRule4 request) then (builtinAnswerGuest) else (builtinAnswerRefuse)))))
+}
+
+definition{
+  name: builtinEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (builtinAnswerRuntime)) then 0x72756e74696d65 else (if (code =? (builtinAnswerSubstitute)) then 0x73756273746974757465 else (if (code =? (builtinAnswerGuest)) then 0x6775657374 else (if (code =? (builtinAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))))
+}
+
+definition{
+  name: builtinDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (builtinDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (builtinEncodeAnswer (builtinJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -280,7 +280,9 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
   if (!built.ok) return done(EXIT.FAILED, summary, [...gated.diagnostics, diagnostic({ code: built.code ?? "build.failed", message: built.message })], { writes: job.command === "build" ? writes : [] });
   const holo = { bytes: built.holo.bytes, label: built.holo.label, name: built.holo.name };
   if (job.command === "verify") return done(null, summary, gated.diagnostics, { holo });
-  return done(EXIT.OK, summary, gated.diagnostics, { writes, holo });
+  // What a first open downloads, by part, as prism-code build reports it: its own weight.mjs, not a second reading.
+  const weight = (await imp("journey/weight.mjs")).holoWeight(holo.bytes);
+  return done(EXIT.OK, { ...summary, ...(weight ? { weight } : {}) }, gated.diagnostics, { writes, holo });
 }
 
 // In a worker: one job, then the page ends the worker.

@@ -1,9 +1,9 @@
 {
  "schema": "holospace/toolchain/2",
  "prismCode": {
-  "version": "0.11.8",
-  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.8.tgz",
-  "integrity": "sha512-fauWE6AhwLZvLCxq57OWC5UG7tUfMaUIusl0QswYhk5imgTKxZcUNsdS4sUf/eZXVQM9OvMy0wpZJeb2kl6KKw=="
+  "version": "0.11.9",
+  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.9.tgz",
+  "integrity": "sha512-bceYyizV7k3vld0IxpOI6PKqs4HMro8ZkzMjM+lerxOAxxk14z4AP+UWSHbl65+9CpEDbBrduzm3Rr5F9QIpJA=="
  },
  "source": "https://uor-foundation.github.io/prismpm/",
  "store": "kappa/",
@@ -19,7 +19,8 @@
   "contract-rules.mjs",
   "design/gate.mjs",
   "inspect.mjs",
-  "version.mjs"
+  "version.mjs",
+  "journey/weight.mjs"
  ],
  "evaluator": "src/journey/guest/evaluator.wasm",
  "template": "templates/canonical/index.json",
@@ -35,16 +36,16 @@
    "bytes": 4184824
   },
   "src/archive.mjs": {
-   "kappa": "blake3:bbf8c1056f08db0de61777300639bbca574e3b27b992fd43d572c581bfb262f4",
-   "bytes": 48560
+   "kappa": "blake3:3bdd4eec14e23bb493f63b2fb68c9c225e19dc3a0804ed47e4d23b6c4ecfb458",
+   "bytes": 50700
   },
   "src/attestations.mjs": {
    "kappa": "blake3:c71ee34182a925887fe6380b1771e7025d856ced3c8d958b92b82535446d892c",
    "bytes": 13351
   },
   "src/blake3.mjs": {
-   "kappa": "blake3:c1e8f4ad64f501c77123929b6260c0aaad555d90dc7f7a31b0cc8059660ba368",
-   "bytes": 10169
+   "kappa": "blake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb",
+   "bytes": 10488
   },
   "src/canonical/index.js": {
    "kappa": "blake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8",
@@ -123,8 +124,8 @@
    "bytes": 20972
   },
   "src/index.mjs": {
-   "kappa": "blake3:d74ed50eefba4d2bc0e2e14615c1bec2bfdf10da65d585a76dfab916c230a851",
-   "bytes": 29401
+   "kappa": "blake3:a409f5f17e7ceba62a5d9b87475fdbbb2cf75c6f8614ad35ff7f3d394d61645f",
+   "bytes": 29611
   },
   "src/inspect.mjs": {
    "kappa": "blake3:fa4ecdb815d6b58ca9b26c29274a1cbdabf7f0854399094a1b5650873869ee52",
@@ -135,28 +136,28 @@
    "bytes": 8734
   },
   "src/journey/build-core.mjs": {
-   "kappa": "blake3:848e2baaf728ff2ce1f9db4a1ee72d6216202a1d99b6ebb30332caf66b044bce",
-   "bytes": 12685
+   "kappa": "blake3:c26ba5184cdb4e04d6a7c0130d5b8316e190991435b722cf679f1085d28df1a8",
+   "bytes": 13590
   },
   "src/journey/frontend.mjs": {
    "kappa": "blake3:29bc9b380d11c78ff3f43f2fca0fff78a26e002bc1a1fb951d020fe07c90181f",
    "bytes": 2673
   },
   "src/journey/guest/evaluator.wasm": {
-   "kappa": "blake3:1c7808481594cd3ed3966f6a6096a9ccc5a565c990b45365d3b8f43e276e30bc",
-   "bytes": 22709
+   "kappa": "blake3:24e68c12ec72d73bc9b99f38e73a93e8ec35d6a56796897b23129239bd4e0e44",
+   "bytes": 27916
   },
   "src/journey/lexlean-core.mjs": {
    "kappa": "blake3:a546a691f9e073a5df9de4200f2532d167023eeb5b2d536211cde90a1bfe06d2",
    "bytes": 6671
   },
   "src/journey/model-eval.mjs": {
-   "kappa": "blake3:09211151b138a5c78ae90f99ab64c104fa7795ffcfd385d9ea439a49146351ae",
-   "bytes": 21168
+   "kappa": "blake3:e2c7cb564b1c3fa3eeb5cb08436cec8ab5c6dd2a4a09af0943184681d754e8e1",
+   "bytes": 26704
   },
   "src/journey/model-guest.mjs": {
-   "kappa": "blake3:aa9b67b168949cd1e91d0a7ffeecde952de120bd1d0bb7d7f9f5f852af289cd2",
-   "bytes": 17962
+   "kappa": "blake3:e93617a5d14d4bf605504f04eb84738dafef16119335062a23df0b5231dd5230",
+   "bytes": 21298
   },
   "src/journey/model-holo.mjs": {
    "kappa": "blake3:224fa329f6cea057c6b25c2769f3bbe1667b54c6415578f70cf7e8a626f9b0bc",
@@ -179,8 +180,8 @@
    "bytes": 16049
   },
   "src/journey/prove-core.mjs": {
-   "kappa": "blake3:040442da27363a64b885f41deee38776444228cd31c5f67db124a7016c979b54",
-   "bytes": 27233
+   "kappa": "blake3:923e8841126c599c213901bc6cd9bd82252ad529b51a1ed6445c75d9fc52fa96",
+   "bytes": 28253
   },
   "src/journey/relock.mjs": {
    "kappa": "blake3:f540d16fe74425d5f6fcef63e2a38853a70b9ccdb851668798545bb987e6eb48",
@@ -197,6 +198,10 @@
   "src/journey/wasi-memory.mjs": {
    "kappa": "blake3:31310c8259b91c69965c74cf6e2ea375b6532b0a7b3fe3a7388f005088bc5fbe",
    "bytes": 10151
+  },
+  "src/journey/weight.mjs": {
+   "kappa": "blake3:28e02dc8c6a54d867e41340d4717d80d8b661c0f04fb67b045328394dd080dae",
+   "bytes": 2180
   },
   "src/lock.mjs": {
    "kappa": "blake3:8862529c153310a157971f6a51634b71386d3cd03729dc6baa26b157ee138889",
@@ -243,20 +248,20 @@
    "bytes": 2992
   },
   "src/uorc.mjs": {
-   "kappa": "blake3:e45491290bd39507a01178e8fcb3c46efb97f2b8a8f8f93760a30759a891e610",
-   "bytes": 8228
+   "kappa": "blake3:30d9a08aac35c768e633b237ae10fba482e6907b0ed4c765cd30ecd6e140a305",
+   "bytes": 8776
   },
   "src/vendor/kernel-path/declarations.mjs": {
    "kappa": "blake3:9c952a9cbb9b1552944ece7f4cd8e8607efb3682b3694f92a6c7dfe621f8ffb7",
    "bytes": 6091
   },
   "src/vendor/kernel-path/emit.mjs": {
-   "kappa": "blake3:66f2fa0c71cbc0635f738bee36bd04098d0234f975729687d28dfa097a3df180",
-   "bytes": 115431
+   "kappa": "blake3:d4b779b86e7f1f010d80e64b4e2639bdd1bfaeb47948915b97c76e9a74cc0533",
+   "bytes": 115836
   },
   "src/vendor/kernel-path/lower.mjs": {
-   "kappa": "blake3:c986dc43a4b8ac704cd94652329f861c8da460cc4b2cd083a5430d6a69755ba4",
-   "bytes": 25827
+   "kappa": "blake3:76dce8de7cabe60f66e48b989f41991b678ac61b53f76d4b487998ca277e9e54",
+   "bytes": 26662
   },
   "src/vendor/kernel-path/plan.mjs": {
    "kappa": "blake3:e419da669107b2276bfc93b1e1d83fe2e0b813dcd2fbba595bdc86497f09e4e4",
@@ -271,8 +276,8 @@
    "bytes": 19588
   },
   "src/vendor/verify.mjs": {
-   "kappa": "blake3:c67541f7cb0da5425dbb7c2ed5f1a41dfa5cda70dad6f5ab01bc213f3cbc098a",
-   "bytes": 380412
+   "kappa": "blake3:b433b03825cae0345d05060916b0271e60a28601ab4a3e4e1e79a2e347339455",
+   "bytes": 380752
   },
   "src/verify-namespace.mjs": {
    "kappa": "blake3:7f317a0505656a5181f20449b66e3b49e740e2637583ba58f98b005eb778e5db",
@@ -283,7 +288,7 @@
    "bytes": 8564
   },
   "src/version.mjs": {
-   "kappa": "blake3:a06f848e75e6c867d92a49a77be651c1c6461c20e642cf5244c6e3843794a2dd",
+   "kappa": "blake3:b98a17bf5b454089f6a513bcd28bbaed960acc962dc267e30bf697aabc5b9e17",
    "bytes": 341
   },
   "src/view.mjs": {

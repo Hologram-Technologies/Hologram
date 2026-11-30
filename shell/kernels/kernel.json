@@ -24,6 +24,18 @@
       "sha256": "sha256:9ae88832b219c84639ae048f665e9f4fcc449957e24dc31ea0b7d3ed767a2bd5",
       "vectors": 144,
       "source": "https://hologram-technologies.github.io/holospace/work/app.holo"
+    },
+    {
+      "name": "runtime",
+      "holo": "kernels/holospace-runtime-kernel.holo",
+      "words": [
+        "blocking",
+        "builtin"
+      ],
+      "blake3": "blake3:cc83aeea03ac5ed6c6af9a48c580e7f6cf3a9e050b7e1a00c81f804cd14f35f3",
+      "sha256": "sha256:7bb3e27c12ccf0100ecc62c48731c38b89b10bd8205c62327e4505ff7f2f1215",
+      "vectors": 51,
+      "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
     }
   ]
 }

@@ -18,6 +18,8 @@ export const SPECS = {
   process: "./specs/process.json",
   command: "./specs/command.json",
   routing: "./specs/routing.json",
+  blocking: "./specs/blocking.json",
+  builtin: "./specs/builtin.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

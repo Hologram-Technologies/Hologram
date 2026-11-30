@@ -35,7 +35,7 @@ export const TOOLCHAIN_TIMEOUT_MS = 300000;
 /** Where a build is written, under the model's folder, as `prism-code build` writes it. */
 export const BUILD_FOLDER = ".prism/build";
 /** The holospace page a built holo is opened on (prism-code's holospace-link.mjs HOLOSPACE_PAGE). */
-export const HOLOSPACE_PAGE = "https://hologram-technologies.github.io/holospace-shell/space.html";
+export const HOLOSPACE_PAGE = "https://hologram-technologies.github.io/holospace/space.html";
 export const LISTING_SCHEMA = "holospace/toolchain/2";
 
 const LABEL = /^blake3:[0-9a-f]{64}$/;

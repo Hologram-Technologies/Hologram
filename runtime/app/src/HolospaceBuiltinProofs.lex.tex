@@ -1,0 +1,351 @@
+\begin{lexlean}{HolospaceBuiltinProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceBuiltin}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: builtinBreaksInv001,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request kind) =? (HolospaceBuiltin::builtinKindBinary))) && ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerRuntime)))
+}
+
+theorem{
+  name: builtinInv001Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinBreaksInv002,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request kind) =? (HolospaceBuiltin::builtinKindAddon))) && ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerRuntime)))
+}
+
+theorem{
+  name: builtinInv002Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinBreaksInv003,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request provided) =? (HolospaceBuiltin::builtinProvidedNo))) && ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerRuntime)))
+}
+
+theorem{
+  name: builtinInv003Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinBreaksInv004,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request guest) =? (HolospaceBuiltin::builtinGuestNo))) && ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerGuest)))
+}
+
+theorem{
+  name: builtinInv004Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinBreaksInv005,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request substitute) =? (HolospaceBuiltin::builtinSubstituteNo))) && ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerSubstitute)))
+}
+
+theorem{
+  name: builtinInv005Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinBreaksInv006,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: (((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request kind) =? (HolospaceBuiltin::builtinKindJs))) && ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerSubstitute)))
+}
+
+theorem{
+  name: builtinInv006Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinBreaksInv007,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request kind) =? (HolospaceBuiltin::builtinKindAddon))) && ((project request substitute) =? (HolospaceBuiltin::builtinSubstituteYes))) && (not ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerSubstitute))))
+}
+
+theorem{
+  name: builtinInv007Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinBreaksInv008,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request kind) =? (HolospaceBuiltin::builtinKindJs))) && ((project request provided) =? (HolospaceBuiltin::builtinProvidedYes))) && (not ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerRuntime))))
+}
+
+theorem{
+  name: builtinInv008Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: builtinBreaksInv009,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 4) && ((project request provided) <? 2)) && ((project request substitute) <? 2)) && ((project request guest) <? 2)) && ((project request provided) =? (HolospaceBuiltin::builtinProvidedNo))) && ((project request substitute) =? (HolospaceBuiltin::builtinSubstituteNo))) && ((project request guest) =? (HolospaceBuiltin::builtinGuestNo))) && (not ((HolospaceBuiltin::builtinJudge request) =? (HolospaceBuiltin::builtinAnswerRefuse))))
+}
+
+theorem{
+  name: builtinInv009Holds,
+  parameters: [request : HolospaceBuiltin::BuiltinRequest],
+  statement: ((builtinBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBuiltin::builtinAnswerGuest,
+      HolospaceBuiltin::builtinAnswerRefuse,
+      HolospaceBuiltin::builtinAnswerRuntime,
+      HolospaceBuiltin::builtinAnswerSubstitute,
+      HolospaceBuiltin::builtinGuestNo,
+      HolospaceBuiltin::builtinGuestYes,
+      HolospaceBuiltin::builtinJudge,
+      HolospaceBuiltin::builtinKindAddon,
+      HolospaceBuiltin::builtinKindBinary,
+      HolospaceBuiltin::builtinKindJs,
+      HolospaceBuiltin::builtinKindWasm,
+      HolospaceBuiltin::builtinProvidedNo,
+      HolospaceBuiltin::builtinProvidedYes,
+      HolospaceBuiltin::builtinRule1,
+      HolospaceBuiltin::builtinRule2,
+      HolospaceBuiltin::builtinRule3,
+      HolospaceBuiltin::builtinRule4,
+      HolospaceBuiltin::builtinSubstituteNo,
+      HolospaceBuiltin::builtinSubstituteYes,
+      builtinBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
