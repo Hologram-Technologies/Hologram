@@ -24,8 +24,8 @@ const REGISTRY = "https://registry.npmjs.org/prism-code";
 export const SCHEMA = "holospace/toolchain/2";
 /** The modules a job imports, under the package's src/; what they import is taken with them. */
 export const ENTRIES = Object.freeze([
-  "journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs",
-  "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "inspect.mjs", "version.mjs", "journey/weight.mjs",
+  "journey/build-core.mjs", "journey/weight.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs",
+  "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "inspect.mjs", "version.mjs",
 ]);
 const EVALUATOR = "src/journey/guest/evaluator.wasm";
 const TEMPLATE = "templates/canonical/";

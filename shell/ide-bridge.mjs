@@ -86,12 +86,12 @@ export function builds({ replace, open, run, labelOf, view, running, ask }) {
     open: async (holoBytes) => {
       const now = running();
       if (now && labelOf(new Uint8Array(holoBytes)) === now.label) {
-        return { handle: RUNNING, live: true, verdict: "verified", address: now.app.address ?? now.label, name: now.app.name ?? null, view: now.app.view ? view(now.app.view) : null };
+        return { handle: RUNNING, live: true, verdict: "verified", address: now.app.address ?? now.label, name: now.app.name ?? null, view: now.app.view ? view(now.app.view) : null, diagnostics: now.app.diagnostics ?? [] };
       }
       const judged = await open(holoBytes);
       const handle = ++next;
       if (judged.verdict === "verified") tried.set(handle, run(judged));
-      return { handle, live: false, verdict: judged.verdict, address: judged.address ?? null, name: judged.name ?? null, view: judged.verdict === "verified" && judged.view ? view(judged.view) : null };
+      return { handle, live: false, verdict: judged.verdict, address: judged.address ?? null, name: judged.name ?? null, view: judged.verdict === "verified" && judged.view ? view(judged.view) : null, diagnostics: judged.diagnostics ?? [] };
     },
     dispatch: async (handle, request) => {
       if (handle === RUNNING) return ask(request);

@@ -224,8 +224,8 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
   if (!["check", "build", "verify"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
-  const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design] = await Promise.all(
-    ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs"].map(imp));
+  const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh] = await Promise.all(
+    ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design };
   const admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
   job = { ...job, admitted: admitted.module };
@@ -280,9 +280,9 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
   if (!built.ok) return done(EXIT.FAILED, summary, [...gated.diagnostics, diagnostic({ code: built.code ?? "build.failed", message: built.message })], { writes: job.command === "build" ? writes : [] });
   const holo = { bytes: built.holo.bytes, label: built.holo.label, name: built.holo.name };
   if (job.command === "verify") return done(null, summary, gated.diagnostics, { holo });
-  // What a first open downloads, by part, as prism-code build reports it: its own weight.mjs, not a second reading.
-  const weight = (await imp("journey/weight.mjs")).holoWeight(holo.bytes);
-  return done(EXIT.OK, { ...summary, ...(weight ? { weight } : {}) }, gated.diagnostics, { writes, holo });
+  // What a first open downloads, by part (prism-code build's `weight`), from the bytes before they are handed over.
+  const weight = weigh.holoWeight(built.holo.bytes);
+  return done(EXIT.OK, summary, gated.diagnostics, { writes, holo, ...(weight ? { weight } : {}) });
 }
 
 // In a worker: one job, then the page ends the worker.

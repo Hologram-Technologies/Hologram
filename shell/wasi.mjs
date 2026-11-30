@@ -37,17 +37,24 @@ const refuse = (code, message, more = {}) => { throw Object.assign(new Error(mes
 export const jspiAvailable = () => typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
 
 // ---- Workers: one per job, counted while they live. ----
+// A worker is never given a second job. In a browser one more is started ahead, holding nothing (no program, no
+// files, no instance), so the next job does not wait for a worker's module to load: the spare. It is a job's worker,
+// and counted, only once a job takes it; one no job takes within SPARE_MS is ended.
 let live = 0;
-/** How many WASI workers are running now. */
+/** How many WASI workers are running now (a job's; the spare, holding no job, is not one). */
 export const wasiWorkers = () => live;
+/** Whether a worker is started ahead, waiting for a job. */
+export const wasiSpare = () => spare !== null;
 const ENTRY = () => new URL(typeof window === "object" || typeof WorkerGlobalScope !== "undefined" ? "./wasi-worker.bundle.mjs" : "./wasi-worker.mjs", import.meta.url);
+const SPARE_MS = 30000;
+const inBrowser = () => typeof Worker === "function" && (typeof window === "object" || typeof WorkerGlobalScope !== "undefined");
 
-async function startWorker(entry) {
+async function startWorker(entry, { counted = true } = {}) {
   let ended = false;
-  if (typeof Worker === "function" && (typeof window === "object" || typeof WorkerGlobalScope !== "undefined")) {
+  if (inBrowser()) {
     const worker = new Worker(scriptURL(entry), { type: "module" });
-    live += 1;
-    const port = { post: (message, transfer = []) => worker.postMessage(message, transfer), end: () => { if (!ended) { ended = true; worker.terminate(); live -= 1; } }, onmessage: null, onerror: null };
+    if (counted) live += 1;
+    const port = { post: (message, transfer = []) => worker.postMessage(message, transfer), end: () => { if (!ended) { ended = true; worker.terminate(); if (counted) live -= 1; } }, claim: () => { if (!counted && !ended) { counted = true; live += 1; } return !ended; }, onmessage: null, onerror: null };
     worker.onmessage = (event) => port.onmessage?.(event.data);
     worker.onerror = (event) => { event.preventDefault?.(); port.onerror?.(new Error(event.message ?? "the WASI worker failed")); };
     return port;
@@ -63,43 +70,9 @@ async function startWorker(entry) {
   return port;
 }
 
-// One spare: a worker started and ready before it is asked for, so a spawn does not wait for a worker to start.
-// Each worker still runs one job and is ended after it, as before; the spare has run nothing. It is started only
-// after a page has run a job (a page that never runs a program starts none), only where workers are the
-// browser's own, and it is not counted among the live ones (wasiWorkers): it runs nothing until it is taken.
-const spares = new Map();
-const browserWorkers = () => typeof Worker === "function" && (typeof window === "object" || typeof WorkerGlobalScope !== "undefined");
-function keepSpare(entry) {
-  const at = String(entry);
-  if (!browserWorkers() || spares.has(at)) return;
-  const ready = freshWorker(entry).then((port) => { live -= 1; return port; });
-  ready.catch(() => spares.delete(at));
-  spares.set(at, ready);
-}
-/** Whether a spare worker is held ready (for tests and measurements). */
-export const wasiSpare = () => spares.size;
-
-/**
- * A started worker that has said it is ready, or a refusal: the spare when there is one, else a new one. With
- * `spare`, another is started behind it for the next program; a transpile asks without, so a spare never competes
- * with jco for the processor while jco runs (measured in WebKit 26: it did).
- */
-async function readyWorker(entry, { spare: wantSpare = false } = {}) {
-  const at = String(entry);
-  const spare = spares.get(at);
-  if (spare) {
-    spares.delete(at);
-    const port = await spare.catch(() => null);
-    if (wantSpare) keepSpare(entry);
-    if (port) { live += 1; return port; }
-  }
-  const port = await freshWorker(entry);
-  if (wantSpare) keepSpare(entry);
-  return port;
-}
-
-async function freshWorker(entry) {
-  const port = await startWorker(entry);
+/** A started worker that has said it is ready, or a refusal. */
+async function startReady(entry, options) {
+  const port = await startWorker(entry, options);
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Object.assign(new Error(`the WASI worker did not start in ${SETUP_MS} ms`), { code: "engine.setup" })), SETUP_MS);
@@ -107,6 +80,33 @@ async function freshWorker(entry) {
       port.onerror = (error) => { clearTimeout(timer); reject(Object.assign(new Error(`the WASI worker failed to start: ${error?.message ?? error}`), { code: "engine.setup" })); };
     });
   } catch (error) { await port.end(); throw error; }
+  return port;
+}
+
+let spare = null; // { href, ready: a promise of its port, timer }
+/** Start the spare for `entry`, unless one is there. */
+function startSpare(entry) {
+  if (!inBrowser() || spare !== null) return;
+  const made = { href: String(entry), ready: startReady(entry, { counted: false }), timer: null };
+  // A spare that fails while it waits is ended and dropped; the next job starts its own.
+  made.ready.then((port) => { port.onerror = () => { if (spare === made) spare = null; port.end(); }; }, () => { if (spare === made) spare = null; });
+  made.timer = setTimeout(() => { if (spare === made) { spare = null; made.ready.then((port) => port.end(), () => {}); } }, SPARE_MS);
+  spare = made;
+}
+/** A ready worker for one job: the spare when it is for `entry`, else one started now. Another spare is started. */
+async function readyWorker(entry) {
+  const href = String(entry);
+  let port = null;
+  if (spare !== null && spare.href === href) {
+    const taken = spare;
+    spare = null;
+    clearTimeout(taken.timer);
+    port = await taken.ready.catch(() => null);
+    // Ended by the engine while it waited: a worker that is no longer there is not used.
+    if (port !== null && port.claim()) { port.onmessage = null; port.onerror = null; } else port = null;
+  }
+  port ??= await startReady(entry);
+  startSpare(entry);
   return port;
 }
 
@@ -126,9 +126,13 @@ const derivedStore = () => (derived ??= (async () => {
 })());
 let transpiler = null;
 const transpilerLabel = async () => (transpiler ??= (async () => {
-  const { JCO } = await import("./wasi/jco-pin.mjs");
+  // By an address computed here, as the worker is, so a first visit's precache list does not take jco's pin.
+  const { JCO } = await import(/* @vite-ignore */ new URL("./wasi/jco-pin.mjs", import.meta.url).href);
   return `blake3:${blake3Hex(new TextEncoder().encode(JSON.stringify([JCO.version, JCO.files])))}`;
 })());
+let transpileRetries = 0;
+/** How many transpiles were asked a second time because the first was refused. */
+export const wasiTranspileRetries = () => transpileRetries;
 /** A component's bytes to { js, modules, imports, exports }, from this page's memory or a worker that runs jco. */
 export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker = ENTRY() } = {}) {
   const key = `blake3:${blake3Hex(bytes)}${jspi ? ":jspi" : ""}`;
@@ -147,6 +151,12 @@ export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker
     while (transpiled.size > CACHE_ENTRIES) transpiled.delete(transpiled.keys().next().value);
     return kept;
   }
+  // jco is WebAssembly, and an engine can end it in a fault of its own that the same bytes do not meet again:
+  // WebKit's does, now and then ("Unreachable code should not be executed", "access to a null reference"), on
+  // components that transpile every other time. Its words differ by engine and by fault, so they are not read: a
+  // component jco truly cannot read is refused the same way each time. So a transpile that is refused is asked
+  // once more, of a new worker, and the second answer is the one given, whatever it is.
+  const once = async () => {
   const port = await readyWorker(worker);
   try {
     const out = await new Promise((resolve, reject) => {
@@ -159,13 +169,20 @@ export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker
       const copy = bytes.slice();
       port.post({ job: "transpile", bytes: copy, jspi }, [copy.buffer]);
     });
-    const kept = Object.freeze({ js: out.js, modules: out.modules, imports: Object.freeze(out.imports), exports: Object.freeze(out.exports), address: key.split(":jspi")[0] });
-    transpiled.set(key, kept);
-    while (transpiled.size > CACHE_ENTRIES) transpiled.delete(transpiled.keys().next().value);
-    // Kept for the next visit in the background: nothing waits on the write.
-    if (cache) cache.put("jco-transpile", inputs, { js: kept.js, imports: [...kept.imports], exports: [...kept.exports] }, kept.modules).catch(() => {});
-    return kept;
+    return out;
   } finally { await port.end(); }
+  };
+  const out = await once().catch((error) => {
+    if (error?.code !== "wasi.component") throw error;
+    transpileRetries += 1;
+    return once();
+  });
+  const kept = Object.freeze({ js: out.js, modules: out.modules, imports: Object.freeze(out.imports), exports: Object.freeze(out.exports), address: key.split(":jspi")[0] });
+  transpiled.set(key, kept);
+  while (transpiled.size > CACHE_ENTRIES) transpiled.delete(transpiled.keys().next().value);
+  // Kept for the next visit in the background: nothing waits on the write.
+  if (cache) cache.put("jco-transpile", inputs, { js: kept.js, imports: [...kept.imports], exports: [...kept.exports] }, kept.modules).catch(() => {});
+  return kept;
 }
 
 // Each core module compiled once per component (its BLAKE3 label) and name, and handed to every worker that runs it, compiled: a module
@@ -173,7 +190,7 @@ export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker
 // compiled here or posted (Node's worker threads take bytes), the bytes go and the worker compiles them.
 const modulesByLabel = new Map();
 async function compiledModules(program) {
-  if (!browserWorkers()) return program.modules.map(([name, bytes]) => [name, bytes.slice()]);
+  if (!inBrowser()) return program.modules.map(([name, bytes]) => [name, bytes.slice()]);
   return Promise.all(program.modules.map(async ([name, bytes]) => {
     const at = `${program.address ?? `blake3:${blake3Hex(bytes)}`}/${name}`;
     if (!modulesByLabel.has(at)) {
@@ -317,7 +334,7 @@ export async function spawnComponent(bytes, { args = [], env = [], stdin = null,
   const stderr = new ReadableStream({ start: (controller) => { err = controller; } });
   const closeStreams = () => { for (const controller of [out, err]) try { controller.close(); } catch { /* closed */ } };
 
-  const port = await readyWorker(worker, { spare: true });
+  const port = await readyWorker(worker);
   // What others change in the workspace while the program runs is told to its worker, which applies it to the
   // program's view when the program next waits. A change whose state is what was last handed over is the program's
   // own write coming back, and is not told.
@@ -493,7 +510,7 @@ export async function serveRequest(prepared, request, { limits = {}, onOutput = 
     given = { chunks: [request.body.slice()], closed: true };
   }
 
-  const port = await readyWorker(worker, { spare: true });
+  const port = await readyWorker(worker);
   const typed = (code, message) => Object.assign(new Error(message), { code });
   let resolveHead, rejectHead, resolveDone;
   const head = new Promise((resolve, reject) => { resolveHead = resolve; rejectHead = reject; });

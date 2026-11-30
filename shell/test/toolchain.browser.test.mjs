@@ -97,7 +97,7 @@ for (const name of BROWSERS) {
       assert.equal(shared.status, 0, shared.screen);
       assert.equal(download.suggestedFilename(), "app.holo");
       assert.equal(labelOf(new Uint8Array(await readFile(await download.path()))), TEMPLATE_HOLO);
-      assert.match(shared.screen.replace(/\s+/g, ""), new RegExp(`open:https://hologram-technologies\\.github\\.io/holospace-shell/space\\.html#app=${TEMPLATE_HOLO}`));
+      assert.match(shared.screen.replace(/\s+/g, ""), new RegExp(`open:https://hologram-technologies\\.github\\.io/holospace/space\\.html#app=${TEMPLATE_HOLO}`));
       const dev = await run("dev");
       assert.equal(dev.status, 69, dev.screen);
       assert.match(dev.screen, new RegExp(`npx prism-code@${TOOLCHAIN.prismCode.replaceAll(".", "\\.")} dev`));

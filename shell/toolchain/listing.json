@@ -10,6 +10,7 @@
  "root": "src/",
  "entries": [
   "journey/build-core.mjs",
+  "journey/weight.mjs",
   "journey/toolchain.mjs",
   "journey/prove-core.mjs",
   "journey/lexlean-core.mjs",
@@ -19,8 +20,7 @@
   "contract-rules.mjs",
   "design/gate.mjs",
   "inspect.mjs",
-  "version.mjs",
-  "journey/weight.mjs"
+  "version.mjs"
  ],
  "evaluator": "src/journey/guest/evaluator.wasm",
  "template": "templates/canonical/index.json",
