@@ -36,8 +36,8 @@ spec = "template/2"
 id = "HK-17"
 level = "build"
 suite = "holospace"
-statement = "A Node process waits for a synchronous call by Atomics exactly when the page is cross-origin isolated, else by JSPI where the engine has it, else by a synchronous request its service worker answers, and with none of these the call is refused, never spun on"
-theorems = ["HolospaceBlockingProofs.blockingInv001Holds", "HolospaceBlockingProofs.blockingInv002Holds", "HolospaceBlockingProofs.blockingInv003Holds", "HolospaceBlockingProofs.blockingInv004Holds", "HolospaceBlockingProofs.blockingInv005Holds", "HolospaceBlockingProofs.blockingInv006Holds"]
+statement = "A process waits for a synchronous call by Atomics exactly when the page is cross-origin isolated; otherwise a WebAssembly caller waits by JSPI where the engine has it, and any caller by a synchronous request its service worker answers; JSPI never serves a JavaScript caller, and with no way to wait the call is refused, never spun on"
+theorems = ["HolospaceBlockingProofs.blockingInv001Holds", "HolospaceBlockingProofs.blockingInv002Holds", "HolospaceBlockingProofs.blockingInv003Holds", "HolospaceBlockingProofs.blockingInv004Holds", "HolospaceBlockingProofs.blockingInv005Holds", "HolospaceBlockingProofs.blockingInv006Holds", "HolospaceBlockingProofs.blockingInv007Holds", "HolospaceBlockingProofs.blockingInv008Holds"]
 
 [[id]]
 id = "HK-18"

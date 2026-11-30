@@ -32,9 +32,9 @@
         "blocking",
         "builtin"
       ],
-      "blake3": "blake3:cc83aeea03ac5ed6c6af9a48c580e7f6cf3a9e050b7e1a00c81f804cd14f35f3",
-      "sha256": "sha256:7bb3e27c12ccf0100ecc62c48731c38b89b10bd8205c62327e4505ff7f2f1215",
-      "vectors": 51,
+      "blake3": "blake3:a6fd8735d3cd368368e770adbe6f7ec3b523106e6a8486dacba635faad150f98",
+      "sha256": "sha256:08b4ee671e739b1f5641dd91cee69d38428c850ab961c5e612a2816b68546637",
+      "vectors": 61,
       "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
     }
   ]

@@ -6,6 +6,10 @@
 \importmodule{Foundation.View.Text.V1.Model}
 \title{Text application model}
 \begin{semanticmodule}
+definition{name: blockingCallerJs, parameters: [], result: Nat, body: 0}
+
+definition{name: blockingCallerWasm, parameters: [], result: Nat, body: 1}
+
 definition{name: blockingIsolatedYes, parameters: [], result: Nat, body: 0}
 
 definition{name: blockingIsolatedNo, parameters: [], result: Nat, body: 1}
@@ -31,6 +35,7 @@ structure{
   type_parameters: [],
   parameters: [],
   fields: [
+    {name: caller, type: Nat},
     {name: isolated, type: Nat},
     {name: jspi, type: Nat},
     {name: sw, type: Nat}
@@ -45,6 +50,13 @@ definition{
     | Option.none => (ctor Option.none [Nat])
     | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
   axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingParseCaller,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6a73 : Bool) then (ctor Option.some [Nat] (blockingCallerJs)) else (if (prim equal value 0x7761736d : Bool) then (ctor Option.some [Nat] (blockingCallerWasm)) else (ctor Option.none [Nat])))
 }
 
 definition{
@@ -91,12 +103,22 @@ definition{
 }
 
 definition{
-  name: blockingDecodeField3,
-  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  name: blockingDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
   result: (Option BlockingRequest),
   body: (let e : Nat := (blockingFieldEnd s start (Foundation.Bytes::byteLength s)); (match (blockingParseSw (blockingSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [BlockingRequest])
-    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [BlockingRequest] (record BlockingRequest {isolated := v1, jspi := v2, sw := v3})) else (ctor Option.none [BlockingRequest])))),
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [BlockingRequest] (record BlockingRequest {caller := v1, isolated := v2, jspi := v3, sw := v4})) else (ctor Option.none [BlockingRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option BlockingRequest),
+  body: (let e : Nat := (blockingFieldEnd s start (Foundation.Bytes::byteLength s)); (match (blockingParseJspi (blockingSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BlockingRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (blockingDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [BlockingRequest])))),
   axioms: [Quot.sound, propext]
 }
 
@@ -104,7 +126,7 @@ definition{
   name: blockingDecodeField2,
   parameters: [s : Bytes, start : Nat, v1 : Nat],
   result: (Option BlockingRequest),
-  body: (let e : Nat := (blockingFieldEnd s start (Foundation.Bytes::byteLength s)); (match (blockingParseJspi (blockingSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (blockingFieldEnd s start (Foundation.Bytes::byteLength s)); (match (blockingParseIsolated (blockingSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [BlockingRequest])
     | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (blockingDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [BlockingRequest])))),
   axioms: [Quot.sound, propext]
@@ -114,7 +136,7 @@ definition{
   name: blockingDecodeField1,
   parameters: [s : Bytes, start : Nat],
   result: (Option BlockingRequest),
-  body: (let e : Nat := (blockingFieldEnd s start (Foundation.Bytes::byteLength s)); (match (blockingParseIsolated (blockingSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (blockingFieldEnd s start (Foundation.Bytes::byteLength s)); (match (blockingParseCaller (blockingSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [BlockingRequest])
     | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (blockingDecodeField2 s (e + 1) v1) else (ctor Option.none [BlockingRequest])))),
   axioms: [Quot.sound, propext]
@@ -131,7 +153,7 @@ definition{
   name: blockingRule2,
   parameters: [request : BlockingRequest],
   result: Bool,
-  body: ((project request jspi) =? (blockingJspiYes))
+  body: (((project request caller) =? (blockingCallerWasm)) && ((project request jspi) =? (blockingJspiYes)))
 }
 
 definition{

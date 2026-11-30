@@ -6,9 +6,9 @@ Feature: holospace
   kernel decide the rest; this kernel answers their words invalid.
 
   @HK-17 @build
-  Scenario: A Node process waits for a synchronous call by Atomics exactly when the page is cross-origin isolated, else by JSPI where the engine has it, else by a synchronous request its service worker answers, and with none of these the call is refused, never spun on
+  Scenario: A process waits for a synchronous call by Atomics exactly when the page is cross-origin isolated; otherwise a WebAssembly caller waits by JSPI where the engine has it, and any caller by a synchronous request its service worker answers; JSPI never serves a JavaScript caller, and with no way to wait the call is refused, never spun on
     Given the model in app/src/HolospaceBlockingProofs.lex.tex
-    When prism-code check proves its 6 theorems with Lean's kernel
+    When prism-code check proves its 8 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with blocking are answered by the runtime kernel, by HolospaceBlocking
 

@@ -9,7 +9,7 @@ definition{
   name: blockingBreaksInv001,
   parameters: [request : HolospaceBlocking::BlockingRequest],
   result: Bool,
-  body: ((((((project request isolated) <? 2) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedYes))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerAtomics))))
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedYes))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerAtomics))))
 }
 
 theorem{
@@ -22,6 +22,8 @@ theorem{
       HolospaceBlocking::blockingAnswerJspi,
       HolospaceBlocking::blockingAnswerRefuse,
       HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
       HolospaceBlocking::blockingIsolatedNo,
       HolospaceBlocking::blockingIsolatedYes,
       HolospaceBlocking::blockingJspiNo,
@@ -42,7 +44,7 @@ definition{
   name: blockingBreaksInv002,
   parameters: [request : HolospaceBlocking::BlockingRequest],
   result: Bool,
-  body: ((((((project request isolated) <? 2) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerAtomics)))
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerAtomics)))
 }
 
 theorem{
@@ -55,6 +57,8 @@ theorem{
       HolospaceBlocking::blockingAnswerJspi,
       HolospaceBlocking::blockingAnswerRefuse,
       HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
       HolospaceBlocking::blockingIsolatedNo,
       HolospaceBlocking::blockingIsolatedYes,
       HolospaceBlocking::blockingJspiNo,
@@ -75,7 +79,7 @@ definition{
   name: blockingBreaksInv003,
   parameters: [request : HolospaceBlocking::BlockingRequest],
   result: Bool,
-  body: ((((((project request isolated) <? 2) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request jspi) =? (HolospaceBlocking::blockingJspiNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerJspi)))
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request jspi) =? (HolospaceBlocking::blockingJspiNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerJspi)))
 }
 
 theorem{
@@ -88,6 +92,8 @@ theorem{
       HolospaceBlocking::blockingAnswerJspi,
       HolospaceBlocking::blockingAnswerRefuse,
       HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
       HolospaceBlocking::blockingIsolatedNo,
       HolospaceBlocking::blockingIsolatedYes,
       HolospaceBlocking::blockingJspiNo,
@@ -108,7 +114,7 @@ definition{
   name: blockingBreaksInv004,
   parameters: [request : HolospaceBlocking::BlockingRequest],
   result: Bool,
-  body: ((((((project request isolated) <? 2) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request sw) =? (HolospaceBlocking::blockingSwNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerXhr)))
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request caller) =? (HolospaceBlocking::blockingCallerJs))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerJspi)))
 }
 
 theorem{
@@ -121,6 +127,8 @@ theorem{
       HolospaceBlocking::blockingAnswerJspi,
       HolospaceBlocking::blockingAnswerRefuse,
       HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
       HolospaceBlocking::blockingIsolatedNo,
       HolospaceBlocking::blockingIsolatedYes,
       HolospaceBlocking::blockingJspiNo,
@@ -141,7 +149,7 @@ definition{
   name: blockingBreaksInv005,
   parameters: [request : HolospaceBlocking::BlockingRequest],
   result: Bool,
-  body: ((((((((project request isolated) <? 2) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((project request jspi) =? (HolospaceBlocking::blockingJspiNo))) && ((project request sw) =? (HolospaceBlocking::blockingSwNo))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerRefuse))))
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request sw) =? (HolospaceBlocking::blockingSwNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerXhr)))
 }
 
 theorem{
@@ -154,6 +162,8 @@ theorem{
       HolospaceBlocking::blockingAnswerJspi,
       HolospaceBlocking::blockingAnswerRefuse,
       HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
       HolospaceBlocking::blockingIsolatedNo,
       HolospaceBlocking::blockingIsolatedYes,
       HolospaceBlocking::blockingJspiNo,
@@ -174,7 +184,7 @@ definition{
   name: blockingBreaksInv006,
   parameters: [request : HolospaceBlocking::BlockingRequest],
   result: Bool,
-  body: (((((((project request isolated) <? 2) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((project request jspi) =? (HolospaceBlocking::blockingJspiYes))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerJspi))))
+  body: (((((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((project request jspi) =? (HolospaceBlocking::blockingJspiNo))) && ((project request sw) =? (HolospaceBlocking::blockingSwNo))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerRefuse))))
 }
 
 theorem{
@@ -187,6 +197,8 @@ theorem{
       HolospaceBlocking::blockingAnswerJspi,
       HolospaceBlocking::blockingAnswerRefuse,
       HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
       HolospaceBlocking::blockingIsolatedNo,
       HolospaceBlocking::blockingIsolatedYes,
       HolospaceBlocking::blockingJspiNo,
@@ -198,6 +210,76 @@ theorem{
       HolospaceBlocking::blockingSwNo,
       HolospaceBlocking::blockingSwYes,
       blockingBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv007,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request caller) =? (HolospaceBlocking::blockingCallerWasm))) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((project request jspi) =? (HolospaceBlocking::blockingJspiYes))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerJspi))))
+}
+
+theorem{
+  name: blockingInv007Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv008,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request caller) =? (HolospaceBlocking::blockingCallerJs))) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((project request sw) =? (HolospaceBlocking::blockingSwYes))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerXhr))))
+}
+
+theorem{
+  name: blockingInv008Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv008
     ]
   },
   axioms: [Quot.sound, propext]

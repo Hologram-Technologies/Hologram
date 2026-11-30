@@ -1,0 +1,367 @@
+{
+  "page": "webcontainers",
+  "date": "2026-11-30T13:48:45.579Z",
+  "machine": {
+    "cpu": "AMD RYZEN AI MAX 390 w/ Radeon 8050S           ",
+    "cores": 24,
+    "memoryGiB": 28,
+    "os": "win32"
+  },
+  "playwright": "global",
+  "engines": {
+    "chromium": {
+      "version": "141.0.7390.37",
+      "medians": {
+        "boot": 10638,
+        "mount": 2,
+        "node -p": 3567,
+        "fs write 1000": 270,
+        "fs read 1000": 210,
+        "npm install (vite, no lockfile)": 54318,
+        "vite dev to server-ready": 2280,
+        "npm install (lockfile, warm cache)": 3706
+      },
+      "facts": {
+        "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+        "shell": "/bin/jsh",
+        "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+        "path": "/bin:/usr/bin:/usr/local/bin",
+        "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+        "installExit": 0,
+        "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 27s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
+        "preview": {
+          "port": 5173,
+          "url": "https://ofzcew2j1keb8ackzvx228xfvgsjat-asoo--5173--343e849c.local-corp.webcontainer-api.io"
+        },
+        "warmExit": 0,
+        "jsHeapBytes": 10000000
+      },
+      "runs": [
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 1,
+          "isolated": true,
+          "steps": {
+            "boot": 10638,
+            "mount": 2,
+            "node -p": 2174,
+            "fs write 1000": 270,
+            "fs read 1000": 244,
+            "npm install (vite, no lockfile)": 27226,
+            "vite dev to server-ready": 2499,
+            "npm install (lockfile, warm cache)": 3956
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "installExit": 0,
+            "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 27s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
+            "preview": {
+              "port": 5173,
+              "url": "https://ofzcew2j1keb8ackzvx228xfvgsjat-asoo--5173--343e849c.local-corp.webcontainer-api.io"
+            },
+            "warmExit": 0,
+            "jsHeapBytes": 10000000
+          },
+          "errors": []
+        },
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 2,
+          "isolated": true,
+          "steps": {
+            "boot": 9035,
+            "mount": 3,
+            "node -p": 7384,
+            "fs write 1000": 249,
+            "fs read 1000": 199,
+            "npm install (vite, no lockfile)": 55919,
+            "vite dev to server-ready": 1429,
+            "npm install (lockfile, warm cache)": 3706
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "installExit": 0,
+            "installTail": "0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\r\nadded 12 packages in 56s\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K",
+            "preview": {
+              "port": 5173,
+              "url": "https://ofzcew2j1keb8ackzvx228xfvgsjat-asoo--5173--343e849c.local-corp.webcontainer-api.io"
+            },
+            "warmExit": 0,
+            "jsHeapBytes": 10000000
+          },
+          "errors": []
+        },
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 3,
+          "isolated": true,
+          "steps": {
+            "boot": 10871,
+            "mount": 2,
+            "node -p": 3567,
+            "fs write 1000": 270,
+            "fs read 1000": 210,
+            "npm install (vite, no lockfile)": 54318,
+            "vite dev to server-ready": 2280,
+            "npm install (lockfile, warm cache)": 3426
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "installExit": 0,
+            "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 54s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
+            "preview": {
+              "port": 5173,
+              "url": "https://ofzcew2j1keb8ackzvx228xfvgsjat-asoo--5173--343e849c.local-corp.webcontainer-api.io"
+            },
+            "warmExit": 0,
+            "jsHeapBytes": 10000000
+          },
+          "errors": []
+        }
+      ]
+    },
+    "firefox": {
+      "version": "142.0.1",
+      "medians": {
+        "boot": 11463,
+        "mount": 2,
+        "node -p": 21197,
+        "fs write 1000": 1016,
+        "fs read 1000": 944,
+        "npm install (vite, no lockfile)": 34200,
+        "vite dev to server-ready": 1958,
+        "npm install (lockfile, warm cache)": 3712
+      },
+      "facts": {
+        "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+        "shell": "/bin/jsh",
+        "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+        "path": "/bin:/usr/bin:/usr/local/bin",
+        "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+        "installExit": 1,
+        "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m Failed to pre-resolve dependencies\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T13_53_04_566Z-debug-0.log\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
+        "preview": null,
+        "warmExit": 0
+      },
+      "runs": [
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 1,
+          "console": [
+            "[JavaScript Error: \"Cookie “ahoy_visitor” has been rejected because it is in a cross-site context and its “SameSite” is “Lax” or “Strict”.\" {file: \"https://stackblitz.com/headless?version=1.6.4\" line: 0}]",
+            "[JavaScript Error: \"Cookie “ahoy_visit” has been rejected because it is in a cross-site context and its “SameSite” is “Lax” or “Strict”.\" {file: \"https://stackblitz.com/headless?version=1.6.4\" line: 0}]"
+          ],
+          "isolated": true,
+          "steps": {
+            "boot": 21985,
+            "mount": 2,
+            "node -p": 25881,
+            "fs write 1000": 1016,
+            "fs read 1000": 911,
+            "npm install (vite, no lockfile)": 18811,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": 57948
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "installExit": 1,
+            "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m Failed to pre-resolve dependencies\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T13_53_04_566Z-debug-0.log\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
+            "preview": null,
+            "warmExit": 0
+          },
+          "errors": []
+        },
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 2,
+          "console": [
+            "[JavaScript Error: \"Cookie “ahoy_visitor” has been rejected because it is in a cross-site context and its “SameSite” is “Lax” or “Strict”.\" {file: \"https://stackblitz.com/headless?version=1.6.4\" line: 0}]",
+            "[JavaScript Error: \"Cookie “ahoy_visit” has been rejected because it is in a cross-site context and its “SameSite” is “Lax” or “Strict”.\" {file: \"https://stackblitz.com/headless?version=1.6.4\" line: 0}]"
+          ],
+          "isolated": true,
+          "steps": {
+            "boot": 10613,
+            "mount": 1,
+            "node -p": 3682,
+            "fs write 1000": 1096,
+            "fs read 1000": 1092,
+            "npm install (vite, no lockfile)": 34200,
+            "vite dev to server-ready": 1958,
+            "npm install (lockfile, warm cache)": 3031
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "installExit": 0,
+            "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 34s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
+            "preview": {
+              "port": 5173,
+              "url": "https://ofzcew2j1keb8ackzvx228xfvgsjat-asoo--5173--343e849c.local-corp.webcontainer-api.io"
+            },
+            "warmExit": 0
+          },
+          "errors": []
+        },
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 3,
+          "console": [
+            "[JavaScript Error: \"Cookie “ahoy_visitor” has been rejected because it is in a cross-site context and its “SameSite” is “Lax” or “Strict”.\" {file: \"https://stackblitz.com/headless?version=1.6.4\" line: 0}]",
+            "[JavaScript Error: \"Cookie “ahoy_visit” has been rejected because it is in a cross-site context and its “SameSite” is “Lax” or “Strict”.\" {file: \"https://stackblitz.com/headless?version=1.6.4\" line: 0}]"
+          ],
+          "isolated": true,
+          "steps": {
+            "boot": 11463,
+            "mount": 2,
+            "node -p": 21197,
+            "fs write 1000": 1007,
+            "fs read 1000": 944,
+            "npm install (vite, no lockfile)": 53589,
+            "vite dev to server-ready": 2348,
+            "npm install (lockfile, warm cache)": 3712
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "installExit": 0,
+            "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\r\nadded 12 packages in 53s\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
+            "preview": {
+              "port": 5173,
+              "url": "https://ofzcew2j1keb8ackzvx228xfvgsjat-asoo--5173--343e849c.local-corp.webcontainer-api.io"
+            },
+            "warmExit": 0
+          },
+          "errors": []
+        }
+      ]
+    },
+    "webkit": {
+      "version": "26.0",
+      "medians": {
+        "boot": 5789,
+        "mount": 45,
+        "node -p": 2107,
+        "fs write 1000": 46081,
+        "fs read 1000": 46020,
+        "npm install (vite, no lockfile)": 27735,
+        "vite dev to server-ready": null
+      },
+      "facts": {
+        "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+        "shell": "/bin/jsh",
+        "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+        "path": "/bin:/usr/bin:/usr/local/bin",
+        "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+        "installExit": 1,
+        "installTail": "G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T14_01_09_162Z-debug-0.log\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
+        "preview": null
+      },
+      "runs": [
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 1,
+          "isolated": true,
+          "failed": "page.waitForFunction: Timeout 600000ms exceeded.",
+          "steps": {
+            "boot": 17047,
+            "mount": 46,
+            "node -p": 8663,
+            "fs write 1000": 45856,
+            "fs read 1000": 45743,
+            "npm install (vite, no lockfile)": 55157,
+            "vite dev to server-ready": null
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "installExit": 1,
+            "installTail": "G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T14_01_09_162Z-debug-0.log\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
+            "preview": null
+          },
+          "errors": []
+        },
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 2,
+          "isolated": true,
+          "failed": "page.waitForFunction: Timeout 600000ms exceeded.",
+          "steps": {
+            "boot": 3373,
+            "mount": 45,
+            "node -p": 1773,
+            "fs write 1000": 46126,
+            "fs read 1000": 46081,
+            "npm install (vite, no lockfile)": 27735,
+            "vite dev to server-ready": null
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "installExit": 1,
+            "installTail": "G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T14_10_53_599Z-debug-0.log\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K",
+            "preview": null
+          },
+          "errors": []
+        },
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 3,
+          "isolated": true,
+          "failed": "page.waitForFunction: Timeout 600000ms exceeded.",
+          "steps": {
+            "boot": 5789,
+            "mount": 44,
+            "node -p": 2107,
+            "fs write 1000": 46081,
+            "fs read 1000": 46020
+          },
+          "facts": {
+            "node": "{\"version\":\"v24.22.2\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"24.22.2\",\"acorn\":\"8.18.0\",\"ada\":\"4.0.0\",\"amaro\":\"1.1.11\",\"ares\":\"1.34.9\",\"brotli\":\"1.2.0\",\"cldr\":\"48.0\",\"icu\":\"78.3\",\"llhttp\":\"9.4.3\",\"merve\":\"1.2.2\",\"modules\":\"137\",\"napi\":\"10\",\"nbytes\":\"0.1.4\",\"ncrypto\":\"0.0.1\",\"nghttp2\":\"1.70.0\",\"nghttp3\":\"\",\"ngtcp2\":\"\",\"openssl\":\"3.5.9\",\"simdjson\":\"4.6.11\",\"simdutf\":\"6.4.0\",\"sqlite\":\"3.53.4\",\"tz\":\"2026e\",\"undici\":\"7.30.1\",\"unicode\":\"17.0\",\"uv\":\"1.52.1\",\"uvwasi\":\"0.0.23\",\"v8\":\"13.6.233.17-node.63\",\"zlib\":\"1.3.2.1-motley-285e94b\",\"zstd\":\"1.5.7\",\"webcontainer\":\"343e849c\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo"
+          },
+          "errors": []
+        }
+      ]
+    }
+  }
+}

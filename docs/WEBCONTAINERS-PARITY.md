@@ -144,12 +144,36 @@ What kappa-registry must change before a browser can use it fully, to raise with
 
 A conformance suite for this lives in Holospace (kappa's own suite runs only in-process in Rust): every route above, against a local kappa-registry, in three browsers.
 
+## WebContainers, as measured (2026-11-30)
+
+Read from the running product by `bench/` with `@webcontainer/api` 1.6.4, which settles the brief's VERIFY items:
+- Node is v24.22.2 (`process.versions.webcontainer` 343e849c), npm 10.8.2, the shell `/bin/jsh`, `PATH` `/bin:/usr/bin:/usr/local/bin`, the workdir `/home/<random>`.
+- A dev server's preview is `https://<id>--<port>--<hash>.local-corp.webcontainer-api.io` (per port, StackBlitz's domain).
+- 1.6.x adds the `xdg-open` and `code` events and a `connect` entry beside 1.5's surface.
+- The runtime is loaded from `https://stackblitz.com/headless` in a frame: a WebContainer depends on StackBlitz's servers to boot, and on a cross-origin isolated page.
+
+First numbers, one Windows desktop, headless, 3 fresh-browser runs per engine, medians. Noisy: other tests ran on the machine at the same time and every WebContainers step crosses the network; a quiet rerun replaces them before any comparison is quoted.
+
+| Step | WC Chromium 141 | WC Firefox 142 | WC WebKit 26 | Holospace Chromium / Firefox / WebKit |
+|---|---|---|---|---|
+| boot | 10.6 s | 11.5 s | 5.8 s | 1 / 0 / 1 ms, plus 0.55 / 0.87 / 1.06 s to open the kernels and jco at the first spawn |
+| 1,000 file writes / reads | 270 / 210 ms | 1,016 / 944 ms | 46 / 46 s | 4 / 3, 6 / 6, 4 / 4 ms |
+| `npm install` of Vite, no lockfile | 54 s | 34 s | 28 s | not yet (Phase 2) |
+| `vite` dev to server-ready | 2.3 s | 2.0 s | never: 3 of 3 runs timed out | not yet (Phase 2) |
+| reinstall from the lockfile | 3.7 s | 3.7 s | not reached | not yet (Phase 2) |
+| a WebAssembly program, spawn to exit (warm) | | | | 27 / 42 / 108 ms |
+
+What the numbers say, and do not: Holospace's file system is a tree in the page, WebContainers' sits behind a frame and a worker, so the 50x to 10,000x on files is partly where each keeps its files; it is still what an API caller waits for. Holospace has no Node yet, so the steps that matter most to a WebContainers user have no Holospace number.
+
 ## Phase 1 progress (2026-11-30)
 
 Done:
 - D1 to D4 recorded as proposals awaiting ratification (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`); `NODE-DECISION.md` rewritten.
 - prism-code 0.11.9: both kernels check, build and verify; the shell's toolchain and `ide.json` re-pinned together; the shell's build reports `weight` with prism-code's own module.
-- The runtime kernel (`runtime/`, made by `npx prism-code@0.11.9 init`): HK-17 `blocking` and HK-18 `builtin`, 15 of 15 theorems, 51 of 51 vectors, a planted defect rejected; pinned on demand in the shell; built and published by the pages workflow.
-- Shell tests: 401 of 401.
+- The runtime kernel (`runtime/`, made by `npx prism-code@0.11.9 init`): HK-17 `blocking` and HK-18 `builtin`, 17 of 17 theorems, 61 of 61 vectors, two planted defects rejected; pinned on demand in the shell; built and published by the pages workflow. HK-17 was corrected the same day: JSPI cannot suspend a JavaScript stack, so it is answered only for a WebAssembly caller.
+- `bench/`: the baseline above, both sides.
+- `shell/blocking.mjs`: the three strategies HK-17 answers, in Chromium, Firefox and WebKit (9 of 9 browser tests).
+- `shell/vfs.mjs`: the live file system; `shell/api.mjs`: `@holospace/api`, WebContainers' 1.6.4 surface over it, spawning WebAssembly programs by the kernels.
+- Shell tests: 415 of 415 in Node.
 
-Not done yet, in order: the WebContainers baseline (`bench/`); the live file system; the three blocking strategies behind HK-17; the `@holospace/api` skeleton; `resolve` and `semver` words; the kappa-registry client and its conformance suite.
+Not done yet, in order: a quiet rerun of the baseline; `resolve` and `semver` words (hand-written LexLean: they need numbers, not a rule table); the store keeping the live tree on every change; WASI programs on the live tree instead of a copy; the kappa-registry client and its conformance suite; reading `@webcontainer/snapshot` bytes.

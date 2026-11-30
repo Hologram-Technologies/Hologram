@@ -291,7 +291,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.goto(url);
       await ready(page);
       const kernels = await page.evaluate(() => window.holospace.kernels);
-      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "capabilityGate", "command", "commandLine", "ideBoundary", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "routing", "start"]);
+      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "routing", "start"]);
 
       const good = await open(page, "./fixtures/Calculator.holo");
       assert.equal(good.verdict, "verified");
