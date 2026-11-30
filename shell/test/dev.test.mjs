@@ -11,7 +11,7 @@ const json = (status, value) => new Response(JSON.stringify(value), { status, he
 test("dev mode is taken only when asked, and only on this machine's loopback", () => {
   const asked = new URLSearchParams("app=blake3:aa&dev");
   for (const href of ["http://127.0.0.1:4173/holospace/space.html", "http://localhost:8080/", "http://app.localhost/", "http://[::1]:9/"]) assert.equal(devMode(asked, at(href)), true, href);
-  for (const href of ["https://hologram-technologies.github.io/holospace-shell/space.html", "http://192.168.1.2/", "http://127.0.0.1.example.com/"]) assert.equal(devMode(asked, at(href)), false, href);
+  for (const href of ["https://hologram-technologies.github.io/holospace/space.html", "http://192.168.1.2/", "http://127.0.0.1.example.com/"]) assert.equal(devMode(asked, at(href)), false, href);
   assert.equal(devMode(new URLSearchParams("app=blake3:aa"), at("http://127.0.0.1/")), false);
 });
 

@@ -1,6 +1,6 @@
 // Holospace as a library: what another page, Prism IDE first, imports to stand on this runtime.
 //
-//   import { openHolospace } from "https://hologram-technologies.github.io/holospace-shell/holospace.mjs";
+//   import { openHolospace } from "https://hologram-technologies.github.io/holospace/holospace.mjs";
 //   const holospace = await openHolospace();
 //
 // It is the same code the shell's own page runs, behind one door, and it decides nothing itself: every

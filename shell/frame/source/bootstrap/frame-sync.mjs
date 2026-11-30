@@ -13,7 +13,7 @@
 //   node bootstrap/frame-sync.mjs --lock           the frame's home only (by GITHUB_REPOSITORY or the
 //                                                  origin remote): rewrite frame.lock from the files on disk
 //
-// The frame's home is Hologram-Technologies/holospace-shell, under frame/source/: the
+// The frame's home is Hologram-Technologies/holospace, under shell/frame/source/: the
 // runtime every Prism app opens in carries the frame it opens in. It was
 // UOR-Foundation/template's until template/2 left it out (its last frame is
 // template cb45b67). At home, frame.lock has no source: home is the source.
@@ -28,12 +28,12 @@ import { dirname, join } from "node:path";
 
 const root = new URL("../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const lockPath = join(root, "frame.lock");
-const HOME = "Hologram-Technologies/holospace-shell";
+const HOME = "Hologram-Technologies/holospace";
 const SPEC = "prism/frame-lock/1";
 // Where --pin reads the frame at a commit ({commit} in the address). PRISM_FRAME_RAW
 // names another host that serves the same tree, for a test or a mirror; every
 // file is still matched to the lock it serves, and the pin records where it came from.
-const RAW = (process.env.PRISM_FRAME_RAW ?? `https://raw.githubusercontent.com/${HOME}/{commit}/frame/source`).replace(/\/$/, "");
+const RAW = (process.env.PRISM_FRAME_RAW ?? `https://raw.githubusercontent.com/${HOME}/{commit}/shell/frame/source`).replace(/\/$/, "");
 const rawAt = (commit) => RAW.replace("{commit}", commit);
 
 // Every file of the frame. A lock must list exactly these, so dropping one

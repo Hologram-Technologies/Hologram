@@ -1,4 +1,4 @@
-name: pin
+name: shell pin
 # Proposes the kernel pin. When the published Holospace kernel is not the pinned one, this checks the
 # new bytes, runs the shell's tests against them, pushes a branch with the new pin, and opens an issue
 # (or a pull request, where the repository lets workflows open one) that says what passed.
@@ -12,8 +12,11 @@ permissions:
   pull-requests: write
   issues: write
 concurrency:
-  group: pin
+  group: shell-pin
   cancel-in-progress: false
+defaults:
+  run:
+    working-directory: shell
 jobs:
   # The toolchain the shell's prism-code verbs run is prism-code's npm release: this fails, naming the steps that re-pin
   # it, when npm has a newer one (toolchain/pin.mjs --check).

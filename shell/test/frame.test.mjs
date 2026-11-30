@@ -17,8 +17,8 @@ test("the frame lives here: every file frame.lock lists matches it, and the lock
   assert.ok(lock.files.length >= 50);
   for (const file of lock.files) assert.equal(sha256(await readFile(at(`source/${file.path}`))), file.sha256, `${file.path} is not what frame.lock says`);
   const sync = await readFile(at("source/bootstrap/frame-sync.mjs"), "utf8");
-  assert.match(sync, /const HOME = "Hologram-Technologies\/holospace-shell";/, "frame-sync names this repository as home");
-  assert.match(sync, /\/\{commit\}\/frame\/source/, "and pins read frame/source at a commit");
+  assert.match(sync, /const HOME = "Hologram-Technologies\/holospace";/, "frame-sync names this repository as home");
+  assert.match(sync, /\/\{commit\}\/shell\/frame\/source/, "and pins read shell/frame/source at a commit");
 });
 
 test("a hosted app's session: the frame signs one for a holospace name only, and never as the page", async () => {

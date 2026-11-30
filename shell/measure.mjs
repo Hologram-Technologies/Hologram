@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
-const url = process.argv[2] ?? "https://hologram-technologies.github.io/holospace-shell/";
+const url = process.argv[2] ?? "https://hologram-technologies.github.io/holospace/";
 const runs = Number(process.env.RUNS ?? 5);
 const BUDGETS = { warmStart: 300, appCold: 1000, appWarm: 100 };
 
