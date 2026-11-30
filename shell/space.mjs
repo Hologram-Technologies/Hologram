@@ -19,7 +19,7 @@
 import { adoptedView } from "./adopt.mjs";
 import { sourceOf } from "./source.mjs";
 import { devMode, followDisk, mirroredWorkspace, readProject } from "./dev.mjs";
-import { STORE_LOCK, appStore, emitter, liveProcesses, memoryBacking, openHolospace, labelOf, viewDocument, viewFiles, serveHeight, serveIntents, serveOpens, serveStore, serveTheme, servePrism, serveViewErrors, hostedName } from "./holospace.mjs";
+import { STORE_LOCK, appStore, emitter, errorDiagnostics, liveProcesses, memoryBacking, openHolospace, labelOf, viewDocument, viewFiles, serveHeight, serveIntents, serveOpens, serveStore, serveTheme, servePrism, serveViewErrors, hostedName } from "./holospace.mjs";
 import { servePlayer, serveCatalogue } from "./player.mjs";
 import { chooseIde } from "./ide.mjs";
 import { PROTOCOL as IDE_PROTOCOL, serveIde } from "./ide-bridge.mjs";
@@ -29,6 +29,9 @@ import { loadFrame, opensAt } from "./frame/mount.mjs";
 import { mountView } from "./view.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { learnStore, learnedStores, pageStores, parseHoloLink, storeSync, storeUrl } from "./stores.mjs";
+import { bestBacking, openStore } from "./store.mjs";
+import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel } from "./relay.mjs";
+import { deviceSync } from "./device-sync.mjs";
 import { fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
@@ -80,8 +83,12 @@ function askHost(op, fields) {
   });
 }
 
+// The relay this browser's devices meet on (relay.mjs), read from the store once it is open. The frame waits for it
+// before it says anything to a relay; set once the frame is defined, so the frame's own setter takes it.
+let relayRead;
+const relayKnown = new Promise((done) => { relayRead = done; });
 const framed = embedded ? embed() : loadFrame(new URL("./frame/published/", location.href)).then(
-  () => { document.body.prepend(frame); document.documentElement.classList.add("framed"); state.frame = { shown: true }; },
+  () => { document.body.prepend(frame); frame.relay = relayKnown.then((setting) => setting.relay); document.documentElement.classList.add("framed"); state.frame = { shown: true }; },
   (error) => { state.frame = { shown: false, error: error?.code ?? "frame.failed", message: String(error?.message ?? error) }; },
 );
 
@@ -133,13 +140,16 @@ new MutationObserver(report).observe(frame, { attributes: true, attributeFilter:
 
 // What this holospace decided, told after it is decided and never before (events.mjs): "ready" { label, name } when
 // the app opened verified and runs, "replace" { from, to, carried } when a build proved here replaced it, "kept"
-// { label, reason, why? } when a build was refused, "error" { code, message, label? } when something failed that is
-// not a decision, and "view-error" { kind, message, stack?, path } for the View's own errors (view.mjs). Each is told
+// { label, reason, why?, diagnostics } when a build was refused, "error" { code, message, label?, diagnostics } when
+// something failed that is not a decision, and "view-error" { kind, message, stack?, path } for the View's own errors (view.mjs). Each is told
 // once, in order, to window.holospace.on(type, listener), kept in window.holospace.events, and, embedded, posted to
 // the host as { holospaceEvent: event }. Nothing a listener or the host does changes what was decided.
+// Each diagnostic is { code, message, severity, source: { path, start: { line, column }, end } | null }: where in the
+// model's source a refusal applies, when the holo carries that (diagnostics.mjs); an error with none of its own has one.
 const events = emitter();
 state.on = events.on;
 function tell(type, detail) {
+  if (type === "error" && !detail.diagnostics) detail = { ...detail, diagnostics: errorDiagnostics(detail.code, detail.message) };
   const event = events.emit(type, detail);
   state.events.push(event);
   if (embedded) window.parent.postMessage({ holospaceEvent: event }, "*");
@@ -281,6 +291,12 @@ async function begin() {
   // an app this browser has judged before, by the same kernel and build, is not replayed again (receipt.mjs).
   const h = await openHolospace({ reprove: "pinned", receipt: !shared, lock: appLock, stores: () => storesAsked, fetchBytes: kernelBytes, ...(shared ? { backing: memoryBacking(), locks: null } : {}) });
   mark("kernel");
+  // This browser's own settings and what its devices send it are kept in its durable store, even in a tab that runs
+  // the app from memory: the relay a person turned off stays off in every tab.
+  const kept = shared ? openStore(await bestBacking(), h.kernels, { discards: () => false }) : h.store;
+  const relay = await readRelay(kept);
+  relayRead(relay);
+  if (!embedded) devices(h, kept, relay);
   // The app's bytes: from this browser if it holds them, else from where the link says, once.
   let bytes = bySha?.bytes ?? (await h.store.getBlob(address).catch(() => null));
   // Whether this page has itself seen these bytes at that address: the app's own store is named by it (ownerOf).
@@ -343,7 +359,7 @@ async function begin() {
   frame.setAttribute("verdict", opened.verdict === "verified" ? "good" : "bad");
   runtimeSaid();
   if (opened.verdict !== "verified") {
-    tell("error", { code: `holo.${opened.verdict}`, message: $("verdict").textContent, label: address });
+    tell("error", { code: `holo.${opened.verdict}`, message: $("verdict").textContent, label: address, diagnostics: opened.diagnostics ?? undefined });
     return;
   }
   const space = await h.app({ address });
@@ -533,13 +549,13 @@ async function begin() {
     const from = running.label;
     let judgedApp;
     try { judgedApp = await h.open(copy); } catch (error) {
-      tell("error", { code: error?.code ?? "replace.failed", message: String(error?.message ?? error), label });
+      tell("error", { code: error?.code ?? "replace.failed", message: String(error?.message ?? error), label, diagnostics: errorDiagnostics(error?.code ?? "replace.failed", String(error?.message ?? error), error?.diagnostics) });
       throw error;
     }
     const judged = { sealed: judgedApp.facts.seal === "intact" && judgedApp.facts.members === "match", vectors: judgedApp.replay ? { passed: judgedApp.replay.passed, total: judgedApp.replay.total } : null, reproved: judgedApp.reproved, sources: null };
     let result;
-    if (judgedApp.verdict !== "verified") result = { replaced: false, reason: `holo.${judgedApp.verdict}`, judged };
-    else if (judgedApp.proved !== true) result = { replaced: false, reason: judgedApp.reproved ? "proof.refused" : "proof.unjudged", judged, ...(judgedApp.reproved?.reason ? { why: judgedApp.reproved.reason } : {}) };
+    if (judgedApp.verdict !== "verified") result = { replaced: false, reason: `holo.${judgedApp.verdict}`, judged, diagnostics: judgedApp.diagnostics };
+    else if (judgedApp.proved !== true) result = { replaced: false, reason: judgedApp.reproved ? "proof.refused" : "proof.unjudged", judged, ...(judgedApp.reproved?.reason ? { why: judgedApp.reproved.reason } : {}), diagnostics: judgedApp.reproved ? judgedApp.diagnostics : errorDiagnostics("proof.unjudged", "no re-prover was given, so the proof record was not judged") };
     else if (!container) {
       // A holo older than v5 ran in this page, not as a container (above). A build that verifies and is proved here
       // is a holo a container takes, so it starts as this app's first container and answers from now on, as a
@@ -558,7 +574,7 @@ async function begin() {
         running = { label: container.label, app: judgedApp };
         say("run-state", "It runs as a container: its own worker, held to the holospace's limits.");
         say("container", `Replaced by the build ${container.label.slice(0, 19)}…, proved here; it now runs as a container${reset ? `, and ${reset}` : ""}.`);
-      } catch (error) { result = { replaced: false, reason: error?.code ?? "replace.failed", judged, why: String(error?.message ?? error) }; }
+      } catch (error) { result = { replaced: false, reason: error?.code ?? "replace.failed", judged, why: String(error?.message ?? error), diagnostics: errorDiagnostics(error?.code ?? "replace.failed", String(error?.message ?? error), error?.diagnostics) }; }
     } else {
       try {
         const swapped = await container.replace(copy, judgedApp);
@@ -566,7 +582,7 @@ async function begin() {
         result = { replaced: true, label: swapped.label, carried: swapped.carried, judged, ...(swapped.reset ? { reason: "state.reset", why: swapped.reset } : {}) };
         running = { label: swapped.label, app: judgedApp };
         say("container", swapped.reset ? `Replaced by the build ${swapped.label.slice(0, 19)}…, proved here. ${swapped.reset}.` : `Replaced by the build ${swapped.label.slice(0, 19)}…, proved here${swapped.carried ? `, its session carried over ${swapped.carried} steps` : ""}.`);
-      } catch (error) { result = { replaced: false, reason: error?.code ?? "replace.failed", judged, why: String(error?.message ?? error) }; }
+      } catch (error) { result = { replaced: false, reason: error?.code ?? "replace.failed", judged, why: String(error?.message ?? error), diagnostics: errorDiagnostics(error?.code ?? "replace.failed", String(error?.message ?? error), error?.diagnostics) }; }
     }
     state.replaced.push(result);
     // The frame names the build that runs now: its address, its name and its own examples, as it named the first.
@@ -577,8 +593,8 @@ async function begin() {
     }
     // Told once the answer is there: one event for the one decision.
     if (result.replaced) tell("replace", { from, to: result.label, carried: result.carried });
-    else if (/^(holo|proof)\./.test(result.reason)) tell("kept", { label, reason: result.reason, ...(result.why ? { why: result.why } : {}) });
-    else tell("error", { code: result.reason, message: result.why ?? result.reason, label });
+    else if (/^(holo|proof)\./.test(result.reason)) tell("kept", { label, reason: result.reason, ...(result.why ? { why: result.why } : {}), diagnostics: result.diagnostics ?? [] });
+    else tell("error", { code: result.reason, message: result.why ?? result.reason, label, diagnostics: result.diagnostics });
     return result;
   }
 
@@ -668,7 +684,7 @@ async function begin() {
           const tried = await h.open(holoBytes);
           const handle = ++nextRun;
           if (tried.verdict === "verified") runs.set(handle, h.run(tried));
-          return { handle, verdict: tried.verdict, address: tried.address ?? null, name: tried.name ?? null, view: tried.verdict === "verified" && tried.view ? viewFiles(tried.view) : null };
+          return { handle, verdict: tried.verdict, address: tried.address ?? null, name: tried.name ?? null, view: tried.verdict === "verified" && tried.view ? viewFiles(tried.view) : null, diagnostics: tried.diagnostics ?? [] };
         },
         dispatch: async (handle, request) => (await (runs.get(handle) ?? refuse("ide.refused", `no build ${handle} is open for the IDE`)).step(request)).at(-1) ?? "",
         close: async (handle) => { runs.delete(handle); return null; },
@@ -894,6 +910,8 @@ try { await begin(); } catch (error) {
   frame.setAttribute("verdict-label", $("verdict").textContent);
   frame.setAttribute("verdict", "bad");
 }
+// A page that stopped before it read this browser's relay setting uses no relay: the choice is not guessed.
+relayRead({ relay: null, ice: [], kept: "unreadable" });
 await framed;
 state.ready = true;
 
@@ -942,4 +960,83 @@ async function runtimeSaid() {
   const ide = state.ide?.label ?? null;
   const parts = [release && `release ${release}`, kernel && `kernel ${short(kernel)}`, ide && `IDE ${short(ide)}`].filter(Boolean);
   if (parts.length) frame.setAttribute("runtime", `Holospace ${parts.join(", ")}`);
+}
+
+// The person's devices (relay.mjs, device-sync.mjs). The relay they meet on is shown and chosen here, kept in this
+// browser's store, and handed to the frame, which uses it for the Prism ID and its sealed channel. Device sync starts
+// once the Prism ID is ready on this page (the frame loads it on the visitor's first touch, never before): it says
+// hello on the id's channel, and a device that answers is reached directly where a path exists. Nothing here decides
+// which device is the person's (the Prism ID does) or what is kept (the store's admission kernel does).
+function devices(h, store, initial) {
+  let setting = initial;
+  let sync = null;
+  const received = [];
+  const panel = $("devices");
+  const now = () => (setting.relay === null
+    ? "Relaying is off: your Prism ID and your work stay on this device, and nothing goes to a relay."
+    : `Your devices meet on ${setting.relay}${setting.relay === RELAY_DEFAULT ? " (the default)" : ""}. It carries only sealed messages: never your work in the clear, never a key.`);
+  const paint = () => {
+    say("relay-now", setting.kept === "unreadable" ? "This browser's relay setting could not be read, so no relay is used until one is chosen." : now());
+    $("relay-url").value = setting.relay ?? "";
+    const reached = sync?.peers() ?? [];
+    say("devices-state", sync === null ? "" : reached.length === 0 ? "No other device of yours is here now." : reached.map((p) => `${p.device.slice(7, 19)}… ${p.path === "direct" ? "directly" : p.path === "relay" ? "through the relay" : "connecting"}`).join("; "));
+  };
+  const admit = async (bytes, label) => (await h.kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
+  const identity = {
+    account: () => frame.account,
+    sign: (bytes) => frame.sign(bytes),
+    verify: async (delegation, options) => (await frame.panels()).verifySession(delegation, options),
+  };
+  let syncFor = null; // the Prism ID the running sync is for: joining another id starts it again, on that id's channel
+  // One start at a time: the frame's account change and the page's own start may come together.
+  let starting = Promise.resolve(null);
+  const start = () => (starting = starting.catch(() => null).then(startNow));
+  const startNow = async () => {
+    const account = frame.account?.id ?? null;
+    if (account === null) return null;
+    if (sync !== null && syncFor === account) return sync;
+    sync?.stop();
+    syncFor = account;
+    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, ice: setting.ice, skip: async (label) => label === (await relayLabel(store)) });
+    sync = made;
+    made.on("peer", paint);
+    made.on("received", (event) => { received.push(event); paint(); });
+    try { await made.start(); } catch (error) { if (sync === made) { sync = null; syncFor = null; } throw error; }
+    paint();
+    return made;
+  };
+  const choose = async (choice) => {
+    setting = { ...(await keepRelay(store, choice)), kept: "chosen" };
+    frame.relay = setting.relay;
+    // A new relay, or new STUN and TURN servers, and the devices are found again.
+    if (sync !== null) { sync.stop(); sync = null; syncFor = null; await start().catch(() => null); }
+    paint();
+    return setting;
+  };
+  const said = (error) => say("devices-state", `Not changed: ${error?.message ?? error}`);
+  $("relay-form").addEventListener("submit", (event) => { event.preventDefault(); choose({ relay: $("relay-url").value, ice: setting.ice }).catch(said); });
+  $("relay-default").addEventListener("click", () => choose({ relay: RELAY_DEFAULT, ice: setting.ice }).catch(said));
+  $("relay-off").addEventListener("click", () => choose({ relay: null, ice: setting.ice }).catch(said));
+  frame.addEventListener("accountchange", () => { if (frame.account) start().catch(() => null); });
+  framed.then(() => { if (state.frame?.shown) { panel.hidden = false; if (frame.account) start().catch(() => null); } });
+  paint();
+  state.devices = {
+    setting: () => ({ relay: setting.relay, ice: [...setting.ice], kept: setting.kept }),
+    choose,
+    start,
+    peers: () => sync?.peers() ?? [],
+    received,
+    trail: () => sync?.trail ?? [],
+    /** Keep bytes in this browser's store and send them to the person's other devices. Answers what share answered. */
+    async share(bytes) {
+      if (setting.relay === null) refuse("sync.off", "relaying is off, so no other device can be reached from here");
+      const running = await start();
+      if (running === null) refuse("sync.identity", "there is no Prism ID on this page yet");
+      const { label } = await store.putBlob(bytes);
+      return running.share(label);
+    },
+    has: (label) => store.hasBlob(label),
+    /** Where this browser keeps the setting: a store that is not durable forgets it when the page closes. */
+    kept: { kind: store.kind, durable: store.durable },
+  };
 }
