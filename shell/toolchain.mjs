@@ -251,6 +251,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   // ── what is kept between jobs: each a blob by its label, found by a tag named by its key ─────────────────────────
   const VERDICTS = "kappa/verdicts";
   const BUILDS = "kappa/builds";
+  const KNOWN = "kappa/theorem-verdicts";
   const IMAGES = "kappa/kernel-images";
   const tagged = Boolean(store) && typeof store.getTag === "function" && typeof store.setTag === "function";
   const keeps = () => tagged && store.writable !== false;
@@ -299,6 +300,22 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   const recallImage = async () => {
     const gz = await tagBlob(IMAGES, imageKey(hashing, kernelLabels));
     return gz ? through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
+  };
+  /**
+   * Each theorem's verdict, by prism-code's Merkle key over its statement and the definitions it depends on (the
+   * `known` map proveSnapshot takes), kept as one list under a key over the toolchain and the kernel. The newest are
+   * kept first, at most KNOWN_MOST.
+   */
+  const KNOWN_MOST = 5000;
+  const knownKey = () => derive("holospace/theorem-verdicts/1", [pin.label, kernelLabels.loader, kernelLabels.kernel, kernelLabels.library]);
+  const recallKnown = async () => {
+    const list = json((await tagBlob(KNOWN, knownKey())) ?? new Uint8Array());
+    return Array.isArray(list) ? list.filter((entry) => Array.isArray(entry) && typeof entry[0] === "string" && Array.isArray(entry[1]?.axioms)) : [];
+  };
+  const keepKnown = async (given, fresh) => {
+    const merged = new Map(given);
+    for (const [key, value] of fresh) { merged.delete(key); merged.set(key, value); }
+    await keepTagged(KNOWN, knownKey(), enc.encode(JSON.stringify([...merged].slice(-KNOWN_MOST))));
   };
   const keepImage = async (raw) => keepTagged(IMAGES, imageKey(hashing, kernelLabels), await through(raw, new CompressionStream("gzip")));
 
@@ -464,14 +481,16 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       const shownAs = shownFrom(target);
       const sources = options["no-sources"] !== true;
       // verify proves and builds again: nothing kept is given it.
-      const [kept, kernelImage] = await Promise.all([
+      const [kept, kernelImage, known] = await Promise.all([
         command === "verify" ? { verdicts: [], built: null } : recalled(files, model, { sources }).catch(() => ({ verdicts: [], built: null })),
         recallImage().catch(() => null),
+        recallKnown().catch(() => []),
       ]);
-      const given = { project: { files, model, shownAs: shownAs === "" ? "" : `${shownAs}/` }, sources, remembered: kept.verdicts, ...(command === "build" && kept.built ? { built: kept.built } : {}), kernelImage };
+      const given = { project: { files, model, shownAs: shownAs === "" ? "" : `${shownAs}/` }, sources, remembered: kept.verdicts, known: command === "verify" ? [] : known, ...(command === "build" && kept.built ? { built: kept.built } : {}), kernelImage };
       const result = await run(await job(command, given));
       // Kept for the next job; a store that cannot keep them costs only the time they would have saved.
       if (result.remember) await keepVerdict(result.remember).catch(() => {});
+      if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
       // A copy: the store may hand its bytes to a worker, and the build's own are written to the workspace below.
       if (result.builtNow && result.holo) await keepBuild(result.builtNow, new Uint8Array(result.holo.bytes).slice()).catch(() => {});
       if (result.keptImage) keepImage(new Uint8Array(result.keptImage)).catch(() => {});

@@ -128,10 +128,12 @@ What a job carries from the one before it (`toolchain.mjs`, `toolchain-job.mjs`)
 - **A verdict.** Lean's kernel's verdict on a model, kept under `verdictKey`. The key is a derivation (prism-code's `derive`, each operand framed by its length) over the toolchain's label, LexLean's, the kernel's three pins, whether the verdict carries the build's kernel-proof record, and every model file's path and label. A job takes a kept verdict only when its key is the key of the files it is judging, after any rewritten lock. It keeps a verdict only when every theorem was proved, and the report says when one was used ("proved by Lean's kernel in this browser on these exact files, remembered", and `summary.remembered` in `--json`).
 - **A build.** The holo a build made, under `buildKey`: the record verdict's key, the evaluator guest's label, and whether sources are carried. A build is a function of those (a second build of the same model writes the same bytes), and a kept holo is given back only when its bytes are its label. `run` judges and re-proves it as it judges any build.
 - **The kernel's memory.** Kept once its base library is loaded, gzipped, under `imageKey` over its three pins. prism-code's `openKernel` resumes from it, probing that the resumed kernel answers, and sets it aside if not.
+- **Each theorem's verdict.** prism-code's own `known` map, kept as one list under a key over the toolchain and the kernel. A theorem is keyed by prism-code's Merkle key over its statement and every definition it depends on, so after an edit only the theorems that depend on what changed are judged. The job says on stderr how many were remembered. The `--json` report keeps prism-code's own members, which `parity.test.mjs` holds to npx's. Within a job, the proofs the first pass finds are handed to the record pass a build makes, so the kernel judges them there instead of finding them again.
 
 `verify` takes nothing kept: it proves and builds again, and compares. `warm()` fetches what a first check or build needs (prism-code's modules, LexLean, the evaluator guest, Lean's kernel) once the IDE opens, so the first command does not wait for the network. `test/speed.test.mjs` holds all this, with planted defects:
 - a job that takes a verdict under any key fails it;
 - a job that gives back a kept holo without checking its label fails it;
+- verify given theorems' kept verdicts fails it;
 - a kept verdict whose bytes were altered is set aside by the store, which re-derives every label it reads.
 
 The chess example of the Prism skill (26 theorems, 40 acceptance vectors), through the shell's own toolchain job in Node (`inProcessHost`), one Windows desktop, 2026-11-30, two runs each, with other work running on the machine. Times are wall-clock seconds for the shell command. These are measurements on one machine, not benchmarks, and the page was not measured with this change.
@@ -140,9 +142,16 @@ The chess example of the Prism skill (26 theorems, 40 acceptance vectors), throu
 |---|---|---|
 | check, model unchanged | 7.5, 8.0 | 2.5, 2.8 (kernel not asked) |
 | build, model unchanged | 19.7 | 4.7 (kept holo; before the build was kept, 16.9) |
-| build after a one-line edit | 21.4 | 20.4, 23.5 (kernel resumed from its image) |
+| build after a one-line edit | 21.4; 18.9, 21.5 | 17.3, 17.6 (all 26 theorems remembered, kernel resumed from its image) |
 
-Where a build's time goes after this change, timed inside the job: LexLean's check and snapshot about 1.1 s, and prism-code's `buildFromFiles` 12 to 14 s. That step checks the model with LexLean again, builds the holo, and reads it back, replaying every acceptance vector through the evaluator guest. It is prism-code's, so it is not changed here. Opening Lean's kernel alone took 4.2 s loading its library and 2.3 s resumed from its image (the vendored `openKernelFrom`, in Node).
+The edit measured changes the app's version, which no theorem depends on. An edit to a rule re-judges the theorems that depend on that rule.
+
+Where a build after an edit spends its time, from a CPU profile of one such build in Node:
+- prism-code's model interpreter (`model-eval.mjs` `dispatch`) about 9.9 s, evaluating the 40 acceptance vectors when the holo is built and again when it is read back;
+- the kernel about 3.2 s proving, plus about 2.5 s opening it. Of that, 1.5 s is `loadLibrary` parsing the library's text in JavaScript, which runs even when the kernel's memory is resumed.
+- garbage collection about 3.2 s.
+
+The build's record pass proves from the snapshot alone, by design, so it is not shortened by the kept verdicts. All of this is prism-code's code, so it is not changed here. Opening Lean's kernel alone took 4.2 s loading its library and 2.3 s resumed from its image (the vendored `openKernelFrom`, in Node).
 
 ## Content Security Policy and Trusted Types
 

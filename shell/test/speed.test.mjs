@@ -166,6 +166,22 @@ test("planted: kept bytes that are not their label, or a verdict under another k
   assert.ok(again.builtNow, "a holo was built, not given back");
 });
 
+test("after an edit, a theorem whose statement and definitions did not change is remembered; verify remembers none", async () => {
+  const { p, line } = await setup();
+  assert.equal((await line("init app && cd app && build")).status, 0);
+  // The version is in the application record, which no theorem depends on: the model's key changes, its theorems' do not.
+  await bump(p, "app/app/src/App.lex.tex");
+  const built = await line("build --json");
+  assert.equal(built.status, 0, built.err + built.out);
+  const summary = JSON.parse(built.out).summary;
+  assert.notEqual(summary.remembered, true, "the model changed, so its whole verdict is not remembered");
+  assert.equal(summary.theoremsRemembered, undefined, "the report's members stay prism-code's");
+  assert.match(built.err, new RegExp(`${summary.theoremsDeclared} of ${summary.theoremsDeclared} theorems' verdicts remembered`), "each theorem's own verdict is, and stderr says so");
+  const verified = await line("verify --json");
+  assert.equal(verified.status, 0, verified.err + verified.out);
+  assert.doesNotMatch(verified.err, /remembered/, "verify judges every theorem again");
+});
+
 test("the kernel's image is kept by its pins, and a later job resumes the kernel from it", async () => {
   const { h, p, line, map } = await setup();
   assert.equal((await line("init app && cd app && check")).status, 0);

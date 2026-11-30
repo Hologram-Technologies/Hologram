@@ -135,7 +135,7 @@ const diagnostic = ({ code, message, file = null, line = null, column = null, re
  * kernel and the model said. `shown(path)` is a path of the project as the report names it.
  * Resolves { code (null when it passed), summary, diagnostics, checked, proved, snapshot, writes }.
  */
-async function gate(job, m, { write, kernel, shown, record = false }) {
+async function gate(job, m, { write, kernel, shown, record = false, out = {} }) {
   const files = new Map(job.project.files);
   const model = job.project.model;
   const writes = [];
@@ -199,8 +199,15 @@ async function gate(job, m, { write, kernel, shown, record = false }) {
     proved = { ...kept.proved, remembered: true };
     summary.remembered = true;
   } else {
+    // Each theorem's verdict, kept by prism-code's Merkle key over its statement and every definition it depends on
+    // (proveSnapshot `known`): after an edit only the theorems that depend on what changed are judged. verify is
+    // given none. And the proofs the first pass finds are handed to the record pass a build makes, by the model's
+    // key (proof-cache.mjs), so the kernel judges them there instead of finding them again.
+    const known = new Map(job.command === "verify" ? [] : (job.known ?? []));
+    const bundles = new Map();
+    const proofs = { get: async (key) => bundles.get(key) ?? null, put: async (key, bytes) => { bundles.set(key, bytes); } };
     try {
-      proved = await m.prove.kernelProver(await kernel(), { record })({ files: modelFiles, snapshot: taken.snapshot, lexlean: job.admitted });
+      proved = await m.prove.kernelProver(await kernel(), { record, known, keep: (map) => { out.known = [...map]; }, proofs })({ files: modelFiles, snapshot: taken.snapshot, lexlean: job.admitted });
     } catch (error) {
       return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, diagnostic({ code: error?.code ?? "kernel.unavailable", message: `Lean's kernel could not run here (${error?.message ?? error}). This says nothing about the app.` })], writes, modelFiles };
     }
@@ -212,6 +219,8 @@ async function gate(job, m, { write, kernel, shown, record = false }) {
   const theorems = (proved.theorems ?? []).map((t) => ({ ...t, qualified: prefix && t.name?.startsWith(`${prefix}.`) ? t.name.slice(prefix.length + 1) : t.name ?? t.theorem }));
   summary.theoremsDeclared = theorems.length;
   summary.theoremsVerified = proved.ok ? theorems.length : theorems.filter((t) => String(t.status).startsWith("proved")).length;
+  // Said on stderr, not in the report, whose members are prism-code's own (parity.test.mjs holds them to npx's).
+  if (!kept && proved.remembered > 0) out.theoremsRemembered = { remembered: proved.remembered, of: theorems.length };
   if (ratchet.applies) {
     const named = m.contract.checkTheoremsOf(tree, new Map(theorems.map((t) => [t.qualified, t])));
     for (const d of named.diagnostics) diagnostics.push(contractDiagnostic(d));
@@ -296,7 +305,8 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
   // loaded the library. Neither is ever given back when it was not made here.
   let remember = null;
   let builtNow = null;
-  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(keptImage ? { keptImage } : {}) });
+  let knownNow = null;
+  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(keptImage ? { keptImage } : {}) });
 
   let writes = [];
   // A build writes a stale lock again first, as prism-code build does: proposed here, kept only when LexLean accepts it.
@@ -317,8 +327,11 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     }
   }
   say(2, `${job.command}: LexLean, then Lean's kernel…\n`);
-  const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check" });
+  const out = {};
+  const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out });
   remember = gated.remember ?? null;
+  knownNow = out.known ?? null;
+  if (out.theoremsRemembered) say(2, `${out.theoremsRemembered.remembered} of ${out.theoremsRemembered.of} theorems' verdicts remembered from earlier runs on the same statements and definitions; the rest judged now\n`);
   writes = [...writes, ...gated.writes];
   if (job.command === "check") {
     const { stale } = lockOf(m, gated.modelFiles);
