@@ -1,0 +1,183 @@
+// What a job carries from the one before it (toolchain.mjs, toolchain-job.mjs): Lean's kernel's verdict on a model's
+// exact files, remembered by a BLAKE3 key, and the kernel's memory once its library is loaded. A verdict is used only
+// for the very files, toolchain, LexLean and kernel it was reached on; anything kept that is not what its label or key
+// says is not used. The planted defects below show each refusal can fail: a forged key, altered kept bytes, a changed
+// model file.
+import assert from "node:assert/strict";
+import { readFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+import { labelOf, memoryBacking, openHolospace, pinnedReprover, kernelPins } from "../holospace.mjs";
+import { inProcessHost, openToolchain } from "../toolchain.mjs";
+import { walk } from "../workspace.mjs";
+import { VERDICT_DOMAIN, imageKey, verdictKey } from "../toolchain-job.mjs";
+import { derive } from "../vendor/prism-code/src/journey/proof-cache.mjs";
+import { kappa } from "../vendor/prism-code/src/blake3.mjs";
+import { mirrored } from "./toolchain-mirror.mjs";
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const root = new URL("../", import.meta.url);
+const scratch = await mkdtemp(join(tmpdir(), "speed-"));
+test.after(() => rm(scratch, { recursive: true, force: true }));
+const load = async (bytes) => { const file = join(scratch, `loader-${Date.now()}-${Math.random()}.mjs`); await writeFile(file, bytes); return (await import(pathToFileURL(file).href)).default; };
+const kernelFetch = async (url) => new Response(await readFile(fileURLToPath(url)));
+const fromDisk = async (url) => new Uint8Array(await readFile(fileURLToPath(url)));
+const host = await inProcessHost({ dir: scratch });
+const pins = kernelPins(new URL("lean-kernel/", root));
+const ID = "5e".repeat(32);
+const MARKER = enc.encode(`# Written by prism-code init.\nid = "${ID}"\n`);
+
+/** A holospace over a memory store, its shell with the toolchain, and that store's map (to look inside, or alter). */
+async function setup() {
+  const map = new Map();
+  const h = await openHolospace({ base: root, fetchBytes: fromDisk, backing: memoryBacking(map), locks: null, reprove: pinnedReprover({ base: new URL("lean-kernel/", root), fetch: kernelFetch, load }) });
+  const tool = h.toolchain({ fetchBytes: mirrored, kernelFetch, host });
+  const p = await h.project({ files: { "prism.project": MARKER } });
+  const shell = p.shell({ toolchain: tool });
+  const line = async (text) => {
+    const out = [], err = [];
+    const result = await shell.run(text, { out: (b) => out.push(dec.decode(b)), err: (b) => err.push(dec.decode(b)) });
+    return { ...result, out: out.join(""), err: err.join("") };
+  };
+  return { h, p, line, map };
+}
+/** One change to the model that keeps it a model: its version, 0.1.0 to 0.1.1 (a source must end in exactly one LF). */
+const bump = async (p, path) => {
+  const text = dec.decode(await p.workspace.readFile(path));
+  assert.ok(text.includes('cargoVersion := "0.1.0"'), "the template's model names its version");
+  await p.workspace.writeFile(path, enc.encode(text.replace('cargoVersion := "0.1.0"', 'cargoVersion := "0.1.1"')));
+};
+const timed = async (fn) => { const t0 = performance.now(); const value = await fn(); return { value, ms: Math.round(performance.now() - t0) }; };
+
+test("the key is a BLAKE3 derivation over every file and every pin: a change to any of them is another key", () => {
+  const hashing = { derive, kappa };
+  const files = new Map([["/lexlean.toml", enc.encode("a")], ["/src/App.lex.tex", enc.encode("b")]]);
+  const given = { toolchain: `blake3:${"1".repeat(64)}`, lexlean: `blake3:${"2".repeat(64)}`, kernel: { loader: `blake3:${"3".repeat(64)}`, kernel: `blake3:${"4".repeat(64)}`, library: `blake3:${"5".repeat(64)}` }, record: false };
+  const key = verdictKey(hashing, files, given);
+  assert.match(key, /^blake3:[0-9a-f]{64}$/);
+  assert.equal(verdictKey(hashing, new Map(files), given), key, "the same bytes, the same key");
+  const others = [
+    verdictKey(hashing, new Map([...files, ["/src/App.lex.tex", enc.encode("c")]]), given),
+    verdictKey(hashing, new Map([...files, ["/src/Other.lex.tex", enc.encode("b")]]), given),
+    verdictKey(hashing, new Map([["/lexlean.toml", enc.encode("a")], ["/src/Moved.lex.tex", enc.encode("b")]]), given),
+    verdictKey(hashing, files, { ...given, record: true }),
+    verdictKey(hashing, files, { ...given, toolchain: `blake3:${"9".repeat(64)}` }),
+    verdictKey(hashing, files, { ...given, lexlean: `blake3:${"9".repeat(64)}` }),
+    ...["loader", "kernel", "library"].map((part) => verdictKey(hashing, files, { ...given, kernel: { ...given.kernel, [part]: `blake3:${"9".repeat(64)}` } })),
+  ];
+  assert.equal(new Set([key, ...others]).size, others.length + 1, "each change gives a key of its own");
+  assert.equal(VERDICT_DOMAIN, "holospace/toolchain-verdict/1");
+  assert.notEqual(imageKey(hashing, given.kernel), key);
+});
+
+test("an unchanged model is remembered: the second check asks no kernel, says so, and a change is judged again", async () => {
+  const { p, line, map } = await setup();
+  assert.equal((await line("init app && cd app")).status, 0);
+  const first = await timed(() => line("check"));
+  assert.equal(first.value.status, 0, first.value.err + first.value.out);
+  assert.match(first.value.out, /1 of 1 theorems proved by Lean's kernel in this page/);
+  const tags = () => [...map.keys()].filter((path) => path.includes("kappa/verdicts"));
+  assert.equal(tags().length, 1, "the verdict is kept under one tag");
+  const second = await timed(() => line("check"));
+  assert.equal(second.value.status, 0, second.value.err);
+  assert.match(second.value.out, /1 of 1 theorems proved by Lean's kernel in this browser on these exact files, remembered/);
+  assert.ok(second.ms < first.ms, `remembered (${second.ms} ms) is faster than judged (${first.ms} ms)`);
+  // --json: the report's summary says remembered, and nothing else of it changes.
+  assert.equal(JSON.parse((await line("check --json")).out).summary.remembered, true);
+  // Planted: one byte of the model changed. The key is another, so the kernel judges it again. (build, since the
+  // lock names the sources' digests and build writes it again first, as prism-code build does.)
+  await bump(p, "app/app/src/App.lex.tex");
+  const changed = await line("build");
+  assert.equal(changed.status, 0, changed.err + changed.out);
+  assert.match(changed.out, /theorems proved by Lean's kernel in this page/, "a changed model is never remembered");
+});
+
+test("a build is not given a check's verdict: it needs the kernel-proof record, then is remembered with it", async () => {
+  const { line } = await setup();
+  assert.equal((await line("init app && cd app && check")).status, 0);
+  const built = await line("build --json");
+  assert.equal(built.status, 0, built.err);
+  assert.equal(JSON.parse(built.out).summary.remembered, undefined, "the check's verdict carries no record, so the kernel judged");
+  const again = await line("build --json");
+  assert.equal(again.status, 0, again.err);
+  const report = JSON.parse(again.out);
+  assert.equal(report.summary.remembered, true);
+  assert.equal(report.summary.vectorsPassed, report.summary.vectorsTotal);
+  // The holo is the same bytes either way: the record kept is the record the kernel made, and the holo kept is the one
+  // built from these exact files.
+  assert.equal(report.summary.address, JSON.parse(built.out).summary.address);
+  assert.match(again.err, /the holo built from these exact files, kept/);
+  // verify takes nothing kept: it proves and builds again, and compares.
+  const verified = await line("verify");
+  assert.equal(verified.status, 0, verified.err + verified.out);
+  assert.match(verified.out, /theorems proved by Lean's kernel in this page/);
+  assert.doesNotMatch(verified.err, /kept/);
+  // And the holospace judges that build on its own, re-proving its record: run takes it.
+  const ran = await line("run");
+  assert.equal(ran.status, 0, ran.err + ran.out);
+  assert.match(ran.out, /runs now, judged and proved here/);
+});
+
+test("planted: kept bytes that are not their label, or a verdict under another key, are never used", async () => {
+  const { h, p, line, map } = await setup();
+  assert.equal((await line("init app && cd app && check")).status, 0);
+  // Every blob a verdict tag leads to is altered in place: its bytes are no longer its label.
+  const verdictBlobs = [];
+  for (const [path, bytes] of map) {
+    if (!path.includes("kappa/verdicts")) continue;
+    const label = dec.decode(bytes).trim();
+    for (const [blobPath] of map) if (blobPath.endsWith(label.slice(7))) verdictBlobs.push(blobPath);
+  }
+  assert.ok(verdictBlobs.length > 0, "the test found the kept verdict");
+  for (const blobPath of verdictBlobs) {
+    const json = JSON.parse(dec.decode(map.get(blobPath)));
+    json.theorems = [];
+    map.set(blobPath, enc.encode(JSON.stringify(json)));
+  }
+  const after = await line("check");
+  assert.equal(after.status, 0, after.err);
+  assert.match(after.out, /in this page/, "an altered kept verdict is set aside (the store re-derives every label it reads), and the kernel judges");
+  // A job handed a verdict under any key but the key of the files it judges does not use it: the template's own
+  // files, which check, with a verdict naming a theorem the model does not state.
+  const tool = openToolchain({ base: root, fetchBytes: mirrored, kernel: pins, host, store: h.store });
+  const files = [];
+  for (const entry of await walk(p.workspace, { path: "app" })) {
+    if (entry.dir || entry.path.includes("/.prism/")) continue;
+    files.push([entry.path.slice("app/".length), await p.workspace.readFile(entry.path)]);
+  }
+  const forged = { key: `blake3:${"0".repeat(64)}`, proved: { ok: true, theorems: [{ theorem: "forged", name: "PrismApp.App.forged", status: "proved", detail: "proved", axioms: [] }], via: "forged", message: "forged" } };
+  const job = await tool.job("check", { project: { files, model: "app", shownAs: "" }, remembered: [forged] });
+  const result = await host.start(job).done;
+  assert.equal(result.code, 0, JSON.stringify(result.diagnostics));
+  assert.notEqual(result.summary.remembered, true, "a verdict under another key is not taken");
+  assert.equal(result.summary.theoremsDeclared, 1, "the kernel's own verdict: the template's one theorem, not the forged one");
+  // A kept holo whose bytes are not the label it is kept as is not given back: the job builds.
+  const builtJob = await tool.job("build", { project: { files, model: "app", shownAs: "" } });
+  const first = await host.start(builtJob).done;
+  assert.equal(first.code, 0);
+  const tampered = new Uint8Array(first.holo.bytes).slice();
+  tampered[tampered.length >> 1] ^= 1;
+  const again = await host.start(await tool.job("build", { project: { files, model: "app", shownAs: "" }, built: { ...first.builtNow, holo: tampered } })).done;
+  assert.equal(again.code, 0);
+  assert.equal(again.holo.label, first.holo.label, "built again: the label of the real build, not of the altered bytes");
+  assert.ok(again.builtNow, "a holo was built, not given back");
+});
+
+test("the kernel's image is kept by its pins, and a later job resumes the kernel from it", async () => {
+  const { h, p, line, map } = await setup();
+  assert.equal((await line("init app && cd app && check")).status, 0);
+  // The image is gzipped after the answer; wait for its tag.
+  const imageTag = () => [...map.keys()].find((path) => path.includes("kappa/kernel-images"));
+  for (let i = 0; i < 200 && !imageTag(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.ok(imageTag(), "the image is kept");
+  // A changed model needs the kernel again: it resumes from the image instead of loading the library.
+  await bump(p, "app/app/src/App.lex.tex");
+  const resumed = await line("build");
+  assert.equal(resumed.status, 0, resumed.err + resumed.out);
+  assert.match(resumed.err, /Lean's kernel resumed from its kept image/);
+  assert.match(resumed.out, /in this page/);
+  void h;
+});
