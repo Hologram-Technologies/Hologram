@@ -22,9 +22,9 @@ import { devMode, followDisk, mirroredWorkspace, readProject } from "./dev.mjs";
 import { STORE_LOCK, appStore, emitter, liveProcesses, memoryBacking, openHolospace, labelOf, viewDocument, viewFiles, serveHeight, serveIntents, serveOpens, serveStore, serveTheme, servePrism, serveViewErrors, hostedName } from "./holospace.mjs";
 import { servePlayer, serveCatalogue } from "./player.mjs";
 import { chooseIde } from "./ide.mjs";
-import { PROTOCOL as IDE_PROTOCOL, serveIde } from "./ide-bridge.mjs";
+import { PROTOCOL as IDE_PROTOCOL, builds, serveIde, terminals } from "./ide-bridge.mjs";
 import { labelOfHost, placeOf } from "./origin.mjs";
-import { sha256 } from "./kernel.mjs";
+import { openKernels, sha256 } from "./kernel.mjs";
 import { loadFrame, opensAt } from "./frame/mount.mjs";
 import { mountView } from "./view.mjs";
 import { scriptURL } from "./trusted-types.mjs";
@@ -153,6 +153,14 @@ const holoLink = (() => {
   try { return parseHoloLink(hash, location.href); } catch (error) { return { error }; }
 })();
 const asked = holoLink?.label ? new URLSearchParams({ app: holoLink.label }) : new URLSearchParams(holoLink ? "" : location.hash.slice(1));
+// A holospace with no app named opens on a start page (welcome, below), with no bar above it; a project begun from
+// it (&new) has none either. The starter (starter/) is the app `npx prism-code init` and `build` make, with the
+// project it was built in beside it as workspace.json, as `prism-code run` writes one: the editor shows that project.
+const launcher = !embedded && holoLink === null && [...asked.keys()].join() === "welcome";
+const blank = !embedded && holoLink === null && ([...asked.keys()].length === 0 || launcher);
+const STARTER = "./starter/app.holo";
+let handed = null; // a .holo file the person chose on the start page, for begin()
+if (blank || asked.has("new")) document.documentElement.classList.add("studio");
 // Which of the View's own errors are told (&view-errors=): all of them unless the link says "exceptions-only" or "off".
 const viewErrors = { "exceptions-only": "exceptions-only", off: "none" }[asked.get("view-errors")] ?? "all";
 // The stores asked for the app's bytes and its model's proofs, the one its bytes came from first.
@@ -322,7 +330,7 @@ async function begin() {
       // No address to fetch from: the person gives the file. How the bytes arrive changes nothing about
       // whether they are taken: the label in the link decides, and other bytes are refused, as for a fetch.
       say("verdict", `${unheld}Waiting for the app's file.`);
-      bytes = await chosenFile(address);
+      if (handed !== null && labelOf(handed) === address) { bytes = handed; handed = null; } else bytes = await chosenFile(address);
     }
     if (h.store.writable !== false) await h.store.putBlob(bytes);
   }
@@ -355,7 +363,8 @@ async function begin() {
   $("about").hidden = false;
   // The shell's check and build run the toolchain this release pins, loaded on first use; run hands a build to this
   // page's replace(), which judges it as it judges the IDE's.
-  terminalFor(space, { toolchain: h.toolchain(), replace: (holoBytes) => replace(holoBytes), download: saveFile });
+  const toolchain = h.toolchain();
+  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile });
 
   // The running app runs as a container in this holospace: in a worker of its own, under the holospace's
   // limits, every move the lifecycle kernel's, each step saved after its answer and taken up again on the
@@ -637,7 +646,7 @@ async function begin() {
         await space.workspace.writeFiles([...project.files]);
         if (project.entry !== null) await space.storage.writeFile("/prism-ide/project.json", new TextEncoder().encode(JSON.stringify({ entry: project.entry, files: [...project.files.keys()].sort() })));
         state.source = { disk: true, files: project.files.size, entry: project.entry };
-      } else if (published && state.app && (await space.workspace.readDirectory("").catch(() => [])).length === 0) {
+      } else if (!asked.has("new") && published && state.app && (await space.workspace.readDirectory("").catch(() => [])).length === 0) {
         say("ide-state", "Reading the app's source…");
         try {
           const sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -660,29 +669,31 @@ async function begin() {
       const entry = new URL(`b/${chosen.label.slice("blake3:".length)}/edit/ide/index.html#host=${IDE_PROTOCOL}`, chosen.source).href;
       const frame = $("ide");
       // A build the IDE opens to try is run here, for the IDE, under the holospace's own judgement; the IDE holds only a number.
-      const runs = new Map();
-      let nextRun = 0;
-      const build = {
-        replace: (holoBytes) => replace(holoBytes),
-        open: async (holoBytes) => {
-          const tried = await h.open(holoBytes);
-          const handle = ++nextRun;
-          if (tried.verdict === "verified") runs.set(handle, h.run(tried));
-          return { handle, verdict: tried.verdict, address: tried.address ?? null, name: tried.name ?? null, view: tried.verdict === "verified" && tried.view ? viewFiles(tried.view) : null };
-        },
-        dispatch: async (handle, request) => (await (runs.get(handle) ?? refuse("ide.refused", `no build ${handle} is open for the IDE`)).step(request)).at(-1) ?? "",
-        close: async (handle) => { runs.delete(handle); return null; },
-      };
+      // The app this holospace runs is not started again for the IDE: asked for by its own bytes, it is the one the IDE is given (ide-bridge.mjs).
+      const build = builds({ replace: (holoBytes) => replace(holoBytes), open: (holoBytes) => h.open(holoBytes), run: (judged) => h.run(judged), labelOf, view: viewFiles, running: () => running, ask: (request) => answer(request) });
+      state.ideBuilds = () => build.tried();
       stopIde?.();
       stopIde = serveIde({
         frame, ideOrigin, kernels: h.kernels, build,
-        space: { workspace: dev ? mirroredWorkspace(space.workspace) : space.workspace, storage: space.storage },
+        space: { workspace: live(dev ? mirroredWorkspace(space.workspace) : space.workspace), storage: space.storage },
         connect: { space: { id: space.id, address }, app: { address, name: opened.name, from: published, holo: bytes }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
         onWritable: (listener) => h.store.onWritable(listener),
+        // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
+        // terminal, drawn by the editor (ide-bridge.mjs). The session's code is loaded when a terminal is first opened.
+        terminal: (out) => (state.ideTerminals = terminals({
+          shell: () => space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile }),
+          session: async (term, shell) => (await import(/* @vite-ignore */ new URL("./terminal-session.mjs", import.meta.url).href)).shellSession(term, shell),
+          out,
+        })),
+        onShows: (shows) => { document.documentElement.classList.toggle("ide-previews", shows.includes("preview")); document.documentElement.classList.toggle("ide-terminals", shows.includes("terminal")); },
+        // An editor that says when it has drawn is believed; one that does not is taken to have drawn a little after
+        // its Explorer first lists a folder (live, below).
+        onDrawn: () => { state.ideDrawn = Math.round(performance.now() - opening); document.documentElement.classList.add("ide-live", "ide-said-drawn"); },
         // On this machine, the project on disk may be edited outside the IDE: each change the server serves is read
         // into the workspace, and the IDE is told which files changed.
         onChanged: dev ? (listener) => followDisk(space.workspace, listener) : null,
       });
+      opening = performance.now();
       frame.src = entry;
       $("ide-mount").hidden = false;
       state.ide = { label: chosen.label, entry, origin: ideOrigin, walled: true };
@@ -887,13 +898,137 @@ function chosenFile(address) {
   });
 }
 
-try { await begin(); } catch (error) {
+// When the editor's frame was given its address, for saying how long it took to draw (state.ideDrawn, ms).
+let opening = 0;
+
+/** A file provider that says, at its first call, that the editor has begun to ask for files. */
+function live(provider) {
+  return new Proxy(provider, { get(target, key) {
+    const member = target[key];
+    if (typeof member !== "function") return member;
+    // The Explorer listing a folder is the editor drawing its window; the calls before it are the editor starting.
+    return (...given) => { if (key === "readDirectory") setTimeout(() => document.documentElement.classList.add("ide-live"), 6000); return member.apply(target, given); };
+  } });
+}
+
+/** The studio's own bars: what the status bar says of the app, its Terminal control, and the preview's reload. */
+function studio() {
+  const said = (text, how) => { $("studio-verdict").textContent = text; $("studio-verdict").dataset.state = how; };
+  const judged = () => (state.error ? said("Could not open", "bad") : state.verdict === "verified" ? said("Verified", "good") : state.verdict ? said(`Not verified: ${state.verdict}`, "bad") : said("Starting…", "wait"));
+  judged();
+  $("preview-name").textContent = state.app?.name ? ` · ${state.app.name}` : "";
+  window.holospace.on?.("ready", judged);
+  window.holospace.on?.("error", judged);
+  window.holospace.on?.("replace", () => { judged(); $("studio-said").textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`; });
+  window.holospace.on?.("kept", () => { $("studio-said").textContent = "Your last change did not pass, so the preview was kept"; });
+  $("studio-terminal").addEventListener("click", () => $("terminal-open").click());
+  $("preview-reload").addEventListener("click", () => window.holospace.reload?.());
+}
+
+/**
+ * The kernel's start word (HK-16): what a holospace opens on, and what a choice made on the start page does. The
+ * kernel is this release's pinned one, opened by the same fixed rule as for an app, before any app is opened.
+ */
+let starting = null;
+async function startWord(askedFor, setting, choice) {
+  starting ??= (async () => {
+    const pinned = await (await fetch("./kernels/kernel.json", { cache: "no-cache" })).json();
+    const kernels = await openKernels({ holoBytes: await kernelBytes(new URL(pinned.holo, location.href).href), pin: pinned.blake3, sha256: pinned.sha256, vectors: pinned.vectors });
+    return kernels.start.decide;
+  })();
+  const answer = String(await (await starting)(`${askedFor} ${setting} ${choice}`));
+  state.start = { asked: askedFor, setting, choice, answer };
+  return answer;
+}
+
+/** The start page of a holospace with no app named. Each choice names an app in the link and opens it here. */
+async function welcome() {
+  const root = document.documentElement;
+  const told = (text) => { $("welcome-said").textContent = text; };
+  const go = async (set) => {
+    for (const [key, value] of Object.entries(set)) asked.set(key, value);
+    history.replaceState(null, "", `#${[...asked].map(([key, value]) => (value === "" ? key : `${key}=${encodeURIComponent(value)}`)).join("&")}`);
+    root.classList.remove("welcome");
+    $("welcome").hidden = true;
+    state.welcome = false;
+    document.getElementById("ide-warm")?.remove();
+    await start();
+  };
+  const KEPT = "holospace-welcome";
+  const project = async () => {
+    told("Creating your project…");
+    try {
+      const response = await fetch(STARTER);
+      if (!response.ok) throw new Error(`${STARTER} answered ${response.status}`);
+      handed = new Uint8Array(await response.arrayBuffer());
+      try { localStorage.setItem("holospace-recent", "1"); } catch { /* not remembered */ }
+      await go({ app: labelOf(handed), holo: STARTER, edit: "", new: "" });
+    } catch (error) { told(`The project could not be created: ${error?.message ?? error}`); }
+  };
+  // Open Link is the box at the top of the window, where an editor takes what to open.
+  const link = () => { const box = $("welcome-name"); box.placeholder = box.dataset.hint; box.focus(); };
+  // Each choice is put to the kernel, which says what it does; the page carries out only that.
+  const askedFor = launcher ? "welcome" : "nothing";
+  const setting = () => ($("welcome-show").checked ? "shown" : "hidden");
+  const carry = { project, file: () => $("welcome-pick").click(), link };
+  for (const control of document.querySelectorAll("#welcome [data-do]")) control.addEventListener("click", async () => {
+    const answer = await startWord(askedFor, setting(), control.dataset.do).catch((error) => String(error?.code ?? error));
+    if (carry[answer]) carry[answer](); else told(`Nothing was opened: the kernel answered ${answer}.`);
+  });
+  $("welcome-pick").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    handed = new Uint8Array(await file.arrayBuffer());
+    await go({ app: labelOf(handed) });
+  });
+  $("welcome-open").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = $("welcome-name").value.trim();
+    if (name === "") return told("Paste a link, or type owner/repository.");
+    // A name or a link is the whole of the hash, as the address bar opens one: the page begins again with it.
+    location.hash = name;
+    location.reload();
+  });
+  // "Show welcome page on startup", kept in this browser: unticked, a holospace with nothing named goes straight to
+  // a new project, and #welcome still shows this page.
+  let shown = true;
+  try { shown = localStorage.getItem(KEPT) !== "off"; } catch { /* shown */ }
+  $("welcome-show").checked = shown;
+  $("welcome-show").addEventListener("change", (event) => { try { localStorage.setItem(KEPT, event.target.checked ? "on" : "off"); } catch { /* not kept */ } });
+  try { if (localStorage.getItem("holospace-recent")) $("wb-recent").replaceChildren(Object.assign(document.createElement("button"), { className: "link", type: "button", textContent: "My project", onclick: project })); } catch { /* none said */ }
+  asked.delete("welcome");
+  // What this holospace opens on is the kernel's to say: the start page, or a project at once.
+  const opening = await startWord(askedFor, shown ? "shown" : "hidden", "none").catch((error) => String(error?.code ?? error));
+  if (opening === "project") { project(); return; }
+  if (opening !== "welcome") told(`The kernel answered ${opening}.`);
+  root.classList.add("welcome");
+  $("welcome").hidden = false;
+  state.welcome = true;
+  // While the start page is read, the editor this release pins is fetched out of sight, in a frame of its own site
+  // that is told nothing and connected to nothing: its files are then held by the browser when a project is opened.
+  fetch("./ide.json", { cache: "no-cache" }).then((response) => (response.ok ? response.json() : null)).then((pinned) => {
+    if (!/^blake3:[0-9a-f]{64}$/.test(pinned?.label ?? "") || typeof pinned.source !== "string" || !state.welcome) return;
+    const entry = new URL(`b/${pinned.label.slice(7)}/edit/ide/index.html#host=${IDE_PROTOCOL}`, new URL(pinned.source, location.href));
+    if (entry.origin === location.origin) return;
+    const warm = Object.assign(document.createElement("iframe"), { id: "ide-warm", hidden: true, title: "", src: entry.href });
+    warm.setAttribute("sandbox", "allow-scripts allow-same-origin");
+    warm.setAttribute("aria-hidden", "true");
+    document.body.append(warm);
+    state.ideWarmed = entry.origin;
+  }).catch(() => {});
+}
+
+async function start() {
+  try { await begin(); } catch (error) {
   state.error = error?.code ?? "space.failed";
   tell("error", { code: state.error, message: String(error?.message ?? error) });
   say("verdict", `Not opened: ${error?.message ?? error}`);
   frame.setAttribute("verdict-label", $("verdict").textContent);
   frame.setAttribute("verdict", "bad");
 }
+}
+if (blank) await welcome(); else await start();
+if (document.documentElement.classList.contains("studio")) studio();
 await framed;
 state.ready = true;
 
