@@ -30,11 +30,12 @@
       "holo": "kernels/holospace-runtime-kernel.holo",
       "words": [
         "blocking",
-        "builtin"
+        "builtin",
+        "semver"
       ],
-      "blake3": "blake3:a6fd8735d3cd368368e770adbe6f7ec3b523106e6a8486dacba635faad150f98",
-      "sha256": "sha256:08b4ee671e739b1f5641dd91cee69d38428c850ab961c5e612a2816b68546637",
-      "vectors": 61,
+      "blake3": "blake3:30e792fbe4bdfb90824e6d3002311364b8d789a0037cffadda29b032916e01b1",
+      "sha256": "sha256:e48aea51192f94594e735b6df30561d30c4b392f8af981f5c5a7572d2837beb5",
+      "vectors": 788,
       "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
     }
   ]

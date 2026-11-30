@@ -316,7 +316,7 @@ export async function vfsProvider(vfs, root = "/") {
   const { workspaceProvider } = await import("./workspace.mjs");
   const at = (path) => normalize(path === "" ? root : `${root}/${path}`);
   const missing = (error) => { if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return null; throw error; };
-  return workspaceProvider(async (_kind, { op, path, to, data, files }) => {
+  const provider = workspaceProvider(async (_kind, { op, path, to, data, files }) => {
     const fs = vfs.fs;
     switch (op) {
       case "stat": try { const s = fs.stat(at(path)); return { dir: s.isDirectory(), size: s.isDirectory() ? 0 : s.size }; } catch (error) { return missing(error); }
@@ -333,4 +333,24 @@ export async function vfsProvider(vfs, root = "/") {
       default: throw Object.assign(new Error(`the live tree has no ${op}`), { code: "fs.request" });
     }
   });
+  // The whole tree under the root in one synchronous walk, [path, bytes | null for a folder], for a program that is
+  // given the workspace whole (wasi.mjs): one pass over memory instead of an asynchronous call per file and folder.
+  // Symbolic links are followed as the provider's own reads follow them; a link that loops or dangles is left out.
+  const files = ({ limit = Infinity } = {}) => {
+    const out = [];
+    const visit = (full, relative) => {
+      for (const name of vfs.fs.readdir(full)) {
+        if (out.length >= limit) return;
+        const childFull = `${full === "/" ? "" : full}/${name}`;
+        const childRelative = relative ? `${relative}/${name}` : name;
+        let stat;
+        try { stat = vfs.fs.stat(childFull); } catch { continue; }
+        if (stat.isDirectory()) { out.push([childRelative, null]); visit(childFull, childRelative); }
+        else out.push([childRelative, vfs.fs.readFile(childFull)]);
+      }
+    };
+    visit(normalize(root), "");
+    return out;
+  };
+  return Object.freeze({ ...provider, files });
 }

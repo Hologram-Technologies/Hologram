@@ -51,6 +51,8 @@ async function openPinnedKernels() {
     const pinned = await (await fetch(new URL("kernels/kernel.json", base))).json();
     return openKernels({ holoBytes: await bytes(pinned.holo), pin: pinned.blake3, sha256: pinned.sha256, onDemand: onDemandOf(pinned, bytes) });
   })();
+  // A failed open is not kept: the next spawn tries again.
+  pinnedKernels.catch(() => { pinnedKernels = null; });
   return pinnedKernels;
 }
 
@@ -71,13 +73,22 @@ export class WebContainer {
     this.#vfs = createVfs();
     this.#workdir = `/home/${options.workdirName ?? "project"}`;
     this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
-    this.#kernels = options.kernels ?? null;
+    // Opening the kernels and transpiling a command do not depend on each other, so both start as early as they
+    // can and run at once: the kernels now, in the background (nothing waits on boot for them), and a command's
+    // transpile when it is added. The first spawn then waits on the slower of the two, not their sum.
+    this.#kernels = options.kernels ? Promise.resolve(options.kernels) : null;
+    if (!this.#kernels && options.warm !== false) { this.#kernels = openPinnedKernels(); this.#kernels.catch(() => {}); }
     this.fs = this.#fileSystem();
     /** What Holospace adds, beside WebContainers' surface. */
     this.holospace = Object.freeze({
       vfs: this.#vfs,
       commands: Object.freeze({
-        add: (name, bytes) => { if (!/^[A-Za-z0-9._+-]{1,64}$/.test(name)) throw failure("api.command", `${name} is not a command name`); this.#commands.set(name, new Uint8Array(bytes)); },
+        add: (name, bytes) => {
+          if (!/^[A-Za-z0-9._+-]{1,64}$/.test(name)) throw failure("api.command", `${name} is not a command name`);
+          const program = new Uint8Array(bytes);
+          this.#commands.set(name, program);
+          if (options.warm !== false) import("./wasi.mjs").then((wasi) => wasi.transpileComponent(program)).catch(() => {});
+        },
         remove: (name) => this.#commands.delete(name),
         list: () => [...this.#commands.keys()].sort(),
       }),
@@ -153,7 +164,7 @@ export class WebContainer {
     if (!Array.isArray(args)) [args, options] = [[], args ?? {}];
     const program = this.#commands.get(command);
     if (!program) return finished(`jsh: command not found: ${command}\r\n`, 127, options);
-    const kernels = this.#kernels ??= await openPinnedKernels();
+    const kernels = await (this.#kernels ??= openPinnedKernels());
     const { spawnProcess } = await import("./process.mjs");
     const { labelOf } = await import("./store.mjs");
     const cwd = this.#at(options.cwd ?? ".");

@@ -23,6 +23,7 @@ It is three Prism apps, each its own holo, so that a visit opens only what it ne
 | `line` | HK-14 and HK-15 `HolospaceLine` | work kernel | how a command line is read (its words, quotes, variables and operators) and grouped (each word an assignment, a word of the command or a redirection's file), or why it is refused |
 | `blocking` | HK-17 `HolospaceBlocking` | runtime kernel | how a Node process waits on a synchronous call: Atomics when the page is isolated, else JSPI, else a request its service worker answers, else refused |
 | `builtin` | HK-18 `HolospaceBuiltin` | runtime kernel | which path runs a workload: the in-tab Node runtime, a WebAssembly substitute for a native addon, the Linux guest, or refused |
+| `semver` | HK-19 `HolospaceSemver` | runtime kernel | how two release versions compare for package resolution (eq, gt, gte, lt, lte, caret, tilde), as npm's semver does; a prerelease or build-tagged version is refused |
 
 Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06 and HK-16), `work/` for the work kernel (HK-07 to HK-15). In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
 

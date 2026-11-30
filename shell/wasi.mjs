@@ -61,8 +61,42 @@ async function startWorker(entry) {
   return port;
 }
 
-/** A started worker that has said it is ready, or a refusal. */
-async function readyWorker(entry) {
+// One spare: a worker started and ready before it is asked for, so a spawn does not wait for a worker to start.
+// Each worker still runs one job and is ended after it, as before; the spare has run nothing. It is started only
+// after a page has run a job (a page that never runs a program starts none), only where workers are the
+// browser's own, and it is not counted among the live ones (wasiWorkers): it runs nothing until it is taken.
+const spares = new Map();
+const browserWorkers = () => typeof Worker === "function" && (typeof window === "object" || typeof WorkerGlobalScope !== "undefined");
+function keepSpare(entry) {
+  const at = String(entry);
+  if (!browserWorkers() || spares.has(at)) return;
+  const ready = freshWorker(entry).then((port) => { live -= 1; return port; });
+  ready.catch(() => spares.delete(at));
+  spares.set(at, ready);
+}
+/** Whether a spare worker is held ready (for tests and measurements). */
+export const wasiSpare = () => spares.size;
+
+/**
+ * A started worker that has said it is ready, or a refusal: the spare when there is one, else a new one. With
+ * `spare`, another is started behind it for the next program; a transpile asks without, so a spare never competes
+ * with jco for the processor while jco runs (measured in WebKit 26: it did).
+ */
+async function readyWorker(entry, { spare: wantSpare = false } = {}) {
+  const at = String(entry);
+  const spare = spares.get(at);
+  if (spare) {
+    spares.delete(at);
+    const port = await spare.catch(() => null);
+    if (wantSpare) keepSpare(entry);
+    if (port) { live += 1; return port; }
+  }
+  const port = await freshWorker(entry);
+  if (wantSpare) keepSpare(entry);
+  return port;
+}
+
+async function freshWorker(entry) {
   const port = await startWorker(entry);
   try {
     await new Promise((resolve, reject) => {
@@ -74,8 +108,25 @@ async function readyWorker(entry) {
   return port;
 }
 
-// ---- 1. Transpile, once per component and mode. ----
+// ---- 1. Transpile, once per component and mode, ever. ----
 const transpiled = new Map();
+// What jco makes is a function of the component's bytes, jco's own files and the mode, so it is kept across visits
+// by those labels (derived.mjs): a returning visit reads and re-hashes it instead of loading jco (6.24 MB) at all.
+let derived = null;
+/** Where transpiled components are kept across visits: a derivedCache, or null for this page's memory only. */
+export function keepTranspiled(cache) { derived = Promise.resolve(cache); }
+const derivedStore = () => (derived ??= (async () => {
+  if (typeof indexedDB === "undefined") return null;
+  try {
+    const [{ derivedCache }, { receiptKey }] = await Promise.all([import("./derived.mjs"), import("./receipt.mjs")]);
+    return derivedCache({ key: await receiptKey() });
+  } catch { return null; }
+})());
+let transpiler = null;
+const transpilerLabel = async () => (transpiler ??= (async () => {
+  const { JCO } = await import("./wasi/jco-pin.mjs");
+  return `blake3:${blake3Hex(new TextEncoder().encode(JSON.stringify([JCO.version, JCO.files])))}`;
+})());
 /** A component's bytes to { js, modules, imports, exports }, from this page's memory or a worker that runs jco. */
 export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker = ENTRY() } = {}) {
   const key = `blake3:${blake3Hex(bytes)}${jspi ? ":jspi" : ""}`;
@@ -83,6 +134,15 @@ export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker
     const kept = transpiled.get(key);
     transpiled.delete(key);
     transpiled.set(key, kept);
+    return kept;
+  }
+  const cache = await derivedStore();
+  const inputs = cache ? [key.split(":jspi")[0], await transpilerLabel(), jspi ? "jspi" : "plain"] : null;
+  const held = cache ? await cache.get("jco-transpile", inputs).catch(() => null) : null;
+  if (held) {
+    const kept = Object.freeze({ js: held.value.js, modules: held.blobs, imports: Object.freeze(held.value.imports), exports: Object.freeze(held.value.exports), address: key.split(":jspi")[0] });
+    transpiled.set(key, kept);
+    while (transpiled.size > CACHE_ENTRIES) transpiled.delete(transpiled.keys().next().value);
     return kept;
   }
   const port = await readyWorker(worker);
@@ -100,8 +160,28 @@ export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker
     const kept = Object.freeze({ js: out.js, modules: out.modules, imports: Object.freeze(out.imports), exports: Object.freeze(out.exports), address: key.split(":jspi")[0] });
     transpiled.set(key, kept);
     while (transpiled.size > CACHE_ENTRIES) transpiled.delete(transpiled.keys().next().value);
+    // Kept for the next visit in the background: nothing waits on the write.
+    if (cache) cache.put("jco-transpile", inputs, { js: kept.js, imports: [...kept.imports], exports: [...kept.exports] }, kept.modules).catch(() => {});
     return kept;
   } finally { await port.end(); }
+}
+
+// Each core module compiled once per component (its BLAKE3 label) and name, and handed to every worker that runs it, compiled: a module
+// can be posted to a worker (structured clone), so a spawn does not compile it again. Where a module cannot be
+// compiled here or posted (Node's worker threads take bytes), the bytes go and the worker compiles them.
+const modulesByLabel = new Map();
+async function compiledModules(program) {
+  if (!browserWorkers()) return program.modules.map(([name, bytes]) => [name, bytes.slice()]);
+  return Promise.all(program.modules.map(async ([name, bytes]) => {
+    const at = `${program.address ?? `blake3:${blake3Hex(bytes)}`}/${name}`;
+    if (!modulesByLabel.has(at)) {
+      const compiling = WebAssembly.compile(bytes);
+      compiling.catch(() => modulesByLabel.delete(at));
+      modulesByLabel.set(at, compiling);
+      while (modulesByLabel.size > CACHE_ENTRIES * 4) modulesByLabel.delete(modulesByLabel.keys().next().value);
+    }
+    try { return [name, await modulesByLabel.get(at)]; } catch { return [name, bytes.slice()]; }
+  }));
 }
 
 // ---- 2. Link: the kernel's word for each interface the program imports. ----
@@ -130,6 +210,14 @@ export async function link(imports, { decide, grants = [], serving = false }) {
 async function readWorkspace(workspace) {
   if (!workspace) return null;
   const LIMIT = 100000;
+  // A provider that holds its files in memory (vfs.mjs) gives them in one pass.
+  if (typeof workspace.files === "function") {
+    const files = workspace.files({ limit: LIMIT });
+    if (files.length >= LIMIT) refuse("wasi.workspace", `the workspace has more than ${LIMIT} entries; a program here is given at most that many`);
+    let held = 0;
+    for (const [, bytes] of files) if (bytes) { held += bytes.length; if (held > FILES_MAXIMUM) refuse("wasi.workspace", `the workspace holds more than ${FILES_MAXIMUM} bytes, the most a program here is given`); }
+    return files;
+  }
   const entries = await walk(workspace, { limit: LIMIT });
   if (entries.length >= LIMIT) refuse("wasi.workspace", `the workspace has more than ${LIMIT} entries; a program here is given at most that many`);
   const files = [];
@@ -159,6 +247,7 @@ async function writeBack(workspace, before, after) {
   for (const [path, node] of after) {
     if (node.dir) continue;
     const old = before.get(path);
+    if (old && !old.dir && !node.changed && old.data === node.data && old.size === node.size) continue;
     const now = contentOf(node);
     if (!old || old.dir || old.size !== node.size || !contentOf(old).every((byte, i) => byte === now[i])) changed.push([path, now.slice()]);
   }
@@ -188,8 +277,10 @@ export async function spawnComponent(bytes, { args = [], env = [], stdin = null,
   const program = await transpileComponent(bytes, { jspi, worker });
   const linked = await link(program.imports, { decide, grants });
   const files = linked.includes("filesystem") ? await readWorkspace(workspace) : null;
-  const before = files === null ? null : treeOf(files);
-  const mirror = files === null ? null : treeOf(files);
+  // Both trees share the files' bytes: the mirror copies a file only when the program changes it, so a file it
+  // did not change is the same bytes in both and is known unchanged without being compared (writeBack).
+  const before = files === null ? null : treeOf(files, { copy: false });
+  const mirror = files === null ? null : treeOf(files, { copy: false });
   const refused = [];
 
   let out, err;
@@ -197,7 +288,7 @@ export async function spawnComponent(bytes, { args = [], env = [], stdin = null,
   const stderr = new ReadableStream({ start: (controller) => { err = controller; } });
   const closeStreams = () => { for (const controller of [out, err]) try { controller.close(); } catch { /* closed */ } };
 
-  const port = await readyWorker(worker);
+  const port = await readyWorker(worker, { spare: true });
   let settled = false;
   let timer = null;
   let resolveExit, rejectExit;
@@ -229,7 +320,7 @@ export async function spawnComponent(bytes, { args = [], env = [], stdin = null,
   port.onerror = (error) => finish({ error: typed("engine.trap", `the program's worker failed: ${error?.message ?? error}`) });
 
   const environment = Array.isArray(env) ? env.map(([key, value]) => [String(key), String(value)]) : Object.entries(env).map(([key, value]) => [key, String(value)]);
-  port.post({ job: "run", program: { js: program.js, modules: program.modules.map(([moduleName, moduleBytes]) => [moduleName, moduleBytes.slice()]), imports: [...program.imports] }, linked, args: [name, ...args.map(String)], env: environment, stdin: { chunks: stdin ? [stdin.slice()] : [], closed: !open }, files, jspi, cwd: directory });
+  port.post({ job: "run", program: { js: program.js, modules: await compiledModules(program), imports: [...program.imports] }, linked, args: [name, ...args.map(String)], env: environment, stdin: { chunks: stdin ? [stdin.slice()] : [], closed: !open }, files, jspi, cwd: directory });
 
   return Object.freeze({
     stdout, stderr, exit, linked,
@@ -332,7 +423,7 @@ export async function serveRequest(prepared, request, { limits = {}, onOutput = 
     given = { chunks: [request.body.slice()], closed: true };
   }
 
-  const port = await readyWorker(worker);
+  const port = await readyWorker(worker, { spare: true });
   const typed = (code, message) => Object.assign(new Error(message), { code });
   let resolveHead, rejectHead, resolveDone;
   const head = new Promise((resolve, reject) => { resolveHead = resolve; rejectHead = reject; });
@@ -373,7 +464,7 @@ export async function serveRequest(prepared, request, { limits = {}, onOutput = 
 
   port.post({
     job: "serve",
-    program: { js: prepared.program.js, modules: prepared.program.modules.map(([name, bytes]) => [name, bytes.slice()]), imports: [...prepared.program.imports] },
+    program: { js: prepared.program.js, modules: await compiledModules(prepared.program), imports: [...prepared.program.imports] },
     linked: prepared.linked,
     request: { method: request.method ?? "GET", pathWithQuery: request.pathWithQuery ?? "/", scheme: request.scheme ?? null, authority: request.authority ?? null, headers: request.headers ?? [] },
     body: given, limit: limit.responseBytes, jspi,

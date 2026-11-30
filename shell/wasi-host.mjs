@@ -46,13 +46,17 @@ export const PREOPEN = "/";
 const parentOf = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const under = (path, folder) => folder === "" || path === folder || path.startsWith(`${folder}/`);
 
-/** A tree from [[path, bytes | null]] (null a folder), as the page reads the workspace. */
-export function treeOf(entries = []) {
+/**
+ * A tree from [[path, bytes | null]] (null a folder), as the page reads the workspace. With `copy: false` a file's
+ * node shares the bytes it was given and copies them only when it is first changed (applyOp), so two trees made
+ * from the same files share every file neither changed, and an unchanged file is known by identity alone.
+ */
+export function treeOf(entries = [], { copy = true } = {}) {
   const tree = new Map([["", { dir: true, time: Date.now() }]]);
   for (const [path, bytes] of entries) {
     const at = checkPath(path);
     for (let parent = parentOf(at); parent !== "" && !tree.has(parent); parent = parentOf(parent)) tree.set(parent, { dir: true, time: Date.now() });
-    tree.set(at, bytes === null ? { dir: true, time: Date.now() } : { data: bytes.slice(), size: bytes.length, time: Date.now() });
+    tree.set(at, bytes === null ? { dir: true, time: Date.now() } : { data: copy ? bytes.slice() : bytes, size: bytes.length, time: Date.now(), owned: copy });
   }
   return tree;
 }
@@ -71,7 +75,10 @@ export function applyOp(tree, op) {
   const now = Date.now();
   const file = () => {
     let node = tree.get(op.path);
-    if (!node) tree.set(op.path, (node = { data: new Uint8Array(0), size: 0, time: now }));
+    if (!node) tree.set(op.path, (node = { data: new Uint8Array(0), size: 0, time: now, owned: true }));
+    // A node sharing bytes it was given (treeOf with copy: false) takes its own copy before its first change.
+    if (node.owned === false) { node.data = node.data.slice(); node.owned = true; }
+    node.changed = true;
     return node;
   };
   const room = (node, length) => {

@@ -11,6 +11,8 @@
 import { Exit, wasiHost, treeOf, ifaceOf } from "./wasi-host.mjs";
 import { httpHost } from "./wasi-http.mjs";
 
+// A core module comes compiled from the page (compiled once there per BLAKE3 label) or as bytes, compiled here.
+const compiled = (module) => (module instanceof WebAssembly.Module ? module : WebAssembly.compile(module));
 const JCO_ENTRY = typeof WASI_JCO_ENTRY === "string" ? WASI_JCO_ENTRY : "./wasi-jco.mjs";
 
 const port = await (async () => {
@@ -55,7 +57,7 @@ async function run({ program, linked, args, env, stdin, files, jspi, cwd = "" })
   }
   const modules = new Map(program.modules);
   const glue = await importText(program.js);
-  const instance = await glue.instantiate((name) => WebAssembly.compile(modules.get(name)), imports);
+  const instance = await glue.instantiate((name) => compiled(modules.get(name)), imports);
   const runner = Object.entries(instance).find(([name]) => /^wasi:cli\/run(@|$)/.test(name) || name === "run")?.[1];
   if (typeof runner?.run !== "function") throw Object.assign(new Error("the component exports no wasi:cli/run"), { code: "wasi.component" });
   port.post({ started: true });
@@ -91,7 +93,7 @@ async function serve({ program, linked, request, body, limit, jspi }) {
   }
   const modules = new Map(program.modules);
   const glue = await importText(program.js);
-  const instance = await glue.instantiate((name) => WebAssembly.compile(modules.get(name)), imports);
+  const instance = await glue.instantiate((name) => compiled(modules.get(name)), imports);
   const handler = Object.entries(instance).find(([name]) => /^wasi:http\/incoming-handler(@|$)/.test(name))?.[1];
   if (typeof handler?.handle !== "function") throw Object.assign(new Error("the component exports no wasi:http/incoming-handler"), { code: "http.component" });
   port.post({ started: true });

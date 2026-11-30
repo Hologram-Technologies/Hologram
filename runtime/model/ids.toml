@@ -45,3 +45,10 @@ level = "build"
 suite = "holospace"
 statement = "A workload runs on the in-tab Node runtime only when it is JavaScript or WebAssembly and the runtime provides every built-in it uses; a native addon runs only as its named WebAssembly substitute; anything else goes to a Linux guest only when one is there, and otherwise is refused"
 theorems = ["HolospaceBuiltinProofs.builtinInv001Holds", "HolospaceBuiltinProofs.builtinInv002Holds", "HolospaceBuiltinProofs.builtinInv003Holds", "HolospaceBuiltinProofs.builtinInv004Holds", "HolospaceBuiltinProofs.builtinInv005Holds", "HolospaceBuiltinProofs.builtinInv006Holds", "HolospaceBuiltinProofs.builtinInv007Holds", "HolospaceBuiltinProofs.builtinInv008Holds", "HolospaceBuiltinProofs.builtinInv009Holds"]
+
+[[id]]
+id = "HK-19"
+level = "build"
+suite = "holospace"
+statement = "A version comparison for package resolution: a larger major, else minor, else patch is the greater release version; the order is total, antisymmetric and transitive; greater and at most, and less and at least, are complements; a caret match is never below its base, keeps a major above 0 and is exact on 0.0.z; a tilde match lies within the caret match unless the base is 0.0.z; and on major 0 the caret match lies within the tilde match"
+theorems = ["HolospaceSemverProofs.semverEqReflexiveHolds", "HolospaceSemverProofs.semverLargerMajorIsGreaterHolds", "HolospaceSemverProofs.semverLargerMinorIsGreaterHolds", "HolospaceSemverProofs.semverLargerPatchIsGreaterHolds", "HolospaceSemverProofs.semverGtLteExclusiveHolds", "HolospaceSemverProofs.semverGtLteExhaustiveHolds", "HolospaceSemverProofs.semverLtGteExclusiveHolds", "HolospaceSemverProofs.semverLtGteExhaustiveHolds", "HolospaceSemverProofs.semverGteAntisymmetricHolds", "HolospaceSemverProofs.semverGteTransitiveHolds", "HolospaceSemverProofs.semverCaretAtLeastHolds", "HolospaceSemverProofs.semverTildeWithinCaretHolds", "HolospaceSemverProofs.semverCaretWithinTildeBelowOneHolds", "HolospaceSemverProofs.semverCaretSameMajorHolds", "HolospaceSemverProofs.semverCaretZeroZeroExactHolds"]

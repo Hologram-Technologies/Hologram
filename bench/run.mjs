@@ -28,10 +28,18 @@ for (const name of engines.split(",")) {
     try {
       const tab = await browser.newPage();
       tab.on("console", (m) => { if (m.type() === "error") (result.console ??= []).push(m.text().slice(0, 300)); });
-      await tab.goto(`${url}${page === "holospace" ? "plain/" : ""}${page}.html`);
+      await tab.goto(`${url}${page.startsWith("holospace") ? "plain/" : ""}${page}.html`);
       result.isolated = await tab.evaluate(() => globalThis.crossOriginIsolated);
       await tab.waitForFunction(() => window.__bench?.done, null, { timeout: TIMEOUT, polling: 500 });
       Object.assign(result, await tab.evaluate(() => window.__bench.out));
+      // A returning visit: the same page again in the same profile, so what the first visit kept is used.
+      if (page.endsWith("-perf")) {
+        await tab.reload();
+        await tab.waitForFunction(() => window.__bench?.done, null, { timeout: TIMEOUT, polling: 500 });
+        const again = await tab.evaluate(() => window.__bench.out);
+        for (const [step, ms] of Object.entries(again.steps)) result.steps[`${step} (visit 2)`] = ms;
+        if (again.errors.length) result.errors.push(...again.errors.map((e) => `visit 2: ${e}`));
+      }
     } catch (error) {
       result.failed = String(error?.message ?? error).slice(0, 500);
       try { Object.assign(result, await (await browser.contexts()[0]?.pages()[0])?.evaluate(() => window.__bench?.out) ?? {}); } catch {}

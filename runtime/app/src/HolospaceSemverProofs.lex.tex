@@ -1,0 +1,624 @@
+\begin{lexlean}{HolospaceSemverProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSemver}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: semverBreaksEqReflexive,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat],
+  result: Bool,
+  body: (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpEq) a1 a2 a3 a1 a2 a3) =? (HolospaceSemver::semverAnswerYes)))
+}
+
+theorem{
+  name: semverEqReflexiveHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat],
+  statement: ((semverBreaksEqReflexive a1 a2 a3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksEqReflexive
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksLargerMajorIsGreater,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((b1 <? a1) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGt) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverLargerMajorIsGreaterHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksLargerMajorIsGreater a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksLargerMajorIsGreater
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksLargerMinorIsGreater,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: (((a1 =? b1) && (b2 <? a2)) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGt) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverLargerMinorIsGreaterHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksLargerMinorIsGreater a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksLargerMinorIsGreater
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksLargerPatchIsGreater,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((((a1 =? b1) && (a2 =? b2)) && (b3 <? a3)) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGt) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverLargerPatchIsGreaterHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksLargerPatchIsGreater a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksLargerPatchIsGreater
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksGtLteExclusive,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: (((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGt) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpLte) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)))
+}
+
+theorem{
+  name: semverGtLteExclusiveHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksGtLteExclusive a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksGtLteExclusive
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksGtLteExhaustive,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGt) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpLte) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverGtLteExhaustiveHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksGtLteExhaustive a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksGtLteExhaustive
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksLtGteExclusive,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: (((HolospaceSemver::semverJudge (HolospaceSemver::semverOpLt) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGte) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)))
+}
+
+theorem{
+  name: semverLtGteExclusiveHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksLtGteExclusive a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksLtGteExclusive
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksLtGteExhaustive,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpLt) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGte) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverLtGteExhaustiveHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksLtGteExhaustive a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksLtGteExhaustive
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksGteAntisymmetric,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGte) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGte) b1 b2 b3 a1 a2 a3) =? (HolospaceSemver::semverAnswerYes))) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpEq) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverGteAntisymmetricHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksGteAntisymmetric a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksGteAntisymmetric
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksGteTransitive,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat, c1 : Nat, c2 : Nat, c3 : Nat],
+  result: Bool,
+  body: ((((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGte) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGte) b1 b2 b3 c1 c2 c3) =? (HolospaceSemver::semverAnswerYes))) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGte) a1 a2 a3 c1 c2 c3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverGteTransitiveHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat, c1 : Nat, c2 : Nat, c3 : Nat],
+  statement: ((semverBreaksGteTransitive a1 a2 a3 b1 b2 b3 c1 c2 c3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksGteTransitive
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksCaretAtLeast,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: (((HolospaceSemver::semverJudge (HolospaceSemver::semverOpCaret) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpGte) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverCaretAtLeastHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksCaretAtLeast a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksCaretAtLeast
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksTildeWithinCaret,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((((HolospaceSemver::semverJudge (HolospaceSemver::semverOpTilde) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && ((0 <? b1) || (0 <? b2))) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpCaret) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverTildeWithinCaretHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksTildeWithinCaret a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksTildeWithinCaret
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksCaretWithinTildeBelowOne,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((((HolospaceSemver::semverJudge (HolospaceSemver::semverOpCaret) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && (b1 =? 0)) && (not ((HolospaceSemver::semverJudge (HolospaceSemver::semverOpTilde) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes))))
+}
+
+theorem{
+  name: semverCaretWithinTildeBelowOneHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksCaretWithinTildeBelowOne a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksCaretWithinTildeBelowOne
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksCaretSameMajor,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((((HolospaceSemver::semverJudge (HolospaceSemver::semverOpCaret) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && (0 <? b1)) && (not (a1 =? b1)))
+}
+
+theorem{
+  name: semverCaretSameMajorHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksCaretSameMajor a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksCaretSameMajor
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverBreaksCaretZeroZeroExact,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: (((((HolospaceSemver::semverJudge (HolospaceSemver::semverOpCaret) a1 a2 a3 b1 b2 b3) =? (HolospaceSemver::semverAnswerYes)) && (b1 =? 0)) && (b2 =? 0)) && (not (((a1 =? 0) && (a2 =? 0)) && (a3 =? b3))))
+}
+
+theorem{
+  name: semverCaretZeroZeroExactHolds,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  statement: ((semverBreaksCaretZeroZeroExact a1 a2 a3 b1 b2 b3) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSemver::semverAfter,
+      HolospaceSemver::semverAnswerNo,
+      HolospaceSemver::semverAnswerYes,
+      HolospaceSemver::semverBefore,
+      HolospaceSemver::semverCaret,
+      HolospaceSemver::semverCompare,
+      HolospaceSemver::semverHolds,
+      HolospaceSemver::semverIsEq,
+      HolospaceSemver::semverIsGt,
+      HolospaceSemver::semverIsGte,
+      HolospaceSemver::semverIsLt,
+      HolospaceSemver::semverIsLte,
+      HolospaceSemver::semverJudge,
+      HolospaceSemver::semverOpCaret,
+      HolospaceSemver::semverOpEq,
+      HolospaceSemver::semverOpGt,
+      HolospaceSemver::semverOpGte,
+      HolospaceSemver::semverOpLt,
+      HolospaceSemver::semverOpLte,
+      HolospaceSemver::semverOpTilde,
+      HolospaceSemver::semverSame,
+      HolospaceSemver::semverTilde,
+      semverBreaksCaretZeroZeroExact
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

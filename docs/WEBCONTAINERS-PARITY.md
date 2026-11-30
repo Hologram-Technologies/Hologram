@@ -152,6 +152,19 @@ Read from the running product by `bench/` with `@webcontainer/api` 1.6.4, which 
 - 1.6.x adds the `xdg-open` and `code` events and a `connect` entry beside 1.5's surface.
 - The runtime is loaded from `https://stackblitz.com/headless` in a frame: a WebContainer depends on StackBlitz's servers to boot, and on a cross-origin isolated page.
 
+Quiet rerun, the same machine and network with nothing else running, Chromium and Firefox, 3 fresh-browser runs each, medians (`bench/results/2026-11-30-*-quiet.json`). WebKit was not rerun: every WebContainers run there timed out before its dev server was ready.
+
+| Step | WC Chromium 141 | WC Firefox 142 | Holospace Chromium / Firefox |
+|---|---|---|---|
+| boot | 3.8 s | 4.3 s | 1 / 1 ms, plus 0.66 / 1.01 s to open the kernels and jco at the first spawn |
+| 1,000 file writes / reads | 424 / 366 ms | 1,121 / 1,012 ms | 7 / 4, 7 / 5 ms |
+| `npm install` of Vite, no lockfile | 28.7 s | 24.6 s | not yet (Phase 2) |
+| `vite` dev to server-ready | 1.7 s | 2.3 s | not yet (Phase 2) |
+| reinstall from the lockfile | 2.1 s | 2.4 s | not yet (Phase 2) |
+| a WebAssembly program, spawn to exit (warm) | | | 32 / 53 ms |
+
+The first, noisy numbers (other tests running at the same time), kept for the WebKit row they alone have:
+
 First numbers, one Windows desktop, headless, 3 fresh-browser runs per engine, medians. Noisy: other tests ran on the machine at the same time and every WebContainers step crosses the network; a quiet rerun replaces them before any comparison is quoted.
 
 | Step | WC Chromium 141 | WC Firefox 142 | WC WebKit 26 | Holospace Chromium / Firefox / WebKit |
@@ -165,15 +178,42 @@ First numbers, one Windows desktop, headless, 3 fresh-browser runs per engine, m
 
 What the numbers say, and do not: Holospace's file system is a tree in the page, WebContainers' sits behind a frame and a worker, so the 50x to 10,000x on files is partly where each keeps its files; it is still what an API caller waits for. Holospace has no Node yet, so the steps that matter most to a WebContainers user have no Holospace number.
 
+## Speed by content address (2026-11-30)
+
+What a spawn cost, measured first (`bench/pages/holospace-perf.mjs`, visit 2 a reload in the same profile), then the levers BLAKE3 labels make safe:
+- jco's output is a pure function of the component's bytes, jco's own files and the mode, so it is kept across visits under those labels (`shell/derived.mjs`, IndexedDB): output blobs re-hashed on every read, the record sealed with the browser's non-extractable HMAC key, anything that does not hold refused and dropped. A returning visit loads no jco at all.
+- Opening the kernels and transpiling a command do not depend on each other, so both start at boot and at `commands.add`.
+- Each core module is compiled once per component label and name and handed to each worker compiled.
+- One spare worker is held ready after a program has run (each worker still runs one process).
+- The live tree gives a program its files in one pass, and the program's mirror shares their bytes, copying a file only when the program writes it, so an unchanged file is known by identity at exit instead of compared byte by byte.
+
+Before (the previous commit, `bench/results/2026-11-30-holospace-perf-before.json`) and after (`…-after.json`), one Windows desktop, headless, 3 fresh-browser runs per engine, medians:
+
+| Step | Chromium 141 | Firefox 142 | WebKit 26 |
+|---|---|---|---|
+| first spawn, returning visit | 725 → 273 ms | 1,197 → 538 ms | 1,360 → 529 ms |
+| first spawn, first visit | 721 → 671 ms | 1,395 → 1,130 to 1,489 ms (noisy) | 1,284 → 1,343 ms |
+| warm spawn, median of 10 | 37 → 27 ms | 73 → 53 ms | 125 → 78 ms |
+| 8 MiB through a program to stdout | 149 → 54 ms | 160 → 110 ms | 312 → 121 ms |
+| a spawn over 5,000 files | 124 → 78 ms | 283 → 138 ms | 308 → 144 ms |
+
+What it says: a returning visit's first program now starts 2.2x to 2.7x sooner, and throughput and workspace scaling roughly doubled in every engine. A first-ever visit is no better: jco itself (6.24 MB, 0.5 to 2 s) is the floor, and in WebKit overlapping it with the kernels costs about 250 ms (1,324 to 1,431 ms without the overlap, 1,558 to 1,789 ms with it, measured apart) where Chromium and Firefox gain 100 to 260 ms; the overlap is kept. What is left on a returning visit is opening the kernels (about 250 ms in Chromium).
+
+Next by the same rule, from Hologram's own primitives (`crates/hologram-space/src/piece.rs`): BLAKE3 piece tables (32 bytes per MiB) so a read of a large blob hashes only the pieces it touches; verified fetch of pieces from several sources at once (`hologram-net` http `fetch_pieces`, to port to `fetch()` with Range); resuming the x86-64 machine with RAM fetched on touch (`Cpu::resume_lazy`); and memoising a pure step by its inputs' labels, as `GraphMemo` does, for the kernels' own opening.
+
 ## Phase 1 progress (2026-11-30)
 
 Done:
 - D1 to D4 recorded as proposals awaiting ratification (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`); `NODE-DECISION.md` rewritten.
 - prism-code 0.11.9: both kernels check, build and verify; the shell's toolchain and `ide.json` re-pinned together; the shell's build reports `weight` with prism-code's own module.
-- The runtime kernel (`runtime/`, made by `npx prism-code@0.11.9 init`): HK-17 `blocking` and HK-18 `builtin`, 17 of 17 theorems, 61 of 61 vectors, two planted defects rejected; pinned on demand in the shell; built and published by the pages workflow. HK-17 was corrected the same day: JSPI cannot suspend a JavaScript stack, so it is answered only for a WebAssembly caller.
+- The runtime kernel (`runtime/`, made by `npx prism-code@0.11.9 init`): HK-17 `blocking` and HK-18 `builtin` (now 32 of 32 theorems and 788 of 788 vectors with HK-19), two planted defects rejected; pinned on demand in the shell; built and published by the pages workflow. HK-17 was corrected the same day: JSPI cannot suspend a JavaScript stack, so it is answered only for a WebAssembly caller.
 - `bench/`: the baseline above, both sides.
 - `shell/blocking.mjs`: the three strategies HK-17 answers, in Chromium, Firefox and WebKit (9 of 9 browser tests).
 - `shell/vfs.mjs`: the live file system; `shell/api.mjs`: `@holospace/api`, WebContainers' 1.6.4 surface over it, spawning WebAssembly programs by the kernels.
-- Shell tests: 415 of 415 in Node.
+- HK-19 `semver` (hand-written LexLean): 15 theorems, the kernel held to npm's semver on 1,218 comparisons; `shell/semver.mjs` reads npm ranges over it, held to npm on 1,100 range cases. Two guarantees first written were false and Lean's kernel refused them; a planted defect showed the first set did not say which way is newer, and three guarantees now do.
+- The baseline rerun quietly (Chromium, Firefox).
+- Shell tests: 419 of 419 in Node.
 
-Not done yet, in order: a quiet rerun of the baseline; `resolve` and `semver` words (hand-written LexLean: they need numbers, not a rule table); the store keeping the live tree on every change; WASI programs on the live tree instead of a copy; the kappa-registry client and its conformance suite; reading `@webcontainer/snapshot` bytes.
+- Speed by content address: see the section above.
+
+Not done yet, in order: a `resolve` word (Node's module resolution); the store keeping the live tree on every change; WASI programs on the live tree instead of a copy; the kappa-registry client and its conformance suite; reading `@webcontainer/snapshot` bytes.

@@ -18,3 +18,10 @@ Feature: holospace
     When prism-code check proves its 9 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with builtin are answered by the runtime kernel, by HolospaceBuiltin
+
+  @HK-19 @build
+  Scenario: A version comparison for package resolution: a larger major, else minor, else patch is the greater release version; the order is total, antisymmetric and transitive; greater and at most, and less and at least, are complements; a caret match is never below its base, keeps a major above 0 and is exact on 0.0.z; a tilde match lies within the caret match unless the base is 0.0.z; and on major 0 the caret match lies within the tilde match
+    Given the model in app/src/HolospaceSemverProofs.lex.tex
+    When prism-code check proves its 15 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with semver are answered by the runtime kernel, by HolospaceSemver, as npm's semver 7.7.3 answers them for release versions
