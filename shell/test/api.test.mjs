@@ -6,6 +6,10 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { WebContainer, auth, configureAPIKey } from "../api.mjs";
 import { kernels } from "./helpers.mjs";
+import { fetchJco } from "../wasi/fetch-jco.mjs";
+
+// spawn transpiles a component with jco, fetched by its pin first (test files run in parallel, each may be first).
+await fetchJco();
 
 const probe = new Uint8Array(await readFile(new URL("../fixtures/wasi/probe.wasm", import.meta.url)));
 const text = async (stream) => { let out = ""; await stream.pipeTo(new WritableStream({ write(c) { out += c; } })); return out; };
@@ -87,7 +91,7 @@ test("spawn: a WASI program from the command table runs by the kernels, in the w
     c.holospace.commands.add("probe", probe);
     const args = await c.spawn("probe", ["args", "one"], { env: { MODE: "test" } });
     const [out, code] = await Promise.all([text(args.output), args.exit]);
-    assert.equal(code, 0);
+    assert.equal(code, 0, out);
     assert.match(out, /arg one/);
     await c.fs.writeFile("in.txt", "from the api");
     const cat = await c.spawn("probe", ["cat", "in.txt"]);
