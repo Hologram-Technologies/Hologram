@@ -2,13 +2,13 @@
 
 2026-11-30. Status: proposed, research and planning only; nothing here is built. The prompt that drives it is `cursor-parity-prompt.md` at the repository root.
 
-It rests on decisions D1 to D4, which are proposals awaiting the accountable owner (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`; GOVERNANCE.md names no owner). Everything that rests on them is conditional, and section 9 names the further decisions, D5 to D22, that belong to the owner.
+It rests on decisions D1 to D4, which are proposals awaiting the accountable owner (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`; GOVERNANCE.md names no owner). Everything that rests on them is conditional, and section 9 names the further decisions, D5 to D25, that belong to the owner.
 
 ## 1. Answer
 
 Cursor is a desktop editor whose intelligence runs on Cursor's servers: every request, even with the person's own key, passes through Cursor's backend, and its index lives there (section 2). Holospace can deliver the same capabilities with the opposite shape: the agent loop, index, checkpoints and transcripts live in the tab, named by BLAKE3 κ-labels; the only things that leave are calls to a model provider or peer the person chose, each decided by a proved kernel word.
 
-The work is one new on-demand kernel (the agent kernel, a fourth holo, words HK-23 to HK-38), a secret worker that holds keys no page script can read, an agent loop and context builder in a worker, a κ-addressed index, an MCP bridge on Foundry's pattern for external agents, and Verdant-compatible delegation for background agents.
+The work is one new on-demand kernel (the agent kernel, a fourth holo, words HK-23 to HK-39), a secret worker that holds keys no page script can read, an agent loop and context builder in a worker, a κ-addressed index, an MCP bridge on Foundry's pattern for external agents, and Verdant-compatible delegation for background agents.
 
 Phase 1: ask, edit, complete, safely (keys, model calls, context packs, chat, inline edit, Tab, checkpoints, MCP both ways). Phase 2: the agent that does the work (agent mode, terminal, index and search, rules, memories, CLI, local models). Phase 3: agents in the background and together (delegation over Verdant, STCH capsules, review, team policy, extensions, evidence).
 
@@ -256,6 +256,38 @@ As Foundry's FA-96 and FA-97 (section 4): a small stdio MCP server the person ru
 
 Providers whose APIs answer browser CORS requests are called directly from the secret worker (to verify per provider in Phase 1: the Anthropic SDK has a `dangerouslyAllowBrowser` option, which implies browser calls are possible with an explicit opt-in; OpenAI-compatible and Gemini endpoints unverified). Providers that refuse CORS are reached only through a relay the person enabled for that host, labelled "relay" (D3, D6). Remote MCP servers over streamable HTTP are clients of the same path, with each of their tools given an effect class by the person before first use. Local models run in the index or a model worker on WebGPU (WebAssembly fallback), weights by κ.
 
+### 6.7 Prism apps: the agent's first workload
+
+The agent must build, run, audit and formally verify Prism apps written in LexLean entirely in the tab, starting from exactly what `npx prism-code@latest init` writes, so that a project moves between a laptop and a holospace with no change and no conversion.
+
+What prism-code is today (read 2026-11-30 from `npx prism-code@latest --help` and npm): `prism-code` 0.11.12 (published 2026-11-30, 13.9 MB unpacked), with verbs `init` (writes UOR-Foundation/template by BLAKE3 label, `prism.toml` and the Prism skill, fetching nothing), `check`, `build`, `verify`, `vectors`, `run`, `eval`, `lock`, `brief`, `defects` (plants each defect the brief names), `inspect`, `record`/`replay`, `attest`/`verify-attestation`, `push` (to a store, `ipfs` or `github:`), `pull`, `dev`, `edit`, `skill` and `skill verify` (Lean proves the skill gate's theorems), and container and image groups; package exports include `./browser`, `./webgpu`, `./edit`, `./init` and `./reprove`.
+
+What the shell already does (`shell/README.md`, Prism SDK journey; `shell/prism-shell.mjs`): `init`, `check`, `build`, `verify`, `inspect`, `vectors` (alias `test`), `run` and `share` run in the browser with no server, from prism-code's own npm release pinned file by file by BLAKE3 (`toolchain-pin.mjs`), each job in a worker of its own; their names, arguments, exit codes and `--json` reports (`prism/report/1`) are prism-code's, and `test/parity.test.mjs` holds them equal to `npx prism-code@<pin>`, including the built holo byte for byte. The pin is 0.11.9 while npm's latest is 0.11.12 (the pin workflow moves it). Every other verb answers `notsupported` (status 69). In-tab `init` writes no Prism skill. First `check`/`build` fetch about 6 MB plus Lean's kernel (3.6 MB), then nothing. Measured in the page (Chess session, Chromium, one desktop, single runs): warm check 4.8 s (template) and 6.8 s (26-theorem chess app), build 10.0 s; with holospace#16's keys, in the toolchain job hosted in Node, an unchanged check 2.5 s and build 4.7 s.
+
+The contract this plan adds:
+1. Same project, both ways. A folder from `npx prism-code@latest init` opens in a holospace as is (mounted, pulled from GitHub, or dropped in), and a holospace project exported runs under `npx prism-code@latest check` with the same verdict. Tested on the template and the chess app.
+2. Same bytes. The holo an agent builds in the tab is byte for byte the holo `npx prism-code@<same version>` builds from the same files (the existing parity test, extended to every verb the agent uses).
+3. Latest, safely. The toolchain follows `prism-code@latest` through the pin workflow within a stated delay (D23); a toolchain runs only when every file matches the pinned listing's labels and npm's integrity (HK-39). An agent can never change the pin.
+4. Two engines, one answer. The pinned toolchain in workers is the fast path today; once holonode runs Node in the tab (WebContainers Phase 2), the real `npx prism-code@latest` runs too, and the parity test holds the two equal.
+5. The agent's tools are prism-code's verbs and LexLean's. In-tab and over MCP, the tools are `prism.init`, `prism.check`, `prism.build`, `prism.verify`, `prism.vectors`, `prism.run`, `prism.eval`, `prism.inspect`, `prism.defects`, `prism.lock`, `prism.brief`, `prism.share`, each returning `prism/report/1` with diagnostics that carry model source spans (`diagnostics.mjs`); plus LexLean's authoring tools under the names `lexlean-mcp` already uses (`lexicon_search`, `lexicon_read`, `explain`, `format`, `check`, `draft_read`, `draft_write`, `draft_assemble`), so the same Prism skill drives the tab, a laptop or lexlean-mcp (D24).
+6. The Prism skill is the agent's rule set. In-tab `init` writes the skill as npx does; the agent loads it through HK-33, and only after `skill verify`'s check holds (its label is the one prism-code carries), so an altered skill is refused before it instructs anyone.
+7. Verified means re-proved. A build reaches the running app only through HK-07; `verify` always re-proves with Lean's kernel in the tab and is never memoised (HK-37); a badge of verified is HK-38's, from a verdict naming the tree shown.
+8. Audit in the tab. An audit agent (HK-36) runs `inspect`, `vectors`, `verify`, `defects` (each planted defect must be refused) and Sigstore checks (`signatures.mjs`), and writes its findings as κ objects beside the holo; `attest` and `verify-attestation` follow, keyless signing through Sigstore's public services by HK-23 as labelled egress.
+
+The loop an agent runs, all in one tab, nothing but npm, the IDE's κ site and the model provider on the network log:
+
+```
+prism.init my-app            → template/2 workspace, Prism skill, prism.toml
+write model/*.lex.tex         → HK-29 apply on the agent's branch, checkpoint
+prism.check --json            → fails first (state first: the theorem and scenario before the rule)
+edit, check again             → diagnostics with source spans back to the model; memoised by verdictKey
+prism.build --json            → holo, CONFORMANCE.md; memoised by buildKey
+prism.vectors / prism.run     → vectors replayed; app served in a sandboxed View, its errors to the model
+prism.verify --json           → re-proved by Lean's kernel, never memoised
+prism.defects --json          → every planted defect refused
+promote (person's yes)        → HK-07 replace; share → holo://κ link
+```
+
 ## 7. Kernel words
 
 Numbered after HK-22. Each is a LexLean module in the agent kernel (HK-23 may land in the runtime kernel if the WebContainers track builds `egress` first). Each request is the word and its fields as words; each answer one word; anything not admitted is `invalid`, which the body treats as refuse.
@@ -279,6 +311,7 @@ Numbered after HK-22. Each is a LexLean module in the agent kernel (HK-23 may la
 
 | HK-37 | `memo` | a remembered result is reused | only when the κ of every input matches (pack, model weights or model id and provider, tool and its code κ, tree κ, toolchain κ); only for pure steps (class 0 on an immutable tree, embeddings, deterministic decoding, check and build verdicts as holospace#16 keys them); never for `verify` (PrismPM's rule); never from a peer's cache unless re-derived or signed by the person's own device; a remote model's sampled reply is reused only as the same transcript, never as a new answer | a verdict reused across a changed model file |
 | HK-38 | `claim` | a suggestion or change may be shown as verified | only when a check verdict (or test receipt) names exactly the tree κ that is shown, under the pinned toolchain; a stale or partial verdict shows unverified; speculative candidates run only in scratch trees with class 0 or 1 effects and no network | a suggestion labelled verified with a verdict for another tree |
+| HK-39 | `toolchain` | a prism-code release (or LexLean, Lean's kernel, the Prism skill) may run in the tab | only when every file matches the pinned listing's BLAKE3 label and npm's integrity; a newer release only through the pin workflow or the person's yes with both checks; never chosen by an agent, a model reply or an MCP client; the IDE's and the shell's pins name the same prism-code and LexLean | a toolchain file with a differing label run |
 
 Words not needed: Open VSX extensions are already a principal decided by `extensionGate` (HK-04 facts) and HK-09; they get no key and no tool grant except through HK-24 and HK-27.
 
@@ -294,7 +327,7 @@ Goal: a person grants a key or a local model once, then chats about their code, 
 
 | # | Item | Kernel words | Browser work | Acceptance test and planted defect |
 |---|---|---|---|---|
-| 1.1 | Agent kernel | HK-23 to HK-29 and HK-37 registered, proved, vectors | `npx prism-code@<pin> init agent`; pinned on demand in `kernel.mjs`; second readings as `test/specs/*.json` | `verify` exits 0; a decision ≤ 1 ms. Defect: each word's row in section 7, refused by `check`. |
+| 1.1 | Agent kernel | HK-23 to HK-29, HK-37 and HK-39 registered, proved, vectors | `npx prism-code@<pin> init agent`; pinned on demand in `kernel.mjs`; second readings as `test/specs/*.json` | `verify` exits 0; a decision ≤ 1 ms. Defect: each word's row in section 7, refused by `check`. |
 | 1.2 | Secret worker | HK-24, HK-23 | A worker on the shell's origin (D9) holding provider keys sealed under a non-extractable AES-GCM key in the store; a grant UI in the shell, not the IDE; `fetch` and SSE only from this worker; CSP `connect-src` per granted host | An IDE-frame script, an extension and a View each try to read or use the key: all refused, and a network log shows the key only in requests to its granted host. Defect: expose the key on `holospace-ide/1`; the test fails. |
 | 1.3 | Provider adapters | HK-25 | Messages (Anthropic), chat completions (OpenAI-compatible), Gemini: streaming, tool calls, prompt caching; recorded-provider fixtures; CORS checked per provider and recorded in this file | Same pack κ gives the same prompt κ; a refused model call sends no bytes. Defect: send before `model` answers. |
 | 1.4 | Context packs | HK-26 | `@file`, `@folder`, `@code` (symbol), `@terminal` (last output), `@diagnostics`, `@git` (local history via the live tree's tags), `@docs` and `@web` via HK-23; `.cursorignore` and `.holoignore` read | An ignored `.env` never appears in any prompt κ across 1,000 generated packs. Defect: skip the ignore fact. |
@@ -309,6 +342,7 @@ Goal: a person grants a key or a local model once, then chats about their code, 
 | 1.13 | Memo layer | HK-37 | One memo for the agent worker, index worker and Tab: input κ to output κ, LRU in memory over the store's derived records (`derived.mjs`, sealed), the `GraphMemo` pattern; prefix-stable prompt layout so provider prompt caches hit too | A repeated Tab context is answered from the memo with no network request; a changed input byte misses. Defect: key without the model's κ. |
 | 1.14 | MCP protocol layer | none new (UorMcp's own proofs), HK-28 | UOR-Foundation/mcp core compiled to WebAssembly, pinned by κ, as the inbound frame handler; `initialize` shim (D19); its Origin/Host allow-list and typed refusals in front of HK-28 | MCP conformance scenarios pass through the bridge; a frame from a non-allowed origin is refused before any tool. Defect: skip the Origin check. |
 | 1.15 | Throughput plumbing | HK-17 (isolation facts) | Kernel asks batched per turn (one round trip for all tool calls of a turn); `Transferable` buffers between workers, never copies; streamed writes visible only once their κ holds (`put_writer`); BLAKE3 in WebAssembly SIMD on the hot path (`hash.mjs`) | Agent turn with 20 parallel tool calls costs ≤ 2 kernel round trips. Defect: one ask per call. |
+| 1.16 | Prism loop as agent tools | HK-39, HK-29, HK-07, HK-37 | The shell's existing verbs (`init`, `check`, `build`, `verify`, `inspect`, `vectors`, `run`, `share`) offered as tools in-tab and over MCP (6.7); `prism/report/1` diagnostics with source spans fed back to the model; holospace#16's verdict, build and image keys; in-tab `init` writes the Prism skill as npx does; pin moved to 0.11.12 | An agent, given "a tic-tac-toe app whose moves are proved legal", runs init, writes LexLean, sees check fail, fixes it, builds, replays vectors, runs it in a View and verifies, in three engines with the network log showing only npm, the IDE's κ site and the provider; the holo equals `npx prism-code@0.11.12 build`'s byte for byte. Defects: a vector altered (vectors refuses), a toolchain file swapped (HK-39 refuses), a verify answered from the memo (HK-37 refuses). |
 
 Phase 1 budgets (targets, open until measured in three engines):
 
@@ -328,8 +362,13 @@ Phase 1 budgets (targets, open until measured in three engines):
 | Apply a 20-file diff and write its checkpoint | ≤ 50 ms p50 |
 | Restore a checkpoint | ≤ 100 ms p50 |
 | MCP bridge round trip (signature, kernel, a `read`) | ≤ 15 ms p50 |
+| `prism.init` in the tab | ≤ 500 ms, nothing fetched after the first toolchain load |
+| `prism.check`, template app, model unchanged, in the page | ≤ 3 s (today 4.8 s warm in the page; 2.5 s with holospace#16 in Node) |
+| `prism.check` after a one-line edit, chess app | ≤ 7 s (today 6.8 s warm, before #16) |
+| `prism.build`, model unchanged | ≤ 5 s (4.7 s with #16 in Node) |
+| Toolchain first use (LexLean, prism-code modules, Lean's kernel), on demand | ≤ 10 MB transferred, once; then offline |
 
-Gate: HK-23 to HK-29 and HK-37 registered, proved, `verify` exits 0 on all four kernels; every row's test passes in three engines with its planted defect refused; the secret test passes against every principal; budgets measured with engine, machine and runs; owner decisions D5 to D9 answered or recorded open with no Phase 1 item resting on an unanswered one.
+Gate: HK-23 to HK-29, HK-37 and HK-39 registered, proved, `verify` exits 0 on all four kernels; every row's test passes in three engines with its planted defect refused; the secret test passes against every principal; budgets measured with engine, machine and runs; owner decisions D5 to D9 answered or recorded open with no Phase 1 item resting on an unanswered one.
 
 ### Phase 2. The agent that does the work
 
@@ -347,6 +386,7 @@ Goal: give the agent a goal; it plans, reads, searches, edits many files, runs c
 | 2.8 | CLI and headless agent | HK-28, HK-27 | `holospace-agent` as an MCP client and a CLI over the bridge: run the in-tab agent on a goal from a terminal or CI, get a transcript κ and a branch manifest κ; the inverse of 1.10 | `holospace-agent "fix the failing check"` in a terminal ends with a branch and a transcript κ, offline from the tab's store. Defect: CLI writes the live tag. |
 | 2.10 | Verified speculation | HK-38, HK-30, HK-37 | For each agent edit and multi-line Tab suggestion, up to N candidates checked in parallel scratch trees (copy-on-write over the live tree: an unchanged file is shared by κ), each in its own short-lived worker; best-of-n ranked by verdict, then by the model; the UI badges only HK-38-verified suggestions | On a fixture with one correct and two wrong candidates, only the correct one is badged verified. Defect: badge from a verdict of another tree. |
 | 2.11 | Parallel agents | HK-27, HK-29 | Several agent loops in one tab, each on its own branch tag over the shared tree (forking is O(1): a tag); `/best-of-n` across models | Three agents on one task produce three branches, none touching the live tag. |
+| 2.12 | The whole Prism SDK in the tab | HK-39, HK-33 | The verbs the shell answers `notsupported` today that agents need: `lock`, `eval`, `brief`, `defects`, `record`/`replay`, `skill verify`, from the same pinned release; LexLean authoring tools under lexlean-mcp's names (D24); the Prism skill loaded as rules only after `skill verify`; once holonode runs (WebContainers Phase 2), `npx prism-code@latest` itself, held equal to the pinned path | A project made by `npx prism-code@latest init` on a laptop is mounted, edited by an agent and checked in the tab, then checked on the laptop with the same verdict and holo label; `defects` refuses every planted defect. Defects: an altered skill loaded (refused by `skill verify`), a `lock` that drifts from npx's. |
 | 2.9 | Prompt and proof caching | none (pure, by κ) | Provider prompt caching keyed by stable prefix order; holospace#16's verdict, build and image keys for the agent's check loop; derived-cache entries for embeddings | A second identical check in an agent loop is remembered; `verify` takes none. Defect: reuse a verdict across a changed model file. |
 
 Phase 2 budgets:
@@ -381,6 +421,7 @@ Goal: start an agent and close the tab; it runs on another of the person's devic
 | 3.7 | Sharing and sync | HK-34, HK-32 | Transcripts, checkpoints and indexes synced sealed to the person's devices; pushed to kappa-registry only by choice; IPNS names for a shared transcript (D10) | A synced index on a second device gives the same search results with no re-embedding. |
 | 3.9 | Agents that move | HK-34, HK-05 (lifecycle) | An agent session suspended as a κ snapshot (transcript head, checkpoint, memo index, model KV state as pages); resumed on another device with pages fetched and verified on first touch (Hologram's `resume_lazy` pattern), over `BareNetSync`-style framing on WebRTC | Suspend mid-task on one browser, resume on another, same next step; a forged page is refused. Defect: accept a page without its hash. |
 | 3.10 | Index and memo shared across devices | HK-32, HK-37 | Index roots and memo entries synced sealed between the person's devices by κ; a device re-derives or trusts only its own signed entries | A second device searches a known tree with zero re-embedding. Defect: use a peer's unsigned memo. |
+| 3.11 | Audit and publish Prism apps | HK-36, HK-23, HK-39 | Audit agent: `inspect`, `vectors`, `verify`, `defects`, Sigstore checks, findings as κ objects beside the holo; `attest` and `verify-attestation` (keyless through Sigstore's public services, labelled egress); `push` to a store, `ipfs` or `github:` through HK-23 and the person's grants; open in Prism registry and Foundry by `holo://κ` | A third party re-proves a shared holo in a fresh browser from its link alone and gets the same verdict. Defect: a holo whose proof record was altered opens verified. |
 | 3.8 | Evidence | none | Bench: the same scenarios in Holospace and, for reference, Cursor's published figures (never presented as measured by us); `CONFORMANCE.md` of the agent kernel lists every gap-table row at its level; security review | Every row at its level; numbers with engine, machine and runs. |
 
 Phase 3 budgets:
@@ -419,6 +460,9 @@ None of these is decided here. Each is recorded as a proposal for the accountabl
 | D20 | Upstream fixes to Hologram this plan relies on (browser piece fetch, hash-checked lazy weights, OPFS pin and index, wasmi fuel and memory limits, signatures beyond traits) | contribute upstream; carry in Holospace; avoid | contribute upstream, carry a tested copy until merged, pinned by κ | 1.15, 2.7, 3.9 |
 | D21 | Local inference stack | hologram-ai (not studied); Hologram compute plus own tokenizer and sampling; a llama.cpp WebAssembly build; WebGPU runtime | study hologram-ai first; choose by measurement in three engines | 2.7 |
 | D22 | Cross-origin isolation to unlock shared-memory compute pools | never; opt-in per holospace when the host can send COOP/COEP; default | opt-in only, as D3 says: isolation accelerates, never required | 2.7, 2.10 |
+| D23 | How soon the in-tab toolchain follows `prism-code@latest` | same day through the pin workflow; within a week; manual | same day through the pin workflow, with the parity test as its gate | 1.16, 2.12 |
+| D24 | Agent tool names for Prism and LexLean | prism-code's verbs plus lexlean-mcp's tool names; Holospace's own | prism-code's and lexlean-mcp's names, so one Prism skill works everywhere; agree with the PrismPM and LexLean owners | 1.16, 2.12 |
+| D25 | Where the in-tab Prism skill and template come from | the pinned prism-code release only; also the template repository | the pinned release only, as npx does (it fetches nothing at init) | 1.16 |
 
 Also open, from earlier actions and still needed here: D2's domain name, and kappa-registry's cross-origin writes (WEBCONTAINERS-PARITY.md); until registry writes work, transcripts and indexes are pushed through a labelled relay or not at all.
 
@@ -451,5 +495,6 @@ Not verified in this research (each said where it is used): each provider's CORS
 | B7 | Replayable, auditable work | audit logs without prompts or code (Enterprise) | the transcript is a hash-linked κ chain of every prompt, reply, call and result | replay a session from its head κ in a fresh browser and get the same tree κ |
 | B8 | Zero first-visit weight | a desktop app install | everything on demand, kernel included | first-visit bytes unchanged (Phase 1 budget) |
 | B9 | One proved protocol layer | MCP client, OAuth | UOR-Foundation/mcp's Lean-checked core plus Foundry's signed bridge and `grant` | MCP conformance through the bridge; replayed and unsigned calls refused |
+| B10 | Formally verified apps, built by agents in a browser | Cursor runs tests; no proof assistant in the loop | the whole Prism SDK in the tab: LexLean, Lean's kernel, vectors, defects, Sigstore, each verb byte-equal to `npx prism-code`; verify always re-proved | the 1.16 agent task passes in three engines with the network off after first use; the holo equals npx's |
 
 None of these is a claim until its evidence exists. Cursor's figures are quoted from its pages, never measured here, and comparisons say so.
