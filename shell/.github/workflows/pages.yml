@@ -1,0 +1,68 @@
+name: pages
+# Publishes the shell as a static site, after the same tests the test workflow runs.
+# The site is the files of this repository, plus the worker bundled into one file and precache.json.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    # To create the release below. Nothing else here writes to the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect the compatibility corpus
+        run: npm run collect
+      - name: Kernel, open path, host and compatibility
+        run: npm test
+      - name: Assemble the site
+        run: |
+          npm run precache
+          npm run machine
+          mkdir _site
+          cp -r index.html space.html space-start.mjs view.html trusted-types.mjs space.bundle.mjs space.mjs player.mjs adopt.mjs source.mjs ide.mjs ide-bridge.mjs reprove.mjs stores.mjs origin.mjs hash.mjs hash receipt.mjs lean-kernel shell.css shell.mjs worker.bundle.mjs holospace.mjs holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs library.json worker.mjs kernel.mjs open.mjs host.mjs view.mjs store.mjs kappa.mjs hologram.mjs store-worker.mjs session.mjs workspace.mjs workspace-store.mjs workbench.mjs machine-worker.mjs machine-pieces.mjs machine-net.mjs router-extension.mjs machine-v64-worker.mjs machine-app.mjs machine-display.mjs sw.js precache.json kernels vendor fixtures dev.mjs events.mjs signatures.mjs trust process.mjs prism-shell.mjs http.mjs wasi.mjs wasi-host.mjs wasi-http.mjs wasi-worker.bundle.mjs wasi-jco.bundle.mjs wasi terminal.mjs terminal worker-start.mjs backing.mjs toolchain-pin.mjs toolchain.mjs toolchain-job.mjs toolchain-init.mjs toolchain _site/
+          mkdir -p _site/machine && cp -r machine/base.json machine/sources.json machine/dist _site/machine/
+          # The frame every holospace shows (frame/build.mjs, run by npm run precache): its loader and what it published.
+          mkdir -p _site/frame && cp -r frame/mount.mjs frame/published _site/frame/
+          # The default IDE of space.html, when the repository names one.
+          if [ -f ide.json ]; then cp ide.json _site/; fi
+          # One origin per holospace, when the shell is published at a domain that serves every subdomain.
+          if [ -f origin.json ]; then cp origin.json _site/; fi
+      # The site serves only its latest build, so a site that pins this library by label could not
+      # fetch it again after the next publish. Each build is also a release named by its commit, whose
+      # addresses do not change. Asset names are flat; library.json gives each file's path.
+      - name: Keep this build of the library at an address that does not change
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="library-${GITHUB_SHA}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag exists"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Library at ${GITHUB_SHA:0:7}"               --notes "The Holospace library as published from commit ${GITHUB_SHA}: library.json names each file by its BLAKE3 label and size. Asset names are flat; library.json gives each file's path (kernel.json and the kernel holos belong in kernels/). These addresses do not change."               library.json holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs kernels/kernel.json kernels/*.holo
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
