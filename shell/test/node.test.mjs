@@ -604,3 +604,9 @@ test("crypto.createHash md5 and sha512, and their HMACs, as Node's digests", asy
   const { out } = await ours({ "main.js": code }, ["main.js"]);
   assert.equal(out, `${want.join(" ")}\n`);
 });
+
+test("url.pathToFileURL keeps a trailing separator, and crypto.hash works detached, as Node's do", async () => {
+  const code = `const { pathToFileURL } = require("url"); const { hash } = require("crypto"); console.log(pathToFileURL("/a/b/").href, pathToFileURL("/a/b").href, new URL("./src/", pathToFileURL("/home/p/")).href, hash("sha1", "x"));`;
+  const { out } = await ours({ "main.js": code }, ["main.js"]);
+  assert.equal(out, `file:///a/b/ file:///a/b file:///home/p/src/ ${(await import("node:crypto")).createHash("sha1").update("x").digest("hex")}\n`);
+});

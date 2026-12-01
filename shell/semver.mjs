@@ -6,10 +6,11 @@
 // the candidates greatest first by their numbers and stops at the first the kernel admits: a search order, held to the
 // kernel's order by test/semver.test.mjs, so a package with hundreds of versions costs a few questions, not hundreds.
 //
-// Prereleases as far as the kernel can answer them: a release against a prerelease bound is exact (the bound is read
-// as its release); a prerelease satisfies only a range that names a prerelease of its own version (npm's rule), by
-// equality with that bound or by the kernel's order of the version itself. An order between two prereleases of one
-// version is refused (`semver.prerelease`): HK-19 orders release versions. A component over nine digits is refused by
+// Prereleases: a release against a prerelease bound is exact (the bound is read as its release); a prerelease satisfies
+// only a range that names a prerelease of its own version (npm's rule). Two prereleases of one version are ordered as
+// semver 2.0 orders them (identifiers left to right; a numeric one below a text one; numbers by value, text by its
+// characters' codes; more identifiers above fewer when the rest are equal), every comparison of two numbers (a value,
+// a character's code, a count) put to the kernel as the order of two versions. A component over nine digits is refused by
 // the kernel.
 
 const failure = (code, message) => Object.assign(new Error(message), { code });
@@ -112,14 +113,29 @@ export function semverResolver(decide) {
     if (op === "eq") return false;
     return ask(op === "gt" ? "gte" : op === "lte" ? "lt" : op, bare, bound);
   };
+  // Two numbers ordered by the kernel, as the versions n.0.0 and m.0.0.
+  const order = async (n, m) => ((await ask("gt", `${n}.0.0`, `${m}.0.0`)) ? 1 : (await ask("lt", `${n}.0.0`, `${m}.0.0`)) ? -1 : 0);
+  const NUMERIC = /^(0|[1-9]\d*)$/;
+  // Two prerelease identifier lists of one version, as semver 2.0 orders them: -1, 0 or 1.
+  const comparePre = async (pa, pb) => {
+    const a = pa.split("."), b = pb.split(".");
+    for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+      if (a[i] === b[i]) continue;
+      const na = NUMERIC.test(a[i]), nb = NUMERIC.test(b[i]);
+      if (na && nb) return order(a[i], b[i]);
+      if (na !== nb) return na ? -1 : 1;
+      for (let k = 0; k < Math.min(a[i].length, b[i].length); k += 1) if (a[i][k] !== b[i][k]) return order(a[i].charCodeAt(k), b[i].charCodeAt(k));
+      return order(a[i].length, b[i].length);
+    }
+    return order(a.length, b.length);
+  };
   // A prerelease T-p: only in a set that names a prerelease of T itself (npm's rule); against a bound of another
-  // version, T's order is the kernel's; against T itself, only equality is known here, and an order between two
-  // prereleases of T is refused, not guessed (HK-19 orders release versions).
+  // version, T's order is the kernel's; against a prerelease of T, the two prereleases' order (comparePre).
   const prereleaseHolds = async (tuple, pre, op, bound, boundPre) => {
     if (bound !== tuple) return op === "eq" ? false : ask(op, tuple, bound);
     if (boundPre === undefined) return op === "lt" || op === "lte";
-    if (boundPre === pre) return op !== "gt" && op !== "lt";
-    throw failure("semver.prerelease", `${tuple}-${pre} against ${bound}-${boundPre}: the order of two prereleases is not the kernel's to answer yet`);
+    const c = boundPre === pre ? 0 : await comparePre(pre, boundPre);
+    return op === "eq" ? c === 0 : op === "gt" ? c > 0 : op === "lt" ? c < 0 : op === "lte" ? c <= 0 : c >= 0;
   };
   const satisfiesParsed = async (version, alternatives) => {
     if (typeof version !== "string") return false;
@@ -138,7 +154,7 @@ export function semverResolver(decide) {
     return false;
   };
   const compareRelease = async (a, b) => ((await ask("gt", a, b)) ? 1 : (await ask("lt", a, b)) ? -1 : 0);
-  // A prerelease sorts below its release; two prereleases of one version are refused, as above.
+  // A prerelease sorts below its release; two prereleases of one version by comparePre.
   const compare = async (a, b) => {
     const [ta, pa] = a.split(/-(.*)/s), [tb, pb] = b.split(/-(.*)/s);
     const byTuple = await compareRelease(ta, tb);
@@ -146,7 +162,7 @@ export function semverResolver(decide) {
     if (pa === undefined) return 1;
     if (pb === undefined) return -1;
     if (pa === pb) return 0;
-    throw failure("semver.prerelease", `${a} and ${b}: the order of two prereleases is not the kernel's to answer yet`);
+    return comparePre(pa, pb);
   };
   return Object.freeze({
     satisfies: async (version, range) => satisfiesParsed(version, parseRange(range)),

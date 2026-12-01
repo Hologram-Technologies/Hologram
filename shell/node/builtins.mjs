@@ -428,7 +428,8 @@ function urlModule() {
   return {
     URL, URLSearchParams,
     fileURLToPath(url) { const u = typeof url === "string" ? new URL(url) : url; if (u.protocol !== "file:") throw Object.assign(new TypeError("The URL must be of scheme file"), { code: "ERR_INVALID_URL_SCHEME" }); return decodeURIComponent(u.pathname); },
-    pathToFileURL: (path) => new URL(`file://${encodeURI(normalize(path, globalThis.process?.cwd?.() ?? "/")).replace(/[?#]/g, encodeURIComponent)}`),
+    // As Node's: a path that ends in a separator keeps it (a directory's URL, against which others resolve).
+    pathToFileURL: (path) => { const full = normalize(String(path), globalThis.process?.cwd?.() ?? "/"); const slash = /\/$/.test(String(path)) && full !== "/" ? "/" : ""; return new URL(`file://${encodeURI(full + slash).replace(/[?#]/g, encodeURIComponent)}`); },
     parse(text) { try { const u = new URL(text); return { protocol: u.protocol, host: u.host, hostname: u.hostname, port: u.port || null, pathname: u.pathname, search: u.search || null, query: u.search ? u.search.slice(1) : null, hash: u.hash || null, href: u.href, path: `${u.pathname}${u.search}` }; } catch { return { protocol: null, host: null, pathname: text, path: text, href: text, search: null, query: null, hash: null }; } },
     format: (u) => (u instanceof URL ? u.href : `${u.protocol ?? ""}${u.slashes || u.protocol ? "//" : ""}${u.host ?? u.hostname ?? ""}${u.pathname ?? ""}${u.search ?? ""}${u.hash ?? ""}`),
   };
@@ -473,7 +474,7 @@ function cryptoModule(buffer) {
       return hash;
     },
     // Node 21.7's one-shot digest: hash(algorithm, data, outputEncoding = "hex").
-    hash(algorithm, data, encoding = "hex") { const digest = this.createHash(algorithm).update(data).digest(); return encoding === "buffer" ? digest : digest.toString(encoding); },
+    hash(algorithm, data, encoding = "hex") { const digest = cryptoApi.createHash(algorithm).update(data).digest(); return encoding === "buffer" ? digest : digest.toString(encoding); },
     getHashes: () => Object.keys(hashes),
     // HMAC over these hashes (block 64 bytes each), timingSafeEqual, and key objects named but refused (extras.mjs).
     ...cryptoExtras({ Buffer: buffer.Buffer, createHash: (name) => cryptoApi.createHash(name), blockSizes: { sha256: 64, sha512: 128, sha1: 64, md5: 64, blake3: 64 } }),

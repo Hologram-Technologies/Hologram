@@ -61,7 +61,7 @@ test("prerelease bounds and versions are answered as npm answers them, or refuse
     assert.equal(got, expected, `${version} satisfies ${range}`);
     answered += 1;
   }
-  assert.ok(answered >= 280, `answered ${answered}, refused ${refused}`);
+  assert.deepEqual([answered, refused], [satisfies.length, 0], "every case answered as npm answers it");
   // gensync publishes only prereleases; Babel names it ^1.0.0-beta.2, and npm takes its latest, 1.0.0-beta.2.
   assert.equal(await resolver.maxSatisfying(["1.0.0-beta.2"], "^1.0.0-beta.2"), "1.0.0-beta.2");
   assert.equal(await resolver.maxSatisfying(["7.24.0", "7.0.0-beta.3", "8.0.0"], "^7.0.0-0"), "7.24.0");
@@ -103,4 +103,13 @@ test("maxSatisfying's greatest-first search chooses what asking every version wo
     }
   }
   assert.ok(compared > 300, `${compared} searches compared`);
+});
+
+// semver.org 2.0 §11's own example: each version below the next.
+test("two prereleases of one version are ordered as semver 2.0 orders them, every comparison the kernel's", async () => {
+  const semver = semverResolver(decide);
+  const chain = ["1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0"];
+  for (let i = 0; i < chain.length; i += 1) for (let j = 0; j < chain.length; j += 1) assert.equal(await semver.compare(chain[i], chain[j]), Math.sign(i - j), `${chain[i]} against ${chain[j]}`);
+  assert.equal(await semver.maxSatisfying(["1.0.0-next.0", "1.0.0-next.24", "1.0.0-next.3", "0.9.0"], "^1.0.0-next.3"), "1.0.0-next.24");
+  assert.equal(await semver.satisfies("1.0.0-next.0", "^1.0.0-next.24"), false);
 });

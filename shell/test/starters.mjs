@@ -60,6 +60,81 @@ NestFactory.create(AppModule).then((app) => app.listen(3000));
   },
   // ---- the Vite family, as create-vite's templates make them ----
   ...viteStarters(),
+  // ---- meta-frameworks: a page rendered on the server ----
+  {
+    name: "astro",
+    files: {
+      "package.json": pkg("astro-app", { scripts: { dev: "astro dev --port 4321" }, dependencies: { astro: "^5.0.0" } }),
+      "astro.config.mjs": `import { defineConfig } from "astro/config";\nexport default defineConfig({ telemetry: false });\n`,
+      "src/pages/index.astro": `---\nconst name = "Astro";\n---\n<html><body><h1>Hello from {name}</h1></body></html>\n`,
+    },
+    run: ["npm", "run", "dev"], path: "/", expect: /Hello from Astro/,
+  },
+  {
+    name: "sveltekit",
+    files: {
+      "package.json": pkg("sveltekit-app", { scripts: { dev: "vite dev --port 5173" }, devDependencies: { "@sveltejs/kit": "^2.0.0", "@sveltejs/adapter-auto": "^6.0.0", "@sveltejs/vite-plugin-svelte": "^6.0.0", svelte: "^5.0.0", vite: "^7.1.0" } }),
+      "svelte.config.js": `import adapter from "@sveltejs/adapter-auto";\nexport default { kit: { adapter: adapter() } };\n`,
+      "vite.config.js": `import { sveltekit } from "@sveltejs/kit/vite";\nimport { defineConfig } from "vite";\nexport default defineConfig({ plugins: [sveltekit()] });\n`,
+      "src/app.html": `<!doctype html><html><head>%sveltekit.head%</head><body><div>%sveltekit.body%</div></body></html>\n`,
+      "src/routes/+page.svelte": `<script>let count = $state(0);</script>\n<h1>Hello from SvelteKit</h1><button onclick={() => count++}>{count}</button>\n`,
+    },
+    run: ["npm", "run", "dev"], path: "/", expect: /Hello from SvelteKit/,
+  },
+  {
+    name: "react-router",
+    files: {
+      "package.json": pkg("rr-app", { scripts: { dev: "react-router dev --port 5173" }, dependencies: { "@react-router/node": "^7.0.0", "@react-router/serve": "^7.0.0", isbot: "^5.1.0", react: "^19.2.0", "react-dom": "^19.2.0", "react-router": "^7.0.0" }, devDependencies: { "@react-router/dev": "^7.0.0", vite: "^7.1.0" } }),
+      "react-router.config.js": `export default { ssr: true };\n`,
+      "vite.config.js": `import { reactRouter } from "@react-router/dev/vite";\nimport { defineConfig } from "vite";\nexport default defineConfig({ plugins: [reactRouter()] });\n`,
+      "app/root.jsx": `import { Links, Meta, Outlet, Scripts } from "react-router";\nexport default function App() { return <html lang="en"><head><Meta /><Links /></head><body><Outlet /><Scripts /></body></html>; }\n`,
+      "app/routes.js": `import { index } from "@react-router/dev/routes";\nexport default [index("routes/home.jsx")];\n`,
+      "app/routes/home.jsx": `export default function Home() { return <h1>Hello from React Router</h1>; }\n`,
+    },
+    run: ["npm", "run", "dev"], path: "/", expect: /Hello from React Router/,
+  },
+  {
+    name: "nuxt",
+    files: {
+      "package.json": pkg("nuxt-app", { scripts: { dev: "nuxt dev --port 3000" }, dependencies: { nuxt: "^4.0.0", vue: "^3.5.0" } }),
+      "nuxt.config.js": `export default defineNuxtConfig({ devtools: { enabled: false }, telemetry: false });\n`,
+      "app/app.vue": `<template><h1>Hello from Nuxt</h1></template>\n`,
+    },
+    run: ["npm", "run", "dev"], path: "/", expect: /Hello from Nuxt/,
+  },
+  {
+    name: "nextjs",
+    files: {
+      "package.json": pkg("next-app", { scripts: { dev: "next dev --port 3000" }, dependencies: { next: "^15.0.0", react: "^19.2.0", "react-dom": "^19.2.0" } }),
+      "next.config.mjs": `export default {};\n`,
+      "app/layout.jsx": `export default function RootLayout({ children }) { return <html lang="en"><body>{children}</body></html>; }\n`,
+      "app/page.jsx": `export default function Page() { return <h1>Hello from Next.js</h1>; }\n`,
+    },
+    run: ["npm", "run", "dev"], path: "/", expect: /Hello from Next\.js/,
+  },
+  {
+    name: "qwik",
+    files: {
+      "package.json": pkg("qwik-app", { scripts: { dev: "vite --port 5173 --mode ssr" }, devDependencies: { "@builder.io/qwik": "^1.9.0", "@builder.io/qwik-city": "^1.9.0", vite: "^5.4.0" } }),
+      "vite.config.js": `import { defineConfig } from "vite";\nimport { qwikVite } from "@builder.io/qwik/optimizer";\nimport { qwikCity } from "@builder.io/qwik-city/vite";\nexport default defineConfig({ plugins: [qwikCity(), qwikVite()] });\n`,
+      "src/root.jsx": `import { component$ } from "@builder.io/qwik";\nimport { QwikCityProvider, RouterOutlet } from "@builder.io/qwik-city";\nexport default component$(() => <QwikCityProvider><head><meta charset="utf-8" /></head><body><RouterOutlet /></body></QwikCityProvider>);\n`,
+      "src/entry.ssr.jsx": `import { renderToStream } from "@builder.io/qwik/server";\nimport { manifest } from "@qwik-client-manifest";\nimport Root from "./root";\nexport default function (opts) { return renderToStream(<Root />, { manifest, ...opts }); }\n`,
+      "src/routes/index.jsx": `import { component$ } from "@builder.io/qwik";\nexport default component$(() => <h1>Hello from Qwik</h1>);\n`,
+    },
+    run: ["npm", "run", "dev"], path: "/", expect: /Hello from Qwik/,
+  },
+  {
+    name: "angular",
+    // Angular's starter as the CLI makes it (ng new --minimal --standalone), served by its dev server.
+    files: {
+      "package.json": pkg("ng-app", { scripts: { dev: "ng serve --port 4200" }, dependencies: { "@angular/common": "^20.0.0", "@angular/compiler": "^20.0.0", "@angular/core": "^20.0.0", "@angular/platform-browser": "^20.0.0", rxjs: "^7.8.1", tslib: "^2.6.0", "zone.js": "^0.15.0" }, devDependencies: { "@angular/build": "^20.0.0", "@angular/cli": "^20.0.0", "@angular/compiler-cli": "^20.0.0", typescript: "~5.8.0" } }),
+      "angular.json": JSON.stringify({ version: 1, newProjectRoot: "projects", cli: { analytics: false }, projects: { app: { projectType: "application", root: "", sourceRoot: "src", architect: { build: { builder: "@angular/build:application", options: { browser: "src/main.ts", index: "src/index.html", tsConfig: "tsconfig.json", polyfills: ["zone.js"] } }, serve: { builder: "@angular/build:dev-server", options: { buildTarget: "app:build" } } } } } }, null, 2),
+      "tsconfig.json": JSON.stringify({ compilerOptions: { strict: true, target: "ES2022", module: "ES2022", moduleResolution: "bundler", experimentalDecorators: true, skipLibCheck: true } }, null, 2),
+      "src/index.html": `<!doctype html><html><head><title>Angular</title><base href="/"></head><body><app-root></app-root></body></html>\n`,
+      "src/main.ts": `import { Component } from "@angular/core";\nimport { bootstrapApplication } from "@angular/platform-browser";\n@Component({ selector: "app-root", template: "<h1>Hello from Angular</h1>" })\nclass App {}\nbootstrapApplication(App);\n`,
+    },
+    run: ["npm", "run", "dev"], path: "/", expect: /<app-root>/, then: [["/main.js", /Hello from Angular/]],
+  },
 ];
 
 /** create-vite's templates, trimmed to what runs: each serves its index and compiles its entry and component. */
