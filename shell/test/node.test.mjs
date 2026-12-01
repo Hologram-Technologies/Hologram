@@ -588,3 +588,9 @@ console.log(JSON.stringify({ code, n, err, same: sent.digest("hex") === got.dige
     assert.deepEqual([result.code, result.same, result.err], [0, true, `got ${result.n}`], out);
   } finally { c.teardown(); }
 });
+
+test("events: once and addListener go through a subclass's on, as Node's do (a Readable starts reading on it)", async () => {
+  const code = `const E = require("events"); class R extends E { on(n, f) { this.seen = (this.seen || 0) + 1; return super.on(n, f); } } const r = new R(); let fired = 0; r.once("x", () => { fired += 1; }); r.addListener("y", () => {}); r.emit("x"); r.emit("x"); console.log(r.seen, fired, r.listenerCount("x"));`;
+  const { out } = await ours({ "main.js": code }, ["main.js"]);
+  assert.equal(out, "2 1 0\n");
+});
