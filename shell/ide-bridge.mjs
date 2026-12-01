@@ -23,6 +23,9 @@ export const RESOURCE = Object.freeze({
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
   "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai",
+  // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
+  // run, keep or resume of something listed. Each is decided inside by the delegate word.
+  "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
 });
 
 /**
@@ -107,6 +110,17 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.diff") return ai.branch.diff();
     if (call === "ai.checkpoints") return ai.branch.checkpoints();
     if (call === "ai.restore") return ai.branch.restore(o.n | 0);
+    if (call.startsWith("ai.inbox") || call === "ai.delegate") {
+      if (!ai.inbox) refuse("ide.refused", "this holospace has no Prism ID to reach the person's other devices with yet");
+      if (call === "ai.inbox") return ai.inbox.list();
+      // The branch's tree as it stands now is the task's base: what the person sees is what the other device starts from.
+      if (call === "ai.delegate") { const out = await ai.inbox.send({ live: ai.branch.vfs, task: String(o.task ?? "").slice(0, 8000), grants: { allowed: ["read", "write"].includes(o.allowed) ? o.allowed : "write" }, to: { kind: "device", account: ai.inbox.me, device: typeof o.device === "string" ? o.device : undefined } }); return { label: out.label }; }
+      const label = String(o.label ?? "");
+      if (call === "ai.inboxRun") { const out = await ai.inbox.run(label); return { label: out.label, answer: out.result.answer }; }
+      if (call === "ai.inboxKeep") { const out = await ai.inbox.keep(label); return { session: out.branch.repository, changed: out.branch.diff().map((d) => d.path), answer: out.result.answer }; }
+      const out = await ai.inbox.resume(label);
+      return { answer: out.answer ?? null, turns: out.turns };
+    }
     return ai.branch.promote({ accept: o.accept === true, only: Array.isArray(o.only) ? o.only.map(String) : null });
   }
   if (call === "storage.readFile") return space.storage.readFile(settingsPath(first));

@@ -1,0 +1,59 @@
+// The page's own agent (docs/CURSOR-PARITY.md 1.5 to 3.11): the agent session the space page gives Prism IDE
+// (ide-bridge.mjs `ai`), assembled from what the person granted and nothing else. The settings are the person's
+// (agent-grants.mjs) with every team policy applied (agent-policy.mjs, HK-35); the first model they granted is the
+// one called; keys stay in the secret worker (`vault`, whose send attaches them; HK-24). The agent works on a branch of
+// a copy of the workspace (a vfs in memory, read once when the IDE opens); promoting writes the accepted changes to
+// the workspace itself, through its gated calls, so the capability gate still decides every path (HK-04).
+// With no settings, the session is made all the same and every model call is refused by the model word (D7).
+import { createVfs } from "./vfs.mjs";
+import { walk } from "./workspace.mjs";
+import { openBranch } from "./agent-branch.mjs";
+import { agentTools } from "./agent-tools.mjs";
+import { createMemo } from "./agent-memo.mjs";
+import { agentSession } from "./agent-session.mjs";
+import { dailyBudget, grantFor } from "./agent-grants.mjs";
+import { SKIPPED_FOLDERS } from "./toolchain-job.mjs";
+
+const FILE_MOST = 4 << 20;
+
+/** The workspace's files into a vfs under `root`, leaving out build output and anything over 4 MiB. */
+export async function mirrorOf(workspace, { root = "/workspace", limit = 20000 } = {}) {
+  const live = createVfs();
+  live.fs.mkdir(root, { recursive: true });
+  for (const entry of await walk(workspace, { path: "", limit })) {
+    if (entry.dir || entry.path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part))) continue;
+    if ((entry.size ?? 0) > FILE_MOST) continue;
+    const at = `${root}/${entry.path}`, dir = at.slice(0, at.lastIndexOf("/"));
+    if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
+    live.fs.writeFile(at, await workspace.readFile(entry.path));
+  }
+  return live;
+}
+
+/** A session on `branch` under `settings` (already narrowed as the caller needs): its tools, memo, model and budget. */
+export function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace" }) {
+  const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
+  const tools = agentTools({ kernels, branch, store, root, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] });
+  return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session, root,
+    model: granted ? { provider: granted.provider, grant: granted.grant } : { provider: null, grant: null },
+    settings: { ...(settings ?? {}), allowed: settings?.allowed ?? "read", budget: dailyBudget(settings) } });
+}
+
+/**
+ * The page's agent for the IDE: { ai, live }. `workspace` is the holospace's gated workspace; `settings()` gives the
+ * effective settings or null. `ai.branch.promote` also writes each accepted change to `workspace`.
+ */
+export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace" }) {
+  const live = await mirrorOf(workspace, { root });
+  const branch = await openBranch({ kernels, store, live, session, root });
+  const s = sessionOn({ kernels, vault, store, live, branch, settings: await settings(), session, root });
+  const promote = async (options) => {
+    const out = await s.branch.promote(options);
+    for (const c of out.changes) {
+      if (c.change === "deleted") await workspace.delete(c.path).catch(() => null);
+      else await workspace.writeFile(c.path, live.fs.readFile(`${root}/${c.path}`));
+    }
+    return out;
+  };
+  return { ai: Object.freeze({ ...s, branch: Object.freeze({ ...s.branch, promote }) }), live };
+}

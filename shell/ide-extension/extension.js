@@ -270,6 +270,29 @@ function activate(context) {
   reg("holospace.nextFile", () => showFile(reviewAt + 1));
   reg("holospace.previousFile", () => showFile(reviewAt - 1));
   reg("holospace.toggleTab", () => { tabOn = !tabOn; paintTab(); });
+  // Agents on the person's other devices (docs/CURSOR-PARITY.md 3.1, 3.9): send a task from the branch as it stands,
+  // and act on what arrived; the holospace decides each by the delegate word, and runs nothing without this choice.
+  reg("holospace.delegate", async () => {
+    const task = await vscode.window.showInputBox({ title: "Run in the background on another device", prompt: "The task. Your other device starts from the agent's branch as it is now, and sends back a branch for you to keep.", ignoreFocusOut: true });
+    if (!task) return;
+    const allowed = (await vscode.window.showQuickPick([{ label: "May edit files", value: "write" }, { label: "Read only", value: "read" }], { title: "What may it do?" }))?.value;
+    if (!allowed) return;
+    try { await call("ai.delegate", { task, allowed }); vscode.window.showInformationMessage("Sent, signed, to your other devices. Its result appears in Holospace: Agent Inbox."); }
+    catch (error) { vscode.window.showErrorMessage(`Not sent: ${error?.message ?? error}`); }
+  });
+  reg("holospace.inbox", async () => {
+    let items;
+    try { items = await call("ai.inbox", {}); } catch (error) { return vscode.window.showErrorMessage(`The inbox could not be read: ${error?.message ?? error}`); }
+    if (!items.length) return vscode.window.showInformationMessage("Nothing from your other devices.");
+    const verb = { task: "Run", result: "Keep as a branch", session: "Resume" };
+    const picked = await vscode.window.showQuickPick(items.map((i) => ({ label: `${verb[i.kind]}: ${String(i.task ?? i.answer ?? i.goal ?? "").split("\n")[0].slice(0, 80)}`, description: i.label.slice(7, 19), item: i })), { title: "Agent Inbox" });
+    if (!picked) return;
+    const op = { task: "ai.inboxRun", result: "ai.inboxKeep", session: "ai.inboxResume" }[picked.item.kind];
+    try {
+      const out = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `${verb[picked.item.kind]}…` }, () => call(op, { label: picked.item.label }));
+      vscode.window.showInformationMessage(picked.item.kind === "result" ? `Kept as a branch: ${out.changed.length} files changed. Review it before promoting.` : `Done: ${String(out.answer ?? "").slice(0, 120)}`);
+    } catch (error) { vscode.window.showErrorMessage(`Not done: ${error?.message ?? error}`); }
+  });
   // Progress from the holospace (the IDE host forwards { event: "ai", value } to this command): text as it streams and
   // each tool call as it happens, drawn at once in the panel.
   reg("holospace.event", (value) => { if (value && Number.isSafeInteger(value.stream)) view?.webview.postMessage({ type: "stream", ...value }); });

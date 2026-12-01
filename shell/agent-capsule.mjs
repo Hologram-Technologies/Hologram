@@ -57,7 +57,10 @@ export async function signerOf(envelope, { verify, origin }) {
 export function wider(grants, held) {
   if (!CLASSES.includes(grants?.allowed) || CLASSES.indexOf(grants.allowed) > CLASSES.indexOf(held?.allowed)) return true;
   const outside = (asked = [], had = []) => asked.some((x) => !had.includes(x));
-  return outside(grants.models, held.models ?? []) || outside(grants.hosts, held.hosts ?? []);
+  // `held` is the person's settings (models as grants, hosts under web) or a plain list of names.
+  const models = (held.models ?? []).map((m) => (typeof m === "string" ? m : m.model));
+  const hosts = held.hosts ?? held.web?.hosts ?? [];
+  return outside(grants.models, models) || outside(grants.hosts, hosts);
 }
 
 /** "device" for one of the person's own devices, "peer" for an id the person granted, else "other". */
