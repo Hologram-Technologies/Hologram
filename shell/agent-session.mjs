@@ -32,8 +32,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // Files named and Cursor's @ mentions (agent-mentions.mjs) as pack items, and the paths the rules' globs see.
   // @web and @docs pages come through the egress and context words as fetched content (agent-web.mjs).
   const mentioned = async (files, context) => {
-    const local = resolveMentions([...files, ...context.filter((m) => m?.web === undefined && m?.docs === undefined)], { branch, root });
-    const pages = await webItems(context, { kernels, web: settings.web ?? {}, fetch: settings.webFetch ?? globalThis.fetch, privacy });
+    const local = resolveMentions([...files, ...context.filter((m) => m?.web === undefined && m?.docs === undefined && m?.search === undefined)], { branch, root });
+    const pages = await webItems(context, { kernels, web: settings.web ?? {}, fetch: settings.webFetch ?? globalThis.fetch, privacy, vault });
     return { ...local, items: [...local.items, ...pages] };
   };
 

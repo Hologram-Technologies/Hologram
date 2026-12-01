@@ -53,7 +53,8 @@ export function wordPiece(vocabText) {
  * [batch, length, dim] (onnxruntime-web adapter below). `model` is the model's pin (its piece table label), part of
  * every kept embedding's key. Gives { embed(texts, { query }), dim }: unit vectors, Float32Array each.
  */
-export function openEmbedder({ run, vocabText, model, dim = 384, most = 256, cache = new Map() }) {
+// most: tokens a chunk is embedded by (its opening, where a signature and its comment are); lexical search sees all of it.
+export function openEmbedder({ run, vocabText, model, dim = 384, most = 128, cache = new Map(), batch = 16 }) {
   const tok = wordPiece(vocabText);
   async function embed(texts, { query = false } = {}) {
     const keys = texts.map((t) => labelOf(enc.encode(canonical({ model, query, text: t }))));
@@ -73,18 +74,24 @@ export function openEmbedder({ run, vocabText, model, dim = 384, most = 256, cac
     }
     return keys.map((k) => cache.get(k));
   }
-  return { embed, dim, tokenizer: tok, model };
+  return { embed, dim, tokenizer: tok, model, batch };
 }
 
 /** onnxruntime-web as the engine: a session from the model's verified bytes, run on CPU (WebAssembly). */
-export async function ortEngine(ort, modelBytes, { threads = 1 } = {}) {
+export async function ortEngine(ort, modelBytes, { threads = 1, providers = ["wasm"] } = {}) {
   ort.env.wasm.numThreads = threads;
-  const session = await ort.InferenceSession.create(modelBytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+  const session = await ort.InferenceSession.create(modelBytes, { executionProviders: providers, graphOptimizationLevel: "all" });
   return async ({ ids, mask, types, batch, length }) => {
     const feeds = { input_ids: new ort.Tensor("int64", ids, [batch, length]), attention_mask: new ort.Tensor("int64", mask, [batch, length]) };
     if (session.inputNames.includes("token_type_ids")) feeds.token_type_ids = new ort.Tensor("int64", types, [batch, length]);
     const out = await session.run(feeds);
-    return (out.last_hidden_state ?? out[session.outputNames[0]]).data;
+    const data = (out.last_hidden_state ?? out[session.outputNames[0]]).data;
+    if (data instanceof Float32Array) return data;
+    // fp16 (a GPU model): half floats as 32-bit floats, whether the runtime gives Float16Array or their raw bits.
+    if (!(data instanceof Uint16Array)) return Float32Array.from(data);
+    const f = new Float32Array(data.length);
+    for (let i = 0; i < data.length; i += 1) { const h = data[i], e = (h >> 10) & 31, m = h & 1023, sign = h & 32768 ? -1 : 1; f[i] = sign * (e === 0 ? m * 2 ** -24 : e === 31 ? (m ? NaN : Infinity) : (1 + m / 1024) * 2 ** (e - 15)); }
+    return f;
   };
 }
 

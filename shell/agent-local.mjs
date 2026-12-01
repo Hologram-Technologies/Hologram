@@ -26,6 +26,19 @@ export const LOCAL_TAB = Object.freeze({
   },
 });
 
+/**
+ * wllama's compat build (@wllama/wllama-compat 4.0.0, MIT): for a browser without JSPI or relaxed SIMD (Safari). wllama
+ * would fetch it from jsDelivr itself; here it is pinned and given, or, where it is not needed, switched off, so the
+ * engine never fetches anything.
+ */
+export const LOCAL_TAB_COMPAT = Object.freeze({
+  name: "wllama compat build", licence: "MIT",
+  files: { compat: { label: "blake3:6f46471d3c7ac07a35019751d7aa29877033632710836f8895dece6e39c728bf", sources: ["https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm", "https://unpkg.com/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm"] } },
+});
+/** Whether wllama needs its compat build here: no JSPI, or no relaxed SIMD (a probe module of relaxed-SIMD opcodes). */
+const RELAXED = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]);
+export const needsCompat = () => !("Suspending" in WebAssembly) || !WebAssembly.validate(RELAXED);
+
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -61,12 +74,37 @@ export async function openPinned({ kernels, store, fetch = globalThis.fetch, app
 }
 
 /**
+ * The verified model as a file the engine can read in parts: in the origin's private file system (OPFS), named by its
+ * label, written once and checked by its size after (a browser may keep a large Blob in temporary storage it cannot
+ * read back); a Blob of the bytes where there is no OPFS.
+ */
+async function modelFile(bytes, label) {
+  const root = await globalThis.navigator?.storage?.getDirectory?.().catch(() => null);
+  if (!root) return new Blob([bytes]);
+  try {
+    const dir = await root.getDirectoryHandle("holospace-models", { create: true });
+    const name = `${label.slice(7)}.gguf`;
+    let handle = await dir.getFileHandle(name).catch(() => null);
+    if (!handle || (await handle.getFile()).size !== bytes.length) {
+      handle = await dir.getFileHandle(name, { create: true });
+      const w = await handle.createWritable();
+      await w.write(bytes); await w.close();
+    }
+    const file = await handle.getFile();
+    return file.size === bytes.length ? file : new Blob([bytes]);
+  } catch { return new Blob([bytes]); }
+}
+
+/**
  * The local Tab engine: { answer, size, engine? }, engine = { complete({ prefix, suffix, maxTokens }), stats, exit }.
  * Fill-in-the-middle as Qwen2.5-Coder takes it, greedy. Only in a page (wllama runs in a worker of its own).
  */
+/** A fixed fill-in-the-middle whose greedy answer is known (the CPU's, measured in all three engines). */
+const CANARY = Object.freeze({ prefix: "def is_legal(board, square):\n    \"\"\"A move is legal only to an empty square.\"\"\"\n    return ", suffix: "\n", maxTokens: 24, answer: "board[square] == 0" });
+
 /** Threads the engine may use (D22): several only where the page is cross-origin isolated (shared memory), else one. */
 // WebKit (Safari) is kept to one: wllama's main build runs its threads in Chromium and Firefox, and its own guide sends
-// Safari to a compat build; threaded, it stalled in Playwright's WebKit though the page was isolated (measured 2026-12-01).
+// Safari to a compat build; threaded, both builds stalled in Playwright's WebKit though the page was isolated (2026-12-01).
 const webkit = () => /AppleWebKit/.test(globalThis.navigator?.userAgent ?? "") && !/Chrome|Chromium|Edg|Firefox/.test(globalThis.navigator?.userAgent ?? "");
 export const threadsHere = () => (globalThis.crossOriginIsolated === true && !webkit() ? Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)) : 1);
 
@@ -80,16 +118,37 @@ export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, a
   // wllama downloads and caches nothing here: the store is the cache, so its own managers are stand-ins (and a
   // browser without OPFS or Cache Storage still runs it).
   const none = { list: async () => [], open: async () => null };
-  const wllama = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
-  const t0 = performance.now();
-  await wllama.loadModel([new Blob([got.bytes.model])], { n_ctx: context, n_threads: threads });
-  const stats = { loadMs: performance.now() - t0, threads };
-  async function complete({ prefix, suffix = "", maxTokens = 32 }) {
+  // The compat build: pinned and given where it is needed (its own yes and its own size, by the weights word), else
+  // switched off. wllama never fetches it.
+  let compatUrl = null;
+  if (needsCompat()) {
+    const c = await openPinned({ kernels, store, fetch, approval, model: LOCAL_TAB_COMPAT, tables });
+    if (c.answer !== "run") return { answer: c.answer, size: got.size + c.size };
+    compatUrl = URL.createObjectURL(new Blob([c.bytes.compat], { type: "application/wasm" }));
+  }
+  const file = await modelFile(got.bytes.model, LOCAL_TAB.files.model.label);
+  const load = async (gpu) => {
+    const w = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
+    w.setCompat(compatUrl ? { wasm: compatUrl } : null);
+    await w.loadModel([file], { n_ctx: context, n_threads: threads, ...(gpu ? {} : { n_gpu_layers: 0 }) });
+    return w;
+  };
+  const completeWith = (w) => async ({ prefix, suffix = "", maxTokens = 32 }) => {
     const prompt = `<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
     const t = performance.now();
     let first = null, text = "", tokens = 0;
-    await wllama.createCompletion({ prompt, max_tokens: maxTokens, temperature: 0, stream: true, onData: (chunk) => { first ??= performance.now() - t; tokens += 1; text += chunk?.choices?.[0]?.text ?? ""; } });
+    await w.createCompletion({ prompt, max_tokens: maxTokens, temperature: 0, stream: true, onData: (chunk) => { first ??= performance.now() - t; tokens += 1; text += chunk?.choices?.[0]?.text ?? ""; } });
     return { text: text.split("<|endoftext|>")[0].split("<|file_sep|>")[0], firstTokenMs: first, ms: performance.now() - t, tokens };
-  }
+  };
+  const t0 = performance.now();
+  // The GPU, where there is one, only if it answers the canary as the CPU does: a GPU path that computes wrong
+  // answers (measured: Firefox's, 2026-12-01) falls back to the CPU before it serves one suggestion.
+  const gpu = Boolean(await globalThis.navigator?.gpu?.requestAdapter?.().catch(() => null));
+  let wllama = await load(gpu);
+  let canary = gpu ? (await completeWith(wllama)(CANARY)).text : null;
+  let onGpu = gpu && canary === CANARY.answer;
+  if (gpu && !onGpu) { await wllama.exit(); wllama = await load(false); }
+  const stats = { loadMs: performance.now() - t0, threads, gpu: onGpu, canary, compat: compatUrl !== null };
+  const complete = completeWith(wllama);
   return { answer: "run", size: got.size, engine: { complete, stats, exit: async () => { await wllama.exit(); URL.revokeObjectURL(wasmUrl); } } };
 }

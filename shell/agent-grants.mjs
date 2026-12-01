@@ -30,6 +30,7 @@ export function checkSettings(s) {
   // @web and @docs (agent-web.mjs): the hosts the person granted for pages, and docs pages by name; HTTPS only.
   const host = (h) => typeof h === "string" && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(h);
   const https = (u) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
+  if (s.web?.search !== undefined && !(["tavily", "exa"].includes(s.web.search.provider) && /^[a-z0-9][a-z0-9-]{0,62}$/.test(s.web.search.secret ?? ""))) refuse("agent.settings", "web search names a provider (tavily or exa) and the name of its key");
   if (s.web !== undefined && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
   return s;
 }

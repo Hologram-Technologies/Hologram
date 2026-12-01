@@ -182,9 +182,11 @@ export function openIndex({ kernels, vfs, root = "/workspace", privacy = "open",
       if (!cs) { cs = chunksOf(path, f.entry.text); CHUNKS.set(f.label, cs); }
       for (const c of cs) chunks.push({ ...c, path });
     }
-    const missing = chunks.filter((c) => !VECTORS.has(`${embedder.model}|${c.text}`));
-    for (let i = 0; i < missing.length; i += 16) {
-      const batch = missing.slice(i, i + 16);
+    // Each distinct chunk once, shortest first so a batch pads little; batches as large as the engine runs best.
+    const missing = [...new Map(chunks.filter((c) => !VECTORS.has(`${embedder.model}|${c.text}`)).map((c) => [c.text, c])).values()].sort((a, b) => a.text.length - b.text.length);
+    const size = embedder.batch ?? 16;
+    for (let i = 0; i < missing.length; i += size) {
+      const batch = missing.slice(i, i + size);
       const vs = await embedder.embed(batch.map((c) => c.text));
       batch.forEach((c, j) => VECTORS.set(`${embedder.model}|${c.text}`, quantize(vs[j])));
     }

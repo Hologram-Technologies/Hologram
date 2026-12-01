@@ -18,7 +18,7 @@ const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", {
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const models = fileURLToPath(new URL("./.models/", import.meta.url));
-const SOURCE = { "Qwen2.5-Coder-0.5B-Q4_0.gguf": "Qwen2.5-Coder-0.5B-Q4_0.gguf", "index.js": "wllama.index.js", "wllama.wasm": "wllama.wasm" };
+const SOURCE = { "Qwen2.5-Coder-0.5B-Q4_0.gguf": "Qwen2.5-Coder-0.5B-Q4_0.gguf", "index.js": "wllama.index.js", "wllama.wasm": "wllama.wasm", "wllama-compat.wasm": "wllama-compat.wasm" };
 let served = 0;
 // ISOLATED=1: the page is cross-origin isolated (D22's opt-in), so the engine may use shared memory and threads.
 const isolated = process.env.ISOLATED === "1";
@@ -51,7 +51,9 @@ test.after(() => server.close());
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: the pinned local Tab model asks first, loads verified, and completes code with the network off`, { skip, timeout: 900_000 }, async () => {
-    const browser = await playwright[name].launch();
+    // GPU=1: this machine's GPU (WebGPU): the installed Chrome; Firefox headed with WebGPU on (it gives no adapter headless).
+    const gpu = { chromium: { channel: "chrome", args: ["--enable-unsafe-webgpu"] }, firefox: { headless: false, firefoxUserPrefs: { "dom.webgpu.enabled": true, "gfx.webgpu.ignore-blocklist": true } } };
+    const browser = await playwright[name].launch(process.env.GPU === "1" ? gpu[name] ?? {} : {});
     try {
       const page = await browser.newPage();
       await page.goto(`http://${host}/local-test.html`);
@@ -64,7 +66,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const { openLocalTab, LOCAL_TAB } = await import("./agent-local.mjs");
         const store = openStore(memoryBacking(new Map()), kernels);
         // The pinned sources, answered by this test's server: the URL's last part names the file.
-        const at = (url) => (url.startsWith("models/") ? url : `source/${url.split("/").pop()}`);
+        const at = (url) => (url.startsWith("models/") ? url : url.includes("wllama-compat") ? "source/wllama-compat.wasm" : `source/${url.split("/").pop()}`);
         let online = true;
         const fetchVia = async (url, init) => { if (!online && !url.startsWith("models/")) throw new TypeError("network is off"); return fetch(at(url), init); };
         const r = {};
@@ -72,7 +74,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         r.first = [asked.answer, asked.size];
         let t = performance.now();
         const on = await openLocalTab({ kernels, store, fetch: fetchVia, approval: true });
-        r.open = performance.now() - t; r.load = on.engine?.stats.loadMs; r.threads = on.engine?.stats.threads; r.isolated = globalThis.crossOriginIsolated === true; r.answer = on.answer;
+        r.open = performance.now() - t; r.load = on.engine?.stats.loadMs; r.threads = on.engine?.stats.threads; r.gpu = on.engine?.stats.gpu; r.compat = on.engine?.stats.compat; r.canary = on.engine?.stats.canary; r.isolated = globalThis.crossOriginIsolated === true; r.answer = on.answer;
         online = false;
         const prefix = "def is_legal(board, square):\n    \"\"\"A move is legal only to an empty square.\"\"\"\n    return ";
         const done = await on.engine.complete({ prefix, suffix: "\n", maxTokens: 24 });
@@ -87,8 +89,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(out.first[0], "ask");
       assert.ok(out.first[1] > 360_000_000, `the size is shown before anything is fetched: ${out.first[1]}`);
       assert.equal(out.answer, "run");
-      assert.ok(out.text.length > 0, `a completion: ${JSON.stringify(out.text)}`);
-      console.log(`# ${name}: fetched, verified and loaded ${(out.open / 1000).toFixed(1)} s (wllama load ${(out.load / 1000).toFixed(1)} s); completion ${JSON.stringify(out.text.slice(0, 60))}: first token ${out.firstTokenMs?.toFixed(0)} ms, ${out.tokens} tokens in ${out.ms.toFixed(0)} ms; Tab (8 tokens) p50 ${out.tab.toFixed(0)} ms, ${out.threads} thread(s)${out.isolated ? ", cross-origin isolated" : ""}`);
+      assert.equal(out.text, "board[square] == 0", "the completion is the model's own greedy answer, on whichever path ran");
+      console.log(`# ${name}: fetched, verified and loaded ${(out.open / 1000).toFixed(1)} s (wllama load ${(out.load / 1000).toFixed(1)} s); completion ${JSON.stringify(out.text.slice(0, 60))}: first token ${out.firstTokenMs?.toFixed(0)} ms, ${out.tokens} tokens in ${out.ms.toFixed(0)} ms; Tab (8 tokens) p50 ${out.tab.toFixed(0)} ms, ${out.gpu ? "WebGPU" : `CPU${out.canary !== null && out.canary !== undefined ? ` (the GPU's canary was ${JSON.stringify(out.canary.slice(0, 30))}: refused)` : ""}`}, ${out.threads} thread(s)${out.compat ? ", compat build" : ""}${out.isolated ? ", cross-origin isolated" : ""}`);
       if (isolated) assert.equal(out.isolated, true, "the page is isolated");
     } finally { await browser.close(); }
   });

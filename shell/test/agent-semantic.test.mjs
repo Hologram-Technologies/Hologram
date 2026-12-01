@@ -17,7 +17,7 @@ import { kernels } from "./helpers.mjs";
 
 const skip = process.env.MODELS === "0" ? "MODELS=0" : false;
 const dir = new URL("./.models/", import.meta.url);
-const NAMES = { model: "model_quantized.onnx", vocab: "vocab.txt", bundle: "ort.wasm.bundle.min.mjs", wasm: "ort-wasm-simd-threaded.wasm" };
+const NAMES = { model: "model_quantized.onnx", vocab: "vocab.txt", bundle: "ort.wasm.bundle.min.mjs", wasm: "ort-wasm-simd-threaded.wasm", glue: "ort-wasm-simd-threaded.mjs" };
 
 /** Each pinned file on disk, fetched once from its first source that gives the pinned bytes. */
 async function cached() {
