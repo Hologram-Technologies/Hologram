@@ -131,6 +131,7 @@ export async function parse(line, context) {
   let command = null;
   const close = () => {
     if (command === null) return;
+    prismCalled(command);
     if (command.argv.length === 0 && command.redirects.length > 0) unread("redirect");
     if (command.argv.length === 0 && command.assigns.length === 0) unread("empty");
     pipeline.push(command);
@@ -158,6 +159,22 @@ export async function parse(line, context) {
   close();
   if (pipeline.length > 0) list.push({ op, pipeline });
   return list;
+}
+
+/**
+ * A line written as it is on a machine, `npx prism-code@<version> <verb> ...` or `prism-code <verb> ...`, is the verb
+ * itself: this shell's prism-code is the one the holospace pins, so the words before the verb are dropped and the
+ * version asked for is kept on the command (`asked`), for the shell to say when it is another. With no verb after
+ * them nothing is dropped, and the line is what it is.
+ */
+export function prismCalled(command) {
+  const argv = command.argv;
+  const at = argv[0] !== "npx" ? 0 : /^(-y|--yes)$/.test(argv[1] ?? "") ? 2 : 1;
+  const called = /^prism-code(?:@([0-9A-Za-z.+-]+))?$/.exec(argv[at] ?? "");
+  if (!called || !PRISM_COMMANDS.includes(argv[at + 1]) || (at === 0 && called[1] !== undefined)) return command;
+  argv.splice(0, at + 1);
+  command.asked = called[1] ?? "latest";
+  return command;
 }
 
 // ── paths ─────────────────────────────────────────────────────────────────────────────────────────
@@ -346,6 +363,8 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const env = { ...state.env, ...Object.fromEntries(command.assigns) };
     if (command.argv.length === 0) { Object.assign(state.env, Object.fromEntries(command.assigns)); return 0; }
     const [name, ...args] = command.argv;
+    // `npx prism-code@<version>`: the verb runs on the prism-code this holospace pins, which is said when it is another.
+    if (command.asked && command.asked !== "latest" && prism.version && command.asked !== prism.version) err(`${name}: prism-code ${prism.version} runs it here, the one this holospace pins, not ${command.asked}\n`);
     if (said.answer === "notfound") { err(`prism-shell: ${name}: not found: ${TOOLCHAIN_COMMANDS.includes(name) ? "this shell was given no toolchain to run prism-code's" : "no builtin and no program in this holospace's command table has that name"} (shell.notfound)\n`); return STATUS.notfound; }
     if (said.answer === "builtin") return builtin(name, args, { stdin, out, err, env });
     // run: a program from the table, as a process.

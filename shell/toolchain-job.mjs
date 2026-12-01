@@ -315,9 +315,14 @@ function lockOf(m, modelFiles) {
  * Resolves { code, summary, diagnostics, writes: [[path, bytes]], holo? } for the model verbs (prism/report/1's
  * members, exit 0, 1 or 2 as model-cli.mjs says), or { code, json, text, error } for inspect.
  */
-export async function runJob(job, { mount, load = null, say = () => {} }) {
+export async function runJob(job, { mount, load = null, say = () => {}, warm = null }) {
   const started = performance.now();
-  const urlOf = await mount(withNodeStandIns(new Map(job.modules)));
+  // `warm` is what a worker kept open from its earlier jobs (keptOpen()): prism-code's modules mounted, by the
+  // toolchain's label; LexLean compiled, by its label; Lean's kernel opened, by its three pins. Each is used only on
+  // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
+  const mountKey = job.toolchain ?? null;
+  let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
+  if (!urlOf) { urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
   if (job.command === "inspect") {
     const [inspection, archive] = await Promise.all([imp("inspect.mjs"), imp("archive.mjs")]);
@@ -331,11 +336,15 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     }
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
-  if (!["check", "build", "verify", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
+  if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
-  const admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
+  let admitted = warm ? warm.lexlean.get(job.lexlean.kappa) : null;
+  if (!admitted) {
+    admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
+    if (warm) warm.lexlean.set(job.lexlean.kappa, admitted);
+  }
   job = { ...job, admitted: admitted.module };
   const kernelStore = toolchain.memoryStore();
   for (const bytes of job.kernel.files) await kernelStore.put(bytes);
@@ -346,15 +355,29 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
   let opened = null;
   let keptImage = null;
   const image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
-  const kernel = () => (opened ??= prove.openKernelFrom(job.kernel.pins, {
-    store: kernelStore, fetch: null, load: load ?? prove.loaderFromBlob, resettable: false,
+  const pinsKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
+  const open = () => prove.openKernelFrom(job.kernel.pins, {
+    store: kernelStore, fetch: null, load: load ?? prove.loaderFromBlob, resettable: warm !== null,
     image, keepImage: image ? null : (bytes) => { keptImage = bytes; },
   }).then((k) => {
     if (k.resumed) say(2, "Lean's kernel resumed from its kept image\n");
     if (k.setAside) { say(2, `the kept kernel image was set aside (${k.setAside}); the library was loaded\n`); keptImage = null; }
     return k;
-  }));
-  const prefix = job.project.shownAs ?? "";
+  });
+  const kernel = () => (opened ??= (async () => {
+    // A kernel this worker opened for an earlier job is laid back to its library first: nothing that job declared
+    // stands in for this one's.
+    if (warm?.kernel?.key === pinsKey) {
+      const k = await warm.kernel.opened;
+      k.reset();
+      say(2, "Lean's kernel, kept open in this tab, laid back to its library\n");
+      return k;
+    }
+    const opening = open();
+    if (warm) { warm.kernel = { key: pinsKey, opened: opening }; opening.catch(() => { if (warm.kernel?.opened === opening) warm.kernel = null; }); }
+    return opening;
+  })());
+  const prefix = job.project?.shownAs ?? "";
   const shown = (path) => (path === null ? null : `${prefix}${path}`.replace(/\/$/, "") || (prefix === "" ? "" : prefix.replace(/\/$/, "")));
   const ms = () => Math.round(performance.now() - started);
   // What the page may keep for the next job: a verdict this job's kernel reached, and the kernel's image after it
@@ -431,6 +454,12 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
       ? { code: "brief.defect-missed", message: `The defect "${r.defect}" was planted and the model still checks and answers every stated example as before: ${r.guarantee} does not catch it.`, file: "model/brief.toml", remediation: "State the theorem or the example that this bug breaks, so the model refuses it; a guarantee that no plausible bug can break proves nothing." }
       : { code: "brief.defect-unplantable", message: `The defect "${r.defect}" could not be planted: its find text does not occur exactly once.`, file: "model/brief.toml", remediation: "Make find a text that occurs exactly once in the file." }));
     return done(missed.length ? EXIT.FAILED : EXIT.OK, { defects: results.length, caught: results.length - missed.length, results }, diagnostics, { writes: [[keptAt, kept]] });
+  }
+  // warm: a kept-open worker made ready before anything is asked of it (LexLean compiled above, the kernel opened),
+  // judging nothing and writing nothing.
+  if (job.command === "warm") {
+    await kernel();
+    return done(EXIT.OK, {}, []);
   }
 
   let writes = [];
@@ -571,11 +600,16 @@ async function evalJob(job, m, { admitted, lexlean, done }) {
   return done(faults + failing === 0 ? EXIT.OK : EXIT.FAILED, summary, diagnostics);
 }
 
-// In a worker: one job, then the page ends the worker.
+/** What a worker keeps open between its jobs: see runJob's `warm`. */
+export const keptOpen = () => ({ mounted: new Map(), lexlean: new Map(), kernel: null });
+
+// In a worker: one job at a time, the worker kept for the next (workerHost), its modules, LexLean and kernel open.
+// The page ends it when a job is killed, runs out of time or fails, and a new worker starts from nothing.
 if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope) {
+  const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
     try {
-      const result = await runJob(data.job, { mount: blobMount, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
+      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });

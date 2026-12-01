@@ -176,6 +176,21 @@ test("init writes nothing over a project: a model kept, prism.toml refused, a ba
   assert.match(dec.decode(await p.workspace.readFile("shop/prism.toml")), /^name = "my-shop"$/m);
 });
 
+test("a line written as on a machine, npx prism-code@<version> <verb> or prism-code <verb>, runs the verb on the pinned prism-code", async () => {
+  const { project: p, shell } = await project();
+  const made = await line(shell, "npx prism-code@latest init app");
+  assert.equal(made.status, 0, made.err);
+  assert.deepEqual(said(made).map((s) => s.split(":")[0]), ["init"], "the kernel is asked about init, not npx");
+  assert.ok(await p.workspace.stat("app/prism.toml"));
+  assert.equal(made.err.includes("runs it here"), false, "latest is the pinned one: nothing to say");
+  const other = await line(shell, "npx -y prism-code@0.0.1 check app --json");
+  assert.equal(other.status, 0, other.err);
+  assert.ok(other.err.includes(`check: prism-code ${listing.prismCode.version} runs it here, the one this holospace pins, not 0.0.1`), other.err);
+  assert.equal((await line(shell, "prism-code check app")).status, 0);
+  // Anything else is what it is: npx alone, prism-code with no verb, or a verb that is not prism-code's.
+  for (const text of ["npx foo init", "npx prism-code", "npx prism-code@latest ls"]) assert.equal((await line(shell, text)).status, 127, text);
+});
+
 test("a model that does not check exits 2, and && runs nothing after it; a folder with no model is refused", async () => {
   const { project: p, shell } = await project();
   assert.equal((await line(shell, "init app")).status, 0);
