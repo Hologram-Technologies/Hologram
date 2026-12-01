@@ -34,7 +34,7 @@ Status: missing, partial, ahead.
 | G15 | Browsers | Chromium full; Firefox, Safari beta; breaks under cookie blocking | no COOP/COEP needed; Firefox and WebKit lack JSPI; real Safari untested | mixed |
 | G16 | Trust | none beyond HTTPS | proved kernels, admission by hash, Sigstore, CSP, Trusted Types | ahead |
 | G17 | Licence | commercial licence for production | MIT or Apache-2.0 | ahead |
-| G18 | Evidence | vendor claims, no method | budgets measured, but no baseline against WebContainers | missing |
+| G18 | Evidence | vendor claims, no method | the same Vite steps measured on both, three engines (2026-12-01); the full bench is Phase 3 | partial |
 
 The critical path is G1, then G2, G4, G5, G6. Everything else hangs off them.
 
@@ -162,6 +162,21 @@ Quiet rerun, the same machine and network with nothing else running, Chromium an
 | `vite` dev to server-ready | 1.7 s | 2.3 s | not yet (Phase 2) |
 | reinstall from the lockfile | 2.1 s | 2.4 s | not yet (Phase 2) |
 | a WebAssembly program, spawn to exit (warm) | | | 32 / 53 ms |
+
+### Phase 2: the same steps, with Node in the tab (2026-12-01)
+
+`bench/pages/holospace.mjs` now runs every step `webcontainers.mjs` runs, through the same calls: `node -p`, `npm install` of the same Vite project with no lockfile, `npm run dev` to `server-ready`, then `rm -rf node_modules` and `npm install` from the lockfile. Quiet machine, one Windows desktop (Ryzen AI Max 390), headless, 3 fresh-browser runs per engine, medians (`bench/results/2026-12-01-holospace.json`); every install and reinstall exited 0 in every run. WebContainers' numbers are the quiet 2026-11-30 rerun above.
+
+| Step | Chromium 141: WC / Holospace | Firefox 142: WC / Holospace | WebKit 26: WC / Holospace |
+|---|---|---|---|
+| boot | 3.8 s / 3 ms | 4.3 s / 1 ms | 5.8 s (noisy) / 4 ms |
+| `node -p` | | | — / 213 ms |
+| `npm install` of Vite, no lockfile | 28.7 s / 2.3 s | 24.6 s / 13.9 s | 28 s (noisy) / 20.5 s |
+| `vite` dev to server-ready | 1.7 s / 0.43 s | 2.3 s / 0.57 s | never / 0.62 s |
+| reinstall from the lockfile | 2.1 s / 0.46 s | 2.4 s / 3.4 s | not reached / 2.3 s |
+| 1,000 file writes / reads | 424 / 366 ms, 7 / 6 ms | 1,121 / 1,012 ms, 15 / 10 ms | 46 / 46 s (noisy), 17 / 9 ms |
+
+What it says: in Chromium, Holospace installs Vite 12x sooner, serves it 4x sooner and reinstalls 4.6x sooner. In Firefox it installs 1.8x sooner and serves 4x sooner, but reinstalls 1.4x slower (3.4 s against 2.4 s): the one step where WebContainers is ahead, and the next to profile, with the Firefox and WebKit cold install, which take 6x and 9x Chromium's. In WebKit, WebContainers never reached server-ready; Holospace did in every run. The comparison is not exact: WebContainers reports Node 24, Holospace Node 22 (decision P2-6), and both sides fetch packages from the npm registry over the same network. `echo $SHELL` now prints `/bin/jsh`, as WebContainers' does; the bench found it empty.
 
 The first, noisy numbers (other tests running at the same time), kept for the WebKit row they alone have:
 

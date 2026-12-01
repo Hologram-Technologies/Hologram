@@ -360,7 +360,7 @@ export class WebContainer {
     try {
       spawned = await spawnProcess(program, {
         expected: await labelOf(program), decide: (line) => kernels.process.decide(line), imports: (line) => kernels.programImports.decide(line),
-        args, env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd: relative, workspace: await vfsProvider(this.#vfs, this.#workdir), name: command,
+        args, env: { PATH: this.path, HOME: this.#workdir, SHELL: "/bin/jsh", PWD: cwd, ...env }, cwd: relative, workspace: await vfsProvider(this.#vfs, this.#workdir), name: command,
         terminal: options.terminal ?? null,
       });
     } catch (error) {
@@ -389,7 +389,7 @@ export class WebContainer {
     const { spawnNode } = await import("./node-host.mjs");
     const cwd = this.#at(options.cwd ?? ".");
     const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
-    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: CONTAINER_ROOT, table, version: this.#options.nodeVersion, network: this.#network, onSpawn: (spec, sink) => this.#child(spec, sink) });
+    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, SHELL: "/bin/jsh", PWD: cwd, ...env }, cwd, root: CONTAINER_ROOT, table, version: this.#options.nodeVersion, network: this.#network, onSpawn: (spec, sink) => this.#child(spec, sink) });
     const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
     return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
   }
@@ -412,7 +412,7 @@ export class WebContainer {
    */
   async #npm(name, args, options) {
     const cwd = this.#at(options.cwd ?? ".");
-    const env = { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)])) };
+    const env = { PATH: this.path, HOME: this.#workdir, SHELL: "/bin/jsh", PWD: cwd, ...Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)])) };
     const { npmProcess } = await import("./npm.mjs");
     const inside = (path) => (path === this.#workdir ? "." : path.startsWith(`${this.#workdir}/`) ? path.slice(this.#workdir.length + 1) : null);
     const kernels = await (this.#kernels ??= openPinnedKernels());
@@ -438,7 +438,7 @@ export class WebContainer {
    */
   async #jsh(args, options) {
     const cwd = this.#at(options.cwd ?? ".");
-    const env = { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)])) };
+    const env = { PATH: this.path, HOME: this.#workdir, SHELL: "/bin/jsh", PWD: cwd, ...Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)])) };
     const [{ jshProcess }, kernels] = await Promise.all([import("./jsh.mjs"), this.#kernels ??= openPinnedKernels()]);
     const spawned = jshProcess(args.map(String), {
       fs: this.#vfs.fs, cwd, env, home: this.#workdir, terminal: options.terminal ?? null,
