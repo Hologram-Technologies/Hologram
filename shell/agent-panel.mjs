@@ -8,6 +8,7 @@
 // Every element is made with createElement and textContent: no markup is written, so Trusted Types have nothing to
 // check here. Nothing here decides: the agent kernel decides each call made with these settings.
 import { SETTINGS_SCHEMA, readSettings, writeSettings } from "./agent-grants.mjs";
+import { SEARCH } from "./agent-search.mjs";
 import { remoteMcp } from "./agent-mcp-client.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 
@@ -126,6 +127,22 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   } } }, field("agent-web-name", "Name", webName), field("agent-web-url", "Page or site", webUrl), el("button", { type: "submit", text: "Grant" }));
   const webList = el("ul", { id: "agent-web" });
 
+  // Web search for @Web: a key for one provider, sealed like a model's, sent only to that provider's host.
+  const searchProvider = select("agent-search-provider", [["tavily", "Tavily"], ["exa", "Exa"]], "tavily");
+  const searchKey = el("input", { id: "agent-search-key", type: "password", autocomplete: "off", spellcheck: false });
+  const searchForm = el("form", { id: "agent-search-form", on: { submit: async (event) => {
+    event.preventDefault();
+    const provider = searchProvider.value, p = SEARCH[provider], value = searchKey.value;
+    searchKey.value = "";
+    if (!p || !value) return tell("Not kept: no key was typed.");
+    const name = `search-${provider}`;
+    try {
+      await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value });
+      const web = settings.web ?? { hosts: [], docs: [] };
+      await save({ ...settings, web: { ...web, search: { provider, secret: name } }, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `Web search by ${provider}: the key is sealed, for ${p.host} only. What comes back is read as untrusted.`);
+    } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
+  } } }, field("agent-search-provider", "Provider", searchProvider), field("agent-search-key", "Key", searchKey), el("button", { type: "submit", text: "Keep sealed" }));
+
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
     webList.replaceChildren(
@@ -162,6 +179,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     el("h3", { text: "Limits" }), limits,
     el("h3", { text: "MCP servers" }), mcpForm, mcpList,
     el("h3", { text: "Web pages" }), webForm, webList,
+    el("h3", { text: "Web search" }), searchForm,
     status,
   );
   paint();

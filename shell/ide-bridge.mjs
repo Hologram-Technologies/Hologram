@@ -220,6 +220,7 @@ function mentionsOf(list, terminal) {
     else if (m.git === true) out.push({ git: true });
     else if (typeof m.web === "string" && m.web.startsWith("https://") && m.web.length <= 2048) out.push({ web: m.web });
     else if (typeof m.docs === "string" && m.docs.length <= 64) out.push({ docs: m.docs });
+    else if (typeof m.search === "string" && m.search.length <= 400) out.push({ search: m.search });
   }
   return out;
 }

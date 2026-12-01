@@ -7,6 +7,7 @@
 // @Docs names a page the person added under a name in the AI settings (`web.docs`); @Web takes a URL. A web search
 // would need a search provider and its key: not built.
 import { ask } from "./agent-kernel.mjs";
+import { searchItem } from "./agent-search.mjs";
 
 const MOST = 65536;
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -27,8 +28,10 @@ export function textOfPage(html) {
  * when the egress word answered direct and the page came, else "refused" (the context word then refuses the item).
  * `web` is the settings' { hosts: [granted host], docs: [{ name, url }] }.
  */
-export async function webItems(mentions, { kernels, web = {}, fetch = globalThis.fetch, privacy = "open" }) {
+export async function webItems(mentions, { kernels, web = {}, fetch = globalThis.fetch, privacy = "open", vault = null }) {
   const out = [];
+  // A question rather than an address: a web search through the provider the person granted (agent-search.mjs).
+  for (const m of mentions ?? []) if (typeof m?.search === "string") out.push(await searchItem(m.search, { vault, web, privacy }));
   const granted = new Set([...(web.hosts ?? []), ...(web.docs ?? []).map((d) => { try { return new URL(d.url).host; } catch { return null; } }).filter(Boolean)]);
   for (const m of mentions ?? []) {
     const url = typeof m?.web === "string" ? m.web : typeof m?.docs === "string" ? (web.docs ?? []).find((d) => d.name === m.docs)?.url ?? null : null;

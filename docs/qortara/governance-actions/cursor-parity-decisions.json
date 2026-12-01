@@ -77,7 +77,9 @@
   ],
   "owner_todo": [
     "Answer D10, D11 and D13 to D17 before the Phase 3 items that rest on them.",
-    "Run Qortara's mandatory checks; the qortara CLI was not available in this session.",
-    "D20: open one issue per fix in Hologram-Technologies/hologram (browser piece fetch, hash-checked lazy weights, OPFS pin and index, wasmi fuel and memory limits, signatures beyond traits), each with its failing test."
+    "Run Qortara's mandatory checks; the qortara CLI was not available in this session."
+  ],
+  "done": [
+    "D20: the five upstream issues were opened on 2026-12-01 at the owner's word ('finish below ... the upstream Hologram issues'): Hologram-Technologies/hologram#169 (browser piece fetch), #170 (hash-checked lazy weights), #171 (OPFS pin and persisted index), #172 (wasmi fuel and memory limits), #173 (production signatures behind the crypto traits)."
   ]
 }

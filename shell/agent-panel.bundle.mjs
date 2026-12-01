@@ -724,6 +724,7 @@ function checkSettings(s) {
       return false;
     }
   };
+  if (s.web?.search !== void 0 && !(["tavily", "exa"].includes(s.web.search.provider) && /^[a-z0-9][a-z0-9-]{0,62}$/.test(s.web.search.secret ?? ""))) refuse2("agent.settings", "web search names a provider (tavily or exa) and the name of its key");
   if (s.web !== void 0 && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse2("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
   return s;
 }
@@ -746,6 +747,12 @@ async function readSettings(store, space) {
     return null;
   }
 }
+
+// agent-search.mjs
+var SEARCH = Object.freeze({
+  tavily: { host: "api.tavily.com", route: "/search", header: "Authorization", prefix: "Bearer ", url: "https://api.tavily.com/search", body: (q, n) => ({ query: q, max_results: n, search_depth: "basic" }), results: (j) => (j.results ?? []).map((r) => ({ title: r.title, url: r.url, text: r.content ?? "" })) },
+  exa: { host: "api.exa.ai", route: "/search", header: "x-api-key", prefix: "", url: "https://api.exa.ai/search", body: (q, n) => ({ query: q, numResults: n, contents: { text: { maxCharacters: 1500 } } }), results: (j) => (j.results ?? []).map((r) => ({ title: r.title, url: r.url, text: r.text ?? r.summary ?? "" })) }
+});
 
 // agent-mcp-client.mjs
 var refuse3 = (code, message, extra = {}) => {
@@ -976,6 +983,22 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     await save({ ...settings, web: next2 }, name ? `@Docs ${name}: ${url.host} may be read.` : `${url.host} may be read for @Web.`);
   } } }, field("agent-web-name", "Name", webName), field("agent-web-url", "Page or site", webUrl), el("button", { type: "submit", text: "Grant" }));
   const webList = el("ul", { id: "agent-web" });
+  const searchProvider = select("agent-search-provider", [["tavily", "Tavily"], ["exa", "Exa"]], "tavily");
+  const searchKey = el("input", { id: "agent-search-key", type: "password", autocomplete: "off", spellcheck: false });
+  const searchForm = el("form", { id: "agent-search-form", on: { submit: async (event) => {
+    event.preventDefault();
+    const provider = searchProvider.value, p = SEARCH[provider], value = searchKey.value;
+    searchKey.value = "";
+    if (!p || !value) return tell("Not kept: no key was typed.");
+    const name = `search-${provider}`;
+    try {
+      await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value });
+      const web = settings.web ?? { hosts: [], docs: [] };
+      await save({ ...settings, web: { ...web, search: { provider, secret: name } }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `Web search by ${provider}: the key is sealed, for ${p.host} only. What comes back is read as untrusted.`);
+    } catch (error) {
+      tell(`Not kept: ${error?.message ?? error}`);
+    }
+  } } }, field("agent-search-provider", "Provider", searchProvider), field("agent-search-key", "Key", searchKey), el("button", { type: "submit", text: "Keep sealed" }));
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
     webList.replaceChildren(
@@ -1032,6 +1055,8 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     el("h3", { text: "Web pages" }),
     webForm,
     webList,
+    el("h3", { text: "Web search" }),
+    searchForm,
     status
   );
   paint();

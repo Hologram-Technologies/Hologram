@@ -106,12 +106,12 @@
   }
   // A pill is what the person pointed at with @: a file (or lines of it), a folder, a symbol, the terminal's last
   // output, the IDE's problems, or the agent's changes. It is sent as a mention; the holospace decides what enters.
-  const KIND = { web: ["globe", (p) => { try { return new URL(p.web).host; } catch { return "Web"; } }], docs: ["globe", (p) => `Docs: ${p.docs}`], folder: ["folder", (p) => `${p.folder.split("/").pop() || "Workspace"}/`], code: ["code", (p) => p.code], terminal: ["term", () => "Terminal"], problems: ["warn", () => "Problems"], git: ["branch", () => "Git changes"] };
+  const KIND = { search: ["search", () => "Web search"], web: ["globe", (p) => { try { return new URL(p.web).host; } catch { return "Web"; } }], docs: ["globe", (p) => `Docs: ${p.docs}`], folder: ["folder", (p) => `${p.folder.split("/").pop() || "Workspace"}/`], code: ["code", (p) => p.code], terminal: ["term", () => "Terminal"], problems: ["warn", () => "Problems"], git: ["branch", () => "Git changes"] };
   const kindOf = (p) => Object.keys(KIND).find((k) => p[k] !== undefined) ?? "file";
   const pillIcon = (p) => KIND[kindOf(p)]?.[0] ?? "file";
   const pillName = (p) => (KIND[kindOf(p)] ? KIND[kindOf(p)][1](p) : p.lines ? `${p.path.split("/").pop()} (${p.lines[0]}–${p.lines[1]})` : p.path.split("/").pop());
   const pillKey = (p) => JSON.stringify([kindOf(p), p.path ?? p.folder ?? p.code ?? p.web ?? p.docs ?? null, p.lines ?? null]);
-  const mentionOf = (p) => ({ web: { web: p.web }, docs: { docs: p.docs }, folder: { folder: p.folder }, code: { code: p.code }, terminal: { terminal: true }, problems: { problems: true }, git: { git: true } })[kindOf(p)] ?? (p.lines ? { file: p.path, lines: p.lines } : p.path);
+  const mentionOf = (p, text) => ({ search: { search: text }, web: { web: p.web }, docs: { docs: p.docs }, folder: { folder: p.folder }, code: { code: p.code }, terminal: { terminal: true }, problems: { problems: true }, git: { git: true } })[kindOf(p)] ?? (p.lines ? { file: p.path, lines: p.lines } : p.path);
   function addPill(p) { if (!state.pills.some((x) => pillKey(x) === pillKey(p))) state.pills.push(p); paint(); input.focus(); }
   function notice(text) { thread.hidden = false; thread.append(el("div", { class: "notice", text })); }
 
@@ -239,6 +239,7 @@
       { name: "Terminal", icon: "term", hint: "last output", run: take({ terminal: true }) },
       { name: "Problems", icon: "warn", hint: "diagnostics", run: take({ problems: true }) },
       { name: "Git changes", icon: "branch", hint: "the agent's branch", run: take({ git: true }) },
+      { name: "Web search", icon: "search", hint: "this message, searched", run: take({ search: true }) },
     ].filter((m) => !q || m.name.toLowerCase().includes(q));
     // @https://… is a Web page; the docs pages named in the AI settings come by name. Each is fetched by the holospace
     // only from a host the person granted, and enters as untrusted content.
@@ -270,7 +271,7 @@
     state.thread.push({ role: "user", text, pills, id }, { role: "thinking", id, text: state.mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
     state.running = id; state.pills = []; input.value = "";
-    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.map(mentionOf) });
+    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.map((p) => mentionOf(p, text)) });
     paint(); drawThread();
   }
   function stop() { state.running = null; state.thread = state.thread.filter((m) => m.role !== "thinking"); state.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
