@@ -6,6 +6,7 @@ import test from "node:test";
 import { createVfs } from "../vfs.mjs";
 import { parseMdc, rulesFor, rulesOf } from "../agent-rules.mjs";
 import { kernels } from "./helpers.mjs";
+import { labelOf } from "../store.mjs";
 
 function project() {
   const vfs = createVfs(); const { fs } = vfs;
@@ -27,7 +28,10 @@ test(".mdc front matter reads as Cursor writes it", () => {
 });
 
 test("which rules enter a request", async () => {
-  const rules = rulesOf(project(), { person: ["Answer in English."] });
+  // The stand-in skill is pinned here; the release's own pin refuses it (an altered SKILL.md is never a rule).
+  const skillPin = labelOf(new TextEncoder().encode("Prism skill text."+String.fromCharCode(10)));
+  assert.ok(!rulesOf(project()).some((r) => r.name === "prism"), "a skill that is not the pinned release's is never read");
+  const rules = rulesOf(project(), { person: ["Answer in English."], skillPin });
   const names = (r) => r.included.map((x) => x.name).sort();
   const plain = await rulesFor(kernels, rules, { files: ["README.md"] });
   assert.deepEqual(names(plain), ["AGENTS.md", "CLAUDE.md", "prism", "style", "your rule 1"]);

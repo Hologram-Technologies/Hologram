@@ -12,6 +12,9 @@
 export const TOOLCHAIN = Object.freeze({
   label: "blake3:a2d0443a086a53468c6e311c056a5e0d60e97a083a0281e9234e1192d3382e75",
   prismCode: "0.11.13",
+  // The Prism skill's SKILL.md, as the release pins it (skill/skills.json): an agent reads the skill as a rule only when
+  // it is these bytes (agent-rules.mjs), as `prism-code skill verify` holds an installed skill to the same pin.
+  skill: "blake3:922d693ed8a95406a2842fde68c0eba2deda1ae4d3d8d7f6e59ba612e3638dee",
   listing: "toolchain/listing.json",
   kept: "toolchain/kappa/",
   source: "https://uor-foundation.github.io/prismpm/",

@@ -10,6 +10,7 @@ import { ask } from "./agent-kernel.mjs";
 import { ignoreMatcher } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { labelOf } from "./store.mjs";
+import { TOOLCHAIN } from "./toolchain-pin.mjs";
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
@@ -26,7 +27,7 @@ export function parseMdc(text) {
 }
 
 /** Every rule of the workspace (and the person's), each { name, source, kind, description, globs, text, label }. */
-export function rulesOf(vfs, { root = "/workspace", person = [] } = {}) {
+export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOLCHAIN.skill } = {}) {
   const files = filesOf(vfs, root);
   const out = [];
   const add = (r) => out.push({ ...r, label: labelOf(enc.encode(r.text)) });
@@ -42,6 +43,8 @@ export function rulesOf(vfs, { root = "/workspace", person = [] } = {}) {
     } else if (path === "CLAUDE.md" || path === ".cursorrules") {
       add({ name: path, source: "workspace", kind: "always", description: "", globs: [], text: text.trim() });
     } else if (path === ".claude/skills/prism/SKILL.md") {
+      // Only the skill the pinned release ships (skill/skills.json): an altered SKILL.md is never an instruction.
+      if (labelOf(bytes) !== skillPin) continue;
       // The Prism skill: always in a Prism project (prism.toml at the root), else asked for by its description.
       add({ name: "prism", source: "workspace", kind: files.has("prism.toml") || [...files.keys()].some((p) => p.endsWith("/prism.toml")) ? "always" : "requested", description: "Prism apps: LexLean models, prism-code init, check, build, verify", globs: [], text: text.trim() });
     }

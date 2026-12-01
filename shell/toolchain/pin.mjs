@@ -174,7 +174,8 @@ async function main() {
   const pin = await readFile(here("../toolchain-pin.mjs"), "utf8");
   await writeFile(here("../toolchain-pin.mjs"), pin
     .replace(/label: "blake3:[0-9a-f]{64}"/, `label: "${label}"`)
-    .replace(/prismCode: "[^"]+"/, `prismCode: "${release.version}"`));
+    .replace(/prismCode: "[^"]+"/, `prismCode: "${release.version}"`)
+    .replace(/skill: "blake3:[0-9a-f]{64}"/, `skill: "${listing.files["skill/SKILL.md"]?.kappa ?? ""}"`));
   const kept = (await readdir(own)).length;
   console.log(`pinned prism-code ${release.version}: toolchain/listing.json ${label}, ${Object.keys(listing.files).length} files, ${kept} kept in toolchain/kappa/`);
 }
