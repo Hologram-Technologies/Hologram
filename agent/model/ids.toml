@@ -129,3 +129,24 @@ level = "build"
 suite = "holospace"
 statement = "A session becomes tainted when it reads fetched content or a third-party tool's answer and stays tainted until the person, and only the person, clears it"
 theorems = ["HolospaceTaintProofs.taintInv001Holds", "HolospaceTaintProofs.taintInv002Holds", "HolospaceTaintProofs.taintInv003Holds", "HolospaceTaintProofs.taintInv004Holds", "HolospaceTaintProofs.taintInv005Holds"]
+
+[[id]]
+id = "HK-32"
+level = "build"
+suite = "holospace"
+statement = "A file is indexed only when it is inside the workspace, not ignored, and not secret-bearing unless the person granted it; the index is kept in this tab or sealed to the person's own devices, never handed whole to a provider, and embedded by a remote model only for plain files of an open holospace"
+theorems = ["HolospaceIndexProofs.indexInv001Holds", "HolospaceIndexProofs.indexInv002Holds", "HolospaceIndexProofs.indexInv003Holds", "HolospaceIndexProofs.indexInv004Holds", "HolospaceIndexProofs.indexInv005Holds", "HolospaceIndexProofs.indexInv006Holds", "HolospaceIndexProofs.indexInv007Holds", "HolospaceIndexProofs.indexInv008Holds"]
+
+[[id]]
+id = "HK-38"
+level = "build"
+suite = "holospace"
+statement = "A suggestion or change is shown as verified only when a passing check verdict of the pinned toolchain names exactly the whole tree that is shown; a failed verdict on that tree shows it failed; anything else shows it unverified"
+theorems = ["HolospaceClaimProofs.claimInv001Holds", "HolospaceClaimProofs.claimInv002Holds", "HolospaceClaimProofs.claimInv003Holds", "HolospaceClaimProofs.claimInv004Holds", "HolospaceClaimProofs.claimInv005Holds", "HolospaceClaimProofs.claimInv006Holds"]
+
+[[id]]
+id = "HK-62"
+level = "build"
+suite = "holospace"
+statement = "A memory is saved only when the person writes it or says yes to it; an agent's or a model's proposal, from a clean or a tainted session, waits for the person"
+theorems = ["HolospaceRememberProofs.rememberInv001Holds", "HolospaceRememberProofs.rememberInv002Holds", "HolospaceRememberProofs.rememberInv003Holds", "HolospaceRememberProofs.rememberInv004Holds"]

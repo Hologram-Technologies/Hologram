@@ -102,3 +102,24 @@ Feature: holospace
     When prism-code check proves its 5 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with taint are answered by the agent kernel, by HolospaceTaint
+
+  @HK-32 @build
+  Scenario: A file is indexed only when it is inside the workspace, not ignored, and not secret-bearing unless the person granted it; the index is kept in this tab or sealed to the person's own devices, never handed whole to a provider, and embedded by a remote model only for plain files of an open holospace
+    Given the model in app/src/HolospaceIndexProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with index are answered by the agent kernel, by HolospaceIndex
+
+  @HK-38 @build
+  Scenario: A suggestion or change is shown as verified only when a passing check verdict of the pinned toolchain names exactly the whole tree that is shown; a failed verdict on that tree shows it failed; anything else shows it unverified
+    Given the model in app/src/HolospaceClaimProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with claim are answered by the agent kernel, by HolospaceClaim
+
+  @HK-62 @build
+  Scenario: A memory is saved only when the person writes it or says yes to it; an agent's or a model's proposal, from a clean or a tainted session, waits for the person
+    Given the model in app/src/HolospaceRememberProofs.lex.tex
+    When prism-code check proves its 4 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with remember are answered by the agent kernel, by HolospaceRemember

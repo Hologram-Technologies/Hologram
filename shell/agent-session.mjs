@@ -23,7 +23,7 @@ const textOf = (events) => events.filter((e) => e.type === "text").map((e) => e.
  * allowed (the in-tab agent's class), budget: { left } }. `ask(calls)` asks the person about calls the tool word
  * answered "ask", giving the set of call ids they said yes to.
  */
-export function agentSession({ kernels, vault, store, live, branch, tools, memo, model, session, root = "/workspace", settings = {}, ask = async () => new Set() }) {
+export function agentSession({ kernels, vault, store, live, branch, tools, memo, model, session, root = "/workspace", settings = {}, ask = async () => new Set(), memories = null }) {
   const t = transcript(store, session);
   const privacy = settings.privacy ?? "open";
   const budget = settings.budget ?? { left: Infinity };
@@ -32,7 +32,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   const mentioned = (files, context) => resolveMentions([...files, ...context], { branch, root });
 
   // The project's rules for a request (HK-33): Cursor's .cursor/rules, AGENTS.md, CLAUDE.md, the Prism skill, the person's.
-  const rules = async (files, named = {}) => (await rulesFor(kernels, rulesOf(branch.vfs, { root, person: settings.rules ?? [] }), { files, named })).text;
+  const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [] }), ...(memories?.asRules() ?? [])], { files, named })).text;
   async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [] } = {}) {
     system = [system, await rules(files)].filter(Boolean).join("\n\n");
     const out = await callModel({ kernels, vault, store, provider: model.provider, grant: model.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });

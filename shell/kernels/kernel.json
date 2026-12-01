@@ -58,11 +58,14 @@
     "ghost",
     "instruct",
     "exec",
-    "taint"
+    "taint",
+    "index",
+    "claim",
+    "remember"
    ],
-   "blake3": "blake3:5ca1b2f019f67c4f2c6a034fa950d9a7f3bc1fa279844bf2df0c002592a71415",
-   "sha256": "sha256:c3cc50dbe928bdc943057e1f77127a2dbc1a3de5544bd93fe00819df4b7b8f26",
-   "vectors": 191,
+   "blake3": "blake3:1d4f170a6cb9969d74e4c14424d092b11931c6e01a321d341ca4ccec1073537f",
+   "sha256": "sha256:1f98f4a4a8db46ca88af7cc2c3a1faed18c8ba3074b10cde852744452e9b0c07",
+   "vectors": 223,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   }
  ]

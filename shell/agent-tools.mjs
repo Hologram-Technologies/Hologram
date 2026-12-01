@@ -10,6 +10,7 @@ import { askAll } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
+import { openIndex } from "./agent-index.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -22,6 +23,7 @@ const dirArg = { dir: str("the project folder, relative to the workspace (\".\" 
 export const TOOLS = Object.freeze({
   read_file: { effect: "read", description: "Read a file of the workspace (the agent's branch).", schema: obj({ path: str("path relative to the workspace") }) },
   list_files: { effect: "read", description: "List the files of the workspace, or of a folder in it.", schema: obj({ dir: str("folder relative to the workspace; \"\" for all") }, []) },
+  codebase_search: { effect: "read", description: "Search the codebase for a question's words: where they are defined first, then the files that use them together. Ignored and secret files are never in the index.", schema: obj({ query: str("what to look for, in words or names") }) },
   search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str("folder to search; \"\" for all") }, ["pattern"]) },
   write_file: { effect: "write", description: "Write a file on the agent's branch (never the live tree).", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
   delete_file: { effect: "write", description: "Delete a file on the agent's branch.", schema: obj({ path: str("path relative to the workspace") }) },
@@ -29,6 +31,7 @@ export const TOOLS = Object.freeze({
   diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj({}, []) },
   checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its κ.", schema: obj({ note: str("what this step did") }, []) },
   restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj({ n: { type: "integer", minimum: 0 } }) },
+  remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj({ text: str("the memory, one or two sentences") }) },
   run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj({ command: str("the command line") }) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
@@ -59,7 +62,10 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [] }) {
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null }) {
+  // The codebase index over the branch (agent-index.mjs, HK-32), brought to the branch as it is before each search.
+  let codebaseIndex = index;
+  const indexed = async () => { codebaseIndex ??= openIndex({ kernels, vfs: branch.vfs, root }); await codebaseIndex.refresh(); return codebaseIndex; };
   // The session's trust after each thing it reads is the taint word's (HK-31): only the person clears it.
   const taintBy = async (event, principal = "agent") => {
     const answer = await askAll(kernels, [["taint", { state: session.tainted ? "tainted" : "clean", event, principal }]]).then((a) => a[0]);
@@ -76,14 +82,11 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     const t = TOOLS[name];
     if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
     if (name === "list_files") { const all = [...filesOf(branch.vfs, root).keys()]; const d = rel(input.dir); return all.filter((p) => !d || p.startsWith(`${d}/`)).sort(); }
+    if (name === "codebase_search") return (await indexed()).codebase(String(input.query ?? "")).map((h) => `${h.path}:${h.line}: ${h.text.slice(0, 300)}  (${h.why})`);
     if (name === "search") {
-      let re; try { re = new RegExp(input.pattern); } catch { return { error: "not a regular expression" }; }
-      const out = []; const d = rel(input.dir);
-      for (const [path, bytes] of filesOf(branch.vfs, root)) {
-        if (d && !path.startsWith(`${d}/`)) continue;
-        dec.decode(bytes).split("\n").forEach((line, i) => { if (out.length < 200 && re.test(line)) out.push(`${path}:${i + 1}: ${line.slice(0, 300)}`); });
-      }
-      return out;
+      // Through the index: its trigrams narrow the files, and an ignored or secret file is never in it.
+      const hits = (await indexed()).search(String(input.pattern ?? ""), { dir: rel(input.dir) });
+      return Array.isArray(hits) ? hits.map((h) => `${h.path}:${h.line}: ${h.text.slice(0, 300)}`) : hits;
     }
     if (name === "write_file") { await branch.write(rel(input.path), String(input.content ?? "")); return { written: rel(input.path) }; }
     if (name === "delete_file") { await branch.remove(rel(input.path)); return { deleted: rel(input.path) }; }
@@ -97,6 +100,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       const { status, out, err } = await exec(String(input.command ?? ""));
       const text = (v) => (typeof v === "string" ? v : new TextDecoder().decode(v ?? new Uint8Array()));
       return { status, output: (text(out) + text(err)).slice(-65536) };
+    }
+    if (name === "remember") {
+      if (!memories) return { error: "this session keeps no memories" };
+      return memories.propose({ text: input.text, principal: "agent", consent: true, tainted: session.tainted });
     }
     if (name === "diff") return branch.diff();
     if (name === "checkpoint") return branch.checkpoint(input.note ?? "");
@@ -124,6 +131,12 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     const answers = await askAll(kernels, facts);
     // A command the tool word allows is then the exec word's (HK-30): run now, wait for the person, or refuse.
     for (const [i, c] of calls.entries()) {
+      if (answers[i] === "ok" && c.name === "remember") {
+        // A memory is the remember word's (HK-62): saved only on the person's yes; until then the call waits for it.
+        const said = await askAll(kernels, [["remember", { principal: "agent", consent: caller.consent?.has?.(c.id) ? "fresh" : "none", tainted: session.tainted ? "yes" : "no" }]]).then((a) => a[0]);
+        answers[i] = said === "save" ? "ok" : said === "ask" ? "ask" : `remember ${said}`;
+        continue;
+      }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
       const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(runMode) ? runMode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
