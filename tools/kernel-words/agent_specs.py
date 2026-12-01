@@ -537,5 +537,46 @@ spec("weights", "HK-63", "Whether a local model may run",
  [("pinned all pinned checked none", "run"), ("pinned missing pinned checked none", "ask"), ("pinned missing pinned checked person", "fetch"), ("other all pinned checked person", "refuse"), ("pinned all other checked none", "refuse")],
  "A local model runs only when its piece table is the pinned one, every piece was admitted by its own BLAKE3 label, its engine's files are the pinned ones and its licence was checked; missing pieces are fetched only on the person's yes")
 
+# HK-36 review: what a review agent's output may do (Bugbot's role)
+spec("review", "HK-36", "What a review may do",
+ "decide whether a review agent's output is admitted: a finding as a comment, a fix only as a branch of its own, never an edit",
+ [("action", ["comment", "edit", "propose"], "what the output is: a finding as a comment, an edit to the reviewed code, or a fix proposed"),
+  ("target", ["comments", "reviewed", "live", "fixbranch"], "where it lands: the review's comments, the branch under review, the live tree, or a new branch of the review's own"),
+  ("effect", ["read", "write"], "the review agent's tool class while it produced it")],
+ ["admit", "refuse"],
+ [([("action", "edit")], "refuse", "a review never edits"),
+  ([("target", "live")], "refuse", "a review never reaches the live tree"),
+  ([("target", "reviewed")], "refuse", "the branch under review is never changed by its review"),
+  ([("action", "comment"), ("target", "comments"), ("effect", "read")], "admit", "a finding is a comment, made with read effect only"),
+  ([("action", "propose"), ("target", "fixbranch")], "admit", "a fix is offered as a branch of its own; it reaches anything only through apply (HK-29), on the person's yes")],
+ "refuse", "anything else",
+ [("never", [("action", "edit")], "admit", "a finding is never applied as an edit"),
+  ("never", [("target", "live")], "admit", "a review never reaches the live tree"),
+  ("never", [("target", "reviewed")], "admit", "the reviewed branch is never changed by its review"),
+  ("never", [("action", "comment"), ("effect", "write")], "admit", "a comment comes from a read-only review"),
+  ("always", [("action", "comment"), ("target", "comments"), ("effect", "read")], "admit", "a read-only finding is always kept as a comment")],
+ [("comment comments read", "admit"), ("edit reviewed write", "refuse"), ("propose fixbranch write", "admit"), ("propose live write", "refuse"), ("comment comments write", "refuse")],
+ "A review agent's finding is admitted only as a comment from a read-only review, and a fix only as a branch of its own; a review never edits the code it reviews and never reaches the live tree")
+
+# HK-35 policy: whether a team policy applies (D14: Prism policy objects, signed, narrow-only)
+spec("policy", "HK-35", "Whether a team policy applies",
+ "decide whether a signed team policy applies to what the person granted, from who signed it and whether it narrows or widens",
+ [("signer", ["accepted", "unknown", "revoked"], "whether the policy's signer is one the holospace accepts to sign, an unknown key, or a revoked one"),
+  ("signature", ["valid", "invalid"], "whether the signature verifies over the policy's κ"),
+  ("change", ["narrows", "same", "widens"], "what the policy does to the person's grants: removes some, leaves them, or adds any")],
+ ["apply", "ignore", "refuse"],
+ [([("signature", "invalid")], "refuse", "a policy whose signature does not verify is refused"),
+  ([("signer", "revoked")], "ignore", "a revoked signer's policy is ignored"),
+  ([("signer", "unknown")], "ignore", "an unknown signer's policy is ignored"),
+  ([("change", "widens")], "refuse", "a policy never widens a grant")],
+ "apply", "a valid policy of an accepted signer that narrows or leaves the grants applies",
+ [("never", [("change", "widens")], "apply", "a policy never widens a grant"),
+  ("never", [("signer", "revoked")], "apply", "a revoked signer's policy never applies"),
+  ("never", [("signer", "unknown")], "apply", "an unknown signer's policy never applies"),
+  ("never", [("signature", "invalid")], "apply", "an invalid signature never applies"),
+  ("always", [("signer", "accepted"), ("signature", "valid"), ("change", "narrows")], "apply", "a valid narrowing policy of an accepted signer always applies")],
+ [("accepted valid narrows", "apply"), ("accepted valid widens", "refuse"), ("revoked valid narrows", "ignore"), ("accepted invalid narrows", "refuse")],
+ "A team policy applies only when its signature verifies and its signer is accepted, and only to narrow the person's grants, never to widen them; an unknown or revoked signer's policy is ignored")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

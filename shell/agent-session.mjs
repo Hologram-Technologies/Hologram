@@ -14,7 +14,7 @@ import { resolveMentions } from "./agent-mentions.mjs";
 import { webItems } from "./agent-web.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
-export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read" });
+export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
 
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
 const textOf = (events) => events.filter((e) => e.type === "text").map((e) => e.text).join("");
