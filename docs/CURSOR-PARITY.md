@@ -550,11 +550,14 @@ Toward a drop-in replacement for Cursor (2026-12-01, continued):
 - A Cursor project's own files work unchanged: `.cursor/rules/*.mdc`, `AGENTS.md` (nested too), `CLAUDE.md`, `.cursorrules`, `.cursorignore`, and `.cursor/mcp.json` (remote HTTPS servers carry over; local commands go to holospace-mcp-bridge). HK-33 `instruct` decides which rules enter each request; fetched content and model replies never become instructions. In a Prism project the Prism skill `prism-code init` writes is an always rule, so the agent works the way `npx prism-code` expects.
 - Prism IDE's loader for the extension is being built in its own session in UOR-Foundation/PrismPM (the contract's four items).
 
+- The terminal agent (2.2, built ahead of Phase 2): HK-30 `exec` is Cursor's run modes (ask every time, allowlist, auto, run everything) over the holospace's terminal; HK-31 `taint` makes fetched content and third-party answers taint a session that only the person clears. A command the word answers ask shows Cursor's approval card (Run / Skip) and the run waits for the person. 119 theorems, 191 vectors. Commands still run on the Prism shell's own programs until holonode (WebContainers Phase 2) brings `npm` and `node`.
+- HK-39 is asked before the toolchain loads; a refused toolchain fetches nothing.
+
 Not done in Phase 1 yet, said plainly:
 - Browser tests: the secret worker (`test/agent-vault.browser.test.mjs`, Chromium, Firefox and WebKit on Windows, Playwright's builds: it opens the kernels itself, sends with the key only to the granted host, refuses the IDE principal and a page's reveal, and the page never gets the key). It also shows the limit D9 names: script of the shell's own origin could open the worker's database and use its non-extractable key; the wall against IDE, extension and View script is that they run on other origins. The bridge and the session are now tested in three browsers too (above).
 - Tab latency against a real provider (the 300 ms budget) is unmeasured: it needs a key the person grants.
 - The shell's grant UI (where the person adds a key, a model, a budget, an MCP server and its tools' classes) is not built; the settings and vault it would write are.
 - 1.14 UOR-Foundation/mcp's core as the frame layer waits on D19 (open); the bridge's own frame checks stand in.
-- HK-39 `toolchain` is proved and pinned but not yet asked when the toolchain loads (`toolchain.mjs` is being changed by holospace#16; wired after it merges). The pin is still prism-code 0.11.9: D23 says follow latest (0.11.12) through the pin workflow, which moves the toolchain and ide.json together; it has not run.
+The pin is still prism-code 0.11.9: D23 says follow latest (0.11.12) through the pin workflow, which moves the toolchain and ide.json together; it has not run.
 - Prism IDE must load the Holospace Agent extension and give it `holospace.call` (D12, accepted: `shell/ide-extension/README.md`, the loading contract); until then the extension runs but has no channel.
 - The store's compare-and-set is not atomic within one tab (reported to the Holospace session); transcript appends serialise per session to stay correct.
