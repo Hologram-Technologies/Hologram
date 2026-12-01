@@ -14,9 +14,10 @@
 import { ask, askAll } from "./agent-kernel.mjs";
 import { canonical, isSecretClass, kappaOf, workspaceIgnores } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
-import { buildGraph, chunkAddress, dot, entityText, EXTRACTOR, partOf } from "./agent-graph.mjs";
+import { chunkAddress, dot, entityText, EXTRACTOR, openGraph, partOf } from "./agent-graph.mjs";
 import { formatOf, parse } from "./knowledge-parse.mjs";
 import { labelOf, MANIFEST_TYPE } from "./store.mjs";
+import { openVectors, ready as vectorsReady } from "./vectors.mjs";
 import { pullObject, pushObject } from "./kappa-remote.mjs";
 
 const enc = new TextEncoder();
@@ -76,22 +77,20 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
   const placed = new Map(); // path -> { document, digest, chunks: [chunk], origin, source }
   const failed = new Map(); // path -> { document, code, message }: named, never decoded as text instead
   const extras = new Map(); // chunk address -> { entities, pairs } from model parts
+  const graph = openGraph(); // one live graph: a change costs the change, never a rebuild of the base
   const marked = new Map(); // chunk address -> "model" | "untrusted": shown as such
-  const vectors = new Map(); // kappaOf({ kind: "vector", model, chunk | entity }) -> { q, scale }
+  // Vectors: per model, one table of chunks (by chunk address) and one of entities (by name), each a contiguous int8
+  // matrix searched by Hologram's kernel (vectors.mjs). A row is found by the address it was added under.
+  const tables = new Map(); // model -> { chunks, entities }
+  const tablesOf = (model, dim) => { let t = tables.get(model); if (!t) tables.set(model, (t = { chunks: openVectors({ dim }), entities: openVectors({ dim }) })); return t; };
+  vectorsReady();
   const touched = new Set(); // chunk addresses questions reached: embedded first
-  let graph = null, reader = null;
-  const held = new Map(); // entity key -> how many placed chunks name it (the discovery labels' "known")
-  const count = (p, sign) => { for (const c of p.chunks) for (const e of partOf({ ...c, label: c.address }).entities) { const n = (held.get(e.key) ?? 0) + sign; if (n > 0) held.set(e.key, n); else held.delete(e.key); } };
+  let reader = null;
   const repository = `knowledge/${name}`;
 
-  const invalidate = () => { graph = null; };
-  const current = () => {
-    if (graph) return graph;
-    const all = [];
-    for (const [path, p] of placed) for (const c of p.chunks) all.push({ ...c, label: c.address, path, origin: p.origin });
-    graph = buildGraph(all, { extras });
-    return graph;
-  };
+  const current = () => graph;
+  const place = (path, p) => { placed.set(path, p); for (const c of p.chunks) graph.add({ ...c, label: c.address, path, origin: p.origin }); };
+  const unplace = (path) => { const p = placed.get(path); if (!p) return false; for (const c of p.chunks) if (graph.remove(c.address)) for (const t of tables.values()) t.chunks.remove(c.address); placed.delete(path); return true; };
 
   /** The digest of a document's bytes under a parser: looked up by the address of (document, parser), else made. */
   async function digestOf(path, bytes, document) {
@@ -99,14 +98,15 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
     const parser = format === "pdf" ? (await import("./knowledge-pdf.mjs")).PDF_PARSER : PARSER;
     const link = hexOf(kappaOf({ kind: "digest-of", document, parser, extractor: EXTRACTOR }));
     const known = await store.getTag(`${repository}/digests`, link).catch(() => null);
-    if (known) { const v = await fetchValue(store, known).catch(() => null); if (v) return { address: known, value: v }; }
+    if (known) { const v = await fetchValue(store, known).catch(() => null); if (v) return { address: known, value: v, chunks: v.chunks.map((c) => ({ ...c, address: chunkAddress(c.text) })) }; }
     if (format === "pdf" && !reader) { if (!pdf) refuse("parse.pdf", "no PDF reader was given"); reader = await pdf(); }
     const { items, figures, coverage } = await parse(path, bytes, { pdf: reader });
     for (const f of figures.values()) await store.putBlob(f.bytes);
-    const value = { kind: "digest", schema: KNOWLEDGE_SCHEMA, document, parser, format, coverage, chunks: chunksOfItems(items).map(({ address, ...c }) => c) };
+    const chunks = chunksOfItems(items);
+    const value = { kind: "digest", schema: KNOWLEDGE_SCHEMA, document, parser, format, coverage, chunks: chunks.map(({ address, ...c }) => c) };
     const address = await keep(store, value);
     await store.setTag(`${repository}/digests`, link, address);
-    return { address, value };
+    return { address, value, chunks };
   }
 
   /**
@@ -129,28 +129,21 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
     }
     failed.delete(path);
     const { address, value } = made;
-    const before = graph; // the graph as last built, if it was: never built here, so adding n documents stays linear
     const origin = source === "fetched" ? "untrusted" : "own";
-    const chunks = value.chunks.map((c) => ({ ...c, address: chunkAddress(c.text), document }));
-    // What it adds (ANIMA's discovery labels, made deterministic): names the base already held, names one hop from
-    // those (when the graph was built), and names that are new. Names are counted as documents come and go.
+    const chunks = made.chunks.map((c) => ({ ...c, document }));
+    unplace(path);
+    // What it adds (ANIMA's discovery labels, made deterministic): names the base already held and names that are new,
+    // asked of the live graph before this document joins it.
     const names = new Map();
     for (const c of chunks) for (const e of partOf({ ...c, label: c.address }).entities) names.set(e.key, e.name);
-    const known = [], related = [], fresh = [];
-    for (const [key, n] of names) {
-      if (held.has(key)) known.push(n);
-      else if (before && [...names.keys()].some((k2) => held.has(k2) && before.neighbours.get(k2)?.some(([o]) => o === key))) related.push(n);
-      else fresh.push(n);
-    }
-    if (placed.has(path)) count(placed.get(path), -1);
-    placed.set(path, { document, digest: address, chunks, origin, source, format: value.format });
-    count(placed.get(path), 1);
+    const known = [], fresh = [];
+    for (const [key, n] of names) (graph.entities.has(key) ? known : fresh).push(n);
+    place(path, { document, digest: address, chunks, origin, source, format: value.format });
     if (origin === "untrusted") for (const c of chunks) marked.set(c.address, "untrusted");
-    invalidate();
-    return { answer, document, digest: address, chunks: chunks.length, coverage: value.coverage, adds: { known: known.slice(0, 12), related: related.slice(0, 12), new: fresh.slice(0, 12), counts: { known: known.length, related: related.length, new: fresh.length } } };
+    return { answer, document, digest: address, chunks: chunks.length, coverage: value.coverage, adds: { known: known.slice(0, 12), new: fresh.slice(0, 12), counts: { known: known.length, new: fresh.length } } };
   }
 
-  function remove(path) { const p = placed.get(path); if (!p) return false; count(p, -1); placed.delete(path); invalidate(); return true; }
+  const remove = (path) => unplace(path);
 
   /** Bring the knowledge base to a workspace's files (a vfs under `root`): new and changed files added, gone ones removed. */
   async function sync(vfs, root = "/workspace") {
@@ -182,21 +175,14 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
     const g = current();
     const lex = await groundLexical();
     let vec = null;
-    if (embedder) {
+    if (embedder && tables.has(embedder.model)) {
       const [q] = await embedder.embed([String(question)], { query: true });
-      const chunkVec = (l) => { const v = vectors.get(kappaOf({ kind: "vector", model: embedder.model, chunk: l })); return v ? dot(v, q) : -1; };
-      const entityVec = (key) => { const v = vectors.get(kappaOf({ kind: "vector", model: embedder.model, entity: key })); return v ? dot(v, q) : -1; };
-      vec = { chunk: chunkVec, entity: entityVec };
+      const t = tables.get(embedder.model);
+      vec = { chunks: t.chunks.search(q, 24), entities: t.entities.search(q, 12) };
     }
     const hits = g.query(String(question), { k, mode: "mix", vectors: vec });
-    // Plain words as a last list: chunks containing the question's rarer words, for a base with no names in common.
+    // Lexical entities enter as the ground word answers for their chunk's origin (HK-66): own admitted, outside marked.
     const out = hits.filter((h) => lex.own !== "refuse" && (h.origin !== "untrusted" || lex.fetched !== "refuse"));
-    if (out.length < k) {
-      const words = [...new Set(String(question).toLowerCase().match(/[a-z0-9]{4,}/g) ?? [])];
-      const seen = new Set(out.map((h) => h.label));
-      const scored = [...g.chunks.values()].filter((c) => !seen.has(c.label)).map((c) => [c, words.filter((w) => c.text.toLowerCase().includes(w)).length]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]);
-      for (const [c] of scored.slice(0, k - out.length)) out.push({ ...c, why: ["has the question's words"] });
-    }
     for (const h of out) touched.add(h.label);
     return out.slice(0, k).map((h, i) => ({ n: i + 1, address: h.label, text: h.text, ...where(h), why: h.why, ...(marked.has(h.label) ? { marked: marked.get(h.label) } : {}) }));
   }
@@ -208,16 +194,18 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
   async function embed({ embedder, most = 64, batch = 16 }) {
     const g = current();
     const want = [];
-    const vkey = (o) => kappaOf({ kind: "vector", model: embedder.model, ...o });
-    for (const l of touched) if (g.chunks.has(l) && !vectors.has(vkey({ chunk: l }))) want.push(["chunk", l, g.chunks.get(l).text]);
-    for (const e of g.entities.values()) if (e.chunks.size > 1 && !vectors.has(vkey({ entity: e.key }))) want.push(["entity", e.key, entityText(e)]);
-    for (const [l, c] of g.chunks) if (!touched.has(l) && !vectors.has(vkey({ chunk: l }))) want.push(["chunk", l, c.text]);
-    const todo = want.slice(0, most);
+    await vectorsReady();
+    const t = tablesOf(embedder.model, embedder.dim ?? 384);
+    for (const l of touched) if (g.chunks.has(l) && !t.chunks.has(l)) want.push(["chunks", l, g.chunks.get(l).text]);
+    for (const e of g.entities.values()) if (e.chunks.size > 1 && !t.entities.has(e.key)) want.push(["entities", e.key, entityText(e)]);
+    for (const [l, c] of g.chunks) if (!touched.has(l) && !t.chunks.has(l)) want.push(["chunks", l, c.text]);
+    // Batches of like length: a batch is padded to its longest text, so sorting by length wastes the least work.
+    const todo = want.slice(0, most).sort((a, b) => a[2].length - b[2].length);
     const { quantize } = await import("./agent-embed.mjs");
     for (let i = 0; i < todo.length; i += batch) {
       const part = todo.slice(i, i + batch);
       const vs = await embedder.embed(part.map((t) => t[2]));
-      part.forEach(([kind, id], j) => vectors.set(vkey({ [kind]: id }), quantize(vs[j])));
+      part.forEach(([kind, id], j) => t[kind].add(id, quantize(vs[j])));
     }
     return { embedded: todo.length, left: want.length - todo.length };
   }
@@ -279,9 +267,9 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
       for (const e of keep.entities) if (!g.entities.has(e.key)) e.added = true;
       const prev = extras.get(address) ?? { entities: [], pairs: [] };
       extras.set(address, { entities: [...prev.entities, ...keep.entities], pairs: [...prev.pairs, ...keep.pairs] });
+      graph.setExtra(address, extras.get(address));
       await keep_(store, { kind: "model-part", chunk: address, model, prompt: kappaOf({ kind: "prompt", template: EXTRACTION_TEMPLATE }), rows: keep });
     }
-    invalidate();
     return { answer, admitted, refused: refusedRows };
   }
   const keep_ = keep;
@@ -303,9 +291,9 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
     const chunk = { from: "description", text: `${(near.section ?? []).join(" › ")}${near.section?.length ? "\n" : ""}[description of figure ${figure}, written by a model] ${text}`, section: near.section, ...(near.page ? { page: near.page } : {}), figure };
     const address = chunkAddress(chunk.text);
     const p = placed.get(near.path);
-    count(p, -1); p.chunks.push({ ...chunk, address, document: p.document }); count(p, 1);
+    p.chunks.push({ ...chunk, address, document: p.document });
+    graph.add({ ...chunk, label: address, path: near.path, origin: p.origin });
     marked.set(address, "model");
-    invalidate();
     return { answer: ground, address };
   }
 
@@ -365,20 +353,19 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
       if (answer !== "ingest") continue;
       const path = `${remote.namespace}:${reference}/${d.path}`;
       const cs = digest.chunks.map((c) => ({ ...c, address: chunkAddress(String(c.text)), document: digest.document }));
-      remove(path);
-      placed.set(path, { document: digest.document, digest: d.digest, chunks: cs, origin: "untrusted", source: "pulled" });
-      count(placed.get(path), 1);
+      unplace(path);
+      place(path, { document: digest.document, digest: d.digest, chunks: cs, origin: "untrusted", source: "pulled" });
       for (const c of cs) marked.set(c.address, "untrusted");
       documents += 1; chunks += cs.length;
     }
-    invalidate();
     return { manifest: label, documents, chunks, graph: current().label };
   }
 
   /** The person's view: documents, chunks, entities, relations, vectors, and the graph's address. */
   function stats() {
     const g = current();
-    return { documents: placed.size, ...g.stats(), vectors: vectors.size, graph: g.label };
+    let vectors = 0; for (const t of tables.values()) vectors += t.chunks.size + t.entities.size;
+    return { documents: placed.size, ...g.stats(), vectors, graph: g.label };
   }
   const documents = () => [...[...placed].map(([path, p]) => ({ path, document: p.document, chunks: p.chunks.length, origin: p.origin, format: p.format, status: "ingested" })), ...[...failed].map(([path, f]) => ({ path, document: f.document, status: "failed", code: f.code }))];
 

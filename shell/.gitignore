@@ -18,6 +18,7 @@ spike/v64/cache/
 frame/source/node_modules/
 frame/published/
 hash/target/
+vectors/target/
 terminal/xterm/
 fixtures/http/target/
 test/.toolchain/

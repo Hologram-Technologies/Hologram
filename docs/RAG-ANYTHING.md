@@ -1,22 +1,42 @@
 # RAG-Anything in a holospace
 
-2026-12-01. Status: design, with a proof of concept (`shell/agent-graph.mjs`, `shell/measure-graph.mjs`, `shell/test/agent-graph.test.mjs`). The four kernel words below are specified and their guarantees checked on every request by the spec checker; they are not yet built into the agent kernel or proved by Lean's kernel. No owner decision is taken here (section 10).
+2026-12-01. Status: built in the tab and tested in Chromium, Firefox and WebKit. The five kernel words are proved by Lean's kernel in the agent kernel and pinned. D26 to D32 are choices made under the person's delegation and wait for the owner (section 10). Not built: OCR, figure descriptions by a local model, embedding on WebGPU, sealed pushes for private holospaces, and the retrieval benchmark (section 11).
 
 ## 1. Answer
 
-RAG-Anything answers questions over documents of any kind by turning them into a knowledge graph of entities and relations plus vectors, then retrieving chunks through that graph. Its value is the graph: a question about one name reaches a passage that shares no word with the question, through a second name. Its cost is that every chunk is read by a language model at least twice (extraction and a gleaning pass), every figure three times, and parsing runs MinerU in Python (section 2).
+RAG-Anything answers questions over documents of any kind. It turns them into a knowledge graph of entities and relations plus vectors, then retrieves chunks through that graph. Its value is the graph: a question about one name reaches a passage that shares no word with the question, through a second name. Its cost is that a language model reads every chunk at least twice and every figure three times, and that parsing runs MinerU in Python (section 2).
 
-Holospace can deliver the same capability in the tab, with no server, by inverting one choice: the graph is built without a model, as a pure function of content addresses, and models only deepen it, on the person's yes.
+Every holospace now has the same capability in the tab, with no server. It rests on one principle: **everything is an object, addressed by its attributes**. An object's address is the BLAKE3 κ of its canonical attributes (`kappaOf` in `agent-context.mjs`):
 
-1. A chunk is named by the BLAKE3 κ of its text. What it gives the graph (its entities and the pairs it mentions together) is computed once per κ, by a lexical extractor, and kept. The graph is the union of its chunks' parts, named by the κ of their sorted labels. Adding or removing a document adds or removes its parts; there is no merge or summary step to redo. The same documents give the same graph κ anywhere.
-2. Every node and edge cites the chunk it came from and a name that literally occurs in that chunk. A model's extraction is admitted only on the same terms (HK-66), so an invented entity cannot enter the graph. An answer is shown as grounded only when each sentence cites a chunk the model was given and each quote is verbatim in it (HK-67).
-3. A question costs no model call before retrieval. LightRAG asks a model for keywords first; here the question is matched to entity names directly and, once vectors exist, embedded in the tab (15 to 25 ms).
-4. Embeddings fill in behind, in a worker, chunks the person's questions touch first. Relations are never embedded: they take their meaning from their two ends.
-5. Every decision (what may be ingested, extracted, sent or shown as grounded) is a LexLean kernel word, proved by Lean's kernel and built with prism-code, alongside the 18 agent words already built.
+| Object | Attributes, so address |
+|---|---|
+| Document | its bytes |
+| Digest (a document's content list under one parser) | document, parser, format, coverage and chunks |
+| Chunk | its text |
+| Entity | its normalised name |
+| Relation | its two ends |
+| Part (what one chunk gives the graph) | extractor and chunk |
+| Graph | extractor and sorted chunk addresses |
+| Vector row | model and chunk |
+| Snapshot | an OCI manifest whose config and layers are all BLAKE3 labels |
 
-What the person sees: a folder or a dropped file is "in knowledge"; they ask; the answer comes with numbered sources that open the page, line or figure, and a badge that says grounded, partly grounded or not grounded. No modes, no graph, no settings until they want a model to read their documents more deeply, and then one yes with the size and cost shown.
+So the same documents give the same addresses in any tab, on any device, in any order. A lookup is the computation of an address: the digest of a document is found by the address of (document, parser), and nothing is parsed twice. Anything that arrives from a peer or a registry is checked by computing its address again.
 
-Measured in the proof of concept (Node 22.21.0, one Windows desktop, this repository's `docs/*.md` and `shell/*.mjs`: 879 chunks, 1.56 MB): graph built cold in 153 to 193 ms (5,621 entities, 55,081 relations); rebuilt from kept parts in 56 to 62 ms; a question by name ranked in 0.05 ms; a mix query over the real graph size with int8 vectors ranked in 12 to 14 ms. The bottleneck is the embedder: 3.3 to 5.1 chunks a second on one thread, so this corpus's chunks need 3 to 4.5 minutes to embed (section 8).
+The graph is built without a model. Models only deepen it, on the person's yes, and every row they give must name something its chunk holds (HK-66). An answer is shown grounded only when its citations and quotes match what the model was given (HK-67).
+
+What the person sees: nothing to set up. Every file of the holospace is in knowledge. The agent searches it with `knowledge_search` like any Cursor tool. Each answer carries numbered sources that open the file at its page or line, and a badge: grounded, partly grounded, or not grounded.
+
+Measured in Chromium, Firefox and WebKit (one machine, Playwright's builds; section 8):
+- Every format reads in the page.
+- 1.15 MB of documents are ingested in 129, 168 and 239 ms.
+- The same documents offered again take 4 to 15 ms.
+- A question by names and words takes under 0.5 ms.
+- 100,000 int8 vectors are searched in 2.1, 17 and 6 ms by Hologram's kernel.
+- The graph's address is the same in all three browsers and in Node.
+
+The bottleneck is still the embedder: about 6 to 7 chunks a second on one thread in Node. So meaning arrives behind words and names, which are searchable at once.
+
+What ANIMA was found to be (section 4.4): "UOR" there is a product name, not addressing. Its lessons applied here are about structured data and honesty, not identity.
 
 ## 2. RAG-Anything and LightRAG, as published
 
@@ -79,183 +99,181 @@ Model calls at insert: about 2 per text chunk and about 3 per figure, table or e
 | `aquery_vlm_enhanced` loading `Image Path:` strings found in retrieved text | Refuse | A path chosen by document content loads a file; here a figure is reached only by its κ, which the graph holds |
 | Deletion that calls the model again when a cache entry is missing | Refuse; delete is dropping the document's chunk labels from the set | Nothing to rebuild: the graph is a union |
 
-## 4. The architecture in the tab
+## 4. What is built, in the tab
 
-### 4.1 Who does what
+### 4.1 Modules
 
-```
-person ──▶ shell page (no rules)                       IDE frame (Prism IDE): @Knowledge, citations, badge
-              │ postMessage                                   │ holospace-ide/1 (ai.*)
-              ▼                                               ▼
-        agent worker ── knowledge_search tool ── HK-27 tool ──▶ knowledge worker
-              │                                                 ├─ parse workers (one per format, pinned code)  HK-64 ingest
-              │ pack: HK-26 context, HK-31 taint                ├─ lexical extractor, graph union by κ          HK-66 ground
-              ▼                                                 ├─ int8 vector tables, ranking
-        secret worker ── HK-25 model, HK-23 egress ──▶ provider └─ embed worker (onnxruntime-web: WebGPU or WebAssembly)
-              (only for answers, and extraction the person allowed: HK-65 extract)
-        answer ──▶ HK-67 cite ──▶ badge
-```
+| Module | Does |
+|---|---|
+| `shell/knowledge-parse.mjs` | Documents to content lists, with no dependency. Formats read: text, Markdown (headings, code fences, `$$` equations, pipe tables, images), code, CSV and TSV, HTML, EPUB, DOCX (styles, tables, images by relationship, captions, OMML equations), PPTX (titles, slides as pages, images), XLSX (shared strings, sheets as pages), OpenDocument. Zip archives are read with the engine's own `DecompressionStream("deflate-raw")`, capped at 64 MiB inflated in all. A table gives a schema chunk (columns and their kinds), a statistics chunk (ranges, means, distinct values) and row batches of 40. Unknown formats answer `unknown`. |
+| `shell/knowledge-pdf.mjs` | PDF by pdf.js 6.5.438 (legacy build, Apache-2.0). Its module and worker are pinned by BLAKE3 piece table and fetched from any source, none trusted. They are imported from their verified bytes, eval off, fonts and maps never fetched. Headings come by font size, paragraphs by line gaps, with page numbers. |
+| `shell/agent-graph.mjs` | The lexical extractor and a live graph. It grows and shrinks with its chunks: adding or removing a document touches only that document's entities, pairs and words. Nothing is rebuilt, and the graph's address is computed when asked. Retrieval fuses by reciprocal rank four channels: names, then one hop through the graph; words, by stem and rarity; entities by meaning and their relations; chunks by meaning. Each result says why it was chosen. |
+| `shell/vectors.mjs`, `shell/vectors/` | One contiguous int8 matrix per model and kind, with a row map built when a row is added. Search is Hologram's `matmul_i8_pc_omajor` (exact integer sums) plus a partial top-k, in a 12.8 KB WebAssembly SIMD module. The module is pinned by its BLAKE3 label and Hologram's commit, and checked against a known answer before use; the JavaScript loop answers otherwise. |
+| `shell/knowledge.mjs` | The knowledge base. It covers ingest, digests by attribute address, search, progressive embedding (rows questions touched first, then names in two chunks or more, then the rest, in batches of like length), citation checking, model extraction and figure descriptions, snapshots, and push and pull with a kappa-registry. A failed parse is named as failed, never decoded as text. |
+| `shell/agent-tools.mjs`, `agent-session.mjs` | `knowledge_search` (read effect, so Ask and Plan modes may use it) syncs the branch's files and numbers its sources across the request. A source from outside taints the session (HK-31). Each answer from the tool loop is judged by HK-67 and returned with its sources. |
+| `shell/ide-extension/media/panel.*` | A "Searched knowledge" card, and under the answer the badge and the cited sources, each opening its file. |
 
-The knowledge worker is the index worker of CURSOR-PARITY section 6.2 grown: the codebase index (`agent-index.mjs`) already keeps every file's entry per BLAKE3 label and names an index by its tree's κ; the knowledge graph is the same pattern one level down, per chunk.
+### 4.2 A question, end to end
 
-### 4.2 Objects, all by κ
+1. The agent calls `knowledge_search`. The tool word admits it (class 0).
+2. The knowledge base syncs to the branch's files. A file whose bytes are unchanged costs a lookup; a new one is parsed once and its digest kept by attribute address.
+3. Names seed the graph; one hop adds the chunks of the strongest neighbours; the question's word stems score chunks by rarity. Once vectors exist, the question is embedded (15 to 25 ms) and the two vector tables give their best rows.
+4. The fused chunks go back numbered. Outside or model-written ones are marked, and an outside one taints the session.
+5. The model answers with `[n]` per sentence. HK-67 checks each citation against the numbers given, each quote verbatim against its chunk, and each chunk against the current graph. The badge shows the result.
 
-| Object | Content | Named |
-|---|---|---|
-| Document | the bytes as given (a file of the tree, a dropped file, a fetched page) | κ of the bytes |
-| Content list | the document's items in order, each `{ kind, page or line, text or figure κ }`, plus the parser's κ | κ of the canonical list; kept under (document κ, parser κ) |
-| Chunk | an item's text, or a window of text items | κ of its text; a figure chunk is its image's κ |
-| Part | a chunk's entities (normalised name, name, kind, first position) and the pairs mentioned near each other | κ of (extractor κ, chunk κ); computed once in the tab, anywhere |
-| Model part | a model's rows for a chunk, each grounded by HK-66 | κ of (chunk κ, model and prompt κ); reused under HK-37 |
-| Graph | the sorted chunk labels and the extractor's version; entities and relations are derived from the parts | κ of that list |
-| Vector table | int8 vectors and scales for chunks and entities, by (model κ, text κ) | κ of the table; same model and text, same vector |
-| Answer | the question, the pack's κ, the reply's κ, each citation's chunk κ and span, the cite word's answer | κ of each; kept in the transcript chain |
+### 4.3 kappa-registry, as an equal
 
-Because a part depends only on its chunk's bytes and the extractor, a graph made on one of the person's devices is the graph on another: the parts sync as objects, and a device re-derives or checks them as HK-37 allows for its own devices.
+The store already lays blobs out as kappa-registry does (`store.mjs`, `blobs/blake3/<2>/<2>/<hex>`), and `kappa-remote.mjs` pushes and pulls OCI manifests by `blake3:` labels. A knowledge snapshot is such an object:
+- artifact type `application/vnd.holospace.knowledge.v1+json`;
+- the config names each document by path, address and digest;
+- the layers are the digests and the figures;
+- it is tagged `knowledge/<name>:head`.
 
-### 4.3 Ingest, end to end
+`push` asks HK-68 `publish` (granted registry, the person's yes, never from a local holospace, a private one only sealed) and HK-23 `egress`. `pull` verifies every blob by its label, holds every digest to canonical form, and recomputes every chunk's address from its text. Parts and vectors are derived again, never taken, and the pulled chunks are marked as another party's.
 
-1. A document is offered: a file of the workspace, a file the person drops or picks, or a page fetched from a host they granted (HK-23). HK-64 `ingest` decides from its facts (source, ignored, secret-bearing, format, parser pinned, size).
-2. Its parser runs in a worker of its own, from pinned bytes (section 6). Out comes the content list.
-3. Chunks are cut on item boundaries (a heading, a paragraph, a table, a figure), at most 512 tokens of bge's tokenizer, so a chunk is embedded whole (bge reads at most 512 tokens; LightRAG's 1,200-token windows would be cut).
-4. Each chunk's part is looked up by κ, or extracted lexically and kept. The graph's κ moves.
-5. The chunk enters the lexical index at once: it can be found by its words and names in the same frame.
-6. Embedding is queued in the embed worker: chunks the person's questions reached first, then entities named in two chunks or more, then the rest.
-7. If the person allowed a model to read more deeply (HK-65), the chunks a question reached are sent first, each answer grounded row by row (HK-66) into a model part.
+Tested against a real `kappa-server` built from UOR-Foundation/kappa-registry at `b5e2c1f`. A base pushed from one tab and pulled into another has the same graph address. Pushing again sends no blob. A registry that serves altered bytes is refused (`kappa.mismatch`) and nothing of it enters (`test/knowledge-kappa.test.mjs`).
 
-### 4.4 A question, end to end
+The limit is the registry's, not ours: a page cannot yet write to a registry on another origin, because the router refuses cross-origin writes (docs/WEBCONTAINERS-PARITY.md). Reads work from any page; writes work from Node, the CLI, or a registry that allows the page's origin.
 
-1. The question's names are looked up (0.05 ms measured); once its vector exists (one embedding, 15 to 25 ms measured), entities and chunks are ranked by meaning (12 to 14 ms measured at 61,580 vectors). Graph neighbours of the best entities add the chunks one hop away. The lists are fused by reciprocal rank; each chunk says why it was chosen ("names Orion", "Orion → Redwood", "close in meaning").
-2. The chunks become a pack: each is an item put to HK-26 `context`; a chunk of a fetched or third-party document taints the session (HK-31) as any fetched content does.
-3. HK-25 `model` decides the call; the secret worker sends it (HK-23, HK-24). Or no model: the person reads the sources.
-4. The reply's citations are checked mechanically: each cited chunk κ was in the pack, each quoted span is in that chunk's bytes, each chunk is still in the current graph. HK-67 `cite` answers grounded, partial or ungrounded.
+### 4.4 ANIMA, studied for its lessons
+
+The person believed ANIMA (`humuhumu33/anima`, read at `edf667b`) uses UOR addressing. It does not:
+- "UOR" in it is a product name, "Unified Object Reference" (`config.py:300`).
+- Its ids are a per-process salted hash of filename and length (`bridge.py:735`), filenames as keys (`bridge.py:810`), MD5 of the first kilobyte (`core/unstructured_processor.py:354`), or SHA-256 with a timestamp (`core/data_engineering/raw_store.py:442`).
+- Nothing is verified on read.
+- Its upload path imports a class that does not exist, so every file falls back to decoded text (`bridge.py:756` against `:172`).
+- It is a local Python server with Redis, Qdrant and Ollama, bound to `0.0.0.0` with authentication off by default.
+
+The full cited report is in the session's notes (`anima-research.md`).
+
+Taken from it, deterministic here:
+- Tables as schema, statistics and row batches.
+- What a new document adds: names already known and names that are new. Its "related" label was dropped as not worth its cost.
+- A coverage record in every digest: bytes, items, pages read and pages in all.
+- Never a silent fallback.
+- Vectors of one model never mixed with another's.
+
+### 4.5 Hologram, for speed
+
+Read at `Hologram-Technologies/hologram@d63cce2`; the report is in the notes (`hologram-speed.md`).
+- Taken: `matmul_i8_pc_omajor` (`crates/hologram-compute/src/cpu/simd.rs:5009`), built to wasm32 SIMD128 from a crate pinned by git revision.
+- Kept as is: the BLAKE3 module (`shell/hash/`, the same `blake3` crate Hologram's `hologram-space` uses) and the memo pattern (`agent-memo.mjs`, after Hologram's `GraphMemo`).
+- Not taken:
+  - Hologram's wgpu backend: it needs `std` and blocks, so it does not run in a browser.
+  - hologram-ai for bge-small: no BERT model is executed there, and its serial WebAssembly rate suggests no gain over onnxruntime-web.
+  - A batch BLAKE3 export: it saves about 0.6 ms per 1,000 hashes.
+
+The largest gain came from removing work, not from Hologram: a vector key was derived per chunk on every query (431 ms at 100,000 chunks), and the graph was rebuilt on every change.
 
 ## 5. Kernel words
 
-Numbered after HK-63. Each is a rule table written by `tools/kernel-words/agent_specs.py`'s machinery, rendered by `kgen.py`, assembled into the agent kernel by `agent_kernel.py`, held byte for byte by `check.py --kernel agent`, and built and verified with `npx prism-code@0.11.13 build` and `verify` in `agent/`. Each request is the word and its fields as words; the longest request below is 49 bytes, inside the kernel's 112-byte cap (`agent_kernel.py`, `requestMaximum`).
+Built into the agent kernel (now 23 words) with the existing pipeline: `agent_specs.py`, `agent_kernel.py`, `check.py --kernel agent`, `npx prism-code@0.11.13 build` and `verify` in `agent/`. Results: 175 of 175 theorems proved by Lean's kernel, 299 of 299 vectors. The pin in `shell/kernels/kernel.json` is `blake3:b3bfa0ae…`, and `test/kernels.test.mjs` holds the pinned holo to each table on every request. The longest request is 49 bytes, inside the kernel's 112-byte cap.
 
-Done here: each table was written and checked by the spec checker on every request (96, 36, 48 and 36 requests); every guarantee holds and every example answers as stated. Each planted defect below was planted by dropping its rule, and the checker refused it on the guarantee named. Not done: rendering into the agent kernel, Lean's proof, vectors, the built holo and the pin. The scripts are `tools/kernel-words/knowledge_specs.py` (writes the four tables to a directory given, never into the kernel) and `knowledge_defects.py` (plants each defect); the tables move into `agent_specs.py` in Phase K1.
-
-| ID | Word | Fields | Answers | Guarantees (each a theorem) | Planted defect, and what refuses it |
+| ID | Word | Fields | Answers | Guarantees (each a theorem) | Planted defect |
 |---|---|---|---|---|---|
-| HK-64 | `ingest`: a document enters the knowledge base | source (workspace, dropped, fetched), ignored, kind (plain, secret), format (known, unknown), parser (pinned, other), size (within, over) | ingest, skip, refuse | never an ignored file; never a secret-bearing file; never read by an unpinned parser; never an unknown format guessed at; always an admissible document | the unpinned-parser rule dropped: refused on INV-003 |
-| HK-65 | `extract`: a chunk or figure is given to a model to extract from | extractor (lexical, local, remote), privacy (open, private, local), budget (within, over), consent (none, person) | extract, ask, refuse | a private or local holospace's chunk never reaches a remote extractor; never past the budget; no model, local or remote, runs an extraction job without the person's yes; the lexical extractor always runs | the private-holospace rule dropped: refused on INV-001 |
-| HK-66 | `ground`: an extracted entity, relation or figure description enters the graph | cites (chunk, none), held (yes, no), found (yes, no, figure), by (lexical, model), origin (own, untrusted) | admit, mark, refuse | never without the chunk it came from; never from a chunk not held; never a name its chunk does not contain, admitted or marked; anything from outside is never admitted, only marked; a model's figure description is never taken as the document's own; always admitted: a name found in a held chunk of the person's own | the name-must-occur rule dropped: refused on INV-004 |
-| HK-67 | `cite`: an answer is shown as grounded | refs (all, some, none), held (yes, no), quote (match, none, differ), base (same, stale) | grounded, partial, ungrounded | never grounded, or even partial, by a chunk the model was not given; never grounded with a misquote, without citations, with an uncited sentence, or by a stale source; always grounded when every sentence cites, quotes exactly and is current | the invented-citation rule dropped: refused on INV-001 |
+| HK-64 | `ingest`: a document enters the knowledge base | source (workspace, dropped, fetched), ignored, kind (plain, secret), format (known, unknown), parser (pinned, other), size (within, over) | ingest, skip, refuse | never an ignored file; never a secret-bearing file; never read by an unpinned parser; never an unknown format guessed at; always an admissible document | unpinned-parser rule dropped: refused by the spec checker on INV-003 |
+| HK-65 | `extract`: a chunk or figure is given to a model | extractor (lexical, local, remote), privacy, budget, consent | extract, ask, refuse | a private or local holospace's chunk never reaches a remote extractor; never past the budget; no model runs an extraction without the person's yes; the lexical extractor always runs | private-holospace rule dropped: INV-001 |
+| HK-66 | `ground`: an extracted entity, relation or figure description enters the graph | cites, held, found (yes, no, figure), by (lexical, model), origin (own, untrusted) | admit, mark, refuse | never without its held chunk; never a name its chunk does not contain, admitted or marked; outside content only marked; a model's figure description never taken as the document's own | **planted in the rendered LexLean (the name-must-occur rule answering admit): Lean's kernel refused `groundInv004Holds` and `groundInv006Holds`**, restored by rendering again |
+| HK-67 | `cite`: an answer is shown grounded | refs (all, some, none), held, quote (match, none, differ), base (same, stale) | grounded, partial, ungrounded | never grounded, or even partial, by a chunk the model was not given; never grounded with a misquote, without citations, with an uncited sentence, or by a stale source | invented-citation rule dropped: INV-001 |
+| HK-68 | `publish`: a knowledge object goes to a kappa-registry | host (granted, ungranted), privacy, sealed, consent | push, ask, refuse | never to an ungranted registry; never a local holospace's knowledge; never a private one's unsealed; never without the person's yes | private-unsealed rule dropped: INV-003 |
 
-Reused, unchanged: HK-23 `egress` and HK-24 `secret` for every request out; HK-25 `model` for answers and remote extraction; HK-26 `context` for each chunk entering a pack; HK-27 `tool` for `knowledge_search` (class 0, reads nothing outside the call); HK-31 `taint` for chunks of fetched documents; HK-32 `index` for where vectors and parts may be kept (here, the person's devices, never a provider whole); HK-37 `memo` for model parts and vectors; HK-63 `weights` for the embedder and any local extractor or OCR model.
-
-The proof boundary, as for every kernel here: the words decide from facts the body supplies. That a name "occurs in the chunk", a quote "matches", or a parser "is pinned" is computed by the body and held to the word by differential tests; that a model's description of a figure is true is not provable and is not claimed (HK-66 marks it).
+`tools/kernel-words/knowledge_defects.py` plants the table defects again on demand. The words decide from facts the body supplies: that a name occurs in a chunk, a quote matches, or a parser is pinned is computed by the body and held by the tests. That a model's description of a figure is true is not claimed.
 
 ## 6. What runs where
 
-| Work | Where | Engine | Notes |
-|---|---|---|---|
-| Rules | agent kernel holo, on demand | Hologram's kernel in the page's kernel host | 0.12 to 0.30 ms a decision measured for the agent words (CURSOR-PARITY 12) |
-| Plain text, Markdown, code, HTML | knowledge worker | JavaScript (DOMParser is not in workers; an HTML tokenizer in the worker) | headings, tables and code blocks become items exactly |
-| DOCX, PPTX, XLSX, ODF | parse worker | a pinned unzip (DecompressionStream for deflate where the engine has it, else a small pinned inflater) and own XML reading | tables and slide text exactly; embedded images become figure items |
-| PDF | parse worker | pdf.js (Apache-2.0), pinned file by file by BLAKE3 | text with positions; tables recovered by column alignment, approximate; size and speed to measure (not done) |
-| Scanned pages, images with text | parse worker, on the person's yes | an OCR engine in WebAssembly (tesseract.js, Apache-2.0, is the candidate), weights by piece table under HK-63 | opt-in: weights are megabytes; not measured |
-| Equations | knowledge worker | LaTeX or MathML kept as text; rendered by the IDE | no model needed to index |
-| Figure descriptions | a granted remote vision model (HK-65, HK-25), or a small local vision model under HK-63 | WebGPU where available | opt-in; D28 names the choice |
-| Lexical extraction and graph | knowledge worker | JavaScript | measured: 153 to 193 ms cold for 1.56 MB |
-| Embeddings | embed worker | onnxruntime-web: WebGPU where the engine has it, else WebAssembly, one thread, or threads where the page is isolated (D22) | bge-small-en-v1.5 int8, already pinned (D18, D21) |
-| Ranking | knowledge worker | JavaScript over Int8Array; a WebAssembly SIMD dot product if needed | 12 to 14 ms at 61,580 vectors measured |
-| Answers | the person's granted provider, or the local model | secret worker | as every model call (CURSOR-PARITY 6.4) |
-
-WebGPU is used only as an accelerator: the WebAssembly path is the baseline in every engine, and nothing requires cross-origin isolation (D22).
-
-## 7. The proof of concept
-
-`shell/agent-graph.mjs` (about 200 lines, no dependency): the lexical extractor (definitions for code; headings, code spans, ids like HK-32, acronyms, identifiers and capitalised names not at a sentence's start, for prose), parts kept by (extractor, chunk κ), the graph as a union named by κ, mention linking (a one-word name found anywhere links every chunk that uses it), and `query` in `local`, `global`, `naive` and `mix` modes fused by reciprocal rank, each chunk with its reason. Relations take their meaning from their two ends and only those seen twice or more are ranked.
-
-`shell/test/agent-graph.test.mjs` (4 of 4 pass): the same chunks give the same graph κ in any order; removing a document removes exactly its part; a question about Orion reaches the Redwood chunk that holds the answer, which shares no content word with the question, and says "Orion → Redwood"; code entities are definitions and prose entities are names, ids and code spans. This shows the mechanism, not retrieval quality: no benchmark was run (Phase K2 sets one).
-
-`shell/measure-graph.mjs`: the numbers in section 8. It holds each model file to its pin before running it.
-
-## 8. Latency and weight budgets
-
-Measured (Node 22.21.0, one Windows desktop, two runs; the corpus is this repository's `docs/*.md` and `shell/*.mjs`, 879 chunks, 1.56 MB; no browser figure yet):
-
-| Measure | Budget | Measured |
+| Work | Where | Engine |
 |---|---|---|
-| First-visit bytes added | 0 | 0 if loaded on demand, as every agent module is (not yet wired) |
-| Graph build, cold, 1.56 MB | ≤ 1 s per 10 MB | 153 to 193 ms |
-| Graph rebuilt from kept parts (another tree, one chunk added) | ≤ 100 ms | 56 to 68 ms |
-| A question by name, graph only | ≤ 1 ms | 0.04 to 0.05 ms |
-| A question embedded | ≤ 50 ms | 15.3 to 24.5 ms |
-| A mix query ranked, 61,580 int8 vectors (5,621 entities, 55,081 relations, 879 chunks) | ≤ 50 ms | 12.3 to 13.7 ms (48.5 ms before relations were filtered to those seen twice) |
-| Embedding, one thread | — | chunks 3.3 to 5.1 a second (30-line chunks; the earlier 9.9 a second was on shorter ones); entity texts 55 to 70 a second |
-| Whole corpus embedded, one thread | ≤ 60 s for 1,000 files (CURSOR-PARITY 2.4) | chunks 174 to 264 s; entities 80 to 103 s (those in two chunks or more 57 s); relations would take 773 to 1,089 s, so they are not embedded |
+| Rules | the agent kernel holo, on demand | Hologram's kernel host; answers kept per request |
+| Text, Markdown, code, CSV, HTML, EPUB, Office, OpenDocument | the knowledge base's worker | JavaScript, the engine's `DecompressionStream` |
+| PDF | the same worker | pinned pdf.js, imported from verified bytes, its worker code in-thread |
+| Addresses | everywhere | BLAKE3: the pinned WebAssembly SIMD module (`hash/`), JavaScript in Firefox where it is faster |
+| Graph and words | the worker | JavaScript, incremental |
+| Vectors | the worker | Hologram's int8 kernel, WebAssembly SIMD128 (12.8 KB); JavaScript fallback |
+| Embeddings | the embed worker | bge-small-en-v1.5 int8 on onnxruntime-web, WebAssembly, one thread (threads where the page is isolated, D22) |
+| Answers | the person's granted provider or the local model | as every model call (CURSOR-PARITY 6.4) |
 
-What this means:
+Nothing needs cross-origin isolation. WebGPU is not used yet (section 11).
 
-1. Retrieval is fast; embedding is not. The answer is order, not speed alone: a document is searchable by words and names in the frame it is added; vectors arrive behind, the chunks questions touch first; and a chunk's vector is computed once per κ for every tree, branch and device. The 60 s budget for a cold 1,000-file corpus is not met on one thread; WebGPU or D22's threads are the routes, both to measure in Phase K2.
-2. Relations outnumber entities ten to one when made by co-occurrence. Embedding them is ruled out by the measure; scoring them by their ends costs nothing and keeps `global` mode.
-3. A local language model as extractor is ruled out as a default by arithmetic, not measured: the local Tab model decodes at about 24 ms a token on one thread in Chromium (8 tokens p50 195 ms, CURSOR-PARITY 13), and an extraction answer is hundreds of tokens per chunk plus a prompt of thousands, so tens of seconds a chunk and hours for this corpus; whether a 0.5B model can follow LightRAG's row format at all is unmeasured.
+## 7. Tests
 
-Weights, fetched only on the person's yes and kept by κ (HK-63): the embedder 49.2 MB raw, 27.8 MB gzipped, already pinned and shared with semantic code search; pdf.js on the first PDF (to measure); OCR and a local vision model only if chosen (D27, D28). The knowledge worker's own code is a few tens of kilobytes (agent-graph.mjs is 11 KB unminified).
+| Test | What it shows | Result |
+|---|---|---|
+| `test/knowledge.test.mjs` | Every format enters; ignored, secret and unknown files never do. Same addresses in any order and tab. A question reaches the answer across formats. Tables and figures as chunks. Cite grounded, invented, misquoted, partial. Model rows grounded one by one, with an injected fence row refused. A figure description marked. A failed parse named. What a document adds. The snapshot as an OCI object; digests found by attributes. The agent tool through the tool word. | 12 of 12 |
+| `test/agent-graph.test.mjs` | Graph κ order-independent; removing a document removes exactly its part; the one-hop question | 4 of 4 |
+| `test/vectors.test.mjs` | Module pinned and agreeing with JavaScript; rows by address, replaced, removed; 100,000 rows measured | 2 of 2 |
+| `test/knowledge-kappa.test.mjs` | Publish word refusals; push and pull with a real kappa-server; forged bytes refused | 3 of 3 (with `KAPPA_SERVER`) |
+| `test/knowledge.browser.test.mjs` | All of it in Chromium, Firefox and WebKit, the same graph address as Node, the budgets | 3 of 3 |
+| `test/kernels.test.mjs` | The pinned holo against each new word's table, every request | pass |
 
-## 9. Phased plan
+The Node suite (`npm test`): 625 of 633 pass and 6 skip. Two fail, neither from this work:
+- `compat.test.mjs` needs a corpus `npm run collect` fetches.
+- `sdk-verbs.test.mjs` failed because a file served at `uor-foundation.github.io/prismpm/kappa/…` no longer hashes to its pin, and the toolchain refused it (`toolchain.altered`), as designed. That published file changed upstream, and its owners should look.
 
-Every acceptance test runs in Chromium, Firefox and WebKit unless it says Node; each names the defect planted to show it can fail. Model-dependent tests use a recorded provider (CURSOR-PARITY 8).
+## 8. Latency and throughput
 
-### Phase K1. Knowledge without a model
+Medians on one Windows desktop; browsers are Playwright's builds of Chromium, Firefox and WebKit.
+
+| Measure | Budget | Chromium | Firefox | WebKit | Node |
+|---|---|---|---|---|---|
+| First-visit bytes added | 0 | 0 (all on demand) | | | |
+| Every fixture format (6 documents, PDF included) | — | 238 ms | 257 ms | 773 ms | |
+| Ingest 400 documents, 1.15 MB | ≤ 1 s | 129 ms | 168 ms | 239 ms | |
+| The same 400 offered again | ≤ 50 ms | 4 ms | 15 ms | 5 ms | |
+| One new document added | ≤ 16 ms | 0.3 ms | 1 ms | under 1 ms | |
+| A question by names and words | ≤ 1 ms | 0.25 ms | 0.4 ms | 0.3 ms | 0.6 ms (1.67 MB base) |
+| 100,000 × 384 int8, top 10 | ≤ 50 ms | 2.1 ms (JS 46) | 17 ms (JS 34) | 6 ms (JS 60) | 2.4 ms (JS 28) |
+| A question with meaning (embed plus search) | ≤ 50 ms | — | — | — | 21 to 29 ms |
+| Embedding, one thread | — | — | — | — | 6 to 7 chunks/s, 55 to 180 entity rows/s |
+| This repository's own 124 files, 1.67 MB, ingested | ≤ 1 s | — | — | — | 300 ms |
+
+What the numbers say:
+1. Everything but embedding is now well inside its budget, and a change costs the change: 1 ms or less to add a document to a base of 400.
+2. Embedding is the throughput limit. Answers by names and words are there at once; meaning arrives behind, the rows questions touch first. Each vector is computed once per (model, chunk) for every tree, branch and device. The cold budget of 60 s per 1,000 files is met only with threads (D22) or WebGPU.
+3. Hologram's kernel is 6 to 22 times faster than the JavaScript loop. Firefox is the slow engine for WebAssembly SIMD here too, as `hash.mjs` found for BLAKE3, but the kernel is still twice as fast there as JavaScript.
+
+## 9. Phases
+
+### Done (this work)
+
+- K1, knowledge without a model: the five words in the agent kernel; content lists for every format above; the live graph; `knowledge_search`; citations and HK-67; the panel's badge and sources. Every file of the workspace is in knowledge with no setup.
+- K2, in part: PDF through pinned pdf.js; progressive embedding by touch with length bucketing; vector tables on Hologram's kernel; meaning channels for chunks, entities and relations.
+- K3, in part: model extraction on a yes (LightRAG's row format, random fence, no gleaning, row-by-row grounding); figure descriptions by a granted model, marked.
+- K4, in part: snapshots, push and pull with kappa-registry, and digests reused across bases by attribute address.
+
+### Next, each with its acceptance test
 
 | # | Item | Acceptance test, and planted defect |
 |---|---|---|
-| K1.1 | HK-64 to HK-67 in the agent kernel (22 words) | `check.py --kernel agent` holds; `prism-code build` proves every theorem and passes every vector; `verify` exits 0; `test/kernels.test.mjs` holds the holo to each table on every request. Defect: each row of section 5, refused by Lean's kernel. |
-| K1.2 | Content lists for text, Markdown, code, HTML, DOCX, PPTX, XLSX, each parser pinned | Each fixture's items equal a hand-written list; a parser whose bytes differ from the pin is refused before it reads (HK-64). Defect: the pin check skipped. |
-| K1.3 | Graph and lexical retrieval in the knowledge worker, with `knowledge_search` as a class 0 tool | The same documents give the same graph κ in two tabs; an ignored or `.env` file is in no part; the Orion test in three engines. Defect: a part kept under the document's path instead of the chunk's κ (the reorder test fails). |
-| K1.4 | Citations and HK-67 | A recorded reply citing a chunk not in the pack shows "not grounded"; a misquote shows "not grounded"; an exact reply shows "grounded". Defect: quotes compared after whitespace folding of both sides (the misquote test fails). |
-| K1.5 | The person's view: "in knowledge" on a folder or a dropped file, an ask box, numbered sources that open the page or line, the badge | Playwright drives a drop, a question and a source click in three engines; network log shows no host. |
+| K2.2 | Embedding on WebGPU where the engine has it (onnxruntime-web's WebGPU build, pinned by piece table), WebAssembly as the baseline | The cold budget per engine and path; the same vectors to within rounding. Defect: a WebGPU file outside the pin, refused. |
+| K2.4 | A retrieval benchmark: 100 questions over this repository's docs with known answer chunks, written by a person, some needing one hop | recall@5 for each channel and for `mix`, published either way. The graph channel stays only if it helps the hop questions. |
+| K3.3 | OCR on a yes (D27), tesseract.js pinned under HK-63 | A scanned page becomes searchable; nothing fetched before the yes. |
+| K3.4 | A local vision model for figures, once measured in three engines (D28) | Descriptions marked; size shown before the yes. |
+| K4.2 | Sealed pushes for private holospaces (HK-68's `sealed`), to the person's own devices' keys | A private base pushes only sealed; a registry holds nothing readable. |
+| K4.3 | The knowledge base in its own worker, persisted to OPFS by its snapshot, reopened by the tag `knowledge/<name>:head` | A reload reopens without parsing; the worker never blocks the page. |
 
-Budgets: graph build ≤ 1 s per 10 MB; question to ranked sources ≤ 50 ms; zero first-visit bytes.
+## 10. Owner decisions
 
-### Phase K2. Meaning, PDFs and figures as items
+D26 to D32 were chosen under the person's delegation on 2026-12-01 ("proceed with optimal solution to below: D26–D32"). They are recorded in `docs/qortara/governance-actions/rag-anything-decisions.json` as `OPEN_OWNER_ACTION`: delegated choices, not owner acceptances. The person's identity as the owner in GOVERNANCE.md was not verified here, and the Qortara runtime was not available. None of the work built on them is irreversible.
 
-| # | Item | Acceptance test, and planted defect |
-|---|---|---|
-| K2.1 | Progressive embedding by touch, entity vectors, `mix` | A chunk reached by a question is embedded before one not reached; a tree seen before embeds nothing. Defect: queue in file order (the order test fails). |
-| K2.2 | WebGPU embedding where available; threads where isolated | The cold 1,000-file budget measured per engine and path; WebAssembly still the baseline. |
-| K2.3 | PDF through pinned pdf.js; figures and tables as items | Fixture PDFs: text, page numbers, a two-column page, a table, a figure with caption. Defect: page index off by one (the citation-opens-page test fails). |
-| K2.4 | A retrieval benchmark | 100 questions over this repository's docs with known answer chunks, written by a person, some needing one hop: recall@5 for `naive`, lexical, graph and `mix`. The graph is kept only if `mix` beats `naive` on the hop questions; the number is published either way. |
+| ID | Choice |
+|---|---|
+| D26 | Holospace's own readers for every format but PDF, over the engine's `DecompressionStream`; pdf.js 6.5.438 pinned by piece table for PDF; anything else skipped, never guessed |
+| D27 | OCR only on a yes, tesseract.js pinned under HK-63; not built yet |
+| D28 | Figures linked by caption and context by default; a granted vision model on a yes, its words marked; a local one once measured |
+| D29 | One knowledge base per holospace; its objects shared by address across holospaces and devices |
+| D30 | Model extraction never by default; on a yes, never remote from a private or local holospace, every row grounded |
+| D31 | Out only as an OCI object to a granted kappa-registry on a yes (HK-68); pulled content verified, re-derived and marked |
+| D32 | Every answer shown, with its badge and sources |
 
-### Phase K3. Models read more deeply, on a yes
-
-| # | Item | Acceptance test, and planted defect |
-|---|---|---|
-| K3.1 | Model extraction (HK-65): LightRAG's row format, no gleaning, chunk fenced by a random delimiter, a model part per (chunk κ, model and prompt κ), touched chunks first, cost shown before the yes | A private holospace sends nothing to a remote model; a row naming an entity not in its chunk is refused (HK-66); a chunk containing the delimiter-closing text cannot add rows. Defect: the fence made ``` (the injection fixture adds a row). |
-| K3.2 | Figure descriptions by a granted vision model or a local one (D28), marked | A description is shown as the model's words and never cited as the document's text. Defect: a description admitted as `own` (fails). |
-| K3.3 | OCR for scanned pages, on a yes (D27) | A scanned fixture page becomes searchable; nothing is fetched before the yes. |
-
-### Phase K4. Knowledge that moves
-
-| # | Item | Acceptance test |
-|---|---|---|
-| K4.1 | Parts, model parts and vector tables sync to the person's devices as κ objects (HK-32 `devices`, HK-37) | A second device opens the same graph κ without embedding or extracting; a peer's part is used only if re-derived or signed by the person's own device. |
-| K4.2 | A knowledge base shared by κ with a person the owner names (D31) | Only under D13's rules; refused otherwise. |
-
-## 10. Owner decisions (named, not taken)
-
-None is decided here; each waits for the accountable owner named in GOVERNANCE.md. A recommendation is given so it can be rejected.
-
-| ID | Decision | Options | Recommendation | Blocks |
-|---|---|---|---|---|
-| D26 | Parsers to pin for the tab | pdf.js; an unzip; own HTML and Office readers; others | pdf.js and own Office readers over a pinned unzip, each by BLAKE3 piece table | K1.2, K2.3 |
-| D27 | OCR in the tab | none; tesseract.js on a yes; a remote OCR service | tesseract.js on a yes, its weights under HK-63 | K3.3 |
-| D28 | Who describes figures | nobody (captions only); a granted remote vision model; a local vision model | captions only by default; a granted remote vision model on a yes; a local one once one is measured in three engines | K3.2 |
-| D29 | Scope of a knowledge base | per holospace; per person across holospaces | per holospace, so the privacy class and HK-26 rules are one | K1.3 |
-| D30 | Model extraction at all | never; on a yes with cost shown; by default for open holospaces | on a yes with cost shown, never by default | K3.1 |
-| D31 | Sharing a knowledge base with other people | never; by κ to named identities under D13; public | by κ to named identities under D13 | K4.2 |
-| D32 | Showing ungrounded answers | show with the badge; hide; show only the sources | show with the badge, sources first | K1.4 |
+Still open: the owner's confirmation of each; kappa-registry's browser writes (the registry's owners); D22's isolation for faster embedding (already decided as opt-in).
 
 ## 11. Risks and what was not verified
 
 - LightRAG's head (1.5.9) was read; RAG-Anything installs 1.4.x, which was not read.
-- No retrieval-quality comparison against LightRAG was run; the lexical graph's value over plain vectors is shown on one fixture only. K2.4 decides whether the graph stays.
-- All numbers are Node on one desktop; the browser figures for agent words, the index and the embedder (CURSOR-PARITY 12, 13) suggest the same order, but none of this module's numbers was taken in a browser.
-- Embedding throughput varied 3.3 to 5.1 chunks a second between two runs on the same machine.
-- PDF tables recovered from positions are approximate; RAG-Anything's MinerU is better at them and needs Python.
-- The kernel words were checked by the spec checker, not proved by Lean's kernel; that is K1.1.
-- A co-occurrence graph is noisy: 55,081 relations for 5,621 entities. The ranking keeps relations seen twice or more; whether that is the right cut is a K2.4 question.
+- Retrieval quality is not measured: no benchmark was run (K2.4). On this repository's docs, answers by names dominate the ranking; whether meaning or the graph improves recall is unknown.
+- The embedder's throughput (6 to 7 chunks a second, one thread, Node) was not measured in a browser in this work; the cold budget is not met without threads or WebGPU.
+- PDF: text only. Tables come back as lines, figures in PDFs are not extracted, and scanned pages give nothing until OCR (D27).
+- The knowledge base runs wherever the agent's tools run, not in a worker of its own, and is held in memory between syncs: digests persist in the store, but the graph and vectors are rebuilt from them on a new page (K4.3).
+- Sealing for private pushes is not built, so private and local knowledge never leaves.
+- The model-extraction and figure-description paths were tested with recorded replies, not a live provider.
+- A chunk held by two documents keeps the place (path, page) of the first that added it.

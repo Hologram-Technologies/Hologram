@@ -52,7 +52,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const { openKnowledge } = await import("./knowledge.mjs");
         const { openPdfReader } = await import("./knowledge-pdf.mjs");
         const fx = await import("./test/knowledge-fixtures.mjs");
-        const files = { module: await bytes("test/.models/pdf.min.mjs"), worker: await bytes("test/.models/pdf.worker.min.mjs") };
+        // pdf.js as test/agent-semantic.test.mjs caches pinned files: in test/.models (not committed); without it, PDF is skipped.
+        const has = (await fetch("test/.models/pdf.min.mjs", { method: "HEAD" })).ok;
+        const files = has ? { module: await bytes("test/.models/pdf.min.mjs"), worker: await bytes("test/.models/pdf.worker.min.mjs") } : null;
         const r = {};
         const enc = new TextEncoder();
 
@@ -61,7 +63,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const kb = openKnowledge({ kernels, store: openStore(memoryBacking(new Map()), kernels), pdf: () => openPdfReader({ files }) });
         for (const [p, b] of [["a.docx", await fx.docx()], ["b.pptx", await fx.pptx()], ["c.xlsx", await fx.xlsx()], ["d.epub", await fx.epub()]]) await kb.add({ path: p, bytes: b });
         r.officeLabel = kb.label;
-        r.pdf = (await kb.add({ path: "e.pdf", bytes: fx.pdf() })).answer;
+        r.pdf = files ? (await kb.add({ path: "e.pdf", bytes: fx.pdf() })).answer : "skipped";
         r.odt = (await kb.add({ path: "f.odt", bytes: await fx.odt() })).answer;
         r.env = (await kb.add({ path: ".env", bytes: enc.encode("TOKEN=sk-live") })).answer;
         r.formatsMs = performance.now() - t;
@@ -85,17 +87,34 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const hit = await big.search("Where is the state of the S42 service copied to?", { k: 8 }); r.answerFound = hit.some((h) => /Vault3\b/.test(h.text) && /Store5\b/.test(h.text));
         t = performance.now(); await big.add({ path: "docs/new.md", bytes: enc.encode("# New\nThe S1 service also writes to Store2.\n") }); big.graph(); r.addOneMs = performance.now() - t;
         r.stats = big.stats();
+        // Vectors: Hologram's int8 kernel in this engine (vectors.mjs), 100,000 rows of 384, top 10.
+        const { openVectors, ready } = await import("./vectors.mjs");
+        const { quantize } = await import("./agent-embed.mjs");
+        r.vectorsEngine = await ready();
+        const unit = (seed) => { const v = new Float32Array(384); let x = seed >>> 0; for (let i = 0; i < 384; i += 1) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; v[i] = x / 2 ** 32 - 0.5; } let n = 0; for (const y of v) n += y * y; n = Math.sqrt(n); return v.map((y) => y / n); };
+        const tv = openVectors({ dim: 384 });
+        for (let i = 0; i < 100000; i += 1) tv.add(i, quantize(unit(i + 7)));
+        const q = unit(99); const ts = [];
+        for (let i = 0; i < 9; i += 1) { t = performance.now(); tv.search(q, 10); ts.push(performance.now() - t); }
+        r.vectors100k = median(ts);
+        const tj = openVectors({ dim: 384, engine: "js" });
+        for (let i = 0; i < 100000; i += 1) tj.add(i, quantize(unit(i + 7)));
+        const tjs = []; for (let i = 0; i < 9; i += 1) { t = performance.now(); tj.search(q, 10); tjs.push(performance.now() - t); }
+        r.vectors100kJs = median(tjs);
         return r;
       });
       console.log(name, JSON.stringify(out));
       assert.equal(out.officeLabel, nodeLabel_, "the same documents give the same graph address as in Node");
-      assert.equal(out.pdf, "ingest");
+      assert.ok(["ingest", "skipped"].includes(out.pdf), out.pdf);
+      if (out.pdf === "skipped") console.log("# PDF skipped: pdf.js is not in test/.models");
       assert.equal(out.odt, "ingest");
       assert.equal(out.env, "skip");
       assert.ok(out.found);
       assert.equal(out.cited, "grounded");
       assert.equal(out.invented, "ungrounded");
       assert.ok(out.answerFound, "the chunk with the answer is among the hits");
+      assert.equal(out.vectorsEngine, "wasm", "Hologram's kernel opens in this engine");
+      assert.ok(out.vectors100k < 50, `100k vectors ${out.vectors100k} ms`);
       assert.ok(out.queryMs < 100, `query ${out.queryMs} ms`);
     } finally { await browser.close(); }
   });

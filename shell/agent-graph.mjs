@@ -55,6 +55,8 @@ export function entitiesOf(text, path = "") {
   return [...found.values()].sort((a, b) => a.at - b.at);
 }
 
+/** A light stem: plural and past endings off, so "copied" meets "copies" and "stores" meets "stored". */
+export const stemOf = (w) => w.length > 4 ? w.replace(/(?:ies|ied)$/, "i").replace(/(?:sses)$/, "ss").replace(/(?:ing|ed|es|s)$/, "") : w;
 /** The words of a text (lower case, three letters or more), for linking names an extractor missed. */
 const wordsOf = (text) => new Set(text.toLowerCase().match(/[a-z_$][a-z0-9_$]{2,}/g) ?? []);
 
@@ -62,9 +64,10 @@ const wordsOf = (text) => new Set(text.toLowerCase().match(/[a-z_$][a-z0-9_$]{2,
 const PARTS = new Map();
 export function partOf(chunk) {
   const label = chunk.label ?? chunkAddress(chunk.text);
-  let p = PARTS.get(`${EXTRACTOR}|${label}`);
+  const code = CODE.test(chunk.path ?? "") || chunk.from === "code";
+  let p = PARTS.get(`${EXTRACTOR}|${code ? 1 : 0}|${label}`);
   if (p) return p;
-  const entities = entitiesOf(chunk.text, chunk.path);
+  const entities = entitiesOf(chunk.text, code ? "x.js" : "");
   const pairs = [];
   // Near each other: each entity with the next four it is mentioned with (LightRAG asks a model; this keeps O(n)).
   for (let i = 0; i < entities.length; i += 1) for (let j = i + 1; j < Math.min(entities.length, i + 5); j += 1) {
@@ -72,123 +75,223 @@ export function partOf(chunk) {
     pairs.push(`${a}\u0000${b}`);
   }
   p = { label, entities, pairs, words: wordsOf(chunk.text) };
-  PARTS.set(`${EXTRACTOR}|${label}`, p);
+  PARTS.set(`${EXTRACTOR}|${code ? 1 : 0}|${label}`, p);
   return p;
 }
 
-/**
- * A graph over chunks [{ path, line, text, label? }]. Gives { label, entities, relations, chunks, query, stats }.
- * Building is a union of kept parts; a name an extractor found anywhere links every chunk whose words contain it.
- */
-export function buildGraph(chunks, { extras = new Map() } = {}) {
-  const byLabel = new Map();
-  const entities = new Map(); // key -> { key, name, type, chunks: Set<label> }
-  const relations = new Map(); // "a\0b" -> { a, b, weight, chunks: Set<label> }
-  for (const c of chunks) {
-    const part = partOf(c);
-    if (byLabel.has(part.label)) continue;
-    byLabel.set(part.label, { ...c, label: part.label, part });
-    for (const e of part.entities) {
-      let n = entities.get(e.key);
-      if (!n) entities.set(e.key, (n = { key: e.key, name: e.name, type: e.type, chunks: new Set() }));
-      n.chunks.add(part.label);
-    }
-    for (const k of part.pairs) {
-      let r = relations.get(k);
-      if (!r) { const [a, b] = k.split("\u0000"); relations.set(k, (r = { a, b, weight: 0, chunks: new Set() })); }
-      r.weight += 1; r.chunks.add(part.label);
-    }
-  }
-  // Model parts (HK-65, grounded row by row by HK-66): their entities and pairs join the lexical ones, by the same keys.
-  for (const [label, x] of extras) {
-    if (!byLabel.has(label)) continue;
-    for (const e of x.entities ?? []) {
-      let n = entities.get(e.key);
-      if (!n) entities.set(e.key, (n = { key: e.key, name: e.name, type: e.type, chunks: new Set(), by: "model" }));
-      n.chunks.add(label);
-    }
-    for (const [a0, b0] of x.pairs ?? []) {
-      const [a, b] = [a0, b0].sort(), k = `${a}\u0000${b}`;
-      if (!entities.has(a) || !entities.has(b)) continue;
-      let r = relations.get(k);
-      if (!r) relations.set(k, (r = { a, b, weight: 0, chunks: new Set() }));
-      r.weight += 1; r.chunks.add(label);
-    }
-  }
-  // One-word names found anywhere link every chunk that uses the word (a symbol defined here, used there).
-  const single = new Map([...entities].filter(([k]) => /^[a-z_$][a-z0-9_$]{2,}$/.test(k)));
-  for (const [label, c] of byLabel) for (const w of c.part.words) single.get(w)?.chunks.add(label);
-  const neighbours = new Map();
-  for (const r of relations.values()) for (const [x, y] of [[r.a, r.b], [r.b, r.a]]) {
-    if (!neighbours.has(x)) neighbours.set(x, []);
-    neighbours.get(x).push([y, r]);
-  }
-  const label = kappaOf({ kind: "graph", schema: GRAPH_SCHEMA, extractor: EXTRACTOR, chunks: [...byLabel.keys()].sort() });
-  const total = byLabel.size;
-  const idf = (n) => Math.log(1 + total / (1 + n.chunks.size));
+const SINGLE = /^[a-z_$][a-z0-9_$]{2,}$/;
+/** A pair of names mentioned near each other, with the chunks that do: one shape for all, its ends read when asked. */
+class Relation {
+  constructor(key) { this.key = key; this.chunks = new Set(); }
+  get a() { return this.key.slice(0, this.key.indexOf("\u0000")); }
+  get b() { return this.key.slice(this.key.indexOf("\u0000") + 1); }
+  get weight() { return this.chunks.size; }
+}
 
-  /** Seed entities for a question by name: its own entities and its words that are names. [[key, score]]. */
+/**
+ * A graph that grows and shrinks with its chunks (the time of a change is the change's, not the base's): add(chunk)
+ * and remove(label) touch only that chunk's entities, pairs and words. A chunk held by several documents is counted,
+ * and leaves with the last. `setExtra` gives a chunk a model part's grounded entities and pairs (HK-65, HK-66). A
+ * one-word name found anywhere links every chunk whose words hold it, kept by an index of words.
+ * Gives { add, remove, setExtra, label, entities, relations, chunks, neighbours, query, stats }.
+ */
+export function openGraph() {
+  const byLabel = new Map(); // label -> { ...chunk, label, part, refs, extra }
+  const entities = new Map(); // key -> { key, name, type, chunks: Set<label>, from: Map<label, n> }
+  const relations = new Map(); // "a\0b" -> { a, b, chunks: Set<label> }; its weight is how many chunks hold it
+  const words = new Map(); // word -> Set<label>
+  const stems = new Map(); // stem -> Set<word>: the word channel, kept per vocabulary word, not per chunk
+  let label = null;
+
+  function entityIn(e, l) {
+    let n = entities.get(e.key);
+    if (!n) {
+      n = { key: e.key, name: e.name, type: e.type, chunks: new Set(), from: new Map(), ...(e.by ? { by: e.by } : {}) };
+      entities.set(e.key, n);
+      if (SINGLE.test(e.key)) for (const w of words.get(e.key) ?? []) n.chunks.add(w);
+    }
+    n.from.set(l, (n.from.get(l) ?? 0) + 1);
+    n.chunks.add(l);
+  }
+  function entityOut(key, l) {
+    const n = entities.get(key);
+    if (!n) return;
+    const c = (n.from.get(l) ?? 0) - 1;
+    if (c > 0) { n.from.set(l, c); return; }
+    n.from.delete(l);
+    if (!n.from.size) { entities.delete(key); return; }
+    if (!(SINGLE.test(key) && words.get(key)?.has(l))) n.chunks.delete(l);
+  }
+  function pairIn(k, l) {
+    let r = relations.get(k);
+    if (!r) relations.set(k, (r = new Relation(k)));
+    r.chunks.add(l);
+  }
+  function pairOut(k, l) {
+    const r = relations.get(k);
+    if (!r) return;
+    r.chunks.delete(l);
+    if (!r.chunks.size) relations.delete(k);
+  }
+  // A model part's pairs, less those the chunk's own part holds already: a chunk counts a pair once.
+  const pairsOfExtra = (c) => { const own = new Set(c.part.pairs); return (c.extra?.pairs ?? []).map(([a, b]) => [a, b].sort().join("\u0000")).filter((k) => !own.has(k)); };
+  /** A name's neighbours, from its own chunks' pairs: [[other, relation]]. Local: no table of neighbours is kept. */
+  function neighboursOf(key) {
+    const n = entities.get(key);
+    if (!n) return undefined;
+    const out = new Map();
+    for (const l of n.from.keys()) {
+      const c = byLabel.get(l);
+      for (const k of [...c.part.pairs, ...pairsOfExtra(c)]) {
+        const i = k.indexOf("\u0000"), a = k.slice(0, i), b = k.slice(i + 1);
+        const other = a === key ? b : b === key ? a : null;
+        if (other !== null && !out.has(other)) out.set(other, relations.get(k));
+      }
+    }
+    return [...out].filter(([, r]) => r);
+  }
+  function attach(c) {
+    const l = c.label;
+    for (const w of c.part.words) {
+      let set = words.get(w);
+      if (!set) { words.set(w, (set = new Set())); const st = stemOf(w); let ws = stems.get(st); if (!ws) stems.set(st, (ws = new Set())); ws.add(w); }
+      set.add(l); entities.get(w)?.chunks.add(l);
+    }
+    for (const e of c.part.entities) entityIn(e, l);
+    for (const e of c.extra?.entities ?? []) entityIn({ ...e, by: "model" }, l);
+    for (const k of c.part.pairs) pairIn(k, l);
+    for (const k of pairsOfExtra(c)) pairIn(k, l);
+  }
+  function detach(c) {
+    const l = c.label;
+    for (const k of c.part.pairs) pairOut(k, l);
+    for (const k of pairsOfExtra(c)) pairOut(k, l);
+    for (const e of c.part.entities) entityOut(e.key, l);
+    for (const e of c.extra?.entities ?? []) entityOut(e.key, l);
+    for (const w of c.part.words) {
+      const set = words.get(w); set?.delete(l);
+      if (set && !set.size) { words.delete(w); const st = stemOf(w), ws = stems.get(st); ws?.delete(w); if (ws && !ws.size) stems.delete(st); }
+      const n = entities.get(w); if (n && !n.from.has(l)) n.chunks.delete(l);
+    }
+  }
+
+  /** Adds a chunk { text, label?, path?, ... }; a chunk already held is counted again, not read again. */
+  function add(chunk) {
+    const part = partOf(chunk);
+    const held = byLabel.get(part.label);
+    if (held) { held.refs += 1; return held; }
+    const c = { ...chunk, label: part.label, part, refs: 1, extra: null };
+    byLabel.set(c.label, c);
+    attach(c);
+    label = null;
+    return c;
+  }
+  /** Removes one hold on a chunk; the chunk leaves with its last. */
+  function remove(l) {
+    const c = byLabel.get(l);
+    if (!c) return false;
+    c.refs -= 1;
+    if (c.refs > 0) return false;
+    detach(c);
+    byLabel.delete(l);
+    label = null;
+    return true;
+  }
+  /** A model part for a chunk (its grounded rows), in place of any before. */
+  function setExtra(l, extra) {
+    const c = byLabel.get(l);
+    if (!c) return;
+    detach(c); c.extra = extra; attach(c);
+  }
+
+  const idf = (n) => Math.log(1 + byLabel.size / (1 + n.chunks.size));
   function byName(question) {
     const seeds = new Map();
     for (const e of entitiesOf(question)) if (entities.has(e.key)) seeds.set(e.key, 1);
-    for (const w of wordsOf(question)) if (entities.has(w) && !STOP.has(w)) seeds.set(w, Math.max(seeds.get(w) ?? 0, 0.8));
+    // A plain word of the question seeds by name only when the name is rare (fewer than one chunk in ten holds it).
+    for (const w of wordsOf(question)) if (entities.has(w) && !STOP.has(w) && entities.get(w).chunks.size * 10 < Math.max(10, byLabel.size)) seeds.set(w, Math.max(seeds.get(w) ?? 0, 0.8));
     return [...seeds].map(([k, s]) => [k, s * idf(entities.get(k))]).sort((a, b) => b[1] - a[1]);
   }
-
-  /** Ranked chunk lists fused by reciprocal rank. lists: [[[label, why], ...], ...]. */
   function fuse(lists, k) {
     const score = new Map(), why = new Map();
-    for (const list of lists) list.forEach(([label, w], i) => {
-      score.set(label, (score.get(label) ?? 0) + 1 / (60 + i));
-      if (!why.has(label)) why.set(label, []);
-      if (why.get(label).length < 3) why.get(label).push(w);
+    for (const list of lists) list.forEach(([l, w], i) => {
+      score.set(l, (score.get(l) ?? 0) + 1 / (60 + i));
+      if (!why.has(l)) why.set(l, []);
+      if (why.get(l).length < 3) why.get(l).push(w);
     });
-    return [...score].sort((a, b) => b[1] - a[1]).slice(0, k)
-      .map(([label, s]) => { const c = byLabel.get(label); return { label, path: c.path, line: c.line, text: c.text, score: s, why: why.get(label) }; });
+    return [...score].sort((a, b) => b[1] - a[1]).slice(0, k).map(([l, s]) => { const { part, refs, extra, ...c } = byLabel.get(l); return { ...c, score: s, why: why.get(l) }; });
   }
+  const firstOf = (set, n) => { const out = []; for (const x of set) { out.push(x); if (out.length >= n) break; } return out; };
 
   /**
-   * LightRAG's modes over this graph. `vectors` (optional) gives meaning: { entity(key) → score, relation(k) → score,
-   * chunk(label) → score } for the question, computed by the caller from int8 vectors. Gives [{ path, line, text, why }].
+   * LightRAG's modes over this graph. `vectors` (optional) gives meaning as the vector tables' best rows for the
+   * question: { entities: [[key, score]], chunks: [[label, score]] }, best first (vectors.mjs). Nothing here scans
+   * every row: a relation's meaning is its ends', read for the relations of the best entities only.
+   * Gives [{ ...chunk, score, why }].
    */
   function query(question, { k = 8, mode = "mix", vectors = null, hops = 1, most = 12 } = {}) {
     const lists = [];
     let seeds = byName(question);
-    if (vectors?.entity) {
-      const near = [...entities.keys()].map((key) => [key, vectors.entity(key)]).sort((a, b) => b[1] - a[1]).slice(0, most);
-      seeds = [...new Map([...near, ...seeds]).entries()].sort((a, b) => b[1] - a[1]);
-    }
+    const near = new Map((vectors?.entities ?? []).filter(([key]) => entities.has(key)).slice(0, most));
+    if (near.size) seeds = [...new Map([...near, ...seeds]).entries()].sort((a, b) => b[1] - a[1]);
     if (mode === "local" || mode === "mix" || mode === "hybrid") {
       // Each seed gives its chunks its score; one hop gives its strongest neighbours' chunks a part of it.
       const score = new Map(), why = new Map();
       const give = (l, s, w) => { score.set(l, (score.get(l) ?? 0) + s); if (!why.has(l)) why.set(l, w); };
       for (const [key, s] of seeds.slice(0, most)) {
         const n = entities.get(key);
-        for (const l of [...n.chunks].slice(0, 8)) give(l, s, `names ${n.name}`);
-        if (hops > 0) for (const [other, r] of (neighbours.get(key) ?? []).sort((a, b) => b[1].weight - a[1].weight).slice(0, 3)) {
+        for (const l of firstOf(n.chunks, 8)) give(l, s, `names ${n.name}`);
+        if (hops > 0) for (const [other, r] of (neighboursOf(key) ?? []).sort((a, b) => b[1].weight - a[1].weight).slice(0, 3)) {
           const o = entities.get(other);
-          for (const l of [...o.chunks].slice(0, 4)) if (!n.chunks.has(l)) give(l, s * 0.5 * Math.min(1, r.weight / 2 + 0.5), `${n.name} → ${o.name}`);
+          if (!o) continue;
+          for (const l of firstOf(o.chunks, 4)) if (!n.chunks.has(l)) give(l, s * 0.5 * Math.min(1, r.weight / 2 + 0.5), `${n.name} → ${o.name}`);
         }
       }
       lists.push([...score].sort((a, b) => b[1] - a[1]).map(([l]) => [l, why.get(l)]));
     }
-    if ((mode === "global" || mode === "mix" || mode === "hybrid") && (vectors?.relation || vectors?.entity)) {
-      // A relation's meaning is its own vector when one is kept, or else its two ends' (relations are never embedded
-      // by default: there are ten times as many as entities). Only relations seen twice or more are ranked.
-      const near = new Map();
-      if (!vectors.relation) for (const key of entities.keys()) near.set(key, vectors.entity(key));
-      const of = vectors.relation ?? ((rk) => { const r = relations.get(rk); return (near.get(r.a) + near.get(r.b)) / 2; });
-      const top = [...relations.entries()].filter(([, r]) => r.weight > 1).map(([rk, r]) => [rk, r, of(rk)]).sort((a, b) => b[2] - a[2]).slice(0, most);
-      lists.push(top.flatMap(([, r]) => [...r.chunks].slice(0, 2).map((l) => [l, `${entities.get(r.a).name} – ${entities.get(r.b).name}`])));
+    if ((mode === "global" || mode === "mix" || mode === "hybrid") && near.size) {
+      // Relations by meaning: those of the entities nearest the question, scored by their two ends (an end not among
+      // the nearest counts as the least of them); only relations seen twice or more.
+      const floor = Math.min(...near.values());
+      const scored = new Map();
+      for (const [key] of near) for (const [other, r] of neighboursOf(key) ?? []) if (r.weight > 1 && !scored.has(r.key)) scored.set(r.key, [r, (near.get(key) + (near.get(other) ?? floor)) / 2]);
+      const top = [...scored.values()].sort((x, y) => y[1] - x[1]).slice(0, most);
+      lists.push(top.flatMap(([r]) => firstOf(r.chunks, 2).map((l) => [l, `${entities.get(r.a)?.name ?? r.a} – ${entities.get(r.b)?.name ?? r.b}`])));
     }
-    if ((mode === "naive" || mode === "mix") && vectors?.chunk) {
-      lists.push([...byLabel.keys()].map((l) => [l, vectors.chunk(l)]).sort((a, b) => b[1] - a[1]).slice(0, most * 2).map(([l]) => [l, "close in meaning"]));
+    {
+      // Words: each of the question's stems scored by its rarity (BM25's idf, no length term: chunks are bounded).
+      const score = new Map();
+      for (const st of new Set([...wordsOf(question)].filter((w) => !STOP.has(w)).map(stemOf))) {
+        const ws = stems.get(st);
+        if (!ws) continue;
+        const post = ws.size === 1 ? words.get([...ws][0]) : new Set([...ws].flatMap((w) => [...words.get(w)]));
+        if (!post || post.size > byLabel.size / 2) continue;
+        const w = Math.log(1 + (byLabel.size - post.size + 0.5) / (post.size + 0.5));
+        for (const l of post) score.set(l, (score.get(l) ?? 0) + w);
+      }
+      if (score.size) lists.push([...score].sort((a, b) => b[1] - a[1]).slice(0, most * 2).map(([l]) => [l, "has the question's words"]));
+    }
+    if ((mode === "naive" || mode === "mix") && vectors?.chunks?.length) {
+      lists.push(vectors.chunks.filter(([l]) => byLabel.has(l)).slice(0, most * 2).map(([l]) => [l, "close in meaning"]));
     }
     return fuse(lists, k);
   }
 
-  const stats = () => ({ chunks: total, entities: entities.size, relations: relations.size });
-  return Object.freeze({ label, entities, relations, chunks: byLabel, neighbours, query, stats });
+  const stats = () => ({ chunks: byLabel.size, entities: entities.size, relations: relations.size });
+  return Object.freeze({
+    add, remove, setExtra, query, stats, entities, relations, chunks: byLabel,
+    neighbours: { get: neighboursOf },
+    /** The graph's address: the κ of its sorted chunk labels and extractor; computed when asked, kept until a change. */
+    get label() { label ??= kappaOf({ kind: "graph", schema: GRAPH_SCHEMA, extractor: EXTRACTOR, chunks: [...byLabel.keys()].sort() }); return label; },
+  });
+}
+
+/** A graph over chunks [{ path, line, text, label? }], with model parts `extras` (label -> { entities, pairs }). */
+export function buildGraph(chunks, { extras = new Map() } = {}) {
+  const g = openGraph();
+  for (const c of chunks) g.add(c);
+  for (const [l, x] of extras) g.setExtra(l, x);
+  return g;
 }
 
 /**

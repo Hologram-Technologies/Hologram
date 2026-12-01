@@ -133,7 +133,7 @@ test("a document that fails to parse is named as failed, never decoded as text",
   assert.equal(kb.stats().chunks, 0);
 });
 
-test("a document says what it adds: names already known, one hop away, and new", async () => {
+test("a document says what it adds: names already known, and new", async () => {
   const kb = fresh();
   await kb.add({ path: "a.md", bytes: enc.encode("# Orion\nThe Orion service keeps its sessions in Redwood.\n") });
   const r = await kb.add({ path: "b.md", bytes: enc.encode("Every night Redwood is copied to the Glacier vault in Oslo.\n") });
