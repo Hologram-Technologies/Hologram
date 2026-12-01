@@ -1,8 +1,8 @@
 # Cursor parity
 
-2026-11-30. Status: proposed, research and planning only; nothing here is built. The prompt that drives it is `cursor-parity-prompt.md` at the repository root.
+2026-11-30, updated 2026-12-01. Status: Phase 1 in progress (section 12). The prompt that drives it is `cursor-parity-prompt.md` at the repository root.
 
-It rests on decisions D1 to D4, which are proposals awaiting the accountable owner (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`; GOVERNANCE.md names no owner). Everything that rests on them is conditional, and section 9 names the further decisions, D5 to D25, that belong to the owner.
+D1 to D4 were accepted by the owner named in GOVERNANCE.md (GitHub account `humuhumu33`) on 2026-11-30, and D5 to D9 and D23 to D25 on 2026-12-01 (`docs/qortara/governance-actions/cursor-parity-decisions.json`); both recorded as stated, not verified by the Qortara runtime, which is not available here. D10 to D22 are open (section 9).
 
 ## 1. Answer
 
@@ -498,3 +498,45 @@ Not verified in this research (each said where it is used): each provider's CORS
 | B10 | Formally verified apps, built by agents in a browser | Cursor runs tests; no proof assistant in the loop | the whole Prism SDK in the tab: LexLean, Lean's kernel, vectors, defects, Sigstore, each verb byte-equal to `npx prism-code`; verify always re-proved | the 1.16 agent task passes in three engines with the network off after first use; the holo equals npx's |
 
 None of these is a claim until its evidence exists. Cursor's figures are quoted from its pages, never measured here, and comparisons say so.
+
+## 12. Phase 1 progress (2026-12-01)
+
+Built on branch `claude/cursor-parity-plan-fc2d23` (on `phase1/webcontainers-parity`). Numbers are from one Windows desktop, Node 22.21.0, medians after warm-up (`shell/measure-agent.mjs`); no browser figure is claimed yet.
+
+Done:
+- 1.1 Agent kernel, `agent/` (made by `npx prism-code@0.11.9 init`, shaped as `runtime/`), opened on demand: HK-23 `egress`, HK-24 `secret`, HK-25 `model`, HK-26 `context`, HK-27 `tool` (Foundry's FA-96 grant, call kind, classes 0 to 3, Foundry's refusal names, plus taint and the person's yes), HK-28 `bridge`, HK-29 `apply`, HK-37 `memo`, HK-39 `toolchain`. Each word is a rule table in `shell/test/specs/` written by `tools/kernel-words/agent_specs.py`, which checks every guarantee on every request before writing it, rendered by `kgen.py` and assembled by `agent_kernel.py`; `check.py --kernel agent` holds the modules to their tables byte for byte (runtime unchanged). `prism-code build`: 86 of 86 theorems proved by Lean's kernel, 128 of 128 vectors; `verify` exits 0. Planted defect: egress answering direct for an ungranted host; `check` refused it (`egressInv001Holds`, `egressInv008Holds`), restored. Pinned in `shell/kernels/kernel.json` (`blake3:ea15ab3f…`); `test/kernels.test.mjs` holds the built holo to each table on all 4,560 requests and every guarantee. `pages.yml` builds, verifies and publishes it.
+- 1.2 Keys: `agent-vault.mjs` in `secret-worker.mjs` on the shell's origin (D9): AES-GCM under a non-extractable key; a key is opened only inside a send the egress and secret words allowed; reveal only to the person on a fresh yes. Tested against every principal (page, IDE, extension, View, model, tool, MCP): none can send with or see a key. Planted defect: the egress answer ignored (2 tests fail).
+- 1.3 Providers: Anthropic Messages (`anthropic-version: 2026-10-21`), OpenAI-compatible chat completions, Gemini; one event shape; no key in any request; prompt bytes in the store before sending. Tested with a recorded provider only: each host's browser access (CORS) is not yet checked live.
+- 1.4 Context packs: ignore files read as gitignore (`.cursorignore`, `.holoignore`, `.gitignore`, and Cursor's defaults), secret-bearing classes, paths kept inside the workspace, every item put to the context word; 1,000 generated packs never carried an ignored or secret-bearing file. Planted defect: the ignore fact always no (2 tests fail).
+- 1.5, 1.6, 1.9 Chat, inline edit, Tab: `agent-session.mjs`, offered to Prism IDE as `ai.*` calls over `holospace-ide/1` (walled frame only; no secret call crosses). A repeated Tab context is answered from the memo with no request; a cancelled completion is never returned. The IDE's drawing of them is Prism IDE's (D12, open).
+- 1.7, 1.8 Branches, diffs, checkpoints, promote: `agent-branch.mjs`. Restore then redo gives the same tree κ; a stale base is a conflict, never an overwrite; promote is asked of the person and lands only on accept. Planted defect: promote always accepted (1 test fails).
+- 1.10 MCP inbound: `agent-mcp.mjs` and `mcp-bridge/bridge.mjs` (the person's own stdio program; loopback WebSocket; refuses any page origin not named). Pairing only on the person's yes, full SHA-256 fingerprint; calls signed by P-256 with a 32-hex nonce and a 60 s window; answers signed by the tab. Tested in memory and as a real process (another origin refused; `tools/call` end to end). Planted defect: every nonce taken as fresh (the replay test fails).
+- 1.13 Memo: `agent-memo.mjs`; never a verify or an effect, a peer's entry only when derived again here, another device's only signed.
+- 1.15 Throughput: one turn's calls asked of the kernel together.
+- 1.16 Prism loop: `agent-tools.mjs` and `agent-prism.mjs`: prism-code's verbs from the pinned release, on the agent's branch, each argument one quoted word. `test/agent-prism.test.mjs`: init and check through the agent's tools, Lean's kernel proving in process (24 s, one run); planted defect: the starter's theorem made false, check fails with diagnostics, restoring the checkpoint makes it pass.
+
+The shell's Node suite (`npm test`, 515 tests): 507 pass, 5 skip (no JSPI in Node); of the 3 that failed, `host.test.mjs` listed the kernels' words without the agent's (fixed), `compat.test.mjs` needs the corpus `npm run collect` fetches (not run here), and `http.test.mjs` hit a Windows rename race fetching jco and passes on its own.
+
+Measured (Node, one desktop):
+
+| Measure | Budget | Measured |
+|---|---|---|
+| First visit bytes added | 0 | 0 (all on demand) |
+| Agent kernel holo, as transferred | ≤ 250 KB compressed | 2,821,309 bytes raw, 174,624 gzipped (if served compressed; today's kernels are served uncompressed) |
+| Agent kernel open at its first word | none set | 25 ms |
+| One decision never asked before | ≤ 1 ms | 0.164 ms (mean of 216); a repeat 0.003 ms (answers kept by kernel.mjs) |
+| 20 tool calls decided at once | ≤ 2 kernel round trips | 0.08 ms, one batch |
+| Context pack, 50 files (100 KB) | ≤ 50 ms | 1.3 ms |
+| 20-file write on a branch plus checkpoint | ≤ 50 ms | 7.7 ms |
+| Restore a checkpoint (200 files) | ≤ 100 ms | 4.1 ms |
+| Memo hit | ≤ 1 ms; Tab hit ≤ 16 ms | 0.014 ms |
+| MCP round trip, signed both ways | ≤ 15 ms | 1.01 ms (in memory, no socket) |
+
+Not done in Phase 1 yet, said plainly:
+- Browser tests: only the secret worker so far (`test/agent-vault.browser.test.mjs`, Chromium, Firefox and WebKit on Windows, Playwright's builds: it opens the kernels itself, sends with the key only to the granted host, refuses the IDE principal and a page's reveal, and the page never gets the key). It also shows the limit D9 names: script of the shell's own origin could open the worker's database and use its non-extractable key; the wall against IDE, extension and View script is that they run on other origins. Not yet in a browser: the bridge's tab end over a real WebSocket, the session, and every budget above.
+- Live provider checks: each provider's browser access, and Tab latency against a real provider (the 300 ms budget is unmeasured).
+- 1.11 MCP outbound (the tab using remote MCP servers) and 1.12's grant UI: not started.
+- 1.14 UOR-Foundation/mcp's core as the frame layer waits on D19 (open); the bridge's own frame checks stand in.
+- HK-39 `toolchain` is proved and pinned but not yet asked when the toolchain loads (`toolchain.mjs` is being changed by holospace#16; wired after it merges). The pin is still prism-code 0.11.9 (D23 says follow latest, 0.11.12, through the pin workflow), and in-tab `init` still writes no Prism skill (D25).
+- The tool loop's messages are Anthropic-shaped; OpenAI-compatible and Gemini tool loops need their own message shapes.
+- The store's compare-and-set is not atomic within one tab (reported to the Holospace session); transcript appends serialise per session to stay correct.
