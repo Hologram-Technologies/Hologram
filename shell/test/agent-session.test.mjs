@@ -107,3 +107,14 @@ test("a read-only session cannot write, whatever the model asks", async () => {
   assert.equal(out.calls[0].answer, "effectBeyondGrant");
   assert.equal(branch.vfs.fs.exists("/workspace/app/x"), false);
 });
+
+test("Prism IDE reaches the agent only over holospace-ide/1, only from a walled frame, and never a secret", async () => {
+  const { answer } = await import("../ide-bridge.mjs");
+  const { s } = await world([textReply("It is legal on empty squares.")]);
+  const out = await answer({ kernels, walled: true, space: {}, build: {}, ai: s }, "ai.chat", [{ question: "When?", files: ["app/src/Game.lex.tex"] }]);
+  assert.equal(out.answer, "It is legal on empty squares.");
+  await assert.rejects(answer({ kernels, walled: false, space: {}, build: {}, ai: s }, "ai.chat", [{ question: "x" }]), (e) => e.code === "ide.refused");
+  for (const call of ["ai.reveal", "ai.grant", "vault.send", "secret.reveal"]) await assert.rejects(answer({ kernels, walled: true, space: {}, build: {}, ai: s }, call, []), (e) => e.code === "ide.refused", call);
+  assert.equal((await answer({ kernels, walled: true, space: {}, build: {}, ai: s }, "ai.promote", [{}])).answer, "ask", "without the person's accept, the person is asked");
+  assert.equal((await answer({ kernels, walled: true, space: {}, build: {}, ai: s }, "ai.promote", [{ accept: true }])).answer, "apply");
+});

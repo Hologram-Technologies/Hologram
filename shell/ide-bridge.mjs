@@ -18,6 +18,9 @@ export const RESOURCE = Object.freeze({
   "storage.readFile": "settings", "storage.writeFile": "settings",
   "replace": "build", "run.open": "build", "run.dispatch": "build", "run.close": "build",
   "terminal.open": "terminal", "terminal.input": "terminal", "terminal.resize": "terminal", "terminal.close": "terminal",
+  // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
+  // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
+  "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
 });
 
 /**
@@ -25,7 +28,7 @@ export const RESOURCE = Object.freeze({
  * holospace's own shell, which reads and writes the files and builds: it is answered only when the kernel allows this
  * frame both, and it reaches nothing the two do not.
  */
-const ASKED = Object.freeze({ files: ["files"], settings: ["settings"], build: ["build"], terminal: ["files", "build"] });
+const ASKED = Object.freeze({ files: ["files"], settings: ["settings"], build: ["build"], terminal: ["files", "build"], ai: ["files"] });
 
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETTINGS) && !path.split("/").includes("..") ? path : refuse("ide.refused", `${JSON.stringify(path)} is not under the IDE's settings, ${SETTINGS}`));
@@ -35,7 +38,7 @@ const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETT
  * the holospace the IDE was opened on, `{ workspace, storage }`; `build` is `{ replace, open, dispatch, close }`.
  * Gives the call's value, or throws its typed error.
  */
-export async function answer({ kernels, walled, space, build, terminal = null }, call, args = []) {
+export async function answer({ kernels, walled, space, build, terminal = null, ai = null }, call, args = []) {
   const resource = typeof call === "string" && Object.hasOwn(RESOURCE, call) ? RESOURCE[call] : refuse("ide.refused", `${JSON.stringify(call)} is not a call of ${PROTOCOL}`);
   for (const each of ASKED[resource]) {
     const decided = await kernels.ideBoundary.decide(`own ${walled ? "sandboxed" : "shared"} ${each} allow`);
@@ -52,6 +55,19 @@ export async function answer({ kernels, walled, space, build, terminal = null },
     // tells a changed file by its content.
     if (method === "stat") { const found = await space.workspace.stat(first); return { type: found.dir ? 2 : 1, size: found.size ?? 0, mtime: 0, ctime: 0, label: found.label ?? null }; }
     return space.workspace[method](first, ...rest);
+  }
+  if (resource === "ai") {
+    // The agent session's own calls: each is decided again inside it by the agent kernel (context, model, egress,
+    // secret, tool, apply). Accepting a promote here gives the IDE nothing it lacks: it may already write the files.
+    if (!ai) refuse("ide.refused", "this holospace offers its IDE no agent");
+    const o = first ?? {};
+    if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [] });
+    if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
+    if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
+    if (call === "ai.diff") return ai.branch.diff();
+    if (call === "ai.checkpoints") return ai.branch.checkpoints();
+    if (call === "ai.restore") return ai.branch.restore(o.n | 0);
+    return ai.branch.promote({ accept: o.accept === true, only: Array.isArray(o.only) ? o.only.map(String) : null });
   }
   if (call === "storage.readFile") return space.storage.readFile(settingsPath(first));
   if (call === "storage.writeFile") return space.storage.writeFile(settingsPath(first), rest[0]);
