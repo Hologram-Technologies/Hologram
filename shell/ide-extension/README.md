@@ -1,0 +1,35 @@
+# Holospace Agent (a VS Code web extension for Prism IDE)
+
+The holospace's AI inside Prism IDE, with Cursor's interaction design (owner decision D12: a Holospace-owned
+extension; its own dark look): the Agent panel, Tab, Edit Selection, and the review of an agent's change in the editor.
+It draws and decides nothing. Every action goes to the holospace and is decided there by the agent kernel (LexLean,
+proved by Lean's kernel): the model, egress and secret words for each model call, the tool word for each tool, the
+hunk word (HK-60) for each Keep and Undo, the ghost word (HK-61) for each Tab suggestion.
+
+| Surface | Keys (Windows / macOS) | What decides |
+|---|---|---|
+| Agent panel: modes Agent, Plan, Debug, Ask; model; @ context; / Prism commands; past chats; tool cards; Restore checkpoint; Keep all / Undo all | Ctrl+I / Cmd+I open, Ctrl+Shift+L / Cmd+Shift+L new, Shift+Tab mode, Ctrl+/ model, Enter send, Esc stop | model, tool (Ask and Plan only read), apply |
+| Add selection to chat | Ctrl+L / Cmd+L | context |
+| Edit selection | Ctrl+K / Cmd+K with a selection | model, apply; lands on the branch for review |
+| Review: a diff per file, Keep / Undo on every hunk, Keep File / Undo File, file counter | Ctrl+Shift+Y / Cmd+Y keep, Ctrl+N / Cmd+N undo, Ctrl+Enter keep file, Ctrl+Shift+Backspace undo file, Alt+Up/Down files | hunk (only the person; a file that moved is a conflict) |
+| Tab ghost text; "Holo Tab" in the status bar to snooze | Tab accept, Esc dismiss | model, context, ghost (never for a moved document or cursor) |
+
+## What Prism IDE must give it (the loading contract)
+
+1. Load this folder as a built-in web extension, by the BLAKE3 label of each file (as the IDE loads its own files),
+   and show its view container in the secondary side bar (Cursor's place for the agent).
+2. Register one command, `holospace.call(call, args)`, that sends `call` and `args` over `holospace-ide/1` to the
+   holospace and resolves with its answer (or rejects with its typed error). The calls are `ai.chat`, `ai.run`,
+   `ai.edit`, `ai.complete`, `ai.ghost`, `ai.review`, `ai.hunk`, `ai.file`, `ai.read`, `ai.checkpoint`,
+   `ai.checkpoints`, `ai.restore`, `ai.promote`, `ai.diff`, `ai.transcript` (`shell/ide-bridge.mjs`).
+3. Offer `holospace.call` to this extension only. The holospace answers the IDE as the person (its keys and clicks);
+   an extension that could call it would act as the person, and the hunk word cannot tell them apart.
+
+Until Prism IDE does 1 to 3, the extension runs but says the agent is not here. Nothing in it reaches a key: the
+channel carries none (keys are given in the shell's own AI settings, `agent-panel.mjs`).
+
+## Tested
+
+`test/ide-extension.test.mjs` (Node, a stand-in VS Code API wired to a real agent session over `ide-bridge.mjs`) and
+`test/ide-panel.browser.test.mjs` (the panel in Chromium, Firefox and WebKit, under its own policy). Screenshots of the
+panel: `docs/cursor-parity-screens/`.

@@ -1,0 +1,191 @@
+// Holospace Agent: the holospace's AI in Prism IDE (docs/CURSOR-PARITY.md, D12: a Holospace-owned extension).
+//
+// It draws; it decides nothing. Every action goes to the holospace over holospace-ide/1 through one command the IDE
+// host provides, `holospace.call(call, args)` (the loading contract, README.md beside this file), and is decided there
+// by the agent kernel: the model word for each call, the tool word for each tool, the hunk word for each keep or
+// undo (only the person; this extension is refused as a principal), the ghost word for each Tab suggestion. No key,
+// grant or reveal is reachable from here: the channel carries none.
+//
+// What it gives, as Cursor gives it: the Agent panel (modes, models, @ context, / commands, past chats, tool cards,
+// Restore Checkpoint, Keep All / Undo All), Tab ghost text, Edit Selection (Ctrl/Cmd+K), Add to Chat (Ctrl/Cmd+L), and
+// the review of an agent's change in the editor: a diff per file, Keep / Undo on every hunk, Keep File / Undo File and
+// a file counter in the editor's title, with the same keys.
+const vscode = require("vscode");
+const { panelHtml } = require("./media/panel-html.js");
+
+const BRANCH = "holospace-branch";
+const ROOT = "/workspace/";
+
+/** One call to the holospace. A host without the command leaves the agent unavailable, and says so. */
+async function call(name, args) {
+  try { return await vscode.commands.executeCommand("holospace.call", name, [args]); }
+  catch (error) { throw new Error(/not found|unknown/i.test(String(error?.message)) ? "This IDE is not open on a holospace, so the agent is not here." : String(error?.message ?? error)); }
+}
+const relOf = (uri) => (uri.path.startsWith(ROOT) ? uri.path.slice(ROOT.length) : null);
+const liveUri = (path) => vscode.Uri.from({ scheme: "file", path: `${ROOT}${path}` });
+const branchUri = (path) => vscode.Uri.from({ scheme: BRANCH, path: `${ROOT}${path}` });
+
+function activate(context) {
+  const sub = (d) => context.subscriptions.push(d);
+  let review = [];          // ai.review's files: [{ path, hunks: [{ id, from, to, removed, added }], added, removed }]
+  let reviewAt = 0;         // which file the editor is on
+  const changed = new vscode.EventEmitter();
+  let view = null;
+
+  // ---- the branch, as documents the editor can diff against the live file -------------------------------------
+  sub(vscode.workspace.registerTextDocumentContentProvider(BRANCH, {
+    onDidChange: changed.event,
+    provideTextDocumentContent: async (uri) => (await call("ai.read", { path: relOf(uri) })) ?? "",
+  }));
+
+  async function refreshReview({ open = false } = {}) {
+    review = (await call("ai.review", {})) ?? [];
+    await vscode.commands.executeCommand("setContext", "holospace.reviewing", review.length > 0);
+    for (const f of review) changed.fire(branchUri(f.path));
+    codeLens.fire();
+    view?.webview.postMessage({ type: "review", files: review.map(({ path, added, removed, hunks }) => ({ path, added, removed, hunks: hunks.length })) });
+    status.text = review.length ? `$(diff) ${review.length} file${review.length === 1 ? "" : "s"} to review` : "";
+    status.tooltip = "Review the agent's changes"; status.command = "holospace.review";
+    review.length ? status.show() : status.hide();
+    if (open && review.length) await showFile(Math.min(reviewAt, review.length - 1));
+  }
+  async function showFile(i) {
+    if (!review.length) return;
+    reviewAt = (i + review.length) % review.length;
+    const f = review[reviewAt];
+    await vscode.commands.executeCommand("vscode.diff", liveUri(f.path), branchUri(f.path), `${f.path} · ${reviewAt + 1} of ${review.length} · Agent`, { preview: true });
+  }
+
+  // Keep / Undo on every hunk, above it, in the agent's side of the diff.
+  const codeLens = new vscode.EventEmitter();
+  sub(vscode.languages.registerCodeLensProvider({ scheme: BRANCH }, {
+    onDidChangeCodeLenses: codeLens.event,
+    provideCodeLenses: (doc) => {
+      const f = review.find((x) => x.path === relOf(doc.uri));
+      if (!f) return [];
+      return f.hunks.flatMap((h) => {
+        const range = new vscode.Range(h.to[0], 0, h.to[0], 0);
+        return [
+          new vscode.CodeLens(range, { title: "Keep ⌃⇧Y", command: "holospace.keepHunk", arguments: [f.path, h.id] }),
+          new vscode.CodeLens(range, { title: "Undo ⌃N", command: "holospace.undoHunk", arguments: [f.path, h.id] }),
+        ];
+      });
+    },
+  }));
+  const current = () => {
+    const uri = vscode.window.activeTextEditor?.document.uri;
+    const path = uri?.scheme === BRANCH ? relOf(uri) : review[reviewAt]?.path;
+    return review.find((f) => f.path === path) ?? null;
+  };
+  const hunkAtCursor = (f) => {
+    const line = vscode.window.activeTextEditor?.selection.active.line ?? 0;
+    return f.hunks.find((h) => line >= h.to[0] - 1 && line <= Math.max(h.to[1], h.to[0] + 1)) ?? f.hunks[0];
+  };
+  async function decideHunk(action, path, id) {
+    const f = path ? review.find((x) => x.path === path) : current();
+    if (!f) return;
+    const h = id ? f.hunks.find((x) => x.id === id) : hunkAtCursor(f);
+    if (!h) return;
+    const answer = await call("ai.hunk", { path: f.path, id: h.id, action });
+    if (answer === "conflict") vscode.window.showWarningMessage(`${f.path} changed since the agent wrote it, so this hunk was not kept. Undo it, or ask the agent again.`);
+    else if (!["accepted", "rejected", "pending"].includes(answer)) vscode.window.showErrorMessage(`The holospace answered ${answer}.`);
+    await refreshReview({ open: true });
+  }
+  async function decideFile(action) {
+    const f = current();
+    if (!f) return;
+    await call("ai.file", { path: f.path, action });
+    await refreshReview({ open: true });
+  }
+
+  // ---- Tab: ghost text, shown only when the ghost word says so --------------------------------------------------
+  let tabOn = vscode.workspace.getConfiguration("holospace").get("tab.enabled", true);
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  const tabItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 99);
+  const paintTab = () => { tabItem.text = tabOn ? "Holo Tab" : "$(circle-slash) Holo Tab"; tabItem.tooltip = tabOn ? "Tab is on: click to snooze" : "Tab is off: click to turn on"; tabItem.command = "holospace.toggleTab"; tabItem.show(); };
+  paintTab();
+  sub(status); sub(tabItem);
+  sub(vscode.languages.registerInlineCompletionItemProvider({ pattern: "**" }, {
+    provideInlineCompletionItems: async (doc, position, _ctx, token) => {
+      if (!tabOn || doc.uri.scheme !== "file" || relOf(doc.uri) === null) return [];
+      const wait = vscode.workspace.getConfiguration("holospace").get("tab.debounceMs", 90);
+      await new Promise((r) => setTimeout(r, wait));
+      if (token.isCancellationRequested) return [];
+      const version = doc.version, offset = doc.offsetAt(position);
+      const text = doc.getText();
+      const suggestion = await call("ai.complete", { path: relOf(doc.uri), prefix: text.slice(Math.max(0, offset - 6000), offset), suffix: text.slice(offset, offset + 2000) }).catch(() => "");
+      if (!suggestion) return [];
+      const editor = vscode.window.activeTextEditor;
+      const now = editor?.document === doc ? doc.offsetAt(editor.selection.active) : offset;
+      const answer = await call("ai.ghost", { version: doc.version === version, cursor: now === offset, cancelled: token.isCancellationRequested });
+      return answer === "show" ? [new vscode.InlineCompletionItem(suggestion, new vscode.Range(position, position))] : [];
+    },
+  }));
+
+  // ---- the Agent panel -------------------------------------------------------------------------------------------
+  const pills = [];
+  sub(vscode.window.registerWebviewViewProvider("holospace.agent", {
+    resolveWebviewView(webviewView) {
+      view = webviewView;
+      const { webview } = webviewView;
+      webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, "media")] };
+      const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      webview.html = panelHtml({ nonce, cspSource: webview.cspSource, css: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", "panel.css")).toString(), js: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", "panel.js")).toString() });
+      webview.onDidReceiveMessage(async (m) => {
+        try {
+          if (m.type === "ready") { webview.postMessage({ type: "pills", pills }); pills.length = 0; webview.postMessage({ type: "history", chats: context.globalState.get("holospace.chats", []) }); await refreshReview(); }
+          else if (m.type === "send") {
+            const files = (m.context ?? []).map(String);
+            // A checkpoint before every request, so Restore Checkpoint puts the files back as they were.
+            const point = await call("ai.checkpoint", { note: String(m.text).slice(0, 80) }).catch(() => null);
+            const chats = [{ note: String(m.text).slice(0, 80), at: Date.now() }, ...context.globalState.get("holospace.chats", [])].slice(0, 20);
+            await context.globalState.update("holospace.chats", chats);
+            const result = m.mode === "ask"
+              ? await call("ai.chat", { question: m.text, files })
+              : await call("ai.run", { goal: m.text, files, mode: m.mode });
+            webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
+            await refreshReview({ open: m.mode !== "ask" });
+          }
+          else if (m.type === "files") webview.postMessage({ type: "files", files: (await vscode.workspace.findFiles("**/*", "**/{node_modules,.git,.prism}/**", 2000)).map(relOf).filter(Boolean) });
+          else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
+          else if (m.type === "review") await refreshReview({ open: true });
+          else if (m.type === "keepAll" || m.type === "undoAll") { for (const f of review) await call("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
+          else if (m.type === "restore") { await call("ai.restore", { n: m.n }); await refreshReview({ open: true }); }
+        } catch (error) { webview.postMessage({ type: "error", id: m.id, message: String(error?.message ?? error) }); }
+      });
+    },
+  }, { webviewOptions: { retainContextWhenHidden: true } }));
+
+  const focusAgent = () => vscode.commands.executeCommand("holospace.agent.focus");
+  const selectionPill = () => {
+    const e = vscode.window.activeTextEditor;
+    const path = e && relOf(e.document.uri);
+    if (!path) return null;
+    const s = e.selection;
+    return s.isEmpty ? { path } : { path, lines: [s.start.line + 1, s.end.line + 1] };
+  };
+  const reg = (id, fn) => sub(vscode.commands.registerCommand(id, fn));
+  reg("holospace.newAgent", async () => { await focusAgent(); view?.webview.postMessage({ type: "new" }); });
+  reg("holospace.toggleAgent", () => focusAgent());
+  reg("holospace.addToChat", async () => { const p = selectionPill(); if (p) { pills.push(p); view?.webview.postMessage({ type: "pills", pills: [p] }); } await focusAgent(); });
+  reg("holospace.inlineEdit", async () => {
+    const e = vscode.window.activeTextEditor; const path = e && relOf(e.document.uri);
+    if (!path) return;
+    const instruction = await vscode.window.showInputBox({ title: "Edit selection", prompt: "Describe the change. It lands on the agent's branch for you to review.", placeHolder: "e.g. make this a pure function", ignoreFocusOut: true });
+    if (!instruction) return;
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Editing…" }, () => call("ai.edit", { path, from: e.selection.start.line, to: e.selection.end.line + 1, instruction }));
+    await refreshReview({ open: true });
+  });
+  reg("holospace.review", () => refreshReview({ open: true }));
+  reg("holospace.keepHunk", (path, id) => decideHunk("accept", path, id));
+  reg("holospace.undoHunk", (path, id) => decideHunk("reject", path, id));
+  reg("holospace.keepFile", () => decideFile("accept"));
+  reg("holospace.undoFile", () => decideFile("reject"));
+  reg("holospace.nextFile", () => showFile(reviewAt + 1));
+  reg("holospace.previousFile", () => showFile(reviewAt - 1));
+  reg("holospace.toggleTab", () => { tabOn = !tabOn; paintTab(); });
+  return { call, refreshReview };
+}
+
+function deactivate() {}
+module.exports = { activate, deactivate };

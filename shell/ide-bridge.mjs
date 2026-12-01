@@ -21,7 +21,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai",
 });
 
 /**
@@ -73,6 +73,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.ghost") return ai.ghost({ version: o.version === true, cursor: o.cursor === true, cancelled: o.cancelled === true });
     if (call === "ai.read") { const rel = String(o.path ?? "").replace(/^\/+/, ""); if (rel.split("/").some((p) => p === ".." || p === ".")) refuse("ide.refused", "a path inside the workspace"); const at = `/workspace/${rel}`; return ai.branch.vfs.fs.exists(at) ? new TextDecoder().decode(ai.branch.vfs.fs.readFile(at)) : null; }
     if (call === "ai.transcript") return ai.transcript.read();
+    if (call === "ai.checkpoint") return ai.branch.checkpoint(String(o.note ?? "").slice(0, 200));
     if (call === "ai.diff") return ai.branch.diff();
     if (call === "ai.checkpoints") return ai.branch.checkpoints();
     if (call === "ai.restore") return ai.branch.restore(o.n | 0);
