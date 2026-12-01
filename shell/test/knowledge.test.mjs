@@ -187,3 +187,28 @@ test("the agent's knowledge_search goes through the tool word, numbers its sourc
   const [ask] = await tools.call([{ id: "b", name: "knowledge_search", input: { query: "Orion" } }], { ...caller, allowed: "read" });
   assert.equal(ask.answer, "ok");
 });
+
+test("meaning fills in behind: touched rows first, one run at a time, nothing embedded twice", async () => {
+  const order = [];
+  let calls = 0;
+  // A stand-in embedder: unit vectors from the text's letters, and a record of what it was asked, in order.
+  const embedder = { model: "blake3:" + "1".repeat(64), dim: 8, batch: 4, async embed(texts, { query = false } = {}) {
+    calls += 1;
+    if (!query) order.push(...texts);
+    return texts.map((t) => { const v = new Float32Array(8); for (const ch of t) v[ch.charCodeAt(0) % 8] += 1; const n = Math.hypot(...v) || 1; return v.map((x) => x / n); });
+  } };
+  const kb = fresh();
+  for (let i = 0; i < 12; i += 1) await kb.add({ path: `n${i}.md`, bytes: enc.encode(`Note ${i}: plain words about item ${i}.`) });
+  await kb.add({ path: "orion.md", bytes: enc.encode("# Orion\nThe Orion service keeps its sessions in Redwood.") });
+  await kb.search("Orion sessions", { k: 1, embedder });
+  const [a, b] = [kb.warm({ embedder }), kb.warm({ embedder })];
+  assert.ok(kb.embedding().running);
+  await Promise.all([a, b]);
+  assert.match(order[0], /Orion/, "the chunk the question touched is embedded first");
+  assert.equal(kb.embedding().left, 0);
+  assert.equal(kb.embedding().running, false);
+  const rows = order.length;
+  await kb.warm({ embedder });
+  assert.equal(order.length, rows, "nothing is embedded twice");
+  assert.ok(calls > 1);
+});

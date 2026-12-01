@@ -108,9 +108,13 @@ export function openVectors({ dim = 384, engine = "best" } = {}) {
     if (at) {
       const e = module.exports;
       new Float32Array(mem(), at.q, dim).set(query);
-      const c = e.search(at.q, at.rows, at.scales, at.out, n, dim, at.best, at.bs, top);
-      const b = new Uint32Array(mem(), at.best, c), bs = new Float32Array(mem(), at.bs, c);
-      return [...b].map((i, j) => [ids[i], bs[j]]);
+      // The kernel rounds the query to int8 too: take four times the candidates, then score them again with the query
+      // in float, so near-ties are ordered as the float dot product orders them.
+      const want = Math.min(256, n, Math.max(32, top * 4));
+      const c = e.search(at.q, at.rows, at.scales, at.out, n, dim, at.best, at.bs, want);
+      const b = [...new Uint32Array(mem(), at.best, c)];
+      const r = new Int8Array(mem(), at.rows, n * dim), sc = new Float32Array(mem(), at.scales, n);
+      return b.map((i) => { let d = 0; const o = i * dim; for (let j = 0; j < dim; j += 1) d += r[o + j] * query[j]; return [ids[i], d * sc[i]]; }).sort((x, y) => y[1] - x[1]).slice(0, top);
     }
     const r = js.rows, s = js.scales, bestI = new Int32Array(top), bestS = new Float32Array(top).fill(-Infinity);
     let c = 0;

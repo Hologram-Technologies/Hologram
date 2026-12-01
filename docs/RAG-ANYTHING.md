@@ -34,7 +34,7 @@ Measured in Chromium, Firefox and WebKit (one machine, Playwright's builds; sect
 - 100,000 int8 vectors are searched in 2.1, 17 and 6 ms by Hologram's kernel.
 - The graph's address is the same in all three browsers and in Node.
 
-The bottleneck is still the embedder: about 6 to 7 chunks a second on one thread in Node. So meaning arrives behind words and names, which are searchable at once.
+Meaning fills in behind, in the background, the chunks questions touched first. It uses the session's embedder: bge-small on WebGPU where the browser gives an adapter and a canary holds, at 166 to 272 rows a second in Chrome on this machine (three runs), else on WebAssembly. Words and names are searchable at once; a question never waits for vectors.
 
 What ANIMA was found to be (section 4.4): "UOR" there is a product name, not addressing. Its lessons applied here are about structured data and honesty, not identity.
 
@@ -107,9 +107,9 @@ Model calls at insert: about 2 per text chunk and about 3 per figure, table or e
 |---|---|
 | `shell/knowledge-parse.mjs` | Documents to content lists, with no dependency. Formats read: text, Markdown (headings, code fences, `$$` equations, pipe tables, images), code, CSV and TSV, HTML, EPUB, DOCX (styles, tables, images by relationship, captions, OMML equations), PPTX (titles, slides as pages, images), XLSX (shared strings, sheets as pages), OpenDocument. Zip archives are read with the engine's own `DecompressionStream("deflate-raw")`, capped at 64 MiB inflated in all. A table gives a schema chunk (columns and their kinds), a statistics chunk (ranges, means, distinct values) and row batches of 40. Unknown formats answer `unknown`. |
 | `shell/knowledge-pdf.mjs` | PDF by pdf.js 6.5.438 (legacy build, Apache-2.0). Its module and worker are pinned by BLAKE3 piece table and fetched from any source, none trusted. They are imported from their verified bytes, eval off, fonts and maps never fetched. Headings come by font size, paragraphs by line gaps, with page numbers. |
-| `shell/agent-graph.mjs` | The lexical extractor and a live graph. It grows and shrinks with its chunks: adding or removing a document touches only that document's entities, pairs and words. Nothing is rebuilt, and the graph's address is computed when asked. Retrieval fuses by reciprocal rank four channels: names, then one hop through the graph; words, by stem and rarity; entities by meaning and their relations; chunks by meaning. Each result says why it was chosen. |
+| `shell/agent-graph.mjs` | The lexical extractor and a live graph. It grows and shrinks with its chunks: adding or removing a document touches only that document's entities, pairs and words. Nothing is rebuilt, and the graph's address is computed when asked. Retrieval fuses by weighted reciprocal rank (exact channels count fully, those reached through an entity's meaning half) four channels: names, then one hop through the graph; words, by stem and rarity; entities by meaning and their relations; chunks by meaning. Each result says why it was chosen. |
 | `shell/vectors.mjs`, `shell/vectors/` | One contiguous int8 matrix per model and kind, with a row map built when a row is added. Search is Hologram's `matmul_i8_pc_omajor` (exact integer sums) plus a partial top-k, in a 12.8 KB WebAssembly SIMD module. The module is pinned by its BLAKE3 label and Hologram's commit, and checked against a known answer before use; the JavaScript loop answers otherwise. |
-| `shell/knowledge.mjs` | The knowledge base. It covers ingest, digests by attribute address, search, progressive embedding (rows questions touched first, then names in two chunks or more, then the rest, in batches of like length), citation checking, model extraction and figure descriptions, snapshots, and push and pull with a kappa-registry. A failed parse is named as failed, never decoded as text. |
+| `shell/knowledge.mjs` | The knowledge base. It covers ingest, digests by attribute address, search, background embedding (`warm`: rows questions touched first, then names in two chunks or more, then the rest, in batches of the embedder's size and of like length, one run at a time), citation checking, model extraction and figure descriptions, snapshots, and push and pull with a kappa-registry. A failed parse is named as failed, never decoded as text. |
 | `shell/agent-tools.mjs`, `agent-session.mjs` | `knowledge_search` (read effect, so Ask and Plan modes may use it) syncs the branch's files and numbers its sources across the request. A source from outside taints the session (HK-31). Each answer from the tool loop is judged by HK-67 and returned with its sources. |
 | `shell/ide-extension/media/panel.*` | A "Searched knowledge" card, and under the answer the badge and the cited sources, each opening its file. |
 
@@ -189,10 +189,10 @@ Built into the agent kernel (now 23 words) with the existing pipeline: `agent_sp
 | Addresses | everywhere | BLAKE3: the pinned WebAssembly SIMD module (`hash/`), JavaScript in Firefox where it is faster |
 | Graph and words | the worker | JavaScript, incremental |
 | Vectors | the worker | Hologram's int8 kernel, WebAssembly SIMD128 (12.8 KB); JavaScript fallback |
-| Embeddings | the embed worker | bge-small-en-v1.5 int8 on onnxruntime-web, WebAssembly, one thread (threads where the page is isolated, D22) |
+| Embeddings | the session's embedder (agent-models.mjs) | bge-small-en-v1.5 fp16 on onnxruntime-web's WebGPU build where an adapter exists and the canary holds (batches of 64); else int8 on WebAssembly, one thread, or threads where the page is isolated (D22). Each model's vectors are kept apart: the GPU model has its own pinned label |
 | Answers | the person's granted provider or the local model | as every model call (CURSOR-PARITY 6.4) |
 
-Nothing needs cross-origin isolation. WebGPU is not used yet (section 11).
+Nothing needs cross-origin isolation. WebGPU is an accelerator only: a GPU whose answer fails the canary is not used.
 
 ## 7. Tests
 
@@ -222,13 +222,14 @@ Medians on one Windows desktop; browsers are Playwright's builds of Chromium, Fi
 | One new document added | ≤ 16 ms | 0.3 ms | 1 ms | under 1 ms | |
 | A question by names and words | ≤ 1 ms | 0.25 ms | 0.4 ms | 0.3 ms | 0.6 ms (1.67 MB base) |
 | 100,000 × 384 int8, top 10 | ≤ 50 ms | 2.1 ms (JS 46) | 17 ms (JS 34) | 6 ms (JS 60) | 2.4 ms (JS 28) |
-| A question with meaning (embed plus search) | ≤ 50 ms | — | — | — | 21 to 29 ms |
-| Embedding, one thread | — | — | — | — | 6 to 7 chunks/s, 55 to 180 entity rows/s |
+| Background embedding, 300 chunks | — | 166 to 272 rows/s on WebGPU (Chrome, GPU=1); 9 to 11 on WebAssembly | 0.5 to 0.8 (WebAssembly) | 6 to 12 (WebAssembly) | 6 to 7 chunks/s, one thread |
+| Five paraphrases sharing no word with their answer (clean base) | found first, by meaning | 5 of 5 (WebGPU and WebAssembly) | 5 of 5 | 5 of 5 | |
+| A question with meaning (embed plus search) | ≤ 100 ms | 28 ms | **264 ms, over budget** | 18 ms | 21 to 29 ms |
 | This repository's own 124 files, 1.67 MB, ingested | ≤ 1 s | — | — | — | 300 ms |
 
 What the numbers say:
 1. Everything but embedding is now well inside its budget, and a change costs the change: 1 ms or less to add a document to a base of 400.
-2. Embedding is the throughput limit. Answers by names and words are there at once; meaning arrives behind, the rows questions touch first. Each vector is computed once per (model, chunk) for every tree, branch and device. The cold budget of 60 s per 1,000 files is met only with threads (D22) or WebGPU.
+2. Embedding sets how soon meaning arrives, never how soon an answer does. On WebGPU (166 to 272 rows a second in Chrome here) a base of a few thousand chunks has meaning in seconds; on one WebAssembly thread it takes minutes, the touched rows first. Each vector is computed once per (model, chunk) for every tree, branch and device.
 3. Hologram's kernel is 6 to 22 times faster than the JavaScript loop. Firefox is the slow engine for WebAssembly SIMD here too, as `hash.mjs` found for BLAKE3, but the kernel is still twice as fast there as JavaScript.
 
 ## 9. Phases
@@ -236,7 +237,7 @@ What the numbers say:
 ### Done (this work)
 
 - K1, knowledge without a model: the five words in the agent kernel; content lists for every format above; the live graph; `knowledge_search`; citations and HK-67; the panel's badge and sources. Every file of the workspace is in knowledge with no setup.
-- K2, in part: PDF through pinned pdf.js; progressive embedding by touch with length bucketing; vector tables on Hologram's kernel; meaning channels for chunks, entities and relations.
+- K2, in part: PDF through pinned pdf.js; background embedding by touch with length bucketing, on WebGPU where the canary holds (K2.2); vector tables on Hologram's kernel; meaning channels for chunks, entities and relations.
 - K3, in part: model extraction on a yes (LightRAG's row format, random fence, no gleaning, row-by-row grounding); figure descriptions by a granted model, marked.
 - K4, in part: snapshots, push and pull with kappa-registry, and digests reused across bases by attribute address.
 
@@ -244,7 +245,6 @@ What the numbers say:
 
 | # | Item | Acceptance test, and planted defect |
 |---|---|---|
-| K2.2 | Embedding on WebGPU where the engine has it (onnxruntime-web's WebGPU build, pinned by piece table), WebAssembly as the baseline | The cold budget per engine and path; the same vectors to within rounding. Defect: a WebGPU file outside the pin, refused. |
 | K2.4 | A retrieval benchmark: 100 questions over this repository's docs with known answer chunks, written by a person, some needing one hop | recall@5 for each channel and for `mix`, published either way. The graph channel stays only if it helps the hop questions. |
 | K3.3 | OCR on a yes (D27), tesseract.js pinned under HK-63 | A scanned page becomes searchable; nothing fetched before the yes. |
 | K3.4 | A local vision model for figures, once measured in three engines (D28) | Descriptions marked; size shown before the yes. |
@@ -270,8 +270,13 @@ Still open: the owner's confirmation of each; kappa-registry's browser writes (t
 ## 11. Risks and what was not verified
 
 - LightRAG's head (1.5.9) was read; RAG-Anything installs 1.4.x, which was not read.
-- Retrieval quality is not measured: no benchmark was run (K2.4). On this repository's docs, answers by names dominate the ranking; whether meaning or the graph improves recall is unknown.
-- The embedder's throughput (6 to 7 chunks a second, one thread, Node) was not measured in a browser in this work; the cold budget is not met without threads or WebGPU.
+- Retrieval quality is not measured by a benchmark (K2.4). What was measured, with five paraphrases that share no word with their answer (the Orion note):
+  - Among four distinct notes, the answer comes first by meaning for 5 of 5, in Chrome on WebGPU.
+  - Among 300 near-identical generic notes, it comes first for only 1 to 2 of 5; raw float cosine gives 4 of 5 among 40 such notes. bge-small's margins are a few hundredths there.
+  - Among 65 of the shell's own modules, the answer ranks 94th to 300th of 569 chunks by meaning alone: the model honestly finds the code about stores, sessions and signing closer. So the question–answer pairs are not ground truth in such a corpus, and only human-labelled questions can judge the ranking.
+  - The same runs showed that an entity's meaning (an identifier like `loggedIn` for "logins") flooded the results through the graph. That channel now counts half, and its seeds are kept apart from names the question itself writes.
+- Firefox embeds on WebAssembly about twenty times slower than Chromium and WebKit here (0.5 to 0.8 rows a second; a question with meaning 264 ms, over its 100 ms budget). Words and names still answer at once there; meaning takes minutes to fill in. Firefox's WebGPU was not tried for embeddings (Playwright's Firefox gives no adapter headless).
+- WebGPU was measured in Chrome on this machine only (GPU=1); Playwright's own builds give no adapter here, so their figures are WebAssembly.
 - PDF: text only. Tables come back as lines, figures in PDFs are not extracted, and scanned pages give nothing until OCR (D27).
 - The knowledge base runs wherever the agent's tools run, not in a worker of its own, and is held in memory between syncs: digests persist in the store, but the graph and vectors are rebuilt from them on a new page (K4.3).
 - Sealing for private pushes is not built, so private and local knowledge never leaves.

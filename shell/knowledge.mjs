@@ -191,16 +191,17 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
    * Embed up to `most` chunks and entities, those questions touched first, then entities named in two chunks or more,
    * then the rest; each vector once per (model, chunk) address. Gives { embedded, left }.
    */
-  async function embed({ embedder, most = 64, batch = 16 }) {
+  async function embed({ embedder, most = 64, batch = embedder.batch ?? 16 }) {
     const g = current();
     const want = [];
     await vectorsReady();
     const t = tablesOf(embedder.model, embedder.dim ?? 384);
-    for (const l of touched) if (g.chunks.has(l) && !t.chunks.has(l)) want.push(["chunks", l, g.chunks.get(l).text]);
-    for (const e of g.entities.values()) if (e.chunks.size > 1 && !t.entities.has(e.key)) want.push(["entities", e.key, entityText(e)]);
-    for (const [l, c] of g.chunks) if (!touched.has(l) && !t.chunks.has(l)) want.push(["chunks", l, c.text]);
-    // Batches of like length: a batch is padded to its longest text, so sorting by length wastes the least work.
-    const todo = want.slice(0, most).sort((a, b) => a[2].length - b[2].length);
+    for (const l of touched) if (g.chunks.has(l) && !t.chunks.has(l)) want.push(["chunks", l, g.chunks.get(l).text, 0]);
+    for (const e of g.entities.values()) if (e.chunks.size > 1 && !t.entities.has(e.key)) want.push(["entities", e.key, entityText(e), 1]);
+    for (const [l, c] of g.chunks) if (!touched.has(l) && !t.chunks.has(l)) want.push(["chunks", l, c.text, 2]);
+    // Priority first (touched chunks, shared names, the rest), then like lengths within it: a batch is padded to its
+    // longest text, so sorting by length wastes the least work.
+    const todo = want.slice(0, most).sort((a, b) => a[3] - b[3] || a[2].length - b[2].length);
     const { quantize } = await import("./agent-embed.mjs");
     for (let i = 0; i < todo.length; i += batch) {
       const part = todo.slice(i, i + batch);
@@ -369,7 +370,35 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
   }
   const documents = () => [...[...placed].map(([path, p]) => ({ path, document: p.document, chunks: p.chunks.length, origin: p.origin, format: p.format, status: "ingested" })), ...[...failed].map(([path, f]) => ({ path, document: f.document, status: "failed", code: f.code }))];
 
-  return Object.freeze({ add, remove, sync, search, embed, cite, deepen, describe, snapshot, push, pull, stats, documents, get label() { return current().label; }, graph: () => current() });
+  /**
+   * Meaning in the background: embeds in slices of `slice` rows until nothing is left, one run at a time, yielding
+   * between slices so questions are never kept waiting; the rows questions touched go first. The embedder is the
+   * session's (agent-models.mjs): bge on WebGPU where the browser gives an adapter and its canary holds, else on
+   * WebAssembly. Gives the run's promise; `embedding()` says how far it is.
+   */
+  let warming = null, progress = { embedded: 0, left: null, engine: null };
+  function warm({ embedder, slice = null, engine = null } = {}) {
+    if (!embedder) return Promise.resolve(progress);
+    if (warming) { warming.again = true; return warming.done; }
+    const run = { again: false };
+    run.done = (async () => {
+      try {
+        for (;;) {
+          const r = await embed({ embedder, most: slice ?? (embedder.batch ?? 16) * 4 });
+          progress = { embedded: progress.embedded + r.embedded, left: r.left, engine };
+          if (r.left === 0 && !run.again) break;
+          run.again = false;
+          await new Promise((done) => setTimeout(done, 0));
+        }
+      } finally { warming = null; }
+      return progress;
+    })();
+    warming = run;
+    return run.done;
+  }
+  const embedding = () => ({ ...progress, running: Boolean(warming) });
+
+  return Object.freeze({ add, remove, sync, search, embed, warm, embedding, cite, deepen, describe, snapshot, push, pull, stats, documents, get label() { return current().label; }, graph: () => current() });
 }
 
 // ---- model extraction (LightRAG's row format, adapted) ---------------------------------------------------------------

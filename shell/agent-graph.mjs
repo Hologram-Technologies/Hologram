@@ -212,10 +212,13 @@ export function openGraph() {
     for (const w of wordsOf(question)) if (entities.has(w) && !STOP.has(w) && entities.get(w).chunks.size * 10 < Math.max(10, byLabel.size)) seeds.set(w, Math.max(seeds.get(w) ?? 0, 0.8));
     return [...seeds].map(([k, s]) => [k, s * idf(entities.get(k))]).sort((a, b) => b[1] - a[1]);
   }
+  // Weighted reciprocal-rank fusion: exact channels (names the question writes, its words, chunks by meaning) count
+  // fully; channels reached through an entity's meaning count half, since a near name (an identifier like `loggedIn`
+  // for "logins") brings every chunk that names it, and would drown the chunks that are themselves close.
   function fuse(lists, k) {
     const score = new Map(), why = new Map();
-    for (const list of lists) list.forEach(([l, w], i) => {
-      score.set(l, (score.get(l) ?? 0) + 1 / (60 + i));
+    for (const { items, weight } of lists) items.forEach(([l, w], i) => {
+      score.set(l, (score.get(l) ?? 0) + weight / (60 + i));
       if (!why.has(l)) why.set(l, []);
       if (why.get(l).length < 3) why.get(l).push(w);
     });
@@ -231,11 +234,10 @@ export function openGraph() {
    */
   function query(question, { k = 8, mode = "mix", vectors = null, hops = 1, most = 12 } = {}) {
     const lists = [];
-    let seeds = byName(question);
+    const named = byName(question);
     const near = new Map((vectors?.entities ?? []).filter(([key]) => entities.has(key)).slice(0, most));
-    if (near.size) seeds = [...new Map([...near, ...seeds]).entries()].sort((a, b) => b[1] - a[1]);
-    if (mode === "local" || mode === "mix" || mode === "hybrid") {
-      // Each seed gives its chunks its score; one hop gives its strongest neighbours' chunks a part of it.
+    // Each seed gives its chunks its score; one hop gives its strongest neighbours' chunks a part of it.
+    const local = (seeds) => {
       const score = new Map(), why = new Map();
       const give = (l, s, w) => { score.set(l, (score.get(l) ?? 0) + s); if (!why.has(l)) why.set(l, w); };
       for (const [key, s] of seeds.slice(0, most)) {
@@ -247,7 +249,11 @@ export function openGraph() {
           for (const l of firstOf(o.chunks, 4)) if (!n.chunks.has(l)) give(l, s * 0.5 * Math.min(1, r.weight / 2 + 0.5), `${n.name} → ${o.name}`);
         }
       }
-      lists.push([...score].sort((a, b) => b[1] - a[1]).map(([l]) => [l, why.get(l)]));
+      return [...score].sort((a, b) => b[1] - a[1]).map(([l]) => [l, why.get(l)]);
+    };
+    if (mode === "local" || mode === "mix" || mode === "hybrid") {
+      if (named.length) lists.push({ items: local(named), weight: 1 });
+      if (near.size) lists.push({ items: local([...near].filter(([key]) => !named.some(([n]) => n === key))), weight: 0.5 });
     }
     if ((mode === "global" || mode === "mix" || mode === "hybrid") && near.size) {
       // Relations by meaning: those of the entities nearest the question, scored by their two ends (an end not among
@@ -256,7 +262,7 @@ export function openGraph() {
       const scored = new Map();
       for (const [key] of near) for (const [other, r] of neighboursOf(key) ?? []) if (r.weight > 1 && !scored.has(r.key)) scored.set(r.key, [r, (near.get(key) + (near.get(other) ?? floor)) / 2]);
       const top = [...scored.values()].sort((x, y) => y[1] - x[1]).slice(0, most);
-      lists.push(top.flatMap(([r]) => firstOf(r.chunks, 2).map((l) => [l, `${entities.get(r.a)?.name ?? r.a} – ${entities.get(r.b)?.name ?? r.b}`])));
+      lists.push({ weight: 0.5, items: top.flatMap(([r]) => firstOf(r.chunks, 2).map((l) => [l, `${entities.get(r.a)?.name ?? r.a} – ${entities.get(r.b)?.name ?? r.b}`])) });
     }
     {
       // Words: each of the question's stems scored by its rarity (BM25's idf, no length term: chunks are bounded).
@@ -269,10 +275,10 @@ export function openGraph() {
         const w = Math.log(1 + (byLabel.size - post.size + 0.5) / (post.size + 0.5));
         for (const l of post) score.set(l, (score.get(l) ?? 0) + w);
       }
-      if (score.size) lists.push([...score].sort((a, b) => b[1] - a[1]).slice(0, most * 2).map(([l]) => [l, "has the question's words"]));
+      if (score.size) lists.push({ weight: 1, items: [...score].sort((a, b) => b[1] - a[1]).slice(0, most * 2).map(([l]) => [l, "has the question's words"]) });
     }
     if ((mode === "naive" || mode === "mix") && vectors?.chunks?.length) {
-      lists.push(vectors.chunks.filter(([l]) => byLabel.has(l)).slice(0, most * 2).map(([l]) => [l, "close in meaning"]));
+      lists.push({ weight: 1, items: vectors.chunks.filter(([l]) => byLabel.has(l)).slice(0, most * 2).map(([l]) => [l, "close in meaning"]) });
     }
     return fuse(lists, k);
   }

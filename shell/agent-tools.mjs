@@ -102,6 +102,8 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     if (name === "knowledge_search") {
       const kb = await known();
       const found = await kb.search(String(input.query ?? ""), { k: 8, embedder });
+      // Meaning fills in behind, the chunks this search reached first: the next question has it, this one never waits.
+      if (embedder) kb.warm({ embedder });
       // Numbered across the request, so every [n] the answer gives names one source the model was given.
       const out = found.map((h) => { const n = hits.length + 1; hits.push({ ...h, n }); return { n, source: `${h.path}${h.page ? ` p. ${h.page}` : h.line ? `:${h.line}` : ""}`, text: h.text.slice(0, 1500), ...(h.marked ? { marked: h.marked === "model" ? "written by a model" : "from outside the workspace" } : {}) }; });
       if (found.some((h) => h.marked === "untrusted")) await taintBy("remote");
