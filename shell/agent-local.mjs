@@ -64,7 +64,10 @@ export async function openPinned({ kernels, store, fetch = globalThis.fetch, app
  * The local Tab engine: { answer, size, engine? }, engine = { complete({ prefix, suffix, maxTokens }), stats, exit }.
  * Fill-in-the-middle as Qwen2.5-Coder takes it, greedy. Only in a page (wllama runs in a worker of its own).
  */
-export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, approval = false, tables = "models/", threads = 1, context = 2048 }) {
+/** Threads the engine may use (D22): several only where the page is cross-origin isolated (shared memory), else one. */
+export const threadsHere = () => (globalThis.crossOriginIsolated === true ? Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)) : 1);
+
+export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, approval = false, tables = "models/", threads = threadsHere(), context = 2048 }) {
   const got = await openPinned({ kernels, store, fetch, approval, model: LOCAL_TAB, tables });
   if (got.answer !== "run") return got;
   const moduleUrl = URL.createObjectURL(new Blob([got.bytes.module], { type: "text/javascript" }));
@@ -77,7 +80,7 @@ export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, a
   const wllama = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
   const t0 = performance.now();
   await wllama.loadModel([new Blob([got.bytes.model])], { n_ctx: context, n_threads: threads });
-  const stats = { loadMs: performance.now() - t0 };
+  const stats = { loadMs: performance.now() - t0, threads };
   async function complete({ prefix, suffix = "", maxTokens = 32 }) {
     const prompt = `<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
     const t = performance.now();

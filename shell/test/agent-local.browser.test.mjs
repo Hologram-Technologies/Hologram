@@ -20,7 +20,10 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const models = fileURLToPath(new URL("./.models/", import.meta.url));
 const SOURCE = { "Qwen2.5-Coder-0.5B-Q4_0.gguf": "Qwen2.5-Coder-0.5B-Q4_0.gguf", "index.js": "wllama.index.js", "wllama.wasm": "wllama.wasm" };
 let served = 0;
+// ISOLATED=1: the page is cross-origin isolated (D22's opt-in), so the engine may use shared memory and threads.
+const isolated = process.env.ISOLATED === "1";
 const server = createServer(async (request, response) => {
+  if (isolated) { response.setHeader("cross-origin-opener-policy", "same-origin"); response.setHeader("cross-origin-embedder-policy", "require-corp"); }
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
     if (pathname === "/local-test.html") { response.setHeader("content-type", "text/html"); return response.end("<!doctype html><meta charset=\"utf-8\"><title>local</title>"); }
@@ -68,8 +71,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const asked = await openLocalTab({ kernels, store, fetch: fetchVia });
         r.first = [asked.answer, asked.size];
         let t = performance.now();
-        const on = await openLocalTab({ kernels, store, fetch: fetchVia, approval: true, threads: 1 });
-        r.open = performance.now() - t; r.load = on.engine?.stats.loadMs; r.answer = on.answer;
+        const on = await openLocalTab({ kernels, store, fetch: fetchVia, approval: true });
+        r.open = performance.now() - t; r.load = on.engine?.stats.loadMs; r.threads = on.engine?.stats.threads; r.isolated = globalThis.crossOriginIsolated === true; r.answer = on.answer;
         online = false;
         const prefix = "def is_legal(board, square):\n    \"\"\"A move is legal only to an empty square.\"\"\"\n    return ";
         const done = await on.engine.complete({ prefix, suffix: "\n", maxTokens: 24 });
@@ -85,7 +88,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.ok(out.first[1] > 360_000_000, `the size is shown before anything is fetched: ${out.first[1]}`);
       assert.equal(out.answer, "run");
       assert.ok(out.text.length > 0, `a completion: ${JSON.stringify(out.text)}`);
-      console.log(`# ${name}: fetched, verified and loaded ${(out.open / 1000).toFixed(1)} s (wllama load ${(out.load / 1000).toFixed(1)} s); completion ${JSON.stringify(out.text.slice(0, 60))}: first token ${out.firstTokenMs?.toFixed(0)} ms, ${out.tokens} tokens in ${out.ms.toFixed(0)} ms; Tab (8 tokens) p50 ${out.tab.toFixed(0)} ms, one thread`);
+      console.log(`# ${name}: fetched, verified and loaded ${(out.open / 1000).toFixed(1)} s (wllama load ${(out.load / 1000).toFixed(1)} s); completion ${JSON.stringify(out.text.slice(0, 60))}: first token ${out.firstTokenMs?.toFixed(0)} ms, ${out.tokens} tokens in ${out.ms.toFixed(0)} ms; Tab (8 tokens) p50 ${out.tab.toFixed(0)} ms, ${out.threads} thread(s)${out.isolated ? ", cross-origin isolated" : ""}`);
+      if (isolated) assert.equal(out.isolated, true, "the page is isolated");
     } finally { await browser.close(); }
   });
 }
