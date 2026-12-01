@@ -90,6 +90,8 @@ export interface BootOptions {
   kernels?: unknown;
   /** Open the kernels and transpile commands early (default true). */
   warm?: boolean;
+  /** The version `node` reports (vMAJOR.MINOR.PATCH); its behaviour is Node 22's, whatever it reports. */
+  nodeVersion?: string;
 }
 
 /** What Holospace adds to a WebContainer. */

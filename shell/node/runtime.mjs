@@ -13,6 +13,8 @@ import { normalize } from "../vfs.mjs";
 import { BUILTINS, moduleResolver } from "../resolve.mjs";
 import { coreModules, PROVIDED } from "./builtins.mjs";
 
+// The version a process reports by default: the one its behaviour is held to (test/node.test.mjs runs Node 22.21.0).
+// A process can be given another (`version`); that changes what it reports, not what it does.
 export const NODE_VERSION = "v22.21.0";
 const EXEC_PATH = "/usr/local/bin/node";
 const enc = new TextEncoder();
@@ -28,7 +30,8 @@ class Exit extends Error { constructor(code) { super(`process.exit(${code})`); t
  * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
  * process's output. Gives { exit: Promise<number>, kill() }.
  */
-export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write }) {
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION }) {
+  if (!/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Object.assign(new Error(`${version} is not a Node version (vMAJOR.MINOR.PATCH)`), { code: "ERR_INVALID_ARG_VALUE" });
   let current = normalize(cwd);
   let finished = false;
   let resolveExit;
@@ -95,7 +98,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     if (finished) return;
     if (process.listenerCount("uncaughtException") > 0) { try { process.emit("uncaughtException", error, "uncaughtException"); return; } catch (again) { error = again; } }
     const shown = error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : `Uncaught ${util().inspect(error)}`;
-    write(2, `${shown}${error && typeof error === "object" && error.code ? `\n    code: '${error.code}'` : ""}\n\nNode.js ${NODE_VERSION}\n`);
+    write(2, `${shown}${error && typeof error === "object" && error.code ? `\n    code: '${error.code}'` : ""}\n\nNode.js ${version}\n`);
     end(error instanceof Error && typeof error.exitCode === "number" ? error.exitCode : 1);
   };
 
@@ -105,7 +108,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   const EventEmitter = coreModules({})("events");
   const process = new EventEmitter();
   Object.assign(process, {
-    title: "node", version: NODE_VERSION, versions: { node: NODE_VERSION.slice(1), v8: "12.4.254.21-node.33", uv: "1.51.0", modules: "127", holospace: "1" },
+    title: "node", version, versions: { node: version.slice(1), v8: "12.4.254.21-node.33", uv: "1.51.0", modules: "127", holospace: "1" },
     arch: "x64", platform: "linux", release: { name: "node", lts: "Jod" }, pid: 1, ppid: 0, execPath: EXEC_PATH, execArgv: [], argv0: "node",
     env: Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v)])), exitCode: undefined, config: { variables: {} }, features: {},
     cwd: () => current,
@@ -122,10 +125,14 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     kill: () => { throw Object.assign(new Error("process.kill is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
     binding: () => { throw Object.assign(new Error("process.binding is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
   });
-  const stream = (fd) => Object.assign(new EventEmitter(), { fd, isTTY: false, writable: true, write: out(fd), end: (chunk) => { if (chunk) out(fd)(chunk); }, columns: undefined, rows: undefined, getColorDepth: () => 1, hasColors: () => false, cork() {}, uncork() {} });
-  process.stdout = stream(1);
-  process.stderr = stream(2);
-  process.stdin = Object.assign(new EventEmitter(), { fd: 0, isTTY: false, readable: true, setEncoding() {}, resume() {}, pause() {}, setRawMode() {} });
+  // stdout and stderr are Writables, stdin a Readable that ends at once (no input is given to a process yet).
+  const { Writable, Readable } = coreModules({})("stream");
+  const stdio = (fd) => Object.assign(new Writable({ write: (chunk, _e, cb) => { write(fd, typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk)); cb(); } }), { fd, isTTY: false, columns: undefined, rows: undefined, getColorDepth: () => 1, hasColors: () => false });
+  process.stdout = stdio(1);
+  process.stderr = stdio(2);
+  // A direct write is written at once, in order with console's, as Node's to a pipe is.
+  for (const s of [process.stdout, process.stderr]) { const fd = s.fd; s.write = (chunk, encoding, cb) => out(fd)(chunk, encoding, cb); s.end = (chunk) => { if (chunk) out(fd)(chunk); s.emit("finish"); }; }
+  process.stdin = Object.assign(new Readable({ read() { this.push(null); } }), { fd: 0, isTTY: false, setRawMode() { return this; } });
 
   // ---- console ----
   let indent = "";
@@ -202,7 +209,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   let mainModule = null;
   native.queueMicrotask(() => guard(() => {
     const [first, ...rest] = argv;
-    if (first === "-v" || first === "--version") { write(1, `${NODE_VERSION}\n`); end(0); return; }
+    if (first === "-v" || first === "--version") { write(1, `${version}\n`); end(0); return; }
     if (first === "-e" || first === "--eval" || first === "-p" || first === "--print") {
       const code = rest.shift() ?? "";
       process.argv = [EXEC_PATH, ...rest];

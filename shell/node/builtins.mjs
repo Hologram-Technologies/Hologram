@@ -7,6 +7,7 @@
 // this does not read, they are ignored as documented beside it.
 import { normalize } from "../vfs.mjs";
 import { sha256HexSync, blake3Hex } from "../hash.mjs";
+import { streamModule } from "./stream.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -417,8 +418,84 @@ function fsModule({ vfs, buffer, cwd }) {
   return { ...sync, ...callbacks, promises: { ...promises, constants }, constants, Stats };
 }
 
+// ---- readline ----
+function readlineModule(EventEmitter) {
+  class Interface extends EventEmitter {
+    constructor(input, output) {
+      super();
+      if (input && !input.on) ({ input, output } = input);
+      this.input = input; this.output = output; this.closed = false; this.line = "";
+      let rest = "";
+      this.pending = [];
+      const deliver = (line) => { const waiting = this.pending.shift(); if (waiting) waiting(line); else this.emit("line", line); };
+      const take = (chunk) => {
+        rest += typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk);
+        let at;
+        while ((at = rest.indexOf("\n")) !== -1) {
+          const line = rest.slice(0, at).replace(/\r$/, "");
+          rest = rest.slice(at + 1);
+          deliver(line);
+        }
+      };
+      input?.on?.("data", take);
+      input?.on?.("end", () => { if (rest) { const last = rest; rest = ""; deliver(last); } this.close(); });
+    }
+    question(query, options, cb) { if (typeof options === "function") cb = options; this.output?.write?.(query); this.pending.push(cb); }
+    prompt() { this.output?.write?.(this._prompt ?? "> "); }
+    setPrompt(p) { this._prompt = p; }
+    getPrompt() { return this._prompt ?? "> "; }
+    write(data) { this.output?.write?.(data); }
+    close() { if (this.closed) return; this.closed = true; this.emit("close"); }
+    pause() { this.input?.pause?.(); return this; }
+    resume() { this.input?.resume?.(); return this; }
+    async *[Symbol.asyncIterator]() {
+      const lines = []; let done = this.closed, wake = null;
+      this.on("line", (l) => { lines.push(l); wake?.(); });
+      this.on("close", () => { done = true; wake?.(); });
+      while (true) { if (lines.length) { yield lines.shift(); continue; } if (done) return; await new Promise((r) => { wake = r; }); wake = null; }
+    }
+  }
+  const createInterface = (input, output) => new Interface(input, output);
+  const promises = { createInterface: (...a) => { const i = createInterface(...a); const ask = i.question.bind(i); i.question = (query) => new Promise((r) => ask(query, r)); return i; }, Interface };
+  return { createInterface, Interface, promises, clearLine: () => true, clearScreenDown: () => true, cursorTo: () => true, moveCursor: () => true, emitKeypressEvents: () => {} };
+}
+
+// ---- vm (one realm: a context is the object a program's names are looked up in first, not a separate global) ----
+function vmModule() {
+  const run = (code, context, filename) => new Function("__context", `with (__context) { return eval(${JSON.stringify(String(code))}); }${filename ? `\n//# sourceURL=${filename}` : ""}`)(context ?? globalThis);
+  class Script {
+    constructor(code, options = {}) { this.code = code; this.filename = typeof options === "string" ? options : options.filename; }
+    runInThisContext() { return (0, eval)(this.code); }
+    runInNewContext(context = {}) { return run(this.code, context, this.filename); }
+    runInContext(context) { return run(this.code, context, this.filename); }
+  }
+  return { Script, createContext: (o = {}) => o, isContext: (o) => typeof o === "object" && o !== null, runInThisContext: (code) => (0, eval)(code), runInNewContext: (code, context = {}) => run(code, context), runInContext: (code, context) => run(code, context), compileFunction: (code, params = []) => new Function(...params, code) };
+}
+
+// ---- async_hooks (a store held across synchronous calls and the awaits of run's own promise; no resource hooks) ----
+function asyncHooksModule() {
+  class AsyncLocalStorage {
+    #store = undefined; #active = false;
+    getStore() { return this.#active ? this.#store : undefined; }
+    run(store, fn, ...args) {
+      const before = [this.#store, this.#active];
+      this.#store = store; this.#active = true;
+      let result;
+      try { result = fn(...args); } catch (error) { [this.#store, this.#active] = before; throw error; }
+      if (result && typeof result.then === "function") return result.finally(() => { [this.#store, this.#active] = before; });
+      [this.#store, this.#active] = before;
+      return result;
+    }
+    enterWith(store) { this.#store = store; this.#active = true; }
+    exit(fn, ...args) { const before = [this.#store, this.#active]; this.#active = false; try { return fn(...args); } finally { [this.#store, this.#active] = before; } }
+    disable() { this.#active = false; }
+  }
+  class AsyncResource { constructor(type) { this.type = type; } runInAsyncScope(fn, self, ...args) { return fn.apply(self, args); } emitDestroy() { return this; } bind(fn) { return fn; } static bind(fn) { return fn; } }
+  return { AsyncLocalStorage, AsyncResource, executionAsyncId: () => 1, triggerAsyncId: () => 0, createHook: () => ({ enable() { return this; }, disable() { return this; } }) };
+}
+
 /** The core modules this runtime provides, by name (without `node:`). */
-export const PROVIDED = Object.freeze(["assert", "assert/strict", "buffer", "console", "crypto", "events", "fs", "fs/promises", "module", "os", "path", "path/posix", "process", "string_decoder", "timers", "timers/promises", "tty", "url", "util", "util/types"]);
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "console", "crypto", "events", "fs", "fs/promises", "module", "os", "path", "path/posix", "process", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tty", "url", "util", "util/types", "vm"]);
 
 /** Makes the provided core modules for one process: name -> exports, built when first required. */
 export function coreModules(context) {
@@ -429,6 +506,12 @@ export function coreModules(context) {
     switch (name) {
       case "path": case "path/posix": value = pathModule(); break;
       case "events": value = eventsModule(); break;
+      case "stream": value = streamModule(get("events")); break;
+      case "stream/promises": value = get("stream").promises; break;
+      case "readline": value = readlineModule(get("events")); break;
+      case "readline/promises": value = get("readline").promises; break;
+      case "vm": value = vmModule(); break;
+      case "async_hooks": value = asyncHooksModule(); break;
       case "buffer": value = bufferModule(); break;
       case "util": value = utilModule(); break;
       case "util/types": value = get("util").types; break;

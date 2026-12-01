@@ -41,7 +41,7 @@ function apply(vfs, path, state) {
  * answers). Gives { output, input, exit, kill, resize }, as @holospace/api's spawn gives: `output` is stdout and stderr
  * together, as a terminal shows them; `onOutput(fd, text)` hears each write with its stream as well.
  */
-export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null }) {
+export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, version }) {
   const port = await startWorker(entry);
   live += 1;
   let ended = false;
@@ -62,7 +62,7 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
     if (message.output !== undefined) { onOutput?.(message.output, message.text); controller.enqueue(message.text.replace(/\n/g, "\r\n")); }
     else if (message.changes) for (const [path, state] of message.changes) { try { apply(vfs, path, state); } catch (error) { controller.enqueue(`node: the change to ${path} was not taken: ${error.message}\r\n`); } }
     else if (message.exit !== undefined) finish(message.exit);
-    else if (message.ready) port.post({ run: { snapshot: vfs.snapshot(), argv, env, cwd, root, table } });
+    else if (message.ready) port.post({ run: { snapshot: vfs.snapshot(), argv, env, cwd, root, table, ...(version ? { version } : {}) } });
   };
   port.onerror = (error) => { controller.enqueue(`node: ${error?.message ?? error}\r\n`); finish(1); };
   return {

@@ -123,7 +123,7 @@ export class WebContainer {
 
   constructor(options = {}) {
     if (booted) throw failure("api.boot", "use WebContainer.boot()");
-    this.#options = { coep: options.coep ?? "require-corp", forwardPreviewErrors: options.forwardPreviewErrors ?? false, apiKey };
+    this.#options = { coep: options.coep ?? "require-corp", forwardPreviewErrors: options.forwardPreviewErrors ?? false, apiKey, nodeVersion: options.nodeVersion };
     this.#vfs = createVfs();
     this.#workdir = `/home/${options.workdirName ?? "project"}`;
     this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
@@ -288,7 +288,7 @@ export class WebContainer {
     this.#resolveTable ??= decisionTable((line) => kernels.resolve.decide(line));
     const cwd = this.#at(options.cwd ?? ".");
     const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
-    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table: await this.#resolveTable });
+    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion });
     const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
     return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
   }
