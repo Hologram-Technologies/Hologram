@@ -1072,8 +1072,12 @@ async function welcome() {
       handed = new Uint8Array(await response.arrayBuffer());
       // A new project, empty, in a holospace of its own (PROJECT_ID, above).
       const id = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
-      await go({ app: labelOf(handed), holo: STARTER, edit: "", new: id });
-      try { localStorage.setItem(RECENT, location.hash); } catch { /* not remembered */ }
+      const set = { app: labelOf(handed), holo: STARTER, edit: "", new: id };
+      // Remembered before it opens: a page left while the project is still opening keeps it under Recent too.
+      const link = new URLSearchParams(asked);
+      for (const [key, value] of Object.entries(set)) link.set(key, value);
+      try { localStorage.setItem(RECENT, linkOf(link)); } catch { /* not remembered */ }
+      await go(set);
     } catch (error) { told(`The project could not be created: ${error?.message ?? error}`); }
   };
   const reopen = (link) => go(Object.fromEntries(new URLSearchParams(link.slice(1))));
