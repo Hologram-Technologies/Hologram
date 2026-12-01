@@ -872,13 +872,26 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
      * its files admitted by label into this store, Lean's kernel the one at kernelBase. Nothing of it is loaded until
      * a command needs it. `fetchBytes` is how its source is asked, `host` what runs a job (a worker per job here).
      */
-    toolchain({ pin = TOOLCHAIN, fetchBytes: fetchToolchain, kernelFetch, host, timeoutMs } = {}) {
+    toolchain({ pin = TOOLCHAIN, fetchBytes: fetchToolchain, kernelFetch, host, timeoutMs, chooser = "shell", approval = "none" } = {}) {
       let opened = null;
-      const load = () => (opened ??= import(/* @vite-ignore */ new URL("./toolchain.mjs", import.meta.url).href).then(async (module) => module.openToolchain({
+      // Which toolchain may run is the agent kernel's toolchain word (HK-39): this release's own pin runs for anyone;
+      // another needs the pin workflow's or the person's yes, and is never one an agent, a model or an MCP client
+      // chose. Each file is then held to its label as it is taken (openToolchain), so "files match" is enforced there.
+      const allowed = async () => {
+        const own = pin === TOOLCHAIN || pin?.label === TOOLCHAIN.label;
+        const answer = await kernels.toolchain.decide([
+          "match", own || pin?.integrity ? "match" : "none", own ? "pinned" : "other",
+          ["none", "workflow", "person"].includes(approval) ? approval : "?",
+          ["shell", "agent", "model", "mcp"].includes(chooser) ? chooser : "?",
+          own || pin?.prismCode === TOOLCHAIN.prismCode ? "same" : "differ",
+        ].join(" "));
+        if (answer !== "run") refuse("toolchain.refused", `the toolchain word answered ${answer} for prism-code ${pin?.prismCode ?? "?"} chosen by ${chooser}`);
+      };
+      const load = () => (opened ??= allowed().then(() => import(/* @vite-ignore */ new URL("./toolchain.mjs", import.meta.url).href).then(async (module) => module.openToolchain({
         pin, base, store, fetchBytes: fetchToolchain, host: (await host) ?? module.workerHost(),
         kernel: kernelPins(kernelBase ?? new URL("./lean-kernel/", base)),
         ...(kernelFetch ? { kernelFetch } : fetchBytes ? { kernelFetch: async (url) => new Response(await get(url)) } : {}),
-      })).catch((error) => { opened = null; throw error; }));
+      }))).catch((error) => { opened = null; throw error; }));
       return Object.freeze({
         label: pin.label,
         version: pin.prismCode,

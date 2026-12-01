@@ -59,3 +59,16 @@ test("a project's .cursor/mcp.json: remote HTTPS servers carry over, local comma
   assert.deepEqual(out.refused, ["plain: only HTTPS servers are reached from a browser"]);
   assert.deepEqual(cursorMcpServers("{nope").refused, ["mcp.json is not JSON"]);
 });
+
+test("HK-39 at load: the release's own toolchain opens; one an agent chose, or an unapproved other, is refused before anything loads", async () => {
+  const { openHolospace, memoryBacking: mb } = await import("../holospace.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const h = await openHolospace({ base: new URL("../", import.meta.url), fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: mb(), locks: null });
+  let fetched = 0;
+  const other = { label: `blake3:${"ab".repeat(32)}`, prismCode: "0.11.12", source: "https://example.invalid/", store: "kappa/", listing: "x.json" };
+  for (const [opts, why] of [[{ pin: other, chooser: "agent", approval: "person" }, "an agent's choice"], [{ pin: other }, "unapproved"], [{ pin: other, approval: "workflow" }, "another release on the workflow's word"]]) {
+    await assert.rejects(h.toolchain({ ...opts, fetchBytes: async () => { fetched += 1; return new Uint8Array(); } }).opened(), (e) => e.code === "toolchain.refused", why);
+  }
+  assert.equal(fetched, 0, "nothing was fetched for a refused toolchain");
+});
