@@ -23,6 +23,15 @@ export const SPECS = {
   resolve: "./specs/resolve.json",
   tree: "./specs/tree.json",
   install: "./specs/install.json",
+  egress: "./specs/egress.json",
+  secret: "./specs/secret.json",
+  model: "./specs/model.json",
+  context: "./specs/context.json",
+  tool: "./specs/tool.json",
+  bridge: "./specs/bridge.json",
+  apply: "./specs/apply.json",
+  memo: "./specs/memo.json",
+  toolchain: "./specs/toolchain.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

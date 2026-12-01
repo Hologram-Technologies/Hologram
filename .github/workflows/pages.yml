@@ -1,4 +1,4 @@
-# Checks, builds and verifies the Holospace kernel, the work kernel and the runtime kernel with prism-code, the only tool template
+# Checks, builds and verifies the Holospace kernel, the work kernel, the runtime kernel and the agent kernel with prism-code, the only tool template
 # contract 2 needs, tests and assembles the shell, and publishes both as one site. Project content, not universal policy.
 #
 # One prism-code version for the whole repository: the one the shell's toolchain pins (shell/toolchain-pin.mjs,
@@ -63,9 +63,16 @@ jobs:
       - name: Verify the runtime kernel
         working-directory: runtime
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The agent kernel, in agent/: what the agent surface may do (HK-23 to HK-29, HK-37, HK-39). The same gates, there.
+      - name: Build the agent kernel
+        working-directory: agent
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the agent kernel
+        working-directory: agent
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # build writes CONFORMANCE.md from model/ids.toml; the committed bytes must be that output (R1).
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md
+        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
       - name: Collect the shell's compatibility corpus
         working-directory: shell
@@ -100,6 +107,7 @@ jobs:
           done
           mkdir -p site/work && cp work/app/.prism/site/app.holo work/app/.prism/site/app.holo.json site/work/
           mkdir -p site/runtime && cp runtime/app/.prism/site/app.holo runtime/app/.prism/site/app.holo.json site/runtime/
+          mkdir -p site/agent && cp agent/app/.prism/site/app.holo agent/app/.prism/site/app.holo.json site/agent/
           open="./space.html#app=${address}&holo=https://hologram-technologies.github.io/holospace/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
       - name: Sign the holo's build provenance
@@ -110,6 +118,7 @@ jobs:
             site/app.holo
             site/work/app.holo
             site/runtime/app.holo
+            site/agent/app.holo
       # The site serves only its latest build, so a site that pins this library by label could not
       # fetch it again after the next publish. Each build is also a release named by its commit, whose
       # addresses do not change. Asset names are flat; library.json gives each file's path.
