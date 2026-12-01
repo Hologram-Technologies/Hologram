@@ -51,11 +51,11 @@ export const NOT_SUPPORTED = Object.freeze({
   volumes: "it manages volumes on this machine", volume: "it manages volumes on this machine",
   system: "it reports on this machine",
 });
-export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
+export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** prism-code's verbs that run its toolchain as a program (toolchain.mjs), each resolved to the toolchain's κ. */
 export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects", "brief"]);
 /** prism-code's verbs the shell answers, and the shell's own `test` (vectors) and `share` (push's link, with no server). */
-export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "vectors", "test", "share", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
+export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "vectors", "test", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** The status a line ends with when it is refused, a name is not found, a verb is not carried out here, or a process ends without a code. */
 export const STATUS = Object.freeze({ refused: 126, notfound: 127, notsupported: 69, killed: 130, time: 124, memory: 137, trap: 134 });
 /** Options of prism-code's verbs whose value is not a path. */
@@ -181,7 +181,7 @@ const shown = (at) => `/${at}`;
 // The paths a command names: its redirections, and for a builtin its arguments that are paths; for a program, every
 // argument that could be one (it has a /, or is . or ..), since what it does with them is its own.
 const PATH_BUILTINS = new Set(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir"]);
-const PRISM_PATHS = new Set([...TOOLCHAIN_COMMANDS, "vectors", "test", "run", "share"]);
+const PRISM_PATHS = new Set([...TOOLCHAIN_COMMANDS, "vectors", "test", "run", "share", "audit"]);
 /** The arguments of one of prism-code's verbs that name paths: not flags, not the values of TEXT_OPTIONS, and for run only its holo or project. */
 function prismPaths(name, args) {
   const out = [];
@@ -469,7 +469,7 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
           }
           return status;
         }
-        case "vectors": case "test": case "verify": case "run": case "share": return await judged(name, args, { say, fail, err });
+        case "vectors": case "test": case "verify": case "run": case "share": case "audit": return await judged(name, args, { say, fail, err });
         case "record": case "replay": return await recorded(name, args, { say, fail, err });
         default:
           if (Object.hasOwn(NOT_SUPPORTED, name)) {
@@ -569,7 +569,7 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
       } else positional.push(arg);
     }
     function usage(message) {
-      const forms = { vectors: "vectors [<app.holo>] [--json]", test: "test [<app.holo>] [--json]   (prism-code's vectors)", verify: "verify [<app.holo>] [--json]", run: "run [<app.holo | dir>] [<input> | --input <text>]", share: "share [<app.holo | dir>] [--json]" };
+      const forms = { vectors: "vectors [<app.holo>] [--json]", test: "test [<app.holo>] [--json]   (prism-code's vectors)", verify: "verify [<app.holo>] [--json]", run: "run [<app.holo | dir>] [<input> | --input <text>]", share: "share [<app.holo | dir>] [--json]", audit: "audit [<app.holo | dir>] [--json]" };
       err(`${message}\n\nUsage: ${forms[name]}\n`);
       return 64;
     }
@@ -635,6 +635,21 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
       return ok ? 0 : 1;
     }
     if (name === "share") return share({ bytes, label, file, target, json: options.json === true, say, err });
+    if (name === "audit") {
+      // inspect, vectors and verify read here, the proof record re-proved; the audit kept beside the holo by its label.
+      const { auditHolo } = await import("./prism-audit.mjs");
+      const { label: kept, audit } = await auditHolo(bytes, { open: prism.open, store: prism.store ?? null });
+      if (options.json) { say(`${JSON.stringify({ label: kept, ...audit }, null, 2)}
+`); return audit.clean ? 0 : 1; }
+      say(`/${target}: ${label}
+  verdict ${audit.verdict}, ${audit.proved ? `proved (${audit.theorems} theorems)` : "not proved"}, vectors ${audit.vectors ? `${audit.vectors.passed}/${audit.vectors.total}` : "none"}, ${audit.attestations.length} attestation${audit.attestations.length === 1 ? "" : "s"}
+`);
+      for (const f of audit.findings) say(`  ${f.code}: ${f.message}
+`);
+      say(`  ${audit.clean ? "clean" : `${audit.findings.length} finding${audit.findings.length === 1 ? "" : "s"}`}${kept ? `; the audit is ${kept}` : ""}
+`);
+      return audit.clean ? 0 : 1;
+    }
     // verify, when the shell has no toolchain: the holospace's judgement of the holo, the proof record re-proved here.
     const opened = await prism.open(bytes);
     const facts = opened.facts ?? {};
@@ -658,9 +673,14 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const version = prism.version ?? "latest";
     const page = prism.page ?? "https://hologram-technologies.github.io/holospace/space.html";
     const result = { schema: "prism/share-result/1", label, size: bytes.length, file, published: false, store: null, holo: null, link: `${page}#app=${label}`, run: null, downloaded: false, publish: `npx prism-code@${version} push ${file} github:<you>/<repo>` };
-    if (typeof prism.publish?.put === "function") {
-      const store = prism.publish.store;
-      const put = await prism.publish.put(bytes);
+    // A publisher is given as it is, or as a function asked now (prism-ipfs.mjs publisherOf: the person's settings).
+    const publisher = typeof prism.publish === "function" ? await prism.publish() : prism.publish;
+    if (typeof publisher?.put === "function") {
+      let put;
+      try { put = await publisher.put(bytes); } catch (error) { err(`share: not published: ${error?.message ?? error}${error?.code ? ` (${error.code})` : ""}
+`); return 2; }
+      // A store named by what was put in it (ipfs:<cid>, prism-ipfs.mjs) is known only once the put answers.
+      const store = put?.store ?? publisher.store;
       if (put?.label !== label) { err(`share: the store ${store} did not keep ${label}\n`); return 2; }
       Object.assign(result, { published: true, store, holo: `holo://${label}?from=${store}`, link: `${page}#app=${label}&from=${encodeURIComponent(store)}` });
       result.run = `npx prism-code@${version} run "${result.holo}"`;

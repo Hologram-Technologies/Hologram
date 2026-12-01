@@ -131,6 +131,20 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with weights are answered by the agent kernel, by HolospaceWeights
 
+  @HK-36 @build
+  Scenario: A review agent's finding is admitted only as a comment from a read-only review, and a fix only as a branch of its own; a review never edits the code it reviews and never reaches the live tree
+    Given the model in app/src/HolospaceReviewProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with review are answered by the agent kernel, by HolospaceReview
+
+  @HK-35 @build
+  Scenario: A team policy applies only when its signature verifies and its signer is accepted, and only to narrow the person's grants, never to widen them; an unknown or revoked signer's policy is ignored
+    Given the model in app/src/HolospacePolicyProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with policy are answered by the agent kernel, by HolospacePolicy
+
   @HK-64 @build
   Scenario: A document enters the knowledge base only when it is not ignored, not secret-bearing, of a known format, within the cap, and read by the pinned parser
     Given the model in app/src/HolospaceIngestProofs.lex.tex

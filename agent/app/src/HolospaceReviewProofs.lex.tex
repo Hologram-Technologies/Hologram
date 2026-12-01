@@ -1,0 +1,189 @@
+\begin{lexlean}{HolospaceReviewProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceReview}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: reviewBreaksInv001,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  result: Bool,
+  body: ((((((project request action) <? 3) && ((project request target) <? 4)) && ((project request effect) <? 2)) && ((project request action) =? (HolospaceReview::reviewActionEdit))) && ((HolospaceReview::reviewJudge request) =? (HolospaceReview::reviewAnswerAdmit)))
+}
+
+theorem{
+  name: reviewInv001Holds,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  statement: ((reviewBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReview::reviewActionComment,
+      HolospaceReview::reviewActionEdit,
+      HolospaceReview::reviewActionPropose,
+      HolospaceReview::reviewAnswerAdmit,
+      HolospaceReview::reviewAnswerRefuse,
+      HolospaceReview::reviewEffectRead,
+      HolospaceReview::reviewEffectWrite,
+      HolospaceReview::reviewJudge,
+      HolospaceReview::reviewRule1,
+      HolospaceReview::reviewRule2,
+      HolospaceReview::reviewRule3,
+      HolospaceReview::reviewRule4,
+      HolospaceReview::reviewRule5,
+      HolospaceReview::reviewTargetComments,
+      HolospaceReview::reviewTargetFixbranch,
+      HolospaceReview::reviewTargetLive,
+      HolospaceReview::reviewTargetReviewed,
+      reviewBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reviewBreaksInv002,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  result: Bool,
+  body: ((((((project request action) <? 3) && ((project request target) <? 4)) && ((project request effect) <? 2)) && ((project request target) =? (HolospaceReview::reviewTargetLive))) && ((HolospaceReview::reviewJudge request) =? (HolospaceReview::reviewAnswerAdmit)))
+}
+
+theorem{
+  name: reviewInv002Holds,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  statement: ((reviewBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReview::reviewActionComment,
+      HolospaceReview::reviewActionEdit,
+      HolospaceReview::reviewActionPropose,
+      HolospaceReview::reviewAnswerAdmit,
+      HolospaceReview::reviewAnswerRefuse,
+      HolospaceReview::reviewEffectRead,
+      HolospaceReview::reviewEffectWrite,
+      HolospaceReview::reviewJudge,
+      HolospaceReview::reviewRule1,
+      HolospaceReview::reviewRule2,
+      HolospaceReview::reviewRule3,
+      HolospaceReview::reviewRule4,
+      HolospaceReview::reviewRule5,
+      HolospaceReview::reviewTargetComments,
+      HolospaceReview::reviewTargetFixbranch,
+      HolospaceReview::reviewTargetLive,
+      HolospaceReview::reviewTargetReviewed,
+      reviewBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reviewBreaksInv003,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  result: Bool,
+  body: ((((((project request action) <? 3) && ((project request target) <? 4)) && ((project request effect) <? 2)) && ((project request target) =? (HolospaceReview::reviewTargetReviewed))) && ((HolospaceReview::reviewJudge request) =? (HolospaceReview::reviewAnswerAdmit)))
+}
+
+theorem{
+  name: reviewInv003Holds,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  statement: ((reviewBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReview::reviewActionComment,
+      HolospaceReview::reviewActionEdit,
+      HolospaceReview::reviewActionPropose,
+      HolospaceReview::reviewAnswerAdmit,
+      HolospaceReview::reviewAnswerRefuse,
+      HolospaceReview::reviewEffectRead,
+      HolospaceReview::reviewEffectWrite,
+      HolospaceReview::reviewJudge,
+      HolospaceReview::reviewRule1,
+      HolospaceReview::reviewRule2,
+      HolospaceReview::reviewRule3,
+      HolospaceReview::reviewRule4,
+      HolospaceReview::reviewRule5,
+      HolospaceReview::reviewTargetComments,
+      HolospaceReview::reviewTargetFixbranch,
+      HolospaceReview::reviewTargetLive,
+      HolospaceReview::reviewTargetReviewed,
+      reviewBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reviewBreaksInv004,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  result: Bool,
+  body: (((((((project request action) <? 3) && ((project request target) <? 4)) && ((project request effect) <? 2)) && ((project request action) =? (HolospaceReview::reviewActionComment))) && ((project request effect) =? (HolospaceReview::reviewEffectWrite))) && ((HolospaceReview::reviewJudge request) =? (HolospaceReview::reviewAnswerAdmit)))
+}
+
+theorem{
+  name: reviewInv004Holds,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  statement: ((reviewBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReview::reviewActionComment,
+      HolospaceReview::reviewActionEdit,
+      HolospaceReview::reviewActionPropose,
+      HolospaceReview::reviewAnswerAdmit,
+      HolospaceReview::reviewAnswerRefuse,
+      HolospaceReview::reviewEffectRead,
+      HolospaceReview::reviewEffectWrite,
+      HolospaceReview::reviewJudge,
+      HolospaceReview::reviewRule1,
+      HolospaceReview::reviewRule2,
+      HolospaceReview::reviewRule3,
+      HolospaceReview::reviewRule4,
+      HolospaceReview::reviewRule5,
+      HolospaceReview::reviewTargetComments,
+      HolospaceReview::reviewTargetFixbranch,
+      HolospaceReview::reviewTargetLive,
+      HolospaceReview::reviewTargetReviewed,
+      reviewBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reviewBreaksInv005,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  result: Bool,
+  body: ((((((((project request action) <? 3) && ((project request target) <? 4)) && ((project request effect) <? 2)) && ((project request action) =? (HolospaceReview::reviewActionComment))) && ((project request target) =? (HolospaceReview::reviewTargetComments))) && ((project request effect) =? (HolospaceReview::reviewEffectRead))) && (not ((HolospaceReview::reviewJudge request) =? (HolospaceReview::reviewAnswerAdmit))))
+}
+
+theorem{
+  name: reviewInv005Holds,
+  parameters: [request : HolospaceReview::ReviewRequest],
+  statement: ((reviewBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReview::reviewActionComment,
+      HolospaceReview::reviewActionEdit,
+      HolospaceReview::reviewActionPropose,
+      HolospaceReview::reviewAnswerAdmit,
+      HolospaceReview::reviewAnswerRefuse,
+      HolospaceReview::reviewEffectRead,
+      HolospaceReview::reviewEffectWrite,
+      HolospaceReview::reviewJudge,
+      HolospaceReview::reviewRule1,
+      HolospaceReview::reviewRule2,
+      HolospaceReview::reviewRule3,
+      HolospaceReview::reviewRule4,
+      HolospaceReview::reviewRule5,
+      HolospaceReview::reviewTargetComments,
+      HolospaceReview::reviewTargetFixbranch,
+      HolospaceReview::reviewTargetLive,
+      HolospaceReview::reviewTargetReviewed,
+      reviewBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

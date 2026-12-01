@@ -90,6 +90,18 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#agent-keys button[data-key=anthropic]");
       await page.waitForFunction(() => /removed/.test(document.getElementById("agent-status").textContent));
       assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, []);
+      // Publishing: an IPFS node that is not loopback over plain HTTP is refused; a loopback one is kept, then dropped.
+      await page.fill("#agent-ipfs-api", "http://ipfs.example:5001");
+      await page.click("#agent-ipfs-form button[type=submit]");
+      await page.waitForFunction(() => /Not kept/.test(document.getElementById("agent-status").textContent));
+      await page.fill("#agent-ipfs-api", "http://127.0.0.1:5001");
+      await page.click("#agent-ipfs-form button[type=submit]");
+      await page.waitForFunction(() => /publishes to the IPFS node/.test(document.getElementById("agent-status").textContent));
+      assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).publish, { ipfs: "http://127.0.0.1:5001" });
+      assert.match(await page.textContent("#agent-ipfs-now"), /publishes to the IPFS node at http:\/\/127.0.0.1:5001/);
+      await page.click("#agent-ipfs-clear");
+      await page.waitForFunction(() => /nothing is published/.test(document.getElementById("agent-status").textContent));
+      assert.equal((await page.evaluate(() => globalThis.panel.settings())).publish, undefined);
       assert.deepEqual(violations, []);
     } finally { await browser.close(); }
   });

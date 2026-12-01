@@ -419,6 +419,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
             version: toolchain?.version ?? TOOLCHAIN.prismCode,
             ...(publish ? { publish } : {}),
             ...(download ? { download } : {}),
+            // Where audit keeps an audit beside the holo it judged (prism-audit.mjs): this holospace's store, when it writes.
+            ...(store.writable === false ? {} : { store }),
             // The app of a holo judged here, as prism-code's replay.mjs takes it (record, replay): only a verified one,
             // with its archive parsed for the digests a recording states.
             app: async (holoBytes) => {

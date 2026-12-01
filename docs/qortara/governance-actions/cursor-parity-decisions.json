@@ -1,13 +1,13 @@
 {
   "schema": "qortara.repository-governance-owner-action/v1",
   "id": "cursor-parity-decisions",
-  "status": "OWNER_ACCEPTED_IN_PART",
+  "status": "ANSWERED_ACCEPTED_OR_DELEGATED",
   "opened": "2026-11-30",
   "file": "docs/CURSOR-PARITY.md",
   "acceptance_verified": false,
   "host_authority_verified": false,
   "owner_role": "repository owner or authorized administrator",
-  "context": "The owner named in GOVERNANCE.md (GitHub account humuhumu33) accepted the plan's recommendations for D5 to D9 and D23 to D25 on 2026-11-30 in a Claude Code session, answering 'Accept all (Recommended)'. Recorded as stated; not verified by the Qortara runtime, which was not available.",
+  "context": "The owner named in GOVERNANCE.md (GitHub account humuhumu33) accepted the plan's recommendations for D5 to D9 and D23 to D25 on 2026-11-30 in a Claude Code session, answering 'Accept all (Recommended)'. Recorded as stated; not verified by the Qortara runtime, which was not available. Later answers are marked in each entry: accepted by the owner in a session, or chosen by Claude where the owner delegated the choice in words (quoted in the entry). None is verified by the Qortara runtime.",
   "accepted_decisions": [
     {
       "id": "D5",
@@ -64,20 +64,40 @@
     {
       "id": "D22",
       "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with most optimal solutions for below: decisions D18 and D20 to D22, and verified speculation's shared-memory path' and Claude chose; the owner may reverse it. Cross-origin isolation stays opt-in per holospace and never required: the single-threaded path is the baseline everywhere. GitHub Pages cannot send COOP/COEP; isolation there is coi-serviceworker, only on a holospace's opt-in, and only where its frames can follow (the Prism IDE frame breaks under COEP unless it sends COEP itself, and Safari has no credentialless). Verified speculation's parallel path needs no shared memory: each candidate tree is judged in its own worker, side by side (agent-speculate.mjs), so isolation only speeds up the work inside one check, as HK-17 reports it."
+    },
+    {
+      "id": "D10",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. Transport for objects that leave the person's devices: Prism's own IPFS path, as `prism-code push` uses it (push-ipfs.mjs): an immutable object published by its BLAKE3 label, read back from any gateway and taken only if the bytes are that label. Opt-in per holospace, labelled in the UI as published, the gateway hosts granted by HK-23, and only objects of an open holospace are published in the clear (a private object is sealed to its recipients first, D13). No IPNS and no mailbox names at third parties: a mutable head (a branch, a task's state) is a signed κ record carried between the person's own devices by device sync; what moves through IPFS is immutable and content-addressed."
+    },
+    {
+      "id": "D11",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. BLAKE3 is the identity, as Prism's holo v6 makes it (ADR-018: every κ a `blake3:` label, a BLAKE3 seal); SHA-256 is kept only where an outside system states it (Sigstore subjects, OCI, STCH and Verdant roots). Wrap until upstream: a Holospace capsule wrapper names the content by its BLAKE3 label and carries the STCH or Verdant SHA-256 root beside it; both are checked on receipt and a mismatch is refused. The upstream request (a BLAKE3 field beside the SHA-256 root) is for VerdantUI's owners."
+    },
+    {
+      "id": "D13",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. Only to identities the person granted (a pinned P-256 key, paired as the MCP bridge pairs), with the person's yes per task. The task goes as κ objects (the holo by label, its inputs, the toolchain pin) sealed to the peer's key; no key, secret or grant goes with it. What comes back is a candidate, never a verdict: it is accepted only when the person's own pinned toolchain checks it and the claim word (HK-38) finds a passing verdict on exactly that tree. Trust the proof, not the peer."
+    },
+    {
+      "id": "D14",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. Team policy is Prism policy: the format `prism-code check` already takes (a shipped policy by name, a JSON file of options, or Rego, prism-code #285), so a team's rules judge a holo the same way in a terminal, in CI and in the tab. A policy is a κ-addressed object signed with a Sigstore bundle, as `prism-code attest` signs, or with a named P-256 key; the holospace names who may sign as a signed κ list of identities. A policy can only narrow what the person granted, never widen it, decided by HK-35 `policy` (to be proved: a policy that widens a grant is refused). Every decision under a policy is kept in the session's κ chain (the transcript). No SSO, no SCIM, no server."
+    },
+    {
+      "id": "D15",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. A fourth on-demand holo, as built: the agent kernel (`agent/`, 18 words, 144 theorems, 234 vectors) opens only when a word is first asked, so a first visit carries none of it; HK-23 `egress` is the agent kernel's."
+    },
+    {
+      "id": "D16",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. None. Budgets come from the bench, measured in tests in three engines on a named machine (sections 12 and 13), never from people's use. If the person ever wants their own numbers, it would be opt-in, κ-addressed and sent only to a host they name; not built."
+    },
+    {
+      "id": "D17",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. Own names only. The product reads `.cursor/` project files (rules, ignore, mcp.json) for compatibility and shows no Cursor or Grok name or mark; the docs may say the agent reads Cursor's project files. Checked: no user-facing string of the extension, the panel or the shell names Cursor."
     }
   ],
-  "still_open": [
-    "D10: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D11: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D13: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D14: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D15: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D16: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D17: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted."
-  ],
+  "still_open": [],
   "owner_todo": [
-    "Answer D10, D11 and D13 to D17 before the Phase 3 items that rest on them.",
-    "Run Qortara's mandatory checks; the qortara CLI was not available in this session."
+    "Run Qortara's mandatory checks; the qortara CLI was not available in this session.",
+    "D11: ask VerdantUI's owners for a BLAKE3 label field beside the SHA-256 root in STCH and Verdant capsules (the wrapper stands in until then)."
   ],
   "done": [
     "D20: the five upstream issues were opened on 2026-12-01 at the owner's word ('finish below ... the upstream Hologram issues'): Hologram-Technologies/hologram#169 (browser piece fetch), #170 (hash-checked lazy weights), #171 (OPFS pin and persisted index), #172 (wasmi fuel and memory limits), #173 (production signatures behind the crypto traits)."

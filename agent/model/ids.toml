@@ -159,6 +159,20 @@ statement = "A local model runs only when its piece table is the pinned one, eve
 theorems = ["HolospaceWeightsProofs.weightsInv001Holds", "HolospaceWeightsProofs.weightsInv002Holds", "HolospaceWeightsProofs.weightsInv003Holds", "HolospaceWeightsProofs.weightsInv004Holds", "HolospaceWeightsProofs.weightsInv005Holds", "HolospaceWeightsProofs.weightsInv006Holds", "HolospaceWeightsProofs.weightsInv007Holds"]
 
 [[id]]
+id = "HK-36"
+level = "build"
+suite = "holospace"
+statement = "A review agent's finding is admitted only as a comment from a read-only review, and a fix only as a branch of its own; a review never edits the code it reviews and never reaches the live tree"
+theorems = ["HolospaceReviewProofs.reviewInv001Holds", "HolospaceReviewProofs.reviewInv002Holds", "HolospaceReviewProofs.reviewInv003Holds", "HolospaceReviewProofs.reviewInv004Holds", "HolospaceReviewProofs.reviewInv005Holds"]
+
+[[id]]
+id = "HK-35"
+level = "build"
+suite = "holospace"
+statement = "A team policy applies only when its signature verifies and its signer is accepted, and only to narrow the person's grants, never to widen them; an unknown or revoked signer's policy is ignored"
+theorems = ["HolospacePolicyProofs.policyInv001Holds", "HolospacePolicyProofs.policyInv002Holds", "HolospacePolicyProofs.policyInv003Holds", "HolospacePolicyProofs.policyInv004Holds", "HolospacePolicyProofs.policyInv005Holds"]
+
+[[id]]
 id = "HK-64"
 level = "build"
 suite = "holospace"

@@ -167,7 +167,7 @@ The largest gain came from removing work, not from Hologram: a vector key was de
 
 ## 5. Kernel words
 
-Built into the agent kernel (now 23 words) with the existing pipeline: `agent_specs.py`, `agent_kernel.py`, `check.py --kernel agent`, `npx prism-code@0.11.13 build` and `verify` in `agent/`. Results: 175 of 175 theorems proved by Lean's kernel, 299 of 299 vectors. The pin in `shell/kernels/kernel.json` is `blake3:b3bfa0ae…`, and `test/kernels.test.mjs` holds the pinned holo to each table on every request. The longest request is 49 bytes, inside the kernel's 112-byte cap.
+Built into the agent kernel with the existing pipeline: `agent_specs.py`, `agent_kernel.py`, `check.py --kernel agent`, `npx prism-code@0.11.13 build` and `verify` in `agent/`. Results for these five alone: 175 of 175 theorems, 299 of 299 vectors. Merged with the base branch's HK-35 `policy` and HK-36 `review`, the kernel has 25 words: 185 of 185 theorems proved by Lean's kernel, 321 of 321 vectors, `verify` passing. The pin in `shell/kernels/kernel.json` is `blake3:81084034…`, and `test/kernels.test.mjs` holds the pinned holo to each table on every request. The longest request is 49 bytes, inside the kernel's 112-byte cap.
 
 | ID | Word | Fields | Answers | Guarantees (each a theorem) | Planted defect |
 |---|---|---|---|---|---|

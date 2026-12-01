@@ -9384,7 +9384,7 @@ var refuse2 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
 var KEPT_ANSWERS = 512;
-var WORDS = Object.freeze({ launchVerdict: "verdict", admission: "admission", isolation: "isolation", capabilityGate: "gate", lifecycle: "lifecycle", ideBoundary: "ide", programImports: "imports", process: "process", command: "command", commandLine: "line", routing: "route", start: "start", blocking: "blocking", builtin: "builtin", semver: "semver", resolve: "resolve", tree: "tree", install: "install", egress: "egress", secret: "secret", model: "model", context: "context", tool: "tool", bridge: "bridge", apply: "apply", memo: "memo", toolchain: "toolchain", hunk: "hunk", ghost: "ghost", instruct: "instruct", exec: "exec", taint: "taint", index: "index", claim: "claim", remember: "remember", weights: "weights" });
+var WORDS = Object.freeze({ launchVerdict: "verdict", admission: "admission", isolation: "isolation", capabilityGate: "gate", lifecycle: "lifecycle", ideBoundary: "ide", programImports: "imports", process: "process", command: "command", commandLine: "line", routing: "route", start: "start", blocking: "blocking", builtin: "builtin", semver: "semver", resolve: "resolve", tree: "tree", install: "install", egress: "egress", secret: "secret", model: "model", context: "context", tool: "tool", bridge: "bridge", apply: "apply", memo: "memo", toolchain: "toolchain", hunk: "hunk", ghost: "ghost", instruct: "instruct", exec: "exec", taint: "taint", index: "index", claim: "claim", remember: "remember", weights: "weights", review: "review", policy: "policy" });
 var kappa3 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
 async function openKernels({ holoBytes, pin, sha256: second = null, vectors = null, onDemand = [] }) {
   const loaded = await loadKernels({ holoBytes, pin, sha256: second, onDemand });
@@ -9495,9 +9495,11 @@ var FIELDS = Object.freeze({
   index: ["place", "ignored", "kind", "grant", "target", "privacy"],
   claim: ["verdict", "tree", "toolchain", "scope"],
   remember: ["principal", "consent", "tainted"],
-  weights: ["table", "pieces", "engine", "licence", "approval"]
+  weights: ["table", "pieces", "engine", "licence", "approval"],
+  review: ["action", "target", "effect"],
+  policy: ["signer", "signature", "change"]
 });
-var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"] });
+var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"] });
 var WORD = /^[a-z]+$/;
 var refuse3 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });

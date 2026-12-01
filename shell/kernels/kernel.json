@@ -63,15 +63,17 @@
     "claim",
     "remember",
     "weights",
+    "review",
+    "policy",
     "ingest",
     "extract",
     "ground",
     "cite",
     "publish"
    ],
-   "blake3": "blake3:b3bfa0ae2a43bc2716f399149973074f731ee44bb73841a2d18a0585528b744b",
-   "sha256": "sha256:b174770ead14b586224abd6e72277cc9c6391b687f91bfc1e49405a2821d2583",
-   "vectors": 299,
+   "blake3": "blake3:81084034c758f0d345c5ece02be6a12a9839ffb16272497b94e6a5e78a982939",
+   "sha256": "sha256:dfd3ca5a095613a28ffbc9ec56695ed89dcc3906dfa74f46d7008840009b74d2",
+   "vectors": 321,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   }
  ]
