@@ -42,7 +42,8 @@ export function npmProcess(name, args, { fs, cwd, env = {}, install, start, read
   })().then((code) => { try { controller.close(); } catch { /* closed */ } return killed ? 143 : code; });
   return {
     output,
-    input: new WritableStream(),
+    // What npm is given goes to the script running now; its end ends that script's stdin.
+    input: new WritableStream({ write: (chunk) => ctx.shell?.input(typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk)), close: () => ctx.shell?.endInput() }),
     exit,
     kill: () => { killed = true; current?.kill(); ctx.shell?.interrupt(); ctx.shell?.killJobs(); },
     resize() {},
@@ -246,7 +247,8 @@ export async function runLine(line, cwd, ctx, extraEnv = {}) {
   const shell = createJsh({ fs: ctx.fs, read: ctx.read, launch: ctx.launch, has: ctx.has, cwd, env: { ...ctx.env, ...extraEnv, PATH: [...bins, ctx.env.PATH ?? ""].filter(Boolean).join(":") }, write: (_fd, text) => ctx.say(text) });
   ctx.shell = shell;
   try {
-    const code = await shell.run(line, { stdin: "none" });
+    // A script reads npm's own stdin, as under npm: it stays open until npm's input ends (a dev server waits on it).
+    const code = await shell.run(line, { stdin: "given" });
     return shell.ended ? shell.code : code;
   } finally { shell.killJobs(); ctx.shell = null; }
 }

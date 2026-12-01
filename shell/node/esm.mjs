@@ -22,7 +22,7 @@ const exportable = (names) => names.filter((n) => IDENTIFIER.test(n) && !RESERVE
  * runs a CommonJS module and gives its exports, `readFile(path)` its text. Gives { importFile(path), importFrom(from,
  * specifier) }, each a promise of the module's namespace.
  */
-export function esmLoader({ resolver, core, requireFile, readFile }) {
+export function esmLoader({ resolver, core, requireFile, readFile, keepAlive = () => () => {} }) {
   const urls = new Map(); // path or "node:name" -> URL
   const inBrowser = typeof Blob === "function" && typeof URL.createObjectURL === "function" && typeof WorkerGlobalScope !== "undefined";
   const urlOf = (text) => (inBrowser ? URL.createObjectURL(new Blob([text], { type: "text/javascript" })) : `data:text/javascript;base64,${base64(text)}`);
@@ -75,10 +75,15 @@ export function esmLoader({ resolver, core, requireFile, readFile }) {
     }
     return meta.get(path);
   };
+  // A module being loaded keeps the process alive until it is (or fails), as it does in Node, where its files are read
+  // by handles of the loop: a program that starts an import() and returns still runs what it imports.
   const importFrom = async (from, specifier) => {
-    await init();
-    const found = resolved(String(specifier), from);
-    return import(/* @vite-ignore */ target(found, new Set()));
+    const release = keepAlive();
+    try {
+      await init();
+      const found = resolved(String(specifier), from);
+      return await import(/* @vite-ignore */ target(found, new Set()));
+    } finally { release(); }
   };
   globalThis.__holospaceImport = importFrom;
   return Object.freeze({

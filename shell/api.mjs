@@ -446,7 +446,7 @@ export class WebContainer {
       let table;
       try { table = await this.#nodeTable(); } catch (error) { sink.error(error); return null; }
       const { spawnNode } = await import("./node-host.mjs");
-      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table, version: this.#options.nodeVersion, network: this.#network, onOutput: (fd, text) => sink.output(fd, text), onSpawn: (spec, inner) => this.#child(spec, inner) });
+      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table, version: this.#options.nodeVersion, network: this.#network, onData: (fd, data) => sink.output(fd, data), onSpawn: (spec, inner) => this.#child(spec, inner) });
       p.exit.then((code) => sink.exit(code));
       const writer = p.input.getWriter();
       return { input: (text) => writer.write(text).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill() };

@@ -41,7 +41,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   const exit = new Promise((resolve) => { resolveExit = resolve; });
   const out = (fd) => (chunk, encoding, cb) => {
     if (typeof encoding === "function") cb = encoding;
-    write(fd, typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk));
+    // Bytes are written as bytes, so a binary protocol over stdout stays whole.
+    write(fd, typeof chunk === "string" ? chunk : chunk instanceof Uint8Array ? chunk.slice() : new Uint8Array(chunk.buffer ?? chunk, chunk.byteOffset ?? 0, chunk.byteLength).slice());
     if (typeof cb === "function") native.queueMicrotask(cb);
     return true;
   };
@@ -65,13 +66,20 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   };
   const track = (native, clear, repeat) => (fn, ms, ...args) => {
     const id = native(() => {
-      if (!repeat) { timers.delete(id); handles -= 1; }
+      if (!repeat) { const held = timers.get(id) !== null; timers.delete(id); if (held) handles -= 1; }
       guard(() => fn(...args));
       settle();
     }, ms);
     timers.set(id, clear);
     handles += 1;
-    const handle = { ref() { return handle; }, unref() { if (timers.has(id)) { handles -= 1; timers.set(id, null); settle(); } return handle; }, hasRef: () => timers.get(id) !== null, refresh: () => handle, [Symbol.toPrimitive]: () => id, _id: id };
+    // unref lets go of the timer's hold once, however often it is called; ref takes it back (a timer still pending).
+    // hasRef says what was last asked, fired or not, as Node's does.
+    let refd = true;
+    const handle = {
+      ref() { refd = true; if (timers.has(id) && timers.get(id) === null) { timers.set(id, clear); handles += 1; } return handle; },
+      unref() { refd = false; if (timers.has(id) && timers.get(id) !== null) { handles -= 1; timers.set(id, null); settle(); } return handle; },
+      hasRef: () => refd, refresh: () => handle, [Symbol.toPrimitive]: () => id, _id: id,
+    };
     return handle;
   };
   const untrack = (handle) => {
@@ -147,7 +155,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   stdin.pause = () => { releaseStdin(); return pauseStdin(); };
   listen("end", releaseStdin);
   process.stdin = stdin;
-  const input = (text) => { if (!stdinEnded && !finished) stdin.push(core("buffer").Buffer.from(String(text))); };
+  const input = (data) => { if (!stdinEnded && !finished) stdin.push(core("buffer").Buffer.from(typeof data === "string" ? data : data)); };
   const endInput = () => { if (stdinEnded) return; stdinEnded = true; stdin.push(null); if (stdin.listenerCount("data") === 0 && stdin.listenerCount("readable") === 0) releaseStdin(); };
 
   // ---- console ----
@@ -232,11 +240,14 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     const done = (f) => (...args) => { release(); return f(...args); };
     return wireFetch((h) => transport.connect(Number(url.port || 80), { connected() {}, data: h.data, end: done(h.end), close: done(h.close), refused: done(h.refused) }), request);
   };
-  scope.addEventListener?.("unhandledrejection", (event) => { event.preventDefault?.(); if (process.listenerCount("unhandledRejection") > 0) { process.emit("unhandledRejection", event.reason, event.promise); return; } fatal(event.reason); });
+  // A promise rejected with no handler, as Node treats it: the program's unhandledRejection listeners, or the end (1).
+  // A page's worker hears it as an event; a Node worker (node-worker.mjs) on its own process, which it hands to unhandled().
+  const unhandled = (reason, promise) => { if (process.listenerCount("unhandledRejection") > 0) { process.emit("unhandledRejection", reason, promise); return; } fatal(reason); };
+  scope.addEventListener?.("unhandledrejection", (event) => { event.preventDefault?.(); unhandled(event.reason, event.promise); });
   scope.addEventListener?.("error", (event) => { event.preventDefault?.(); fatal(event.error ?? event.message); });
 
   // ES modules: an import resolves by the same table, a CommonJS module imported is run by the same loader.
-  const esm = esmLoader({ resolver, core, requireFile: (path) => load(path, { filename: path, children: [] }), readFile: (path) => vfs.fs.readFile(path, "utf8") });
+  const esm = esmLoader({ resolver, core, keepAlive, requireFile: (path) => load(path, { filename: path, children: [] }), readFile: (path) => vfs.fs.readFile(path, "utf8") });
 
   // ---- main ----
   let mainModule = null;
@@ -274,5 +285,5 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     settle();
   }));
 
-  return { exit, kill: () => { if (!finished) { write(2, ""); end(143); } }, process, input, endInput };
+  return { exit, kill: () => { if (!finished) { write(2, ""); end(143); } }, process, input, endInput, unhandled, uncaught: (error) => fatal(error) };
 }

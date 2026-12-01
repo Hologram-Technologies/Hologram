@@ -30,7 +30,7 @@ async function startWorker(entry) {
  * together, as a terminal shows them; `onOutput(fd, text)` hears each write with its stream as well. `onSpawn(spec,
  * { output(fd, text), exit(code), error(error) })` starts a child process and gives { input(text), end(), kill() }.
  */
-export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onSpawn = null, version, network = null }) {
+export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onData = null, onSpawn = null, version, network = null }) {
   const port = await startWorker(entry);
   live += 1;
   let ended = false;
@@ -42,6 +42,7 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
   const own = new Set();
   let watcher = null;
   const children = new Map();
+  const decoders = {};
   // Input sent before the process runs waits for it.
   let started = false;
   const waiting = [];
@@ -76,13 +77,20 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
   });
   port.onmessage = (message) => {
     if (ended) return;
-    if (message.output !== undefined) { onOutput?.(message.output, message.text); controller.enqueue(message.text.replace(/\n/g, "\r\n")); }
+    if (message.output !== undefined) {
+      // As written: to onData (bytes stay bytes, for a parent reading a binary protocol); as text to onOutput and the
+      // terminal, each stream decoded on its own so a character split across writes stays whole.
+      const data = message.data ?? message.text;
+      onData?.(message.output, data);
+      const text = typeof data === "string" ? data : (decoders[message.output] ??= new TextDecoder()).decode(data, { stream: true });
+      if (text) { onOutput?.(message.output, text); controller.enqueue(text.replace(/\n/g, "\r\n")); }
+    }
     else if (message.changes) for (const [path, state] of message.changes) { own.add(path); try { applyState(vfs, path, state); } catch (error) { own.delete(path); controller.enqueue(`node: the change to ${path} was not taken: ${error.message}\r\n`); } }
     else if (message.spawn) {
       const { id, ...spec } = message.spawn;
       if (!onSpawn) { port.post({ childError: { id, message: `spawn ${spec.command} ENOENT: this process cannot start others here`, code: "ENOENT" } }); return; }
       Promise.resolve(onSpawn(spec, {
-        output: (fd, text) => { if (!ended) port.post({ child: { id, fd, text } }); },
+        output: (fd, data) => { if (ended) return; if (typeof data === "string") port.post({ child: { id, fd, text: data } }); else { const bytes = data.slice(); port.post({ child: { id, fd, data: bytes } }, [bytes.buffer]); } },
         // What the child wrote reaches this process before its exit does, as in Node: changes still waiting go first.
         exit: (code) => { children.delete(id); if (ended) return; clearTimeout(sending); send(); port.post({ childExit: { id, code } }); },
         error: (error) => { children.delete(id); if (!ended) port.post({ childError: { id, message: String(error?.message ?? error), code: error?.code } }); },
@@ -113,7 +121,7 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
       peers.set(conn, peer);
       port.post({ connected: { conn } });
     }
-    else if (message.childInput) children.get(message.childInput.id)?.input(message.childInput.text);
+    else if (message.childInput) children.get(message.childInput.id)?.input(message.childInput.data ?? message.childInput.text);
     else if (message.childEnd) children.get(message.childEnd.id)?.end();
     else if (message.childKill) children.get(message.childKill.id)?.kill();
     else if (message.exit !== undefined) finish(message.exit);
@@ -133,7 +141,7 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
   return {
     output,
     // What is written is the process's stdin, in order, once it runs; closing it ends stdin.
-    input: new WritableStream({ write: (chunk) => toStdin({ stdin: typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk) }), close: () => toStdin({ stdinEnd: true }) }),
+    input: new WritableStream({ write: (chunk) => toStdin({ stdin: typeof chunk === "string" ? chunk : new Uint8Array(chunk) }), close: () => toStdin({ stdinEnd: true }) }),
     exit,
     kill: () => finish(143),
     resize() {},

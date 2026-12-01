@@ -79,8 +79,10 @@ export function createJsh({ fs, read, launch, has = () => true, cwd = "/", env =
     const [startedName, startedArgs] = found.kind === "node" ? ["node", [found.path, ...args]] : [found.command, args];
     let handle = null, done = false, queued = [];
     const finish = (code) => { if (done) return; done = true; resolveExit(code); };
+    const decoders = {};
+    const asText = (fd, data) => (typeof data === "string" ? data : (decoders[fd] ??= new TextDecoder()).decode(data, { stream: true }));
     Promise.resolve(launch({ command: startedName, args: startedArgs, cwd: state.cwd, env: cmdEnv }, {
-      output: (fd, text) => (fd === 2 ? complain(text) : stdout(text)),
+      output: (fd, data) => { const text = asText(fd, data); if (text) (fd === 2 ? complain(text) : stdout(text)); },
       exit: finish,
       error: (error) => { complain(`jsh: ${name}: ${error?.message ?? error}\n`); finish(error?.code === "ENOENT" ? 127 : 126); },
     })).then((h) => {

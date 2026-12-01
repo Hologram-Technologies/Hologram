@@ -24,9 +24,11 @@ export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env,
     child.stdout = new stream.Readable({ read() {} });
     child.stderr = new stream.Readable({ read() {} });
     if (options.encoding) { child.stdout.setEncoding(options.encoding); child.stderr.setEncoding(options.encoding); }
-    const release = keepAlive();
+    // A child keeps its parent alive until it ends, unless unref'd (and again once ref'd), as in Node.
+    let held = keepAlive(), ended = false;
+    const release = () => { ended = true; held?.(); held = null; };
     const handle = spawnChild({ command: String(command), args: args.map(String), cwd: options.cwd ? String(options.cwd) : cwd(), env: { ...(options.env ?? env) } }, {
-      output: (fd, text) => { if (inherit) (fd === 2 ? parent().stderr : parent().stdout).write(text); else (fd === 2 ? child.stderr : child.stdout).push(text); },
+      output: (fd, data) => { const chunk = typeof data === "string" ? data : Buffer.from(data); if (inherit) (fd === 2 ? parent().stderr : parent().stdout).write(chunk); else (fd === 2 ? child.stderr : child.stdout).push(chunk); },
       exit: (code) => {
         child.exitCode = code;
         child.stdout.push(null); child.stderr.push(null);
@@ -38,8 +40,12 @@ export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env,
       },
       error: (error) => { child.emit("error", error); release(); },
     });
-    child.stdin = new stream.Writable({ write: (chunk, _e, cb) => { handle.input(typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk)); cb(); }, final: (cb) => { handle.end(); cb(); } });
+    // Bytes go to the child as they are (a binary protocol over stdio, as esbuild's, stays whole).
+    child.stdin = new stream.Writable({ write: (chunk, encoding, cb) => { handle.input(typeof chunk === "string" ? new TextEncoder().encode(chunk) : Uint8Array.from(chunk)); cb(); }, final: (cb) => { handle.end(); cb(); } });
+    for (const s of [child.stdin, child.stdout, child.stderr]) { s.unref = () => s; s.ref = () => s; }
     child.kill = (signal = "SIGTERM") => { child.killed = true; child.signalCode = signal; handle.kill(); return true; };
+    child.unref = () => { held?.(); held = null; return child; };
+    child.ref = () => { if (!held && !ended) held = keepAlive(); return child; };
     queueMicrotask(() => child.emit("spawn"));
     return child;
   }

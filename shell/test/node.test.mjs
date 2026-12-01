@@ -29,9 +29,10 @@ async function ours(files, argv, env = {}) {
   // A child process (child_process) is `node` in a worker of its own, as @holospace/api starts it.
   const child = async (spec, sink) => {
     if (spec.command !== "node") { sink.error(Object.assign(new Error(`spawn ${spec.command} ENOENT`), { code: "ENOENT" })); return null; }
-    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, network, onOutput: (fd, text) => sink.output(fd, text), onSpawn: child });
+    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, network, onData: (fd, data) => sink.output(fd, data), onSpawn: child });
     p.exit.then((code) => sink.exit(code));
-    return { input() {}, end() {}, kill: () => p.kill() };
+    const writer = p.input.getWriter();
+    return { input: (data) => writer.write(data).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill() };
   };
   const process = await spawnNode({ vfs, argv, env, cwd: "/w", root: "/w", table, network, onSpawn: child, onOutput: (fd, chunk) => { if (fd === 1) out += chunk; else err += chunk; } });
   const [all, code] = await Promise.all([text(process.output), process.exit]);
@@ -156,6 +157,65 @@ setImmediate(() => order.push("immediate"));
 Promise.resolve().then(() => order.push("promise"));
 const id = setInterval(() => { order.push("interval"); if (order.filter((x) => x === "interval").length === 2) clearInterval(id); }, 5);
 setTimeout(() => console.log(order.filter((x) => x !== "immediate").join(",")), 200);
+` },
+  "fs: descriptors, streams, a FileHandle, a watcher": { "main.js": `
+const fs = require("fs");
+const fd = fs.openSync("d.txt", "w+");
+console.log(typeof fd, fs.writeSync(fd, "hello world"), fs.writeSync(fd, Buffer.from("!!"), 0, 2, 5));
+const buf = Buffer.alloc(32);
+console.log(fs.readSync(fd, buf, 0, 32, 0), JSON.stringify(buf.toString("utf8", 0, 11)), fs.fstatSync(fd).size, fs.fstatSync(fd).isFile());
+fs.ftruncateSync(fd, 5);
+fs.closeSync(fd);
+console.log(fs.readFileSync("d.txt", "utf8"));
+try { fs.readSync(fd, buf); } catch (e) { console.log(e.code); }
+try { fs.openSync("missing.txt", "r"); } catch (e) { console.log(e.code); }
+try { fs.openSync("d.txt", "wx"); } catch (e) { console.log(e.code); }
+const a = fs.openSync("d.txt", "a"); fs.writeSync(a, " more"); fs.closeSync(a);
+console.log(fs.readFileSync("d.txt", "utf8"));
+fs.open("d.txt", "r", (e, f) => { const b = Buffer.alloc(4); fs.read(f, b, 0, 4, 1, (e2, n, same) => { console.log("callback read", e, e2, n, same.toString(), same === b); fs.close(f, () => console.log("closed")); }); });
+const out = fs.createWriteStream("s.txt");
+out.write("one,"); out.end("two");
+out.on("finish", () => {
+  const chunks = [];
+  fs.createReadStream("s.txt", { highWaterMark: 3, start: 1 }).on("data", (c) => chunks.push(c.toString())).on("end", () => console.log("streamed", chunks));
+});
+(async () => { const h = await fs.promises.open("p.txt", "w+"); await h.write("handle"); const { bytesRead } = await h.read(Buffer.alloc(6), 0, 6, 0); console.log("handle", bytesRead, (await h.stat()).size); await h.close(); console.log(fs.readFileSync("p.txt", "utf8")); })();
+const w = fs.watch(".", () => {});
+console.log(typeof w.close, typeof w.on);
+w.close();
+` },
+  "querystring and path.win32": { "main.js": `
+const qs = require("querystring");
+console.log(JSON.stringify(qs.parse("a=1&b=two+words&a=3&c=%E2%9C%93&d")), qs.stringify({ a: [1, 2], b: "x y", c: "✓", d: true }), qs.escape("a b&c"), qs.unescape("a%20b"));
+const w = require("path").win32;
+console.log(w.sep, w.delimiter, w.join("C:\\\\a", "b", "..\\\\c"), w.basename("C:\\\\x\\\\y.txt"), w.basename("C:\\\\x\\\\y.txt", ".txt"), w.extname("a\\\\b.js"), w.dirname("C:\\\\x\\\\y.txt"));
+console.log(w.normalize("C:/a//b/../c"), w.isAbsolute("C:\\\\x"), w.isAbsolute("x\\\\y"), w.isAbsolute("\\\\x"));
+` },
+  "child_process: bytes both ways, whole": {
+    "main.js": `
+const { spawn } = require("child_process");
+const child = spawn("node", ["reverse.js"]);
+const got = [];
+child.stdout.on("data", (d) => got.push(d));
+child.on("close", (code) => { const all = Buffer.concat(got); console.log(code, all.length, all[0], all[255], Buffer.isBuffer(all), all.equals(Buffer.from([...Array(256).keys()].reverse()))); });
+child.stdin.write(Buffer.from([...Array(128).keys()]));
+child.stdin.end(Buffer.from([...Array(128).keys()].map((x) => x + 128)));
+`,
+    "reverse.js": `const parts = []; process.stdin.on("data", (d) => parts.push(d)); process.stdin.on("end", () => process.stdout.write(Buffer.from([...Buffer.concat(parts)].reverse())));`,
+  },
+  "ES modules: an import() left running keeps the process alive": {
+    "main.mjs": `import("./later.mjs").then((m) => console.log("loaded", m.value)); console.log("main done");`,
+    "later.mjs": `await new Promise((r) => setTimeout(r, 30)); export const value = "later";`,
+  },
+  "timers: unref and ref, however often": { "main.js": `
+const quiet = setTimeout(() => console.log("never: unref'd"), 50);
+quiet.unref(); quiet.unref(); quiet.unref();
+const back = setTimeout(() => console.log("ref'd again, so it runs"), 60);
+back.unref(); back.ref();
+const fired = setTimeout(() => console.log("fired while unref'd, then nothing more"), 10);
+fired.unref();
+const keep = setTimeout(() => console.log("kept the process alive", quiet.hasRef(), back.hasRef()), 120);
+console.log("start", keep.hasRef());
 ` },
   "assert": { "main.js": `
 const assert = require("assert");
@@ -342,8 +402,9 @@ const ANY_ORDER = new Set(["stream: Readable, Writable, Transform, pipeline, bac
 const lineSet = (text) => text.split("\n").sort().join("\n");
 for (const [name, files] of Object.entries(CORPUS)) {
   test(`${name}: what real Node prints, and its exit code`, async () => {
-    const mine = await ours(files, ["main.js"], { GREETING: "hi" });
-    const node = theirs(files, ["main.js", "x", "y"].slice(0, name.startsWith("process: argv") ? 3 : 1), { GREETING: "hi" });
+    const entry = files["main.js"] ? "main.js" : "main.mjs";
+    const mine = await ours(files, [entry], { GREETING: "hi" });
+    const node = theirs(files, [entry, "x", "y"].slice(0, name.startsWith("process: argv") ? 3 : 1), { GREETING: "hi" });
     const again = name.startsWith("process: argv") ? await ours(files, ["main.js", "x", "y"], { GREETING: "hi" }) : mine;
     if (ANY_ORDER.has(name)) assert.equal(lineSet(again.out), lineSet(node.out));
     else assert.equal(again.out, node.out);
@@ -428,4 +489,19 @@ test("the Node version is configurable: what a process reports, never what it do
   };
   assert.deepEqual(await run(undefined), [0, "v22.21.0 22.21.0\n"], "by default, the version its behaviour is held to");
   assert.deepEqual(await run("v24.11.1"), [0, "v24.11.1 24.11.1\n"]);
+});
+
+test("dns knows this container's names only; inspector, worker_threads, v8 and http2 load, and refuse what they cannot do", async () => {
+  const program = `
+const dns = require("dns"), inspector = require("inspector"), wt = require("worker_threads"), v8 = require("v8"), http2 = require("http2"), perf = require("perf_hooks");
+const codes = (fns) => fns.map((f) => { try { f(); return "ran"; } catch (e) { return e.code; } });
+dns.lookup("localhost", { family: 4 }, (e, address, family) => dns.lookup("example.com", async (e2) => {
+  const all = await dns.promises.lookup("localhost", { all: true });
+  console.log(JSON.stringify({ localhost: [e, address, family], elsewhere: e2.code, all: all.length,
+    refused: codes([() => new inspector.Session().connect(), () => new wt.Worker("x.js"), () => v8.serialize({}), () => http2.connect("https://x"), () => http2.createServer()]),
+    main: wt.isMainThread, heap: typeof v8.getHeapStatistics().used_heap_size, h2: http2.constants.HTTP2_HEADER_STATUS, now: typeof perf.performance.now() }));
+}));`;
+  const { out, code } = await ours({ "main.js": program }, ["main.js"]);
+  assert.equal(code, 0, out);
+  assert.deepEqual(JSON.parse(out), { localhost: [null, "127.0.0.1", 4], elsewhere: "ENOTFOUND", all: 2, refused: Array(5).fill("ERR_NOT_PROVIDED"), main: true, heap: "number", h2: ":status", now: "number" });
 });

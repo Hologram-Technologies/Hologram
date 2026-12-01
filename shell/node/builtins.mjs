@@ -14,6 +14,8 @@ import { netModule } from "./net.mjs";
 import { httpModule } from "./http.mjs";
 import { httpsModule, tlsModule } from "./https.mjs";
 import { sha1Hex } from "./sha1.mjs";
+import { descriptors, O } from "./fs-fd.mjs";
+import { dnsModule, http2Module, inspectorModule, perfHooksModule, querystringModule, v8Module, workerThreadsModule } from "./more.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -88,7 +90,22 @@ function pathModule() {
     toNamespacedPath: (path) => path,
   };
   p.posix = p;
-  p.win32 = null; // not provided: a holospace is POSIX
+  // Windows paths, for code that reads them (a holospace's own are POSIX): the same operations on backslashes, a drive
+  // ("C:") kept as the root it is.
+  const toPosix = (s) => String(s).replace(/\\/g, "/");
+  const drive = (s) => /^[a-zA-Z]:/.exec(toPosix(s))?.[0] ?? "";
+  const back = (s) => s.replace(/\//g, "\\");
+  const onPosix = (fn) => (...args) => { const d = drive(args[0] ?? ""); const out = fn(...args.map((a) => (typeof a === "string" ? toPosix(a).replace(/^[a-zA-Z]:/, "") : a))); return typeof out === "string" ? back(`${d && out.startsWith("/") ? d : ""}${out}`) : out; };
+  const win32 = {
+    sep: "\\", delimiter: ";",
+    basename: (s, ext) => p.basename(toPosix(s), ext), extname: (s) => p.extname(toPosix(s)),
+    dirname: onPosix(p.dirname), normalize: onPosix(p.normalize), join: onPosix(p.join), resolve: onPosix(p.resolve), relative: (a, b) => back(p.relative(toPosix(a).replace(/^[a-zA-Z]:/, ""), toPosix(b).replace(/^[a-zA-Z]:/, ""))),
+    isAbsolute: (s) => /^([a-zA-Z]:)?[\\/]/.test(String(s)),
+    parse: (s) => { const parsed = p.parse(toPosix(s).replace(/^[a-zA-Z]:/, "")); const d = drive(s); return { ...parsed, root: back(`${d}${parsed.root}`), dir: back(`${parsed.dir.startsWith("/") ? d : ""}${parsed.dir}`) }; },
+    format: (o) => back(p.format(o)), toNamespacedPath: (s) => s, matchesGlob: p.matchesGlob,
+  };
+  win32.win32 = win32; win32.posix = p;
+  p.win32 = win32;
   return p;
 }
 const typeError = (name, value) => Object.assign(new TypeError(`The "${name}" argument must be of type string. Received ${describe(value)}`), { code: "ERR_INVALID_ARG_TYPE" });
@@ -379,13 +396,15 @@ function cryptoModule(buffer) {
       };
       return hash;
     },
+    // Node 21.7's one-shot digest: hash(algorithm, data, outputEncoding = "hex").
+    hash(algorithm, data, encoding = "hex") { const digest = this.createHash(algorithm).update(data).digest(); return encoding === "buffer" ? digest : digest.toString(encoding); },
     getHashes: () => Object.keys(hashes),
     webcrypto: globalThis.crypto, subtle: globalThis.crypto?.subtle,
   };
 }
 
 // ---- fs ----
-function fsModule({ vfs, buffer, cwd }) {
+function fsModule({ vfs, buffer, cwd, process: processOf, events, stream }) {
   const at = (path) => {
     if (path instanceof URL) path = decodeURIComponent(path.pathname);
     if (ArrayBuffer.isView(path)) path = dec.decode(path);
@@ -429,7 +448,6 @@ function fsModule({ vfs, buffer, cwd }) {
     truncateSync: (p, length) => vfs.fs.truncate(at(p), length),
     accessSync(p) { if (!vfs.fs.exists(at(p))) vfs.fs.stat(at(p)); },
     mkdtempSync(prefix) { const path = `${prefix}${Math.random().toString(36).slice(2, 8)}`; vfs.fs.mkdir(at(path)); return path; },
-    watch: (p, options, listener) => vfs.fs.watch(at(p), options, listener),
   };
   // Callback and promise forms of every synchronous one: the work is done at once, the answer given after it.
   const callbacks = {}, promises = {};
@@ -440,8 +458,14 @@ function fsModule({ vfs, buffer, cwd }) {
     if (base !== "exists") promises[base] = async (...args) => fn(...args);
   }
   promises.rm = async (p, options) => { try { sync.rmSync(p, options); } catch (error) { if (!(options?.force && error.code === "ENOENT")) throw error; } };
-  const constants = { F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1, O_RDONLY: 0, O_WRONLY: 1, O_RDWR: 2 };
-  return { ...sync, ...callbacks, promises: { ...promises, constants }, constants, Stats };
+  const constants = { F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1, ...O, S_IFMT: 0o170000, S_IFREG: 0o100000, S_IFDIR: 0o40000, S_IFLNK: 0o120000, COPYFILE_EXCL: 1 };
+  // File descriptors, streams and watchers (fs-fd.mjs).
+  const d = descriptors({ vfs, at, process: processOf, Buffer: buffer.Buffer, statOf, EventEmitter: events, stream });
+  return {
+    ...sync, ...d.sync, ...callbacks, ...d.callbacks,
+    promises: { ...promises, ...d.promises, constants }, constants, Stats,
+    createReadStream: d.createReadStream, createWriteStream: d.createWriteStream, watch: d.watch, watchFile: d.watchFile, unwatchFile: d.unwatchFile, FSWatcher: d.FSWatcher,
+  };
 }
 
 // ---- readline ----
@@ -522,7 +546,7 @@ function asyncHooksModule() {
 }
 
 /** The core modules this runtime provides, by name (without `node:`). */
-export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "events", "fs", "fs/promises", "http", "https", "module", "net", "os", "path", "path/posix", "process", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "vm", "zlib"]);
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "dns", "dns/promises", "events", "fs", "fs/promises", "http", "http2", "https", "inspector", "module", "net", "os", "path", "path/posix", "perf_hooks", "process", "querystring", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm", "worker_threads", "zlib"]);
 
 /** Makes the provided core modules for one process: name -> exports, built when first required. */
 export function coreModules(context) {
@@ -544,6 +568,14 @@ export function coreModules(context) {
       case "http": value = httpModule({ EventEmitter: get("events"), stream: get("stream"), Buffer: get("buffer").Buffer, net: get("net"), nextTick: (fn) => (context.process?.nextTick ?? queueMicrotask)(fn), setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms) }); break;
       case "https": value = httpsModule({ http: get("http") }); break;
       case "tls": value = tlsModule({ net: get("net"), EventEmitter: get("events") }); break;
+      case "perf_hooks": value = perfHooksModule({ EventEmitter: get("events") }); break;
+      case "querystring": value = querystringModule(); break;
+      case "dns": value = dnsModule({ nextTick: (fn) => (context.process?.nextTick ?? queueMicrotask)(fn) }); break;
+      case "dns/promises": value = get("dns").promises; break;
+      case "inspector": value = inspectorModule(); break;
+      case "worker_threads": value = workerThreadsModule(); break;
+      case "v8": value = v8Module(); break;
+      case "http2": value = http2Module({ EventEmitter: get("events") }); break;
       case "zlib": value = zlibModule({ Buffer: get("buffer").Buffer, Transform: get("stream").Transform }); break;
       case "buffer": value = bufferModule(); break;
       case "util": value = utilModule(); break;
@@ -554,7 +586,7 @@ export function coreModules(context) {
       case "url": value = urlModule(); break;
       case "string_decoder": value = stringDecoderModule(get("buffer")); break;
       case "crypto": value = cryptoModule(get("buffer")); break;
-      case "fs": value = fsModule({ ...context, buffer: get("buffer") }); break;
+      case "fs": value = fsModule({ ...context, buffer: get("buffer"), events: get("events"), stream: get("stream") }); break;
       case "fs/promises": value = get("fs").promises; break;
       case "process": value = context.process; break;
       case "console": value = context.console; break;

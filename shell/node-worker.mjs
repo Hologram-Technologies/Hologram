@@ -15,6 +15,11 @@ const port = await (async () => {
     return { on: (take) => { self.onmessage = (event) => take(event.data); }, post: (message) => self.postMessage(message) };
   }
   const { parentPort } = await import(/* @vite-ignore */ "node:worker_threads");
+  // In a Node worker, a rejection no one handles and an exception no one catches are the host process's to hear:
+  // they go to the program's runtime, which ends it as Node would (they would otherwise end the worker unexplained).
+  const host = globalThis.process;
+  host.on("unhandledRejection", (reason, promise) => running?.unhandled(reason, promise));
+  host.on("uncaughtException", (error) => running?.uncaught(error));
   return { on: (take) => parentPort.on("message", take), post: (message) => parentPort.postMessage(message) };
 })();
 
@@ -66,7 +71,7 @@ port.on((message) => {
   if (message.stdin !== undefined) { running?.input(message.stdin); return; }
   if (message.stdinEnd) { running?.endInput(); return; }
   if (message.external && vfs) { for (const [path, state] of message.external) { incoming.add(path); try { applyState(vfs, path, state); } catch { /* a change that cannot be taken here is left */ } } return; }
-  if (message.child) { children.get(message.child.id)?.output(message.child.fd, message.child.text); return; }
+  if (message.child) { children.get(message.child.id)?.output(message.child.fd, message.child.data ?? message.child.text); return; }
   if (message.childExit) { const c = children.get(message.childExit.id); children.delete(message.childExit.id); c?.exit(message.childExit.code); return; }
   if (message.childError) { const c = children.get(message.childError.id); children.delete(message.childError.id); c?.error(Object.assign(new Error(message.childError.message), { code: message.childError.code ?? "ENOENT" })); return; }
   const run = message.run;
@@ -97,9 +102,9 @@ port.on((message) => {
     // The child must see what this process has written so far.
     flush();
     port.post({ spawn: { id, ...spec } });
-    return { input: (text) => port.post({ childInput: { id, text } }), end: () => port.post({ childEnd: { id } }), kill: () => port.post({ childKill: { id } }) };
+    return { input: (data) => port.post({ childInput: { id, data } }), end: () => port.post({ childEnd: { id } }), kill: () => port.post({ childKill: { id } }) };
   };
-  const process = runNode({ ...run, vfs, spawnChild, transport, write: (fd, text) => port.post({ output: fd, text }) });
+  const process = runNode({ ...run, vfs, spawnChild, transport, write: (fd, data) => (typeof data === "string" ? port.post({ output: fd, text: data }) : port.post({ output: fd, data }, [data.buffer])) });
   running = process;
   process.exit.then((code) => { flush(); port.post({ exit: code }); });
 });

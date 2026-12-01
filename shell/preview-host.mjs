@@ -122,7 +122,9 @@ export function createPreviewHost({ zones, fetchPort, connectPort = null, script
     if (!connectPort) { page.postMessage({ type: "close", code: 1006, reason: "this tab gives previews no sockets", wasClean: false }); return; }
     const ws = openWebSocket({
       connect: (h) => connectPort(port, { data: h.data, end: h.end, close: h.close }) ?? (queueMicrotask(() => h.refused("ECONNREFUSED")), { write() {}, end() {}, destroy() {} }),
-      host: `localhost:${port}`, path: request.path, protocols: request.protocols ?? [], origin: request.origin ?? null,
+      // No Origin: the tunnel reaches the server only from its own preview's page, and a dev server checks a browser's
+      // Origin against localhost, which a preview zone is not; its token (in the path) still holds.
+      host: `localhost:${port}`, path: request.path, protocols: request.protocols ?? [],
       on: {
         open: (protocol) => page.postMessage({ type: "open", protocol }),
         message: (data) => { if (typeof data === "string") page.postMessage({ type: "message", data }); else { const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength); page.postMessage({ type: "message", data: buffer }, [buffer]); } },
