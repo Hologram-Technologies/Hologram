@@ -116,3 +116,56 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// A WebSocket from a preview's page to its own origin: to the server in the tab, as a dev server's hot reload is.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a preview's page opens a WebSocket to its own server in the tab (hot reload's path)`, async (t) => {
+    const { WS_SERVER } = await import("./fixtures-ws-server.mjs");
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      await page.goto(`http://127.0.0.1:${app.address().port}/app.html`);
+      const url = await page.evaluate(async ({ zone, WS_SERVER }) => {
+        const { WebContainer } = await import("./api.mjs");
+        const c = await WebContainer.boot({ preview: { zones: [zone] } });
+        await c.mount({ "server.js": { file: { contents: WS_SERVER } } });
+        const ready = new Promise((r) => c.on("server-ready", (_port, url) => r(url)));
+        await c.spawn("node", ["server.js", "5180"]);
+        const url = await ready;
+        const frame = document.createElement("iframe");
+        frame.src = url;
+        document.body.append(frame);
+        await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+        return url;
+      }, { zone: host.zone, WS_SERVER });
+      const preview = page.frames().find((f) => f.url() === url);
+      const got = await preview.evaluate(() => new Promise((resolve, reject) => {
+        const seen = [];
+        const ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/hmr?token=x`, "vite-hmr");
+        ws.binaryType = "arraybuffer";
+        let sent = 0;
+        ws.onopen = () => seen.push(["open", ws.protocol, ws.readyState]);
+        ws.onmessage = (event) => {
+          seen.push(["message", typeof event.data === "string" ? event.data : [...new Uint8Array(event.data)]]);
+          if (seen.length === 2) { sent = performance.now(); ws.send("quiet"); }
+          if (seen.length === 3) { seen.push(["round trip ms", Math.round(performance.now() - sent)]); ws.send(new Uint8Array([1, 2, 3])); ws.send("push"); }
+          if (seen.filter((e) => e[0] === "message").length === 6) ws.close(1000, "bye");
+        };
+        ws.onclose = (event) => { seen.push(["close", event.code, event.wasClean]); resolve(seen); };
+        ws.onerror = () => seen.push(["error"]);
+        setTimeout(() => reject(new Error(JSON.stringify(seen))), 8000);
+      }));
+      const trip = got.find((e) => e[0] === "round trip ms");
+      t.diagnostic(`${name}: a message's round trip page -> server in the tab -> page: ${trip[1]} ms`);
+      assert.deepEqual(got.filter((e) => e[0] !== "round trip ms"), [
+        ["open", "vite-hmr", 1], ["message", "hello /hmr?token=x"], ["message", "QUIET"], ["message", [3, 2, 1]],
+        ["message", "update 1"], ["message", "update 2"], ["message", "update 3"], ["close", 1000, true],
+      ]);
+      // Any other address is the browser's own WebSocket, untouched.
+      assert.equal(await preview.evaluate(() => { const ws = new WebSocket("ws://127.0.0.1:49999/elsewhere"); const native = !String(ws.constructor).includes("TunnelWebSocket"); ws.onerror = () => {}; ws.close(); return native; }), true);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}

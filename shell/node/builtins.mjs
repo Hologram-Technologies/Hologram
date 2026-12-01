@@ -1,6 +1,6 @@
 // Node's core modules for the in-tab runtime (runtime.mjs), as far as they are provided: each is a factory taking the
 // process's context ({ vfs, process, cwd }) and giving the module's exports. What is here is listed in PROVIDED;
-// anything else Node has (https, dgram, worker_threads and the rest) is not provided, and requiring it is
+// anything else Node has (dgram, worker_threads and the rest) is not provided, and requiring it is
 // the runtime kernel's to refuse (HK-20, `builtin no ...`), never answered by a stand-in.
 //
 // The behaviour is Node 22's where it is written, held to Node by test/node.test.mjs; where a function takes options
@@ -12,6 +12,8 @@ import { zlibModule } from "./zlib.mjs";
 import { childProcessModule } from "./child_process.mjs";
 import { netModule } from "./net.mjs";
 import { httpModule } from "./http.mjs";
+import { httpsModule, tlsModule } from "./https.mjs";
+import { sha1Hex } from "./sha1.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -341,7 +343,7 @@ function stringDecoderModule(buffer) {
 
 // ---- crypto (what can be answered synchronously here) ----
 function cryptoModule(buffer) {
-  const hashes = { sha256: (b) => sha256HexSync(b), blake3: (b) => blake3Hex(b) };
+  const hashes = { sha256: (b) => sha256HexSync(b), blake3: (b) => blake3Hex(b), sha1: (b) => sha1Hex(b) };
   return {
     // getRandomValues fills at most 65536 bytes a call.
     randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) crypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
@@ -350,7 +352,7 @@ function cryptoModule(buffer) {
     randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
     createHash(name) {
       const algorithm = String(name).toLowerCase();
-      if (!hashes[algorithm]) throw Object.assign(new Error(`Digest method not supported here: ${name} (sha256 and blake3 are)`), { code: "ERR_CRYPTO_INVALID_DIGEST" });
+      if (!hashes[algorithm]) throw Object.assign(new Error(`Digest method not supported here: ${name} (sha256, sha1 and blake3 are)`), { code: "ERR_CRYPTO_INVALID_DIGEST" });
       const parts = [];
       const hash = {
         update(data, encoding) { parts.push(typeof data === "string" ? buffer.Buffer.from(data, encoding) : new Uint8Array(data.buffer ?? data, data.byteOffset ?? 0, data.byteLength)); return hash; },
@@ -501,7 +503,7 @@ function asyncHooksModule() {
 }
 
 /** The core modules this runtime provides, by name (without `node:`). */
-export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "events", "fs", "fs/promises", "http", "module", "net", "os", "path", "path/posix", "process", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tty", "url", "util", "util/types", "vm", "zlib"]);
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "events", "fs", "fs/promises", "http", "https", "module", "net", "os", "path", "path/posix", "process", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "vm", "zlib"]);
 
 /** Makes the provided core modules for one process: name -> exports, built when first required. */
 export function coreModules(context) {
@@ -521,6 +523,8 @@ export function coreModules(context) {
       case "child_process": value = childProcessModule({ EventEmitter: get("events"), stream: get("stream"), spawnChild: context.spawnChild ?? (() => { throw Object.assign(new Error("this process cannot start others"), { code: "ERR_NOT_PROVIDED" }); }), cwd: context.cwd, env: context.process?.env ?? {}, keepAlive: context.keepAlive ?? (() => () => {}), parent: () => context.process }); break;
       case "net": value = netModule({ EventEmitter: get("events"), stream: get("stream"), Buffer: get("buffer").Buffer, transport: context.transport ?? null, keepAlive: context.keepAlive ?? (() => () => {}), nextTick: (fn) => (context.process?.nextTick ?? queueMicrotask)(fn) }); break;
       case "http": value = httpModule({ EventEmitter: get("events"), stream: get("stream"), Buffer: get("buffer").Buffer, net: get("net"), nextTick: (fn) => (context.process?.nextTick ?? queueMicrotask)(fn), setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms) }); break;
+      case "https": value = httpsModule({ http: get("http") }); break;
+      case "tls": value = tlsModule({ net: get("net"), EventEmitter: get("events") }); break;
       case "zlib": value = zlibModule({ Buffer: get("buffer").Buffer, Transform: get("stream").Transform }); break;
       case "buffer": value = bufferModule(); break;
       case "util": value = utilModule(); break;

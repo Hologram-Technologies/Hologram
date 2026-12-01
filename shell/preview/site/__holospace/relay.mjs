@@ -10,7 +10,7 @@ const registered = navigator.serviceWorker.register("/__holospace-sw.js", { scop
 
 // Requests from the worker: to the tab, with the worker's reply port.
 navigator.serviceWorker.addEventListener("message", (event) => {
-  if (event.data?.protocol !== PROTOCOL || event.data.type !== "request") return;
+  if (event.data?.protocol !== PROTOCOL || (event.data.type !== "request" && event.data.type !== "ws-open")) return;
   const [reply] = event.ports;
   if (tab) tab.postMessage(event.data, event.data.body ? [reply, event.data.body] : [reply]);
   else pending.push(event);

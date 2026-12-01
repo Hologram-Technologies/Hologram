@@ -54,7 +54,13 @@ Chromium, Firefox and WebKit.
 Then name the zone in `preview/zones.mjs` (the default for every page), or pass it to `WebContainer.boot({ preview:
 { zones: ["<zone>"] } })`. A page that frames previews needs the zone in its `frame-src` and `connect-src`.
 
+## WebSocket
+
+A page's WebSocket to its own origin (a dev server's hot reload) goes to the tab: the preview script (injected into
+every HTML page) hands it a port, which the service worker and the relay pass to the tab once; the tab opens a
+WebSocket to the server and the page and the tab talk over that port directly. Any other WebSocket is the browser's.
+
 ## Not yet
 
-WebSocket to a preview's server (a dev server's hot reload over a socket), and a preview opened in a tab of its own
-(it is served while the Holospace tab that runs it is open, through that tab's relay).
+A preview opened in a tab of its own (it is served while the Holospace tab that runs it is open, through that tab's
+relay).

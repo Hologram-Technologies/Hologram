@@ -2,9 +2,9 @@
 export const PROTOCOL = "holospace-preview/1";
 export const MANIFEST = Object.freeze({
   "/__holospace-sw.js": {
-    "size": 3685,
-    "sha256": "fdeadf7b14321b91c645253dbeb882d05dd4e7d293ac41b44ad793384517dc4e",
-    "blake3": "19a5abdb9d0746cc872db3ad22af3c6a057f3b76c35e74c1c8345e8071cdd9d3"
+    "size": 4243,
+    "sha256": "34cabfa5d541daded2e78bb2f8475104d9806a35fa141615963c2c433838ac19",
+    "blake3": "4e9a4e11368149db20018ea1ffa95a2237a7ac2bf92bd363ceb014c4b7c4f802"
   },
   "/__holospace/relay.html": {
     "size": 370,
@@ -12,14 +12,14 @@ export const MANIFEST = Object.freeze({
     "blake3": "62846113c9cdff9b78590abbfa4187a83b6a795cdd840663e2b918281cc25152"
   },
   "/__holospace/relay.mjs": {
-    "size": 1673,
-    "sha256": "23e45fd8fae5ab93a75127281c0444ab96c60c13d52af6220065ef745cbe611c",
-    "blake3": "ea75e92518c7f93f93032f37d66655b89fd8208a141e65517705345554ed735d"
+    "size": 1708,
+    "sha256": "260983ced25d5fb3b86aeb7295541bc5710ba7079fe9d9d7ff3f876eb638f190",
+    "blake3": "ab262739a645c60d38867e3c552a1ccd69178f41217a0aca3ff984a8eb2d25b0"
   },
   "/__holospace/preview.mjs": {
-    "size": 2201,
-    "sha256": "d536252b6e3c1da04ddb1489ab60fbd747d0e5b975a33036a23b6ea371b2491c",
-    "blake3": "cfe0392c4af9c0a9e8e9e18398f2621c9535f77de3757e10d73cb23a3a578ec8"
+    "size": 5945,
+    "sha256": "0869b7124e9059d93e226d974424b8b6f1746c8a67cf768be32599a15a8cd81d",
+    "blake3": "0e86544560c811aca31a1a6096ccb7488c5f0e61b02e7c81b5611d94134dbb33"
   },
   "/index.html": {
     "size": 849,

@@ -11,6 +11,7 @@
 // on it directly: the head, then the body as the server writes it. An HTML page gets the preview script
 // (preview/site/__holospace/preview.mjs: errors to preview-message, reloadPreview) and any script the app set.
 import { MANIFEST, PROTOCOL } from "./preview/manifest.mjs";
+import { openWebSocket } from "./ws-client.mjs";
 
 const failure = (code, message) => Object.assign(new Error(message), { code });
 const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -19,11 +20,13 @@ const HOP = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade",
 
 /**
  * `zones`: [{ zone, scheme? }] or zone names ("preview.example.dev", or "localhost:8788" for a host on this machine,
- * scheme http). `fetchPort(port, path, init)` answers a request to a port (@holospace/api's holospace.fetch).
+ * scheme http). `fetchPort(port, path, init)` answers a request to a port (@holospace/api's holospace.fetch);
+ * `connectPort(port, handlers)` opens a connection to it (handlers { data, end, close }; gives { write, end, destroy }
+ * or null), for a page's WebSocket.
  * `script()` gives { scriptSrc, type, defer, async } or null; `errors()` "none" | "exceptions" | "all".
  * `onPassedOver(zone, error)` hears each zone passed over, and why. Gives { open(port) -> url, close(port), urlOf(port), previewIdOf(port), isPreviewOrigin(origin) }.
  */
-export function createPreviewHost({ zones, fetchPort, script = () => null, errors = () => "none", onPassedOver = () => {}, id = random(), document: doc = globalThis.document, timeout = 10000 }) {
+export function createPreviewHost({ zones, fetchPort, connectPort = null, script = () => null, errors = () => "none", onPassedOver = () => {}, id = random(), document: doc = globalThis.document, timeout = 10000 }) {
   const list = (zones ?? []).map((z) => (typeof z === "string" ? { zone: z, scheme: /^localhost(:\d+)?$/.test(z) ? "http" : "https" } : { scheme: "https", ...z }));
   if (list.length === 0) throw failure("preview.zone", "no preview zone is given");
   const checked = new Map(); // zone -> Promise<true> once its files hash to the pins
@@ -64,7 +67,11 @@ export function createPreviewHost({ zones, fetchPort, script = () => null, error
       channel.port1.onmessage = ({ data }) => {
         if (data?.type === "failed") { finish(failure("preview.relay", `the relay at ${origin} could not start its service worker: ${data.message}`)); return; }
         if (data?.type !== "ready" || done) return;
-        channel.port1.onmessage = ({ data: request, ports }) => { if (request?.protocol === PROTOCOL && request.type === "request" && ports[0]) answer(port, origin, request, ports[0]); };
+        channel.port1.onmessage = ({ data: request, ports }) => {
+          if (request?.protocol !== PROTOCOL || !ports[0]) return;
+          if (request.type === "request") answer(port, origin, request, ports[0]);
+          else if (request.type === "ws-open") socket(port, request, ports[0]);
+        };
         finish();
       };
       try { frame.contentWindow?.postMessage({ protocol: PROTOCOL, type: "connect" }, origin, [channel.port2]); } catch { /* not loaded */ }
@@ -108,6 +115,25 @@ export function createPreviewHost({ zones, fetchPort, script = () => null, error
     } catch (error) {
       reply.postMessage({ type: "error", message: `${request.method} ${request.path} on port ${port}: ${error?.message ?? error}` });
     }
+  }
+
+  // A page's WebSocket to its own origin: a WebSocket to the port's server, its messages passed both ways.
+  function socket(port, request, page) {
+    if (!connectPort) { page.postMessage({ type: "close", code: 1006, reason: "this tab gives previews no sockets", wasClean: false }); return; }
+    const ws = openWebSocket({
+      connect: (h) => connectPort(port, { data: h.data, end: h.end, close: h.close }) ?? (queueMicrotask(() => h.refused("ECONNREFUSED")), { write() {}, end() {}, destroy() {} }),
+      host: `localhost:${port}`, path: request.path, protocols: request.protocols ?? [], origin: request.origin ?? null,
+      on: {
+        open: (protocol) => page.postMessage({ type: "open", protocol }),
+        message: (data) => { if (typeof data === "string") page.postMessage({ type: "message", data }); else { const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength); page.postMessage({ type: "message", data: buffer }, [buffer]); } },
+        error: () => page.postMessage({ type: "error" }),
+        close: (code, reason, wasClean) => { page.postMessage({ type: "close", code, reason, wasClean }); page.close(); },
+      },
+    });
+    page.onmessage = ({ data }) => {
+      if (data?.type === "send") ws.send(typeof data.data === "string" ? data.data : new Uint8Array(data.data));
+      else if (data?.type === "close") ws.close(data.code, data.reason);
+    };
   }
 
   const previewIdOf = (port) => `${id}--${port}`;

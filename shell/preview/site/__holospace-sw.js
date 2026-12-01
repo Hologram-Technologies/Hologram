@@ -8,6 +8,16 @@ const ANSWER_WITHIN = 30000;
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
+// A page's WebSocket (preview.mjs): its port goes on to the relay, and from there to the tab, which then talks to the
+// page directly over it.
+self.addEventListener("message", (event) => {
+  if (event.data?.protocol !== PROTOCOL || event.data.type !== "ws-open" || !event.ports[0]) return;
+  event.waitUntil(relayClient().then((client) => {
+    if (client) client.postMessage(event.data, [event.ports[0]]);
+    else event.ports[0].postMessage({ type: "close", code: 1006, reason: "no Holospace tab serves this preview now", wasClean: false });
+  }));
+});
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;

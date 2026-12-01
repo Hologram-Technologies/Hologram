@@ -155,7 +155,7 @@ export class WebContainer {
     if (zones.length && typeof document !== "undefined") {
       const errors = () => ({ true: "all", "exceptions-only": "exceptions" })[String(this.#options.forwardPreviewErrors)] ?? "none";
       this.#previewsReady = import("./preview-host.mjs").then(({ createPreviewHost }) => {
-        this.#previews = createPreviewHost({ zones, fetchPort: (port, path, init) => this.holospace.fetch(port, path, init), script: () => this.#previewScript, errors, onPassedOver: (zone, error) => this.#emit("error", { message: `preview zone ${zone.zone} passed over: ${error.message}` }) });
+        this.#previews = createPreviewHost({ zones, fetchPort: (port, path, init) => this.holospace.fetch(port, path, init), connectPort: (port, h) => { const peer = this.#network.connect(port, h); return peer ? { write: (b) => peer.data(b), end: () => peer.end(), destroy: () => peer.close() } : null; }, script: () => this.#previewScript, errors, onPassedOver: (zone, error) => this.#emit("error", { message: `preview zone ${zone.zone} passed over: ${error.message}` }) });
         // What a preview's page says went wrong, from its own origin only.
         this.#onPreviewMessage = (event) => { if (this.#previews?.isPreviewOrigin(event.origin) && isPreviewMessage(event.data)) this.#emit("preview-message", event.data); };
         globalThis.addEventListener?.("message", this.#onPreviewMessage);
