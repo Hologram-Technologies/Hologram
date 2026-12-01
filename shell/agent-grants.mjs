@@ -9,6 +9,7 @@
 import { canonical } from "./agent-context.mjs";
 import { anthropic, gemini, openaiCompatible } from "./agent-providers.mjs";
 import { ipfsApi } from "./prism-ipfs.mjs";
+import { githubTarget } from "./prism-github.mjs";
 
 export const SETTINGS_SCHEMA = "holospace/agent-settings/1";
 const enc = new TextEncoder();
@@ -37,7 +38,8 @@ export function checkSettings(s) {
   const ids = (list) => Array.isArray(list ?? []) && (list ?? []).every((id) => typeof id === "string" && /^[A-Za-z0-9:._-]{8,200}$/.test(id));
   if (s.team !== undefined && (typeof s.team !== "object" || s.team === null || !ids(s.team.signers) || !ids(s.team.revoked))) refuse("agent.settings", "team names the Prism IDs that may sign its policy, and those revoked");
   // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API origin.
-  if (s.publish !== undefined) { try { if (typeof s.publish !== "object" || Object.keys(s.publish).some((k) => k !== "ipfs") || (s.publish.ipfs !== undefined && ipfsApi(s.publish.ipfs) !== s.publish.ipfs)) throw 0; } catch { refuse("agent.settings", "publish names an IPFS node's API: http://127.0.0.1:<port>, or https://<host>"); } }
+  if (s.publish !== undefined) { try { if (typeof s.publish !== "object" || Object.keys(s.publish).some((k) => !["ipfs", "github", "secret"].includes(k)) || (s.publish.ipfs !== undefined && ipfsApi(s.publish.ipfs) !== s.publish.ipfs)
+    || (s.publish.github !== undefined && (githubTarget(s.publish.github) === null || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(s.publish.secret ?? ""))) || (s.publish.ipfs !== undefined && s.publish.github !== undefined)) throw 0; } catch { refuse("agent.settings", "publish names one place: an IPFS node's API (http://127.0.0.1:<port>, or https://<host>), or a GitHub repository (owner/repo) and the name of its token"); } }
   return s;
 }
 

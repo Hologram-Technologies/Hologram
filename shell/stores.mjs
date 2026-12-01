@@ -26,6 +26,9 @@ const local = (host) => host === "localhost" || host === "127.0.0.1";
  */
 export function storeUrl(reference, base = globalThis.location?.href) {
   const text = String(reference ?? "").trim();
+  // ipfs:<cid>, as prism-code push ipfs names a store: read over plain HTTPS from the gateway its link uses.
+  const i = /^ipfs:(b[a-z2-7]{58,})$/.exec(text);
+  if (i) return `https://ipfs.filebase.io/ipfs/${i[1]}/`;
   const g = GITHUB.exec(text);
   if (g) return g[2] === "." || g[2] === ".." ? null : `https://raw.githubusercontent.com/${g[1]}/${g[2]}/${g[3] ?? "HEAD"}/`;
   let u;
@@ -42,7 +45,7 @@ export function parseHoloLink(text, base) {
   for (const [name, value] of new URLSearchParams(m[2] ?? "")) {
     if (name !== "from") refuse("holo.link", `a holo link takes only from=<store>, not ${name}`);
     const url = storeUrl(value, base);
-    if (!url) refuse("holo.link", `${value} is not a store: github:<owner>/<repo>[@<branch>], or an https address`);
+    if (!url) refuse("holo.link", `${value} is not a store: ipfs:<cid>, github:<owner>/<repo>[@<branch>], or an https address`);
     if (!stores.includes(url)) stores.push(url);
   }
   return { label: m[1], stores };

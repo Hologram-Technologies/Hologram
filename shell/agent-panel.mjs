@@ -11,6 +11,7 @@ import { SETTINGS_SCHEMA, readSettings, writeSettings } from "./agent-grants.mjs
 import { SEARCH } from "./agent-search.mjs";
 import { remoteMcp } from "./agent-mcp-client.mjs";
 import { ipfsApi } from "./prism-ipfs.mjs";
+import { githubTarget } from "./prism-github.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 
 /** Where each provider's key goes (its host, header and prefix). */
@@ -154,6 +155,23 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     await save({ ...settings, publish: { ipfs: api } }, `share publishes to the IPFS node at ${api}. Allow ${location.origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).`);
   } } }, field("agent-ipfs-api", "IPFS node API", ipfsUrl), el("button", { type: "submit", text: "Use" }),
   el("button", { type: "button", id: "agent-ipfs-clear", text: "Stop publishing", on: { click: () => { const { publish, ...rest } = settings; return save(rest, "share hands the holo over as a file again; nothing is published."); } } }));
+  // Or a public GitHub repository, as prism-code push github: writes one (prism-github.mjs): the token is sealed like a
+  // model's key, for api.github.com's /repos/ alone, and never shown again.
+  const githubRepo = el("input", { id: "agent-github-repo", type: "text", placeholder: "you/apps", autocomplete: "off", spellcheck: false });
+  const githubToken = el("input", { id: "agent-github-token", type: "password", autocomplete: "off", spellcheck: false });
+  const githubForm = el("form", { id: "agent-github-form", on: { submit: async (event) => {
+    event.preventDefault();
+    const value = githubToken.value;
+    githubToken.value = "";
+    let target; try { target = githubTarget(githubRepo.value.trim()); } catch (error) { return tell(`Not kept: ${error.message}.`); }
+    if (!value) return tell("Not kept: no token was typed.");
+    const name = "github-publish";
+    try {
+      await secrets.grant({ name, host: "api.github.com", route: "/repos/", header: "authorization", prefix: "Bearer ", value });
+      const github = `${target.owner}/${target.repo}${target.branch ? `@${target.branch}` : ""}`;
+      await save({ ...settings, publish: { github, secret: name }, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `share publishes to github:${github}; the token is sealed, for api.github.com only.`);
+    } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
+  } } }, field("agent-github-repo", "GitHub repository", githubRepo), field("agent-github-token", "Token", githubToken), el("button", { type: "submit", text: "Use" }));
 
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
@@ -172,7 +190,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
     modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
     ipfsUrl.value = settings.publish?.ipfs ?? "";
-    ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : "share hands the holo over as a file: no IPFS node is named.";
+    ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : settings.publish?.github ? `share publishes to github:${settings.publish.github}.` : "share hands the holo over as a file: nowhere to publish is named.";
     privacy.value = settings.privacy; allowed.value = settings.allowed; budget.value = String(settings.budget.perDay);
     mcpList.replaceChildren(...settings.mcp.map((m) => el("fieldset", { "data-server": m.name }, el("legend", { text: `${m.name}: ${m.url}` }),
       (m.tools ?? []).map((t) => field(`agent-mcp-${m.name}-${t}`, t, (() => {
@@ -194,7 +212,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     el("h3", { text: "MCP servers" }), mcpForm, mcpList,
     el("h3", { text: "Web pages" }), webForm, webList,
     el("h3", { text: "Web search" }), searchForm,
-    el("h3", { text: "Publishing" }), ipfsNow, ipfsForm,
+    el("h3", { text: "Publishing" }), ipfsNow, ipfsForm, githubForm,
     status,
   );
   paint();

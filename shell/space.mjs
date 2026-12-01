@@ -37,6 +37,7 @@ import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
 import { readSettings } from "./agent-grants.mjs";
+import { secrets as secretsOf } from "./agent-secrets.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (id, text) => { $(id).textContent = text; };
@@ -385,7 +386,10 @@ async function begin() {
   const toolchain = h.toolchain();
   // share publishes to the IPFS node the person named in the AI settings (prism-ipfs.mjs), each request judged by the
   // egress word; with none named, the holo is handed over as a file.
-  const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id) });
+  // A GitHub token is the vault's: the secret worker attaches it, so this page only asks it to send (started on first use).
+  let vaultHere = null;
+  const send = (name, url, init) => (vaultHere ??= secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" }))).send(name, url, init);
+  const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
   terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
 
   // The running app runs as a container in this holospace: in a worker of its own, under the holospace's
