@@ -532,11 +532,19 @@ Measured (Node, one desktop):
 | Memo hit | ≤ 1 ms; Tab hit ≤ 16 ms | 0.014 ms |
 | MCP round trip, signed both ways | ≤ 15 ms | 1.01 ms (in memory, no socket) |
 
+Done since (2026-12-01, continued):
+- Browser access checked live from https://hologram-technologies.github.io (preflight and a keyless POST): api.anthropic.com (with its opt-in header, which the adapter sends), api.openai.com and generativelanguage.googleapis.com all answer the origin; no relay is needed (D6).
+- The tool loop in every provider's own shape: Anthropic content blocks, chat completions' tool calls and tool messages, Gemini's functionCall and functionResponse parts; tool names travel with `__` for a dot.
+- 1.11 MCP outbound (`agent-mcp-client.mjs`): Streamable HTTP through the vault (egress word for the host, secret word for any token), the session id kept, each tool offered with the class the person gave it, an unclassed tool class 3, a server's answer tainting the session. Planted defect: an unclassed tool taken as read (the test fails).
+- 1.12 Settings per holospace (`agent-grants.mjs`): model grants, privacy class, the agent's class, daily budget, MCP servers; none, or unreadable, means no grant. The grant UI in the shell is not built.
+- Browser: the bridge's tab end over a real WebSocket (`agent-mcp.browser.test.mjs`) and a whole session (`agent-session.browser.test.mjs`) in Chromium, Firefox and WebKit. Budgets measured in each engine (one machine, Playwright's builds, medians of 20; Chromium / Firefox / WebKit): agent kernel open 58 / 120 / 111 ms; a decision never asked before 0.120 / 0.301 / 0.181 ms; pack of 50 files 0.7 / 2.0 / 1.0 ms; 20-file branch write plus checkpoint 5.1 / 13.0 / 6.0 ms; restore 2.2 / 6.0 / 3.0 ms; Tab memo hit under 1 ms. Each is within its budget.
+- D25: in-tab `init` writes the Prism skill from the pinned release's own files, byte for byte as `npx prism-code@0.11.9 init` (parity test).
+
 Not done in Phase 1 yet, said plainly:
-- Browser tests: only the secret worker so far (`test/agent-vault.browser.test.mjs`, Chromium, Firefox and WebKit on Windows, Playwright's builds: it opens the kernels itself, sends with the key only to the granted host, refuses the IDE principal and a page's reveal, and the page never gets the key). It also shows the limit D9 names: script of the shell's own origin could open the worker's database and use its non-extractable key; the wall against IDE, extension and View script is that they run on other origins. Not yet in a browser: the bridge's tab end over a real WebSocket, the session, and every budget above.
-- Live provider checks: each provider's browser access, and Tab latency against a real provider (the 300 ms budget is unmeasured).
-- 1.11 MCP outbound (the tab using remote MCP servers) and 1.12's grant UI: not started.
+- Browser tests: the secret worker (`test/agent-vault.browser.test.mjs`, Chromium, Firefox and WebKit on Windows, Playwright's builds: it opens the kernels itself, sends with the key only to the granted host, refuses the IDE principal and a page's reveal, and the page never gets the key). It also shows the limit D9 names: script of the shell's own origin could open the worker's database and use its non-extractable key; the wall against IDE, extension and View script is that they run on other origins. The bridge and the session are now tested in three browsers too (above).
+- Tab latency against a real provider (the 300 ms budget) is unmeasured: it needs a key the person grants.
+- The shell's grant UI (where the person adds a key, a model, a budget, an MCP server and its tools' classes) is not built; the settings and vault it would write are.
 - 1.14 UOR-Foundation/mcp's core as the frame layer waits on D19 (open); the bridge's own frame checks stand in.
-- HK-39 `toolchain` is proved and pinned but not yet asked when the toolchain loads (`toolchain.mjs` is being changed by holospace#16; wired after it merges). The pin is still prism-code 0.11.9 (D23 says follow latest, 0.11.12, through the pin workflow), and in-tab `init` still writes no Prism skill (D25).
-- The tool loop's messages are Anthropic-shaped; OpenAI-compatible and Gemini tool loops need their own message shapes.
+- HK-39 `toolchain` is proved and pinned but not yet asked when the toolchain loads (`toolchain.mjs` is being changed by holospace#16; wired after it merges). The pin is still prism-code 0.11.9: D23 says follow latest (0.11.12) through the pin workflow, which moves the toolchain and ide.json together; it has not run.
+- Prism IDE's side: drawing chat, inline edit, Tab ghost text and the diff review from the `ai.*` calls is Prism IDE's work (D12, open).
 - The store's compare-and-set is not atomic within one tab (reported to the Holospace session); transcript appends serialise per session to stay correct.
