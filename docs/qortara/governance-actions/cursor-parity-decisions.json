@@ -40,12 +40,15 @@
   {
    "id": "D25",
    "answer": "The in-tab Prism skill and template come only from the pinned prism-code release, as npx init fetches nothing."
+  },
+  {
+   "id": "D12",
+   "answer": "The AI surface in the IDE is a Holospace-owned VS Code web extension (shell/ide-extension/) that Prism IDE loads, with a dark look of its own in Cursor's manner (no Cursor branding); accepted 2026-12-01."
   }
  ],
  "still_open": [
   "D10: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
   "D11: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D12: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
   "D13: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
   "D14: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
   "D15: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
