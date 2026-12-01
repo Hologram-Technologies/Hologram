@@ -66,3 +66,41 @@ test("prerelease bounds and versions are answered as npm answers them, or refuse
   assert.equal(await resolver.maxSatisfying(["1.0.0-beta.2"], "^1.0.0-beta.2"), "1.0.0-beta.2");
   assert.equal(await resolver.maxSatisfying(["7.24.0", "7.0.0-beta.3", "8.0.0"], "^7.0.0-0"), "7.24.0");
 });
+
+// maxSatisfying tries versions greatest first by their numbers and stops at the first the kernel admits. Held here to
+// the exhaustive search it replaced (every version asked, the greatest kept by the kernel's order) and that search order
+// to the kernel's own, over random version lists and ranges, so the shortcut chooses exactly what the kernel would.
+test("maxSatisfying's greatest-first search chooses what asking every version would, and its order is the kernel's", async () => {
+  const semver = semverResolver(decide);
+  let seed = 7;
+  const rand = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const version = () => `${rand(3)}.${rand(4)}.${rand(5)}${rand(5) === 0 ? `-beta.${rand(3)}` : ""}`;
+  const exhaustive = async (versions, range) => {
+    let best = null;
+    for (const v of versions) {
+      let holds;
+      try { holds = await semver.satisfies(v, range); } catch (error) { if (error.code === "semver.prerelease") continue; throw error; }
+      if (holds && (best === null || (await semver.compare(v, best)) > 0)) best = v;
+    }
+    return best;
+  };
+  const ranges = ["*", "^1.0.0", "~1.2.0", ">=1.1.0 <2.0.0", "1.x", "^0.2.0", "2.1.3", "<1.0.0 || >=2.2.0", "^1.1.0-beta.0"];
+  let compared = 0;
+  for (let round = 0; round < 40; round += 1) {
+    const versions = [...new Set(Array.from({ length: 2 + rand(14) }, version))];
+    for (const range of ranges) {
+      let fast, slow;
+      try { fast = await semver.maxSatisfying(versions, range); } catch (error) { fast = error.code; }
+      try { slow = await exhaustive(versions, range); } catch (error) { slow = error.code; }
+      if (fast === "semver.prerelease") continue; // refused: two prereleases of one version, which neither search may order
+      assert.equal(fast, slow, `${range} over ${versions.join(" ")}`);
+      compared += 1;
+    }
+    const releases = versions.filter((v) => !v.includes("-"));
+    for (const a of releases) for (const b of releases) {
+      const byNumber = Math.sign(a.split(".").map(Number).reduce((d, n, i) => d || n - b.split(".").map(Number)[i], 0));
+      assert.equal(await semver.compare(a, b), byNumber, `${a} against ${b}`);
+    }
+  }
+  assert.ok(compared > 300, `${compared} searches compared`);
+});

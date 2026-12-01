@@ -1,8 +1,10 @@
 // npm version ranges over the runtime kernel's `semver` word (HK-19): what an in-tab installer asks to choose a
 // package's version. It reads a range's text (`||`, hyphen ranges, x-ranges and partial versions, ^ and ~, a leading
 // `v` or `=`) into sets of comparisons, as npm's semver 7 reads them, and puts every comparison to the kernel:
-// `semver <op> <version> <bound>`, op one of eq gt gte lt lte caret tilde, answered yes, no or invalid. It decides no
-// order itself: which version is greater is always the kernel's answer.
+// `semver <op> <version> <bound>`, op one of eq gt gte lt lte caret tilde, answered yes, no or invalid. Whether a
+// version satisfies, and which of two candidates is greater, are always the kernel's answers. maxSatisfying only tries
+// the candidates greatest first by their numbers and stops at the first the kernel admits: a search order, held to the
+// kernel's order by test/semver.test.mjs, so a package with hundreds of versions costs a few questions, not hundreds.
 //
 // Prereleases as far as the kernel can answer them: a release against a prerelease bound is exact (the bound is read
 // as its release); a prerelease satisfies only a range that names a prerelease of its own version (npm's rule), by
@@ -13,6 +15,12 @@
 const failure = (code, message) => Object.assign(new Error(message), { code });
 const NUMBER = /^(0|[1-9]\d{0,8})$/;
 const WILD = /^(\*|x|X)$/;
+
+/** A version's place in maxSatisfying's search: [major, minor, patch, 1 for a release or 0 for a prerelease], or null. */
+function searchKey(version) {
+  const m = typeof version === "string" ? /^v?(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(-[0-9A-Za-z.-]+)?$/.exec(version) : null;
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : 0] : null;
+}
 
 /** A version written in a range: [major, minor, patch] with null for a wildcard or a missing part. */
 function partial(text) {
@@ -144,15 +152,25 @@ export function semverResolver(decide) {
     satisfies: async (version, range) => satisfiesParsed(version, parseRange(range)),
     async maxSatisfying(versions, range) {
       const alternatives = parseRange(range);
-      let best = null;
+      let best = null, bestTuple = null;
       const unknown = []; // prereleases whose satisfying cannot be answered: refused only if one could be the greatest
-      for (const version of versions) {
+      const consider = async (version) => {
         let holds;
-        try { holds = await satisfiesParsed(version, alternatives); } catch (error) { if (error.code !== "semver.prerelease") throw error; unknown.push(version); continue; }
-        if (!holds) continue;
-        const bare = version.replace(/^v/, "");
-        if (best === null || (await compare(bare, best.replace(/^v/, ""))) > 0) best = version;
+        try { holds = await satisfiesParsed(version, alternatives); } catch (error) { if (error.code !== "semver.prerelease") throw error; unknown.push(version); return; }
+        if (!holds) return;
+        if (best === null || (await compare(version.replace(/^v/, ""), best.replace(/^v/, ""))) > 0) best = version;
+      };
+      // Greatest first by number; a release before its own prereleases. Once one is admitted, no version of a smaller
+      // release can be greater, so the search stops there.
+      const numbered = [], other = [];
+      for (const version of versions) { const key = searchKey(version); (key ? numbered : other).push([key, version]); }
+      numbered.sort(([a], [b]) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2] || b[3] - a[3]);
+      for (const [key, version] of numbered) {
+        if (bestTuple !== null && (key[0] !== bestTuple[0] || key[1] !== bestTuple[1] || key[2] !== bestTuple[2])) break;
+        await consider(version);
+        if (best !== null && bestTuple === null) bestTuple = searchKey(best);
       }
+      for (const [, version] of other) await consider(version);
       for (const version of unknown) {
         const tuple = version.replace(/^v/, "").split("-")[0];
         // A prerelease of T is below every version of a greater T and below T's release; only then is it known not to win.

@@ -14,9 +14,10 @@
 // every platform's optional dependencies, as npm's does; only those for this platform (os, cpu) are written, and an
 // optional dependency that cannot be resolved is left out.
 //
-// Content addressing: each tarball is kept in the store under its BLAKE3 label, and each of its files too, with the
-// tags `npm/tarball:<sha512 hex>` and `npm/files:<sha512 hex>` naming them by the registry's integrity. A package seen
-// before is not fetched or unpacked again: its files come from the store, each verified on the way. With a
+// Content addressing: each tarball is kept in the store under its BLAKE3 label, with the tag `npm/tarball:<sha512 hex>`
+// naming it by the registry's integrity. A package seen before is not fetched again: its tarball comes from the store,
+// verified by its label on the way, and is unpacked here (one blob a package, not one a file: a browser's storage
+// pays per operation, and unpacking costs less than reading each file back). With a
 // package-lock.json whose top level matches package.json, nothing is resolved: every package is taken as the lockfile
 // names it, so a repeat install of a lockfile already in the store is a mount.
 //
@@ -399,36 +400,18 @@ export function lockfileMatches(manifest, lock) {
 async function filesOf(entry, { store, reg, after }) {
   const sri = String(entry.integrity ?? "").split(/\s+/).find((part) => part.startsWith("sha512-"));
   const tag = sri ? hex(fromBase64(sri.slice(7))) : null;
-  if (store && tag) {
-    const listed = await store.getTag("npm/files", tag);
-    const listing = listed ? await store.getBlob(listed) : null;
-    if (listing) {
-      const list = JSON.parse(dec.decode(listing));
-      const files = [];
-      for (const [path, label, mode] of list.files) {
-        const bytes = await store.getBlob(label);
-        if (bytes === null) { files.length = 0; break; }
-        files.push([path, bytes, mode]);
-      }
-      // These bytes were held to this sha512 when they were kept, and the store has just verified every one by its label.
-      if (files.length === list.files.length) { const answer = await after("sha512", entry); return answer === "take" ? { files, from: "store" } : { skipped: answer }; }
-    }
-  }
   let tarball = null;
   if (store && tag) { const label = await store.getTag("npm/tarball", tag); if (label) tarball = await store.getBlob(label); }
   const fetched = tarball === null;
   if (fetched) tarball = await reg.tarball(entry.resolved);
-  const checked = await integrityOf(tarball, entry.integrity, null);
+  // A tarball from the store was held to this sha512 when it was kept, and the store has just verified it by its label.
+  const checked = fetched ? await integrityOf(tarball, entry.integrity, null) : { integrity: "sha512", sha512: tag };
   const answer = await after(checked.integrity, entry, checked.detail);
   if (answer !== "take") return { skipped: answer };
-  const sha512 = checked.sha512;
   const files = untar(await gunzip(tarball));
-  if (store) {
+  if (store && fetched) {
     const { label } = await store.putBlob(tarball);
-    await store.setTag("npm/tarball", sha512, label);
-    const list = [];
-    for (const [path, bytes, mode] of files) list.push([path, (await store.putBlob(bytes)).label, mode]);
-    await store.setTag("npm/files", sha512, (await store.putBlob(enc.encode(JSON.stringify({ name: entry.name, version: entry.version, files: list })))).label);
+    await store.setTag("npm/tarball", checked.sha512, label);
   }
   return { files, from: fetched ? "registry" : "store" };
 }

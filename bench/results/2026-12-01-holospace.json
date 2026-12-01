@@ -1,6 +1,6 @@
 {
   "page": "holospace",
-  "date": "2026-12-01T13:34:55.837Z",
+  "date": "2026-12-01T13:45:07.882Z",
   "machine": {
     "cpu": "AMD RYZEN AI MAX 390 w/ Radeon 8050S           ",
     "cores": 24,
@@ -13,15 +13,15 @@
       "version": "141.0.7390.37",
       "medians": {
         "boot": 3,
-        "mount": 207,
-        "node -p": 66,
-        "fs write 1000": 7,
-        "fs read 1000": 6,
-        "npm install (vite, no lockfile)": 2286,
-        "vite dev to server-ready": 430,
-        "npm install (lockfile, warm cache)": 456,
-        "wasi spawn to exit, first": 658,
-        "wasi spawn to exit, warm": 91
+        "mount": 212,
+        "node -p": 64,
+        "fs write 1000": 8,
+        "fs read 1000": 5,
+        "npm install (vite, no lockfile)": 1508,
+        "vite dev to server-ready": 466,
+        "npm install (lockfile, warm cache)": 145,
+        "wasi spawn to exit, first": 647,
+        "wasi spawn to exit, warm": 77
       },
       "facts": {
         "isolated": false,
@@ -31,7 +31,7 @@
         "path": "/bin:/usr/bin:/usr/local/bin",
         "workdir": "/home/project",
         "installExit": 0,
-        "installTail": "\r\nadded 12 packages in 5s\r\nskipped 1: fsevents@2.3.3\r\n",
+        "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
         "preview": {
           "port": 5173,
           "url": "http://localhost:5173"
@@ -48,15 +48,15 @@
           "isolated": false,
           "steps": {
             "boot": 3,
-            "mount": 231,
-            "node -p": 65,
-            "fs write 1000": 6,
-            "fs read 1000": 6,
-            "npm install (vite, no lockfile)": 4796,
-            "vite dev to server-ready": 561,
-            "npm install (lockfile, warm cache)": 487,
-            "wasi spawn to exit, first": 731,
-            "wasi spawn to exit, warm": 91
+            "mount": 241,
+            "node -p": 80,
+            "fs write 1000": 9,
+            "fs read 1000": 5,
+            "npm install (vite, no lockfile)": 4112,
+            "vite dev to server-ready": 398,
+            "npm install (lockfile, warm cache)": 145,
+            "wasi spawn to exit, first": 646,
+            "wasi spawn to exit, warm": 77
           },
           "facts": {
             "isolated": false,
@@ -66,7 +66,7 @@
             "path": "/bin:/usr/bin:/usr/local/bin",
             "workdir": "/home/project",
             "installExit": 0,
-            "installTail": "\r\nadded 12 packages in 5s\r\nskipped 1: fsevents@2.3.3\r\n",
+            "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
               "port": 5173,
               "url": "http://localhost:5173"
@@ -83,16 +83,16 @@
           "run": 2,
           "isolated": false,
           "steps": {
-            "boot": 4,
-            "mount": 207,
-            "node -p": 66,
-            "fs write 1000": 7,
+            "boot": 3,
+            "mount": 212,
+            "node -p": 64,
+            "fs write 1000": 8,
             "fs read 1000": 6,
-            "npm install (vite, no lockfile)": 2012,
-            "vite dev to server-ready": 378,
-            "npm install (lockfile, warm cache)": 384,
-            "wasi spawn to exit, first": 658,
-            "wasi spawn to exit, warm": 103
+            "npm install (vite, no lockfile)": 1508,
+            "vite dev to server-ready": 466,
+            "npm install (lockfile, warm cache)": 145,
+            "wasi spawn to exit, first": 684,
+            "wasi spawn to exit, warm": 85
           },
           "facts": {
             "isolated": false,
@@ -102,7 +102,7 @@
             "path": "/bin:/usr/bin:/usr/local/bin",
             "workdir": "/home/project",
             "installExit": 0,
-            "installTail": "\r\nadded 12 packages in 2s\r\nskipped 1: fsevents@2.3.3\r\n",
+            "installTail": "\r\nadded 12 packages in 1s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
               "port": 5173,
               "url": "http://localhost:5173"
@@ -120,15 +120,84 @@
           "isolated": false,
           "steps": {
             "boot": 3,
-            "mount": 198,
-            "node -p": 74,
+            "mount": 202,
+            "node -p": 54,
             "fs write 1000": 7,
-            "fs read 1000": 6,
-            "npm install (vite, no lockfile)": 2286,
-            "vite dev to server-ready": 430,
-            "npm install (lockfile, warm cache)": 456,
-            "wasi spawn to exit, first": 633,
-            "wasi spawn to exit, warm": 90
+            "fs read 1000": 5,
+            "npm install (vite, no lockfile)": 1368,
+            "vite dev to server-ready": 489,
+            "npm install (lockfile, warm cache)": 158,
+            "wasi spawn to exit, first": 647,
+            "wasi spawn to exit, warm": 61
+          },
+          "facts": {
+            "isolated": false,
+            "node": "{\"version\":\"v22.21.0\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"22.21.0\",\"v8\":\"12.4.254.21-node.33\",\"uv\":\"1.51.0\",\"modules\":\"127\",\"holospace\":\"1\"}}",
+            "shell": "/bin/jsh",
+            "npm": "10.9.4",
+            "path": "/bin:/usr/bin:/usr/local/bin",
+            "workdir": "/home/project",
+            "installExit": 0,
+            "installTail": "\r\nadded 12 packages in 1s\r\nskipped 1: fsevents@2.3.3\r\n",
+            "preview": {
+              "port": 5173,
+              "url": "http://localhost:5173"
+            },
+            "warmExit": 0,
+            "firstExit": 0,
+            "jsHeapBytes": 76600000
+          },
+          "errors": []
+        }
+      ]
+    },
+    "firefox": {
+      "version": "142.0.1",
+      "medians": {
+        "boot": 1,
+        "mount": 410,
+        "node -p": 184,
+        "fs write 1000": 13,
+        "fs read 1000": 10,
+        "npm install (vite, no lockfile)": 2369,
+        "vite dev to server-ready": 452,
+        "npm install (lockfile, warm cache)": 394,
+        "wasi spawn to exit, first": 1002,
+        "wasi spawn to exit, warm": 93
+      },
+      "facts": {
+        "isolated": false,
+        "node": "{\"version\":\"v22.21.0\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"22.21.0\",\"v8\":\"12.4.254.21-node.33\",\"uv\":\"1.51.0\",\"modules\":\"127\",\"holospace\":\"1\"}}",
+        "shell": "/bin/jsh",
+        "npm": "10.9.4",
+        "path": "/bin:/usr/bin:/usr/local/bin",
+        "workdir": "/home/project",
+        "installExit": 0,
+        "installTail": "\r\nadded 12 packages in 2s\r\nskipped 1: fsevents@2.3.3\r\n",
+        "preview": {
+          "port": 5173,
+          "url": "http://localhost:5173"
+        },
+        "warmExit": 0,
+        "firstExit": 0
+      },
+      "runs": [
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 1,
+          "isolated": false,
+          "steps": {
+            "boot": 2,
+            "mount": 410,
+            "node -p": 201,
+            "fs write 1000": 13,
+            "fs read 1000": 10,
+            "npm install (vite, no lockfile)": 2369,
+            "vite dev to server-ready": 452,
+            "npm install (lockfile, warm cache)": 367,
+            "wasi spawn to exit, first": 1012,
+            "wasi spawn to exit, warm": 93
           },
           "facts": {
             "isolated": false,
@@ -144,75 +213,6 @@
               "url": "http://localhost:5173"
             },
             "warmExit": 0,
-            "firstExit": 0,
-            "jsHeapBytes": 97400000
-          },
-          "errors": []
-        }
-      ]
-    },
-    "firefox": {
-      "version": "142.0.1",
-      "medians": {
-        "boot": 1,
-        "mount": 439,
-        "node -p": 155,
-        "fs write 1000": 15,
-        "fs read 1000": 10,
-        "npm install (vite, no lockfile)": 13882,
-        "vite dev to server-ready": 574,
-        "npm install (lockfile, warm cache)": 3414,
-        "wasi spawn to exit, first": 1075,
-        "wasi spawn to exit, warm": 130
-      },
-      "facts": {
-        "isolated": false,
-        "node": "{\"version\":\"v22.21.0\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"22.21.0\",\"v8\":\"12.4.254.21-node.33\",\"uv\":\"1.51.0\",\"modules\":\"127\",\"holospace\":\"1\"}}",
-        "shell": "/bin/jsh",
-        "npm": "10.9.4",
-        "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/project",
-        "installExit": 0,
-        "installTail": "\r\nadded 12 packages in 14s\r\nskipped 1: fsevents@2.3.3\r\n",
-        "preview": {
-          "port": 5173,
-          "url": "http://localhost:5173"
-        },
-        "warmExit": 0,
-        "firstExit": 0
-      },
-      "runs": [
-        {
-          "engine": "firefox",
-          "version": "142.0.1",
-          "run": 1,
-          "isolated": false,
-          "steps": {
-            "boot": 1,
-            "mount": 424,
-            "node -p": 155,
-            "fs write 1000": 15,
-            "fs read 1000": 10,
-            "npm install (vite, no lockfile)": 13882,
-            "vite dev to server-ready": 535,
-            "npm install (lockfile, warm cache)": 3414,
-            "wasi spawn to exit, first": 1008,
-            "wasi spawn to exit, warm": 130
-          },
-          "facts": {
-            "isolated": false,
-            "node": "{\"version\":\"v22.21.0\",\"platform\":\"linux\",\"arch\":\"x64\",\"versions\":{\"node\":\"22.21.0\",\"v8\":\"12.4.254.21-node.33\",\"uv\":\"1.51.0\",\"modules\":\"127\",\"holospace\":\"1\"}}",
-            "shell": "/bin/jsh",
-            "npm": "10.9.4",
-            "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
-            "installExit": 0,
-            "installTail": "\r\nadded 12 packages in 14s\r\nskipped 1: fsevents@2.3.3\r\n",
-            "preview": {
-              "port": 5173,
-              "url": "http://localhost:5173"
-            },
-            "warmExit": 0,
             "firstExit": 0
           },
           "errors": []
@@ -223,16 +223,16 @@
           "run": 2,
           "isolated": false,
           "steps": {
-            "boot": 2,
-            "mount": 770,
-            "node -p": 332,
-            "fs write 1000": 16,
-            "fs read 1000": 10,
-            "npm install (vite, no lockfile)": 14488,
-            "vite dev to server-ready": 595,
-            "npm install (lockfile, warm cache)": 3408,
-            "wasi spawn to exit, first": 1075,
-            "wasi spawn to exit, warm": 117
+            "boot": 1,
+            "mount": 419,
+            "node -p": 156,
+            "fs write 1000": 12,
+            "fs read 1000": 8,
+            "npm install (vite, no lockfile)": 2375,
+            "vite dev to server-ready": 449,
+            "npm install (lockfile, warm cache)": 394,
+            "wasi spawn to exit, first": 911,
+            "wasi spawn to exit, warm": 89
           },
           "facts": {
             "isolated": false,
@@ -242,7 +242,7 @@
             "path": "/bin:/usr/bin:/usr/local/bin",
             "workdir": "/home/project",
             "installExit": 0,
-            "installTail": "\r\nadded 12 packages in 14s\r\nskipped 1: fsevents@2.3.3\r\n",
+            "installTail": "\r\nadded 12 packages in 2s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
               "port": 5173,
               "url": "http://localhost:5173"
@@ -259,15 +259,15 @@
           "isolated": false,
           "steps": {
             "boot": 1,
-            "mount": 439,
-            "node -p": 148,
+            "mount": 355,
+            "node -p": 184,
             "fs write 1000": 14,
-            "fs read 1000": 12,
-            "npm install (vite, no lockfile)": 12313,
-            "vite dev to server-ready": 574,
-            "npm install (lockfile, warm cache)": 4200,
-            "wasi spawn to exit, first": 1199,
-            "wasi spawn to exit, warm": 135
+            "fs read 1000": 10,
+            "npm install (vite, no lockfile)": 2206,
+            "vite dev to server-ready": 479,
+            "npm install (lockfile, warm cache)": 403,
+            "wasi spawn to exit, first": 1002,
+            "wasi spawn to exit, warm": 115
           },
           "facts": {
             "isolated": false,
@@ -277,7 +277,7 @@
             "path": "/bin:/usr/bin:/usr/local/bin",
             "workdir": "/home/project",
             "installExit": 0,
-            "installTail": "\r\nadded 12 packages in 12s\r\nskipped 1: fsevents@2.3.3\r\n",
+            "installTail": "\r\nadded 12 packages in 2s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
               "port": 5173,
               "url": "http://localhost:5173"
@@ -292,16 +292,16 @@
     "webkit": {
       "version": "26.0",
       "medians": {
-        "boot": 4,
-        "mount": 307,
-        "node -p": 213,
-        "fs write 1000": 17,
-        "fs read 1000": 9,
-        "npm install (vite, no lockfile)": 20471,
-        "vite dev to server-ready": 616,
-        "npm install (lockfile, warm cache)": 2337,
-        "wasi spawn to exit, first": 1899,
-        "wasi spawn to exit, warm": 354
+        "boot": 3,
+        "mount": 277,
+        "node -p": 180,
+        "fs write 1000": 6,
+        "fs read 1000": 6,
+        "npm install (vite, no lockfile)": 4155,
+        "vite dev to server-ready": 507,
+        "npm install (lockfile, warm cache)": 717,
+        "wasi spawn to exit, first": 1511,
+        "wasi spawn to exit, warm": 306
       },
       "facts": {
         "isolated": false,
@@ -311,7 +311,7 @@
         "path": "/bin:/usr/bin:/usr/local/bin",
         "workdir": "/home/project",
         "installExit": 0,
-        "installTail": "\r\nadded 12 packages in 20s\r\nskipped 1: fsevents@2.3.3\r\n",
+        "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
         "preview": {
           "port": 5173,
           "url": "http://localhost:5173"
@@ -326,16 +326,16 @@
           "run": 1,
           "isolated": false,
           "steps": {
-            "boot": 4,
-            "mount": 307,
-            "node -p": 213,
-            "fs write 1000": 19,
-            "fs read 1000": 15,
-            "npm install (vite, no lockfile)": 20356,
-            "vite dev to server-ready": 719,
-            "npm install (lockfile, warm cache)": 2341,
-            "wasi spawn to exit, first": 1752,
-            "wasi spawn to exit, warm": 325
+            "boot": 3,
+            "mount": 289,
+            "node -p": 232,
+            "fs write 1000": 9,
+            "fs read 1000": 9,
+            "npm install (vite, no lockfile)": 4155,
+            "vite dev to server-ready": 443,
+            "npm install (lockfile, warm cache)": 705,
+            "wasi spawn to exit, first": 1474,
+            "wasi spawn to exit, warm": 294
           },
           "facts": {
             "isolated": false,
@@ -345,7 +345,7 @@
             "path": "/bin:/usr/bin:/usr/local/bin",
             "workdir": "/home/project",
             "installExit": 0,
-            "installTail": "\r\nadded 12 packages in 20s\r\nskipped 1: fsevents@2.3.3\r\n",
+            "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
               "port": 5173,
               "url": "http://localhost:5173"
@@ -361,16 +361,16 @@
           "run": 2,
           "isolated": false,
           "steps": {
-            "boot": 3,
-            "mount": 280,
-            "node -p": 229,
-            "fs write 1000": 17,
-            "fs read 1000": 9,
-            "npm install (vite, no lockfile)": 20514,
-            "vite dev to server-ready": 466,
-            "npm install (lockfile, warm cache)": 2337,
-            "wasi spawn to exit, first": 1899,
-            "wasi spawn to exit, warm": 354
+            "boot": 2,
+            "mount": 200,
+            "node -p": 172,
+            "fs write 1000": 4,
+            "fs read 1000": 4,
+            "npm install (vite, no lockfile)": 3699,
+            "vite dev to server-ready": 507,
+            "npm install (lockfile, warm cache)": 717,
+            "wasi spawn to exit, first": 1865,
+            "wasi spawn to exit, warm": 306
           },
           "facts": {
             "isolated": false,
@@ -380,7 +380,7 @@
             "path": "/bin:/usr/bin:/usr/local/bin",
             "workdir": "/home/project",
             "installExit": 0,
-            "installTail": "\r\nadded 12 packages in 20s\r\nskipped 1: fsevents@2.3.3\r\n",
+            "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
               "port": 5173,
               "url": "http://localhost:5173"
@@ -397,15 +397,15 @@
           "isolated": false,
           "steps": {
             "boot": 4,
-            "mount": 312,
-            "node -p": 185,
-            "fs write 1000": 10,
-            "fs read 1000": 4,
-            "npm install (vite, no lockfile)": 20471,
-            "vite dev to server-ready": 616,
-            "npm install (lockfile, warm cache)": 2333,
-            "wasi spawn to exit, first": 1914,
-            "wasi spawn to exit, warm": 371
+            "mount": 277,
+            "node -p": 180,
+            "fs write 1000": 6,
+            "fs read 1000": 6,
+            "npm install (vite, no lockfile)": 4507,
+            "vite dev to server-ready": 831,
+            "npm install (lockfile, warm cache)": 823,
+            "wasi spawn to exit, first": 1511,
+            "wasi spawn to exit, warm": 339
           },
           "facts": {
             "isolated": false,
@@ -415,7 +415,7 @@
             "path": "/bin:/usr/bin:/usr/local/bin",
             "workdir": "/home/project",
             "installExit": 0,
-            "installTail": "\r\nadded 12 packages in 20s\r\nskipped 1: fsevents@2.3.3\r\n",
+            "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
               "port": 5173,
               "url": "http://localhost:5173"
