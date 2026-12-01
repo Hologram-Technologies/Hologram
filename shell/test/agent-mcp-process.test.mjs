@@ -61,7 +61,7 @@ test("the bridge process: another site's page is refused; the person's holospace
   let err = "";
   child.stderr.on("data", (d) => { err += d; });
   try {
-    await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`bridge did not start: ${err}`)), 15000); child.stderr.on("data", () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); resolve(); } }); });
+    await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`bridge did not start: ${err}`)), 15000); const check = () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); resolve(); } }; child.stderr.on("data", check); check(); });
     const evil = await connect("https://evil.example").catch((e) => ({ error: e }));
     assert.ok(evil.refused === 403 || evil.error, "another origin is refused");
 
