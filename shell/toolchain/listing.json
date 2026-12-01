@@ -1,9 +1,9 @@
 {
  "schema": "holospace/toolchain/2",
  "prismCode": {
-  "version": "0.11.13",
-  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.13.tgz",
-  "integrity": "sha512-ER5TSROypEtOBnsJFxMV8uNcmwmTzImwgcRuLaPuOz2HitqKiGYm9cR85PFWidshf0jqWX8fDV1OjA5V7DXugA=="
+  "version": "0.11.14",
+  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.14.tgz",
+  "integrity": "sha512-m5lDKgOtfNY87eweKxReZWE4XT71+X6mfsqGw3miG83bw+anAlC2jSwUBjoch85j9G8MJSQmknT41bxDFV1LXQ=="
  },
  "source": "https://uor-foundation.github.io/prismpm/",
  "store": "kappa/",
@@ -152,8 +152,8 @@
    "bytes": 6671
   },
   "src/journey/model-eval.mjs": {
-   "kappa": "blake3:e2c7cb564b1c3fa3eeb5cb08436cec8ab5c6dd2a4a09af0943184681d754e8e1",
-   "bytes": 26704
+   "kappa": "blake3:b5301031a718728769794d041b6a95a986b0329f9c13bd68767f471ed8d2259e",
+   "bytes": 26711
   },
   "src/journey/model-guest.mjs": {
    "kappa": "blake3:e93617a5d14d4bf605504f04eb84738dafef16119335062a23df0b5231dd5230",
@@ -288,7 +288,7 @@
    "bytes": 8564
   },
   "src/version.mjs": {
-   "kappa": "blake3:54c26b8baa19d5e4c47cbe092b155354e9a7f144aff2199a14c34d9c6ffcb775",
+   "kappa": "blake3:3de8b505db7c069439fc673a8a9d7f4f50f3a0100bfb1885dedd0b86dc0e33c6",
    "bytes": 342
   },
   "src/view.mjs": {
