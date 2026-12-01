@@ -1,0 +1,55 @@
+// The agent kernel's words, as the agent surface asks them (docs/CURSOR-PARITY.md, section 7).
+//
+// Each word is one request line: the word, then its fields in order, each one of the values the kernel admits.
+// This module only puts facts in the kernel's order and reads its one-word answer: it decides nothing. A fact the
+// caller did not give, or gave as something the kernel does not know, is not guessed: the line goes to the kernel as
+// it is and the kernel answers `invalid`, which every caller here treats as a refusal (fail closed).
+//
+// The field order is the wire format of HK-23 to HK-29, HK-37 and HK-39 (test/specs/<word>.json); the rules are only
+// in the kernel.
+
+export const FIELDS = Object.freeze({
+  egress: ["host", "scheme", "cors", "relay", "pack"],
+  secret: ["principal", "action", "host", "consent"],
+  model: ["grant", "pack", "privacy", "provider", "weights", "budget"],
+  context: ["place", "ignored", "kind", "grant", "origin", "fetch", "size"],
+  tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent"],
+  bridge: ["key", "signature", "nonce", "time", "session", "channel", "frame"],
+  apply: ["principal", "action", "target", "base", "accept", "grant"],
+  memo: ["inputs", "step", "source", "signed", "rederived"],
+  toolchain: ["files", "integrity", "version", "approval", "chooser", "pins"],
+});
+
+/** What each word answers when the call may go ahead. Anything else is not "go ahead". */
+export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"] });
+
+const WORD = /^[a-z]+$/;
+const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
+
+/** The request line for `word` from `facts` ({ field: value }). A missing or malformed fact makes a line the kernel refuses. */
+export function lineOf(word, facts) {
+  const fields = FIELDS[word] ?? refuse("agent.word", `${JSON.stringify(word)} is not a word of the agent kernel`);
+  return fields.map((name) => {
+    const value = facts?.[name];
+    return typeof value === "string" && WORD.test(value) ? value : "?";
+  }).join(" ");
+}
+
+/** Asks one word. Gives the kernel's answer word, "invalid" included. */
+export async function ask(kernels, word, facts) {
+  const kernel = kernels?.[word] ?? refuse("agent.kernel", `the agent kernel's ${word} word is not open`);
+  return kernel.decide(lineOf(word, facts));
+}
+
+/** Asks many words at once (one turn's calls), answers in the same order: the kernel opens once and answers each. */
+export const askAll = (kernels, asks) => Promise.all(asks.map(([word, facts]) => ask(kernels, word, facts)));
+
+/**
+ * Asks and demands a go-ahead: gives the answer when it is one of GO[word] (or one of `go`), and otherwise throws
+ * `agent.<word>` with the kernel's answer as `answer` and the line asked as `line`.
+ */
+export async function demand(kernels, word, facts, go = GO[word]) {
+  const answer = await ask(kernels, word, facts);
+  if (!go.includes(answer)) refuse(`agent.${word}`, `the agent kernel's ${word} word answered ${answer} for ${word} ${lineOf(word, facts)}`, { answer, line: `${word} ${lineOf(word, facts)}` });
+  return answer;
+}
