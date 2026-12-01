@@ -19,6 +19,7 @@ const port = await (async () => {
 })();
 
 let vfs = null;
+let running = null; // the process, once it runs: what it is given on stdin goes to it
 const incoming = new Set(); // paths changed by others, applied here: their announcements are not posted back
 const children = new Map(); // id -> the child's handlers
 let nextChild = 0;
@@ -62,6 +63,8 @@ function network(message) {
 
 port.on((message) => {
   if (network(message)) return;
+  if (message.stdin !== undefined) { running?.input(message.stdin); return; }
+  if (message.stdinEnd) { running?.endInput(); return; }
   if (message.external && vfs) { for (const [path, state] of message.external) { incoming.add(path); try { applyState(vfs, path, state); } catch { /* a change that cannot be taken here is left */ } } return; }
   if (message.child) { children.get(message.child.id)?.output(message.child.fd, message.child.text); return; }
   if (message.childExit) { const c = children.get(message.childExit.id); children.delete(message.childExit.id); c?.exit(message.childExit.code); return; }
@@ -97,6 +100,7 @@ port.on((message) => {
     return { input: (text) => port.post({ childInput: { id, text } }), end: () => port.post({ childEnd: { id } }), kill: () => port.post({ childKill: { id } }) };
   };
   const process = runNode({ ...run, vfs, spawnChild, transport, write: (fd, text) => port.post({ output: fd, text }) });
+  running = process;
   process.exit.then((code) => { flush(); port.post({ exit: code }); });
 });
 port.post({ ready: true });

@@ -80,9 +80,10 @@ test("npm install, npm run (pre and post, a package's command), npx, npm install
     const failed = await run(c, "npm", ["run", "fails"]);
     assert.equal(failed.code, 4);
     assert.doesNotMatch(failed.out, /^never$/m, "&& stops at a failure");
+    // A script's line is jsh's: a pipe runs as one.
     const piped = await run(c, "npm", ["run", "piped"]);
-    assert.equal(piped.code, 1);
-    assert.match(piped.out, /needs a shell \(a pipe\)/);
+    assert.equal(piped.code, 0, piped.out);
+    assert.match(piped.out, /\n\na\n$/);
     const missing = await run(c, "npm", ["run", "nope"]);
     assert.equal(missing.code, 1);
     assert.match(missing.out, /Missing script: "nope"/);
@@ -122,5 +123,30 @@ test("the quickstart: npm install, then npm start serving HTTP, reached by the p
     assert.equal(await server.exit, 143);
     assert.match(out, /App is live at http:\/\/localhost:3111/);
     assert.deepEqual(c.holospace.ports(), [], "the port is let go when its process is killed");
+  } finally { c.teardown(); }
+});
+
+test("pnpm and yarn: their verbs over the same installer and runner; and npm from jsh, piped", async () => {
+  const c = await WebContainer.boot({ kernels, warm: false, install: await registry() });
+  try {
+    await c.mount({ "package.json": { file: { contents: JSON.stringify({ name: "app", version: "1.0.0", dependencies: { greet: "^1.0.0" }, scripts: { hello: "greet-cli from-a-script" } }) } } });
+    assert.equal((await run(c, "pnpm", ["-v"])).out, "9.15.9\n");
+    assert.equal((await run(c, "yarn", ["--version"])).out, "1.22.22\n");
+    const installed = await run(c, "pnpm", ["install"]);
+    assert.equal(installed.code, 0, installed.out);
+    assert.ok(await c.fs.readFile("node_modules/greet/package.json", "utf-8"));
+    const added = await run(c, "yarn", ["add", "tiny", "--dev"]);
+    assert.equal(added.code, 0, added.out);
+    assert.deepEqual(JSON.parse(await c.fs.readFile("package.json", "utf-8")).devDependencies, { tiny: "^2.3.0" });
+    assert.match((await run(c, "yarn", ["hello"])).out, /greet says from-a-script one-one\n$/, "a script by its name");
+    assert.match((await run(c, "pnpm", ["run", "hello"])).out, /greet says from-a-script one-one\n$/);
+    assert.equal((await run(c, "pnpm", ["greet-cli", "direct"])).out, "greet says direct one-one\n", "a package's command by its name");
+    const refused = await run(c, "yarn", ["upgrade-interactive"]);
+    assert.equal(refused.code, 1);
+    assert.match(refused.out, /yarn upgrade-interactive is not provided here/);
+    // npm started by jsh, its output piped to node.
+    const piped = await run(c, "jsh", ["-c", `npm run hello | node -e "process.stdin.on('data', (d) => process.stdout.write(String(d).toUpperCase()))"`]);
+    assert.equal(piped.code, 0, piped.out);
+    assert.match(piped.out, /GREET SAYS FROM-A-SCRIPT ONE-ONE\n$/);
   } finally { c.teardown(); }
 });

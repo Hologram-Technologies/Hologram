@@ -42,6 +42,10 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
   const own = new Set();
   let watcher = null;
   const children = new Map();
+  // Input sent before the process runs waits for it.
+  let started = false;
+  const waiting = [];
+  const toStdin = (message) => { if (ended) return; if (started) port.post(message); else waiting.push(message); };
   // The network: this process's listens (id -> [port, accept]) and its ends of connections (conn -> the other end).
   const listening = new Map();
   const peers = new Map();
@@ -115,6 +119,8 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
     else if (message.exit !== undefined) finish(message.exit);
     else if (message.ready) {
       port.post({ run: { snapshot: vfs.snapshot(), argv, env, cwd, root, table, ...(version ? { version } : {}) } });
+      started = true;
+      for (const message of waiting.splice(0)) port.post(message);
       watcher = vfs.fs.watch("/", { recursive: true }, (_event, name) => {
         const path = `/${name}`;
         if (own.delete(path)) return;
@@ -126,7 +132,8 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
   port.onerror = (error) => { controller.enqueue(`node: ${error?.message ?? error}\r\n`); finish(1); };
   return {
     output,
-    input: new WritableStream(),
+    // What is written is the process's stdin, in order, once it runs; closing it ends stdin.
+    input: new WritableStream({ write: (chunk) => toStdin({ stdin: typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk) }), close: () => toStdin({ stdinEnd: true }) }),
     exit,
     kill: () => finish(143),
     resize() {},

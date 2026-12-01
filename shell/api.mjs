@@ -3,8 +3,8 @@
 // and export are whole; spawn runs WebAssembly (WASI 0.2) programs from the holospace's command table, `node` in the
 // in-tab Node runtime (node-host.mjs), and `npm` and `npx` (npm.mjs). Its processes share one loopback network
 // (network.mjs): a port one opens is announced (port, server-ready) and reached by the others and by the page
-// (holospace.fetch). pnpm, yarn and the shell arrive later in Phase 2 (docs/WEBCONTAINERS-PARITY.md) and until then
-// answer as a command not found, never as a fake.
+// (holospace.fetch). `pnpm` and `yarn` are their common verbs over npm.mjs's installer and runner; `jsh` is the shell
+// (jsh.mjs). Any other name is a command not found, never a fake.
 //
 // It decides nothing. Processes are the process kernel's (HK-11) and their imports the imports kernel's (HK-10),
 // asked through the pinned kernels; the file system is vfs.mjs's live tree; nothing here needs cross-origin
@@ -275,7 +275,8 @@ export class WebContainer {
     if (!Array.isArray(args)) [args, options] = [[], args ?? {}];
     const program = this.#commands.get(command);
     if (!program && command === "node") return this.#node(args, options);
-    if (!program && (command === "npm" || command === "npx")) return this.#npm(command, args, options);
+    if (!program && ["npm", "npx", "pnpm", "yarn"].includes(command)) return this.#npm(command, args, options);
+    if (!program && command === "jsh") return this.#jsh(args, options);
     if (!program) return finished(`jsh: command not found: ${command}\r\n`, 127, options);
     const kernels = await (this.#kernels ??= openPinnedKernels());
     const { spawnProcess } = await import("./process.mjs");
@@ -312,17 +313,27 @@ export class WebContainer {
    * its resolve word's (HK-20), from the table of its answers read once for this container.
    */
   async #node(args, options) {
-    const kernels = await (this.#kernels ??= openPinnedKernels());
-    const path = String(await kernels.builtin.decide("js yes no no")).trim();
-    if (path !== "runtime") return finished(`jsh: node: the runtime kernel answered ${path} to "builtin js yes no no"
-`, 126, options);
-    const [{ spawnNode }, { decisionTable }] = await Promise.all([import("./node-host.mjs"), import("./resolve.mjs")]);
-    this.#resolveTable ??= decisionTable((line) => kernels.resolve.decide(line));
+    let table;
+    try { table = await this.#nodeTable(); } catch (error) { return finished(`jsh: node: ${error.message}\r\n`, 126, options); }
+    const { spawnNode } = await import("./node-host.mjs");
     const cwd = this.#at(options.cwd ?? ".");
     const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
-    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion, network: this.#network, onSpawn: (spec, sink) => this.#child(spec, sink) });
+    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table, version: this.#options.nodeVersion, network: this.#network, onSpawn: (spec, sink) => this.#child(spec, sink) });
     const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
     return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
+  }
+
+  /**
+   * Before any Node process starts: the runtime kernel's word on which path runs JavaScript (HK-18, `builtin js yes no
+   * no`, which must answer runtime), then its resolve answers (HK-20), read once for this container.
+   */
+  async #nodeTable() {
+    const kernels = await (this.#kernels ??= openPinnedKernels());
+    const path = String(await kernels.builtin.decide("js yes no no")).trim();
+    if (path !== "runtime") throw failure("api.node", `the runtime kernel answered ${path} to "builtin js yes no no"`);
+    const { decisionTable } = await import("./resolve.mjs");
+    this.#resolveTable ??= decisionTable((line) => kernels.resolve.decide(line));
+    return this.#resolveTable;
   }
 
   /**
@@ -333,9 +344,13 @@ export class WebContainer {
     const env = { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)])) };
     const { npmProcess } = await import("./npm.mjs");
     const inside = (path) => (path === this.#workdir ? "." : path.startsWith(`${this.#workdir}/`) ? path.slice(this.#workdir.length + 1) : null);
+    const kernels = await (this.#kernels ??= openPinnedKernels());
     const spawned = npmProcess(name, args.map(String), {
       fs: this.#vfs.fs, cwd, env,
       install: (at) => this.#install(at),
+      read: (line) => kernels.commandLine.decide(line),
+      launch: (spec, sink) => this.#child(spec, sink),
+      has: (command) => this.#has(command),
       start: (command, argv, o) => {
         const relative = inside(o.cwd);
         if (relative === null) return finished(`jsh: ${command}: ${o.cwd} is outside the workdir\r\n`, 126, {});
@@ -347,15 +362,39 @@ export class WebContainer {
   }
 
   /**
+   * `jsh` (jsh.mjs): the shell, its every line read by the kernel's line word (HK-14, HK-15), its commands started
+   * as a Node process's children are. Interactive when given a terminal; `jsh -c <line>` runs one line.
+   */
+  async #jsh(args, options) {
+    const cwd = this.#at(options.cwd ?? ".");
+    const env = { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)])) };
+    const [{ jshProcess }, kernels] = await Promise.all([import("./jsh.mjs"), this.#kernels ??= openPinnedKernels()]);
+    const spawned = jshProcess(args.map(String), {
+      fs: this.#vfs.fs, cwd, env, home: this.#workdir, terminal: options.terminal ?? null,
+      read: (line) => kernels.commandLine.decide(line),
+      launch: (spec, sink) => this.#child(spec, sink),
+      has: (command) => this.#has(command),
+    });
+    const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
+    return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
+  }
+
+  /** Whether spawn starts `command`: the runtime's own, or a program of the command table. */
+  #has(command) { return ["node", "npm", "npx", "pnpm", "yarn", "jsh"].includes(command) || this.#commands.has(command); }
+
+  /**
    * A child a Node process asked for (child_process): `node` in a worker of its own, any other command by spawn, its
    * output and exit given back to the process that asked. Its cwd is a path in the live tree.
    */
   async #child({ command, args, cwd, env }, sink) {
     if (command === "node") {
-      const [{ spawnNode }] = await Promise.all([import("./node-host.mjs")]);
-      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion, network: this.#network, onOutput: (fd, text) => sink.output(fd, text), onSpawn: (spec, inner) => this.#child(spec, inner) });
+      let table;
+      try { table = await this.#nodeTable(); } catch (error) { sink.error(error); return null; }
+      const { spawnNode } = await import("./node-host.mjs");
+      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table, version: this.#options.nodeVersion, network: this.#network, onOutput: (fd, text) => sink.output(fd, text), onSpawn: (spec, inner) => this.#child(spec, inner) });
       p.exit.then((code) => sink.exit(code));
-      return { input() {}, end() {}, kill: () => p.kill() };
+      const writer = p.input.getWriter();
+      return { input: (text) => writer.write(text).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill() };
     }
     const relative = cwd === this.#workdir ? "." : cwd.startsWith(`${this.#workdir}/`) ? cwd.slice(this.#workdir.length + 1) : null;
     if (relative === null) { sink.error(Object.assign(new Error(`spawn ${command} ENOENT: ${cwd} is outside the workdir`), { code: "ENOENT" })); return null; }

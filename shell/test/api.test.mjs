@@ -97,8 +97,8 @@ test("spawn: a WASI program from the command table runs by the kernels, in the w
     const cat = await c.spawn("probe", ["cat", "in.txt"]);
     assert.match(await text(cat.output), /from the api/);
     assert.equal(await cat.exit, 0);
-    const missing = await c.spawn("yarn", ["-v"]);
-    assert.equal(await text(missing.output), "jsh: command not found: yarn\r\n");
+    const missing = await c.spawn("bun", ["-v"]);
+    assert.equal(await text(missing.output), "jsh: command not found: bun\r\n");
     assert.equal(await missing.exit, 127);
     const quiet = await c.spawn("probe", ["args", "x"], { output: false });
     assert.equal(await quiet.exit, 0);

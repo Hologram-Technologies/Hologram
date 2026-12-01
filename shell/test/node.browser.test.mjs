@@ -67,6 +67,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const client = await run(["client.js"]);
         server.kill();
         const network = { announced, fetched, client, stopped: await server.exit };
+        // jsh: a pipeline of node processes, a redirection, a background job and wait.
+        const sh = await c.spawn("jsh", ["-c", `node -e "setTimeout(() => console.log('late'), 50)" & echo a b | node -e "process.stdin.on('data', (d) => process.stdout.write(String(d).toUpperCase()))" > up.txt; wait; cat up.txt`]);
+        let shOut = "";
+        await sh.output.pipeTo(new WritableStream({ write(d) { shOut += d; } }));
+        network.jsh = [await sh.exit, shOut];
         c.teardown();
         return { cjs, esm, family, made, first, network };
       });
@@ -75,7 +80,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(out.esm, [0, "hello tab 42 3 y.js lazy true\r\n"]);
       assert.equal(out.made, "by node");
       assert.deepEqual(out.family, [0, "parent got kid says hi from the kid\r\n"], "a child process in a worker of its own; the parent reads what it wrote");
-      assert.deepEqual(out.network, { announced: [3000, "http://localhost:3000"], fetched: "served GET /from-page", client: [0, "200 served GET /from-node\r\n"], stopped: 143 });
+      assert.deepEqual(out.network, { announced: [3000, "http://localhost:3000"], fetched: "served GET /from-page", client: [0, "200 served GET /from-node\r\n"], stopped: 143, jsh: [0, "late\r\nA B\r\n"] });
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

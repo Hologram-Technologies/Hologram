@@ -128,14 +128,27 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     kill: () => { throw Object.assign(new Error("process.kill is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
     binding: () => { throw Object.assign(new Error("process.binding is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
   });
-  // stdout and stderr are Writables, stdin a Readable that ends at once (no input is given to a process yet).
+  // stdout and stderr are Writables; stdin a Readable of what the process is given (input()), ended by endInput().
   const { Writable, Readable } = coreModules({})("stream");
   const stdio = (fd) => Object.assign(new Writable({ write: (chunk, _e, cb) => { write(fd, typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk)); cb(); } }), { fd, isTTY: false, columns: undefined, rows: undefined, getColorDepth: () => 1, hasColors: () => false });
   process.stdout = stdio(1);
   process.stderr = stdio(2);
   // A direct write is written at once, in order with console's, as Node's to a pipe is.
   for (const s of [process.stdout, process.stderr]) { const fd = s.fd; s.write = (chunk, encoding, cb) => out(fd)(chunk, encoding, cb); s.end = (chunk) => { if (chunk) out(fd)(chunk); s.emit("finish"); }; }
-  process.stdin = Object.assign(new Readable({ read() { this.push(null); } }), { fd: 0, isTTY: false, setRawMode() { return this; } });
+  // Reading it keeps the process alive until it ends, as Node's stdin does; a paused or unread stdin does not.
+  let stdinEnded = false, stdinHeld = null;
+  const holdStdin = () => { if (!stdinHeld && !stdinEnded) stdinHeld = keepAlive(); };
+  const releaseStdin = () => { stdinHeld?.(); stdinHeld = null; };
+  const stdin = Object.assign(new Readable({ read() {} }), { fd: 0, isTTY: false, isRaw: false, setRawMode(mode) { stdin.isRaw = Boolean(mode); return stdin; }, ref() { holdStdin(); return stdin; }, unref() { releaseStdin(); return stdin; } });
+  const listen = stdin.on.bind(stdin);
+  stdin.on = stdin.addListener = (name, fn) => { if (name === "data" || name === "readable") holdStdin(); return listen(name, fn); };
+  const resumeStdin = stdin.resume.bind(stdin), pauseStdin = stdin.pause.bind(stdin);
+  stdin.resume = () => { holdStdin(); return resumeStdin(); };
+  stdin.pause = () => { releaseStdin(); return pauseStdin(); };
+  listen("end", releaseStdin);
+  process.stdin = stdin;
+  const input = (text) => { if (!stdinEnded && !finished) stdin.push(core("buffer").Buffer.from(String(text))); };
+  const endInput = () => { if (stdinEnded) return; stdinEnded = true; stdin.push(null); if (stdin.listenerCount("data") === 0 && stdin.listenerCount("readable") === 0) releaseStdin(); };
 
   // ---- console ----
   let indent = "";
@@ -261,5 +274,5 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     settle();
   }));
 
-  return { exit, kill: () => { if (!finished) { write(2, ""); end(143); } }, process };
+  return { exit, kill: () => { if (!finished) { write(2, ""); end(143); } }, process, input, endInput };
 }

@@ -1,23 +1,26 @@
-// `npm` and `npx` for @holospace/api: the commands a WebContainers app runs (npm install, npm run dev, npx vite), as
-// processes of the page that start others. An install is install.mjs's (the runtime kernel's semver, install and
-// tree words decide it); a script is a command line run here: node, a package's command from node_modules/.bin (run
-// by node, as its #! line says), npm and npx again, or a command of the container. A script line may join commands
-// with &&, || and ; and set variables before one (A=b cmd); pipes, redirections and jobs belong to the shell
-// (Phase 2, shell) and are refused here, never half-read.
+// `npm`, `npx`, `pnpm` and `yarn` for @holospace/api: the commands a WebContainers app runs (npm install, npm run
+// dev, npx vite, pnpm i, yarn dev), as processes of the page that start others. An install is install.mjs's (the
+// runtime kernel's semver, install and tree words decide it); a script's line is run by jsh (jsh.mjs: read by the
+// kernel's line word; pipes, redirections, & and the rest), with node_modules/.bin first on PATH, as npm runs it.
 //
-// npm's own features beyond these (audit, publish, link, workspaces, a package's install scripts) are not provided:
-// asked for, they are refused with a message, never answered by a stand-in. The version npm reports is the one
-// bundled with the Node a process reports (v22.21.0 bundles npm 10.9.4).
-import { words } from "./node/child_process.mjs";
+// pnpm and yarn are their common verbs (install, add, run, a script by name, exec, dlx) over the same installer
+// and runner: the layout is npm's and the lockfile package-lock.json; pnpm-lock.yaml and yarn.lock are not read or
+// written. npm's own features beyond these (audit, publish, link, workspaces, a package's install scripts) are not
+// provided: asked for, they are refused with a message, never answered by a stand-in. The version npm reports is
+// the one bundled with the Node a process reports (v22.21.0 bundles npm 10.9.4).
+import { createJsh } from "./jsh.mjs";
 
 export const NPM_VERSION = "10.9.4";
+export const PNPM_VERSION = "9.15.9";
+export const YARN_VERSION = "1.22.22";
 
 /**
- * Runs `npm` or `npx` (`name`) with `args` in `cwd` (a path of the live tree). `fs` is the live tree's, `install(cwd)`
- * the API's installer (gives install.mjs's report), `start(command, args, { cwd, env })` starts any other command (node
- * and the container's) and gives a process. Gives a process: { output, input, exit, kill, resize }.
+ * Runs `npm`, `npx`, `pnpm` or `yarn` (`name`) with `args` in `cwd` (a path of the live tree). `fs` is the live tree's,
+ * `install(cwd)` the API's installer (gives install.mjs's report), `start(command, args, { cwd, env })` starts any
+ * other command and gives a process; a script's line is run by jsh with `read` (the kernel's line word), `launch` and
+ * `has` (jsh.mjs). Gives a process: { output, input, exit, kill, resize }.
  */
-export function npmProcess(name, args, { fs, cwd, env = {}, install, start }) {
+export function npmProcess(name, args, { fs, cwd, env = {}, install, start, read, launch, has }) {
   let controller;
   const output = new ReadableStream({ start: (c) => { controller = c; } });
   const say = (text) => { try { controller.enqueue(text.replace(/\r?\n/g, "\r\n")); } catch { /* closed */ } };
@@ -32,16 +35,16 @@ export function npmProcess(name, args, { fs, cwd, env = {}, install, start }) {
     current = null;
     return code;
   };
-  const ctx = { fs, env, install, run, say, start };
+  const ctx = { fs, env, install, run, say, start, read, launch, has, shell: null };
   const exit = (async () => {
-    try { return await (name === "npx" ? npx(args, cwd, ctx) : npm(args, cwd, ctx)); }
+    try { return await (name === "npx" ? npx(args, cwd, ctx) : name === "pnpm" ? pnpm(args, cwd, ctx) : name === "yarn" ? yarn(args, cwd, ctx) : npm(args, cwd, ctx)); }
     catch (error) { say(`npm error ${error.code ? `code ${error.code}\nnpm error ` : ""}${error.message}\n`); return 1; }
-  })().then((code) => { try { controller.close(); } catch { /* closed */ } return code; });
+  })().then((code) => { try { controller.close(); } catch { /* closed */ } return killed ? 143 : code; });
   return {
     output,
     input: new WritableStream(),
     exit,
-    kill: () => { killed = true; current?.kill(); },
+    kill: () => { killed = true; current?.kill(); ctx.shell?.interrupt(); ctx.shell?.killJobs(); },
     resize() {},
   };
 }
@@ -175,6 +178,39 @@ async function runScript(root, args, ctx, cwd, short = false) {
 }
 const quote = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
 
+// pnpm: install (i), add, run, a script by its name, exec and dlx; the rest is refused.
+async function pnpm(args, cwd, ctx) {
+  const [command = "", ...rest] = args;
+  if (command === "-v" || command === "--version") { ctx.say(`${PNPM_VERSION}\n`); return 0; }
+  if (["install", "i"].includes(command)) return npm(["install", ...rest.filter((a) => a !== "--frozen-lockfile")], cwd, ctx);
+  if (command === "add") return npm(["install", ...rest.map((a) => (a === "--save-dev" ? "-D" : a))], cwd, ctx);
+  if (command === "run" || command === "run-script") return npm(["run", ...rest], cwd, ctx);
+  if (command === "start" || command === "test" || command === "t") return npm([command, ...rest], cwd, ctx);
+  if (command === "exec" || command === "dlx") return npx(rest, cwd, ctx);
+  return byScriptName("pnpm", command, rest, cwd, ctx);
+}
+
+// yarn (1): install, add, run, a script by its name, exec and dlx; yarn alone installs.
+async function yarn(args, cwd, ctx) {
+  const [command = "install", ...rest] = args;
+  if (command === "-v" || command === "--version") { ctx.say(`${YARN_VERSION}\n`); return 0; }
+  if (command === "install") return npm(["install", ...rest.filter((a) => a !== "--frozen-lockfile" && a !== "--immutable")], cwd, ctx);
+  if (command === "add") return npm(["install", ...rest.map((a) => (a === "--dev" || a === "-D" ? "-D" : a))], cwd, ctx);
+  if (command === "run") return npm(["run", ...rest], cwd, ctx);
+  if (command === "start" || command === "test") return npm([command, ...rest], cwd, ctx);
+  if (command === "exec" || command === "dlx") return npx(rest, cwd, ctx);
+  return byScriptName("yarn", command, rest, cwd, ctx);
+}
+
+// `pnpm dev` and `yarn dev`: a script of package.json by its name, else a command from node_modules/.bin.
+async function byScriptName(tool, command, rest, cwd, ctx) {
+  const root = projectOf(ctx.fs, cwd);
+  const scripts = root ? readJson(ctx.fs, join(root, "package.json"))?.scripts ?? {} : {};
+  if (typeof scripts[command] === "string") return npm(["run", command, ...rest], cwd, ctx);
+  if (command && binOf(ctx.fs, command, cwd)) return npx([command, ...rest], cwd, ctx);
+  refuse("ENOTPROVIDED", `${tool} ${command} is not provided here (install, add, run, exec, dlx, or a script's name)`);
+}
+
 // npx <command> [args]: a package's command from node_modules/.bin, nearest first. Not installed: refused (npx would
 // fetch it; here an install is `npm install`'s).
 async function npx(args, cwd, ctx) {
@@ -201,57 +237,17 @@ function binOf(fs, name, cwd) {
 }
 
 /**
- * Runs a script's command line in `cwd`: commands joined by &&, || and ;, each with variables set before it. Gives the
- * exit code of the last command run.
+ * Runs a script's line in `cwd` by jsh, with node_modules/.bin (from `cwd` up) first on PATH, as npm runs it, and
+ * `extraEnv` beside the environment. Gives the line's status; a job it left running in the background ends with it.
  */
 export async function runLine(line, cwd, ctx, extraEnv = {}) {
-  let code = 0;
-  for (const [joiner, command] of commandsOf(line)) {
-    if (joiner === "&&" && code !== 0) continue;
-    if (joiner === "||" && code === 0) continue;
-    code = await runCommand(command, cwd, ctx, extraEnv);
-  }
-  return code;
-}
-
-// A line split at &&, || and ; outside quotes; a pipe, redirection, background job or substitution is refused.
-function commandsOf(line) {
-  const out = [];
-  let joiner = ";", start = 0, quote = null;
-  for (let i = 0; i < line.length; i += 1) {
-    const c = line[i];
-    if (quote) { if (c === quote) quote = null; else if (c === "\\" && quote === '"') i += 1; continue; }
-    if (c === "'" || c === '"') { quote = c; continue; }
-    if (c === "\\") { i += 1; continue; }
-    const two = line.slice(i, i + 2);
-    if (two === "&&" || two === "||") { out.push([joiner, line.slice(start, i)]); joiner = two; i += 1; start = i + 1; continue; }
-    if (c === ";") { out.push([joiner, line.slice(start, i)]); joiner = ";"; start = i + 1; continue; }
-    if (c === "|" || c === ">" || c === "<" || c === "&" || c === "`" || two === "$(") refuse("ENOTPROVIDED", `this script line needs a shell (${c === "`" || two === "$(" ? "a substitution" : c === "|" ? "a pipe" : c === "&" ? "a background job" : "a redirection"}), which is not here yet: ${line}`);
-  }
-  out.push([joiner, line.slice(start)]);
-  return out.filter(([, text]) => text.trim() !== "");
-}
-
-async function runCommand(text, cwd, ctx, extraEnv) {
-  const env = { ...ctx.env, ...extraEnv };
-  const expanded = text.replace(/\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g, (_, name) => env[name] ?? "");
-  const list = words(expanded);
-  while (list.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(list[0])) { const [k, ...v] = list.shift().split("="); env[k] = v.join("="); }
-  const [command, ...args] = list;
-  if (command === undefined) return 0;
-  if (command === "exit") return Number(args[0] ?? 0) | 0;
-  if (command === "echo") { ctx.say(`${args.join(" ")}\n`); return 0; }
-  if (command === "true") return 0;
-  if (command === "false") return 1;
-  if (command === "cd") refuse("ENOTPROVIDED", "cd in a script line needs the shell, which is not here yet");
-  if (command === "node" || command === "npm" || command === "npx") return ctx.run(command, args, { cwd, env });
-  // A path to a file, or a package's command: run by node.
-  if (command.includes("/")) {
-    const path = join(cwd, command);
-    if (ctx.fs.exists(path)) return ctx.run("node", [path, ...args], { cwd, env });
-  }
-  const bin = binOf(ctx.fs, command, cwd);
-  if (bin) return ctx.run("node", [bin, ...args], { cwd, env });
-  return ctx.run(command, args, { cwd, env });
+  const bins = [];
+  for (let dir = cwd; ; dir = dir.slice(0, dir.lastIndexOf("/")) || "/") { bins.push(`${dir === "/" ? "" : dir}/node_modules/.bin`); if (dir === "/") break; }
+  const shell = createJsh({ fs: ctx.fs, read: ctx.read, launch: ctx.launch, has: ctx.has, cwd, env: { ...ctx.env, ...extraEnv, PATH: [...bins, ctx.env.PATH ?? ""].filter(Boolean).join(":") }, write: (_fd, text) => ctx.say(text) });
+  ctx.shell = shell;
+  try {
+    const code = await shell.run(line, { stdin: "none" });
+    return shell.ended ? shell.code : code;
+  } finally { shell.killJobs(); ctx.shell = null; }
 }
 

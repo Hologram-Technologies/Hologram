@@ -432,7 +432,7 @@ function readlineModule(EventEmitter) {
       this.input = input; this.output = output; this.closed = false; this.line = "";
       let rest = "";
       this.pending = [];
-      const deliver = (line) => { const waiting = this.pending.shift(); if (waiting) waiting(line); else this.emit("line", line); };
+      const deliver = (line) => { if (this.closed) return; const waiting = this.pending.shift(); if (waiting) waiting(line); else this.emit("line", line); };
       const take = (chunk) => {
         rest += typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk);
         let at;
@@ -450,7 +450,8 @@ function readlineModule(EventEmitter) {
     setPrompt(p) { this._prompt = p; }
     getPrompt() { return this._prompt ?? "> "; }
     write(data) { this.output?.write?.(data); }
-    close() { if (this.closed) return; this.closed = true; this.emit("close"); }
+    // Closing pauses the input, as Node's does, so a process reading stdin through it can end.
+    close() { if (this.closed) return; this.closed = true; this.input?.pause?.(); this.emit("close"); }
     pause() { this.input?.pause?.(); return this; }
     resume() { this.input?.resume?.(); return this; }
     async *[Symbol.asyncIterator]() {
