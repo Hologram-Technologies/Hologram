@@ -47,5 +47,10 @@ export function createMemo({ kernels, max = 1024 } = {}) {
     return value;
   }
 
-  return Object.freeze({ keyOf, get, put, run, stats: () => ({ ...stats, size: entries.size }) });
+  /** This tab's own pure entries, as another of the person's devices may take them (3.10): [{ key, value }]. */
+  const own = () => [...entries.values()].filter((e) => e.source === "own").map((e) => ({ key: e.key, value: e.value }));
+  /** Keeps an entry another device or a peer kept under `key`, marked as such; the memo word decides each use. */
+  function take(key, value, { source, signed }) { touch(key, { key, value, source, signed, rederived: false }); }
+
+  return Object.freeze({ keyOf, get, put, run, own, take, stats: () => ({ ...stats, size: entries.size }) });
 }
