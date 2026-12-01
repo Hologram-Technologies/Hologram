@@ -9,6 +9,8 @@
 import { createVfs } from "./vfs.mjs";
 import { runNode } from "./node/runtime.mjs";
 import { applyState, stateOf } from "./node/tree-state.mjs";
+import { memoizeWasm } from "./node/wasm-memo.mjs";
+import { blake3Hex } from "./hash.mjs";
 
 const port = await (async () => {
   if (typeof self === "object" && typeof self.postMessage === "function" && typeof WorkerGlobalScope !== "undefined") {
@@ -78,6 +80,8 @@ port.on((message) => {
   if (!run) return;
   vfs = createVfs();
   vfs.restore(run.snapshot);
+  // WebAssembly compiled once per tab, by BLAKE3: what the page knows is used, what is compiled here is told to it.
+  memoizeWasm({ known: run.wasm ?? [], label: (bytes) => blake3Hex(bytes), share: (key, module) => port.post({ compiled: { key, module } }) });
   // Changes, gathered for one turn and sent in order of first change; a folder's own entries follow it.
   const pending = new Set();
   let timer = null;

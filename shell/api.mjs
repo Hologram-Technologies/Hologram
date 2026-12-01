@@ -35,6 +35,10 @@ export const auth = Object.freeze({
 });
 export const PreviewMessageType = Object.freeze({ UncaughtException: "PREVIEW_UNCAUGHT_EXCEPTION", UnhandledRejection: "PREVIEW_UNHANDLED_REJECTION", ConsoleError: "PREVIEW_CONSOLE_ERROR" });
 
+// The page's package cache: one durable store (backing.mjs's best) for every container on the page, opened when first needed.
+let PACKAGE_CACHE = null;
+const packageCache = (kernels) => (PACKAGE_CACHE ??= import("./store.mjs").then(async ({ openStore, bestBacking }) => openStore(await bestBacking(), kernels)).catch(() => { PACKAGE_CACHE = null; return null; }));
+
 /**
  * Reloads a preview frame (WebContainers' reloadPreview): the preview's page is asked to reload itself (the preview
  * script answers, preview-host.mjs); one that does not answer within `hardRefreshTimeout` ms is loaded again. Settles
@@ -251,7 +255,12 @@ export class WebContainer {
     const [{ install }, { semverResolver }] = await Promise.all([import("./install.mjs"), import("./semver.mjs")]);
     const kernels = await (this.#kernels ??= openPinnedKernels());
     const from = { ...this.#installFrom, ...(registry ? { registry } : {}), ...(platform ? { platform } : {}) };
-    return install({ fs: this.#vfs.fs, cwd: at, semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line), store: this.#keeper?.store ?? null, ...from });
+    // Every tarball and file is kept by BLAKE3 (install.mjs): in the kept tree's store when booted with persist, else in
+    // the page's package cache, a durable store shared by every container on the page, as npm's own cache is
+    // (`install: { cache: false }` keeps none). A package installed once is installed again with no network.
+    const store = this.#keeper?.store ?? (from.cache === false ? null : await packageCache(kernels));
+    const { cache: _cache, ...rest } = from;
+    return install({ fs: this.#vfs.fs, cwd: at, semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line), store, ...rest });
   }
 
   get workdir() { this.#alive(); return this.#workdir; }

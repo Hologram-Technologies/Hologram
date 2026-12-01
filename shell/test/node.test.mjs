@@ -540,3 +540,22 @@ dns.lookup("localhost", { family: 4 }, (e, address, family) => dns.lookup("examp
   assert.equal(code, 0, out);
   assert.deepEqual(JSON.parse(out), { localhost: [null, "127.0.0.1", 4], elsewhere: "ENOTFOUND", all: 2, refused: Array(5).fill("ERR_NOT_PROVIDED"), main: true, heap: "number", h2: ":status", now: "number" });
 });
+
+test("WebAssembly is compiled once per tab: a second process gets the first one's module by its BLAKE3 label", async () => {
+  // A valid module of 70 KB: the header, then one custom section holding 70,000 bytes.
+  const size = 70000;
+  const leb = (n) => { const out = []; do { let b = n & 127; n >>>= 7; if (n) b |= 128; out.push(b); } while (n); return out; };
+  const name = [3, ...Buffer.from("pad")];
+  const body = [...name, ...new Array(size).fill(7)];
+  const wasm = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0, 0, ...leb(body.length), ...body]);
+  const program = `import { readFileSync } from "node:fs"; const bytes = readFileSync("pad.wasm"); const m = new WebAssembly.Module(bytes); const { instance } = await WebAssembly.instantiate(bytes, {}); console.log(WebAssembly.Module.customSections(m, "pad")[0].byteLength, typeof instance, JSON.stringify(WebAssembly.__holospaceMemo));`;
+  const vfs = createVfs();
+  vfs.fs.mkdir("/w", { recursive: true });
+  vfs.fs.writeFile("/w/pad.wasm", new Uint8Array(wasm));
+  vfs.fs.writeFile("/w/main.mjs", program);
+  const run = async () => { let out = ""; const p = await spawnNode({ vfs, argv: ["main.mjs"], cwd: "/w", root: "/w", table, onOutput: (fd, t) => { if (fd === 1) out += t; } }); return [await p.exit, out]; };
+  const first = await run();
+  assert.deepEqual(first, [0, `${size} object {"hits":1,"compiled":1}\n`], "compiled once in the first process, then its own copy used");
+  const second = await run();
+  assert.deepEqual(second, [0, `${size} object {"hits":2,"compiled":0}\n`], "the second process compiles nothing: the module came from the page, by label");
+});

@@ -12,6 +12,9 @@ import { sharedSnapshot } from "./vfs.mjs";
 const inBrowser = () => typeof Worker === "function" && (typeof window === "object" || typeof WorkerGlobalScope !== "undefined");
 const ENTRY = () => new URL(inBrowser() ? "./node-worker.bundle.mjs" : "./node-worker.mjs", import.meta.url);
 let live = 0;
+// Compiled WebAssembly, by the BLAKE3 label of its bytes (node/wasm-memo.mjs): given to every process started after.
+const COMPILED = new Map();
+const KEEP = 16;
 /** How many Node processes are running now. */
 export const nodeProcesses = () => live;
 
@@ -122,13 +125,14 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
       peers.set(conn, peer);
       port.post({ connected: { conn } });
     }
+    else if (message.compiled) { COMPILED.delete(message.compiled.key); COMPILED.set(message.compiled.key, message.compiled.module); while (COMPILED.size > KEEP) COMPILED.delete(COMPILED.keys().next().value); }
     else if (message.childInput) children.get(message.childInput.id)?.input(message.childInput.data ?? message.childInput.text);
     else if (message.childEnd) children.get(message.childEnd.id)?.end();
     else if (message.childKill) children.get(message.childKill.id)?.kill();
     else if (message.exit !== undefined) finish(message.exit);
     else if (message.ready) {
       // In a tab, the tree's files go as Blobs: shared with every other worker, read only when a process opens them.
-      port.post({ run: { snapshot: inBrowser() ? sharedSnapshot(vfs) : vfs.snapshot(), argv, env, cwd, root, table, ...(version ? { version } : {}), ...(worker ? { worker } : {}) } }, worker?.port ? [worker.port] : []);
+      port.post({ run: { snapshot: inBrowser() ? sharedSnapshot(vfs) : vfs.snapshot(), argv, env, cwd, root, table, ...(version ? { version } : {}), ...(worker ? { worker } : {}), wasm: [...COMPILED] } }, worker?.port ? [worker.port] : []);
       started = true;
       for (const message of waiting.splice(0)) port.post(message);
       watcher = vfs.fs.watch("/", { recursive: true }, (_event, name) => {

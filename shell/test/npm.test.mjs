@@ -150,3 +150,25 @@ test("pnpm and yarn: their verbs over the same installer and runner; and npm fro
     assert.match(piped.out, /GREET SAYS FROM-A-SCRIPT ONE-ONE\n$/);
   } finally { c.teardown(); }
 });
+
+test("the page's package cache: a second container's install takes every tarball from the store, by BLAKE3", async () => {
+  const reg = await registry();
+  const first = await WebContainer.boot({ kernels, warm: false, install: reg });
+  await first.mount({ "package.json": { file: { contents: JSON.stringify({ name: "a", version: "1.0.0", dependencies: { greet: "^1.0.0", tiny: "^2.0.0" } }) } } });
+  const one = await first.holospace.install();
+  // Fetched now, or already in the page's cache from an earlier test: either way, both are there after.
+  assert.equal(one.fetched + one.fromStore, 2);
+  first.teardown();
+  const second = await WebContainer.boot({ kernels, warm: false, install: reg });
+  try {
+    await second.mount({ "package.json": { file: { contents: JSON.stringify({ name: "b", version: "1.0.0", dependencies: { greet: "^1.0.0", tiny: "^2.0.0" } }) } } });
+    const two = await second.holospace.install();
+    assert.deepEqual([two.fetched, two.fromStore], [0, 2], "no tarball fetched again");
+    assert.equal(JSON.parse(await second.fs.readFile("node_modules/tiny/package.json", "utf-8")).version, "2.3.0");
+  } finally { second.teardown(); }
+  const off = await WebContainer.boot({ kernels, warm: false, install: { ...reg, cache: false } });
+  try {
+    await off.mount({ "package.json": { file: { contents: JSON.stringify({ name: "c", version: "1.0.0", dependencies: { tiny: "^2.0.0" } }) } } });
+    assert.deepEqual([(await off.holospace.install()).fetched], [1], "cache: false keeps none and uses none");
+  } finally { off.teardown(); }
+});
