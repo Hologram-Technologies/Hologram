@@ -226,7 +226,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
    * held to its own label (journey/template.mjs canonicalTemplate), and each file to the label the index gives it.
    */
   const template = async () => {
-    const { template: indexPath, starterPage, files } = await read();
+    const { template: indexPath, starterPage, skill: skillFolder = null, files } = await read();
     const index = JSON.parse(dec.decode(await admit(indexPath)));
     if (index.schema !== "prism/template-bundle/1" || labelOf(enc.encode(JSON.stringify(index.files))) !== index.label) refuse("template.altered", `the template's index is not the one its label ${index.label} names`);
     const folder = indexPath.slice(0, indexPath.lastIndexOf("/") + 1);
@@ -237,7 +237,17 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     };
     const page = new Map();
     for (const path of Object.keys(files)) if (path.startsWith(starterPage)) page.set(path.slice(starterPage.length), await admit(path));
-    return { index, object, page };
+    // The Prism skill (D25: only from the pinned release, as npx init fetches nothing): SKILL.md and its references,
+    // each admitted by its label, and SKILL.md held to the label the release's skills.json pins for it.
+    const skill = async () => {
+      if (!skillFolder) return null;
+      const out = new Map();
+      for (const path of Object.keys(files).sort()) if (path.startsWith(skillFolder) && path !== `${skillFolder}skills.json`) out.set(path.slice(skillFolder.length), await admit(path));
+      const pins = JSON.parse(dec.decode(await admit(`${skillFolder}skills.json`)));
+      if (!out.has("SKILL.md") || labelOf(out.get("SKILL.md")) !== pins?.skills?.prism?.markdown) refuse("template.altered", "the Prism skill is not the one the release pins");
+      return out;
+    };
+    return { index, object, page, skill };
   };
   /** Lean's kernel's three files, decoded and held to their pins, kept in the store by label as reprove keeps them. */
   const kernelStore = store ? { get: (label) => store.getBlob(label).catch(() => null), put: (bytes) => (store.writable === false ? null : store.putBlob(bytes)) } : null;

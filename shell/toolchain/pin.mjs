@@ -30,6 +30,9 @@ export const ENTRIES = Object.freeze([
 const EVALUATOR = "src/journey/guest/evaluator.wasm";
 const TEMPLATE = "templates/canonical/";
 const STARTER_PAGE = "templates/view/";
+// The Prism skill init writes for an agent (src/skills.mjs copySkill: SKILL.md and references/), and its pins.
+const SKILL = "skill/";
+const SKILL_FILES = (path) => path === `${SKILL}SKILL.md` || path === `${SKILL}skills.json` || path.startsWith(`${SKILL}references/`);
 
 /** Compare two versions a.b.c: negative when a is older. */
 export function compareVersions(a, b) {
@@ -108,7 +111,7 @@ export async function listingOf(release, files, { ide, ideListing, served }) {
   };
   for (const entry of ENTRIES) visit(entry);
   add(EVALUATOR, files.get(EVALUATOR));
-  for (const [path, data] of files) if (path.startsWith(TEMPLATE) || path.startsWith(STARTER_PAGE)) add(path, data);
+  for (const [path, data] of files) if (path.startsWith(TEMPLATE) || path.startsWith(STARTER_PAGE) || SKILL_FILES(path)) add(path, data);
   // LexLean: the module prism-code pins, gzipped as the IDE serves it, and the IDE's own pin of it the same.
   const lexleanText = new TextDecoder().decode(files.get("src/journey/lexlean-wasm.mjs"));
   const kappa = /kappa:\s*'(blake3:[0-9a-f]{64})'/.exec(lexleanText)?.[1];
@@ -120,7 +123,7 @@ export async function listingOf(release, files, { ide, ideListing, served }) {
     schema: SCHEMA,
     prismCode: { version: release.version, tarball: release.tarball, integrity: release.integrity },
     source: ide.source, store: ide.store,
-    root: "src/", entries: [...ENTRIES], evaluator: EVALUATOR, template: `${TEMPLATE}index.json`, starterPage: STARTER_PAGE,
+    root: "src/", entries: [...ENTRIES], evaluator: EVALUATOR, template: `${TEMPLATE}index.json`, starterPage: STARTER_PAGE, skill: SKILL,
     lexlean: { file: "lexlean.wasm.gz", kappa, encoding: "gzip" },
     files: Object.fromEntries(Object.entries(entries).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
   };

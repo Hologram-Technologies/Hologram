@@ -25,6 +25,7 @@
  "evaluator": "src/journey/guest/evaluator.wasm",
  "template": "templates/canonical/index.json",
  "starterPage": "templates/view/",
+ "skill": "skill/",
  "lexlean": {
   "file": "lexlean.wasm.gz",
   "kappa": "blake3:4f302c18e02a46b0d015c57bd389a0754b301ec876aa7a637f786c4562274ecb",
@@ -34,6 +35,61 @@
   "lexlean.wasm.gz": {
    "kappa": "blake3:7bbfb9fe81bba238b4a1d5559caca067afd38b2e2fb27cd0a98a95f8028f658c",
    "bytes": 4184824
+  },
+  "skill/SKILL.md": {
+   "kappa": "blake3:23f6de6856036b2e0f49fd6303e6724a63e423e4decd3833fdf453696a3d1465",
+   "bytes": 41635,
+   "own": true
+  },
+  "skill/references/apps/booking.md": {
+   "kappa": "blake3:c7608180eb598b587026d64df17404619ecb56f4bd2c7060c4136090e4ad79ea",
+   "bytes": 154774,
+   "own": true
+  },
+  "skill/references/apps/budget.md": {
+   "kappa": "blake3:324af9f38043bb0accbbcb150f20763c92b3f118890a59cac5b9b96e6a03b66e",
+   "bytes": 102835,
+   "own": true
+  },
+  "skill/references/apps/chess.md": {
+   "kappa": "blake3:80b5d959840a356cf8f71f1a65f2ee8148584eddfa8402cb6f9134913282d908",
+   "bytes": 93782,
+   "own": true
+  },
+  "skill/references/apps/dashboard.md": {
+   "kappa": "blake3:24c87e283d051ab9f93526752c54dbc934215bc202985d21e3477900c11b3275",
+   "bytes": 185904,
+   "own": true
+  },
+  "skill/references/apps/klondike.md": {
+   "kappa": "blake3:7e6c960611e7d75da2f68c4e4d601796ef77701b549bbc2f37389f073878ee5c",
+   "bytes": 67832,
+   "own": true
+  },
+  "skill/references/apps/messenger.md": {
+   "kappa": "blake3:17c9d24fac575d153a3580edf67ed6239f7549ce27c7f86dec54282562a2b665",
+   "bytes": 53555,
+   "own": true
+  },
+  "skill/references/design.md": {
+   "kappa": "blake3:46291ee931de84fc46f85a3086c6548a45c3936fef458003772257e3a5f619a5",
+   "bytes": 41517,
+   "own": true
+  },
+  "skill/references/lexlean-1.2.md": {
+   "kappa": "blake3:cc3ee98f00e7b290754f6c99dfc182ca677192cb05c55187254add759cfc0954",
+   "bytes": 4828,
+   "own": true
+  },
+  "skill/references/template-contract.md": {
+   "kappa": "blake3:84529c258df8d7b98b623a451c6f3dd8f80b7bbbaf86fdeab528559b3e0fa58d",
+   "bytes": 5424,
+   "own": true
+  },
+  "skill/skills.json": {
+   "kappa": "blake3:4dc89d9e682bc42d750150b6333e38d692479a33971b26da3d7bc2a914ef59d2",
+   "bytes": 254,
+   "own": true
   },
   "src/archive.mjs": {
    "kappa": "blake3:3bdd4eec14e23bb493f63b2fb68c9c225e19dc3a0804ed47e4d23b6c4ecfb458",

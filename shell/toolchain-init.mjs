@@ -6,9 +6,8 @@
 // label), and the starter page its templates/view/; the toolchain admits each by label before anything is written.
 // A test runs `npx prism-code@<version> init` and holds every file written here to the bytes it writes.
 //
-// Two things differ, both said when init runs: the Prism skill (.claude/skills/prism, .agents/skills/prism) is for an
-// agent working on disk and is not written here, as with --no-skill; and prism.project's ID is 32 random bytes, as it
-// is on every init.
+// One thing differs: prism.project's ID is 32 random bytes, as it is on every init. The Prism skill
+// (.claude/skills/prism, .agents/skills/prism) is written from the pinned release's own files, as npx writes it (D25).
 
 export const PROJECT_FILE = "prism.project";
 export const APP_FOLDER = "app";
@@ -180,9 +179,17 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     }
     say(1, `  ${PROJECT_FILE.padEnd(22)} ${what}\n`);
   };
-  const skill = () => {
+  // The Prism skill, for the agent that works here, as npx init writes it (D25): from the pinned release only.
+  const skill = async () => {
     if (options["no-skill"]) return;
-    say(1, `  ${SKILL_FOLDERS.join(", ")}: not written here, as with --no-skill: the Prism skill is for an agent on disk (npx prism-code@${version} skill --out <dir>)\n`);
+    const files = await template.skill?.();
+    if (!files) { say(1, `  ${SKILL_FOLDERS.join(", ")}: not written here: this toolchain's pin carries no skill
+`); return; }
+    for (const folder of SKILL_FOLDERS) {
+      for (const [path, bytes] of files) await workspace.writeFile(at(`${folder}/${path}`), bytes);
+      say(1, `  ${folder.padEnd(22)} the Prism skill, for the agent that works here
+`);
+    }
   };
   const lexTex = async (folder) => {
     const entries = await walkFiles(workspace, folder === "" ? "src" : `${folder}/src`);
@@ -194,7 +201,7 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
   if (held && !options.force) {
     say(1, `${name} in ${where}\n  a LexLean model is here already; left as it is\n`);
     await identity();
-    skill();
+    await skill();
     say(1, nextSteps(shown));
     return 0;
   }
@@ -233,7 +240,7 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     return 2;
   }
   await identity();
-  skill();
+  await skill();
   say(1, nextSteps(shown));
   return 0;
 }

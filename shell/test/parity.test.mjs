@@ -62,7 +62,7 @@ const workspaceFiles = async (dir) => {
 const withoutId = (bytes) => dec.decode(bytes).replace(/^id = "[0-9a-f]{64}"$/m, 'id = "<random>"');
 
 test(`init writes what npx prism-code@${TOOLCHAIN.prismCode} init writes, byte for byte`, { skip, timeout: 900_000 }, async () => {
-  for (const args of ["init app --no-skill", "init shop --name my-shop --no-skill"]) {
+  for (const args of ["init app --no-skill", "init shop --name my-shop --no-skill", "init skilled --name skilled"]) {
     const cli = npx(args);
     assert.equal(cli.status, 0, cli.err);
     const here = await line(args);
