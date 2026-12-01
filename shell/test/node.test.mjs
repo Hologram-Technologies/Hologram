@@ -24,7 +24,14 @@ async function ours(files, argv, env = {}) {
   vfs.fs.mkdir("/w", { recursive: true });
   for (const [path, body] of Object.entries(files)) { vfs.fs.mkdir(`/w/${dirname(path)}`.replace(/\/\.$/, ""), { recursive: true }); vfs.fs.writeFile(`/w/${path}`, body); }
   let out = "", err = "";
-  const process = await spawnNode({ vfs, argv, env, cwd: "/w", root: "/w", table, onOutput: (fd, chunk) => { if (fd === 1) out += chunk; else err += chunk; } });
+  // A child process (child_process) is `node` in a worker of its own, as @holospace/api starts it.
+  const child = async (spec, sink) => {
+    if (spec.command !== "node") { sink.error(Object.assign(new Error(`spawn ${spec.command} ENOENT`), { code: "ENOENT" })); return null; }
+    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, onOutput: (fd, text) => sink.output(fd, text), onSpawn: child });
+    p.exit.then((code) => sink.exit(code));
+    return { input() {}, end() {}, kill: () => p.kill() };
+  };
+  const process = await spawnNode({ vfs, argv, env, cwd: "/w", root: "/w", table, onSpawn: child, onOutput: (fd, chunk) => { if (fd === 1) out += chunk; else err += chunk; } });
   const [all, code] = await Promise.all([text(process.output), process.exit]);
   return { out, err, all, code, vfs };
 }
@@ -178,6 +185,45 @@ console.log("outside", als.getStore());
 als.run({ id: 7 }, () => console.log("inside", als.getStore()));
 als.run({ id: 8 }, async () => { await null; console.log("after await", als.getStore()); });
 ` },
+  "zlib: what Node wrote is read, what is written reads back": { "main.js": `
+const zlib = require("zlib");
+// Written by Node's own zlib (gzipSync), read here.
+console.log(zlib.gunzipSync(Buffer.from("H4sIAAAAAAAACstIzUlRKMlXyMtPSVVIqlRIyi/JUEjNSykGAO0zprwZAAAA", "base64")).toString());
+const text = "the same words, the same words, the same words ".repeat(50);
+for (const [pack, unpack] of [["gzipSync", "gunzipSync"], ["deflateSync", "inflateSync"], ["deflateRawSync", "inflateRawSync"]]) {
+  const packed = zlib[pack](text);
+  console.log(pack, zlib[unpack](packed).toString() === text, packed.length < text.length, zlib.unzipSync(zlib.gzipSync(text)).length);
+}
+zlib.gzip("callback form", (error, packed) => zlib.gunzip(packed, (e2, back) => console.log("callback", error, e2, back.toString())));
+try { zlib.gunzipSync(Buffer.from("not gzip")); } catch (error) { console.log(error.code); }
+console.log(zlib.crc32("hello"), zlib.crc32(Buffer.from("hello"), 7));
+` },
+  "child_process: spawn, execFile, exec, fork; the parent sees what its child wrote": {
+    "main.js": `
+const { spawn, execFile, exec, fork } = require("child_process");
+const fs = require("fs");
+const c = spawn("node", ["child.js", "one"]);
+let out = "";
+c.stdout.on("data", (d) => { out += d; });
+c.on("close", (code) => {
+  console.log("spawn", code, out.trim(), fs.readFileSync("child-one.txt", "utf8"));
+  execFile("node", ["child.js", "fail"], (error, stdout, stderr) => {
+    console.log("execFile", error && error.code, JSON.stringify(stdout), stderr.trim());
+    exec('node child.js "three four"', (e2, so2) => {
+      console.log("exec", e2, so2.trim(), fs.existsSync("child-three four.txt"));
+      const f = fork("child.js", ["five"]);
+      f.on("exit", (code) => console.log("fork exit", code));
+    });
+  });
+});
+`,
+    "child.js": `
+const arg = process.argv[2];
+if (arg === "fail") { console.error("failing"); process.exit(3); }
+require("fs").writeFileSync("child-" + arg + ".txt", "written by " + arg);
+console.log("child says", arg);
+`,
+  },
   "crypto and url": { "main.js": `
 const crypto = require("crypto");
 console.log(crypto.createHash("sha256").update("abc").digest("hex"));

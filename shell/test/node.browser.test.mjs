@@ -44,20 +44,24 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           "lib.mjs": { file: { contents: `export const twice = (x) => x * 2; export default (who) => "hello " + who;` } },
           "counter.cjs": { file: { contents: `exports.count = 3;` } },
           "lazy.mjs": { file: { contents: `export default "lazy";` } },
+          "parent.js": { file: { contents: `const { execFile } = require("child_process"); execFile("node", ["kid.js", "hi"], (e, out) => console.log("parent got", out.trim(), require("fs").readFileSync("kid.txt", "utf8")));` } },
+          "kid.js": { file: { contents: `require("fs").writeFileSync("kid.txt", "from the kid"); console.log("kid says", process.argv[2]);` } },
         });
         const run = async (args) => { const p = await c.spawn("node", args); let text = ""; await p.output.pipeTo(new WritableStream({ write(d) { text += d; } })); return [await p.exit, text]; };
         const started = performance.now();
         const cjs = await run(["cjs.js"]);
         const first = performance.now() - started;
         const esm = await run(["main.mjs"]);
+        const family = await run(["parent.js"]);
         const made = await c.fs.readFile("made.txt", "utf-8");
         c.teardown();
-        return { cjs, esm, made, first };
+        return { cjs, esm, family, made, first };
       });
       t.diagnostic(`${name}: first node run ${Math.round(out.first)} ms (the runtime kernel opened on the way)`);
       assert.deepEqual(out.cjs, [0, "a/b STREAM\r\n"]);
       assert.deepEqual(out.esm, [0, "hello tab 42 3 y.js lazy true\r\n"]);
       assert.equal(out.made, "by node");
+      assert.deepEqual(out.family, [0, "parent got kid says hi from the kid\r\n"], "a child process in a worker of its own; the parent reads what it wrote");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

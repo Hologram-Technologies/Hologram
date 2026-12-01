@@ -288,9 +288,29 @@ export class WebContainer {
     this.#resolveTable ??= decisionTable((line) => kernels.resolve.decide(line));
     const cwd = this.#at(options.cwd ?? ".");
     const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
-    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion });
+    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion, onSpawn: (spec, sink) => this.#child(spec, sink) });
     const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
     return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
+  }
+
+  /**
+   * A child a Node process asked for (child_process): `node` in a worker of its own, any other command by spawn, its
+   * output and exit given back to the process that asked. Its cwd is a path in the live tree.
+   */
+  async #child({ command, args, cwd, env }, sink) {
+    if (command === "node") {
+      const [{ spawnNode }] = await Promise.all([import("./node-host.mjs")]);
+      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion, onOutput: (fd, text) => sink.output(fd, text), onSpawn: (spec, inner) => this.#child(spec, inner) });
+      p.exit.then((code) => sink.exit(code));
+      return { input() {}, end() {}, kill: () => p.kill() };
+    }
+    const relative = cwd === this.#workdir ? "." : cwd.startsWith(`${this.#workdir}/`) ? cwd.slice(this.#workdir.length + 1) : null;
+    if (relative === null) { sink.error(Object.assign(new Error(`spawn ${command} ENOENT: ${cwd} is outside the workdir`), { code: "ENOENT" })); return null; }
+    const p = await this.spawn(command, args, { cwd: relative, env });
+    p.output.pipeTo(new WritableStream({ write: (text) => sink.output(1, text.replace(/\r\n/g, "\n")) })).catch(() => {});
+    p.exit.then((code) => sink.exit(code));
+    const writer = p.input.getWriter();
+    return { input: (text) => writer.write(text).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill() };
   }
 
   teardown() {

@@ -31,7 +31,7 @@ class Exit extends Error { constructor(code) { super(`process.exit(${code})`); t
  * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
  * process's output. Gives { exit: Promise<number>, kill() }.
  */
-export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION }) {
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null }) {
   if (!/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Object.assign(new Error(`${version} is not a Node version (vMAJOR.MINOR.PATCH)`), { code: "ERR_INVALID_ARG_VALUE" });
   let current = normalize(cwd);
   let finished = false;
@@ -199,7 +199,9 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     _cache: cache,
   });
   moduleModule.Module = moduleModule;
-  core = coreModules({ vfs, process, console: console_, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
+  // A child keeps its parent alive until it has ended, as a handle does in Node.
+  const keepAlive = () => { handles += 1; let released = false; return () => { if (!released) { released = true; handles -= 1; settle(); } }; };
+  core = coreModules({ vfs, process, console: console_, spawnChild, keepAlive, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
 
   // The globals a CommonJS program sees, beside the engine's own.
   const scope = globalThis;

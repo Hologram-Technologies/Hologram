@@ -1,0 +1,94 @@
+// node:child_process for the in-tab runtime: spawn, exec, execFile and fork, each a process the page starts for this
+// one (node-host.mjs): `node` in a worker of its own, any other command through @holospace/api's spawn. Output comes
+// back on the child's stdout and stderr streams and its exit code on 'exit' and 'close', as Node gives them.
+// The synchronous forms (spawnSync, execSync, execFileSync) need a call that waits; they are refused
+// (ERR_NOT_PROVIDED), never answered by a stand-in. A command line given to exec is split into words, quotes
+// respected; no shell runs it (pipes, redirections and globs are not read).
+export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env, keepAlive, parent }) {
+  const notProvided = (name) => () => { throw Object.assign(new Error(`child_process.${name} waits for a child, which this runtime cannot do yet; use ${name.replace("Sync", "")}`), { code: "ERR_NOT_PROVIDED" }); };
+  let next = 0;
+
+  class ChildProcess extends EventEmitter {
+    constructor() { super(); this.pid = undefined; this.exitCode = null; this.signalCode = null; this.killed = false; this.connected = false; }
+  }
+
+  function spawn(command, args = [], options = {}) {
+    if (!Array.isArray(args)) [args, options] = [[], args ?? {}];
+    // stdio "inherit" (fork's default): the child writes to this process's own stdout and stderr, as Node's does.
+    const inherit = options.stdio === "inherit" || (Array.isArray(options.stdio) && options.stdio[1] === "inherit");
+    if (options.shell) [command, args] = [words(command)[0], [...words(command).slice(1), ...args]];
+    const child = new ChildProcess();
+    child.pid = 1000 + (next += 1);
+    child.spawnfile = command;
+    child.spawnargs = [command, ...args];
+    child.stdout = new stream.Readable({ read() {} });
+    child.stderr = new stream.Readable({ read() {} });
+    if (options.encoding) { child.stdout.setEncoding(options.encoding); child.stderr.setEncoding(options.encoding); }
+    const release = keepAlive();
+    const handle = spawnChild({ command: String(command), args: args.map(String), cwd: options.cwd ? String(options.cwd) : cwd(), env: { ...(options.env ?? env) } }, {
+      output: (fd, text) => { if (inherit) (fd === 2 ? parent().stderr : parent().stdout).write(text); else (fd === 2 ? child.stderr : child.stdout).push(text); },
+      exit: (code) => {
+        child.exitCode = code;
+        child.stdout.push(null); child.stderr.push(null);
+        let ends = 0;
+        const closed = () => { ends += 1; if (ends === 2) { child.emit("close", code, null); release(); } };
+        child.stdout.once("end", closed); child.stderr.once("end", closed);
+        child.stdout.resume?.(); child.stderr.resume?.();
+        child.emit("exit", code, null);
+      },
+      error: (error) => { child.emit("error", error); release(); },
+    });
+    child.stdin = new stream.Writable({ write: (chunk, _e, cb) => { handle.input(typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk)); cb(); }, final: (cb) => { handle.end(); cb(); } });
+    child.kill = (signal = "SIGTERM") => { child.killed = true; child.signalCode = signal; handle.kill(); return true; };
+    queueMicrotask(() => child.emit("spawn"));
+    return child;
+  }
+
+  // Collects a child's output, then calls back as Node's exec and execFile do: (error, stdout, stderr).
+  const collect = (child, options, cb) => {
+    let out = "", err = "";
+    child.stdout.on("data", (d) => { out += d; });
+    child.stderr.on("data", (d) => { err += d; });
+    const done = (code) => {
+      const encode = (s) => (options.encoding === "buffer" ? Buffer.from(s) : s);
+      const error = code === 0 ? null : Object.assign(new Error(`Command failed: ${child.spawnargs.join(" ")}\n${err}`), { code, killed: child.killed, signal: child.signalCode, cmd: child.spawnargs.join(" ") });
+      cb?.(error, encode(out), encode(err));
+    };
+    child.on("close", done);
+    child.on("error", (error) => cb?.(error, "", ""));
+    return child;
+  };
+  function execFile(file, args, options, cb) {
+    if (typeof args === "function") [cb, args, options] = [args, [], {}];
+    else if (!Array.isArray(args)) [cb, options, args] = [options, args ?? {}, []];
+    if (typeof options === "function") [cb, options] = [options, {}];
+    return collect(spawn(file, args, options ?? {}), options ?? {}, cb);
+  }
+  function exec(commandLine, options, cb) {
+    if (typeof options === "function") [cb, options] = [options, {}];
+    const [command, ...args] = words(commandLine);
+    return collect(spawn(command, args, options ?? {}), options ?? {}, cb);
+  }
+  const fork = (modulePath, args = [], options = {}) => { const o = Array.isArray(args) ? options : args; return spawn("node", [modulePath, ...(Array.isArray(args) ? args : [])], { stdio: "inherit", ...o }); };
+
+  return {
+    spawn, exec, execFile, fork, ChildProcess,
+    spawnSync: notProvided("spawnSync"), execSync: notProvided("execSync"), execFileSync: notProvided("execFileSync"),
+  };
+}
+
+/** A command line's words: whitespace separates, single and double quotes hold, a backslash escapes. */
+export function words(line) {
+  const out = [];
+  let word = null, quote = null;
+  for (let i = 0; i < line.length; i += 1) {
+    const c = line[i];
+    if (quote) { if (c === quote) quote = null; else if (c === "\\" && quote === '"' && i + 1 < line.length) word += line[++i]; else word += c; continue; }
+    if (c === "'" || c === '"') { quote = c; word ??= ""; continue; }
+    if (c === "\\" && i + 1 < line.length) { word = (word ?? "") + line[++i]; continue; }
+    if (/\s/.test(c)) { if (word !== null) { out.push(word); word = null; } continue; }
+    word = (word ?? "") + c;
+  }
+  if (word !== null) out.push(word);
+  return out;
+}

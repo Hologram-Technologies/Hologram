@@ -8,6 +8,8 @@
 import { normalize } from "../vfs.mjs";
 import { sha256HexSync, blake3Hex } from "../hash.mjs";
 import { streamModule } from "./stream.mjs";
+import { zlibModule } from "./zlib.mjs";
+import { childProcessModule } from "./child_process.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -339,7 +341,8 @@ function stringDecoderModule(buffer) {
 function cryptoModule(buffer) {
   const hashes = { sha256: (b) => sha256HexSync(b), blake3: (b) => blake3Hex(b) };
   return {
-    randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); crypto.getRandomValues(out); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
+    // getRandomValues fills at most 65536 bytes a call.
+    randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) crypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
     randomUUID: () => crypto.randomUUID(),
     getRandomValues: (a) => crypto.getRandomValues(a),
     randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
@@ -495,7 +498,7 @@ function asyncHooksModule() {
 }
 
 /** The core modules this runtime provides, by name (without `node:`). */
-export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "console", "crypto", "events", "fs", "fs/promises", "module", "os", "path", "path/posix", "process", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tty", "url", "util", "util/types", "vm"]);
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "events", "fs", "fs/promises", "module", "os", "path", "path/posix", "process", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tty", "url", "util", "util/types", "vm", "zlib"]);
 
 /** Makes the provided core modules for one process: name -> exports, built when first required. */
 export function coreModules(context) {
@@ -512,6 +515,8 @@ export function coreModules(context) {
       case "readline/promises": value = get("readline").promises; break;
       case "vm": value = vmModule(); break;
       case "async_hooks": value = asyncHooksModule(); break;
+      case "child_process": value = childProcessModule({ EventEmitter: get("events"), stream: get("stream"), spawnChild: context.spawnChild ?? (() => { throw Object.assign(new Error("this process cannot start others"), { code: "ERR_NOT_PROVIDED" }); }), cwd: context.cwd, env: context.process?.env ?? {}, keepAlive: context.keepAlive ?? (() => () => {}), parent: () => context.process }); break;
+      case "zlib": value = zlibModule({ Buffer: get("buffer").Buffer, Transform: get("stream").Transform }); break;
       case "buffer": value = bufferModule(); break;
       case "util": value = utilModule(); break;
       case "util/types": value = get("util").types; break;
