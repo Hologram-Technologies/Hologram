@@ -464,6 +464,27 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         say(1, typeof parsed.options.format === "string" ? result.text : parsed.options.json ? result.json : result.text);
         return { code: result.code };
       }
+      // lock and eval: prism-code's own (model-cli.mjs modelLock, modelEval), run as jobs on the model's files.
+      if (command === "lock" || command === "eval") {
+        const form = command === "lock" ? "lock [<dir>] [--project <dir>] [--check] [--json]" : "eval [<request>...] [--project <dir>] [--vectors] [--as-vector] [--json]";
+        const parsed = parseArgs(args, { values: ["project"], flags: command === "lock" ? ["json", "check", "toolchain"] : ["json", "vectors", "as-vector"] });
+        if (parsed.error) return usage(parsed.error, form);
+        if (parsed.options.toolchain) { say(2, "lock --toolchain: not supported here: it moves the project to the Lean toolchain of the template npm's package carries. Run it on your machine: npx prism-code@" + (await read()).prismCode.version + " lock --toolchain (shell.notsupported)\n"); return { code: 69 }; }
+        if (command === "lock" && parsed.positional.length > 1) return usage("lock takes at most one project", form);
+        const target = resolvePath("/" + cwd, command === "lock" ? (parsed.positional[0] ?? ".") : ".");
+        if (target === null || !(await statOf(target))) return answer(EXIT.REFUSED, {}, [{ code: "load.path", severity: "error", file: null, line: null, column: null, message: "/" + (target ?? parsed.positional[0]) + " does not exist", remediation: "Name a project directory." }], parsed.options.json);
+        const project = await projectAt(target, parsed.options.project);
+        if (project.error) return refusedProject(project.error, parsed.options.json);
+        const files = await rootFiles(workspace, target);
+        const shownAs = shownFrom(target);
+        const given = command === "lock"
+          ? { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, check: parsed.options.check === true }
+          : { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, requests: parsed.positional, vectors: parsed.options.vectors === true, asVector: parsed.options["as-vector"] === true };
+        const result = await run(await job(command, given));
+        for (const [path, bytes] of result.writes ?? []) await workspace.writeFile(joined(target, path), new Uint8Array(bytes));
+        const summary = command === "lock" && result.summary?.lockfile ? { ...result.summary, lockfile: shownFrom(joined(target, result.summary.lockfile)) } : result.summary;
+        return answer(result.code, summary, result.diagnostics, parsed.options.json);
+      }
       const forms = {
         check: "check [<dir>] [--project <dir>] [--json]",
         build: "build [<dir>] [--project <dir>] [--out <dir>] [--no-sources] [--json]",

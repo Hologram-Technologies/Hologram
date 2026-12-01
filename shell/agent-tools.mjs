@@ -40,6 +40,8 @@ export const TOOLS = Object.freeze({
   "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj({ holo: str("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...(a.holo ? [a.holo] : []), "--json"] },
   "prism.inspect": { effect: "read", description: "prism-code inspect --json: a holo's sections, digests, manifest and model, without running it.", schema: obj({ holo: str("the .holo") }), argv: (a) => ["inspect", a.holo, "--json"] },
   "prism.run": { effect: "write", description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj({ dir: str("project folder"), input: str("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...(a.input !== undefined ? ["--input", a.input] : [])] },
+  "prism.eval": { effect: "read", description: "prism-code eval --json: what the model answers each request before anything is built (proves nothing, writes nothing); with vectors, every acceptance vector it states is run too.", schema: obj({ dir: str("project folder"), requests: { type: "array", items: { type: "string" }, description: "requests to answer" }, vectors: { type: "boolean", description: "also run every stated acceptance vector" } }, ["dir"]), cd: (a) => a.dir ?? ".", argv: (a) => ["eval", ...(Array.isArray(a.requests) ? a.requests.map(String) : []), ...(a.vectors ? ["--vectors"] : []), "--json"] },
+  "prism.lock": { effect: "write", description: "prism-code lock --json: write lexlean.lock again after lexlean.toml or a lexicon changed, only when LexLean accepts it; with check, only say whether it is current.", schema: obj({ dir: str("project folder"), check: { type: "boolean", description: "only say whether the lock is current" } }, ["dir"]), argv: (a) => ["lock", a.dir ?? ".", ...(a.check ? ["--check"] : []), "--json"] },
   "prism.share": { effect: "network", description: "prism-code push with no server: put the judged holo in a store the person chose and print its holo:// link.", schema: obj(dirArg, []), argv: (a) => ["share", a.dir ?? ".", "--json"] },
 });
 
@@ -117,7 +119,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     if (name === "restore") return branch.restore(input.n);
     if (t.argv) {
       if (!exec) return { error: "no Prism shell is attached to this branch" };
-      const { status, out } = await exec(t.argv(input).map(quote).join(" "));
+      const words = t.argv(input).map(quote).join(" ");
+      // A verb run in its project folder leaves the shell where it was: the next call's paths are the workspace's.
+      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words);
+      if (t.cd) await exec("cd /").catch(() => {});
       const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
       let report = null; try { report = JSON.parse(text); } catch { /* not --json */ }
       return { status, ...(report ? { report } : { output: text.slice(0, 65536) }) };

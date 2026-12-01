@@ -34,7 +34,6 @@ const enc = new TextEncoder();
 export const NOT_SUPPORTED = Object.freeze({
   dev: "it watches a folder on disk and serves the local studio",
   edit: "it serves an editor on this machine",
-  lock: "it is run on disk; the browser's build writes a stale lexlean.lock again itself, as prism-code build does",
   push: "it writes to a registry or a repository, with your credentials; share gives the link and the file",
   pull: "it fetches from a registry; open a holo link in the holospace page instead",
   record: "it writes a recording beside the holo on disk",
@@ -48,7 +47,6 @@ export const NOT_SUPPORTED = Object.freeze({
   providers: "it starts providers on this machine",
   skill: "it copies the Prism skill into a folder on disk",
   design: "it reads the design system from disk",
-  eval: "it is not carried in the browser's toolchain yet",
   brief: "it reads the brief from disk",
   defects: "it plants defects in a folder on disk",
   auth: "it keeps credentials on this machine", login: "it keeps credentials on this machine", logout: "it keeps credentials on this machine",
@@ -59,9 +57,9 @@ export const NOT_SUPPORTED = Object.freeze({
 });
 export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", ...Object.keys(NOT_SUPPORTED)]);
 /** prism-code's verbs that run its toolchain as a program (toolchain.mjs), each resolved to the toolchain's κ. */
-export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect"]);
+export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval"]);
 /** prism-code's verbs the shell answers, and the shell's own `test` (vectors) and `share` (push's link, with no server). */
-export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "vectors", "test", "share", ...Object.keys(NOT_SUPPORTED)]);
+export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "vectors", "test", "share", ...Object.keys(NOT_SUPPORTED)]);
 /** The status a line ends with when it is refused, a name is not found, a verb is not carried out here, or a process ends without a code. */
 export const STATUS = Object.freeze({ refused: 126, notfound: 127, notsupported: 69, killed: 130, time: 124, memory: 137, trap: 134 });
 /** Options of prism-code's verbs whose value is not a path. */

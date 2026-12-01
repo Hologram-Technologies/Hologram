@@ -63,7 +63,7 @@ test("1.16: an agent builds a tic-tac-toe app whose moves are proved legal, fail
       () => reply([["t1", "prism.init", { dir: "app", name: "tictactoe" }]], "I'll start the app with prism-code init."),
       () => reply(Object.entries(tictactoe(read("app/app/src/App.lex.tex"), read("app/model/ids.toml"), true)).map(([path, content], i) => [`w${i}`, "write_file", { path, content }]).concat([["b1", "prism.build", { dir: "app" }]]), "The model: a move is legal on the board's squares."),
       () => reply([["w9", "write_file", { path: "app/app/src/App.lex.tex", content: read("app/app/src/App.lex.tex").replace("body: (target <? 9)", "body: ((target <? 9) && (cell =? 46))") }], ["b2", "prism.build", { dir: "app" }]], "Lean's kernel refused the theorem: the rule allowed a taken square. The square must be empty."),
-      () => reply([["v1", "prism.vectors", { holo: built() }], ["v2", "prism.verify", { dir: "app" }], ["r1", "prism.run", { dir: "app", input: "....X....4" }], ["r2", "prism.run", { dir: "app", input: ".........4" }]]),
+      () => reply([["e1", "prism.eval", { dir: "app", requests: ["....X....4"], vectors: true }], ["v1", "prism.vectors", { holo: built() }], ["v2", "prism.verify", { dir: "app" }], ["r1", "prism.run", { dir: "app", input: "....X....4" }], ["r2", "prism.run", { dir: "app", input: ".........4" }]]),
       () => reply([], "Built and verified: a move is legal only to an empty square, proved for every square."),
     ];
     const prompts = [];
@@ -92,6 +92,8 @@ test("1.16: an agent builds a tic-tac-toe app whose moves are proved legal, fail
     assert.deepEqual([by.b2.result.report.summary.vectorsPassed, by.b2.result.report.summary.vectorsTotal], [2, 2]);
     assert.equal(by.v1.result.status, 0, JSON.stringify(by.v1.result));
     assert.equal(by.v2.result.status, 0, JSON.stringify(by.v2.result));
+    assert.equal(by.e1.result.report.summary.answers[0].response, "illegal", "eval: the model answers before any build is run");
+    assert.equal(by.e1.result.report.summary.vectorsPassed, 2);
     assert.match(by.r1.result.output, /illegal/);
     assert.match(by.r2.result.output, /(^|[^l])legal/);
     // The model saw the refusal: the build's diagnostics went back to it as the tool's result.

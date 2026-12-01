@@ -275,7 +275,7 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     }
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
-  if (!["check", "build", "verify"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
+  if (!["check", "build", "verify", "lock", "eval"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
@@ -307,6 +307,9 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
   let builtNow = null;
   let knownNow = null;
   const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(keptImage ? { keptImage } : {}) });
+
+  if (job.command === "lock") return lockJob(job, m, { admitted: admitted.module, lexlean, shown, done });
+  if (job.command === "eval") return evalJob(job, m, { admitted: admitted.module, lexlean, done });
 
   let writes = [];
   // A build writes a stale lock again first, as prism-code build does: proposed here, kept only when LexLean accepts it.
@@ -367,6 +370,83 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
   // What a first open downloads, by part (prism-code build's `weight`), from the bytes before they are handed over.
   const weight = weigh.holoWeight(built.holo.bytes);
   return done(EXIT.OK, summary, gated.diagnostics, { writes, holo, ...(weight ? { weight } : {}) });
+}
+
+/**
+ * `lock` (model-cli.mjs modelLock): the lock the project's files call for, proposed here (relock.mjs) and written
+ * only when LexLean accepts it byte for byte (`lexlean lock --check`); with `check`, only whether it is current.
+ */
+async function lockJob(job, m, { admitted, lexlean, shown, done }) {
+  const files = new Map(job.project.files);
+  const modelFiles = modelFilesOf(files, job.project.model);
+  let candidate;
+  try { candidate = m.relock.lockCandidate(new Map([...modelFiles].map(([path, bytes]) => [path.slice(1), bytes]))); } catch (error) {
+    if (!error?.code) throw error;
+    return done(EXIT.REFUSED, {}, [diagnostic({ code: error.code, message: error.message, file: shown(job.project.model === "" ? "lexlean.toml" : job.project.model + "/lexlean.toml"), remediation: "Change what the message names, then run prism-code lock again; never edit the lock by hand." })]);
+  }
+  const path = job.project.model === "" ? candidate.lockfile : job.project.model + "/" + candidate.lockfile;
+  const held = modelFiles.get("/" + candidate.lockfile);
+  const summary = { lockfile: path, current: Boolean(held) && textOf(held) === candidate.text, written: false, packages: (candidate.text.match(/^\[\[package\]\]$/gm) ?? []).length };
+  if (!summary.current && job.check) return done(EXIT.FAILED, summary, [diagnostic({ code: "lock.stale", message: candidate.lockfile + " is not the lock of the project as it is: lexlean.toml, a workspace file or a lexicon changed since it was written.", file: shown(path), remediation: "Run prism-code lock, which writes it again and has LexLean check it." })]);
+  const proposed = new Map(modelFiles);
+  proposed.set("/" + candidate.lockfile, new TextEncoder().encode(candidate.text));
+  const judged = await lexlean.lexleanRun(admitted, proposed, ["--diagnostic-format", "json", "lock", "--check"]);
+  if (judged.exit !== 0) return done(EXIT.REFUSED, summary, [diagnostic({ code: "lock.refused", message: "LexLean does not accept the lock this command would write (LexLean exited " + judged.exit + "), so nothing was written.", file: shown(path), remediation: "The project needs something this command does not lock; the message says what LexLean found." })]);
+  if (summary.current) return done(EXIT.OK, summary, []);
+  summary.written = true;
+  return done(EXIT.OK, summary, [], { writes: [[path, new TextEncoder().encode(candidate.text)]] });
+}
+
+/** How eval shows bytes (model-cli.mjs shownBytes): UTF-8 text, or 0x and hex. */
+const shownBytes = (bytes) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return "0x" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(""); } };
+/** A string in the model's notation (model-cli.mjs lexString), or null. */
+function lexString(text) {
+  let out = '"';
+  for (const c of text) { const point = c.codePointAt(0); if (point > 0xffff) return null; out += c === '"' || c === "\\" ? "\\" + c : point >= 0x20 && point <= 0x7e ? c : "\\u" + point.toString(16).padStart(4, "0"); }
+  return out + '"';
+}
+function vectorText(request, bytes) {
+  let response; try { response = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return null; }
+  const [asked, answered] = [lexString(request), lexString(response)];
+  if (asked === null || answered === null) return null;
+  return "(record Foundation.View.Text.V1.Model::AcceptanceVector {request := (prim utf8_encode " + asked + " : Bytes), response := (prim utf8_encode " + answered + " : Bytes)})";
+}
+
+/**
+ * `eval` (model-cli.mjs modelEval): what the model answers each request before anything is built, each on a fresh
+ * instance of the model's own program (model-eval.mjs); with `vectors`, every stated example run too. Proves nothing,
+ * writes nothing.
+ */
+async function evalJob(job, m, { admitted, lexlean, done }) {
+  const modelFiles = modelFilesOf(new Map(job.project.files), job.project.model);
+  const taken = await lexlean.lexleanSnapshot(admitted, modelFiles);
+  if (!taken.ok) return done(EXIT.REFUSED, {}, [diagnostic({ code: "eval.model", message: "LexLean refused the model, so it has no program to run.", remediation: "Run prism-code check, fix what it names, then ask again." })]);
+  let program;
+  try { program = m.eval.modelProgram(taken.snapshot); } catch (error) { return done(EXIT.REFUSED, {}, [diagnostic({ code: error.code ?? "eval.model", message: error.message, remediation: "The model states no text application this evaluator runs; check its application record." })]); }
+  const run = (bytes) => {
+    const at = performance.now();
+    try { const out = program.dispatch(bytes); return { response: shownBytes(out), bytes: out, ms: Math.round((performance.now() - at) * 1000) / 1000 }; }
+    catch (error) { return { fault: (error.code ?? "eval.fault") + ": " + error.message, ms: Math.round((performance.now() - at) * 1000) / 1000 }; }
+  };
+  const answers = (job.requests ?? []).map((request) => {
+    const { bytes, ...said } = run(new TextEncoder().encode(request));
+    const vector = job.asVector && !said.fault ? vectorText(request, bytes) : undefined;
+    return { request, ...said, ...(vector !== undefined ? { vector } : {}) };
+  });
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const stated = job.vectors ? program.application.acceptanceVectors.map((v, index) => {
+    const got = run(v.request);
+    const passed = got.bytes !== undefined && same(got.bytes, v.response);
+    return { index, request: shownBytes(v.request), stated: shownBytes(v.response), ...(passed ? {} : { answered: got.response ?? null, fault: got.fault }), passed };
+  }) : null;
+  const faults = answers.filter((a) => a.fault).length;
+  const failing = stated ? stated.filter((v) => !v.passed).length : 0;
+  const summary = { answers, ...(stated ? { vectors: stated, vectorsPassed: stated.length - failing, vectorsTotal: stated.length } : {}) };
+  const diagnostics = [
+    ...answers.filter((a) => a.fault).map((a) => diagnostic({ code: "eval.fault", message: JSON.stringify(a.request) + ": " + a.fault, remediation: "The model did not answer this request; a total function answers every one, a refusal included." })),
+    ...(stated ?? []).filter((v) => !v.passed).map((v) => diagnostic({ code: "eval.vector", message: "Acceptance vector " + v.index + " states " + JSON.stringify(v.stated.slice(0, 80)) + ", and the model answers " + JSON.stringify(String(v.answered ?? v.fault).slice(0, 80)) + ".", remediation: "Change the rule or the example in the model; the answer above is what the rule gives now." })),
+  ];
+  return done(faults + failing === 0 ? EXIT.OK : EXIT.FAILED, summary, diagnostics);
 }
 
 // In a worker: one job, then the page ends the worker.
