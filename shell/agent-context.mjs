@@ -92,7 +92,7 @@ export function insideOf(root, path) {
 }
 
 /**
- * Builds a pack. `items` are { path } (a file of `fs`), or { name, text, origin: "remote", fetch } (fetched content;
+ * Builds a pack. `items` are { path, lines? } (a file of `fs`, or lines [from, to] of it), or { name, text, origin: "remote", fetch } (fetched content;
  * fetch is what the egress word answered: "allowed" or "refused"), or { name, text } (the person's own: a terminal's
  * output, diagnostics). `grants` is the set of secret-bearing paths the person granted. `privacy` is the pack's class
  * ("open", "private", "local"), the person's setting for this holospace. Gives { label, bytes, pack, text }:
@@ -110,6 +110,8 @@ export async function buildPack({ kernels, fs, root = "/workspace", items, grant
       const full = rel === null ? null : `${root.replace(/\/$/, "")}/${rel}`;
       const present = full !== null && fs.exists(full) && fs.stat(full).isFile();
       bytes = present ? fs.readFile(full) : new Uint8Array(0);
+      // A range of lines (1-based, inclusive): the facts are the file's; only the lines asked for are carried.
+      if (Array.isArray(item.lines) && present) bytes = enc.encode(dec.decode(bytes).split("\n").slice(item.lines[0] - 1, item.lines[1]).join("\n"));
       facts = {
         place: rel !== null && present ? "workspace" : "outside",
         ignored: rel !== null && ignored(rel) ? "yes" : "no",
@@ -128,7 +130,7 @@ export async function buildPack({ kernels, fs, root = "/workspace", items, grant
         size: bytes.length <= cap ? "within" : "over",
       };
     }
-    const name = rel ?? item.path ?? item.name ?? "";
+    const name = (rel ?? item.path ?? item.name ?? "") + (Array.isArray(item.lines) && typeof item.path === "string" ? `:${item.lines[0]}-${item.lines[1]}` : "");
     const answer = await ask(kernels, "context", facts);
     if (answer === "admit" || answer === "untrusted") admitted.push({ name, label: labelOf(bytes), size: bytes.length, trust: answer === "admit" ? "own" : "untrusted", bytes });
     else refused.push({ name: String(name), answer });

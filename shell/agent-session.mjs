@@ -10,6 +10,7 @@ import { callModel, transcript } from "./agent-model.mjs";
 import { openReview } from "./agent-review.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { ask as askWord } from "./agent-kernel.mjs";
+import { resolveMentions } from "./agent-mentions.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
 export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read" });
@@ -27,6 +28,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   const privacy = settings.privacy ?? "open";
   const budget = settings.budget ?? { left: Infinity };
   const pack = (items) => buildPack({ kernels, fs: branch.vfs.fs, root, items, grants: settings.grants ?? new Set(), privacy });
+  // Files named and Cursor's @ mentions (agent-mentions.mjs) as pack items, and the paths the rules' globs see.
+  const mentioned = (files, context) => resolveMentions([...files, ...context], { branch, root });
 
   // The project's rules for a request (HK-33): Cursor's .cursor/rules, AGENTS.md, CLAUDE.md, the Prism skill, the person's.
   const rules = async (files, named = {}) => (await rulesFor(kernels, rulesOf(branch.vfs, { root, person: settings.rules ?? [] }), { files, named })).text;
@@ -39,9 +42,10 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   }
 
   /** Ask mode: a question about the code, with the files named. Nothing is written. */
-  async function chat(question, { files = [], onEvent } = {}) {
-    const p = await pack(files.map((path) => ({ path })));
-    const out = await call(p, [{ role: "user", content: question }], { system: "Answer questions about the person's code. The items are their files.", onEvent, files });
+  async function chat(question, { files = [], context = [], onEvent } = {}) {
+    const m = mentioned(files, context);
+    const p = await pack(m.items);
+    const out = await call(p, [{ role: "user", content: question }], { system: "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
     const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
     return { answer: textOf(out.events), turn: label, pack: p.label, refused: p.pack.refused };
   }
@@ -84,14 +88,15 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    * all at once), those the word answers ask go to the person, the results go back to the model, until it stops or
    * `maxTurns` is reached. Gives { answer, turns, calls }.
    */
-  async function run(goal, { files = [], maxTurns = 12, onEvent, onCalls, mode = "agent", ask: askPerson = ask } = {}) {
+  async function run(goal, { files = [], context = [], maxTurns = 12, onEvent, onCalls, mode = "agent", ask: askPerson = ask } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
     const messages = [{ role: "user", content: goal }];
     const calls = [];
+    const m = mentioned(files, context);
     for (let turn = 0; turn < maxTurns; turn += 1) {
-      const p = await pack(files.map((path) => ({ path })));
-      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192, files });
+      const p = await pack(m.items);
+      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
       const text = textOf(out.events);
       if (!wanted.length) { await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" }); return { answer: text, turns: turn + 1, calls }; }

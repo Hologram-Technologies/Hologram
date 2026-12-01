@@ -153,14 +153,17 @@ function activate(context) {
         try {
           if (m.type === "ready") { webview.postMessage({ type: "pills", pills }); pills.length = 0; webview.postMessage({ type: "history", chats: context.globalState.get("holospace.chats", []) }); await refreshReview(); }
           else if (m.type === "send") {
-            const files = (m.context ?? []).map(String);
+            // A file named alone is one of `files`; any other @ mention goes as `context` (agent-mentions.mjs).
+            // Problems are the IDE's own diagnostics, read here; the terminal's output is the holospace's, not ours.
+            const files = (m.context ?? []).filter((c) => typeof c === "string");
+            const mentions = (m.context ?? []).filter((c) => c && typeof c === "object").map((c) => (c.problems ? { diagnostics: problems() } : c));
             // A checkpoint before every request, so Restore Checkpoint puts the files back as they were.
             const point = await call("ai.checkpoint", { note: String(m.text).slice(0, 80) }).catch(() => null);
             const chats = [{ note: String(m.text).slice(0, 80), at: Date.now() }, ...context.globalState.get("holospace.chats", [])].slice(0, 20);
             await context.globalState.update("holospace.chats", chats);
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files, stream: m.id })
-              : await call("ai.run", { goal: m.text, files, mode: m.mode, stream: m.id });
+              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id })
+              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id });
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
             await refreshReview({ open: m.mode !== "ask" });
           }
@@ -175,6 +178,11 @@ function activate(context) {
     },
   }, { webviewOptions: { retainContextWhenHidden: true } }));
 
+  const SEVERITY = ["error", "warning", "info", "hint"];
+  const problems = () => (vscode.languages.getDiagnostics?.() ?? []).flatMap(([uri, list]) => {
+    const path = relOf(uri);
+    return path ? list.map((d) => ({ path, line: d.range.start.line + 1, severity: SEVERITY[d.severity] ?? "error", message: String(d.message) })) : [];
+  }).slice(0, 500);
   const focusAgent = () => vscode.commands.executeCommand("holospace.agent.focus");
   const selectionPill = () => {
     const e = vscode.window.activeTextEditor;

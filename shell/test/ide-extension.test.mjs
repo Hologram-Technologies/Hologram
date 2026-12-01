@@ -44,7 +44,8 @@ function fakeVscode(channel) {
       },
     },
     workspace: { registerTextDocumentContentProvider: (s, p) => { providers.content = p; return {}; }, getConfiguration: () => ({ get: (k, d) => d }), findFiles: async () => [] },
-    languages: { registerCodeLensProvider: (s, p) => { providers.lens = p; return {}; }, registerInlineCompletionItemProvider: (s, p) => { providers.inline = p; return {}; } },
+    languages: { registerCodeLensProvider: (s, p) => { providers.lens = p; return {}; }, registerInlineCompletionItemProvider: (s, p) => { providers.inline = p; return {}; },
+      getDiagnostics: () => [[{ scheme: "file", path: "/workspace/app/main.js" }, [{ range: { start: { line: 1 } }, severity: 0, message: "b is never read" }]]] },
     window: {
       activeTextEditor: editor, registerWebviewViewProvider: (id, p) => { providers.view = p; return {}; },
       createStatusBarItem: () => ({ show() {}, hide() {} }), showWarningMessage: (m) => shown.push({ warning: m }), showErrorMessage: (m) => shown.push({ error: m }),
@@ -55,7 +56,8 @@ function fakeVscode(channel) {
 }
 
 async function world(replies) {
-  const fetch = async () => new Response(replies.shift() ?? text("(done)"));
+  const sent = [];
+  const fetch = async (url, init) => { sent.push(new TextDecoder().decode(init.body)); return new Response(replies.shift() ?? text("(done)")); };
   const vault = createVault({ kernels, storage: memoryStorage(), fetch });
   await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
   const live = createVfs();
@@ -76,7 +78,7 @@ async function world(replies) {
   Module._load = original;
   globalThis.crypto ??= (await import("node:crypto")).webcrypto;
   const api = extension.activate({ subscriptions: [], extensionUri: { path: "/ext" }, globalState: { get: (k, d) => d, update: async () => {} } });
-  return { ...fake, live, branch, s, api };
+  return { ...fake, live, branch, s, api, sent };
 }
 
 test("Tab: ghost text when the document and cursor are where they were; nothing when the document moved", async () => {
@@ -136,4 +138,18 @@ test("the extension is one file: it requires nothing but vscode, and makes the p
   assert.deepEqual([...text.matchAll(/require\(([^)]*)\)/g)].map((m) => m[1]), ['"vscode"']);
   const fromFile = (await readFile(new URL("../ide-extension/media/panel-html.js", import.meta.url), "utf8")).match(/function panelHtml[\s\S]*?\n}\n/)[0];
   assert.ok(text.includes(fromFile.trim()), "the two panelHtml functions are the same text");
+});
+
+test("@ mentions from the panel: lines of a file and the IDE's problems reach the prompt; a folder's lines go through the word", async () => {
+  const w = await world([text("b is unused.")]);
+  w.live.fs.writeFile("/workspace/app/.env", "TOKEN=sk-live-x\n");
+  const posted = [];
+  const webview = { options: {}, cspSource: "x", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { webview.receive = f; } };
+  w.providers.view.resolveWebviewView({ webview });
+  await webview.receive({ type: "send", id: 1, text: "Why the warning?", mode: "ask", context: [{ file: "app/main.js", lines: [2, 2] }, { problems: true }, { folder: "app" }] });
+  assert.equal(posted.find((m) => m.type === "answer")?.result.answer, "b is unused.", JSON.stringify(posted.filter((m) => m.type === "error")));
+  const prompt = w.sent.join("");
+  assert.match(prompt, /app\/main\.js:2-2/);
+  assert.match(prompt, /app\/main\.js:2: error: b is never read/);
+  assert.ok(!prompt.includes("sk-live"), "the folder's .env never reaches the prompt");
 });

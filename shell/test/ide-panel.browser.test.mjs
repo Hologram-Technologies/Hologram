@@ -98,6 +98,21 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.waitForSelector(".menu .item >> text=app/src/Game.lex.tex");
       await p.keyboard.press("Enter");
       await p.waitForSelector(".chip >> text=Game.lex.tex");
+      // @ also takes a folder, a symbol, the terminal's last output, the problems and the agent's changes.
+      await p.keyboard.type(" @ap");
+      await p.waitForSelector(".menu .item >> text=app/src/");
+      await p.keyboard.press("Enter");
+      await p.waitForSelector(".chip >> text=app/");
+      await p.keyboard.type(" @legalMove");
+      await p.waitForSelector(".menu .item >> text=where it is defined");
+      await p.keyboard.press("Enter");
+      await p.waitForSelector(".chip >> text=legalMove");
+      for (const [typed, chip] of [["@Term", "Terminal"], ["@Prob", "Problems"], ["@Git", "Git changes"]]) {
+        await p.keyboard.type(` ${typed}`);
+        await p.waitForSelector(`.menu .item >> text=${chip}`);
+        await p.keyboard.press("Enter");
+        await p.waitForSelector(`.chip >> text=${chip}`);
+      }
       // / opens Prism's commands.
       await p.fill("textarea", ""); await p.keyboard.type("/ch");
       await p.waitForSelector(".menu .item >> text=/check");
@@ -115,7 +130,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.ok(await p.isVisible(".restore"));
       await shot("2-thread");
       await p.click(".changes .btn.primary");
-      assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => ["keepAll", "send"].includes(m.type)).map((m) => [m.type, m.mode ?? null, m.context ?? null])), [["send", "agent", ["app/src/Game.lex.tex"]], ["keepAll", null, null]]);
+      assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => ["keepAll", "send"].includes(m.type)).map((m) => [m.type, m.mode ?? null, m.context ?? null])), [["send", "agent", ["app/src/Game.lex.tex", { folder: "app" }, { code: "legalMove" }, { terminal: true }, { problems: true }, { git: true }]], ["keepAll", null, null]]);
       // A request stopped before its answer: the late answer is never shown.
       await p.fill("textarea", "a slow request"); await p.keyboard.press("Enter");
       await p.click(".send.stop");

@@ -8,6 +8,9 @@
     agent: ["M8.5 12c-1.4-1.9-2.6-3-4.1-3a3 3 0 0 0 0 6c1.5 0 2.7-1.1 4.1-3zm0 0c1.4 1.9 2.6 3 4.1 3a3 3 0 0 0 0-6c-1.5 0-2.7 1.1-4.1 3z"],
     plan: ["M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11"], debug: ["M9 8a3 3 0 0 1 6 0v1H9z", "M7 10h10v4a5 5 0 0 1-10 0z", "M3 13h4M17 13h4M5 7l2 2M19 7l-2 2M5 19l2-2M19 19l-2-2"],
     ask: ["M5 5h14v10H9l-4 4z"], chev: ["M7 10l5 5 5-5"], at: ["circle:12,12,3.5", "M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7"],
+    folder: ["M3.5 6.5a1 1 0 0 1 1-1h4.5l2 2h8.5a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"],
+    branch: ["circle:6.5,5.5,2", "circle:6.5,18.5,2", "circle:17.5,8.5,2", "M6.5 7.5v9M17.5 10.5c0 4-5 3-9.5 6.5"],
+    warn: ["M12 4l9 16H3z", "M12 10v4.5M12 17.5v.5"], code: ["M9 7l-5 5 5 5M15 7l5 5-5 5"],
     globe: ["circle:12,12,8.5", "M3.5 12h17M12 3.5c2.5 2.7 2.5 14.3 0 17M12 3.5c-2.5 2.7-2.5 14.3 0 17"], image: ["M4 5h16v14H4z", "M4 16l5-5 4 4 3-3 4 4", "circle:15.5,9,1.3"],
     up: ["M12 19V5M6 11l6-6 6 6"], stop: ["M8 8h8v8H8z"], file: ["M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z", "M14 3v4h4"],
     eye: ["M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z", "circle:12,12,2.5"], edit: ["M4 20h4L19 9l-4-4L4 16z"], term: ["M4 6l5 6-5 6M11 18h9"],
@@ -90,7 +93,7 @@
     send.setAttribute("aria-label", state.running ? "Stop" : "Send");
     title.textContent = state.title;
     chips.replaceChildren(el("button", { class: "chip add-context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at"), "Add Context"),
-      ...state.pills.map((p, i) => el("span", { class: "chip" }, icon(p.web ? "globe" : "file"), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
+      ...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
     app.classList.toggle("fresh", state.thread.length === 0);
     thread.hidden = state.thread.length === 0;
     empty.hidden = state.thread.length > 0;
@@ -101,8 +104,15 @@
       );
     }
   }
-  const pillName = (p) => (p.web ? "@Web" : p.lines ? `${p.path.split("/").pop()} (${p.lines[0]}–${p.lines[1]})` : p.path.split("/").pop());
-  function addPill(p) { if (!state.pills.some((x) => x.path === p.path && x.web === p.web)) state.pills.push(p); paint(); input.focus(); }
+  // A pill is what the person pointed at with @: a file (or lines of it), a folder, a symbol, the terminal's last
+  // output, the IDE's problems, or the agent's changes. It is sent as a mention; the holospace decides what enters.
+  const KIND = { folder: ["folder", (p) => `${p.folder.split("/").pop() || "Workspace"}/`], code: ["code", (p) => p.code], terminal: ["term", () => "Terminal"], problems: ["warn", () => "Problems"], git: ["branch", () => "Git changes"] };
+  const kindOf = (p) => Object.keys(KIND).find((k) => p[k] !== undefined) ?? "file";
+  const pillIcon = (p) => KIND[kindOf(p)]?.[0] ?? "file";
+  const pillName = (p) => (KIND[kindOf(p)] ? KIND[kindOf(p)][1](p) : p.lines ? `${p.path.split("/").pop()} (${p.lines[0]}–${p.lines[1]})` : p.path.split("/").pop());
+  const pillKey = (p) => JSON.stringify([kindOf(p), p.path ?? p.folder ?? p.code ?? null, p.lines ?? null]);
+  const mentionOf = (p) => ({ folder: { folder: p.folder }, code: { code: p.code }, terminal: { terminal: true }, problems: { problems: true }, git: { git: true } })[kindOf(p)] ?? (p.lines ? { file: p.path, lines: p.lines } : p.path);
+  function addPill(p) { if (!state.pills.some((x) => pillKey(x) === pillKey(p))) state.pills.push(p); paint(); input.focus(); }
   function notice(text) { thread.hidden = false; thread.append(el("div", { class: "notice", text })); }
 
   function renderMarkdown(text) {
@@ -181,7 +191,7 @@
     thread.replaceChildren();
     for (const m of state.thread) {
       if (m.role === "user") {
-        thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(p.web ? "globe" : "file"), pillName(p)))) : null,
+        thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(pillIcon(p)), pillName(p)))) : null,
           el("div", { class: "text", text: m.text }),
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
@@ -223,11 +233,20 @@
     if (state.files === null) { vscode.postMessage({ type: "files" }); state.files = []; }
     const q = query.toLowerCase();
     const files = state.files.filter((f) => f.toLowerCase().includes(q)).slice(0, 8);
+    const folders = [...new Set(state.files.flatMap((f) => f.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"))))].filter((d) => d.toLowerCase().includes(q)).sort().slice(0, q ? 4 : 3);
+    const take = (p) => () => { stripTrigger("@"); addPill(p); };
+    const more = [
+      { name: "Terminal", icon: "term", hint: "last output", run: take({ terminal: true }) },
+      { name: "Problems", icon: "warn", hint: "diagnostics", run: take({ problems: true }) },
+      { name: "Git changes", icon: "branch", hint: "the agent's branch", run: take({ git: true }) },
+    ].filter((m) => !q || m.name.toLowerCase().includes(q));
+    const code = /^[A-Za-z_$][\w$]*$/.test(query) ? [{ name: query, icon: "code", hint: "where it is defined", run: take({ code: query }) }] : [];
+    const found = [...folders.map((d) => ({ name: `${d}/`, icon: "folder", run: take({ folder: d }) })), ...files.map((f) => ({ name: f, icon: "file", run: take({ path: f }) }))];
     return [
-      { label: "Files & Folders" },
-      ...(files.length ? files.map((f) => ({ name: f, icon: "file", run: () => { stripTrigger("@"); addPill({ path: f }); } })) : [{ name: state.files.length ? "No file matches" : "Reading the workspace…", run: () => {} }]),
-      { label: "More" },
-      { name: "Web", icon: "globe", run: () => { stripTrigger("@"); addPill({ web: true }); } },
+      ...(found.length ? [{ label: "Files & Folders" }, ...found] : []),
+      ...(more.length ? [{ label: "More" }, ...more] : []),
+      ...(code.length ? [{ label: "Code" }, ...code] : []),
+      ...(found.length || code.length || more.length ? [] : [{ label: "Files & Folders" }, { name: state.files.length ? "No file matches" : "Reading the workspace…", run: () => {} }]),
     ];
   }
   const commandMenu = (query) => COMMANDS.filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.text ? "Prism" : "", run: () => {
@@ -247,7 +266,7 @@
     state.thread.push({ role: "user", text, pills, id }, { role: "thinking", id, text: state.mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
     state.running = id; state.pills = []; input.value = "";
-    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.filter((p) => p.path).map((p) => p.path), web: pills.some((p) => p.web) });
+    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.map(mentionOf) });
     paint(); drawThread();
   }
   function stop() { state.running = null; state.thread = state.thread.filter((m) => m.role !== "thinking"); state.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }

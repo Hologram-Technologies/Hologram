@@ -9,6 +9,7 @@ hunk word (HK-60) for each Keep and Undo, the ghost word (HK-61) for each Tab su
 | Surface | Keys (Windows / macOS) | What decides |
 |---|---|---|
 | Agent panel: modes Agent, Plan, Debug, Ask; model; @ context; / Prism commands; past chats; tool cards; Restore checkpoint; Keep all / Undo all | Ctrl+I / Cmd+I open, Ctrl+Shift+L / Cmd+Shift+L new, Shift+Tab mode, Ctrl+/ model, Enter send, Esc stop | model, tool (Ask and Plan only read), apply |
+| @ context: files, lines of a file, folders, a symbol (where it is defined), Terminal (the holospace's last output), Problems, Git changes (the agent's branch) | @ in the composer | context, one item at a time |
 | Add selection to chat | Ctrl+L / Cmd+L | context |
 | Edit selection | Ctrl+K / Cmd+K with a selection | model, apply; lands on the branch for review |
 | Review: a diff per file, Keep / Undo on every hunk, Keep File / Undo File, file counter | Ctrl+Shift+Y / Cmd+Y keep, Ctrl+N / Cmd+N undo, Ctrl+Enter keep file, Ctrl+Shift+Backspace undo file, Alt+Up/Down files | hunk (only the person; a file that moved is a conflict) |

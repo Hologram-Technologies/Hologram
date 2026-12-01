@@ -69,13 +69,15 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     const tell = (value) => { if (stream !== null && notify) notify({ stream, ...value }); };
     const onEvent = (e) => { if (e.type === "text") tell({ kind: "text", text: e.text }); else if (e.type === "tool") tell({ kind: "tool", id: e.id, name: e.name, input: e.input ?? {} }); };
     const onCalls = (calls) => tell({ kind: "calls", calls: calls.map(({ id, name, answer, result }) => ({ id, name, answer, result })) });
-    if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], onEvent });
+    // Cursor's @ mentions, as plain data; @terminal is the holospace's own terminal's last output, never the IDE's text.
+    const context = mentionsOf(o.context, terminal);
+    if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent });
     if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
     if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
     // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
     // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).
     const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); });
-    if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
+    if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
     if (call === "ai.review") return ai.review.files();
@@ -155,6 +157,10 @@ export function builds({ replace, open, run, labelOf, view, running, ask }) {
 export function terminals({ shell, session, out, most = 4 }) {
   const open = new Map();
   let next = 0;
+  // The last output of the terminal written to last, for @terminal: at most 64 KB, escape sequences taken out.
+  let tailText = "", last = null;
+  const TAIL = 65536;
+  const keep = (text) => { tailText = (tailText + text.replace(/\x1b\[[0-?]*[ -\/]*[@-~]|\x1b\][^\x07]*\x07|\r/g, "")).slice(-TAIL); };
   const size = (value, otherwise, limit) => (Number.isInteger(value) && value > 0 && value <= limit ? value : otherwise);
   const of = (id) => open.get(id) ?? refuse("ide.refused", `no terminal ${id} is open for the IDE`);
   const end = (id) => { const held = open.get(id); if (!held) return; open.delete(id); held.shell.interrupt?.().catch?.(() => {}); };
@@ -170,7 +176,7 @@ export function terminals({ shell, session, out, most = 4 }) {
         cols: size(cols, 80, 1000), rows: size(rows, 24, 1000),
         write: (data, done) => {
           const text = (typeof data === "string" ? data : decoder.decode(data, { stream: true })).replace(/\r?\n/g, "\r\n");
-          if (text && open.has(id)) out(id, text);
+          if (text && open.has(id)) { if (last !== id) { tailText = ""; last = id; } keep(text); out(id, text); }
           done?.();
         },
         onData: listen(typed), onResize: listen(sized),
@@ -188,7 +194,25 @@ export function terminals({ shell, session, out, most = 4 }) {
     /** Every terminal ended: the IDE has gone, or has connected anew. */
     closeAll: () => { for (const id of [...open.keys()]) end(id); },
     count: () => open.size,
+    /** What the terminal written to last printed, for @terminal. */
+    tail: () => tailText,
   };
+}
+
+/** The IDE's @ mentions as the session takes them (agent-mentions.mjs); anything else is left out. At most 64. */
+function mentionsOf(list, terminal) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const m of list.slice(0, 64)) {
+    if (!m || typeof m !== "object") continue;
+    if (typeof m.file === "string") out.push(Array.isArray(m.lines) ? { file: m.file, lines: m.lines.slice(0, 2).map((n) => Number(n)) } : { file: m.file });
+    else if (typeof m.folder === "string") out.push({ folder: m.folder });
+    else if (typeof m.code === "string") out.push({ code: m.code.slice(0, 200) });
+    else if (m.terminal === true && terminal?.tail) out.push({ terminal: terminal.tail() });
+    else if (Array.isArray(m.diagnostics)) out.push({ diagnostics: m.diagnostics.slice(0, 500).map((d) => ({ path: String(d?.path ?? ""), line: Number(d?.line) || 0, severity: String(d?.severity ?? "error"), message: String(d?.message ?? "").slice(0, 500) })) });
+    else if (m.git === true) out.push({ git: true });
+  }
+  return out;
 }
 
 /** A value the channel can carry: plain data and bytes; anything else (functions, handles) is left out. */
