@@ -182,15 +182,34 @@ function bufferModule() {
     indexOf(value, from = 0) { if (typeof value === "number") return super.indexOf(value, from); const needle = typeof value === "string" ? enc.encode(value) : value; outer: for (let i = from; i <= this.length - needle.length; i += 1) { for (let j = 0; j < needle.length; j += 1) if (this[i + j] !== needle[j]) continue outer; return i; } return -1; }
     includes(value, from) { return this.indexOf(value, from) !== -1; }
     copy(target, targetStart = 0, start = 0, end = this.length) { const part = this.subarray(start, end).subarray(0, target.length - targetStart); target.set(part, targetStart); return part.length; }
-    readUInt8(at = 0) { return this[at]; }
-    readUInt16LE(at = 0) { return this[at] | (this[at + 1] << 8); }
-    readUInt32LE(at = 0) { return new DataView(this.buffer, this.byteOffset).getUint32(at, true); }
-    readUInt32BE(at = 0) { return new DataView(this.buffer, this.byteOffset).getUint32(at, false); }
-    readInt32LE(at = 0) { return new DataView(this.buffer, this.byteOffset).getInt32(at, true); }
-    writeUInt8(v, at = 0) { this[at] = v; return at + 1; }
-    writeUInt32LE(v, at = 0) { new DataView(this.buffer, this.byteOffset).setUint32(at, v, true); return at + 4; }
-    writeUInt32BE(v, at = 0) { new DataView(this.buffer, this.byteOffset).setUint32(at, v, false); return at + 4; }
+    // Variable-width integers of 1 to 6 bytes, as Node reads and writes them.
+    readUIntBE(at, size) { let v = 0; for (let i = 0; i < size; i += 1) v = v * 256 + this.#byte(at + i); return v; }
+    readUIntLE(at, size) { let v = 0; for (let i = size - 1; i >= 0; i -= 1) v = v * 256 + this.#byte(at + i); return v; }
+    readIntBE(at, size) { const v = this.readUIntBE(at, size); return v >= 2 ** (8 * size - 1) ? v - 2 ** (8 * size) : v; }
+    readIntLE(at, size) { const v = this.readUIntLE(at, size); return v >= 2 ** (8 * size - 1) ? v - 2 ** (8 * size) : v; }
+    writeUIntBE(v, at, size) { this.#byte(at + size - 1); for (let i = size - 1; i >= 0; i -= 1) { this[at + i] = v % 256; v = Math.floor(v / 256); } return at + size; }
+    writeUIntLE(v, at, size) { this.#byte(at + size - 1); for (let i = 0; i < size; i += 1) { this[at + i] = v % 256; v = Math.floor(v / 256); } return at + size; }
+    writeIntBE(v, at, size) { return this.writeUIntBE(v < 0 ? v + 2 ** (8 * size) : v, at, size); }
+    writeIntLE(v, at, size) { return this.writeUIntLE(v < 0 ? v + 2 ** (8 * size) : v, at, size); }
+    #byte(at) { if (!Number.isInteger(at) || at < 0 || at >= this.length) throw Object.assign(new RangeError(`The value of "offset" is out of range. It must be >= 0 and <= ${this.length - 1}. Received ${at}`), { code: "ERR_OUT_OF_RANGE" }); return this[at]; }
   }
+  // The fixed-width reads and writes, both byte orders, each bounded by the buffer (ERR_OUT_OF_RANGE past its end).
+  const FIXED = [["UInt8", 1, "Uint8"], ["Int8", 1, "Int8"], ["UInt16", 2, "Uint16"], ["Int16", 2, "Int16"], ["UInt32", 4, "Uint32"], ["Int32", 4, "Int32"], ["Float", 4, "Float32"], ["Double", 8, "Float64"], ["BigUInt64", 8, "BigUint64"], ["BigInt64", 8, "BigInt64"]];
+  const view = (b, at, size) => {
+    // As Node: ERR_BUFFER_OUT_OF_BOUNDS when the buffer is shorter than the value, else ERR_OUT_OF_RANGE for the offset.
+    if (!Number.isInteger(at) || at < 0 || at + size > b.length) throw Object.assign(new RangeError(b.length < size ? "Attempt to access memory outside buffer bounds" : `The value of "offset" is out of range. It must be >= 0 and <= ${b.length - size}. Received ${at}`), { code: b.length < size ? "ERR_BUFFER_OUT_OF_BOUNDS" : "ERR_OUT_OF_RANGE" });
+    return new DataView(b.buffer, b.byteOffset, b.byteLength);
+  };
+  for (const [name, size, kind] of FIXED) {
+    for (const order of size === 1 ? [""] : ["LE", "BE"]) {
+      const little = order === "LE";
+      Buffer.prototype[`read${name}${order}`] = function (at = 0) { return view(this, at, size)[`get${kind}`](at, little); };
+      Buffer.prototype[`write${name}${order}`] = function (value, at = 0) { view(this, at, size)[`set${kind}`](at, value, little); return at + size; };
+      // Node's lowercase aliases: readUint16BE and the rest.
+      if (name.includes("UInt")) { const alias = name.replace("UInt", "Uint"); Buffer.prototype[`read${alias}${order}`] = Buffer.prototype[`read${name}${order}`]; Buffer.prototype[`write${alias}${order}`] = Buffer.prototype[`write${name}${order}`]; }
+    }
+  }
+  for (const name of ["UIntBE", "UIntLE"]) { Buffer.prototype[`read${name.replace("UInt", "Uint")}`] = Buffer.prototype[`read${name}`]; Buffer.prototype[`write${name.replace("UInt", "Uint")}`] = Buffer.prototype[`write${name}`]; }
   Object.defineProperty(Buffer.prototype, "parent", { get() { return this.buffer; } });
   return { Buffer, kMaxLength: 2 ** 32, constants: { MAX_LENGTH: 2 ** 32, MAX_STRING_LENGTH: 2 ** 29 - 24 }, isUtf8: (b) => { try { new TextDecoder("utf-8", { fatal: true }).decode(b); return true; } catch { return false; } } };
 }

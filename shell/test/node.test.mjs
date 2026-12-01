@@ -87,6 +87,21 @@ console.log(Buffer.alloc(3, 1), Buffer.isBuffer(c), Buffer.isBuffer(new Uint8Arr
 const w = Buffer.alloc(8); w.writeUInt32LE(0xdeadbeef, 0); w.writeUInt32BE(1, 4);
 console.log(w.toString("hex"), w.readUInt32LE(0).toString(16), w.readUInt32BE(4));
 ` },
+  "Buffer: every fixed and variable width, both byte orders": { "main.js": `
+const b = Buffer.alloc(16);
+const out = [];
+for (const [name, size, value] of [["UInt8", 1, 200], ["Int8", 1, -100], ["UInt16", 2, 65000], ["Int16", 2, -30000], ["UInt32", 4, 4000000000], ["Int32", 4, -2000000000], ["Float", 4, 1.5], ["Double", 8, -2.25], ["BigUInt64", 8, 2n ** 63n + 5n], ["BigInt64", 8, -(2n ** 62n)]]) {
+  for (const order of size === 1 ? [""] : ["LE", "BE"]) {
+    b.fill(0);
+    const end = b["write" + name + order](value, 3);
+    out.push([name + order, end, b.toString("hex"), String(b["read" + name + order](3))]);
+  }
+}
+b.fill(0); b.writeUIntBE(0x123456789a, 2, 5); out.push(["UIntBE", b.toString("hex"), b.readUIntBE(2, 5), b.readUIntLE(2, 5), b.readIntBE(2, 3)]);
+b.fill(0); b.writeIntLE(-123456, 1, 3); out.push(["IntLE", b.toString("hex"), b.readIntLE(1, 3), b.readUint16BE(1), b.readUint32LE(0)]);
+for (const read of [() => b.readUInt16BE(15), () => b.readUInt32LE(-1), () => b.readDoubleBE(9), () => b.readUIntBE(14, 4)]) { try { read(); out.push("read"); } catch (error) { out.push(error.code); } }
+console.log(JSON.stringify(out));
+` },
   "fs, sync and async": { "main.js": `
 const fs = require("fs");
 fs.mkdirSync("out/deep/er", { recursive: true });

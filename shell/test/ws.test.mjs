@@ -120,7 +120,8 @@ server.listen(5182, () => console.log("ws package up"));`;
     ws.socket.send("push");
     assert.deepEqual((await ws.until(7)).slice(2), [["message", "QUIET"], ["message", [3, 2, 1]], ["message", "update 1"], ["message", "update 2"], ["message", "update 3"]]);
     ws.socket.close(1000, "done");
-    assert.deepEqual((await ws.until(8))[7], ["close", 1000, "", true]);
+    // ws answers a close with the code and the reason it was given (RFC 6455 lets it), as Node's ws does.
+    assert.deepEqual((await ws.until(8))[7], ["close", 1000, "done", true]);
   } finally { server.stop(); }
 });
 
