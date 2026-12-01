@@ -27,7 +27,14 @@ window.acquireVsCodeApi = () => ({
     const reply = (x) => setTimeout(() => window.postMessage(x, "*"), 30);
     if (m.type === "ready") reply({ type: "history", chats: [{ note: "Telegram bot getAllQuotes command", at: Date.now() - 51 * 60000 }, { note: "Prove moves are legal", at: Date.now() - 55 * 60000 }] });
     if (m.type === "files") reply({ type: "files", files: ["app/src/Game.lex.tex", "app/prism.toml", "README.md"] });
-    if (m.type === "send" && !/slow/.test(m.text)) {
+    if (m.type === "send" && /stream/.test(m.text)) {
+      const ev = (x, at) => setTimeout(() => { window.sentAt = performance.now(); window.postMessage({ type: "stream", stream: m.id, ...x }, "*"); }, at);
+      ev({ kind: "tool", id: "c1", name: "prism.check", input: { dir: "app" } }, 20);
+      ev({ kind: "calls", calls: [{ id: "c1", name: "prism.check", answer: "ok", result: { report: { ok: true, diagnostics: [] } } }] }, 60);
+      ev({ kind: "text", text: "All three theorems " }, 100);
+      ev({ kind: "text", text: "are proved." }, 120);
+    }
+    if (m.type === "send" && !/slow|stream/.test(m.text)) {
       reply({ type: "answer", id: m.id, checkpoint: 0, result: { answer: "The rule now refuses a move to a taken square, and **check** proves all 3 theorems.\\n\\n- moveLegalHolds: proved\\n- boardFullHolds: proved\\n\\n\`\`\`lex\\nrule: a move is legal exactly when the square is empty\\n\`\`\`", calls: [
         { name: "read_file", input: { path: "app/src/Game.lex.tex" }, answer: "ok", result: "..." },
         { name: "prism.check", input: { dir: "app" }, answer: "ok", result: { report: { ok: false, diagnostics: [{ code: "proof.rejected" }] } } },
@@ -106,6 +113,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.evaluate(() => window.postMessage({ type: "answer", id: 2, result: { answer: "LATE" } }, "*"));
       await p.waitForTimeout(100);
       assert.ok(!(await p.textContent(".thread")).includes("LATE"));
+      // Streaming: the tool card while it runs, then its result, then the text as it arrives, each drawn within a frame.
+      await p.fill("textarea", "stream please"); await p.keyboard.press("Enter");
+      await p.waitForSelector(".thread .name.shimmer >> text=Ran prism.check app");
+      await p.waitForSelector(".thread .detail >> text=passed");
+      await p.waitForFunction(() => document.querySelector(".thread").textContent.includes("All three theorems are proved."));
+      const drawn = await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(performance.now() - window.sentAt))));
+      console.log(`${name}: streamed text drawn ${drawn.toFixed(1)} ms after it arrived`);
+      assert.ok(drawn < 50, `streamed text drawn ${drawn} ms after it arrived`);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

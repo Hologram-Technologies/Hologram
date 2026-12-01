@@ -141,8 +141,8 @@ function activate(context) {
             const chats = [{ note: String(m.text).slice(0, 80), at: Date.now() }, ...context.globalState.get("holospace.chats", [])].slice(0, 20);
             await context.globalState.update("holospace.chats", chats);
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files })
-              : await call("ai.run", { goal: m.text, files, mode: m.mode });
+              ? await call("ai.chat", { question: m.text, files, stream: m.id })
+              : await call("ai.run", { goal: m.text, files, mode: m.mode, stream: m.id });
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
             await refreshReview({ open: m.mode !== "ask" });
           }
@@ -184,6 +184,9 @@ function activate(context) {
   reg("holospace.nextFile", () => showFile(reviewAt + 1));
   reg("holospace.previousFile", () => showFile(reviewAt - 1));
   reg("holospace.toggleTab", () => { tabOn = !tabOn; paintTab(); });
+  // Progress from the holospace (the IDE host forwards { event: "ai", value } to this command): text as it streams and
+  // each tool call as it happens, drawn at once in the panel.
+  reg("holospace.event", (value) => { if (value && Number.isSafeInteger(value.stream)) view?.webview.postMessage({ type: "stream", ...value }); });
   return { call, refreshReview };
 }
 

@@ -25,7 +25,10 @@ hunk word (HK-60) for each Keep and Undo, the ghost word (HK-61) for each Tab su
 3. Offer `holospace.call` to this extension only. The holospace answers the IDE as the person (its keys and clicks);
    an extension that could call it would act as the person, and the hunk word cannot tell them apart.
 
-Until Prism IDE does 1 to 3, the extension runs but says the agent is not here. Nothing in it reaches a key: the
+4. Forward progress: when the holospace sends `{ event: "ai", value }` on the channel, run this extension's command
+   `holospace.event` with `value` (it carries `stream`, the request's id, and `kind`: `text`, `tool` or `calls`). The
+   panel draws tool cards as they run and text as it arrives, once a frame.
+Until Prism IDE does 1 to 3 (4 for streaming), the extension runs but says the agent is not here. Nothing in it reaches a key: the
 channel carries none (keys are given in the shell's own AI settings, `agent-panel.mjs`).
 
 ## Tested

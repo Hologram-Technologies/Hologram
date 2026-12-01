@@ -64,8 +64,10 @@ async function world(replies) {
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "ext" });
   const s = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), session: "ext", model: { provider: anthropic, grant: { model: "m", secret: "anthropic", providerClass: "standard" } } });
-  const channel = (call, args) => answer({ kernels, walled: true, space: {}, build: {}, ai: s }, call, args);
-  const fake = fakeVscode(channel);
+  let fake;
+  // As the IDE host does: { event: "ai", value } from the holospace goes to the extension's holospace.event command.
+  const channel = (call, args) => answer({ kernels, walled: true, space: {}, build: {}, ai: s, notify: (value) => fake.commands.get("holospace.event")?.(value) }, call, args);
+  fake = fakeVscode(channel);
   delete require.cache[require.resolve("../ide-extension/extension.js")]; // each world its own vscode
   const Module = require("node:module");
   const original = Module._load;
@@ -100,6 +102,9 @@ test("review: the panel's send runs the agent with a checkpoint first; Keep and 
   assert.match(webview.html, /Content-Security-Policy/);
   assert.match(webview.html, /script-src 'nonce-[0-9a-f]{32}'/);
   await webview.receive({ type: "send", id: 1, text: "Make a and c bigger", mode: "agent", context: ["app/main.js"] });
+  const streamed = posted.filter((m) => m.type === "stream");
+  assert.deepEqual(streamed.map((m) => m.kind), ["tool", "calls", "text"], "the tool call, its result, then the answer's text, as they happened");
+  assert.ok(posted.indexOf(streamed[0]) < posted.findIndex((m) => m.type === "answer"), "progress arrives before the answer");
   const done = posted.find((m) => m.type === "answer");
   assert.equal(done.result.answer, "Changed a and c.");
   assert.equal(done.checkpoint, 0, "a checkpoint was kept before the request");

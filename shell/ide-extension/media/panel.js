@@ -143,6 +143,7 @@
   const TOOL = { read_file: ["eye", "Read"], list_files: ["search", "Listed"], search: ["search", "Searched"], write_file: ["edit", "Edited"], delete_file: ["edit", "Deleted"], diff: ["eye", "Diffed"], checkpoint: ["restore", "Checkpoint"], restore: ["restore", "Restored"] };
   function toolCard(c) {
     const [ic, verb] = TOOL[c.name] ?? (c.name?.startsWith("prism.") ? ["shield", `Ran ${c.name}`] : c.name?.startsWith("mcp.") ? ["cube", c.name] : ["term", c.name]);
+    if (c.answer === "running") return [el("div", { class: "tool" }, icon(ic), el("span", { class: "name shimmer", text: `${verb}${(c.input?.path ?? c.input?.dir ?? "") ? ` ${c.input.path ?? c.input.dir}` : ""}` }))];
     const ok = c.answer === "ok";
     const target = c.input?.path ?? c.input?.dir ?? c.input?.pattern ?? "";
     const detail = ok ? (c.result?.report ? (c.result.report.ok ? "passed" : `failed · ${c.result.report.diagnostics?.length ?? 0} diagnostics`) : "") : (c.answer === "ask" ? "waiting for you" : `refused by the kernel: ${c.answer}`);
@@ -169,7 +170,12 @@
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
         thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text)));
-      } else if (m.role === "thinking") thread.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
+      } else if (m.role === "thinking") {
+        // Live progress: tool cards as they happen and the answer as it streams, until the final answer replaces it.
+        const live = el("div", { class: "msg assistant" }, ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []));
+        if (!m.streamed) live.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
+        thread.append(live);
+      }
       else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert", text: m.text }));
     }
     const changes = changesCard();
@@ -222,7 +228,7 @@
     if (!text || state.running) return;
     const id = state.next++;
     const pills = state.pills.slice();
-    state.thread.push({ role: "user", text, pills, id }, { role: "thinking", text: state.mode === "ask" ? "Thinking" : "Working" });
+    state.thread.push({ role: "user", text, pills, id }, { role: "thinking", id, text: state.mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
     state.running = id; state.pills = []; input.value = "";
     vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.filter((p) => p.path).map((p) => p.path), web: pills.some((p) => p.web) });
@@ -240,6 +246,14 @@
       if (m.type === "error") state.thread.push({ role: "error", text: m.message });
       else state.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [] });
       paint(); drawThread();
+    } else if (m.type === "stream") {
+      const live = state.thread.find((x) => x.role === "thinking" && x.id === m.stream);
+      if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
+      if (m.kind === "text") live.streamed += m.text;
+      else if (m.kind === "tool") live.calls.push({ id: m.id, name: m.name, input: m.input, answer: "running" });
+      else if (m.kind === "calls") for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); }
+      if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
+      schedule();
     } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }
     else if (m.type === "files") { state.files = m.files ?? []; if (state.menu && input.value.includes("@")) openMenu(input, contextMenu(input.value.slice(input.value.lastIndexOf("@") + 1, input.selectionStart))); }
     else if (m.type === "pills") { for (const p of m.pills ?? []) addPill(p); }
@@ -267,6 +281,10 @@
     else if (e.key === "Escape" && state.running) stop();
   });
   document.addEventListener("click", (e) => { if (state.menu && !state.menu.node.contains(e.target) && !e.target.closest?.(".pick,.icon,.add-context")) closeMenu(); });
+
+  // Streamed text is drawn once a frame, however many pieces arrive in it.
+  let frame = 0;
+  function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawThread(); }); }
 
   paint(); drawThread();
   vscode.postMessage({ type: "ready" });

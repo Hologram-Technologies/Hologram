@@ -39,7 +39,7 @@ const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETT
  * the holospace the IDE was opened on, `{ workspace, storage }`; `build` is `{ replace, open, dispatch, close }`.
  * Gives the call's value, or throws its typed error.
  */
-export async function answer({ kernels, walled, space, build, terminal = null, ai = null }, call, args = []) {
+export async function answer({ kernels, walled, space, build, terminal = null, ai = null, notify = null }, call, args = []) {
   const resource = typeof call === "string" && Object.hasOwn(RESOURCE, call) ? RESOURCE[call] : refuse("ide.refused", `${JSON.stringify(call)} is not a call of ${PROTOCOL}`);
   for (const each of ASKED[resource]) {
     const decided = await kernels.ideBoundary.decide(`own ${walled ? "sandboxed" : "shared"} ${each} allow`);
@@ -62,10 +62,17 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     // secret, tool, apply). Accepting a promote here gives the IDE nothing it lacks: it may already write the files.
     if (!ai) refuse("ide.refused", "this holospace offers its IDE no agent");
     const o = first ?? {};
-    if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [] });
+    // Progress as it happens (text as it streams, each tool call as it is decided and done), for the request the IDE
+    // named by `stream`: sent as { event: "ai", value: { stream, kind, ... } } on the same channel. It reports what the
+    // session did; it grants nothing.
+    const stream = Number.isSafeInteger(o.stream) ? o.stream : null;
+    const tell = (value) => { if (stream !== null && notify) notify({ stream, ...value }); };
+    const onEvent = (e) => { if (e.type === "text") tell({ kind: "text", text: e.text }); else if (e.type === "tool") tell({ kind: "tool", id: e.id, name: e.name, input: e.input ?? {} }); };
+    const onCalls = (calls) => tell({ kind: "calls", calls: calls.map(({ id, name, answer, result }) => ({ id, name, answer, result })) });
+    if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], onEvent });
     if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
     if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
-    if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], mode: String(o.mode ?? "agent") });
+    if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], mode: String(o.mode ?? "agent"), onEvent, onCalls });
     if (call === "ai.review") return ai.review.files();
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
     if (call === "ai.hunk") return ai.review.act(String(o.path ?? ""), String(o.id ?? ""), String(o.action ?? ""), "person");
@@ -190,7 +197,7 @@ function plain(value) {
  * `onWritable` keep the IDE told whether this tab may write; `onChanged` tells it which files of the workspace changed
  * under it (a project on disk edited outside the IDE: dev.mjs), as { event: "changed", value: [path…] }. Returns the remover.
  */
-export function serveIde({ frame, ideOrigin, kernels, space, build, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onShows = null, onDrawn = null, window: view = globalThis }) {
+export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onShows = null, onDrawn = null, window: view = globalThis }) {
   let port = null;
   // What the shell writes is sent as an event on the channel the IDE holds now: { event: "terminal", value: { id, text } }.
   const terminal = terminalFor ? terminalFor((id, text) => port?.postMessage({ event: "terminal", value: { id, text } })) : null;
@@ -210,7 +217,7 @@ export function serveIde({ frame, ideOrigin, kernels, space, build, terminal: te
     port.onmessage = async ({ data }) => {
       const { id, call, args } = data ?? {};
       try {
-        const value = await answer({ kernels, walled, space, build, terminal }, call, Array.isArray(args) ? args : []);
+        const value = await answer({ kernels, walled, space, build, terminal, ai, notify: (value) => port?.postMessage({ event: "ai", value: plain(value) }) }, call, Array.isArray(args) ? args : []);
         port.postMessage({ id, ok: true, value: plain(value) });
       } catch (error) {
         port.postMessage({ id, ok: false, error: { code: error?.code ?? "ide.failed", message: String(error?.message ?? error) } });
