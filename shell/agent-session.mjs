@@ -1,0 +1,105 @@
+// One agent session over a holospace (docs/CURSOR-PARITY.md Phase 1: 1.5 chat, 1.6 inline edit, 1.9 Tab completion,
+// and the tool loop the Prism tools run in).
+//
+// A session has a branch (agent-branch.mjs), tools (agent-tools.mjs), a transcript (agent-model.mjs) and a memo
+// (agent-memo.mjs). Every model call goes through callModel (the model, egress and secret words); every tool call
+// through the tool word; every edit lands on the branch; nothing reaches the live tree until the person promotes it.
+// A model's reply is data: it can propose a tool call, never authorise one.
+import { buildPack, kappaOf } from "./agent-context.mjs";
+import { callModel, transcript } from "./agent-model.mjs";
+
+const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
+const textOf = (events) => events.filter((e) => e.type === "text").map((e) => e.text).join("");
+
+/**
+ * `model`: { provider, grant } as callModel takes them. `settings`: { privacy, grants (secret-bearing paths),
+ * allowed (the in-tab agent's class), budget: { left } }. `ask(calls)` asks the person about calls the tool word
+ * answered "ask", giving the set of call ids they said yes to.
+ */
+export function agentSession({ kernels, vault, store, live, branch, tools, memo, model, session, root = "/workspace", settings = {}, ask = async () => new Set() }) {
+  const t = transcript(store, session);
+  const privacy = settings.privacy ?? "open";
+  const budget = settings.budget ?? { left: Infinity };
+  const pack = (items) => buildPack({ kernels, fs: branch.vfs.fs, root, items, grants: settings.grants ?? new Set(), privacy });
+
+  async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent } = {}) {
+    const out = await callModel({ kernels, vault, store, provider: model.provider, grant: model.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });
+    budget.left -= out.usage.input + out.usage.output;
+    if (p.pack.untrusted) tools.session.tainted = true;
+    return out;
+  }
+
+  /** Ask mode: a question about the code, with the files named. Nothing is written. */
+  async function chat(question, { files = [], onEvent } = {}) {
+    const p = await pack(files.map((path) => ({ path })));
+    const out = await call(p, [{ role: "user", content: question }], { system: "Answer questions about the person's code. The items are their files.", onEvent });
+    const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
+    return { answer: textOf(out.events), turn: label, pack: p.label, refused: p.pack.refused };
+  }
+
+  /**
+   * Inline edit: replace lines [from, to) of `path` as `instruction` says. The new text lands on the branch as one
+   * change and a checkpoint; the person accepts it by promoting, or restores the checkpoint before it.
+   */
+  async function edit(path, { from, to, instruction, onEvent }) {
+    const p = await pack([{ path }]);
+    const lines = new TextDecoder().decode(branch.vfs.fs.readFile(`${root}/${path}`)).split("\n");
+    const selected = lines.slice(from, to).join("\n");
+    const out = await call(p, [{ role: "user", content: `In ${path}, rewrite lines ${from + 1} to ${to} as asked. Reply with the new lines only, no fences.\n\nLines:\n${selected}\n\nAsk: ${instruction}` }], { system: "You rewrite a selection of code. Reply with the replacement text only.", onEvent });
+    const replacement = textOf(out.events).replace(/^```[a-z]*\n|\n```$/g, "");
+    const before = branch.checkpoints().length ? null : await branch.checkpoint("before inline edit");
+    await branch.write(path, [...lines.slice(0, from), ...replacement.split("\n"), ...lines.slice(to)].join("\n"));
+    const after = await branch.checkpoint(`inline edit: ${instruction}`.slice(0, 200));
+    const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "edit" });
+    return { replacement, diff: branch.diff(), checkpoint: after, before, turn: label };
+  }
+
+  /**
+   * Tab: a completion at a cursor, from the text before and after it and the files named. Remembered under the κ of
+   * its inputs as a suggestion (shown again only here), so the same context is answered with no request. `signal`
+   * cancels it: a cancelled completion is never returned.
+   */
+  async function complete({ path, prefix, suffix = "", files = [], signal, maxTokens = 128 }) {
+    const p = await pack(files.map((f) => ({ path: f })));
+    const inputs = { pack: p.label, path, prefix: kappaOf(prefix), suffix: kappaOf(suffix), model: model.grant?.model ?? null };
+    const value = await memo.run("suggestion", inputs, async () => {
+      const out = await call(p, [{ role: "user", content: `Complete the code at <cursor/> in ${path}. Reply with the inserted text only.\n\n${prefix}<cursor/>${suffix}` }], { system: "You complete code at a cursor. Reply with the text to insert only, nothing else.", maxTokens });
+      return textOf(out.events);
+    });
+    if (signal?.aborted) refuse("agent.cancelled", "the completion was cancelled");
+    return value;
+  }
+
+  /**
+   * The tool loop: the model may call tools; each turn's calls are decided together (one ask of the kernel per call,
+   * all at once), those the word answers ask go to the person, the results go back to the model, until it stops or
+   * `maxTurns` is reached. Gives { answer, turns, calls }.
+   */
+  async function run(goal, { files = [], maxTurns = 12, onEvent, onCalls } = {}) {
+    const messages = [{ role: "user", content: goal }];
+    const calls = [];
+    for (let turn = 0; turn < maxTurns; turn += 1) {
+      const p = await pack(files.map((path) => ({ path })));
+      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192 });
+      const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
+      const text = textOf(out.events);
+      if (!wanted.length) { await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" }); return { answer: text, turns: turn + 1, calls }; }
+      const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: settings.allowed ?? "write", consent: new Set() };
+      let results = await tools.call(wanted, caller);
+      const asked = results.filter((r) => r.answer === "ask");
+      if (asked.length) {
+        caller.consent = await ask(asked);
+        const again = await tools.call(wanted.filter((w) => caller.consent.has(w.id)), caller);
+        results = results.map((r) => again.find((a) => a.id === r.id) ?? r);
+      }
+      calls.push(...results);
+      onCalls?.(results);
+      await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, tools: results.map((r) => ({ id: r.id, name: r.name, answer: r.answer, label: r.label ?? null })), note: "run" });
+      messages.push({ role: "assistant", content: [...(text ? [{ type: "text", text }] : []), ...wanted.map((w) => ({ type: "tool_use", id: w.id, name: w.name, input: w.input }))] });
+      messages.push({ role: "user", content: results.map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
+    }
+    return { answer: null, turns: maxTurns, calls, stopped: "maxTurns" };
+  }
+
+  return Object.freeze({ chat, edit, complete, run, transcript: t, branch, budget });
+}
