@@ -12,6 +12,7 @@
 import { normalize } from "../vfs.mjs";
 import { BUILTINS, moduleResolver } from "../resolve.mjs";
 import { coreModules, PROVIDED } from "./builtins.mjs";
+import { esmLoader, lexerReady, rewriteDynamicImports } from "./esm.mjs";
 
 // The version a process reports by default: the one its behaviour is held to (test/node.test.mjs runs Node 22.21.0).
 // A process can be given another (`version`); that changes what it reports, not what it does.
@@ -170,7 +171,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     return require;
   };
   const compile = (module, source) => {
-    const text = source.startsWith("#!") ? `//${source}` : source;
+    const text = rewriteDynamicImports(source.startsWith("#!") ? `//${source}` : source, module.filename);
     const wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `${text}\n//# sourceURL=${module.filename}`);
     wrapper.call(module.exports, module.exports, module.require, module, module.filename, module.path);
   };
@@ -192,7 +193,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   };
   const moduleModule = Object.assign(function ModuleConstructor() {}, {
     builtinModules: [...BUILTINS], Module: undefined,
-    createRequire: (filename) => requireFrom(new Module(filename instanceof URL ? decodeURIComponent(filename.pathname) : normalize(String(filename), current))),
+    // A path, a URL, or a file: URL as text (import.meta.url), as Node takes it.
+    createRequire: (filename) => requireFrom(new Module(filename instanceof URL || String(filename).startsWith("file:") ? decodeURIComponent(new URL(String(filename)).pathname) : normalize(String(filename), current))),
     isBuiltin: (name) => BUILTINS.includes(String(name).replace(/^node:/, "")),
     _cache: cache,
   });
@@ -205,9 +207,14 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   scope.addEventListener?.("unhandledrejection", (event) => { event.preventDefault?.(); if (process.listenerCount("unhandledRejection") > 0) { process.emit("unhandledRejection", event.reason, event.promise); return; } fatal(event.reason); });
   scope.addEventListener?.("error", (event) => { event.preventDefault?.(); fatal(event.error ?? event.message); });
 
+  // ES modules: an import resolves by the same table, a CommonJS module imported is run by the same loader.
+  const esm = esmLoader({ resolver, core, requireFile: (path) => load(path, { filename: path, children: [] }), readFile: (path) => vfs.fs.readFile(path, "utf8") });
+
   // ---- main ----
   let mainModule = null;
-  native.queueMicrotask(() => guard(() => {
+  // The lexer that finds imports is made ready first: an ES module, and a CommonJS one's dynamic import(), need it.
+  handles += 1;
+  lexerReady().then(() => { handles -= 1; }, (error) => { handles -= 1; throw error; }).then(() => guard(() => {
     const [first, ...rest] = argv;
     if (first === "-v" || first === "--version") { write(1, `${version}\n`); end(0); return; }
     if (first === "-e" || first === "--eval" || first === "-p" || first === "--print") {
@@ -224,7 +231,12 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
       const path = normalize(first, current);
       const found = resolver.resolveSync(path, { from: `${current}/[main]`, mode: "require" });
       process.argv = [EXEC_PATH, found.path, ...rest];
-      if (found.format === "module") throw Object.assign(new Error(`${found.path} is an ES module, which this runtime does not run yet.`), { code: "ERR_REQUIRE_ESM" });
+      if (found.format === "module") {
+        // An ES module runs until its evaluation settles, top-level await included; then the process ends as Node's does.
+        handles += 1;
+        esm.importFile(found.path).then(() => { handles -= 1; settle(); }, (error) => { handles -= 1; fatal(error); });
+        return;
+      }
       mainModule = new Module(found.path);
       mainModule.require.main = mainModule;
       cache[found.path] = mainModule;
