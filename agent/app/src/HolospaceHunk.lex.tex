@@ -1,0 +1,226 @@
+\begin{lexlean}{HolospaceHunk}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: hunkPrincipalPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: hunkPrincipalAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: hunkPrincipalExtension, parameters: [], result: Nat, body: 2}
+
+definition{name: hunkActionAccept, parameters: [], result: Nat, body: 0}
+
+definition{name: hunkActionReject, parameters: [], result: Nat, body: 1}
+
+definition{name: hunkActionUndo, parameters: [], result: Nat, body: 2}
+
+definition{name: hunkStatePending, parameters: [], result: Nat, body: 0}
+
+definition{name: hunkStateAccepted, parameters: [], result: Nat, body: 1}
+
+definition{name: hunkStateRejected, parameters: [], result: Nat, body: 2}
+
+definition{name: hunkBaseCurrent, parameters: [], result: Nat, body: 0}
+
+definition{name: hunkBaseStale, parameters: [], result: Nat, body: 1}
+
+definition{name: hunkAnswerAccepted, parameters: [], result: Nat, body: 0}
+
+definition{name: hunkAnswerRejected, parameters: [], result: Nat, body: 1}
+
+definition{name: hunkAnswerPending, parameters: [], result: Nat, body: 2}
+
+definition{name: hunkAnswerConflict, parameters: [], result: Nat, body: 3}
+
+definition{name: hunkAnswerRefuse, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: HunkRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: principal, type: Nat},
+    {name: action, type: Nat},
+    {name: state, type: Nat},
+    {name: base, type: Nat}
+  ]
+}
+
+definition{
+  name: hunkByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkParsePrincipal,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (hunkPrincipalPerson)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (hunkPrincipalAgent)) else (if (prim equal value 0x657874656e73696f6e : Bool) then (ctor Option.some [Nat] (hunkPrincipalExtension)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: hunkParseAction,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x616363657074 : Bool) then (ctor Option.some [Nat] (hunkActionAccept)) else (if (prim equal value 0x72656a656374 : Bool) then (ctor Option.some [Nat] (hunkActionReject)) else (if (prim equal value 0x756e646f : Bool) then (ctor Option.some [Nat] (hunkActionUndo)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: hunkParseState,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70656e64696e67 : Bool) then (ctor Option.some [Nat] (hunkStatePending)) else (if (prim equal value 0x6163636570746564 : Bool) then (ctor Option.some [Nat] (hunkStateAccepted)) else (if (prim equal value 0x72656a6563746564 : Bool) then (ctor Option.some [Nat] (hunkStateRejected)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: hunkParseBase,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x63757272656e74 : Bool) then (ctor Option.some [Nat] (hunkBaseCurrent)) else (if (prim equal value 0x7374616c65 : Bool) then (ctor Option.some [Nat] (hunkBaseStale)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: hunkSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: hunkFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (hunkByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (hunkFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: hunkDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option HunkRequest),
+  body: (let e : Nat := (hunkFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hunkParseBase (hunkSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HunkRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [HunkRequest] (record HunkRequest {principal := v1, action := v2, state := v3, base := v4})) else (ctor Option.none [HunkRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option HunkRequest),
+  body: (let e : Nat := (hunkFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hunkParseState (hunkSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HunkRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (hunkDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [HunkRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option HunkRequest),
+  body: (let e : Nat := (hunkFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hunkParseAction (hunkSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HunkRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (hunkDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [HunkRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option HunkRequest),
+  body: (let e : Nat := (hunkFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hunkParsePrincipal (hunkSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HunkRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (hunkDecodeField2 s (e + 1) v1) else (ctor Option.none [HunkRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkRule1,
+  parameters: [request : HunkRequest],
+  result: Bool,
+  body: ((project request principal) =? (hunkPrincipalAgent))
+}
+
+definition{
+  name: hunkRule2,
+  parameters: [request : HunkRequest],
+  result: Bool,
+  body: ((project request principal) =? (hunkPrincipalExtension))
+}
+
+definition{
+  name: hunkRule3,
+  parameters: [request : HunkRequest],
+  result: Bool,
+  body: (((project request action) =? (hunkActionUndo)) && ((project request state) =? (hunkStatePending)))
+}
+
+definition{
+  name: hunkRule4,
+  parameters: [request : HunkRequest],
+  result: Bool,
+  body: ((project request action) =? (hunkActionUndo))
+}
+
+definition{
+  name: hunkRule5,
+  parameters: [request : HunkRequest],
+  result: Bool,
+  body: (((project request action) =? (hunkActionAccept)) && ((project request base) =? (hunkBaseStale)))
+}
+
+definition{
+  name: hunkRule6,
+  parameters: [request : HunkRequest],
+  result: Bool,
+  body: ((project request action) =? (hunkActionAccept))
+}
+
+definition{
+  name: hunkRule7,
+  parameters: [request : HunkRequest],
+  result: Bool,
+  body: ((project request action) =? (hunkActionReject))
+}
+
+definition{
+  name: hunkJudge,
+  parameters: [request : HunkRequest],
+  result: Nat,
+  body: (if (hunkRule1 request) then (hunkAnswerRefuse) else (if (hunkRule2 request) then (hunkAnswerRefuse) else (if (hunkRule3 request) then (hunkAnswerRefuse) else (if (hunkRule4 request) then (hunkAnswerPending) else (if (hunkRule5 request) then (hunkAnswerConflict) else (if (hunkRule6 request) then (hunkAnswerAccepted) else (if (hunkRule7 request) then (hunkAnswerRejected) else (hunkAnswerRefuse))))))))
+}
+
+definition{
+  name: hunkEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (hunkAnswerAccepted)) then 0x6163636570746564 else (if (code =? (hunkAnswerRejected)) then 0x72656a6563746564 else (if (code =? (hunkAnswerPending)) then 0x70656e64696e67 else (if (code =? (hunkAnswerConflict)) then 0x636f6e666c696374 else (if (code =? (hunkAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: hunkDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (hunkDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (hunkEncodeAnswer (hunkJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

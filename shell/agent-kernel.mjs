@@ -5,7 +5,7 @@
 // caller did not give, or gave as something the kernel does not know, is not guessed: the line goes to the kernel as
 // it is and the kernel answers `invalid`, which every caller here treats as a refusal (fail closed).
 //
-// The field order is the wire format of HK-23 to HK-29, HK-37 and HK-39 (test/specs/<word>.json); the rules are only
+// The field order is the wire format of HK-23 to HK-29, HK-37, HK-39, HK-60 and HK-61 (test/specs/<word>.json); the rules are only
 // in the kernel.
 
 export const FIELDS = Object.freeze({
@@ -18,10 +18,12 @@ export const FIELDS = Object.freeze({
   apply: ["principal", "action", "target", "base", "accept", "grant"],
   memo: ["inputs", "step", "source", "signed", "rederived"],
   toolchain: ["files", "integrity", "version", "approval", "chooser", "pins"],
+  hunk: ["principal", "action", "state", "base"],
+  ghost: ["version", "cursor", "cancelled", "pack", "model"],
 });
 
 /** What each word answers when the call may go ahead. Anything else is not "go ahead". */
-export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"] });
+export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };

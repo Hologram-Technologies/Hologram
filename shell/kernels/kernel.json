@@ -53,11 +53,13 @@
     "bridge",
     "apply",
     "memo",
-    "toolchain"
+    "toolchain",
+    "hunk",
+    "ghost"
    ],
-   "blake3": "blake3:ea15ab3f563462becc84ad78b0215c3791c770370ab8a2a4786e38d300a6b64a",
-   "sha256": "sha256:c90d2e68b1ad79cc11916cffa48c2d352eff1e0c4836db1e36750cfd942cefa6",
-   "vectors": 128,
+   "blake3": "blake3:ce3cd0402ba1b43284379ca79c8612b0662169d3e2e3d9c823070cc19c0566bd",
+   "sha256": "sha256:7a2262c85cab149138c4d048ab90ffcc8bc8e7fd9bf67830282ce789cc882be1",
+   "vectors": 148,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   }
  ]

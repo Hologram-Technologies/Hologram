@@ -94,3 +94,17 @@ level = "build"
 suite = "holospace"
 statement = "A toolchain runs in the tab only when every file is its pinned BLAKE3 label and the tarball is npm's integrity, with the IDE and the shell on one prism-code and LexLean; a newer release only through the pin workflow or the person's yes, another only on the person's yes, and never one an agent, a model or an MCP client chose"
 theorems = ["HolospaceToolchainProofs.toolchainInv001Holds", "HolospaceToolchainProofs.toolchainInv002Holds", "HolospaceToolchainProofs.toolchainInv003Holds", "HolospaceToolchainProofs.toolchainInv004Holds", "HolospaceToolchainProofs.toolchainInv005Holds", "HolospaceToolchainProofs.toolchainInv006Holds", "HolospaceToolchainProofs.toolchainInv007Holds", "HolospaceToolchainProofs.toolchainInv008Holds", "HolospaceToolchainProofs.toolchainInv009Holds", "HolospaceToolchainProofs.toolchainInv010Holds", "HolospaceToolchainProofs.toolchainInv011Holds", "HolospaceToolchainProofs.toolchainInv012Holds", "HolospaceToolchainProofs.toolchainInv013Holds"]
+
+[[id]]
+id = "HK-60"
+level = "build"
+suite = "holospace"
+statement = "An agent's change is kept or dropped only by the person, hunk by hunk or file by file: an agent or an extension never accepts or rejects it, a hunk over a file that moved is a conflict and never kept, and an undo makes a decided hunk pending again"
+theorems = ["HolospaceHunkProofs.hunkInv001Holds", "HolospaceHunkProofs.hunkInv002Holds", "HolospaceHunkProofs.hunkInv003Holds", "HolospaceHunkProofs.hunkInv004Holds", "HolospaceHunkProofs.hunkInv005Holds", "HolospaceHunkProofs.hunkInv006Holds", "HolospaceHunkProofs.hunkInv007Holds", "HolospaceHunkProofs.hunkInv008Holds"]
+
+[[id]]
+id = "HK-61"
+level = "build"
+suite = "holospace"
+statement = "A Tab suggestion is shown only for the document version and cursor it was asked for, never once cancelled, and only when its context was admitted and its model call allowed"
+theorems = ["HolospaceGhostProofs.ghostInv001Holds", "HolospaceGhostProofs.ghostInv002Holds", "HolospaceGhostProofs.ghostInv003Holds", "HolospaceGhostProofs.ghostInv004Holds", "HolospaceGhostProofs.ghostInv005Holds", "HolospaceGhostProofs.ghostInv006Holds"]

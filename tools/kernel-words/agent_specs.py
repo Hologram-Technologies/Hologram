@@ -317,5 +317,54 @@ spec("toolchain", "HK-39", "Which toolchain may run in the tab",
   ("match match pinned none shell differ", "refuse")],
  "A toolchain runs in the tab only when every file is its pinned BLAKE3 label and the tarball is npm's integrity, with the IDE and the shell on one prism-code and LexLean; a newer release only through the pin workflow or the person's yes, another only on the person's yes, and never one an agent, a model or an MCP client chose")
 
+
+# HK-60 hunk: the diff review in the IDE (Cursor's per-hunk and per-file Accept and Reject)
+spec("hunk", "HK-60", "How a person's review of an agent's change lands",
+ "decide what an accept, reject or undo of a hunk (or a whole file) of an agent's change does",
+ [("principal", ["person", "agent", "extension"], "who acts: the person at the keyboard or a click, the agent itself, or an editor extension"),
+  ("action", ["accept", "reject", "undo"], "keep the hunk, drop it, or take back the last decision on it"),
+  ("state", ["pending", "accepted", "rejected"], "where the hunk stands"),
+  ("base", ["current", "stale"], "whether the file under the hunk is as it was when the agent wrote it")],
+ ["accepted", "rejected", "pending", "conflict", "refuse"],
+ [([("principal", "agent")], "refuse", "an agent never decides on its own change"),
+  ([("principal", "extension")], "refuse", "an extension never decides for the person"),
+  ([("action", "undo"), ("state", "pending")], "refuse", "nothing to take back"),
+  ([("action", "undo")], "pending", "taking back a decision makes the hunk pending again"),
+  ([("action", "accept"), ("base", "stale")], "conflict", "a hunk over a file that moved is a conflict, never applied"),
+  ([("action", "accept")], "accepted", "the person keeps the hunk"),
+  ([("action", "reject")], "rejected", "the person drops the hunk")],
+ "refuse", "nothing else",
+ [("never", [("principal", "agent")], "accepted", "an agent never accepts its own change"),
+  ("never", [("principal", "agent")], "rejected", "an agent never rejects for the person"),
+  ("never", [("principal", "extension")], "accepted", "an extension never accepts for the person"),
+  ("never", [("base", "stale")], "accepted", "nothing is kept over a file that moved"),
+  ("never", [("action", "reject")], "accepted", "a reject never keeps"),
+  ("never", [("action", "accept")], "rejected", "an accept never drops"),
+  ("always", [("principal", "person"), ("action", "accept"), ("base", "current")], "accepted", "the person's accept over the current file keeps the hunk"),
+  ("always", [("principal", "person"), ("action", "reject")], "rejected", "the person's reject always drops the hunk")],
+ [("person accept pending current", "accepted"), ("agent accept pending current", "refuse"), ("person accept pending stale", "conflict"),
+  ("person undo accepted current", "pending"), ("person reject accepted stale", "rejected")],
+ "An agent's change is kept or dropped only by the person, hunk by hunk or file by file: an agent or an extension never accepts or rejects it, a hunk over a file that moved is a conflict and never kept, and an undo makes a decided hunk pending again")
+
+# HK-61 ghost: Tab's ghost text
+spec("ghost", "HK-61", "Whether a Tab suggestion is shown",
+ "decide whether a completion is shown as ghost text, at the moment it arrives",
+ [("version", ["same", "moved"], "whether the document is the version the suggestion was asked for"),
+  ("cursor", ["same", "moved"], "whether the cursor is where it was asked for"),
+  ("cancelled", ["no", "yes"], "whether the request was cancelled (a keystroke came after it)"),
+  ("pack", ["admitted", "refused"], "whether the context it was made from was admitted by the context word"),
+  ("model", ["call", "refuse"], "what the model word answered for the call that made it")],
+ ["show", "drop"],
+ [([("version", "same"), ("cursor", "same"), ("cancelled", "no"), ("pack", "admitted"), ("model", "call")], "show", "a suggestion for this very place and version, from an allowed call")],
+ "drop", "anything stale, cancelled or not allowed",
+ [("never", [("version", "moved")], "show", "never for another version of the document"),
+  ("never", [("cursor", "moved")], "show", "never at another place"),
+  ("never", [("cancelled", "yes")], "show", "never once cancelled"),
+  ("never", [("pack", "refused")], "show", "never from a refused context"),
+  ("never", [("model", "refuse")], "show", "never from a call the model word refused"),
+  ("always", [("version", "same"), ("cursor", "same"), ("cancelled", "no"), ("pack", "admitted"), ("model", "call")], "show", "a fresh, allowed suggestion is shown")],
+ [("same same no admitted call", "show"), ("moved same no admitted call", "drop"), ("same same yes admitted call", "drop")],
+ "A Tab suggestion is shown only for the document version and cursor it was asked for, never once cancelled, and only when its context was admitted and its model call allowed")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

@@ -67,3 +67,17 @@ Feature: holospace
     When prism-code check proves its 13 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with toolchain are answered by the agent kernel, by HolospaceToolchain
+
+  @HK-60 @build
+  Scenario: An agent's change is kept or dropped only by the person, hunk by hunk or file by file: an agent or an extension never accepts or rejects it, a hunk over a file that moved is a conflict and never kept, and an undo makes a decided hunk pending again
+    Given the model in app/src/HolospaceHunkProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with hunk are answered by the agent kernel, by HolospaceHunk
+
+  @HK-61 @build
+  Scenario: A Tab suggestion is shown only for the document version and cursor it was asked for, never once cancelled, and only when its context was admitted and its model call allowed
+    Given the model in app/src/HolospaceGhostProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with ghost are answered by the agent kernel, by HolospaceGhost
