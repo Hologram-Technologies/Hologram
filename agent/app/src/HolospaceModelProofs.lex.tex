@@ -1,0 +1,450 @@
+\begin{lexlean}{HolospaceModelProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceModel}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: modelBreaksInv001,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: (((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request grant) =? (HolospaceModel::modelGrantNone))) && ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall)))
+}
+
+theorem{
+  name: modelInv001Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelBreaksInv002,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: (((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request pack) =? (HolospaceModel::modelPackRefused))) && ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall)))
+}
+
+theorem{
+  name: modelInv002Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelBreaksInv003,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: (((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request budget) =? (HolospaceModel::modelBudgetOver))) && ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall)))
+}
+
+theorem{
+  name: modelInv003Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelBreaksInv004,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: ((((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request privacy) =? (HolospaceModel::modelPrivacyLocal))) && ((project request provider) =? (HolospaceModel::modelProviderStandard))) && ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall)))
+}
+
+theorem{
+  name: modelInv004Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelBreaksInv005,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: ((((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request privacy) =? (HolospaceModel::modelPrivacyLocal))) && ((project request provider) =? (HolospaceModel::modelProviderNoretention))) && ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall)))
+}
+
+theorem{
+  name: modelInv005Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelBreaksInv006,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: ((((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request privacy) =? (HolospaceModel::modelPrivacyPrivate))) && ((project request provider) =? (HolospaceModel::modelProviderStandard))) && ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall)))
+}
+
+theorem{
+  name: modelInv006Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelBreaksInv007,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: ((((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request provider) =? (HolospaceModel::modelProviderLocal))) && ((project request weights) =? (HolospaceModel::modelWeightsUnpinned))) && ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall)))
+}
+
+theorem{
+  name: modelInv007Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelBreaksInv008,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: ((((((((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request grant) =? (HolospaceModel::modelGrantGranted))) && ((project request pack) =? (HolospaceModel::modelPackAdmitted))) && ((project request privacy) =? (HolospaceModel::modelPrivacyOpen))) && ((project request provider) =? (HolospaceModel::modelProviderStandard))) && ((project request weights) =? (HolospaceModel::modelWeightsRemote))) && ((project request budget) =? (HolospaceModel::modelBudgetWithin))) && (not ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall))))
+}
+
+theorem{
+  name: modelInv008Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelBreaksInv009,
+  parameters: [request : HolospaceModel::ModelRequest],
+  result: Bool,
+  body: ((((((((((((((project request grant) <? 2) && ((project request pack) <? 2)) && ((project request privacy) <? 3)) && ((project request provider) <? 3)) && ((project request weights) <? 3)) && ((project request budget) <? 2)) && ((project request grant) =? (HolospaceModel::modelGrantGranted))) && ((project request pack) =? (HolospaceModel::modelPackAdmitted))) && ((project request privacy) =? (HolospaceModel::modelPrivacyLocal))) && ((project request provider) =? (HolospaceModel::modelProviderLocal))) && ((project request weights) =? (HolospaceModel::modelWeightsPinned))) && ((project request budget) =? (HolospaceModel::modelBudgetWithin))) && (not ((HolospaceModel::modelJudge request) =? (HolospaceModel::modelAnswerCall))))
+}
+
+theorem{
+  name: modelInv009Holds,
+  parameters: [request : HolospaceModel::ModelRequest],
+  statement: ((modelBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceModel::modelAnswerCall,
+      HolospaceModel::modelAnswerRefuse,
+      HolospaceModel::modelBudgetOver,
+      HolospaceModel::modelBudgetWithin,
+      HolospaceModel::modelGrantGranted,
+      HolospaceModel::modelGrantNone,
+      HolospaceModel::modelJudge,
+      HolospaceModel::modelPackAdmitted,
+      HolospaceModel::modelPackRefused,
+      HolospaceModel::modelPrivacyLocal,
+      HolospaceModel::modelPrivacyOpen,
+      HolospaceModel::modelPrivacyPrivate,
+      HolospaceModel::modelProviderLocal,
+      HolospaceModel::modelProviderNoretention,
+      HolospaceModel::modelProviderStandard,
+      HolospaceModel::modelRule1,
+      HolospaceModel::modelRule10,
+      HolospaceModel::modelRule11,
+      HolospaceModel::modelRule12,
+      HolospaceModel::modelRule2,
+      HolospaceModel::modelRule3,
+      HolospaceModel::modelRule4,
+      HolospaceModel::modelRule5,
+      HolospaceModel::modelRule6,
+      HolospaceModel::modelRule7,
+      HolospaceModel::modelRule8,
+      HolospaceModel::modelRule9,
+      HolospaceModel::modelWeightsPinned,
+      HolospaceModel::modelWeightsRemote,
+      HolospaceModel::modelWeightsUnpinned,
+      modelBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

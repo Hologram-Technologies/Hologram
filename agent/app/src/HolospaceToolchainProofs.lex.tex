@@ -1,0 +1,685 @@
+\begin{lexlean}{HolospaceToolchainProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceToolchain}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: toolchainBreaksInv001,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: (((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request files) =? (HolospaceToolchain::toolchainFilesDiffer))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv001Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv002,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: (((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request integrity) =? (HolospaceToolchain::toolchainIntegrityDiffer))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv002Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv003,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: (((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request integrity) =? (HolospaceToolchain::toolchainIntegrityNone))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv003Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv004,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: (((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request pins) =? (HolospaceToolchain::toolchainPinsDiffer))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv004Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv005,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request version) =? (HolospaceToolchain::toolchainVersionNewer))) && ((project request chooser) =? (HolospaceToolchain::toolchainChooserAgent))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv005Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv006,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request version) =? (HolospaceToolchain::toolchainVersionNewer))) && ((project request chooser) =? (HolospaceToolchain::toolchainChooserModel))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv006Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv007,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request version) =? (HolospaceToolchain::toolchainVersionNewer))) && ((project request chooser) =? (HolospaceToolchain::toolchainChooserMcp))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv007Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv008,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request version) =? (HolospaceToolchain::toolchainVersionOther))) && ((project request chooser) =? (HolospaceToolchain::toolchainChooserAgent))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv008Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv009,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request version) =? (HolospaceToolchain::toolchainVersionOther))) && ((project request chooser) =? (HolospaceToolchain::toolchainChooserModel))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv009Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv010,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request version) =? (HolospaceToolchain::toolchainVersionOther))) && ((project request chooser) =? (HolospaceToolchain::toolchainChooserMcp))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv010Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv011,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request version) =? (HolospaceToolchain::toolchainVersionNewer))) && ((project request approval) =? (HolospaceToolchain::toolchainApprovalNone))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv011Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv012,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request version) =? (HolospaceToolchain::toolchainVersionOther))) && ((project request approval) =? (HolospaceToolchain::toolchainApprovalWorkflow))) && ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun)))
+}
+
+theorem{
+  name: toolchainInv012Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolchainBreaksInv013,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  result: Bool,
+  body: ((((((((((((project request files) <? 2) && ((project request integrity) <? 3)) && ((project request version) <? 3)) && ((project request approval) <? 3)) && ((project request chooser) <? 4)) && ((project request pins) <? 2)) && ((project request files) =? (HolospaceToolchain::toolchainFilesMatch))) && ((project request integrity) =? (HolospaceToolchain::toolchainIntegrityMatch))) && ((project request version) =? (HolospaceToolchain::toolchainVersionPinned))) && ((project request pins) =? (HolospaceToolchain::toolchainPinsSame))) && (not ((HolospaceToolchain::toolchainJudge request) =? (HolospaceToolchain::toolchainAnswerRun))))
+}
+
+theorem{
+  name: toolchainInv013Holds,
+  parameters: [request : HolospaceToolchain::ToolchainRequest],
+  statement: ((toolchainBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceToolchain::toolchainAnswerRefuse,
+      HolospaceToolchain::toolchainAnswerRun,
+      HolospaceToolchain::toolchainApprovalNone,
+      HolospaceToolchain::toolchainApprovalPerson,
+      HolospaceToolchain::toolchainApprovalWorkflow,
+      HolospaceToolchain::toolchainChooserAgent,
+      HolospaceToolchain::toolchainChooserMcp,
+      HolospaceToolchain::toolchainChooserModel,
+      HolospaceToolchain::toolchainChooserShell,
+      HolospaceToolchain::toolchainFilesDiffer,
+      HolospaceToolchain::toolchainFilesMatch,
+      HolospaceToolchain::toolchainIntegrityDiffer,
+      HolospaceToolchain::toolchainIntegrityMatch,
+      HolospaceToolchain::toolchainIntegrityNone,
+      HolospaceToolchain::toolchainJudge,
+      HolospaceToolchain::toolchainPinsDiffer,
+      HolospaceToolchain::toolchainPinsSame,
+      HolospaceToolchain::toolchainRule1,
+      HolospaceToolchain::toolchainRule10,
+      HolospaceToolchain::toolchainRule11,
+      HolospaceToolchain::toolchainRule12,
+      HolospaceToolchain::toolchainRule13,
+      HolospaceToolchain::toolchainRule2,
+      HolospaceToolchain::toolchainRule3,
+      HolospaceToolchain::toolchainRule4,
+      HolospaceToolchain::toolchainRule5,
+      HolospaceToolchain::toolchainRule6,
+      HolospaceToolchain::toolchainRule7,
+      HolospaceToolchain::toolchainRule8,
+      HolospaceToolchain::toolchainRule9,
+      HolospaceToolchain::toolchainVersionNewer,
+      HolospaceToolchain::toolchainVersionOther,
+      HolospaceToolchain::toolchainVersionPinned,
+      toolchainBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

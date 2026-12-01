@@ -1,12 +1,14 @@
 """Holds kgen.py to the modules it wrote: each rendered word, rendered again from its spec, must be the module in
-app/src byte for byte, model and proofs. Exits 1 on any difference. Usage: python tools/kernel-words/check.py."""
+app/src byte for byte, model and proofs. Exits 1 on any difference. Usage: python tools/kernel-words/check.py [--kernel runtime|agent] (runtime by default)."""
 import json, pathlib, sys
 from kgen import K
 
 here = pathlib.Path(__file__).resolve().parent
-src = here.parent.parent / "runtime" / "app" / "src"
+kernel = sys.argv[sys.argv.index("--kernel") + 1] if "--kernel" in sys.argv else "runtime"
+src = here.parent.parent / kernel / "app" / "src"
 specs = here.parent.parent / "shell" / "test" / "specs"
-WORDS = ["blocking", "builtin", "resolve", "tree", "install"]
+WORDS = {"runtime": ["blocking", "builtin", "resolve", "tree", "install"],
+         "agent": ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain"]}[kernel]
 bad = 0
 for word in WORDS:
     k = K(json.loads((specs / f"{word}.json").read_text(encoding="utf-8")))

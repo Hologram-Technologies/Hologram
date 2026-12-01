@@ -1,0 +1,394 @@
+\begin{lexlean}{HolospaceTool}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: toolGrantedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: toolGrantedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: toolLiveYes, parameters: [], result: Nat, body: 0}
+
+definition{name: toolLiveNo, parameters: [], result: Nat, body: 1}
+
+definition{name: toolSignedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: toolSignedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: toolBoundYes, parameters: [], result: Nat, body: 0}
+
+definition{name: toolBoundNo, parameters: [], result: Nat, body: 1}
+
+definition{name: toolScopedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: toolScopedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: toolEffectRead, parameters: [], result: Nat, body: 0}
+
+definition{name: toolEffectWrite, parameters: [], result: Nat, body: 1}
+
+definition{name: toolEffectNetwork, parameters: [], result: Nat, body: 2}
+
+definition{name: toolEffectOther, parameters: [], result: Nat, body: 3}
+
+definition{name: toolAllowedRead, parameters: [], result: Nat, body: 0}
+
+definition{name: toolAllowedWrite, parameters: [], result: Nat, body: 1}
+
+definition{name: toolAllowedNetwork, parameters: [], result: Nat, body: 2}
+
+definition{name: toolOfflineNo, parameters: [], result: Nat, body: 0}
+
+definition{name: toolOfflineYes, parameters: [], result: Nat, body: 1}
+
+definition{name: toolTaintedNo, parameters: [], result: Nat, body: 0}
+
+definition{name: toolTaintedYes, parameters: [], result: Nat, body: 1}
+
+definition{name: toolConsentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: toolConsentFresh, parameters: [], result: Nat, body: 1}
+
+definition{name: toolAnswerOk, parameters: [], result: Nat, body: 0}
+
+definition{name: toolAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: toolAnswerToolNotGranted, parameters: [], result: Nat, body: 2}
+
+definition{name: toolAnswerGrantRevoked, parameters: [], result: Nat, body: 3}
+
+definition{name: toolAnswerCallUnsigned, parameters: [], result: Nat, body: 4}
+
+definition{name: toolAnswerCallKeyNotBound, parameters: [], result: Nat, body: 5}
+
+definition{name: toolAnswerToolOutOfScope, parameters: [], result: Nat, body: 6}
+
+definition{name: toolAnswerEffectBeyondGrant, parameters: [], result: Nat, body: 7}
+
+definition{name: toolAnswerNetworkRefusedOffline, parameters: [], result: Nat, body: 8}
+
+structure{
+  name: ToolRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: granted, type: Nat},
+    {name: live, type: Nat},
+    {name: signed, type: Nat},
+    {name: bound, type: Nat},
+    {name: scoped, type: Nat},
+    {name: effect, type: Nat},
+    {name: allowed, type: Nat},
+    {name: offline, type: Nat},
+    {name: tainted, type: Nat},
+    {name: consent, type: Nat}
+  ]
+}
+
+definition{
+  name: toolByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolParseGranted,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (toolGrantedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (toolGrantedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: toolParseLive,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (toolLiveYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (toolLiveNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: toolParseSigned,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (toolSignedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (toolSignedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: toolParseBound,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (toolBoundYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (toolBoundNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: toolParseScoped,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (toolScopedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (toolScopedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: toolParseEffect,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72656164 : Bool) then (ctor Option.some [Nat] (toolEffectRead)) else (if (prim equal value 0x7772697465 : Bool) then (ctor Option.some [Nat] (toolEffectWrite)) else (if (prim equal value 0x6e6574776f726b : Bool) then (ctor Option.some [Nat] (toolEffectNetwork)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (toolEffectOther)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: toolParseAllowed,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72656164 : Bool) then (ctor Option.some [Nat] (toolAllowedRead)) else (if (prim equal value 0x7772697465 : Bool) then (ctor Option.some [Nat] (toolAllowedWrite)) else (if (prim equal value 0x6e6574776f726b : Bool) then (ctor Option.some [Nat] (toolAllowedNetwork)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: toolParseOffline,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (toolOfflineNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (toolOfflineYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: toolParseTainted,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (toolTaintedNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (toolTaintedYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: toolParseConsent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (toolConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (toolConsentFresh)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: toolSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: toolFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (toolByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (toolFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: toolDecodeField10,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat, v7 : Nat, v8 : Nat, v9 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseConsent (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v10 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ToolRequest] (record ToolRequest {granted := v1, live := v2, signed := v3, bound := v4, scoped := v5, effect := v6, allowed := v7, offline := v8, tainted := v9, consent := v10})) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField9,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat, v7 : Nat, v8 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseTainted (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v9 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField10 s (e + 1) v1 v2 v3 v4 v5 v6 v7 v8 v9) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField8,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat, v7 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseOffline (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v8 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField9 s (e + 1) v1 v2 v3 v4 v5 v6 v7 v8) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseAllowed (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v7 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField8 s (e + 1) v1 v2 v3 v4 v5 v6 v7) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseEffect (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseScoped (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseBound (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseSigned (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseLive (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ToolRequest),
+  body: (let e : Nat := (toolFieldEnd s start (Foundation.Bytes::byteLength s)); (match (toolParseGranted (toolSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ToolRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (toolDecodeField2 s (e + 1) v1) else (ctor Option.none [ToolRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolRule1,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: ((project request granted) =? (toolGrantedNo))
+}
+
+definition{
+  name: toolRule2,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: ((project request live) =? (toolLiveNo))
+}
+
+definition{
+  name: toolRule3,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: ((project request signed) =? (toolSignedNo))
+}
+
+definition{
+  name: toolRule4,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: ((project request bound) =? (toolBoundNo))
+}
+
+definition{
+  name: toolRule5,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: ((project request scoped) =? (toolScopedNo))
+}
+
+definition{
+  name: toolRule6,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: ((project request effect) =? (toolEffectOther))
+}
+
+definition{
+  name: toolRule7,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: (((project request effect) =? (toolEffectWrite)) && ((project request allowed) =? (toolAllowedRead)))
+}
+
+definition{
+  name: toolRule8,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: (((project request effect) =? (toolEffectNetwork)) && ((project request allowed) =? (toolAllowedRead)))
+}
+
+definition{
+  name: toolRule9,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: (((project request effect) =? (toolEffectNetwork)) && ((project request allowed) =? (toolAllowedWrite)))
+}
+
+definition{
+  name: toolRule10,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: (((project request effect) =? (toolEffectNetwork)) && ((project request offline) =? (toolOfflineYes)))
+}
+
+definition{
+  name: toolRule11,
+  parameters: [request : ToolRequest],
+  result: Bool,
+  body: ((((project request effect) =? (toolEffectNetwork)) && ((project request tainted) =? (toolTaintedYes))) && ((project request consent) =? (toolConsentNone)))
+}
+
+definition{
+  name: toolJudge,
+  parameters: [request : ToolRequest],
+  result: Nat,
+  body: (if (toolRule1 request) then (toolAnswerToolNotGranted) else (if (toolRule2 request) then (toolAnswerGrantRevoked) else (if (toolRule3 request) then (toolAnswerCallUnsigned) else (if (toolRule4 request) then (toolAnswerCallKeyNotBound) else (if (toolRule5 request) then (toolAnswerToolOutOfScope) else (if (toolRule6 request) then (toolAnswerEffectBeyondGrant) else (if (toolRule7 request) then (toolAnswerEffectBeyondGrant) else (if (toolRule8 request) then (toolAnswerEffectBeyondGrant) else (if (toolRule9 request) then (toolAnswerEffectBeyondGrant) else (if (toolRule10 request) then (toolAnswerNetworkRefusedOffline) else (if (toolRule11 request) then (toolAnswerAsk) else (toolAnswerOk))))))))))))
+}
+
+definition{
+  name: toolEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (toolAnswerOk)) then 0x6f6b else (if (code =? (toolAnswerAsk)) then 0x61736b else (if (code =? (toolAnswerToolNotGranted)) then 0x746f6f6c4e6f744772616e746564 else (if (code =? (toolAnswerGrantRevoked)) then 0x6772616e745265766f6b6564 else (if (code =? (toolAnswerCallUnsigned)) then 0x63616c6c556e7369676e6564 else (if (code =? (toolAnswerCallKeyNotBound)) then 0x63616c6c4b65794e6f74426f756e64 else (if (code =? (toolAnswerToolOutOfScope)) then 0x746f6f6c4f75744f6653636f7065 else (if (code =? (toolAnswerEffectBeyondGrant)) then 0x6566666563744265796f6e644772616e74 else (if (code =? (toolAnswerNetworkRefusedOffline)) then 0x6e6574776f726b526566757365644f66666c696e65 else 0x696e76616c6964)))))))))
+}
+
+definition{
+  name: toolDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (toolDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (toolEncodeAnswer (toolJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

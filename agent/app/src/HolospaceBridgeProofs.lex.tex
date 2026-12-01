@@ -1,0 +1,329 @@
+\begin{lexlean}{HolospaceBridgeProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceBridge}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: bridgeBreaksInv001,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  result: Bool,
+  body: ((((((((((project request key) <? 2) && ((project request signature) <? 2)) && ((project request nonce) <? 3)) && ((project request time) <? 2)) && ((project request session) <? 2)) && ((project request channel) <? 3)) && ((project request frame) <? 2)) && ((project request key) =? (HolospaceBridge::bridgeKeyUnknown))) && ((HolospaceBridge::bridgeJudge request) =? (HolospaceBridge::bridgeAnswerAdmit)))
+}
+
+theorem{
+  name: bridgeInv001Holds,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  statement: ((bridgeBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBridge::bridgeAnswerAdmit,
+      HolospaceBridge::bridgeAnswerRefuse,
+      HolospaceBridge::bridgeChannelLoopback,
+      HolospaceBridge::bridgeChannelOther,
+      HolospaceBridge::bridgeChannelPeer,
+      HolospaceBridge::bridgeFrameAdmitted,
+      HolospaceBridge::bridgeFrameRefused,
+      HolospaceBridge::bridgeJudge,
+      HolospaceBridge::bridgeKeyPaired,
+      HolospaceBridge::bridgeKeyUnknown,
+      HolospaceBridge::bridgeNonceFresh,
+      HolospaceBridge::bridgeNonceMalformed,
+      HolospaceBridge::bridgeNonceSeen,
+      HolospaceBridge::bridgeRule1,
+      HolospaceBridge::bridgeRule2,
+      HolospaceBridge::bridgeSessionLive,
+      HolospaceBridge::bridgeSessionRevoked,
+      HolospaceBridge::bridgeSignatureInvalid,
+      HolospaceBridge::bridgeSignatureValid,
+      HolospaceBridge::bridgeTimeStale,
+      HolospaceBridge::bridgeTimeWithin,
+      bridgeBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeBreaksInv002,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  result: Bool,
+  body: ((((((((((project request key) <? 2) && ((project request signature) <? 2)) && ((project request nonce) <? 3)) && ((project request time) <? 2)) && ((project request session) <? 2)) && ((project request channel) <? 3)) && ((project request frame) <? 2)) && ((project request signature) =? (HolospaceBridge::bridgeSignatureInvalid))) && ((HolospaceBridge::bridgeJudge request) =? (HolospaceBridge::bridgeAnswerAdmit)))
+}
+
+theorem{
+  name: bridgeInv002Holds,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  statement: ((bridgeBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBridge::bridgeAnswerAdmit,
+      HolospaceBridge::bridgeAnswerRefuse,
+      HolospaceBridge::bridgeChannelLoopback,
+      HolospaceBridge::bridgeChannelOther,
+      HolospaceBridge::bridgeChannelPeer,
+      HolospaceBridge::bridgeFrameAdmitted,
+      HolospaceBridge::bridgeFrameRefused,
+      HolospaceBridge::bridgeJudge,
+      HolospaceBridge::bridgeKeyPaired,
+      HolospaceBridge::bridgeKeyUnknown,
+      HolospaceBridge::bridgeNonceFresh,
+      HolospaceBridge::bridgeNonceMalformed,
+      HolospaceBridge::bridgeNonceSeen,
+      HolospaceBridge::bridgeRule1,
+      HolospaceBridge::bridgeRule2,
+      HolospaceBridge::bridgeSessionLive,
+      HolospaceBridge::bridgeSessionRevoked,
+      HolospaceBridge::bridgeSignatureInvalid,
+      HolospaceBridge::bridgeSignatureValid,
+      HolospaceBridge::bridgeTimeStale,
+      HolospaceBridge::bridgeTimeWithin,
+      bridgeBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeBreaksInv003,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  result: Bool,
+  body: ((((((((((project request key) <? 2) && ((project request signature) <? 2)) && ((project request nonce) <? 3)) && ((project request time) <? 2)) && ((project request session) <? 2)) && ((project request channel) <? 3)) && ((project request frame) <? 2)) && ((project request nonce) =? (HolospaceBridge::bridgeNonceSeen))) && ((HolospaceBridge::bridgeJudge request) =? (HolospaceBridge::bridgeAnswerAdmit)))
+}
+
+theorem{
+  name: bridgeInv003Holds,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  statement: ((bridgeBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBridge::bridgeAnswerAdmit,
+      HolospaceBridge::bridgeAnswerRefuse,
+      HolospaceBridge::bridgeChannelLoopback,
+      HolospaceBridge::bridgeChannelOther,
+      HolospaceBridge::bridgeChannelPeer,
+      HolospaceBridge::bridgeFrameAdmitted,
+      HolospaceBridge::bridgeFrameRefused,
+      HolospaceBridge::bridgeJudge,
+      HolospaceBridge::bridgeKeyPaired,
+      HolospaceBridge::bridgeKeyUnknown,
+      HolospaceBridge::bridgeNonceFresh,
+      HolospaceBridge::bridgeNonceMalformed,
+      HolospaceBridge::bridgeNonceSeen,
+      HolospaceBridge::bridgeRule1,
+      HolospaceBridge::bridgeRule2,
+      HolospaceBridge::bridgeSessionLive,
+      HolospaceBridge::bridgeSessionRevoked,
+      HolospaceBridge::bridgeSignatureInvalid,
+      HolospaceBridge::bridgeSignatureValid,
+      HolospaceBridge::bridgeTimeStale,
+      HolospaceBridge::bridgeTimeWithin,
+      bridgeBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeBreaksInv004,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  result: Bool,
+  body: ((((((((((project request key) <? 2) && ((project request signature) <? 2)) && ((project request nonce) <? 3)) && ((project request time) <? 2)) && ((project request session) <? 2)) && ((project request channel) <? 3)) && ((project request frame) <? 2)) && ((project request nonce) =? (HolospaceBridge::bridgeNonceMalformed))) && ((HolospaceBridge::bridgeJudge request) =? (HolospaceBridge::bridgeAnswerAdmit)))
+}
+
+theorem{
+  name: bridgeInv004Holds,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  statement: ((bridgeBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBridge::bridgeAnswerAdmit,
+      HolospaceBridge::bridgeAnswerRefuse,
+      HolospaceBridge::bridgeChannelLoopback,
+      HolospaceBridge::bridgeChannelOther,
+      HolospaceBridge::bridgeChannelPeer,
+      HolospaceBridge::bridgeFrameAdmitted,
+      HolospaceBridge::bridgeFrameRefused,
+      HolospaceBridge::bridgeJudge,
+      HolospaceBridge::bridgeKeyPaired,
+      HolospaceBridge::bridgeKeyUnknown,
+      HolospaceBridge::bridgeNonceFresh,
+      HolospaceBridge::bridgeNonceMalformed,
+      HolospaceBridge::bridgeNonceSeen,
+      HolospaceBridge::bridgeRule1,
+      HolospaceBridge::bridgeRule2,
+      HolospaceBridge::bridgeSessionLive,
+      HolospaceBridge::bridgeSessionRevoked,
+      HolospaceBridge::bridgeSignatureInvalid,
+      HolospaceBridge::bridgeSignatureValid,
+      HolospaceBridge::bridgeTimeStale,
+      HolospaceBridge::bridgeTimeWithin,
+      bridgeBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeBreaksInv005,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  result: Bool,
+  body: ((((((((((project request key) <? 2) && ((project request signature) <? 2)) && ((project request nonce) <? 3)) && ((project request time) <? 2)) && ((project request session) <? 2)) && ((project request channel) <? 3)) && ((project request frame) <? 2)) && ((project request time) =? (HolospaceBridge::bridgeTimeStale))) && ((HolospaceBridge::bridgeJudge request) =? (HolospaceBridge::bridgeAnswerAdmit)))
+}
+
+theorem{
+  name: bridgeInv005Holds,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  statement: ((bridgeBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBridge::bridgeAnswerAdmit,
+      HolospaceBridge::bridgeAnswerRefuse,
+      HolospaceBridge::bridgeChannelLoopback,
+      HolospaceBridge::bridgeChannelOther,
+      HolospaceBridge::bridgeChannelPeer,
+      HolospaceBridge::bridgeFrameAdmitted,
+      HolospaceBridge::bridgeFrameRefused,
+      HolospaceBridge::bridgeJudge,
+      HolospaceBridge::bridgeKeyPaired,
+      HolospaceBridge::bridgeKeyUnknown,
+      HolospaceBridge::bridgeNonceFresh,
+      HolospaceBridge::bridgeNonceMalformed,
+      HolospaceBridge::bridgeNonceSeen,
+      HolospaceBridge::bridgeRule1,
+      HolospaceBridge::bridgeRule2,
+      HolospaceBridge::bridgeSessionLive,
+      HolospaceBridge::bridgeSessionRevoked,
+      HolospaceBridge::bridgeSignatureInvalid,
+      HolospaceBridge::bridgeSignatureValid,
+      HolospaceBridge::bridgeTimeStale,
+      HolospaceBridge::bridgeTimeWithin,
+      bridgeBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeBreaksInv006,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  result: Bool,
+  body: ((((((((((project request key) <? 2) && ((project request signature) <? 2)) && ((project request nonce) <? 3)) && ((project request time) <? 2)) && ((project request session) <? 2)) && ((project request channel) <? 3)) && ((project request frame) <? 2)) && ((project request session) =? (HolospaceBridge::bridgeSessionRevoked))) && ((HolospaceBridge::bridgeJudge request) =? (HolospaceBridge::bridgeAnswerAdmit)))
+}
+
+theorem{
+  name: bridgeInv006Holds,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  statement: ((bridgeBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBridge::bridgeAnswerAdmit,
+      HolospaceBridge::bridgeAnswerRefuse,
+      HolospaceBridge::bridgeChannelLoopback,
+      HolospaceBridge::bridgeChannelOther,
+      HolospaceBridge::bridgeChannelPeer,
+      HolospaceBridge::bridgeFrameAdmitted,
+      HolospaceBridge::bridgeFrameRefused,
+      HolospaceBridge::bridgeJudge,
+      HolospaceBridge::bridgeKeyPaired,
+      HolospaceBridge::bridgeKeyUnknown,
+      HolospaceBridge::bridgeNonceFresh,
+      HolospaceBridge::bridgeNonceMalformed,
+      HolospaceBridge::bridgeNonceSeen,
+      HolospaceBridge::bridgeRule1,
+      HolospaceBridge::bridgeRule2,
+      HolospaceBridge::bridgeSessionLive,
+      HolospaceBridge::bridgeSessionRevoked,
+      HolospaceBridge::bridgeSignatureInvalid,
+      HolospaceBridge::bridgeSignatureValid,
+      HolospaceBridge::bridgeTimeStale,
+      HolospaceBridge::bridgeTimeWithin,
+      bridgeBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeBreaksInv007,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  result: Bool,
+  body: ((((((((((project request key) <? 2) && ((project request signature) <? 2)) && ((project request nonce) <? 3)) && ((project request time) <? 2)) && ((project request session) <? 2)) && ((project request channel) <? 3)) && ((project request frame) <? 2)) && ((project request channel) =? (HolospaceBridge::bridgeChannelOther))) && ((HolospaceBridge::bridgeJudge request) =? (HolospaceBridge::bridgeAnswerAdmit)))
+}
+
+theorem{
+  name: bridgeInv007Holds,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  statement: ((bridgeBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBridge::bridgeAnswerAdmit,
+      HolospaceBridge::bridgeAnswerRefuse,
+      HolospaceBridge::bridgeChannelLoopback,
+      HolospaceBridge::bridgeChannelOther,
+      HolospaceBridge::bridgeChannelPeer,
+      HolospaceBridge::bridgeFrameAdmitted,
+      HolospaceBridge::bridgeFrameRefused,
+      HolospaceBridge::bridgeJudge,
+      HolospaceBridge::bridgeKeyPaired,
+      HolospaceBridge::bridgeKeyUnknown,
+      HolospaceBridge::bridgeNonceFresh,
+      HolospaceBridge::bridgeNonceMalformed,
+      HolospaceBridge::bridgeNonceSeen,
+      HolospaceBridge::bridgeRule1,
+      HolospaceBridge::bridgeRule2,
+      HolospaceBridge::bridgeSessionLive,
+      HolospaceBridge::bridgeSessionRevoked,
+      HolospaceBridge::bridgeSignatureInvalid,
+      HolospaceBridge::bridgeSignatureValid,
+      HolospaceBridge::bridgeTimeStale,
+      HolospaceBridge::bridgeTimeWithin,
+      bridgeBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeBreaksInv008,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  result: Bool,
+  body: ((((((((((project request key) <? 2) && ((project request signature) <? 2)) && ((project request nonce) <? 3)) && ((project request time) <? 2)) && ((project request session) <? 2)) && ((project request channel) <? 3)) && ((project request frame) <? 2)) && ((project request frame) =? (HolospaceBridge::bridgeFrameRefused))) && ((HolospaceBridge::bridgeJudge request) =? (HolospaceBridge::bridgeAnswerAdmit)))
+}
+
+theorem{
+  name: bridgeInv008Holds,
+  parameters: [request : HolospaceBridge::BridgeRequest],
+  statement: ((bridgeBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBridge::bridgeAnswerAdmit,
+      HolospaceBridge::bridgeAnswerRefuse,
+      HolospaceBridge::bridgeChannelLoopback,
+      HolospaceBridge::bridgeChannelOther,
+      HolospaceBridge::bridgeChannelPeer,
+      HolospaceBridge::bridgeFrameAdmitted,
+      HolospaceBridge::bridgeFrameRefused,
+      HolospaceBridge::bridgeJudge,
+      HolospaceBridge::bridgeKeyPaired,
+      HolospaceBridge::bridgeKeyUnknown,
+      HolospaceBridge::bridgeNonceFresh,
+      HolospaceBridge::bridgeNonceMalformed,
+      HolospaceBridge::bridgeNonceSeen,
+      HolospaceBridge::bridgeRule1,
+      HolospaceBridge::bridgeRule2,
+      HolospaceBridge::bridgeSessionLive,
+      HolospaceBridge::bridgeSessionRevoked,
+      HolospaceBridge::bridgeSignatureInvalid,
+      HolospaceBridge::bridgeSignatureValid,
+      HolospaceBridge::bridgeTimeStale,
+      HolospaceBridge::bridgeTimeWithin,
+      bridgeBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

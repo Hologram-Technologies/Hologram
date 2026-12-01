@@ -1,0 +1,69 @@
+Feature: holospace
+
+  The Prism application in app/ of this folder: the Holospace agent kernel, loaded only when a holospace first
+  asks one of its words. One request is a kernel word followed by that kernel's fields, and one LexLean module decides
+  each word. Each claim is every theorem of one module, named in model/ids.toml. The Holospace kernel, the work
+  kernel and the runtime kernel decide the rest; this kernel answers their words invalid.
+
+  @HK-23 @build
+  Scenario: A request from the tab's agent surface goes directly only to a host the person granted, over HTTPS, that answers browsers, or to loopback; through a relay only when the person enabled one for that host; never to an ungranted host, never without HTTPS to a remote host, and never carrying local-only content off this machine
+    Given the model in app/src/HolospaceEgressProofs.lex.tex
+    When prism-code check proves its 9 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with egress are answered by the agent kernel, by HolospaceEgress
+
+  @HK-24 @build
+  Scenario: A sealed secret is attached to a request only by the secret worker and only to the host its grant names, and revealed only to the person on a fresh yes; the page, the IDE, an extension, a View, a model reply, a tool's output and an MCP client never attach or see one
+    Given the model in app/src/HolospaceSecretProofs.lex.tex
+    When prism-code check proves its 11 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with secret are answered by the agent kernel, by HolospaceSecret
+
+  @HK-25 @build
+  Scenario: A model is called only when the person granted it for this holospace, every item of the pack was admitted, the call is within budget, the pack's class is within the provider's (local content only in the tab, private content only where nothing is kept), and a model in the tab runs only pinned weights
+    Given the model in app/src/HolospaceModelProofs.lex.tex
+    When prism-code check proves its 9 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with model are answered by the agent kernel, by HolospaceModel
+
+  @HK-26 @build
+  Scenario: An item enters a context pack only from inside the workspace, never when an ignore file names it, never over the cap, a secret-bearing item only by the person's grant, and remote content only after its fetch was allowed and always marked untrusted
+    Given the model in app/src/HolospaceContextProofs.lex.tex
+    When prism-code check proves its 9 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with context are answered by the agent kernel, by HolospaceContext
+
+  @HK-27 @build
+  Scenario: A tool call runs only when granted, while the grant is live, signed, by the bound key and in scope, never beyond its grant's effect class (0 read, 1 workspace write, 2 network; class 3 never), never on the network while offline, and a tainted session reaches the network only with the person's yes
+    Given the model in app/src/HolospaceToolProofs.lex.tex
+    When prism-code check proves its 13 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with tool are answered by the agent kernel, by HolospaceTool
+
+  @HK-28 @build
+  Scenario: A call from an external agent is admitted only when signed by a key the person paired, with a nonce never seen, within the time window, on a live pairing, from the loopback bridge or a paired peer's channel, in a frame the MCP core admitted; anything else is refused before any tool
+    Given the model in app/src/HolospaceBridgeProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with bridge are answered by the agent kernel, by HolospaceBridge
+
+  @HK-29 @build
+  Scenario: An agent writes and restores only its own branch; a change over a stale base is a conflict, never an overwrite; an agent's branch reaches the live tree only on the person's accept or promote grant, and otherwise the person is asked
+    Given the model in app/src/HolospaceApplyProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with apply are answered by the agent kernel, by HolospaceApply
+
+  @HK-37 @build
+  Scenario: A kept result is reused only when the κ of every input matches, never for a verify (Lean's kernel proves again) or a step with effects, a model's suggestion only where it was made, and another device's or a peer's entry only when signed by the person's device or derived again here
+    Given the model in app/src/HolospaceMemoProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with memo are answered by the agent kernel, by HolospaceMemo
+
+  @HK-39 @build
+  Scenario: A toolchain runs in the tab only when every file is its pinned BLAKE3 label and the tarball is npm's integrity, with the IDE and the shell on one prism-code and LexLean; a newer release only through the pin workflow or the person's yes, another only on the person's yes, and never one an agent, a model or an MCP client chose
+    Given the model in app/src/HolospaceToolchainProofs.lex.tex
+    When prism-code check proves its 13 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with toolchain are answered by the agent kernel, by HolospaceToolchain

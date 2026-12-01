@@ -1,0 +1,64 @@
+{
+ "schema": "qortara.repository-governance-owner-action/v1",
+ "id": "cursor-parity-decisions",
+ "status": "OWNER_ACCEPTED_IN_PART",
+ "opened": "2026-11-30",
+ "file": "docs/CURSOR-PARITY.md",
+ "acceptance_verified": false,
+ "host_authority_verified": false,
+ "owner_role": "repository owner or authorized administrator",
+ "context": "The owner named in GOVERNANCE.md (GitHub account humuhumu33) accepted the plan's recommendations for D5 to D9 and D23 to D25 on 2026-11-30 in a Claude Code session, answering 'Accept all (Recommended)'. Recorded as stated; not verified by the Qortara runtime, which was not available.",
+ "accepted_decisions": [
+  {
+   "id": "D5",
+   "answer": "One LexLean grant/tool module shared with Foundry (FA-96 effect classes 0 to 3 and refusal names)."
+  },
+  {
+   "id": "D6",
+   "answer": "Phase 1 calls providers directly from the tab; a person-run relay only if a needed provider refuses browser CORS, always labelled."
+  },
+  {
+   "id": "D7",
+   "answer": "No AI request leaves the tab before the person grants a key or a local model; no default model."
+  },
+  {
+   "id": "D8",
+   "answer": "Identity for devices, delegated agents and peers is the Prism ID with Verdant-compatible P-256 keys, compared by full SHA-256 fingerprint; not Verdant's extractable root key."
+  },
+  {
+   "id": "D9",
+   "answer": "Keys live in a worker on the shell's origin while the IDE is walled; a dedicated keys origin once D2's domain exists."
+  },
+  {
+   "id": "D23",
+   "answer": "The in-tab toolchain follows prism-code@latest the same day through the pin workflow, gated by the parity test."
+  },
+  {
+   "id": "D24",
+   "answer": "Agent tool names are prism-code's verbs plus lexlean-mcp's tool names, to be agreed with the PrismPM and LexLean owners."
+  },
+  {
+   "id": "D25",
+   "answer": "The in-tab Prism skill and template come only from the pinned prism-code release, as npx init fetches nothing."
+  }
+ ],
+ "still_open": [
+  "D10: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D11: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D12: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D13: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D14: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D15: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D16: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D17: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D18: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D19: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D20: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D21: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+  "D22: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted."
+ ],
+ "owner_todo": [
+  "Answer D10 to D22 before the Phase 2 and Phase 3 items that rest on them.",
+  "Run Qortara's mandatory checks; the qortara CLI was not available in this session."
+ ]
+}

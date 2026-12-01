@@ -1,0 +1,317 @@
+\begin{lexlean}{HolospaceApplyProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceApply}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: applyBreaksInv001,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 2) && ((project request action) <? 3)) && ((project request target) <? 2)) && ((project request base) <? 2)) && ((project request accept) <? 2)) && ((project request grant) <? 2)) && ((project request base) =? (HolospaceApply::applyBaseStale))) && ((HolospaceApply::applyJudge request) =? (HolospaceApply::applyAnswerApply)))
+}
+
+theorem{
+  name: applyInv001Holds,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  statement: ((applyBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceApply::applyAcceptNone,
+      HolospaceApply::applyAcceptYes,
+      HolospaceApply::applyActionPromote,
+      HolospaceApply::applyActionRestore,
+      HolospaceApply::applyActionWrite,
+      HolospaceApply::applyAnswerApply,
+      HolospaceApply::applyAnswerAsk,
+      HolospaceApply::applyAnswerConflict,
+      HolospaceApply::applyAnswerRefuse,
+      HolospaceApply::applyBaseCurrent,
+      HolospaceApply::applyBaseStale,
+      HolospaceApply::applyGrantNone,
+      HolospaceApply::applyGrantPromote,
+      HolospaceApply::applyJudge,
+      HolospaceApply::applyPrincipalAgent,
+      HolospaceApply::applyPrincipalPerson,
+      HolospaceApply::applyRule1,
+      HolospaceApply::applyRule2,
+      HolospaceApply::applyRule3,
+      HolospaceApply::applyRule4,
+      HolospaceApply::applyRule5,
+      HolospaceApply::applyRule6,
+      HolospaceApply::applyRule7,
+      HolospaceApply::applyTargetBranch,
+      HolospaceApply::applyTargetLive,
+      applyBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: applyBreaksInv002,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  result: Bool,
+  body: (((((((((((project request principal) <? 2) && ((project request action) <? 3)) && ((project request target) <? 2)) && ((project request base) <? 2)) && ((project request accept) <? 2)) && ((project request grant) <? 2)) && ((project request principal) =? (HolospaceApply::applyPrincipalAgent))) && ((project request action) =? (HolospaceApply::applyActionWrite))) && ((project request target) =? (HolospaceApply::applyTargetLive))) && ((HolospaceApply::applyJudge request) =? (HolospaceApply::applyAnswerApply)))
+}
+
+theorem{
+  name: applyInv002Holds,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  statement: ((applyBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceApply::applyAcceptNone,
+      HolospaceApply::applyAcceptYes,
+      HolospaceApply::applyActionPromote,
+      HolospaceApply::applyActionRestore,
+      HolospaceApply::applyActionWrite,
+      HolospaceApply::applyAnswerApply,
+      HolospaceApply::applyAnswerAsk,
+      HolospaceApply::applyAnswerConflict,
+      HolospaceApply::applyAnswerRefuse,
+      HolospaceApply::applyBaseCurrent,
+      HolospaceApply::applyBaseStale,
+      HolospaceApply::applyGrantNone,
+      HolospaceApply::applyGrantPromote,
+      HolospaceApply::applyJudge,
+      HolospaceApply::applyPrincipalAgent,
+      HolospaceApply::applyPrincipalPerson,
+      HolospaceApply::applyRule1,
+      HolospaceApply::applyRule2,
+      HolospaceApply::applyRule3,
+      HolospaceApply::applyRule4,
+      HolospaceApply::applyRule5,
+      HolospaceApply::applyRule6,
+      HolospaceApply::applyRule7,
+      HolospaceApply::applyTargetBranch,
+      HolospaceApply::applyTargetLive,
+      applyBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: applyBreaksInv003,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  result: Bool,
+  body: (((((((((((project request principal) <? 2) && ((project request action) <? 3)) && ((project request target) <? 2)) && ((project request base) <? 2)) && ((project request accept) <? 2)) && ((project request grant) <? 2)) && ((project request principal) =? (HolospaceApply::applyPrincipalAgent))) && ((project request action) =? (HolospaceApply::applyActionRestore))) && ((project request target) =? (HolospaceApply::applyTargetLive))) && ((HolospaceApply::applyJudge request) =? (HolospaceApply::applyAnswerApply)))
+}
+
+theorem{
+  name: applyInv003Holds,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  statement: ((applyBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceApply::applyAcceptNone,
+      HolospaceApply::applyAcceptYes,
+      HolospaceApply::applyActionPromote,
+      HolospaceApply::applyActionRestore,
+      HolospaceApply::applyActionWrite,
+      HolospaceApply::applyAnswerApply,
+      HolospaceApply::applyAnswerAsk,
+      HolospaceApply::applyAnswerConflict,
+      HolospaceApply::applyAnswerRefuse,
+      HolospaceApply::applyBaseCurrent,
+      HolospaceApply::applyBaseStale,
+      HolospaceApply::applyGrantNone,
+      HolospaceApply::applyGrantPromote,
+      HolospaceApply::applyJudge,
+      HolospaceApply::applyPrincipalAgent,
+      HolospaceApply::applyPrincipalPerson,
+      HolospaceApply::applyRule1,
+      HolospaceApply::applyRule2,
+      HolospaceApply::applyRule3,
+      HolospaceApply::applyRule4,
+      HolospaceApply::applyRule5,
+      HolospaceApply::applyRule6,
+      HolospaceApply::applyRule7,
+      HolospaceApply::applyTargetBranch,
+      HolospaceApply::applyTargetLive,
+      applyBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: applyBreaksInv004,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  result: Bool,
+  body: ((((((((((((project request principal) <? 2) && ((project request action) <? 3)) && ((project request target) <? 2)) && ((project request base) <? 2)) && ((project request accept) <? 2)) && ((project request grant) <? 2)) && ((project request principal) =? (HolospaceApply::applyPrincipalAgent))) && ((project request action) =? (HolospaceApply::applyActionPromote))) && ((project request accept) =? (HolospaceApply::applyAcceptNone))) && ((project request grant) =? (HolospaceApply::applyGrantNone))) && ((HolospaceApply::applyJudge request) =? (HolospaceApply::applyAnswerApply)))
+}
+
+theorem{
+  name: applyInv004Holds,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  statement: ((applyBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceApply::applyAcceptNone,
+      HolospaceApply::applyAcceptYes,
+      HolospaceApply::applyActionPromote,
+      HolospaceApply::applyActionRestore,
+      HolospaceApply::applyActionWrite,
+      HolospaceApply::applyAnswerApply,
+      HolospaceApply::applyAnswerAsk,
+      HolospaceApply::applyAnswerConflict,
+      HolospaceApply::applyAnswerRefuse,
+      HolospaceApply::applyBaseCurrent,
+      HolospaceApply::applyBaseStale,
+      HolospaceApply::applyGrantNone,
+      HolospaceApply::applyGrantPromote,
+      HolospaceApply::applyJudge,
+      HolospaceApply::applyPrincipalAgent,
+      HolospaceApply::applyPrincipalPerson,
+      HolospaceApply::applyRule1,
+      HolospaceApply::applyRule2,
+      HolospaceApply::applyRule3,
+      HolospaceApply::applyRule4,
+      HolospaceApply::applyRule5,
+      HolospaceApply::applyRule6,
+      HolospaceApply::applyRule7,
+      HolospaceApply::applyTargetBranch,
+      HolospaceApply::applyTargetLive,
+      applyBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: applyBreaksInv005,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  result: Bool,
+  body: ((((((((((project request principal) <? 2) && ((project request action) <? 3)) && ((project request target) <? 2)) && ((project request base) <? 2)) && ((project request accept) <? 2)) && ((project request grant) <? 2)) && ((project request action) =? (HolospaceApply::applyActionPromote))) && ((project request target) =? (HolospaceApply::applyTargetBranch))) && ((HolospaceApply::applyJudge request) =? (HolospaceApply::applyAnswerApply)))
+}
+
+theorem{
+  name: applyInv005Holds,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  statement: ((applyBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceApply::applyAcceptNone,
+      HolospaceApply::applyAcceptYes,
+      HolospaceApply::applyActionPromote,
+      HolospaceApply::applyActionRestore,
+      HolospaceApply::applyActionWrite,
+      HolospaceApply::applyAnswerApply,
+      HolospaceApply::applyAnswerAsk,
+      HolospaceApply::applyAnswerConflict,
+      HolospaceApply::applyAnswerRefuse,
+      HolospaceApply::applyBaseCurrent,
+      HolospaceApply::applyBaseStale,
+      HolospaceApply::applyGrantNone,
+      HolospaceApply::applyGrantPromote,
+      HolospaceApply::applyJudge,
+      HolospaceApply::applyPrincipalAgent,
+      HolospaceApply::applyPrincipalPerson,
+      HolospaceApply::applyRule1,
+      HolospaceApply::applyRule2,
+      HolospaceApply::applyRule3,
+      HolospaceApply::applyRule4,
+      HolospaceApply::applyRule5,
+      HolospaceApply::applyRule6,
+      HolospaceApply::applyRule7,
+      HolospaceApply::applyTargetBranch,
+      HolospaceApply::applyTargetLive,
+      applyBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: applyBreaksInv006,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  result: Bool,
+  body: ((((((((((((project request principal) <? 2) && ((project request action) <? 3)) && ((project request target) <? 2)) && ((project request base) <? 2)) && ((project request accept) <? 2)) && ((project request grant) <? 2)) && ((project request principal) =? (HolospaceApply::applyPrincipalAgent))) && ((project request action) =? (HolospaceApply::applyActionWrite))) && ((project request target) =? (HolospaceApply::applyTargetBranch))) && ((project request base) =? (HolospaceApply::applyBaseCurrent))) && (not ((HolospaceApply::applyJudge request) =? (HolospaceApply::applyAnswerApply))))
+}
+
+theorem{
+  name: applyInv006Holds,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  statement: ((applyBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceApply::applyAcceptNone,
+      HolospaceApply::applyAcceptYes,
+      HolospaceApply::applyActionPromote,
+      HolospaceApply::applyActionRestore,
+      HolospaceApply::applyActionWrite,
+      HolospaceApply::applyAnswerApply,
+      HolospaceApply::applyAnswerAsk,
+      HolospaceApply::applyAnswerConflict,
+      HolospaceApply::applyAnswerRefuse,
+      HolospaceApply::applyBaseCurrent,
+      HolospaceApply::applyBaseStale,
+      HolospaceApply::applyGrantNone,
+      HolospaceApply::applyGrantPromote,
+      HolospaceApply::applyJudge,
+      HolospaceApply::applyPrincipalAgent,
+      HolospaceApply::applyPrincipalPerson,
+      HolospaceApply::applyRule1,
+      HolospaceApply::applyRule2,
+      HolospaceApply::applyRule3,
+      HolospaceApply::applyRule4,
+      HolospaceApply::applyRule5,
+      HolospaceApply::applyRule6,
+      HolospaceApply::applyRule7,
+      HolospaceApply::applyTargetBranch,
+      HolospaceApply::applyTargetLive,
+      applyBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: applyBreaksInv007,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  result: Bool,
+  body: (((((((((((project request principal) <? 2) && ((project request action) <? 3)) && ((project request target) <? 2)) && ((project request base) <? 2)) && ((project request accept) <? 2)) && ((project request grant) <? 2)) && ((project request action) =? (HolospaceApply::applyActionWrite))) && ((project request target) =? (HolospaceApply::applyTargetBranch))) && ((project request base) =? (HolospaceApply::applyBaseStale))) && (not ((HolospaceApply::applyJudge request) =? (HolospaceApply::applyAnswerConflict))))
+}
+
+theorem{
+  name: applyInv007Holds,
+  parameters: [request : HolospaceApply::ApplyRequest],
+  statement: ((applyBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceApply::applyAcceptNone,
+      HolospaceApply::applyAcceptYes,
+      HolospaceApply::applyActionPromote,
+      HolospaceApply::applyActionRestore,
+      HolospaceApply::applyActionWrite,
+      HolospaceApply::applyAnswerApply,
+      HolospaceApply::applyAnswerAsk,
+      HolospaceApply::applyAnswerConflict,
+      HolospaceApply::applyAnswerRefuse,
+      HolospaceApply::applyBaseCurrent,
+      HolospaceApply::applyBaseStale,
+      HolospaceApply::applyGrantNone,
+      HolospaceApply::applyGrantPromote,
+      HolospaceApply::applyJudge,
+      HolospaceApply::applyPrincipalAgent,
+      HolospaceApply::applyPrincipalPerson,
+      HolospaceApply::applyRule1,
+      HolospaceApply::applyRule2,
+      HolospaceApply::applyRule3,
+      HolospaceApply::applyRule4,
+      HolospaceApply::applyRule5,
+      HolospaceApply::applyRule6,
+      HolospaceApply::applyRule7,
+      HolospaceApply::applyTargetBranch,
+      HolospaceApply::applyTargetLive,
+      applyBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

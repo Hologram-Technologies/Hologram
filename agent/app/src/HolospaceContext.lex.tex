@@ -1,0 +1,284 @@
+\begin{lexlean}{HolospaceContext}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: contextPlaceWorkspace, parameters: [], result: Nat, body: 0}
+
+definition{name: contextPlaceOutside, parameters: [], result: Nat, body: 1}
+
+definition{name: contextIgnoredNo, parameters: [], result: Nat, body: 0}
+
+definition{name: contextIgnoredYes, parameters: [], result: Nat, body: 1}
+
+definition{name: contextKindPlain, parameters: [], result: Nat, body: 0}
+
+definition{name: contextKindSecret, parameters: [], result: Nat, body: 1}
+
+definition{name: contextGrantNone, parameters: [], result: Nat, body: 0}
+
+definition{name: contextGrantGranted, parameters: [], result: Nat, body: 1}
+
+definition{name: contextOriginLocal, parameters: [], result: Nat, body: 0}
+
+definition{name: contextOriginRemote, parameters: [], result: Nat, body: 1}
+
+definition{name: contextFetchNone, parameters: [], result: Nat, body: 0}
+
+definition{name: contextFetchAllowed, parameters: [], result: Nat, body: 1}
+
+definition{name: contextFetchRefused, parameters: [], result: Nat, body: 2}
+
+definition{name: contextSizeWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: contextSizeOver, parameters: [], result: Nat, body: 1}
+
+definition{name: contextAnswerAdmit, parameters: [], result: Nat, body: 0}
+
+definition{name: contextAnswerUntrusted, parameters: [], result: Nat, body: 1}
+
+definition{name: contextAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: ContextRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: place, type: Nat},
+    {name: ignored, type: Nat},
+    {name: kind, type: Nat},
+    {name: grant, type: Nat},
+    {name: origin, type: Nat},
+    {name: fetch, type: Nat},
+    {name: size, type: Nat}
+  ]
+}
+
+definition{
+  name: contextByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: contextParsePlace,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x776f726b7370616365 : Bool) then (ctor Option.some [Nat] (contextPlaceWorkspace)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (contextPlaceOutside)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: contextParseIgnored,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (contextIgnoredNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (contextIgnoredYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: contextParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706c61696e : Bool) then (ctor Option.some [Nat] (contextKindPlain)) else (if (prim equal value 0x736563726574 : Bool) then (ctor Option.some [Nat] (contextKindSecret)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: contextParseGrant,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (contextGrantNone)) else (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (contextGrantGranted)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: contextParseOrigin,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (contextOriginLocal)) else (if (prim equal value 0x72656d6f7465 : Bool) then (ctor Option.some [Nat] (contextOriginRemote)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: contextParseFetch,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (contextFetchNone)) else (if (prim equal value 0x616c6c6f776564 : Bool) then (ctor Option.some [Nat] (contextFetchAllowed)) else (if (prim equal value 0x72656675736564 : Bool) then (ctor Option.some [Nat] (contextFetchRefused)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: contextParseSize,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (contextSizeWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (contextSizeOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: contextSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: contextFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (contextByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (contextFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: contextDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option ContextRequest),
+  body: (let e : Nat := (contextFieldEnd s start (Foundation.Bytes::byteLength s)); (match (contextParseSize (contextSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContextRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ContextRequest] (record ContextRequest {place := v1, ignored := v2, kind := v3, grant := v4, origin := v5, fetch := v6, size := v7})) else (ctor Option.none [ContextRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: contextDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option ContextRequest),
+  body: (let e : Nat := (contextFieldEnd s start (Foundation.Bytes::byteLength s)); (match (contextParseFetch (contextSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContextRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (contextDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [ContextRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: contextDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option ContextRequest),
+  body: (let e : Nat := (contextFieldEnd s start (Foundation.Bytes::byteLength s)); (match (contextParseOrigin (contextSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContextRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (contextDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [ContextRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: contextDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ContextRequest),
+  body: (let e : Nat := (contextFieldEnd s start (Foundation.Bytes::byteLength s)); (match (contextParseGrant (contextSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContextRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (contextDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [ContextRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: contextDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ContextRequest),
+  body: (let e : Nat := (contextFieldEnd s start (Foundation.Bytes::byteLength s)); (match (contextParseKind (contextSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContextRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (contextDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ContextRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: contextDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ContextRequest),
+  body: (let e : Nat := (contextFieldEnd s start (Foundation.Bytes::byteLength s)); (match (contextParseIgnored (contextSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContextRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (contextDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ContextRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: contextDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ContextRequest),
+  body: (let e : Nat := (contextFieldEnd s start (Foundation.Bytes::byteLength s)); (match (contextParsePlace (contextSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContextRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (contextDecodeField2 s (e + 1) v1) else (ctor Option.none [ContextRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: contextRule1,
+  parameters: [request : ContextRequest],
+  result: Bool,
+  body: ((project request place) =? (contextPlaceOutside))
+}
+
+definition{
+  name: contextRule2,
+  parameters: [request : ContextRequest],
+  result: Bool,
+  body: ((project request ignored) =? (contextIgnoredYes))
+}
+
+definition{
+  name: contextRule3,
+  parameters: [request : ContextRequest],
+  result: Bool,
+  body: ((project request size) =? (contextSizeOver))
+}
+
+definition{
+  name: contextRule4,
+  parameters: [request : ContextRequest],
+  result: Bool,
+  body: (((project request kind) =? (contextKindSecret)) && ((project request grant) =? (contextGrantNone)))
+}
+
+definition{
+  name: contextRule5,
+  parameters: [request : ContextRequest],
+  result: Bool,
+  body: (((project request origin) =? (contextOriginRemote)) && ((project request fetch) =? (contextFetchNone)))
+}
+
+definition{
+  name: contextRule6,
+  parameters: [request : ContextRequest],
+  result: Bool,
+  body: (((project request origin) =? (contextOriginRemote)) && ((project request fetch) =? (contextFetchRefused)))
+}
+
+definition{
+  name: contextRule7,
+  parameters: [request : ContextRequest],
+  result: Bool,
+  body: ((project request origin) =? (contextOriginRemote))
+}
+
+definition{
+  name: contextJudge,
+  parameters: [request : ContextRequest],
+  result: Nat,
+  body: (if (contextRule1 request) then (contextAnswerRefuse) else (if (contextRule2 request) then (contextAnswerRefuse) else (if (contextRule3 request) then (contextAnswerRefuse) else (if (contextRule4 request) then (contextAnswerRefuse) else (if (contextRule5 request) then (contextAnswerRefuse) else (if (contextRule6 request) then (contextAnswerRefuse) else (if (contextRule7 request) then (contextAnswerUntrusted) else (contextAnswerAdmit))))))))
+}
+
+definition{
+  name: contextEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (contextAnswerAdmit)) then 0x61646d6974 else (if (code =? (contextAnswerUntrusted)) then 0x756e74727573746564 else (if (code =? (contextAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: contextDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (contextDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (contextEncodeAnswer (contextJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
