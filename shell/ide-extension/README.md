@@ -31,6 +31,15 @@ hunk word (HK-60) for each Keep and Undo, the ghost word (HK-61) for each Tab su
 Until Prism IDE does 1 to 3 (4 for streaming), the extension runs but says the agent is not here. Nothing in it reaches a key: the
 channel carries none (keys are given in the shell's own AI settings, `agent-panel.mjs`).
 
+## Known limits
+
+- The extension's files come from PrismPM's pins, not from the holospace: the connect message does not name them yet.
+- The extension host keeps only an error's name and message, so Prism IDE sends the holospace's code (such as
+  `hunk.refused`) as the error's name.
+- A command link in another extension's trusted markdown (`command:holospace.keepFile`) would run as the person when
+  clicked, since a click passes through no extension host. Closing it needs Prism IDE to filter command links by the
+  extension they came from.
+
 ## Tested
 
 `test/ide-extension.test.mjs` (Node, a stand-in VS Code API wired to a real agent session over `ide-bridge.mjs`) and

@@ -11,7 +11,25 @@
 // the review of an agent's change in the editor: a diff per file, Keep / Undo on every hunk, Keep File / Undo File and
 // a file counter in the editor's title, with the same keys.
 const vscode = require("vscode");
-const { panelHtml } = require("./media/panel-html.js");
+// A browser extension host loads only the `vscode` module, so this file is the whole extension: the panel's document
+// is made here (media/panel-html.js holds the same function for the panel's own tests, and a test holds them equal).
+function panelHtml({ nonce, cspSource, css, js }) {
+  const policy = `default-src 'none'; style-src ${cspSource}; script-src 'nonce-${nonce}'; img-src ${cspSource} data:; font-src ${cspSource};`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${policy}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${css}">
+<title>Agent</title>
+</head>
+<body>
+<div id="app" class="app"></div>
+<script nonce="${nonce}" src="${js}"></script>
+</body>
+</html>`;
+}
 
 const BRANCH = "holospace-branch";
 const ROOT = "/workspace/";

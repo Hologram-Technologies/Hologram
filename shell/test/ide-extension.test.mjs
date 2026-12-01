@@ -129,3 +129,11 @@ test("Ask mode answers without touching any file", async () => {
   assert.equal(posted.find((m) => m.type === "answer").result.answer, "It sets a, b and c.");
   assert.deepEqual(w.branch.diff(), []);
 });
+
+test("the extension is one file: it requires nothing but vscode, and makes the panel's document as panel-html.js does", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const text = await readFile(new URL("../ide-extension/extension.js", import.meta.url), "utf8");
+  assert.deepEqual([...text.matchAll(/require\(([^)]*)\)/g)].map((m) => m[1]), ['"vscode"']);
+  const fromFile = (await readFile(new URL("../ide-extension/media/panel-html.js", import.meta.url), "utf8")).match(/function panelHtml[\s\S]*?\n}\n/)[0];
+  assert.ok(text.includes(fromFile.trim()), "the two panelHtml functions are the same text");
+});
