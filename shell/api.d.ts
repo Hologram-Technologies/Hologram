@@ -102,6 +102,7 @@ export interface HolospaceExtras {
   install(options?: { cwd?: string; registry?: string; platform?: { os: string; cpu: string } }): Promise<{ packages: number; fetched: number; fromStore: number; fromLockfile: boolean; skipped: { name: string; reason: string }[]; scripts: string[]; ms: number }>;
   fetch(port: number, input?: string | URL | Request, init?: RequestInit): Promise<Response>;
   ports(): number[];
+  importGitHub(source: string, options?: { ref?: string; path?: string; into?: string; token?: string }): Promise<{ owner: string; repo: string; ref: string; commit: string; files: number; fetched: number; fromStore: number; skipped: { path: string; reason: string }[]; bytes: number; ms: number }>;
   snapshot(): unknown;
   restore(data: unknown): void;
   readonly options: Readonly<{ coep: string; forwardPreviewErrors: boolean | "exceptions-only"; apiKey: string | null }>;

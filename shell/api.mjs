@@ -90,7 +90,7 @@ async function kernelsInWorker() {
 }
 
 export class WebContainer {
-  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null; #resolveTable = null; #network; #installFrom;
+  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null; #resolveTable = null; #network; #installFrom; #githubFrom;
 
   /**
    * One instance at a time, as WebContainers. Holospace options beside WebContainers' own: `kernels` (an opened set,
@@ -129,6 +129,8 @@ export class WebContainer {
     this.#options = { coep: options.coep ?? "require-corp", forwardPreviewErrors: options.forwardPreviewErrors ?? false, apiKey, nodeVersion: options.nodeVersion };
     // Where npm install fetches from (Holospace's own option): { registry, fetch, platform }; the npm registry by default.
     this.#installFrom = options.install ?? {};
+    // Where GitHub import reads from (Holospace's own option): { fetch, api, raw }; GitHub itself by default.
+    this.#githubFrom = options.github ?? {};
     this.#vfs = createVfs();
     this.#workdir = `/home/${options.workdirName ?? "project"}`;
     this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
@@ -183,6 +185,28 @@ export class WebContainer {
           if (!peer) { queueMicrotask(() => h.refused("ECONNREFUSED")); return { write() {}, end() {}, destroy() {} }; }
           return { write: (bytes) => peer.data(bytes), end: () => peer.end(), destroy: () => peer.close() };
         }, request);
+      },
+      /**
+       * Imports a GitHub repository's files at one commit (github.mjs) into the workdir, or `into` in it: "owner/repo",
+       * a github.com URL (with /tree/<ref>/<path>), `ref` and `path` (a folder of it) to choose. Every file is held to its
+       * git blob id and the tree is admitted by the runtime kernel's tree word (HK-21) as mount admits one; booted
+       * with persist, each file is kept by BLAKE3, so a second import fetches only what changed. `token` is sent to
+       * GitHub and never kept. Gives { owner, repo, ref, commit, files, fetched, fromStore, skipped, bytes, ms }.
+       */
+      importGitHub: async (source, { ref, path, into = ".", token } = {}) => {
+        this.#alive();
+        const { readRepository, toFileSystemTree } = await import("./github.mjs");
+        const read = await readRepository(source, { ref, path, token, store: this.#keeper?.store ?? null, ...this.#githubFrom });
+        const base = this.#at(into);
+        const tree = toFileSystemTree(read);
+        // The tree word admits it before the folder it goes in is made: a refused import leaves nothing behind.
+        const [{ admitEntries, fileSystemTreeEntries }, kernels] = await Promise.all([import("./tree.mjs"), this.#kernels ??= openPinnedKernels()]);
+        await admitEntries(fileSystemTreeEntries(tree, base), (line) => kernels.tree.decide(line));
+        this.#vfs.fs.mkdir(base, { recursive: true });
+        await this.mount(tree, { mountPoint: into });
+        for (const [file, , mode] of read.files) if (mode === 0o755) { try { this.#vfs.fs.chmod(`${base}/${file}`, 0o755); } catch { /* left as written */ } }
+        const { owner, repo, ref: named, commit, fetched, fromStore, skipped, bytes, ms } = read;
+        return { owner, repo, ref: named, commit, files: read.files.length + read.links.length, fetched, fromStore, skipped, bytes, ms };
       },
       /** The ports listened on in this container now. */
       ports: () => this.#network.ports(),
