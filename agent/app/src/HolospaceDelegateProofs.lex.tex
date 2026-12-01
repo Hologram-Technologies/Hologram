@@ -1,0 +1,459 @@
+\begin{lexlean}{HolospaceDelegateProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceDelegate}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: delegateBreaksInv001,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: ((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request grant) =? (HolospaceDelegate::delegateGrantWider))) && ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerSend)))
+}
+
+theorem{
+  name: delegateInv001Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateBreaksInv002,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: ((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request grant) =? (HolospaceDelegate::delegateGrantWider))) && ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerRun)))
+}
+
+theorem{
+  name: delegateInv002Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateBreaksInv003,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: ((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request to) =? (HolospaceDelegate::delegateToOther))) && ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerSend)))
+}
+
+theorem{
+  name: delegateInv003Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateBreaksInv004,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: ((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request expiry) =? (HolospaceDelegate::delegateExpiryExpired))) && ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerRun)))
+}
+
+theorem{
+  name: delegateInv004Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateBreaksInv005,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: ((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request signature) =? (HolospaceDelegate::delegateSignatureNone))) && ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerKeep)))
+}
+
+theorem{
+  name: delegateInv005Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateBreaksInv006,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: ((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request signature) =? (HolospaceDelegate::delegateSignatureInvalid))) && ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerKeep)))
+}
+
+theorem{
+  name: delegateInv006Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateBreaksInv007,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: ((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request shape) =? (HolospaceDelegate::delegateShapeOther))) && ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerKeep)))
+}
+
+theorem{
+  name: delegateInv007Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateBreaksInv008,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: (((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request to) =? (HolospaceDelegate::delegateToPeer))) && ((project request proof) =? (HolospaceDelegate::delegateProofUnchecked))) && ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerKeep)))
+}
+
+theorem{
+  name: delegateInv008Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateBreaksInv009,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  result: Bool,
+  body: (((((((((((((((project request stage) <? 3) && ((project request to) <? 3)) && ((project request grant) <? 2)) && ((project request expiry) <? 2)) && ((project request signature) <? 3)) && ((project request shape) <? 2)) && ((project request proof) <? 2)) && ((project request stage) =? (HolospaceDelegate::delegateStageKeep))) && ((project request to) =? (HolospaceDelegate::delegateToDevice))) && ((project request grant) =? (HolospaceDelegate::delegateGrantSubset))) && ((project request expiry) =? (HolospaceDelegate::delegateExpiryLive))) && ((project request signature) =? (HolospaceDelegate::delegateSignatureValid))) && ((project request shape) =? (HolospaceDelegate::delegateShapeBranch))) && (not ((HolospaceDelegate::delegateJudge request) =? (HolospaceDelegate::delegateAnswerKeep))))
+}
+
+theorem{
+  name: delegateInv009Holds,
+  parameters: [request : HolospaceDelegate::DelegateRequest],
+  statement: ((delegateBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDelegate::delegateAnswerKeep,
+      HolospaceDelegate::delegateAnswerRefuse,
+      HolospaceDelegate::delegateAnswerRun,
+      HolospaceDelegate::delegateAnswerSend,
+      HolospaceDelegate::delegateExpiryExpired,
+      HolospaceDelegate::delegateExpiryLive,
+      HolospaceDelegate::delegateGrantSubset,
+      HolospaceDelegate::delegateGrantWider,
+      HolospaceDelegate::delegateJudge,
+      HolospaceDelegate::delegateProofChecked,
+      HolospaceDelegate::delegateProofUnchecked,
+      HolospaceDelegate::delegateRule1,
+      HolospaceDelegate::delegateRule2,
+      HolospaceDelegate::delegateRule3,
+      HolospaceDelegate::delegateRule4,
+      HolospaceDelegate::delegateRule5,
+      HolospaceDelegate::delegateRule6,
+      HolospaceDelegate::delegateRule7,
+      HolospaceDelegate::delegateRule8,
+      HolospaceDelegate::delegateRule9,
+      HolospaceDelegate::delegateShapeBranch,
+      HolospaceDelegate::delegateShapeOther,
+      HolospaceDelegate::delegateSignatureInvalid,
+      HolospaceDelegate::delegateSignatureNone,
+      HolospaceDelegate::delegateSignatureValid,
+      HolospaceDelegate::delegateStageKeep,
+      HolospaceDelegate::delegateStageRun,
+      HolospaceDelegate::delegateStageSend,
+      HolospaceDelegate::delegateToDevice,
+      HolospaceDelegate::delegateToOther,
+      HolospaceDelegate::delegateToPeer,
+      delegateBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

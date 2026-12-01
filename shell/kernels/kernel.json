@@ -41,6 +41,37 @@
    "sha256": "sha256:57a6aa9f0330e9733d8d8236790624589e71d71104057e14fa66ac7e9a923a21",
    "vectors": 910,
    "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
+  },
+  {
+   "name": "agent",
+   "holo": "kernels/holospace-agent-kernel.holo",
+   "words": [
+    "egress",
+    "secret",
+    "model",
+    "context",
+    "tool",
+    "bridge",
+    "apply",
+    "memo",
+    "toolchain",
+    "hunk",
+    "ghost",
+    "instruct",
+    "exec",
+    "taint",
+    "index",
+    "claim",
+    "remember",
+    "weights",
+    "review",
+    "policy",
+    "delegate"
+   ],
+   "blake3": "blake3:83fbbb1af711982ee75ffa4b43c365a0968b67320bdd60883748cc19bf45147a",
+   "sha256": "sha256:dea2a92fe1e370493e6a04694d306b5767d6c68aaf510e8c0edab97a36614acb",
+   "vectors": 275,
+   "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   }
  ]
 }

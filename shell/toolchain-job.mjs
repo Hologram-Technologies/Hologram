@@ -49,6 +49,62 @@ export function staticImportsOf(path, bytes) {
  * Each module of `modules` (Map path -> bytes) at a blob: address, its relative imports of the set written as their
  * addresses. Gives urlOf(path). A module that imports itself round about cannot be made this way (toolchain.cycle).
  */
+/**
+ * Node's builtins as a module of prism-code imports them, for the few modules that read files (brief.mjs, contract.mjs):
+ * node:fs reads the job's own files, in memory (globalThis.__prismFiles: path -> bytes, set for the call), and writes
+ * nothing; node:path is POSIX; node:crypto and node:os give nothing. Each `from 'node:x'` is written as the stand-in's
+ * path in the set, so a page and Node import the same thing, and no module of the release reads a disk here.
+ */
+const NODE_STANDINS = {
+  "__node/fs.mjs": `const files = () => globalThis.__prismFiles ?? new Map();
+const norm = (p) => String(p).split("\\\\").join("/").replace(/^\\/+/, "").replace(/\\/+$/, "");
+const has = (k) => files().has(k);
+const under = (k) => [...files().keys()].some((f) => k === "" || f.startsWith(k + "/"));
+const missing = (p) => Object.assign(new Error("ENOENT: no such file, " + p), { code: "ENOENT" });
+export const existsSync = (p) => { const k = norm(p); return has(k) || under(k); };
+export const readFileSync = (p, enc) => { const b = files().get(norm(p)); if (!b) throw missing(p); return enc ? new TextDecoder().decode(b) : b; };
+export const readdirSync = (p) => { const k = norm(p); const pre = k ? k + "/" : ""; return [...new Set([...files().keys()].filter((f) => f.startsWith(pre)).map((f) => f.slice(pre.length).split("/")[0]))].sort(); };
+const stat = (p) => { const k = norm(p); if (!has(k) && !under(k)) throw missing(p); return { isFile: () => has(k), isDirectory: () => !has(k), isSymbolicLink: () => false, size: has(k) ? files().get(k).length : 0 }; };
+export const statSync = stat; export const lstatSync = stat; export const realpathSync = (p) => p;
+export const writeFileSync = () => { throw new Error("nothing is written to a disk here"); };
+export const mkdirSync = writeFileSync; export const cpSync = writeFileSync; export const rmSync = writeFileSync; export const mkdtempSync = writeFileSync;
+export default { existsSync, readFileSync, readdirSync, statSync, lstatSync, realpathSync, writeFileSync };
+`,
+  "__node/path.mjs": `export const sep = "/";
+const parts = (p) => String(p).split("/").filter((x) => x !== "" && x !== ".");
+const norm = (list) => { const out = []; for (const x of list) { if (x === "..") out.pop(); else out.push(x); } return out; };
+export const join = (...ps) => norm(ps.flatMap(parts)).join("/") || ".";
+export const resolve = (...ps) => norm(ps.flatMap(parts)).join("/");
+export const dirname = (p) => { const l = parts(p); l.pop(); return l.join("/") || "."; };
+export const basename = (p) => parts(p).pop() ?? "";
+export const isAbsolute = (p) => String(p).startsWith("/");
+export const relative = (from, to) => { const a = norm(parts(from)), b = norm(parts(to)); let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i += 1; return [...a.slice(i).map(() => ".."), ...b.slice(i)].join("/"); };
+export const extname = (p) => { const b = basename(p); const i = b.lastIndexOf("."); return i > 0 ? b.slice(i) : ""; };
+export default { sep, join, resolve, dirname, basename, isAbsolute, relative, extname };
+`,
+  "__node/crypto.mjs": `export const createHash = () => { throw new Error("node:crypto is not here"); };
+export const randomBytes = createHash; export default { createHash, randomBytes };
+`,
+  "__node/os.mjs": `export const tmpdir = () => "/tmp"; export const homedir = () => "/"; export default { tmpdir, homedir };
+`,
+};
+const NODE_IMPORT = /(\bfrom\s*)(['"])node:(fs|path|crypto|os)\2/g;
+/** The set with each node: import written as its stand-in, the stand-ins added. Modules with none are unchanged. */
+export function withNodeStandIns(modules) {
+  const out = new Map();
+  for (const [path, bytes] of modules) {
+    if (!/\.m?js$/.test(path)) { out.set(path, bytes); continue; }
+    const text = dec.decode(bytes);
+    if (!NODE_IMPORT.test(text)) { out.set(path, bytes); continue; }
+    NODE_IMPORT.lastIndex = 0;
+    const depth = path.split("/").length - 1;
+    const up = depth === 0 ? "./" : "../".repeat(depth);
+    out.set(path, new TextEncoder().encode(text.replace(NODE_IMPORT, (all, lead, quote, name) => `${lead}${quote}${up}__node/${name}.mjs${quote}`)));
+  }
+  for (const [path, text] of Object.entries(NODE_STANDINS)) out.set(path, new TextEncoder().encode(text));
+  return out;
+}
+
 export function blobMount(modules) {
   const urls = new Map();
   const making = new Set();
@@ -266,7 +322,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
   const mountKey = job.toolchain ?? null;
   let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
-  if (!urlOf) { urlOf = await mount(new Map(job.modules)); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
+  if (!urlOf) { urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
   if (job.command === "inspect") {
     const [inspection, archive] = await Promise.all([imp("inspect.mjs"), imp("archive.mjs")]);
@@ -280,7 +336,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     }
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
-  if (!["check", "build", "verify", "warm"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
+  if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
@@ -331,6 +387,74 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   let knownNow = null;
   const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(keptImage ? { keptImage } : {}) });
 
+  if (job.command === "lock") return lockJob(job, m, { admitted: admitted.module, lexlean, shown, done });
+  if (job.command === "eval") return evalJob(job, m, { admitted: admitted.module, lexlean, done });
+  if (job.command === "brief") {
+    // prism-code brief (brief-cli.mjs modelBrief): BRIEF.md from the registers in model/, by the release's own
+    // readBrief and renderBrief (brief.mjs) over the job's files. What is proved is what a build of the model as it is
+    // proved, as prism-code reads it from its build cache: only when this page holds a build of exactly these files,
+    // the same check is run again (each theorem remembered by its key), else nothing is claimed proved.
+    const files = new Map(job.project.files);
+    const brief = await imp("brief.mjs");
+    globalThis.__prismFiles = files;
+    let read;
+    try { read = brief.readBrief(""); } finally { globalThis.__prismFiles = undefined; }
+    const register = (name) => (files.has(`model/${name}`) ? m.contract.parseRegister(textOf(files.get(`model/${name}`))) : {});
+    const ids = register("ids.toml").id ?? [];
+    const claims = register("ledger.toml").claim ?? [];
+    const name = /^\s*name\s*=\s*"([^"]*)"/m.exec(textOf(files.get("prism.toml") ?? new Uint8Array()) ?? "")?.[1] ?? null;
+    const checked = job.lastBuild ? await gate(job, m, { write: false, kernel, shown, record: false, out: {} }) : { code: "unbuilt" };
+    const proved = checked.code === null ? new Set((checked.theorems ?? []).filter((t) => String(t.status ?? "proved").startsWith("proved")).map((t) => t.qualified ?? t.name)) : null;
+    const text = brief.renderBrief({ name, brief: read.brief, ids, claims, proved, defectsRun: job.defectsRun ?? null });
+    const summary = {
+      brief: "BRIEF.md", hasBrief: read.brief !== null,
+      guarantees: ids.filter((r) => !r.failure).length, refusals: ids.filter((r) => r.failure).length,
+      proved: proved === null ? null : ids.filter((r) => Array.isArray(r.theorems) && r.theorems.length && r.theorems.every((t) => proved.has(t))).length,
+      limits: read.brief?.limits.length ?? 0, defects: read.brief?.defects.length ?? 0,
+      defectsCaught: job.defectsRun ? job.defectsRun.results.filter((r) => r.caught).length : null,
+      ...(job.print ? { text } : {}),
+    };
+    return done(read.diagnostics.length ? EXIT.FAILED : EXIT.OK, summary, read.diagnostics, { writes: job.print ? [] : [["BRIEF.md", new TextEncoder().encode(text)]] });
+  }
+  if (job.command === "defects") {
+    // prism-code defects (brief-cli.mjs modelDefects): each [[defect]] of model/brief.toml planted in a copy of the
+    // files, then the same check and the same eval --vectors as the commands of those names; caught only by what the
+    // plant changes. One job: Lean's kernel opens once, and a theorem the plant did not touch is remembered by its key.
+    const files = new Map(job.project.files);
+    const briefText = textOf(files.get("model/brief.toml") ?? new Uint8Array());
+    if (!files.has("model/brief.toml")) return done(EXIT.REFUSED, {}, [diagnostic({ code: "brief.missing", message: "There is no model/brief.toml to read defects from; write one with [[defect]] rows (prism-code brief explains it).", file: "model/brief.toml" })]);
+    let brief;
+    try { brief = m.contract.parseRegister(briefText); } catch (error) { return done(EXIT.REFUSED, {}, [diagnostic({ code: "brief.schema", message: `model/brief.toml cannot be read: ${error.message}`, file: "model/brief.toml", remediation: "Repair it; it is TOML." })]); }
+    const defects = Array.isArray(brief.defect) ? brief.defect : [];
+    const named = (x) => (x.id ? `${x.code} ${x.id}` : x.code);
+    const judged = async (given) => {
+      const at = { ...job, project: { ...job.project, files: [...given] } };
+      const checked = await gate(at, m, { write: false, kernel, shown, record: false, out: {} });
+      const evaluated = await evalJob({ ...at, vectors: true, requests: [] }, m, { admitted: admitted.module, lexlean, done: (code, summary, diagnostics) => ({ code, summary, diagnostics }) });
+      return { said: new Set(checked.diagnostics.filter((x) => !String(x.code).startsWith("brief.")).map(named)), differ: new Set(evaluated.diagnostics.filter((x) => x.code === "eval.vector").map((x) => x.message)) };
+    };
+    const baseline = await judged(files);
+    const results = [];
+    for (const d of defects) {
+      const text = files.has(d.file) ? textOf(files.get(d.file)) : null;
+      if (text === null || text.split(d.find).length !== 2) { results.push({ guarantee: d.guarantee, defect: d.defect, caught: false, planted: false, by: ["not planted: find must occur once in file"] }); continue; }
+      say(2, `Planted "${d.defect}" (${d.guarantee}); checking the model with it.\n`);
+      const planted = new Map(files);
+      planted.set(d.file, new TextEncoder().encode(text.replace(d.find, () => d.replace)));
+      const now = await judged(planted);
+      const by = [...now.said].filter((x) => !baseline.said.has(x)).slice(0, 6);
+      const differ = [...now.differ].filter((x) => !baseline.differ.has(x)).length;
+      if (differ) by.push(`${differ} acceptance vector${differ === 1 ? "" : "s"}`);
+      results.push({ guarantee: d.guarantee, defect: d.defect, caught: by.length > 0, planted: true, by });
+    }
+    const missed = results.filter((r) => !r.caught);
+    const keptAt = job.project.model === "" ? ".prism/cache/defects.json" : `${job.project.model}/.prism/cache/defects.json`;
+    const kept = new TextEncoder().encode(JSON.stringify({ schema: "prism/defects-run/1", at: new Date().toISOString(), results }, null, 2));
+    const diagnostics = missed.map((r) => diagnostic(r.planted
+      ? { code: "brief.defect-missed", message: `The defect "${r.defect}" was planted and the model still checks and answers every stated example as before: ${r.guarantee} does not catch it.`, file: "model/brief.toml", remediation: "State the theorem or the example that this bug breaks, so the model refuses it; a guarantee that no plausible bug can break proves nothing." }
+      : { code: "brief.defect-unplantable", message: `The defect "${r.defect}" could not be planted: its find text does not occur exactly once.`, file: "model/brief.toml", remediation: "Make find a text that occurs exactly once in the file." }));
+    return done(missed.length ? EXIT.FAILED : EXIT.OK, { defects: results.length, caught: results.length - missed.length, results }, diagnostics, { writes: [[keptAt, kept]] });
+  }
   // warm: a kept-open worker made ready before anything is asked of it (LexLean compiled above, the kernel opened),
   // judging nothing and writing nothing.
   if (job.command === "warm") {
@@ -397,6 +521,83 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   // What a first open downloads, by part (prism-code build's `weight`), from the bytes before they are handed over.
   const weight = weigh.holoWeight(built.holo.bytes);
   return done(EXIT.OK, summary, gated.diagnostics, { writes, holo, ...(weight ? { weight } : {}) });
+}
+
+/**
+ * `lock` (model-cli.mjs modelLock): the lock the project's files call for, proposed here (relock.mjs) and written
+ * only when LexLean accepts it byte for byte (`lexlean lock --check`); with `check`, only whether it is current.
+ */
+async function lockJob(job, m, { admitted, lexlean, shown, done }) {
+  const files = new Map(job.project.files);
+  const modelFiles = modelFilesOf(files, job.project.model);
+  let candidate;
+  try { candidate = m.relock.lockCandidate(new Map([...modelFiles].map(([path, bytes]) => [path.slice(1), bytes]))); } catch (error) {
+    if (!error?.code) throw error;
+    return done(EXIT.REFUSED, {}, [diagnostic({ code: error.code, message: error.message, file: shown(job.project.model === "" ? "lexlean.toml" : job.project.model + "/lexlean.toml"), remediation: "Change what the message names, then run prism-code lock again; never edit the lock by hand." })]);
+  }
+  const path = job.project.model === "" ? candidate.lockfile : job.project.model + "/" + candidate.lockfile;
+  const held = modelFiles.get("/" + candidate.lockfile);
+  const summary = { lockfile: path, current: Boolean(held) && textOf(held) === candidate.text, written: false, packages: (candidate.text.match(/^\[\[package\]\]$/gm) ?? []).length };
+  if (!summary.current && job.check) return done(EXIT.FAILED, summary, [diagnostic({ code: "lock.stale", message: candidate.lockfile + " is not the lock of the project as it is: lexlean.toml, a workspace file or a lexicon changed since it was written.", file: shown(path), remediation: "Run prism-code lock, which writes it again and has LexLean check it." })]);
+  const proposed = new Map(modelFiles);
+  proposed.set("/" + candidate.lockfile, new TextEncoder().encode(candidate.text));
+  const judged = await lexlean.lexleanRun(admitted, proposed, ["--diagnostic-format", "json", "lock", "--check"]);
+  if (judged.exit !== 0) return done(EXIT.REFUSED, summary, [diagnostic({ code: "lock.refused", message: "LexLean does not accept the lock this command would write (LexLean exited " + judged.exit + "), so nothing was written.", file: shown(path), remediation: "The project needs something this command does not lock; the message says what LexLean found." })]);
+  if (summary.current) return done(EXIT.OK, summary, []);
+  summary.written = true;
+  return done(EXIT.OK, summary, [], { writes: [[path, new TextEncoder().encode(candidate.text)]] });
+}
+
+/** How eval shows bytes (model-cli.mjs shownBytes): UTF-8 text, or 0x and hex. */
+const shownBytes = (bytes) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return "0x" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(""); } };
+/** A string in the model's notation (model-cli.mjs lexString), or null. */
+function lexString(text) {
+  let out = '"';
+  for (const c of text) { const point = c.codePointAt(0); if (point > 0xffff) return null; out += c === '"' || c === "\\" ? "\\" + c : point >= 0x20 && point <= 0x7e ? c : "\\u" + point.toString(16).padStart(4, "0"); }
+  return out + '"';
+}
+function vectorText(request, bytes) {
+  let response; try { response = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return null; }
+  const [asked, answered] = [lexString(request), lexString(response)];
+  if (asked === null || answered === null) return null;
+  return "(record Foundation.View.Text.V1.Model::AcceptanceVector {request := (prim utf8_encode " + asked + " : Bytes), response := (prim utf8_encode " + answered + " : Bytes)})";
+}
+
+/**
+ * `eval` (model-cli.mjs modelEval): what the model answers each request before anything is built, each on a fresh
+ * instance of the model's own program (model-eval.mjs); with `vectors`, every stated example run too. Proves nothing,
+ * writes nothing.
+ */
+async function evalJob(job, m, { admitted, lexlean, done }) {
+  const modelFiles = modelFilesOf(new Map(job.project.files), job.project.model);
+  const taken = await lexlean.lexleanSnapshot(admitted, modelFiles);
+  if (!taken.ok) return done(EXIT.REFUSED, {}, [diagnostic({ code: "eval.model", message: "LexLean refused the model, so it has no program to run.", remediation: "Run prism-code check, fix what it names, then ask again." })]);
+  let program;
+  try { program = m.eval.modelProgram(taken.snapshot); } catch (error) { return done(EXIT.REFUSED, {}, [diagnostic({ code: error.code ?? "eval.model", message: error.message, remediation: "The model states no text application this evaluator runs; check its application record." })]); }
+  const run = (bytes) => {
+    const at = performance.now();
+    try { const out = program.dispatch(bytes); return { response: shownBytes(out), bytes: out, ms: Math.round((performance.now() - at) * 1000) / 1000 }; }
+    catch (error) { return { fault: (error.code ?? "eval.fault") + ": " + error.message, ms: Math.round((performance.now() - at) * 1000) / 1000 }; }
+  };
+  const answers = (job.requests ?? []).map((request) => {
+    const { bytes, ...said } = run(new TextEncoder().encode(request));
+    const vector = job.asVector && !said.fault ? vectorText(request, bytes) : undefined;
+    return { request, ...said, ...(vector !== undefined ? { vector } : {}) };
+  });
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const stated = job.vectors ? program.application.acceptanceVectors.map((v, index) => {
+    const got = run(v.request);
+    const passed = got.bytes !== undefined && same(got.bytes, v.response);
+    return { index, request: shownBytes(v.request), stated: shownBytes(v.response), ...(passed ? {} : { answered: got.response ?? null, fault: got.fault }), passed };
+  }) : null;
+  const faults = answers.filter((a) => a.fault).length;
+  const failing = stated ? stated.filter((v) => !v.passed).length : 0;
+  const summary = { answers, ...(stated ? { vectors: stated, vectorsPassed: stated.length - failing, vectorsTotal: stated.length } : {}) };
+  const diagnostics = [
+    ...answers.filter((a) => a.fault).map((a) => diagnostic({ code: "eval.fault", message: JSON.stringify(a.request) + ": " + a.fault, remediation: "The model did not answer this request; a total function answers every one, a refusal included." })),
+    ...(stated ?? []).filter((v) => !v.passed).map((v) => diagnostic({ code: "eval.vector", message: "Acceptance vector " + v.index + " states " + JSON.stringify(v.stated.slice(0, 80)) + ", and the model answers " + JSON.stringify(String(v.answered ?? v.fault).slice(0, 80)) + ".", remediation: "Change the rule or the example in the model; the answer above is what the rule gives now." })),
+  ];
+  return done(faults + failing === 0 ? EXIT.OK : EXIT.FAILED, summary, diagnostics);
 }
 
 /** What a worker keeps open between its jobs: see runJob's `warm`. */

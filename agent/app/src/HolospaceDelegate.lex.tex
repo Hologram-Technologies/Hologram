@@ -1,0 +1,304 @@
+\begin{lexlean}{HolospaceDelegate}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: delegateStageSend, parameters: [], result: Nat, body: 0}
+
+definition{name: delegateStageRun, parameters: [], result: Nat, body: 1}
+
+definition{name: delegateStageKeep, parameters: [], result: Nat, body: 2}
+
+definition{name: delegateToDevice, parameters: [], result: Nat, body: 0}
+
+definition{name: delegateToPeer, parameters: [], result: Nat, body: 1}
+
+definition{name: delegateToOther, parameters: [], result: Nat, body: 2}
+
+definition{name: delegateGrantSubset, parameters: [], result: Nat, body: 0}
+
+definition{name: delegateGrantWider, parameters: [], result: Nat, body: 1}
+
+definition{name: delegateExpiryLive, parameters: [], result: Nat, body: 0}
+
+definition{name: delegateExpiryExpired, parameters: [], result: Nat, body: 1}
+
+definition{name: delegateSignatureValid, parameters: [], result: Nat, body: 0}
+
+definition{name: delegateSignatureInvalid, parameters: [], result: Nat, body: 1}
+
+definition{name: delegateSignatureNone, parameters: [], result: Nat, body: 2}
+
+definition{name: delegateShapeBranch, parameters: [], result: Nat, body: 0}
+
+definition{name: delegateShapeOther, parameters: [], result: Nat, body: 1}
+
+definition{name: delegateProofChecked, parameters: [], result: Nat, body: 0}
+
+definition{name: delegateProofUnchecked, parameters: [], result: Nat, body: 1}
+
+definition{name: delegateAnswerSend, parameters: [], result: Nat, body: 0}
+
+definition{name: delegateAnswerRun, parameters: [], result: Nat, body: 1}
+
+definition{name: delegateAnswerKeep, parameters: [], result: Nat, body: 2}
+
+definition{name: delegateAnswerRefuse, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: DelegateRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: stage, type: Nat},
+    {name: to, type: Nat},
+    {name: grant, type: Nat},
+    {name: expiry, type: Nat},
+    {name: signature, type: Nat},
+    {name: shape, type: Nat},
+    {name: proof, type: Nat}
+  ]
+}
+
+definition{
+  name: delegateByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateParseStage,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x73656e64 : Bool) then (ctor Option.some [Nat] (delegateStageSend)) else (if (prim equal value 0x72756e : Bool) then (ctor Option.some [Nat] (delegateStageRun)) else (if (prim equal value 0x6b656570 : Bool) then (ctor Option.some [Nat] (delegateStageKeep)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: delegateParseTo,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x646576696365 : Bool) then (ctor Option.some [Nat] (delegateToDevice)) else (if (prim equal value 0x70656572 : Bool) then (ctor Option.some [Nat] (delegateToPeer)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (delegateToOther)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: delegateParseGrant,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x737562736574 : Bool) then (ctor Option.some [Nat] (delegateGrantSubset)) else (if (prim equal value 0x7769646572 : Bool) then (ctor Option.some [Nat] (delegateGrantWider)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: delegateParseExpiry,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c697665 : Bool) then (ctor Option.some [Nat] (delegateExpiryLive)) else (if (prim equal value 0x65787069726564 : Bool) then (ctor Option.some [Nat] (delegateExpiryExpired)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: delegateParseSignature,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x76616c6964 : Bool) then (ctor Option.some [Nat] (delegateSignatureValid)) else (if (prim equal value 0x696e76616c6964 : Bool) then (ctor Option.some [Nat] (delegateSignatureInvalid)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (delegateSignatureNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: delegateParseShape,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6272616e6368 : Bool) then (ctor Option.some [Nat] (delegateShapeBranch)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (delegateShapeOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: delegateParseProof,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636865636b6564 : Bool) then (ctor Option.some [Nat] (delegateProofChecked)) else (if (prim equal value 0x756e636865636b6564 : Bool) then (ctor Option.some [Nat] (delegateProofUnchecked)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: delegateSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: delegateFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (delegateByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (delegateFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: delegateDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option DelegateRequest),
+  body: (let e : Nat := (delegateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (delegateParseProof (delegateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DelegateRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [DelegateRequest] (record DelegateRequest {stage := v1, to := v2, grant := v3, expiry := v4, signature := v5, shape := v6, proof := v7})) else (ctor Option.none [DelegateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option DelegateRequest),
+  body: (let e : Nat := (delegateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (delegateParseShape (delegateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DelegateRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (delegateDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [DelegateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option DelegateRequest),
+  body: (let e : Nat := (delegateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (delegateParseSignature (delegateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DelegateRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (delegateDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [DelegateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option DelegateRequest),
+  body: (let e : Nat := (delegateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (delegateParseExpiry (delegateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DelegateRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (delegateDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [DelegateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option DelegateRequest),
+  body: (let e : Nat := (delegateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (delegateParseGrant (delegateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DelegateRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (delegateDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [DelegateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option DelegateRequest),
+  body: (let e : Nat := (delegateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (delegateParseTo (delegateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DelegateRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (delegateDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [DelegateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option DelegateRequest),
+  body: (let e : Nat := (delegateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (delegateParseStage (delegateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DelegateRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (delegateDecodeField2 s (e + 1) v1) else (ctor Option.none [DelegateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: delegateRule1,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request to) =? (delegateToOther))
+}
+
+definition{
+  name: delegateRule2,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request grant) =? (delegateGrantWider))
+}
+
+definition{
+  name: delegateRule3,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request expiry) =? (delegateExpiryExpired))
+}
+
+definition{
+  name: delegateRule4,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request signature) =? (delegateSignatureInvalid))
+}
+
+definition{
+  name: delegateRule5,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request signature) =? (delegateSignatureNone))
+}
+
+definition{
+  name: delegateRule6,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request stage) =? (delegateStageSend))
+}
+
+definition{
+  name: delegateRule7,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request stage) =? (delegateStageRun))
+}
+
+definition{
+  name: delegateRule8,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request shape) =? (delegateShapeOther))
+}
+
+definition{
+  name: delegateRule9,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: (((project request to) =? (delegateToPeer)) && ((project request proof) =? (delegateProofUnchecked)))
+}
+
+definition{
+  name: delegateJudge,
+  parameters: [request : DelegateRequest],
+  result: Nat,
+  body: (if (delegateRule1 request) then (delegateAnswerRefuse) else (if (delegateRule2 request) then (delegateAnswerRefuse) else (if (delegateRule3 request) then (delegateAnswerRefuse) else (if (delegateRule4 request) then (delegateAnswerRefuse) else (if (delegateRule5 request) then (delegateAnswerRefuse) else (if (delegateRule6 request) then (delegateAnswerSend) else (if (delegateRule7 request) then (delegateAnswerRun) else (if (delegateRule8 request) then (delegateAnswerRefuse) else (if (delegateRule9 request) then (delegateAnswerRefuse) else (delegateAnswerKeep))))))))))
+}
+
+definition{
+  name: delegateEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (delegateAnswerSend)) then 0x73656e64 else (if (code =? (delegateAnswerRun)) then 0x72756e else (if (code =? (delegateAnswerKeep)) then 0x6b656570 else (if (code =? (delegateAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))))
+}
+
+definition{
+  name: delegateDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (delegateDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (delegateEncodeAnswer (delegateJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

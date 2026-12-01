@@ -1,0 +1,282 @@
+\begin{lexlean}{HolospaceWeightsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceWeights}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: weightsBreaksInv001,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  result: Bool,
+  body: ((((((((project request table) <? 2) && ((project request pieces) <? 2)) && ((project request engine) <? 2)) && ((project request licence) <? 2)) && ((project request approval) <? 2)) && ((project request table) =? (HolospaceWeights::weightsTableOther))) && ((HolospaceWeights::weightsJudge request) =? (HolospaceWeights::weightsAnswerRun)))
+}
+
+theorem{
+  name: weightsInv001Holds,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  statement: ((weightsBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWeights::weightsAnswerAsk,
+      HolospaceWeights::weightsAnswerFetch,
+      HolospaceWeights::weightsAnswerRefuse,
+      HolospaceWeights::weightsAnswerRun,
+      HolospaceWeights::weightsApprovalNone,
+      HolospaceWeights::weightsApprovalPerson,
+      HolospaceWeights::weightsEngineOther,
+      HolospaceWeights::weightsEnginePinned,
+      HolospaceWeights::weightsJudge,
+      HolospaceWeights::weightsLicenceChecked,
+      HolospaceWeights::weightsLicenceUnknown,
+      HolospaceWeights::weightsPiecesAll,
+      HolospaceWeights::weightsPiecesMissing,
+      HolospaceWeights::weightsRule1,
+      HolospaceWeights::weightsRule2,
+      HolospaceWeights::weightsRule3,
+      HolospaceWeights::weightsRule4,
+      HolospaceWeights::weightsRule5,
+      HolospaceWeights::weightsTableOther,
+      HolospaceWeights::weightsTablePinned,
+      weightsBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsBreaksInv002,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  result: Bool,
+  body: ((((((((project request table) <? 2) && ((project request pieces) <? 2)) && ((project request engine) <? 2)) && ((project request licence) <? 2)) && ((project request approval) <? 2)) && ((project request engine) =? (HolospaceWeights::weightsEngineOther))) && ((HolospaceWeights::weightsJudge request) =? (HolospaceWeights::weightsAnswerRun)))
+}
+
+theorem{
+  name: weightsInv002Holds,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  statement: ((weightsBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWeights::weightsAnswerAsk,
+      HolospaceWeights::weightsAnswerFetch,
+      HolospaceWeights::weightsAnswerRefuse,
+      HolospaceWeights::weightsAnswerRun,
+      HolospaceWeights::weightsApprovalNone,
+      HolospaceWeights::weightsApprovalPerson,
+      HolospaceWeights::weightsEngineOther,
+      HolospaceWeights::weightsEnginePinned,
+      HolospaceWeights::weightsJudge,
+      HolospaceWeights::weightsLicenceChecked,
+      HolospaceWeights::weightsLicenceUnknown,
+      HolospaceWeights::weightsPiecesAll,
+      HolospaceWeights::weightsPiecesMissing,
+      HolospaceWeights::weightsRule1,
+      HolospaceWeights::weightsRule2,
+      HolospaceWeights::weightsRule3,
+      HolospaceWeights::weightsRule4,
+      HolospaceWeights::weightsRule5,
+      HolospaceWeights::weightsTableOther,
+      HolospaceWeights::weightsTablePinned,
+      weightsBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsBreaksInv003,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  result: Bool,
+  body: ((((((((project request table) <? 2) && ((project request pieces) <? 2)) && ((project request engine) <? 2)) && ((project request licence) <? 2)) && ((project request approval) <? 2)) && ((project request licence) =? (HolospaceWeights::weightsLicenceUnknown))) && ((HolospaceWeights::weightsJudge request) =? (HolospaceWeights::weightsAnswerRun)))
+}
+
+theorem{
+  name: weightsInv003Holds,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  statement: ((weightsBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWeights::weightsAnswerAsk,
+      HolospaceWeights::weightsAnswerFetch,
+      HolospaceWeights::weightsAnswerRefuse,
+      HolospaceWeights::weightsAnswerRun,
+      HolospaceWeights::weightsApprovalNone,
+      HolospaceWeights::weightsApprovalPerson,
+      HolospaceWeights::weightsEngineOther,
+      HolospaceWeights::weightsEnginePinned,
+      HolospaceWeights::weightsJudge,
+      HolospaceWeights::weightsLicenceChecked,
+      HolospaceWeights::weightsLicenceUnknown,
+      HolospaceWeights::weightsPiecesAll,
+      HolospaceWeights::weightsPiecesMissing,
+      HolospaceWeights::weightsRule1,
+      HolospaceWeights::weightsRule2,
+      HolospaceWeights::weightsRule3,
+      HolospaceWeights::weightsRule4,
+      HolospaceWeights::weightsRule5,
+      HolospaceWeights::weightsTableOther,
+      HolospaceWeights::weightsTablePinned,
+      weightsBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsBreaksInv004,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  result: Bool,
+  body: ((((((((project request table) <? 2) && ((project request pieces) <? 2)) && ((project request engine) <? 2)) && ((project request licence) <? 2)) && ((project request approval) <? 2)) && ((project request pieces) =? (HolospaceWeights::weightsPiecesMissing))) && ((HolospaceWeights::weightsJudge request) =? (HolospaceWeights::weightsAnswerRun)))
+}
+
+theorem{
+  name: weightsInv004Holds,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  statement: ((weightsBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWeights::weightsAnswerAsk,
+      HolospaceWeights::weightsAnswerFetch,
+      HolospaceWeights::weightsAnswerRefuse,
+      HolospaceWeights::weightsAnswerRun,
+      HolospaceWeights::weightsApprovalNone,
+      HolospaceWeights::weightsApprovalPerson,
+      HolospaceWeights::weightsEngineOther,
+      HolospaceWeights::weightsEnginePinned,
+      HolospaceWeights::weightsJudge,
+      HolospaceWeights::weightsLicenceChecked,
+      HolospaceWeights::weightsLicenceUnknown,
+      HolospaceWeights::weightsPiecesAll,
+      HolospaceWeights::weightsPiecesMissing,
+      HolospaceWeights::weightsRule1,
+      HolospaceWeights::weightsRule2,
+      HolospaceWeights::weightsRule3,
+      HolospaceWeights::weightsRule4,
+      HolospaceWeights::weightsRule5,
+      HolospaceWeights::weightsTableOther,
+      HolospaceWeights::weightsTablePinned,
+      weightsBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsBreaksInv005,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  result: Bool,
+  body: ((((((((project request table) <? 2) && ((project request pieces) <? 2)) && ((project request engine) <? 2)) && ((project request licence) <? 2)) && ((project request approval) <? 2)) && ((project request approval) =? (HolospaceWeights::weightsApprovalNone))) && ((HolospaceWeights::weightsJudge request) =? (HolospaceWeights::weightsAnswerFetch)))
+}
+
+theorem{
+  name: weightsInv005Holds,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  statement: ((weightsBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWeights::weightsAnswerAsk,
+      HolospaceWeights::weightsAnswerFetch,
+      HolospaceWeights::weightsAnswerRefuse,
+      HolospaceWeights::weightsAnswerRun,
+      HolospaceWeights::weightsApprovalNone,
+      HolospaceWeights::weightsApprovalPerson,
+      HolospaceWeights::weightsEngineOther,
+      HolospaceWeights::weightsEnginePinned,
+      HolospaceWeights::weightsJudge,
+      HolospaceWeights::weightsLicenceChecked,
+      HolospaceWeights::weightsLicenceUnknown,
+      HolospaceWeights::weightsPiecesAll,
+      HolospaceWeights::weightsPiecesMissing,
+      HolospaceWeights::weightsRule1,
+      HolospaceWeights::weightsRule2,
+      HolospaceWeights::weightsRule3,
+      HolospaceWeights::weightsRule4,
+      HolospaceWeights::weightsRule5,
+      HolospaceWeights::weightsTableOther,
+      HolospaceWeights::weightsTablePinned,
+      weightsBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsBreaksInv006,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  result: Bool,
+  body: ((((((((project request table) <? 2) && ((project request pieces) <? 2)) && ((project request engine) <? 2)) && ((project request licence) <? 2)) && ((project request approval) <? 2)) && ((project request table) =? (HolospaceWeights::weightsTableOther))) && ((HolospaceWeights::weightsJudge request) =? (HolospaceWeights::weightsAnswerFetch)))
+}
+
+theorem{
+  name: weightsInv006Holds,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  statement: ((weightsBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWeights::weightsAnswerAsk,
+      HolospaceWeights::weightsAnswerFetch,
+      HolospaceWeights::weightsAnswerRefuse,
+      HolospaceWeights::weightsAnswerRun,
+      HolospaceWeights::weightsApprovalNone,
+      HolospaceWeights::weightsApprovalPerson,
+      HolospaceWeights::weightsEngineOther,
+      HolospaceWeights::weightsEnginePinned,
+      HolospaceWeights::weightsJudge,
+      HolospaceWeights::weightsLicenceChecked,
+      HolospaceWeights::weightsLicenceUnknown,
+      HolospaceWeights::weightsPiecesAll,
+      HolospaceWeights::weightsPiecesMissing,
+      HolospaceWeights::weightsRule1,
+      HolospaceWeights::weightsRule2,
+      HolospaceWeights::weightsRule3,
+      HolospaceWeights::weightsRule4,
+      HolospaceWeights::weightsRule5,
+      HolospaceWeights::weightsTableOther,
+      HolospaceWeights::weightsTablePinned,
+      weightsBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsBreaksInv007,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  result: Bool,
+  body: (((((((((((project request table) <? 2) && ((project request pieces) <? 2)) && ((project request engine) <? 2)) && ((project request licence) <? 2)) && ((project request approval) <? 2)) && ((project request table) =? (HolospaceWeights::weightsTablePinned))) && ((project request pieces) =? (HolospaceWeights::weightsPiecesAll))) && ((project request engine) =? (HolospaceWeights::weightsEnginePinned))) && ((project request licence) =? (HolospaceWeights::weightsLicenceChecked))) && (not ((HolospaceWeights::weightsJudge request) =? (HolospaceWeights::weightsAnswerRun))))
+}
+
+theorem{
+  name: weightsInv007Holds,
+  parameters: [request : HolospaceWeights::WeightsRequest],
+  statement: ((weightsBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWeights::weightsAnswerAsk,
+      HolospaceWeights::weightsAnswerFetch,
+      HolospaceWeights::weightsAnswerRefuse,
+      HolospaceWeights::weightsAnswerRun,
+      HolospaceWeights::weightsApprovalNone,
+      HolospaceWeights::weightsApprovalPerson,
+      HolospaceWeights::weightsEngineOther,
+      HolospaceWeights::weightsEnginePinned,
+      HolospaceWeights::weightsJudge,
+      HolospaceWeights::weightsLicenceChecked,
+      HolospaceWeights::weightsLicenceUnknown,
+      HolospaceWeights::weightsPiecesAll,
+      HolospaceWeights::weightsPiecesMissing,
+      HolospaceWeights::weightsRule1,
+      HolospaceWeights::weightsRule2,
+      HolospaceWeights::weightsRule3,
+      HolospaceWeights::weightsRule4,
+      HolospaceWeights::weightsRule5,
+      HolospaceWeights::weightsTableOther,
+      HolospaceWeights::weightsTablePinned,
+      weightsBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

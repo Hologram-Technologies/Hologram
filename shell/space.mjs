@@ -35,6 +35,9 @@ import { deviceSync } from "./device-sync.mjs";
 import { fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
+import { publisherOf } from "./prism-ipfs.mjs";
+import { readSettings } from "./agent-grants.mjs";
+import { secrets as secretsOf } from "./agent-secrets.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (id, text) => { $(id).textContent = text; };
@@ -315,6 +318,7 @@ async function begin() {
   const relay = await readRelay(kept);
   relayRead(relay);
   if (!embedded) devices(h, kept, relay);
+  if (!embedded) aiSettings(kept, address);
   // The app's bytes: from this browser if it holds them, else from where the link says, once.
   let bytes = bySha?.bytes ?? (await h.store.getBlob(address).catch(() => null));
   // Whether this page has itself seen these bytes at that address: the app's own store is named by it (ownerOf).
@@ -393,8 +397,37 @@ async function begin() {
   // The shell's check and build run the toolchain this release pins, loaded on first use; run hands a build to this
   // page's replace(), which judges it as it judges the IDE's.
   const toolchain = h.toolchain();
-  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile });
-  // Each project's build, made as its files change, so the one asked for is ready (ahead, below). The last few are told
+  // share publishes to the IPFS node the person named in the AI settings (prism-ipfs.mjs), each request judged by the
+  // egress word; with none named, the holo is handed over as a file.
+  // A GitHub token is the vault's: the secret worker attaches it, so this page only asks it to send (started on first use).
+  let vaultHere = null;
+  const send = (name, url, init, options) => (vaultHere ??= secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" }))).send(name, url, init, options);
+  // The person's agent settings as every agent call here takes them: their own, with each team policy applied (HK-35).
+  // The agent's modules are one bundle, fetched when first asked for (agent-page.mjs).
+  let agentModules = null;
+  const agentPage = () => (agentModules ??= import(/* @vite-ignore */ new URL("./agent-page.bundle.mjs", import.meta.url).href));
+  const agentSettings = async () => {
+    const { effectiveSettings } = await agentPage();
+    const own = await readSettings(h.store, space.id);
+    if (!own) return null;
+    const verify = state.devices?.identity?.verify ?? (async () => { throw new Error("no Prism ID"); });
+    return (await effectiveSettings({ kernels: h.kernels, store: h.store, space: space.id, settings: own, verify, origin: location.origin })).settings;
+  };
+  // The agent the IDE is given (agent-host.mjs), with the inbox of the person's other devices when a Prism ID is here.
+  const ideAgent = async (workspace) => {
+    const vault = { send };
+    const { pageAgent, sessionOn, agentInbox } = await agentPage();
+    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings });
+    const sync = await state.devices?.start?.().catch(() => null);
+    const identity = state.devices?.identity;
+    if (!sync || !identity?.account?.()) return ai;
+    const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
+      sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox" }) });
+    return Object.freeze({ ...ai, inbox });
+  };
+  const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
+  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
+    // Each project's build, made as its files change, so the one asked for is ready (ahead, below). The last few are told
   // in state.prepared; window.holospace.prepare(dir) makes one now.
   state.prepared = [];
   const building = ahead({ toolchain, workspace: space.workspace, projectOf: (path) => projectFolderOf(space.workspace, path), tell: (done) => { state.prepared = [...state.prepared.slice(-9), done]; } });
@@ -711,9 +744,12 @@ async function begin() {
       const build = builds({ replace: (holoBytes) => replace(holoBytes), open: (holoBytes) => h.open(holoBytes), run: (judged) => h.run(judged), labelOf, view: viewFiles, running: () => running, ask: (request) => answer(request) });
       state.ideBuilds = () => build.tried();
       stopIde?.();
+      const ideWorkspace = live(dev ? mirroredWorkspace(space.workspace) : space.workspace, { saved: (paths) => building.changed(paths) });
+      // A page whose agent cannot be made (no store to keep its branch) offers the IDE none, as before.
+      const ai = await ideAgent(ideWorkspace).catch((error) => { say("agent-panel", `The agent is not offered: ${error?.message ?? error}`); return null; });
       stopIde = serveIde({
-        frame, ideOrigin, kernels: h.kernels, build,
-        space: { workspace: live(dev ? mirroredWorkspace(space.workspace) : space.workspace, { saved: (paths) => building.changed(paths) }), storage: space.storage },
+        frame, ideOrigin, kernels: h.kernels, build, ai,
+        space: { workspace: ideWorkspace, storage: space.storage },
         // A new project's IDE is handed no app to take a model from (no holo, no site it came from): it opens on the
         // project's workspace as it is, empty until something is put there, and on a project once init writes one.
         connect: { space: { id: space.id, address }, app: newProject !== null ? null : { address, name: opened.name, from: published, holo: bytes }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
@@ -721,7 +757,7 @@ async function begin() {
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
         // terminal, drawn by the editor (ide-bridge.mjs). The session's code is loaded when a terminal is first opened.
         terminal: (out) => (state.ideTerminals = terminals({
-          shell: () => space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile }),
+          shell: () => space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish }),
           session: async (term, shell) => (await import(/* @vite-ignore */ new URL("./terminal-session.mjs", import.meta.url).href)).shellSession(term, shell),
           out,
         })),
@@ -800,7 +836,7 @@ function saveFile(name, bytes) {
   return true;
 }
 
-function terminalFor(space, { toolchain = null, replace = null, download = null } = {}) {
+function terminalFor(space, { toolchain = null, replace = null, download = null, publish = null } = {}) {
   const control = $("terminal-open");
   const panel = $("terminal");
   control.hidden = false;
@@ -827,7 +863,7 @@ function terminalFor(space, { toolchain = null, replace = null, download = null 
       }
     }
     if (session === null) {
-      const shell = space.shell({ toolchain, replace, download });
+      const shell = space.shell({ toolchain, replace, download, publish });
       session = made.module.shellSession(made.term, shell);
       status.shell = shell;
       session.ended.then(() => { session = null; });
@@ -1199,6 +1235,22 @@ async function runtimeSaid() {
   if (parts.length) frame.setAttribute("runtime", `Holospace ${parts.join(", ")}`);
 }
 
+// The person's AI settings (agent-panel.mjs, docs/CURSOR-PARITY.md 1.12): keys sealed in the secret worker, models,
+// limits and MCP servers, for this holospace. Nothing of it loads until the person opens it: the panel and the secret
+// worker are files of their own, fetched then, so a visit that never opens it pays nothing for it.
+function aiSettings(store, space) {
+  const panel = $("agent");
+  panel.hidden = false;
+  let opened = null;
+  panel.addEventListener("toggle", () => {
+    if (!panel.open || opened) return;
+    const at = "./agent-panel.bundle.mjs";
+    opened = import(at).then(({ agentPanel, secretsOf }) => agentPanel({ root: $("agent-panel"), secrets: secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" })), store, space }))
+      .then((made) => { state.agent = made; return made; })
+      .catch((error) => { opened = null; say("agent-panel", `The AI settings could not open: ${error?.message ?? error}`); });
+  });
+}
+
 // The person's devices (relay.mjs, device-sync.mjs). The relay they meet on is shown and chosen here, kept in this
 // browser's store, and handed to the frame, which uses it for the Prism ID and its sealed channel. Device sync starts
 // once the Prism ID is ready on this page (the frame loads it on the visitor's first touch, never before): it says
@@ -1258,6 +1310,7 @@ function devices(h, store, initial) {
   framed.then(() => { if (state.frame?.shown) { panel.hidden = false; if (frame.account) start().catch(() => null); } });
   paint();
   state.devices = {
+    identity,
     setting: () => ({ relay: setting.relay, ice: [...setting.ice], kept: setting.kept }),
     choose,
     start,

@@ -1,0 +1,186 @@
+\begin{lexlean}{HolospaceTaint}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: taintStateClean, parameters: [], result: Nat, body: 0}
+
+definition{name: taintStateTainted, parameters: [], result: Nat, body: 1}
+
+definition{name: taintEventOwn, parameters: [], result: Nat, body: 0}
+
+definition{name: taintEventRemote, parameters: [], result: Nat, body: 1}
+
+definition{name: taintEventThirdparty, parameters: [], result: Nat, body: 2}
+
+definition{name: taintEventClear, parameters: [], result: Nat, body: 3}
+
+definition{name: taintPrincipalPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: taintPrincipalAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: taintPrincipalModel, parameters: [], result: Nat, body: 2}
+
+definition{name: taintAnswerClean, parameters: [], result: Nat, body: 0}
+
+definition{name: taintAnswerTainted, parameters: [], result: Nat, body: 1}
+
+definition{name: taintAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: TaintRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: state, type: Nat},
+    {name: event, type: Nat},
+    {name: principal, type: Nat}
+  ]
+}
+
+definition{
+  name: taintByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taintParseState,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636c65616e : Bool) then (ctor Option.some [Nat] (taintStateClean)) else (if (prim equal value 0x7461696e746564 : Bool) then (ctor Option.some [Nat] (taintStateTainted)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: taintParseEvent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f776e : Bool) then (ctor Option.some [Nat] (taintEventOwn)) else (if (prim equal value 0x72656d6f7465 : Bool) then (ctor Option.some [Nat] (taintEventRemote)) else (if (prim equal value 0x74686972647061727479 : Bool) then (ctor Option.some [Nat] (taintEventThirdparty)) else (if (prim equal value 0x636c656172 : Bool) then (ctor Option.some [Nat] (taintEventClear)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: taintParsePrincipal,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (taintPrincipalPerson)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (taintPrincipalAgent)) else (if (prim equal value 0x6d6f64656c : Bool) then (ctor Option.some [Nat] (taintPrincipalModel)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: taintSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: taintFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (taintByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (taintFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: taintDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option TaintRequest),
+  body: (let e : Nat := (taintFieldEnd s start (Foundation.Bytes::byteLength s)); (match (taintParsePrincipal (taintSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TaintRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [TaintRequest] (record TaintRequest {state := v1, event := v2, principal := v3})) else (ctor Option.none [TaintRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taintDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option TaintRequest),
+  body: (let e : Nat := (taintFieldEnd s start (Foundation.Bytes::byteLength s)); (match (taintParseEvent (taintSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TaintRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (taintDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [TaintRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taintDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option TaintRequest),
+  body: (let e : Nat := (taintFieldEnd s start (Foundation.Bytes::byteLength s)); (match (taintParseState (taintSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TaintRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (taintDecodeField2 s (e + 1) v1) else (ctor Option.none [TaintRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taintRule1,
+  parameters: [request : TaintRequest],
+  result: Bool,
+  body: (((project request event) =? (taintEventClear)) && ((project request principal) =? (taintPrincipalPerson)))
+}
+
+definition{
+  name: taintRule2,
+  parameters: [request : TaintRequest],
+  result: Bool,
+  body: ((project request event) =? (taintEventClear))
+}
+
+definition{
+  name: taintRule3,
+  parameters: [request : TaintRequest],
+  result: Bool,
+  body: ((project request event) =? (taintEventRemote))
+}
+
+definition{
+  name: taintRule4,
+  parameters: [request : TaintRequest],
+  result: Bool,
+  body: ((project request event) =? (taintEventThirdparty))
+}
+
+definition{
+  name: taintRule5,
+  parameters: [request : TaintRequest],
+  result: Bool,
+  body: ((project request state) =? (taintStateTainted))
+}
+
+definition{
+  name: taintJudge,
+  parameters: [request : TaintRequest],
+  result: Nat,
+  body: (if (taintRule1 request) then (taintAnswerClean) else (if (taintRule2 request) then (taintAnswerRefuse) else (if (taintRule3 request) then (taintAnswerTainted) else (if (taintRule4 request) then (taintAnswerTainted) else (if (taintRule5 request) then (taintAnswerTainted) else (taintAnswerClean))))))
+}
+
+definition{
+  name: taintEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (taintAnswerClean)) then 0x636c65616e else (if (code =? (taintAnswerTainted)) then 0x7461696e746564 else (if (code =? (taintAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: taintDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (taintDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (taintEncodeAnswer (taintJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

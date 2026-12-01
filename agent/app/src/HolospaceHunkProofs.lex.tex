@@ -1,0 +1,353 @@
+\begin{lexlean}{HolospaceHunkProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceHunk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hunkBreaksInv001,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 3) && ((project request action) <? 3)) && ((project request state) <? 3)) && ((project request base) <? 2)) && ((project request principal) =? (HolospaceHunk::hunkPrincipalAgent))) && ((HolospaceHunk::hunkJudge request) =? (HolospaceHunk::hunkAnswerAccepted)))
+}
+
+theorem{
+  name: hunkInv001Holds,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  statement: ((hunkBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHunk::hunkActionAccept,
+      HolospaceHunk::hunkActionReject,
+      HolospaceHunk::hunkActionUndo,
+      HolospaceHunk::hunkAnswerAccepted,
+      HolospaceHunk::hunkAnswerConflict,
+      HolospaceHunk::hunkAnswerPending,
+      HolospaceHunk::hunkAnswerRefuse,
+      HolospaceHunk::hunkAnswerRejected,
+      HolospaceHunk::hunkBaseCurrent,
+      HolospaceHunk::hunkBaseStale,
+      HolospaceHunk::hunkJudge,
+      HolospaceHunk::hunkPrincipalAgent,
+      HolospaceHunk::hunkPrincipalExtension,
+      HolospaceHunk::hunkPrincipalPerson,
+      HolospaceHunk::hunkRule1,
+      HolospaceHunk::hunkRule2,
+      HolospaceHunk::hunkRule3,
+      HolospaceHunk::hunkRule4,
+      HolospaceHunk::hunkRule5,
+      HolospaceHunk::hunkRule6,
+      HolospaceHunk::hunkRule7,
+      HolospaceHunk::hunkStateAccepted,
+      HolospaceHunk::hunkStatePending,
+      HolospaceHunk::hunkStateRejected,
+      hunkBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkBreaksInv002,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 3) && ((project request action) <? 3)) && ((project request state) <? 3)) && ((project request base) <? 2)) && ((project request principal) =? (HolospaceHunk::hunkPrincipalAgent))) && ((HolospaceHunk::hunkJudge request) =? (HolospaceHunk::hunkAnswerRejected)))
+}
+
+theorem{
+  name: hunkInv002Holds,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  statement: ((hunkBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHunk::hunkActionAccept,
+      HolospaceHunk::hunkActionReject,
+      HolospaceHunk::hunkActionUndo,
+      HolospaceHunk::hunkAnswerAccepted,
+      HolospaceHunk::hunkAnswerConflict,
+      HolospaceHunk::hunkAnswerPending,
+      HolospaceHunk::hunkAnswerRefuse,
+      HolospaceHunk::hunkAnswerRejected,
+      HolospaceHunk::hunkBaseCurrent,
+      HolospaceHunk::hunkBaseStale,
+      HolospaceHunk::hunkJudge,
+      HolospaceHunk::hunkPrincipalAgent,
+      HolospaceHunk::hunkPrincipalExtension,
+      HolospaceHunk::hunkPrincipalPerson,
+      HolospaceHunk::hunkRule1,
+      HolospaceHunk::hunkRule2,
+      HolospaceHunk::hunkRule3,
+      HolospaceHunk::hunkRule4,
+      HolospaceHunk::hunkRule5,
+      HolospaceHunk::hunkRule6,
+      HolospaceHunk::hunkRule7,
+      HolospaceHunk::hunkStateAccepted,
+      HolospaceHunk::hunkStatePending,
+      HolospaceHunk::hunkStateRejected,
+      hunkBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkBreaksInv003,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 3) && ((project request action) <? 3)) && ((project request state) <? 3)) && ((project request base) <? 2)) && ((project request principal) =? (HolospaceHunk::hunkPrincipalExtension))) && ((HolospaceHunk::hunkJudge request) =? (HolospaceHunk::hunkAnswerAccepted)))
+}
+
+theorem{
+  name: hunkInv003Holds,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  statement: ((hunkBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHunk::hunkActionAccept,
+      HolospaceHunk::hunkActionReject,
+      HolospaceHunk::hunkActionUndo,
+      HolospaceHunk::hunkAnswerAccepted,
+      HolospaceHunk::hunkAnswerConflict,
+      HolospaceHunk::hunkAnswerPending,
+      HolospaceHunk::hunkAnswerRefuse,
+      HolospaceHunk::hunkAnswerRejected,
+      HolospaceHunk::hunkBaseCurrent,
+      HolospaceHunk::hunkBaseStale,
+      HolospaceHunk::hunkJudge,
+      HolospaceHunk::hunkPrincipalAgent,
+      HolospaceHunk::hunkPrincipalExtension,
+      HolospaceHunk::hunkPrincipalPerson,
+      HolospaceHunk::hunkRule1,
+      HolospaceHunk::hunkRule2,
+      HolospaceHunk::hunkRule3,
+      HolospaceHunk::hunkRule4,
+      HolospaceHunk::hunkRule5,
+      HolospaceHunk::hunkRule6,
+      HolospaceHunk::hunkRule7,
+      HolospaceHunk::hunkStateAccepted,
+      HolospaceHunk::hunkStatePending,
+      HolospaceHunk::hunkStateRejected,
+      hunkBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkBreaksInv004,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 3) && ((project request action) <? 3)) && ((project request state) <? 3)) && ((project request base) <? 2)) && ((project request base) =? (HolospaceHunk::hunkBaseStale))) && ((HolospaceHunk::hunkJudge request) =? (HolospaceHunk::hunkAnswerAccepted)))
+}
+
+theorem{
+  name: hunkInv004Holds,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  statement: ((hunkBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHunk::hunkActionAccept,
+      HolospaceHunk::hunkActionReject,
+      HolospaceHunk::hunkActionUndo,
+      HolospaceHunk::hunkAnswerAccepted,
+      HolospaceHunk::hunkAnswerConflict,
+      HolospaceHunk::hunkAnswerPending,
+      HolospaceHunk::hunkAnswerRefuse,
+      HolospaceHunk::hunkAnswerRejected,
+      HolospaceHunk::hunkBaseCurrent,
+      HolospaceHunk::hunkBaseStale,
+      HolospaceHunk::hunkJudge,
+      HolospaceHunk::hunkPrincipalAgent,
+      HolospaceHunk::hunkPrincipalExtension,
+      HolospaceHunk::hunkPrincipalPerson,
+      HolospaceHunk::hunkRule1,
+      HolospaceHunk::hunkRule2,
+      HolospaceHunk::hunkRule3,
+      HolospaceHunk::hunkRule4,
+      HolospaceHunk::hunkRule5,
+      HolospaceHunk::hunkRule6,
+      HolospaceHunk::hunkRule7,
+      HolospaceHunk::hunkStateAccepted,
+      HolospaceHunk::hunkStatePending,
+      HolospaceHunk::hunkStateRejected,
+      hunkBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkBreaksInv005,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 3) && ((project request action) <? 3)) && ((project request state) <? 3)) && ((project request base) <? 2)) && ((project request action) =? (HolospaceHunk::hunkActionReject))) && ((HolospaceHunk::hunkJudge request) =? (HolospaceHunk::hunkAnswerAccepted)))
+}
+
+theorem{
+  name: hunkInv005Holds,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  statement: ((hunkBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHunk::hunkActionAccept,
+      HolospaceHunk::hunkActionReject,
+      HolospaceHunk::hunkActionUndo,
+      HolospaceHunk::hunkAnswerAccepted,
+      HolospaceHunk::hunkAnswerConflict,
+      HolospaceHunk::hunkAnswerPending,
+      HolospaceHunk::hunkAnswerRefuse,
+      HolospaceHunk::hunkAnswerRejected,
+      HolospaceHunk::hunkBaseCurrent,
+      HolospaceHunk::hunkBaseStale,
+      HolospaceHunk::hunkJudge,
+      HolospaceHunk::hunkPrincipalAgent,
+      HolospaceHunk::hunkPrincipalExtension,
+      HolospaceHunk::hunkPrincipalPerson,
+      HolospaceHunk::hunkRule1,
+      HolospaceHunk::hunkRule2,
+      HolospaceHunk::hunkRule3,
+      HolospaceHunk::hunkRule4,
+      HolospaceHunk::hunkRule5,
+      HolospaceHunk::hunkRule6,
+      HolospaceHunk::hunkRule7,
+      HolospaceHunk::hunkStateAccepted,
+      HolospaceHunk::hunkStatePending,
+      HolospaceHunk::hunkStateRejected,
+      hunkBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkBreaksInv006,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 3) && ((project request action) <? 3)) && ((project request state) <? 3)) && ((project request base) <? 2)) && ((project request action) =? (HolospaceHunk::hunkActionAccept))) && ((HolospaceHunk::hunkJudge request) =? (HolospaceHunk::hunkAnswerRejected)))
+}
+
+theorem{
+  name: hunkInv006Holds,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  statement: ((hunkBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHunk::hunkActionAccept,
+      HolospaceHunk::hunkActionReject,
+      HolospaceHunk::hunkActionUndo,
+      HolospaceHunk::hunkAnswerAccepted,
+      HolospaceHunk::hunkAnswerConflict,
+      HolospaceHunk::hunkAnswerPending,
+      HolospaceHunk::hunkAnswerRefuse,
+      HolospaceHunk::hunkAnswerRejected,
+      HolospaceHunk::hunkBaseCurrent,
+      HolospaceHunk::hunkBaseStale,
+      HolospaceHunk::hunkJudge,
+      HolospaceHunk::hunkPrincipalAgent,
+      HolospaceHunk::hunkPrincipalExtension,
+      HolospaceHunk::hunkPrincipalPerson,
+      HolospaceHunk::hunkRule1,
+      HolospaceHunk::hunkRule2,
+      HolospaceHunk::hunkRule3,
+      HolospaceHunk::hunkRule4,
+      HolospaceHunk::hunkRule5,
+      HolospaceHunk::hunkRule6,
+      HolospaceHunk::hunkRule7,
+      HolospaceHunk::hunkStateAccepted,
+      HolospaceHunk::hunkStatePending,
+      HolospaceHunk::hunkStateRejected,
+      hunkBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkBreaksInv007,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 3) && ((project request action) <? 3)) && ((project request state) <? 3)) && ((project request base) <? 2)) && ((project request principal) =? (HolospaceHunk::hunkPrincipalPerson))) && ((project request action) =? (HolospaceHunk::hunkActionAccept))) && ((project request base) =? (HolospaceHunk::hunkBaseCurrent))) && (not ((HolospaceHunk::hunkJudge request) =? (HolospaceHunk::hunkAnswerAccepted))))
+}
+
+theorem{
+  name: hunkInv007Holds,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  statement: ((hunkBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHunk::hunkActionAccept,
+      HolospaceHunk::hunkActionReject,
+      HolospaceHunk::hunkActionUndo,
+      HolospaceHunk::hunkAnswerAccepted,
+      HolospaceHunk::hunkAnswerConflict,
+      HolospaceHunk::hunkAnswerPending,
+      HolospaceHunk::hunkAnswerRefuse,
+      HolospaceHunk::hunkAnswerRejected,
+      HolospaceHunk::hunkBaseCurrent,
+      HolospaceHunk::hunkBaseStale,
+      HolospaceHunk::hunkJudge,
+      HolospaceHunk::hunkPrincipalAgent,
+      HolospaceHunk::hunkPrincipalExtension,
+      HolospaceHunk::hunkPrincipalPerson,
+      HolospaceHunk::hunkRule1,
+      HolospaceHunk::hunkRule2,
+      HolospaceHunk::hunkRule3,
+      HolospaceHunk::hunkRule4,
+      HolospaceHunk::hunkRule5,
+      HolospaceHunk::hunkRule6,
+      HolospaceHunk::hunkRule7,
+      HolospaceHunk::hunkStateAccepted,
+      HolospaceHunk::hunkStatePending,
+      HolospaceHunk::hunkStateRejected,
+      hunkBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hunkBreaksInv008,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  result: Bool,
+  body: ((((((((project request principal) <? 3) && ((project request action) <? 3)) && ((project request state) <? 3)) && ((project request base) <? 2)) && ((project request principal) =? (HolospaceHunk::hunkPrincipalPerson))) && ((project request action) =? (HolospaceHunk::hunkActionReject))) && (not ((HolospaceHunk::hunkJudge request) =? (HolospaceHunk::hunkAnswerRejected))))
+}
+
+theorem{
+  name: hunkInv008Holds,
+  parameters: [request : HolospaceHunk::HunkRequest],
+  statement: ((hunkBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHunk::hunkActionAccept,
+      HolospaceHunk::hunkActionReject,
+      HolospaceHunk::hunkActionUndo,
+      HolospaceHunk::hunkAnswerAccepted,
+      HolospaceHunk::hunkAnswerConflict,
+      HolospaceHunk::hunkAnswerPending,
+      HolospaceHunk::hunkAnswerRefuse,
+      HolospaceHunk::hunkAnswerRejected,
+      HolospaceHunk::hunkBaseCurrent,
+      HolospaceHunk::hunkBaseStale,
+      HolospaceHunk::hunkJudge,
+      HolospaceHunk::hunkPrincipalAgent,
+      HolospaceHunk::hunkPrincipalExtension,
+      HolospaceHunk::hunkPrincipalPerson,
+      HolospaceHunk::hunkRule1,
+      HolospaceHunk::hunkRule2,
+      HolospaceHunk::hunkRule3,
+      HolospaceHunk::hunkRule4,
+      HolospaceHunk::hunkRule5,
+      HolospaceHunk::hunkRule6,
+      HolospaceHunk::hunkRule7,
+      HolospaceHunk::hunkStateAccepted,
+      HolospaceHunk::hunkStatePending,
+      HolospaceHunk::hunkStateRejected,
+      hunkBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

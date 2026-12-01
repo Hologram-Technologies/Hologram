@@ -1,0 +1,226 @@
+\begin{lexlean}{HolospaceInstruct}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: instructSourcePerson, parameters: [], result: Nat, body: 0}
+
+definition{name: instructSourceWorkspace, parameters: [], result: Nat, body: 1}
+
+definition{name: instructSourceRemote, parameters: [], result: Nat, body: 2}
+
+definition{name: instructSourceModel, parameters: [], result: Nat, body: 3}
+
+definition{name: instructKindAlways, parameters: [], result: Nat, body: 0}
+
+definition{name: instructKindGlob, parameters: [], result: Nat, body: 1}
+
+definition{name: instructKindRequested, parameters: [], result: Nat, body: 2}
+
+definition{name: instructKindManual, parameters: [], result: Nat, body: 3}
+
+definition{name: instructMatchedNo, parameters: [], result: Nat, body: 0}
+
+definition{name: instructMatchedYes, parameters: [], result: Nat, body: 1}
+
+definition{name: instructMentionNone, parameters: [], result: Nat, body: 0}
+
+definition{name: instructMentionPerson, parameters: [], result: Nat, body: 1}
+
+definition{name: instructMentionModel, parameters: [], result: Nat, body: 2}
+
+definition{name: instructAnswerInclude, parameters: [], result: Nat, body: 0}
+
+definition{name: instructAnswerSkip, parameters: [], result: Nat, body: 1}
+
+definition{name: instructAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: InstructRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: source, type: Nat},
+    {name: kind, type: Nat},
+    {name: matched, type: Nat},
+    {name: mention, type: Nat}
+  ]
+}
+
+definition{
+  name: instructByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructParseSource,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (instructSourcePerson)) else (if (prim equal value 0x776f726b7370616365 : Bool) then (ctor Option.some [Nat] (instructSourceWorkspace)) else (if (prim equal value 0x72656d6f7465 : Bool) then (ctor Option.some [Nat] (instructSourceRemote)) else (if (prim equal value 0x6d6f64656c : Bool) then (ctor Option.some [Nat] (instructSourceModel)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: instructParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x616c77617973 : Bool) then (ctor Option.some [Nat] (instructKindAlways)) else (if (prim equal value 0x676c6f62 : Bool) then (ctor Option.some [Nat] (instructKindGlob)) else (if (prim equal value 0x726571756573746564 : Bool) then (ctor Option.some [Nat] (instructKindRequested)) else (if (prim equal value 0x6d616e75616c : Bool) then (ctor Option.some [Nat] (instructKindManual)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: instructParseMatched,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (instructMatchedNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (instructMatchedYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: instructParseMention,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (instructMentionNone)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (instructMentionPerson)) else (if (prim equal value 0x6d6f64656c : Bool) then (ctor Option.some [Nat] (instructMentionModel)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: instructSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: instructFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (instructByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (instructFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: instructDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option InstructRequest),
+  body: (let e : Nat := (instructFieldEnd s start (Foundation.Bytes::byteLength s)); (match (instructParseMention (instructSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstructRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [InstructRequest] (record InstructRequest {source := v1, kind := v2, matched := v3, mention := v4})) else (ctor Option.none [InstructRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option InstructRequest),
+  body: (let e : Nat := (instructFieldEnd s start (Foundation.Bytes::byteLength s)); (match (instructParseMatched (instructSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstructRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (instructDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [InstructRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option InstructRequest),
+  body: (let e : Nat := (instructFieldEnd s start (Foundation.Bytes::byteLength s)); (match (instructParseKind (instructSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstructRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (instructDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [InstructRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option InstructRequest),
+  body: (let e : Nat := (instructFieldEnd s start (Foundation.Bytes::byteLength s)); (match (instructParseSource (instructSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstructRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (instructDecodeField2 s (e + 1) v1) else (ctor Option.none [InstructRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructRule1,
+  parameters: [request : InstructRequest],
+  result: Bool,
+  body: ((project request source) =? (instructSourceRemote))
+}
+
+definition{
+  name: instructRule2,
+  parameters: [request : InstructRequest],
+  result: Bool,
+  body: ((project request source) =? (instructSourceModel))
+}
+
+definition{
+  name: instructRule3,
+  parameters: [request : InstructRequest],
+  result: Bool,
+  body: ((project request kind) =? (instructKindAlways))
+}
+
+definition{
+  name: instructRule4,
+  parameters: [request : InstructRequest],
+  result: Bool,
+  body: (((project request kind) =? (instructKindGlob)) && ((project request matched) =? (instructMatchedYes)))
+}
+
+definition{
+  name: instructRule5,
+  parameters: [request : InstructRequest],
+  result: Bool,
+  body: (((project request kind) =? (instructKindRequested)) && ((project request mention) =? (instructMentionModel)))
+}
+
+definition{
+  name: instructRule6,
+  parameters: [request : InstructRequest],
+  result: Bool,
+  body: (((project request kind) =? (instructKindRequested)) && ((project request mention) =? (instructMentionPerson)))
+}
+
+definition{
+  name: instructRule7,
+  parameters: [request : InstructRequest],
+  result: Bool,
+  body: (((project request kind) =? (instructKindManual)) && ((project request mention) =? (instructMentionPerson)))
+}
+
+definition{
+  name: instructJudge,
+  parameters: [request : InstructRequest],
+  result: Nat,
+  body: (if (instructRule1 request) then (instructAnswerRefuse) else (if (instructRule2 request) then (instructAnswerRefuse) else (if (instructRule3 request) then (instructAnswerInclude) else (if (instructRule4 request) then (instructAnswerInclude) else (if (instructRule5 request) then (instructAnswerInclude) else (if (instructRule6 request) then (instructAnswerInclude) else (if (instructRule7 request) then (instructAnswerInclude) else (instructAnswerSkip))))))))
+}
+
+definition{
+  name: instructEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (instructAnswerInclude)) then 0x696e636c756465 else (if (code =? (instructAnswerSkip)) then 0x736b6970 else (if (code =? (instructAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: instructDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (instructDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (instructEncodeAnswer (instructJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

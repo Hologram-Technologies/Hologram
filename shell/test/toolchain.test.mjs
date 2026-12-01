@@ -299,3 +299,36 @@ test("prism-code's names are not a holospace program's", async () => {
   const space = await (await open()).app({ address: `blake3:${"2".repeat(64)}` });
   for (const name of PRISM_COMMANDS) await assert.rejects(space.commands.add(name, enc.encode("x")), { code: "commands.name" }, name);
 });
+
+test("audit: inspect, vectors and verify read here, the proof re-proved, the audit kept beside the holo by its label", async () => {
+  const holo = await fromDisk(new URL("fixtures/template.proof.holo", root));
+  const label = labelOf(holo);
+  const { project: p, shell } = await project();
+  await p.workspace.writeFile("app.holo", holo);
+  const first = await line(shell, "audit app.holo --json");
+  assert.equal(first.status, 0, first.out + first.err);
+  const audit = JSON.parse(first.out);
+  assert.deepEqual([audit.schema, audit.holo, audit.verdict, audit.proved, audit.clean, audit.findings], ["holospace/audit/1", label, "verified", true, true, []]);
+  assert.ok(audit.theorems >= 1 && audit.vectors.passed === audit.vectors.total && audit.attestations.length >= 1);
+  const again = await line(shell, "audit app.holo");
+  assert.equal(again.status, 0);
+  assert.ok(again.out.includes(`clean; the audit is ${audit.label}`), again.out);
+  // A holo whose proof record is altered is audited with findings, and the audit fails.
+  const altered = holo.slice();
+  altered[altered.length - 200] ^= 1;
+  await p.workspace.writeFile("altered.holo", altered);
+  const bad = await line(shell, "audit altered.holo");
+  assert.equal(bad.status, 1, bad.out);
+  assert.match(bad.out, /verdict: the launch verdict is/);
+});
+
+test("share into IPFS: the store is the directory the node named, known once the put answers", async () => {
+  const holo = await fromDisk(new URL("fixtures/template.proof.holo", root));
+  const label = labelOf(holo);
+  const cid = `b${"a".repeat(58)}`;
+  const { project: p, shell } = await project({}, { publish: { store: "ipfs:", put: async (bytes) => ({ label: labelOf(bytes), cid, store: `ipfs:${cid}` }) } });
+  await p.workspace.writeFile("app.holo", holo);
+  const published = await line(shell, "share app.holo");
+  assert.equal(published.status, 0, published.err);
+  assert.ok(published.out.includes(`holo: holo://${label}?from=ipfs:${cid}\n`), published.out);
+});

@@ -1,0 +1,72 @@
+{
+  "name": "holospace-agent",
+  "displayName": "Holospace Agent",
+  "description": "The AI of a holospace in Prism IDE: an agent panel, Tab, inline edit and diff review, every action decided by the holospace's proved agent kernel.",
+  "version": "0.1.0",
+  "publisher": "hologram-technologies",
+  "license": "MIT OR Apache-2.0",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["AI", "Chat"],
+  "browser": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "holospace-agent", "title": "Agent", "icon": "media/agent.svg" }]
+    },
+    "views": {
+      "holospace-agent": [{ "type": "webview", "id": "holospace.agent", "name": "Agent" }]
+    },
+    "commands": [
+      { "command": "holospace.newAgent", "title": "New Agent", "category": "Holospace" },
+      { "command": "holospace.delegate", "title": "Run in the Background on Another Device", "category": "Holospace" },
+      { "command": "holospace.inbox", "title": "Agent Inbox", "category": "Holospace" },
+      { "command": "holospace.acceptNext", "title": "Jump to or Accept the Next Edit", "category": "Holospace" },
+      { "command": "holospace.dismissNext", "title": "Dismiss the Next Edit", "category": "Holospace" },
+      { "command": "holospace.toggleAgent", "title": "Toggle Agent", "category": "Holospace" },
+      { "command": "holospace.addToChat", "title": "Add Selection to Chat", "category": "Holospace" },
+      { "command": "holospace.inlineEdit", "title": "Edit Selection", "category": "Holospace" },
+      { "command": "holospace.review", "title": "Review Changes", "category": "Holospace" },
+      { "command": "holospace.keepHunk", "title": "Keep", "category": "Holospace" },
+      { "command": "holospace.undoHunk", "title": "Undo", "category": "Holospace" },
+      { "command": "holospace.keepFile", "title": "Keep File", "category": "Holospace", "icon": "$(check)" },
+      { "command": "holospace.undoFile", "title": "Undo File", "category": "Holospace", "icon": "$(discard)" },
+      { "command": "holospace.nextFile", "title": "Next File", "category": "Holospace", "icon": "$(arrow-down)" },
+      { "command": "holospace.previousFile", "title": "Previous File", "category": "Holospace", "icon": "$(arrow-up)" },
+      { "command": "holospace.toggleTab", "title": "Toggle Tab", "category": "Holospace" }
+    ],
+    "keybindings": [
+      { "command": "holospace.newAgent", "key": "ctrl+shift+l", "mac": "cmd+shift+l" },
+      { "command": "holospace.acceptNext", "key": "tab", "when": "holospace.nextEdit && editorTextFocus && !inlineSuggestionVisible && !suggestWidgetVisible" },
+      { "command": "holospace.dismissNext", "key": "escape", "when": "holospace.nextEdit && editorTextFocus" },
+      { "command": "holospace.toggleAgent", "key": "ctrl+i", "mac": "cmd+i" },
+      { "command": "holospace.addToChat", "key": "ctrl+l", "mac": "cmd+l", "when": "editorTextFocus" },
+      { "command": "holospace.inlineEdit", "key": "ctrl+k", "mac": "cmd+k", "when": "editorTextFocus && editorHasSelection" },
+      { "command": "holospace.keepHunk", "key": "ctrl+shift+y", "mac": "cmd+y", "when": "holospace.reviewing && editorTextFocus" },
+      { "command": "holospace.undoHunk", "key": "ctrl+n", "mac": "cmd+n", "when": "holospace.reviewing && editorTextFocus" },
+      { "command": "holospace.keepFile", "key": "ctrl+enter", "mac": "cmd+enter", "when": "holospace.reviewing && editorTextFocus" },
+      { "command": "holospace.undoFile", "key": "ctrl+shift+backspace", "mac": "cmd+shift+backspace", "when": "holospace.reviewing && editorTextFocus" },
+      { "command": "holospace.nextFile", "key": "alt+down", "when": "holospace.reviewing && editorTextFocus" },
+      { "command": "holospace.previousFile", "key": "alt+up", "when": "holospace.reviewing && editorTextFocus" }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "holospace.undoFile", "when": "resourceScheme == holospace-branch", "group": "navigation@1" },
+        { "command": "holospace.keepFile", "when": "resourceScheme == holospace-branch", "group": "navigation@2" },
+        { "command": "holospace.previousFile", "when": "resourceScheme == holospace-branch", "group": "navigation@3" },
+        { "command": "holospace.nextFile", "when": "resourceScheme == holospace-branch", "group": "navigation@4" }
+      ],
+      "editor/context": [
+        { "command": "holospace.addToChat", "when": "editorHasSelection", "group": "holospace@1" },
+        { "command": "holospace.inlineEdit", "when": "editorHasSelection", "group": "holospace@2" }
+      ]
+    },
+    "configuration": {
+      "title": "Holospace Agent",
+      "properties": {
+        "holospace.tab.enabled": { "type": "boolean", "default": true, "description": "Show Tab's ghost text." },
+        "holospace.tab.debounceMs": { "type": "number", "default": 90, "minimum": 0, "description": "How long to wait after a keystroke before asking for a completion." },
+        "holospace.tab.nextEditMs": { "type": "number", "default": 300, "minimum": 0, "description": "How long to wait after an edit before asking where the next one is." }
+      }
+    }
+  }
+}

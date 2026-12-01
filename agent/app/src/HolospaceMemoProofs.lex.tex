@@ -1,0 +1,303 @@
+\begin{lexlean}{HolospaceMemoProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceMemo}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: memoBreaksInv001,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  result: Bool,
+  body: ((((((((project request inputs) <? 2) && ((project request step) <? 4)) && ((project request source) <? 3)) && ((project request signed) <? 2)) && ((project request rederived) <? 2)) && ((project request inputs) =? (HolospaceMemo::memoInputsDiffer))) && ((HolospaceMemo::memoJudge request) =? (HolospaceMemo::memoAnswerReuse)))
+}
+
+theorem{
+  name: memoInv001Holds,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  statement: ((memoBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMemo::memoAnswerCompute,
+      HolospaceMemo::memoAnswerReuse,
+      HolospaceMemo::memoInputsDiffer,
+      HolospaceMemo::memoInputsMatch,
+      HolospaceMemo::memoJudge,
+      HolospaceMemo::memoRederivedNo,
+      HolospaceMemo::memoRederivedYes,
+      HolospaceMemo::memoRule1,
+      HolospaceMemo::memoRule2,
+      HolospaceMemo::memoRule3,
+      HolospaceMemo::memoRule4,
+      HolospaceMemo::memoRule5,
+      HolospaceMemo::memoRule6,
+      HolospaceMemo::memoRule7,
+      HolospaceMemo::memoSignedNo,
+      HolospaceMemo::memoSignedYes,
+      HolospaceMemo::memoSourceDevice,
+      HolospaceMemo::memoSourceOwn,
+      HolospaceMemo::memoSourcePeer,
+      HolospaceMemo::memoStepEffect,
+      HolospaceMemo::memoStepPure,
+      HolospaceMemo::memoStepSuggestion,
+      HolospaceMemo::memoStepVerify,
+      memoBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: memoBreaksInv002,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  result: Bool,
+  body: ((((((((project request inputs) <? 2) && ((project request step) <? 4)) && ((project request source) <? 3)) && ((project request signed) <? 2)) && ((project request rederived) <? 2)) && ((project request step) =? (HolospaceMemo::memoStepVerify))) && ((HolospaceMemo::memoJudge request) =? (HolospaceMemo::memoAnswerReuse)))
+}
+
+theorem{
+  name: memoInv002Holds,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  statement: ((memoBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMemo::memoAnswerCompute,
+      HolospaceMemo::memoAnswerReuse,
+      HolospaceMemo::memoInputsDiffer,
+      HolospaceMemo::memoInputsMatch,
+      HolospaceMemo::memoJudge,
+      HolospaceMemo::memoRederivedNo,
+      HolospaceMemo::memoRederivedYes,
+      HolospaceMemo::memoRule1,
+      HolospaceMemo::memoRule2,
+      HolospaceMemo::memoRule3,
+      HolospaceMemo::memoRule4,
+      HolospaceMemo::memoRule5,
+      HolospaceMemo::memoRule6,
+      HolospaceMemo::memoRule7,
+      HolospaceMemo::memoSignedNo,
+      HolospaceMemo::memoSignedYes,
+      HolospaceMemo::memoSourceDevice,
+      HolospaceMemo::memoSourceOwn,
+      HolospaceMemo::memoSourcePeer,
+      HolospaceMemo::memoStepEffect,
+      HolospaceMemo::memoStepPure,
+      HolospaceMemo::memoStepSuggestion,
+      HolospaceMemo::memoStepVerify,
+      memoBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: memoBreaksInv003,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  result: Bool,
+  body: ((((((((project request inputs) <? 2) && ((project request step) <? 4)) && ((project request source) <? 3)) && ((project request signed) <? 2)) && ((project request rederived) <? 2)) && ((project request step) =? (HolospaceMemo::memoStepEffect))) && ((HolospaceMemo::memoJudge request) =? (HolospaceMemo::memoAnswerReuse)))
+}
+
+theorem{
+  name: memoInv003Holds,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  statement: ((memoBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMemo::memoAnswerCompute,
+      HolospaceMemo::memoAnswerReuse,
+      HolospaceMemo::memoInputsDiffer,
+      HolospaceMemo::memoInputsMatch,
+      HolospaceMemo::memoJudge,
+      HolospaceMemo::memoRederivedNo,
+      HolospaceMemo::memoRederivedYes,
+      HolospaceMemo::memoRule1,
+      HolospaceMemo::memoRule2,
+      HolospaceMemo::memoRule3,
+      HolospaceMemo::memoRule4,
+      HolospaceMemo::memoRule5,
+      HolospaceMemo::memoRule6,
+      HolospaceMemo::memoRule7,
+      HolospaceMemo::memoSignedNo,
+      HolospaceMemo::memoSignedYes,
+      HolospaceMemo::memoSourceDevice,
+      HolospaceMemo::memoSourceOwn,
+      HolospaceMemo::memoSourcePeer,
+      HolospaceMemo::memoStepEffect,
+      HolospaceMemo::memoStepPure,
+      HolospaceMemo::memoStepSuggestion,
+      HolospaceMemo::memoStepVerify,
+      memoBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: memoBreaksInv004,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  result: Bool,
+  body: (((((((((project request inputs) <? 2) && ((project request step) <? 4)) && ((project request source) <? 3)) && ((project request signed) <? 2)) && ((project request rederived) <? 2)) && ((project request source) =? (HolospaceMemo::memoSourcePeer))) && ((project request rederived) =? (HolospaceMemo::memoRederivedNo))) && ((HolospaceMemo::memoJudge request) =? (HolospaceMemo::memoAnswerReuse)))
+}
+
+theorem{
+  name: memoInv004Holds,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  statement: ((memoBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMemo::memoAnswerCompute,
+      HolospaceMemo::memoAnswerReuse,
+      HolospaceMemo::memoInputsDiffer,
+      HolospaceMemo::memoInputsMatch,
+      HolospaceMemo::memoJudge,
+      HolospaceMemo::memoRederivedNo,
+      HolospaceMemo::memoRederivedYes,
+      HolospaceMemo::memoRule1,
+      HolospaceMemo::memoRule2,
+      HolospaceMemo::memoRule3,
+      HolospaceMemo::memoRule4,
+      HolospaceMemo::memoRule5,
+      HolospaceMemo::memoRule6,
+      HolospaceMemo::memoRule7,
+      HolospaceMemo::memoSignedNo,
+      HolospaceMemo::memoSignedYes,
+      HolospaceMemo::memoSourceDevice,
+      HolospaceMemo::memoSourceOwn,
+      HolospaceMemo::memoSourcePeer,
+      HolospaceMemo::memoStepEffect,
+      HolospaceMemo::memoStepPure,
+      HolospaceMemo::memoStepSuggestion,
+      HolospaceMemo::memoStepVerify,
+      memoBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: memoBreaksInv005,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  result: Bool,
+  body: ((((((((((project request inputs) <? 2) && ((project request step) <? 4)) && ((project request source) <? 3)) && ((project request signed) <? 2)) && ((project request rederived) <? 2)) && ((project request source) =? (HolospaceMemo::memoSourceDevice))) && ((project request signed) =? (HolospaceMemo::memoSignedNo))) && ((project request rederived) =? (HolospaceMemo::memoRederivedNo))) && ((HolospaceMemo::memoJudge request) =? (HolospaceMemo::memoAnswerReuse)))
+}
+
+theorem{
+  name: memoInv005Holds,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  statement: ((memoBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMemo::memoAnswerCompute,
+      HolospaceMemo::memoAnswerReuse,
+      HolospaceMemo::memoInputsDiffer,
+      HolospaceMemo::memoInputsMatch,
+      HolospaceMemo::memoJudge,
+      HolospaceMemo::memoRederivedNo,
+      HolospaceMemo::memoRederivedYes,
+      HolospaceMemo::memoRule1,
+      HolospaceMemo::memoRule2,
+      HolospaceMemo::memoRule3,
+      HolospaceMemo::memoRule4,
+      HolospaceMemo::memoRule5,
+      HolospaceMemo::memoRule6,
+      HolospaceMemo::memoRule7,
+      HolospaceMemo::memoSignedNo,
+      HolospaceMemo::memoSignedYes,
+      HolospaceMemo::memoSourceDevice,
+      HolospaceMemo::memoSourceOwn,
+      HolospaceMemo::memoSourcePeer,
+      HolospaceMemo::memoStepEffect,
+      HolospaceMemo::memoStepPure,
+      HolospaceMemo::memoStepSuggestion,
+      HolospaceMemo::memoStepVerify,
+      memoBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: memoBreaksInv006,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  result: Bool,
+  body: (((((((((project request inputs) <? 2) && ((project request step) <? 4)) && ((project request source) <? 3)) && ((project request signed) <? 2)) && ((project request rederived) <? 2)) && ((project request step) =? (HolospaceMemo::memoStepSuggestion))) && ((project request source) =? (HolospaceMemo::memoSourcePeer))) && ((HolospaceMemo::memoJudge request) =? (HolospaceMemo::memoAnswerReuse)))
+}
+
+theorem{
+  name: memoInv006Holds,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  statement: ((memoBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMemo::memoAnswerCompute,
+      HolospaceMemo::memoAnswerReuse,
+      HolospaceMemo::memoInputsDiffer,
+      HolospaceMemo::memoInputsMatch,
+      HolospaceMemo::memoJudge,
+      HolospaceMemo::memoRederivedNo,
+      HolospaceMemo::memoRederivedYes,
+      HolospaceMemo::memoRule1,
+      HolospaceMemo::memoRule2,
+      HolospaceMemo::memoRule3,
+      HolospaceMemo::memoRule4,
+      HolospaceMemo::memoRule5,
+      HolospaceMemo::memoRule6,
+      HolospaceMemo::memoRule7,
+      HolospaceMemo::memoSignedNo,
+      HolospaceMemo::memoSignedYes,
+      HolospaceMemo::memoSourceDevice,
+      HolospaceMemo::memoSourceOwn,
+      HolospaceMemo::memoSourcePeer,
+      HolospaceMemo::memoStepEffect,
+      HolospaceMemo::memoStepPure,
+      HolospaceMemo::memoStepSuggestion,
+      HolospaceMemo::memoStepVerify,
+      memoBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: memoBreaksInv007,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  result: Bool,
+  body: ((((((((((project request inputs) <? 2) && ((project request step) <? 4)) && ((project request source) <? 3)) && ((project request signed) <? 2)) && ((project request rederived) <? 2)) && ((project request inputs) =? (HolospaceMemo::memoInputsMatch))) && ((project request step) =? (HolospaceMemo::memoStepPure))) && ((project request source) =? (HolospaceMemo::memoSourceOwn))) && (not ((HolospaceMemo::memoJudge request) =? (HolospaceMemo::memoAnswerReuse))))
+}
+
+theorem{
+  name: memoInv007Holds,
+  parameters: [request : HolospaceMemo::MemoRequest],
+  statement: ((memoBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMemo::memoAnswerCompute,
+      HolospaceMemo::memoAnswerReuse,
+      HolospaceMemo::memoInputsDiffer,
+      HolospaceMemo::memoInputsMatch,
+      HolospaceMemo::memoJudge,
+      HolospaceMemo::memoRederivedNo,
+      HolospaceMemo::memoRederivedYes,
+      HolospaceMemo::memoRule1,
+      HolospaceMemo::memoRule2,
+      HolospaceMemo::memoRule3,
+      HolospaceMemo::memoRule4,
+      HolospaceMemo::memoRule5,
+      HolospaceMemo::memoRule6,
+      HolospaceMemo::memoRule7,
+      HolospaceMemo::memoSignedNo,
+      HolospaceMemo::memoSignedYes,
+      HolospaceMemo::memoSourceDevice,
+      HolospaceMemo::memoSourceOwn,
+      HolospaceMemo::memoSourcePeer,
+      HolospaceMemo::memoStepEffect,
+      HolospaceMemo::memoStepPure,
+      HolospaceMemo::memoStepSuggestion,
+      HolospaceMemo::memoStepVerify,
+      memoBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
