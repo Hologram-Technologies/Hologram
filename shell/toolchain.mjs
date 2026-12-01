@@ -722,17 +722,22 @@ export async function inProcessHost({ dir, keep = false }) {
   const { join, dirname } = await import("node:path");
   const { pathToFileURL } = await import("node:url");
   const { runJob } = await import("./toolchain-job.mjs");
-  // One folder per set of modules, written once: the same toolchain's jobs import the same files.
+  // One folder per set of modules, written once: the same toolchain's jobs import the same files. The folder is kept
+  // as a promise from the first ask, so jobs that start together (speculation checks its candidates side by side) wait
+  // for the one write; none writes over a file another is importing (writeFile empties a file before it fills it).
   const mounted = new Map();
+  let folders = 0;
   const mount = async (modules) => {
     const key = [...modules].map(([path, bytes]) => `${path}:${bytes.length}`).sort().join("|");
     if (!mounted.has(key)) {
-      const at = join(dir, `modules-${mounted.size}`);
-      for (const [path, bytes] of modules) { await mkdir(dirname(join(at, path)), { recursive: true }); await writeFile(join(at, path), bytes); }
-      await writeFile(join(at, "package.json"), '{"type":"module"}\n');
-      mounted.set(key, at);
+      const at = join(dir, `modules-${folders++}`);
+      mounted.set(key, (async () => {
+        for (const [path, bytes] of modules) { await mkdir(dirname(join(at, path)), { recursive: true }); await writeFile(join(at, path), bytes); }
+        await writeFile(join(at, "package.json"), '{"type":"module"}\n');
+        return at;
+      })());
     }
-    const at = mounted.get(key);
+    const at = await mounted.get(key);
     return (path) => pathToFileURL(join(at, path)).href;
   };
   let loaders = 0;
