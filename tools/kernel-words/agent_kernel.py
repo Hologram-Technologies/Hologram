@@ -1,7 +1,7 @@
 """Assembles the agent kernel (agent/) from its words' rule tables: renders each word with kgen.py, writes the router
 HolospaceAgent.lex.tex (route, dispatch, the application record with each word's covering acceptance vectors), the
 modules in app/lexlean.toml, one row per word in model/ids.toml and its scenario in features/suites/holospace.feature.
-Idempotent: run it again after a spec changes, then `npx prism-code@0.11.9 build` in agent/. A dev aid trusted only
+Idempotent: run it again after a spec changes, then `npx prism-code@<the pinned version> build` in agent/. A dev aid trusted only
 for reproducing, byte for byte, what Lean's kernel then proves (check.py --kernel agent).
 Usage: agent_kernel.py <repo>"""
 import json, pathlib, re, sys
