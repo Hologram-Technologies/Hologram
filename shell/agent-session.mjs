@@ -11,6 +11,7 @@ import { openReview } from "./agent-review.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { ask as askWord } from "./agent-kernel.mjs";
 import { resolveMentions } from "./agent-mentions.mjs";
+import { webItems } from "./agent-web.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
 export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read" });
@@ -29,7 +30,12 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   const budget = settings.budget ?? { left: Infinity };
   const pack = (items) => buildPack({ kernels, fs: branch.vfs.fs, root, items, grants: settings.grants ?? new Set(), privacy });
   // Files named and Cursor's @ mentions (agent-mentions.mjs) as pack items, and the paths the rules' globs see.
-  const mentioned = (files, context) => resolveMentions([...files, ...context], { branch, root });
+  // @web and @docs pages come through the egress and context words as fetched content (agent-web.mjs).
+  const mentioned = async (files, context) => {
+    const local = resolveMentions([...files, ...context.filter((m) => m?.web === undefined && m?.docs === undefined)], { branch, root });
+    const pages = await webItems(context, { kernels, web: settings.web ?? {}, fetch: settings.webFetch ?? globalThis.fetch, privacy });
+    return { ...local, items: [...local.items, ...pages] };
+  };
 
   // The project's rules for a request (HK-33): Cursor's .cursor/rules, AGENTS.md, CLAUDE.md, the Prism skill, the person's.
   const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [] }), ...(memories?.asRules() ?? [])], { files, named })).text;
@@ -43,7 +49,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
 
   /** Ask mode: a question about the code, with the files named. Nothing is written. */
   async function chat(question, { files = [], context = [], onEvent } = {}) {
-    const m = mentioned(files, context);
+    const m = await mentioned(files, context);
     const p = await pack(m.items);
     const out = await call(p, [{ role: "user", content: question }], { system: "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
     const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
@@ -125,7 +131,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
     const messages = [{ role: "user", content: goal }];
     const calls = [];
-    const m = mentioned(files, context);
+    const m = await mentioned(files, context);
     for (let turn = 0; turn < maxTurns; turn += 1) {
       const p = await pack(m.items);
       const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
@@ -161,5 +167,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   /** The person clears the session's taint (HK-31: only the person may). */
   const trust = () => tools.taintBy("clear", "person");
 
-  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, transcript: t, branch, budget, tools });
+  /** The docs pages the person named in the AI settings, for the @ menu (agent-web.mjs). */
+  const docs = () => (settings.web?.docs ?? []).map((d) => d.name);
+
+  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools });
 }

@@ -106,12 +106,12 @@
   }
   // A pill is what the person pointed at with @: a file (or lines of it), a folder, a symbol, the terminal's last
   // output, the IDE's problems, or the agent's changes. It is sent as a mention; the holospace decides what enters.
-  const KIND = { folder: ["folder", (p) => `${p.folder.split("/").pop() || "Workspace"}/`], code: ["code", (p) => p.code], terminal: ["term", () => "Terminal"], problems: ["warn", () => "Problems"], git: ["branch", () => "Git changes"] };
+  const KIND = { web: ["globe", (p) => { try { return new URL(p.web).host; } catch { return "Web"; } }], docs: ["globe", (p) => `Docs: ${p.docs}`], folder: ["folder", (p) => `${p.folder.split("/").pop() || "Workspace"}/`], code: ["code", (p) => p.code], terminal: ["term", () => "Terminal"], problems: ["warn", () => "Problems"], git: ["branch", () => "Git changes"] };
   const kindOf = (p) => Object.keys(KIND).find((k) => p[k] !== undefined) ?? "file";
   const pillIcon = (p) => KIND[kindOf(p)]?.[0] ?? "file";
   const pillName = (p) => (KIND[kindOf(p)] ? KIND[kindOf(p)][1](p) : p.lines ? `${p.path.split("/").pop()} (${p.lines[0]}–${p.lines[1]})` : p.path.split("/").pop());
-  const pillKey = (p) => JSON.stringify([kindOf(p), p.path ?? p.folder ?? p.code ?? null, p.lines ?? null]);
-  const mentionOf = (p) => ({ folder: { folder: p.folder }, code: { code: p.code }, terminal: { terminal: true }, problems: { problems: true }, git: { git: true } })[kindOf(p)] ?? (p.lines ? { file: p.path, lines: p.lines } : p.path);
+  const pillKey = (p) => JSON.stringify([kindOf(p), p.path ?? p.folder ?? p.code ?? p.web ?? p.docs ?? null, p.lines ?? null]);
+  const mentionOf = (p) => ({ web: { web: p.web }, docs: { docs: p.docs }, folder: { folder: p.folder }, code: { code: p.code }, terminal: { terminal: true }, problems: { problems: true }, git: { git: true } })[kindOf(p)] ?? (p.lines ? { file: p.path, lines: p.lines } : p.path);
   function addPill(p) { if (!state.pills.some((x) => pillKey(x) === pillKey(p))) state.pills.push(p); paint(); input.focus(); }
   function notice(text) { thread.hidden = false; thread.append(el("div", { class: "notice", text })); }
 
@@ -240,6 +240,10 @@
       { name: "Problems", icon: "warn", hint: "diagnostics", run: take({ problems: true }) },
       { name: "Git changes", icon: "branch", hint: "the agent's branch", run: take({ git: true }) },
     ].filter((m) => !q || m.name.toLowerCase().includes(q));
+    // @https://… is a Web page; the docs pages named in the AI settings come by name. Each is fetched by the holospace
+    // only from a host the person granted, and enters as untrusted content.
+    if (/^https:\/\/\S+$/.test(query)) more.unshift({ name: query, icon: "globe", hint: "Web page", run: take({ web: query }) });
+    for (const d of (state.docs ?? []).filter((d) => !q || d.toLowerCase().includes(q)).slice(0, 4)) more.push({ name: d, icon: "globe", hint: "Docs", run: take({ docs: d }) });
     const code = /^[A-Za-z_$][\w$]*$/.test(query) ? [{ name: query, icon: "code", hint: "where it is defined", run: take({ code: query }) }] : [];
     const found = [...folders.map((d) => ({ name: `${d}/`, icon: "folder", run: take({ folder: d }) })), ...files.map((f) => ({ name: f, icon: "file", run: take({ path: f }) }))];
     return [
@@ -291,6 +295,7 @@
       if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
       schedule();
     } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }
+    else if (m.type === "docs") { state.docs = Array.isArray(m.docs) ? m.docs.map(String) : []; }
     else if (m.type === "files") { state.files = m.files ?? []; if (state.menu && input.value.includes("@")) openMenu(input, contextMenu(input.value.slice(input.value.lastIndexOf("@") + 1, input.selectionStart))); }
     else if (m.type === "pills") { for (const p of m.pills ?? []) addPill(p); }
     else if (m.type === "history") { state.chats = (m.chats ?? []).slice(0, 8).map((t) => ({ title: t.note, age: t.at ? ages(Date.now() - t.at) : "" })); paint(); }

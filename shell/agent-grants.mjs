@@ -27,6 +27,10 @@ export function checkSettings(s) {
   if (!Array.isArray(s.allowlist ?? []) || !(s.allowlist ?? []).every((c) => /^[A-Za-z0-9._-]{1,64}$/.test(c))) refuse("agent.settings", "the allowlist holds command names");
   if (!Array.isArray(s.secrets ?? []) || !(s.secrets ?? []).every((n) => /^[a-z0-9][a-z0-9-]{0,62}$/.test(n))) refuse("agent.settings", "the vault's names are short lower-case names");
   if (!Array.isArray(s.mcp ?? []) || !(s.mcp ?? []).every((m) => typeof m.name === "string" && typeof m.url === "string" && typeof m.grant === "string" && Object.values(m.classes ?? {}).every((c) => CLASSES.includes(c)))) refuse("agent.settings", "an MCP server names its URL, its grant and its tools' classes");
+  // @web and @docs (agent-web.mjs): the hosts the person granted for pages, and docs pages by name; HTTPS only.
+  const host = (h) => typeof h === "string" && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(h);
+  const https = (u) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
+  if (s.web !== undefined && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
   return s;
 }
 

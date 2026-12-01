@@ -20,7 +20,7 @@ export const RESOURCE = Object.freeze({
   "terminal.open": "terminal", "terminal.input": "terminal", "terminal.resize": "terminal", "terminal.close": "terminal",
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
-  "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
+  "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
   "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai",
 });
 
@@ -86,6 +86,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
+    if (call === "ai.docs") return typeof ai.docs === "function" ? ai.docs() : [];
     if (call === "ai.review") return ai.review.files();
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
     if (call === "ai.hunk") return ai.review.act(String(o.path ?? ""), String(o.id ?? ""), String(o.action ?? ""), "person");
@@ -217,6 +218,8 @@ function mentionsOf(list, terminal) {
     else if (m.terminal === true && terminal?.tail) out.push({ terminal: terminal.tail() });
     else if (Array.isArray(m.diagnostics)) out.push({ diagnostics: m.diagnostics.slice(0, 500).map((d) => ({ path: String(d?.path ?? ""), line: Number(d?.line) || 0, severity: String(d?.severity ?? "error"), message: String(d?.message ?? "").slice(0, 500) })) });
     else if (m.git === true) out.push({ git: true });
+    else if (typeof m.web === "string" && m.web.startsWith("https://") && m.web.length <= 2048) out.push({ web: m.web });
+    else if (typeof m.docs === "string" && m.docs.length <= 64) out.push({ docs: m.docs });
   }
   return out;
 }

@@ -223,7 +223,10 @@ function activate(context) {
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
             await refreshReview({ open: m.mode !== "ask" });
           }
-          else if (m.type === "files") webview.postMessage({ type: "files", files: (await vscode.workspace.findFiles("**/*", "**/{node_modules,.git,.prism}/**", 2000)).map(relOf).filter(Boolean) });
+          else if (m.type === "files") {
+            webview.postMessage({ type: "files", files: (await vscode.workspace.findFiles("**/*", "**/{node_modules,.git,.prism}/**", 2000)).map(relOf).filter(Boolean) });
+            webview.postMessage({ type: "docs", docs: await call("ai.docs", {}).catch(() => []) });
+          }
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });
           else if (m.type === "keepAll" || m.type === "undoAll") { for (const f of review) await call("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
