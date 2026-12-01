@@ -101,7 +101,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(await page.evaluate(() => window.holospace.start), { asked: "nothing", setting: "shown", choice: "new", answer: "project" }, "the kernel said what the choice does");
       assert.deepEqual(await page.evaluate(() => [window.holospace.verdict, window.holospace.error]), ["verified", null]);
       const asked = new URLSearchParams(new URL(page.url()).hash.slice(1));
-      assert.deepEqual([asked.get("app"), asked.get("holo"), asked.has("edit"), asked.has("new")], [starter, "./starter/app.holo", true, true], "the link names the project, so a reload opens it again");
+      assert.deepEqual([asked.get("app"), asked.get("holo"), asked.has("edit"), /^[0-9a-f]{64}$/.test(asked.get("new"))], [starter, "./starter/app.holo", true, true], "the link names the project by its own ID, so a reload opens it again");
+      // A new project is a holospace of its own, and empty: nothing of the starter, or of another project, is in it.
+      const workspaceOf = () => page.evaluate(async () => [window.holospace.app.id, (await window.holospace.terminal.workspace.readDirectory("")).map((e) => e.name)]);
+      await page.waitForFunction(() => window.holospace?.terminal?.workspace, null, { timeout: 60_000 });
+      const [firstId, firstFiles] = await workspaceOf();
+      assert.deepEqual(firstFiles, [], "a new project's workspace is empty");
+      await page.evaluate(() => window.holospace.terminal.workspace.writeFile("mine.txt", new TextEncoder().encode("mine")));
       assert.deepEqual(await page.evaluate(() => [document.getElementById("welcome").hidden, document.documentElement.classList.contains("welcome"), document.documentElement.classList.contains("studio")]), [true, false, true]);
       assert.equal(await page.locator("prism-frame").isVisible().catch(() => false), false, "no bar is drawn above a project begun from the start page");
       // With no editor pinned here the page shows the app itself, under its own small bar.
@@ -110,6 +116,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await fresh(page, page.url());
       await page.waitForFunction(() => window.holospace?.verdict !== null && window.holospace?.verdict !== undefined, null, { timeout: 120_000 });
       assert.deepEqual(await page.evaluate(() => [window.holospace.verdict, window.holospace.welcome ?? false, document.documentElement.classList.contains("studio")]), ["verified", false, true]);
+      await page.waitForFunction(() => window.holospace?.terminal?.workspace, null, { timeout: 60_000 });
+      assert.deepEqual(await workspaceOf(), [firstId, ["mine.txt"]], "the link opens the same project, with what was put there");
+      // Another New Project is another holospace, empty.
+      await fresh(page, `${url}space.html#welcome`);
+      await page.waitForFunction(() => window.holospace?.welcome === true, null, { timeout: 60_000 });
+      await page.locator("#wb-columns [data-do='new']").first().click();
+      await page.waitForFunction(() => window.holospace?.terminal?.workspace, null, { timeout: 120_000 });
+      const [secondId, secondFiles] = await workspaceOf();
+      assert.notEqual(secondId, firstId, "each New Project is a holospace of its own");
+      assert.deepEqual(secondFiles, []);
       // A project begun here is said under Recent, and "Show welcome page on startup", unticked, goes straight to it.
       await fresh(page, `${url}space.html#welcome`);
       await page.waitForFunction(() => window.holospace?.welcome === true, null, { timeout: 60_000 });

@@ -80,6 +80,13 @@ test("images a View carries are shown from the document itself, and nothing else
 
 test("a View larger than the bound is refused, and names that are object keys are not files", () => {
   assert.throws(() => viewFiles({ entry: "index.html", files: new Map([["index.html", new Uint8Array(VIEW_MAXIMUM + 1)]]) }), (e) => e.code === "view.size");
+  assert.throws(() => viewFiles({ entry: "index.html", files: new Map([["index.html", new Uint8Array(VIEW_MAXIMUM / 2)], ["logo.png", new Uint8Array(VIEW_MAXIMUM / 2 + 1)]]) }), (e) => e.code === "view.size", "text and images count together");
+  // What is not carried counts for nothing: a View with 12 MB of WebAssembly beside its page (a registered app's,
+  // LexLean-R4 Universal Workspace) opens, and the WebAssembly is left out as before.
+  const big = new Uint8Array(3 * VIEW_MAXIMUM);
+  big[0] = 0xff; // not UTF-8
+  const opened = viewFiles({ entry: "index.html", files: new Map([["index.html", new TextEncoder().encode("<p>hi</p>")], ["app_bg.wasm", big]]) });
+  assert.deepEqual(Object.keys(opened.files), ["index.html"]);
   assert.equal(viewFiles(null), null);
   const html = viewDocument({ entry: "index.html", files: { "index.html": '<img src="constructor"><img src="__proto__"><link rel="stylesheet" href="toString">' } });
   assert.ok(html.includes('<img src="constructor"><img src="__proto__">'));

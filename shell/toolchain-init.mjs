@@ -208,19 +208,25 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     const clash = [];
     for (const path of files.keys()) if ((await stat(at(path))) && !(await same(path))) clash.push(path);
     if (clash.length > 0 && !options.force) throw initError("template.exists", `${clash.slice(0, 5).join(", ")}${clash.length > 5 ? ` and ${clash.length - 5} more` : ""} already exist in ${where} with other bytes; pass --force to overwrite`);
+    // Every file is written in one change where the workspace takes many at once (a stored workspace's writeFiles:
+    // one manifest, all of the files or none), rather than one change per file.
+    const batch = new Map();
     let written = 0;
     let kept = 0;
     for (const [path, bytes] of files) {
       if (await same(path)) { kept += 1; continue; }
-      await workspace.writeFile(at(path), bytes);
+      batch.set(at(path), bytes);
       written += 1;
     }
-    await workspace.writeFile(at("prism.toml"), enc.encode(templateManifest(name)));
+    batch.set(at("prism.toml"), enc.encode(templateManifest(name)));
     let page = false;
-    if (!(await stat(at(`${APP_FOLDER}/${PAGE_FOLDER}`)))) {
-      for (const [file, bytes] of [...template.page].sort(([a], [b]) => (a < b ? -1 : 1))) await workspace.writeFile(at(`${APP_FOLDER}/${PAGE_FOLDER}/${file}`), enc.encode(dec.decode(bytes).replaceAll("\r\n", "\n")));
+    const pageFolder = at(`${APP_FOLDER}/${PAGE_FOLDER}`);
+    if (!(await stat(pageFolder)) && ![...batch.keys()].some((path) => path.startsWith(`${pageFolder}/`))) {
+      for (const [file, bytes] of [...template.page].sort(([a], [b]) => (a < b ? -1 : 1))) batch.set(`${pageFolder}/${file}`, enc.encode(dec.decode(bytes).replaceAll("\r\n", "\n")));
       page = true;
     }
+    if (typeof workspace.writeFiles === "function") await workspace.writeFiles([...batch]);
+    else for (const [path, bytes] of batch) await workspace.writeFile(path, bytes);
     say(1, `Creating ${name} in ${where}\n`);
     say(1, `  prism.toml             application ${name} 0.1.0, no capabilities granted\n`);
     say(1, `  the canonical template ${written + kept} files of ${index.repository}, ${index.label}\n`);
