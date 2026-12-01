@@ -86,6 +86,8 @@ export interface BootOptions {
   forwardPreviewErrors?: boolean | "exceptions-only";
   /** Restore the tree kept under `name` and keep every change (persist.mjs), in `store` or the browser's best. */
   persist?: { name: string; store?: unknown };
+  /** Where previews are served: zones tried in order, each held to the pinned preview files (preview-host.mjs). */
+  preview?: { zones: (string | { zone: string; scheme?: "https" | "http" })[] };
   /** Kernels already opened (kernel.mjs's openKernels); otherwise the pinned ones are opened. */
   kernels?: unknown;
   /** Open the kernels and transpile commands early (default true). */

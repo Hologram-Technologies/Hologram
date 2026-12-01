@@ -124,7 +124,9 @@ export function headBytes(first, headers) {
  */
 export async function wireFetch(open, request) {
   const url = new URL(request.url);
-  const body = request.body ? new Uint8Array(await request.arrayBuffer()) : null;
+  // By its method, not by request.body, which Firefox does not have.
+  const bytes = request.method === "GET" || request.method === "HEAD" ? null : new Uint8Array(await request.arrayBuffer());
+  const body = bytes?.length ? bytes : null;
   const headers = [["Host", url.host]];
   for (const [name, value] of request.headers) if (!["host", "connection", "content-length", "transfer-encoding"].includes(name)) headers.push([name, value]);
   if (body || !["GET", "HEAD"].includes(request.method)) headers.push(["Content-Length", String(body?.length ?? 0)]);

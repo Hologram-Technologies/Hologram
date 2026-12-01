@@ -29,12 +29,12 @@
   }
  ],
  "still_open": [
-  "Name the wildcard domain for D2 (the approach is accepted).",
+  "Name the preview zone's domain for D2 (approach recorded in d2_refinement); then set it in shell/preview/zones.mjs and deploy the Worker (shell/preview/README.md).",
   "Legal review of an @webcontainer/api compatibility alias (API compatibility only, no trademark use) and its package name: held for legal review by the owner.",
   "Run Qortara's mandatory checks (repository-documents, architecture-index, all) with the Qortara runtime."
  ],
  "owner_todo": [
-  "Name D2's domain.",
+  "Choose and register the preview zone's domain, add its wildcard DNS record in Cloudflare, deploy shell/preview/worker, and pin shell/preview/site on IPFS.",
   "Commission the alias's legal review.",
   "Run Qortara's checks, then close this action with that evidence."
  ],
@@ -50,5 +50,17 @@
   "as": "proposed",
   "how": "The owner stated, in a Claude Code session on 2026-11-30, that they are the owner and accepted D1 to D4 as proposed; the agent recorded it here and named them in GOVERNANCE.md at their direction."
  },
- "verification_note": "Neither the acceptance nor the owner's identity was verified by the Qortara runtime: no qortara CLI was available in the session (not on npm, pip or cargo, none installed). Run Qortara's checks to verify, and keep .qortara/ journals to the runtime."
+ "verification_note": "Neither the acceptance nor the owner's identity was verified by the Qortara runtime: no qortara CLI was available in the session (not on npm, pip or cargo, none installed). Run Qortara's checks to verify, and keep .qortara/ journals to the runtime.",
+ "d2_refinement": {
+  "on": "2026-12-01",
+  "owner_words": [
+   "lets use: uor.foundation",
+   "can we host it on IPFS just like uor website?",
+   "proceed with most optimal solution",
+   "aim to make it as decentralized as possible as well as low latency and robust"
+  ],
+  "recorded_approach": "Preview origins <id>--<port>.<zone> on a preview zone of its own domain (the agent advised against uor.foundation itself: a preview on a subdomain of it could set cookies for it). The zone serves only the pinned preview site (shell/preview/site, SHA-256 and BLAKE3 in shell/preview/manifest.mjs), published on IPFS like the UOR site and served at the wildcard by a Cloudflare Worker that carries those bytes and runs no other logic (or any static host with a wildcard name). A tab holds a zone's files to the pins before using it and fails over across the zones it is given.",
+  "differs_from_d2": "D2 said 'served statically (DNS only, no server)'. A Cloudflare IPFS gateway maps one hostname per gateway and its docs name no wildcard, so the wildcard is served by a Worker that returns fixed bytes by path: static in effect, but a Worker is code at the edge. Any static wildcard host serving the same bytes replaces it.",
+  "status": "Approach recorded from the owner's direction; the zone's domain is NOT_ESTABLISHED."
+ }
 }

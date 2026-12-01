@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { servePreview } from "../preview/serve.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -26,7 +27,9 @@ const holospace = createServer(async (request, response) => {
 });
 const host = createServer((_request, response) => { response.setHeader("content-type", "text/html"); response.end(`<!doctype html><meta charset="utf-8"><title>host</title><div id="embed"></div>`); });
 await Promise.all([new Promise((r) => holospace.listen(0, "127.0.0.1", r)), new Promise((r) => host.listen(0, "localhost", r))]);
-test.after(() => { holospace.close(); host.close(); });
+// A preview zone on this machine (preview/serve.mjs): the embedded project's server is drawn from it.
+const zone = await servePreview({ port: 0 });
+test.after(() => { holospace.close(); host.close(); zone.server.close(); });
 const HS = `http://127.0.0.1:${holospace.address().port}/`;
 
 const PROJECT = {
@@ -48,9 +51,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       page.on("pageerror", (error) => errors.push(`host: ${error}`));
       page.on("popup", (popup) => popup.on("pageerror", (error) => errors.push(`popup: ${error}`)));
       await page.goto(`http://localhost:${host.address().port}/`);
-      const out = await page.evaluate(async ({ HS, PROJECT }) => {
+      const out = await page.evaluate(async ({ HS, PROJECT, previewZones }) => {
         const sdk = (await import(`${HS}sdk.mjs`)).default;
-        const vm = await sdk.embedProject("embed", PROJECT, { openFile: "index.js", height: 480, theme: "dark" });
+        const vm = await sdk.embedProject("embed", PROJECT, { openFile: "index.js", height: 480, theme: "dark", previewZones });
         const frame = document.querySelector("iframe");
         let url = null;
         for (let i = 0; i < 200 && !url; i += 1) { url = await vm.preview.getUrl(); if (!url) await new Promise((r) => setTimeout(r, 50)); }
@@ -66,9 +69,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const refused = await sdk.embedProjectId("x", "some-id").then(() => null, (e) => e.code);
         const bad = await vm.editor.openFile("index.js").then(() => "ok", (e) => e.message);
         return { url, after, deps, files: Object.keys(snapshot).sort(), added: snapshot["src/added.js"], sameVm: again === vm, refused, frameId: frame.id, bad };
-      }, { HS, PROJECT });
-      assert.equal(out.url, "http://localhost:3000/");
-      assert.equal(out.after, "http://localhost:3000/path");
+      }, { HS, PROJECT, previewZones: [zone.zone] });
+      const previewOrigin = new RegExp(`^http://[0-9a-f]{20}--3000\\.localhost:${zone.port}/`);
+      assert.match(out.url, previewOrigin, "the project's server at an origin of its own on the zone");
+      assert.match(out.after, new RegExp(`${previewOrigin.source}path$`));
       assert.deepEqual(out.deps, {});
       assert.deepEqual(out.files, ["index.js", "package-lock.json", "package.json", "src/added.js"], "README.md removed; the lockfile npm install wrote; nothing of node_modules");
       assert.equal(out.added, "export default 1;\n");
@@ -81,7 +85,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const seen = await embedded.evaluate(() => ({ theme: document.documentElement.dataset.theme, view: document.body.dataset.view, sidebar: document.body.dataset.sidebar, status: document.querySelector(".status").textContent, preview: document.querySelector(".screen").textContent, terminal: document.querySelector(".terminal").textContent }));
       assert.deepEqual([seen.theme, seen.view, seen.sidebar], ["light", "preview", "0"]);
       assert.equal(seen.status, "server on port 3000");
-      assert.match(seen.preview, /^200 OK text\/plain, 16 bytes from port 3000/, "the server answered the page's request for /path");
+      // The preview pane draws the server's page for /path, from its preview origin.
+      let drawn = null;
+      for (let i = 0; i < 100 && !drawn; i += 1) { drawn = page.frames().find((f) => previewOrigin.test(f.url()) && f.url().endsWith("/path")); if (!drawn) await page.waitForTimeout(100); }
+      assert.ok(drawn, "the page itself, framed in the preview pane");
+      await drawn.waitForFunction(() => document.body?.textContent === "hello from /path", null, { timeout: 10000 });
       assert.match(seen.terminal, /npm install && npm run start[\s\S]*listening/);
       // openProject: a new tab says hello and is given the project.
       const [popup] = await Promise.all([page.waitForEvent("popup"), page.evaluate(async ({ HS }) => {

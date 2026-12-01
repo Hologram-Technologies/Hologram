@@ -11,6 +11,7 @@
 // isolation, a server, an account or an API key.
 import { createVfs, fsError, glob, normalize, vfsProvider } from "./vfs.mjs";
 import { createNetwork } from "./network.mjs";
+import { DEFAULT_ZONES } from "./preview/zones.mjs";
 
 const failure = (code, message) => Object.assign(new Error(message), { code });
 const enc = new TextEncoder();
@@ -34,13 +35,25 @@ export const auth = Object.freeze({
 });
 export const PreviewMessageType = Object.freeze({ UncaughtException: "PREVIEW_UNCAUGHT_EXCEPTION", UnhandledRejection: "PREVIEW_UNHANDLED_REJECTION", ConsoleError: "PREVIEW_CONSOLE_ERROR" });
 
-/** Reloads a preview frame (WebContainers' reloadPreview): a soft reload, then a hard one if it did not answer. */
+/**
+ * Reloads a preview frame (WebContainers' reloadPreview): the preview's page is asked to reload itself (the preview
+ * script answers, preview-host.mjs); one that does not answer within `hardRefreshTimeout` ms is loaded again. Settles
+ * once the page has loaded again.
+ */
 export async function reloadPreview(preview, hardRefreshTimeout = 200) {
   const src = preview.src;
   await new Promise((done) => {
-    const timer = setTimeout(() => { preview.src = src; done(); }, hardRefreshTimeout);
-    preview.addEventListener("load", () => { clearTimeout(timer); done(); }, { once: true });
-    try { preview.contentWindow?.location.reload(); } catch { preview.src = src; }
+    const settle = () => { clearTimeout(timer); window.removeEventListener("message", heard); done(); };
+    // Asked and answered: done once the page has loaded again.
+    const heard = (event) => {
+      if (event.source !== preview.contentWindow || event.data?.protocol !== "holospace-preview/1" || event.data.type !== "reloading") return;
+      clearTimeout(timer);
+      window.removeEventListener("message", heard);
+      preview.addEventListener("load", () => done(), { once: true });
+    };
+    const timer = setTimeout(() => { preview.src = src; settle(); }, hardRefreshTimeout);
+    window.addEventListener("message", heard);
+    try { preview.contentWindow?.postMessage({ protocol: "holospace-preview/1", type: "reload" }, "*"); } catch { preview.src = src; settle(); }
   });
 }
 
@@ -90,7 +103,7 @@ async function kernelsInWorker() {
 }
 
 export class WebContainer {
-  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null; #resolveTable = null; #network; #installFrom; #githubFrom;
+  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null; #resolveTable = null; #network; #installFrom; #githubFrom; #previews = null; #previewsReady = null; #onPreviewMessage = null;
 
   /**
    * One instance at a time, as WebContainers. Holospace options beside WebContainers' own: `kernels` (an opened set,
@@ -135,11 +148,29 @@ export class WebContainer {
     this.#workdir = `/home/${options.workdirName ?? "project"}`;
     this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
     // The container's loopback network (network.mjs): a port opened by any of its processes is announced, as
-    // WebContainers announces it. Its URL is the loopback's until the preview origin is named (Phase 2, preview).
+    // WebContainers announces it. With preview zones (Holospace's own option, `preview: { zones }`), each port is
+    // given an origin of its own on the first zone that holds to the pinned files (preview-host.mjs), and announced
+    // once that origin answers; without them, or when no zone can, its URL is the loopback's.
+    const zones = options.preview?.zones ?? DEFAULT_ZONES;
+    if (zones.length && typeof document !== "undefined") {
+      const errors = () => ({ true: "all", "exceptions-only": "exceptions" })[String(this.#options.forwardPreviewErrors)] ?? "none";
+      this.#previewsReady = import("./preview-host.mjs").then(({ createPreviewHost }) => {
+        this.#previews = createPreviewHost({ zones, fetchPort: (port, path, init) => this.holospace.fetch(port, path, init), script: () => this.#previewScript, errors, onPassedOver: (zone, error) => this.#emit("error", { message: `preview zone ${zone.zone} passed over: ${error.message}` }) });
+        // What a preview's page says went wrong, from its own origin only.
+        this.#onPreviewMessage = (event) => { if (this.#previews?.isPreviewOrigin(event.origin) && isPreviewMessage(event.data)) this.#emit("preview-message", event.data); };
+        globalThis.addEventListener?.("message", this.#onPreviewMessage);
+        return this.#previews;
+      });
+      this.#previewsReady.catch(() => {});
+    }
+    const local = (port) => `http://localhost:${port}`;
     this.#network = createNetwork({ onPort: (port, type) => {
-      const url = `http://localhost:${port}`;
-      this.#emit("port", port, type, url);
-      if (type === "open") this.#emit("server-ready", port, url);
+      if (!this.#previewsReady) { this.#emit("port", port, type, local(port)); if (type === "open") this.#emit("server-ready", port, local(port)); return; }
+      if (type === "close") { const url = this.#previews?.urlOf(port) ?? local(port); this.#previews?.close(port); this.#emit("port", port, "close", url); return; }
+      this.#previewsReady.then((host) => host.open(port)).then(
+        (url) => { this.#emit("port", port, "open", url); this.#emit("server-ready", port, url); },
+        (error) => { this.#emit("error", { message: error.message }); this.#emit("port", port, "open", local(port)); this.#emit("server-ready", port, local(port)); },
+      );
     } });
     // Opening the kernels and transpiling a command do not depend on each other, so both start as early as they
     // can and run at once: the kernels now, in the background (nothing waits on boot for them), and a command's
@@ -434,6 +465,8 @@ export class WebContainer {
     this.#torn = true;
     this.#events.clear();
     this.#keeper?.close().catch(() => {});
+    this.#previews?.closeAll();
+    if (this.#onPreviewMessage) globalThis.removeEventListener?.("message", this.#onPreviewMessage);
     if (booted === this) booted = null;
   }
 }

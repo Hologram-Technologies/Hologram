@@ -32,6 +32,8 @@ export interface ProjectOptions {
   terminalHeight?: number;
   theme?: UiThemeOption;
   view?: UiViewOption;
+  /** Holospace's own: the preview zones a project's servers are drawn from, tried in order (the pinned default if none). */
+  previewZones?: string[];
 }
 export interface OpenOptions extends ProjectOptions { newWindow?: boolean; zenMode?: boolean }
 export interface EmbedOptions extends ProjectOptions { height?: number | string; width?: number | string; hideNavigation?: boolean; crossOriginIsolated?: boolean }

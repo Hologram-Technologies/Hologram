@@ -96,13 +96,16 @@ for (const page of SHELL_PAGES) {
   });
 }
 
-test("project.html: the page @holospace/sdk runs a project in reaches HTTPS (npm's registry, GitHub) and nothing else outside", async () => {
+test("project.html: the page @holospace/sdk runs a project in reaches HTTPS and the loopback's preview zones, and nothing else outside", async () => {
   const { directives: d } = policyOf(await text("project.html"));
   // A project installs from the npm registry and imports from GitHub's API and raw content, which may be any HTTPS host
-  // a registry or a mirror names; its scripts, workers, frames and images are still the site's own files.
-  assert.deepEqual(d["connect-src"], ["'self'", "https:"]);
+  // a registry or a mirror names; previews are framed from whichever preview zones the page is given (any host
+  // serving the pinned preview site, held to its hashes first, or one on this machine). Its scripts, workers and
+  // images are still the site's own files.
+  assert.deepEqual(d["connect-src"], ["'self'", "https:", "http://*.localhost:*"]);
+  assert.deepEqual(d["frame-src"], ["'self'", "https:", "http://*.localhost:*"]);
   assert.deepEqual(d["script-src"], ["'self'", "blob:"]);
-  for (const name of ["worker-src", "frame-src", "img-src"]) assert.deepEqual(d[name], ["'self'"], name);
+  for (const name of ["worker-src", "img-src"]) assert.deepEqual(d[name], ["'self'"], name);
   assert.deepEqual(d["trusted-types"], ["holospace"]);
   assert.doesNotMatch(await text("project.mjs"), /\.innerHTML\s*=|insertAdjacentHTML|document\.write/, "its DOM is built by DOM calls, never from markup");
 });

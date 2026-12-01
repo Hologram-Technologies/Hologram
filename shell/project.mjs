@@ -6,8 +6,8 @@
 //
 // What it answers over the port it was given (holospace-sdk/1): the VM's calls, each { id, type, payload } answered
 // { id, result } or { id, error }. It takes a connection only from the page that framed or opened it. The preview pane
-// says where the project's server is and what it answers; drawing the page itself waits for the preview origin
-// (Phase 2, preview).
+// draws the project's server at its preview origin (preview-host.mjs; the zones from ?zones=, else the pinned
+// default); with no zone, it says what the server answers.
 import { WebContainer } from "./api.mjs";
 import { decodeProject, PROTOCOL, UI_THEMES, UI_VIEWS } from "./sdk.mjs";
 
@@ -89,24 +89,34 @@ const asTree = (files) => {
   return root;
 };
 
+let shown = null;
 async function describePreview() {
   if (!ui.server) return;
   const url = new URL(ui.previewPath, ui.server.url).href;
   address.value = url;
+  // At a preview origin, the page itself.
+  if (!url.startsWith(`http://localhost:${ui.server.port}/`)) {
+    if (!shown || !shown.isConnected) { shown = el("iframe", { title: "Preview", className: "page" }); screen.replaceChildren(shown); screen.classList.add("framed"); }
+    if (shown.src !== url) shown.src = url;
+    return;
+  }
   try {
     const answer = await container.holospace.fetch(ui.server.port, ui.previewPath);
     const size = (await answer.clone().arrayBuffer()).byteLength;
     screen.replaceChildren(
       el("p", {}, el("strong", { textContent: `${answer.status} ${answer.statusText}` }), ` ${answer.headers.get("content-type") ?? ""}, ${size} bytes from port ${ui.server.port}`),
-      el("p", { textContent: "The page itself is drawn once the preview origin is published (Phase 2, preview)." }),
+      el("p", { textContent: "No preview zone is set, so the page itself is not drawn: give one (?zones=, or the SDK's previewZones)." }),
     );
   } catch (error) { screen.replaceChildren(el("p", { className: "bad", textContent: `${url}: ${error.message}` })); }
 }
 
 async function start(project, { github = null } = {}) {
-  container = await WebContainer.boot();
+  const zones = (params.get("zones") ?? "").split(",").map((z) => z.trim()).filter(Boolean);
+  container = await WebContainer.boot(zones.length ? { preview: { zones } } : {});
+  container.on("error", ({ message }) => say(`\n${message}\n`));
   container.on("server-ready", (port, url) => { ui.server = { port, url }; status.textContent = `server on port ${port}`; describePreview(); });
   container.on("port", (port, type) => { if (type === "close" && ui.server?.port === port) { ui.server = null; status.textContent = "server stopped"; } });
+  address.addEventListener("keydown", (event) => { if (event.key !== "Enter" || !ui.server) return; try { const at = new URL(address.value, ui.server.url); ui.previewPath = `${at.pathname}${at.search}`; describePreview(); } catch { /* not an address */ } });
   if (github) {
     status.textContent = `importing ${github}`;
     const report = await container.holospace.importGitHub(github);

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https:; worker-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https: http://*.localhost:*; worker-src 'self'; frame-src 'self' https: http://*.localhost:*; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Holospace project</title>
@@ -34,6 +34,8 @@
   body[data-nav="0"] .bar { display: none; }
   .screen { padding: 16px; color: var(--muted); overflow: auto; }
   .screen strong { color: var(--fg); }
+  .screen.framed { padding: 0; }
+  .screen iframe.page { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
   .bad { color: var(--bad); }
   .load { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); }
   .load button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }

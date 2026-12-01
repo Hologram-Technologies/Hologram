@@ -37,6 +37,8 @@ export function projectUrl(route = {}, options = {}, { embed = false } = {}) {
   if (typeof options.showSidebar === "boolean") params.set("showSidebar", options.showSidebar ? "1" : "0");
   if (typeof options.startScript === "string" && options.startScript) params.set("startScript", options.startScript);
   for (const name of ["terminalHeight", "devToolsHeight"]) if (Number.isFinite(options[name])) params.set(name, String(Math.max(0, Math.min(100, Math.round(options[name])))));
+  // Holospace's own: the preview zones the project's servers are drawn from (the pinned default when none are given).
+  if (Array.isArray(options.previewZones) && options.previewZones.length) params.set("zones", options.previewZones.map(String).join(","));
   base.search = params.toString();
   return base.href;
 }
