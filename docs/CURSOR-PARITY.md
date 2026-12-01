@@ -605,3 +605,8 @@ Done since (2026-12-01, the rest of Phase 2):
 - D20: the five upstream issues are open, Hologram-Technologies/hologram#169 to #173.
 
 Phase 2 budgets now: Tab 150 ms met in Chrome on WebGPU (75 ms) and on four isolated threads (95 ms); not met in Firefox (its GPU path is wrong, its CPU 968 ms isolated) or WebKit (391 ms, one thread). Cold index 60 s met on Chrome's WebGPU (52 s); on a CPU it is not (Firefox's GPU embedder, 73 chunks/s, would take about two and a half minutes).
+
+## 14. Phase 3 progress (2026-12-01)
+
+- 3.4 Review (HK-36 review, proved; HK-35 policy, proved): `agent-reviewer.mjs` reviews a branch with an agent in review mode, which only reads; its attempt to write is refused by the tool word. Each finding is a κ comment (`holospace/review-comment/1`) naming the reviewed tree by its κ, found again by that tree's κ; a fix is a branch of its own. The reviewed branch and the live tree are unchanged. Tested on a fixture PR with a planted bug.
+- 3.11 Audit and publish, the third party's side: a holo shared by its link alone (`space.html#app=<label>&holo=<url>`) is opened in a fresh browser context, its bytes held to the label the link names, and re-proved there by Lean's kernel from the package's pins: verified and proved in Chromium (10.7 s), Firefox (8.1 s) and WebKit (1.9 s). The same holo with one byte of its proof record (the attestations section) altered is blocked in all three (`share-reprove.browser.test.mjs`). Not built yet: an audit object kept beside the holo, Sigstore attestation, and publishing by IPFS label (D10).
