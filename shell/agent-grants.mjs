@@ -1,0 +1,58 @@
+// The person's agent settings for a holospace (docs/CURSOR-PARITY.md 1.12, D7): which models may be called, through
+// which of the vault's secrets, at which provider class; the pack's privacy class; the class the in-tab agent may
+// act at; the daily token budget; the remote MCP servers and the class of each of their tools.
+//
+// Kept in the store as one JSON blob under the tag holospace/agent:<space>, written only by the shell's own UI, sent
+// nowhere. With no settings there is no grant: no model is called (D7: no AI before the person grants). A setting that
+// cannot be read is no setting, never a default.
+import { canonical } from "./agent-context.mjs";
+import { anthropic, gemini, openaiCompatible } from "./agent-providers.mjs";
+
+export const SETTINGS_SCHEMA = "holospace/agent-settings/1";
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
+const PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini });
+const CLASSES = ["read", "write", "network"];
+
+/** Settings as the shell's UI gives them, checked; anything else refused before it is kept. */
+export function checkSettings(s) {
+  if (s?.schema !== SETTINGS_SCHEMA) refuse("agent.settings", "not agent settings");
+  if (!Array.isArray(s.models) || !s.models.every((m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass))) refuse("agent.settings", "a model grant names a model, a provider, a secret and a provider class");
+  if (!["open", "private", "local"].includes(s.privacy)) refuse("agent.settings", "privacy is open, private or local");
+  if (!CLASSES.includes(s.allowed)) refuse("agent.settings", "the agent's class is read, write or network");
+  if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse("agent.settings", "a daily budget in tokens");
+  if (!Array.isArray(s.mcp ?? []) || !(s.mcp ?? []).every((m) => typeof m.name === "string" && typeof m.url === "string" && typeof m.grant === "string" && Object.values(m.classes ?? {}).every((c) => CLASSES.includes(c)))) refuse("agent.settings", "an MCP server names its URL, its grant and its tools' classes");
+  return s;
+}
+
+const repositoryOf = (space) => { if (!/^blake3:[0-9a-f]{64}$/.test(space ?? "")) refuse("agent.space", "a holospace is named by its κ"); return "holospace/agent"; };
+const tagOf = (space) => space.slice("blake3:".length);
+
+export async function writeSettings(store, space, settings) {
+  const { label } = await store.putBlob(enc.encode(canonical(checkSettings(settings))));
+  await store.setTag(repositoryOf(space), tagOf(space), label);
+  return label;
+}
+
+/** The settings, or null when there are none or they cannot be read as settings (never a default). */
+export async function readSettings(store, space) {
+  const label = await store.getTag(repositoryOf(space), tagOf(space));
+  if (!label) return null;
+  try { return checkSettings(JSON.parse(dec.decode(await store.getBlob(label)))); } catch { return null; }
+}
+
+/** The grant for `model`, with its provider adapter, or null. */
+export function grantFor(settings, model) {
+  const m = settings?.models?.find((x) => x.model === model);
+  return m ? { grant: { model: m.model, secret: m.secret, providerClass: m.providerClass }, provider: PROVIDERS[m.provider]() } : null;
+}
+
+/** A day's budget: { left } for callModel, spent as calls report usage; a new day starts full. Kept in memory. */
+export function dailyBudget(settings, { now = () => Date.now() } = {}) {
+  let day = Math.floor(now() / 86400000), used = 0;
+  return {
+    get left() { const d = Math.floor(now() / 86400000); if (d !== day) { day = d; used = 0; } return Math.max(0, (settings?.budget?.perDay ?? 0) - used); },
+    set left(v) { used = (settings?.budget?.perDay ?? 0) - v; },
+  };
+}
