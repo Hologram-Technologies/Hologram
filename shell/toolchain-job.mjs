@@ -6,8 +6,13 @@
 // the evaluator guest and Lean's kernel to their own pins again here. What it would write (a holo, CONFORMANCE.md, a
 // lock written again) it gives back; the page writes it.
 //
-// Nothing is carried from one job to the next: the kernel is opened fresh, no verdict is kept or given, and the
-// worker is ended. A build's holo is only bytes to the shell: it runs once the holospace has judged it (run).
+// The worker is ended after each job. Two things may be carried from an earlier job, each by its BLAKE3 key and each
+// used only on an exact match: the verdict Lean's kernel gave on the same model files under the same toolchain,
+// LexLean and kernel (`remembered`, see verdictKey), and the kernel's memory once its library is loaded
+// (`kernelImage`, prism-code's openKernel image), so a job resumes the kernel instead of loading the library again.
+// A verdict is a function of those bytes alone, which is why one kept from this page's own kernel stands in for
+// asking it again; the report says when it did. A build's holo is only bytes to the shell: it runs once the
+// holospace has judged it (run).
 //
 // prism-code's modules are imported from addresses made here (`mount`). In a worker each is a blob: address of its
 // bytes, in which each relative import of another module of the set is written as that module's blob: address,
@@ -97,6 +102,29 @@ export function modelFilesOf(files, model) {
   return new Map([...out].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
+/** The domain of a remembered verdict's key. */
+export const VERDICT_DOMAIN = "holospace/toolchain-verdict/1";
+
+/**
+ * The key a verdict of Lean's kernel is remembered under: a BLAKE3 derivation (proof-cache.mjs `derive`, each operand
+ * framed by its length) over the toolchain's label, LexLean's, the kernel's three pins, whether the verdict carries
+ * the kernel-proof record a build writes, and every model file as its path and label. Whatever the verdict depends
+ * on is an operand, so a change to any of it is another key. `derive` and `kappa` are prism-code's: the page passes
+ * its vendored copies, a job the toolchain's own, and both compute the same function.
+ */
+export function verdictKey({ derive, kappa }, modelFiles, { toolchain, lexlean, kernel, record }) {
+  const files = [...modelFiles].map(([path, bytes]) => `${path}\u0000${kappa(bytes)}`);
+  return derive(VERDICT_DOMAIN, [toolchain, lexlean, kernel.loader, kernel.kernel, kernel.library, record ? "record" : "plain", String(files.length), ...files]);
+}
+
+/** The domain of a kept build's key: the record verdict's key, the evaluator guest's label, and sources or not. */
+export const BUILD_DOMAIN = "holospace/toolchain-build/1";
+export const buildKey = ({ derive }, recordKey, evaluator, sources) => derive(BUILD_DOMAIN, [recordKey, evaluator, sources ? "sources" : "no-sources"]);
+
+/** The domain of a kept kernel image's key: the kernel's three pins are all it depends on. */
+export const IMAGE_DOMAIN = "holospace/kernel-image/1";
+export const imageKey = ({ derive }, kernel) => derive(IMAGE_DOMAIN, [kernel.loader, kernel.kernel, kernel.library]);
+
 /** One diagnostic of a report, as model-cli.mjs writes it. */
 const diagnostic = ({ code, message, file = null, line = null, column = null, remediation = null, severity = "error", ...more }) =>
   ({ code: code ?? "report.uncoded", severity, file, line, column, message: String(message ?? ""), remediation, ...more });
@@ -107,7 +135,7 @@ const diagnostic = ({ code, message, file = null, line = null, column = null, re
  * kernel and the model said. `shown(path)` is a path of the project as the report names it.
  * Resolves { code (null when it passed), summary, diagnostics, checked, proved, snapshot, writes }.
  */
-async function gate(job, m, { write, kernel, shown, record = false }) {
+async function gate(job, m, { write, kernel, shown, record = false, out = {} }) {
   const files = new Map(job.project.files);
   const model = job.project.model;
   const writes = [];
@@ -159,16 +187,40 @@ async function gate(job, m, { write, kernel, shown, record = false }) {
   if (!taken.ok) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check?.diagnostics), diagnostic({ code: "model.unchecked", message: "LexLean refused the model, so it has no semantic snapshot." })], writes, modelFiles };
   diagnostics.push(...fromLexLean(checked.diagnostics).filter((d) => d.severity === "warning"));
   let proved;
-  try {
-    proved = await m.prove.kernelProver(await kernel(), { record })({ files: modelFiles, snapshot: taken.snapshot, lexlean: job.admitted });
-  } catch (error) {
-    return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, diagnostic({ code: error?.code ?? "kernel.unavailable", message: `Lean's kernel could not run here (${error?.message ?? error}). This says nothing about the app.` })], writes, modelFiles };
+  let remember = null;
+  // A verdict kept from an earlier run is used only when its key is the key of these very files: a build needs one
+  // that carries the record, a check takes either.
+  const pins = { toolchain: job.toolchain ?? null, lexlean: job.lexlean.kappa, kernel: { loader: job.kernel.pins.loader.kappa, kernel: job.kernel.pins.kernel.kappa, library: job.kernel.pins.library.kappa } };
+  const hashing = { derive: m.cache.derive, kappa: m.blake3.kappa };
+  const keys = pins.toolchain ? { record: verdictKey(hashing, modelFiles, { ...pins, record: true }), plain: verdictKey(hashing, modelFiles, { ...pins, record: false }) } : null;
+  // verify proves again whatever is kept: it is the command that says the model is proved now.
+  const kept = keys && job.command !== "verify" ? (job.remembered ?? []).find((r) => r?.proved?.ok === true && (r.key === keys.record || (!record && r.key === keys.plain))) : null;
+  if (kept) {
+    proved = { ...kept.proved, remembered: true };
+    summary.remembered = true;
+  } else {
+    // Each theorem's verdict, kept by prism-code's Merkle key over its statement and every definition it depends on
+    // (proveSnapshot `known`): after an edit only the theorems that depend on what changed are judged. verify is
+    // given none. And the proofs the first pass finds are handed to the record pass a build makes, by the model's
+    // key (proof-cache.mjs), so the kernel judges them there instead of finding them again.
+    const known = new Map(job.command === "verify" ? [] : (job.known ?? []));
+    const bundles = new Map();
+    const proofs = { get: async (key) => bundles.get(key) ?? null, put: async (key, bytes) => { bundles.set(key, bytes); } };
+    try {
+      proved = await m.prove.kernelProver(await kernel(), { record, known, keep: (map) => { out.known = [...map]; }, proofs })({ files: modelFiles, snapshot: taken.snapshot, lexlean: job.admitted });
+    } catch (error) {
+      return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, diagnostic({ code: error?.code ?? "kernel.unavailable", message: `Lean's kernel could not run here (${error?.message ?? error}). This says nothing about the app.` })], writes, modelFiles };
+    }
+    // Only a verdict that proves every theorem is kept: anything else is judged again next time.
+    if (keys && proved.ok === true) remember = { key: record ? keys.record : keys.plain, proved };
   }
   // A theorem as the contract names it: Module.name, the kernel's name without the project's module_prefix.
   const prefix = /^module_prefix\s*=\s*"([^"]+)"/m.exec(textOf(modelFiles.get("/lexlean.toml") ?? new Uint8Array()) ?? "")?.[1] ?? null;
   const theorems = (proved.theorems ?? []).map((t) => ({ ...t, qualified: prefix && t.name?.startsWith(`${prefix}.`) ? t.name.slice(prefix.length + 1) : t.name ?? t.theorem }));
   summary.theoremsDeclared = theorems.length;
   summary.theoremsVerified = proved.ok ? theorems.length : theorems.filter((t) => String(t.status).startsWith("proved")).length;
+  // Said on stderr, not in the report, whose members are prism-code's own (parity.test.mjs holds them to npx's).
+  if (!kept && proved.remembered > 0) out.theoremsRemembered = { remembered: proved.remembered, of: theorems.length };
   if (ratchet.applies) {
     const named = m.contract.checkTheoremsOf(tree, new Map(theorems.map((t) => [t.qualified, t])));
     for (const d of named.diagnostics) diagnostics.push(contractDiagnostic(d));
@@ -185,8 +237,8 @@ async function gate(job, m, { write, kernel, shown, record = false }) {
   }
   const unproved = theorems.filter((t) => !String(t.status).startsWith("proved"));
   if (!proved.ok) return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, ...(unproved.length ? unproved.map((t) => diagnostic({ code: "proof.rejected", message: `${t.theorem}: ${t.detail ?? t.status}` })) : [diagnostic({ code: "proof.rejected", message: proved.message })])], writes, modelFiles, theorems };
-  if (summary.contractViolations > 0 || summary.designViolations > 0) return { code: EXIT.FAILED, summary, diagnostics, writes, modelFiles, theorems };
-  return { code: null, summary, diagnostics, writes, modelFiles, theorems, proved, taken };
+  if (summary.contractViolations > 0 || summary.designViolations > 0) return { code: EXIT.FAILED, summary, diagnostics, writes, modelFiles, theorems, remember };
+  return { code: null, summary, diagnostics, writes, modelFiles, theorems, proved, taken, remember, keys };
 }
 
 /** Whether the model's lexlean.lock is the one its files call for: { stale, candidate } (relock.mjs). */
@@ -224,21 +276,37 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
   if (!["check", "build", "verify"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
-  const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh] = await Promise.all(
-    ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs"].map(imp));
-  const m = { build, prove, lexlean, eval: evalModule, relock, contract, design };
+  const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
+    ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
+  const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
   const admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
   job = { ...job, admitted: admitted.module };
   const kernelStore = toolchain.memoryStore();
   for (const bytes of job.kernel.files) await kernelStore.put(bytes);
-  // Lean's kernel, opened afresh for this job alone, each of its files held to its pin again: only once LexLean has
-  // checked the model, so a model that does not check costs no kernel.
+  // Lean's kernel, opened for this job alone, each of its files held to its pin again: only once LexLean has checked
+  // the model and no verdict was remembered for it, so such a model costs no kernel. Given the image of a kernel that
+  // loaded this library, it resumes from that (prism-code's openKernel probes it and sets it aside if it does not
+  // answer); otherwise it loads the library and hands its image back for the next job.
   let opened = null;
-  const kernel = () => (opened ??= prove.openKernelFrom(job.kernel.pins, { store: kernelStore, fetch: null, load: load ?? prove.loaderFromBlob, resettable: false }));
+  let keptImage = null;
+  const image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
+  const kernel = () => (opened ??= prove.openKernelFrom(job.kernel.pins, {
+    store: kernelStore, fetch: null, load: load ?? prove.loaderFromBlob, resettable: false,
+    image, keepImage: image ? null : (bytes) => { keptImage = bytes; },
+  }).then((k) => {
+    if (k.resumed) say(2, "Lean's kernel resumed from its kept image\n");
+    if (k.setAside) { say(2, `the kept kernel image was set aside (${k.setAside}); the library was loaded\n`); keptImage = null; }
+    return k;
+  }));
   const prefix = job.project.shownAs ?? "";
   const shown = (path) => (path === null ? null : `${prefix}${path}`.replace(/\/$/, "") || (prefix === "" ? "" : prefix.replace(/\/$/, "")));
   const ms = () => Math.round(performance.now() - started);
-  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more });
+  // What the page may keep for the next job: a verdict this job's kernel reached, and the kernel's image after it
+  // loaded the library. Neither is ever given back when it was not made here.
+  let remember = null;
+  let builtNow = null;
+  let knownNow = null;
+  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(keptImage ? { keptImage } : {}) });
 
   let writes = [];
   // A build writes a stale lock again first, as prism-code build does: proposed here, kept only when LexLean accepts it.
@@ -259,7 +327,11 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     }
   }
   say(2, `${job.command}: LexLean, then Lean's kernel…\n`);
-  const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check" });
+  const out = {};
+  const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out });
+  remember = gated.remember ?? null;
+  knownNow = out.known ?? null;
+  if (out.theoremsRemembered) say(2, `${out.theoremsRemembered.remembered} of ${out.theoremsRemembered.of} theorems' verdicts remembered from earlier runs on the same statements and definitions; the rest judged now\n`);
   writes = [...writes, ...gated.writes];
   if (job.command === "check") {
     const { stale } = lockOf(m, gated.modelFiles);
@@ -269,13 +341,25 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     return done(gated.code ?? EXIT.OK, gated.summary, diagnostics, { writes: [] });
   }
   if (gated.code !== null) return done(gated.code, gated.summary, gated.diagnostics, { writes: job.command === "build" ? writes : [] });
-  // The build itself, prism-code's buildFromFiles, given the kernel's verdict the gate just reached.
-  say(2, `${job.command}: writing the holo…\n`);
-  const built = await build.buildFromFiles({
-    files: gated.modelFiles, lexlean: admitted.module, evaluator: guest.admitEvaluator(job.evaluator), sources: job.sources !== false,
-    // The same files, the same snapshot: the kernel is not asked twice.
-    prove: async () => gated.proved,
-  });
+  // The build itself, prism-code's buildFromFiles, given the kernel's verdict the gate just reached. A build is a
+  // function of the model's files, the toolchain, LexLean, the kernel, the evaluator guest and whether sources are
+  // carried (a second build of the same model writes the same bytes), so a holo this page built from exactly those is
+  // the holo, and is given again (`built`, under buildKey). verify never takes one: it builds again to compare.
+  const keyOfBuild = job.command === "build" && gated.keys ? buildKey({ derive: m.cache.derive }, gated.keys.record, m.blake3.kappa(job.evaluator), job.sources !== false) : null;
+  const prior = keyOfBuild && job.built?.key === keyOfBuild && job.built.holo && m.blake3.kappa(new Uint8Array(job.built.holo)) === job.built.label ? job.built : null;
+  let built;
+  if (prior) {
+    say(2, `${job.command}: the holo built from these exact files, kept\n`);
+    built = { ok: true, holo: { bytes: new Uint8Array(prior.holo), label: prior.label, name: prior.name, ...(prior.carries ? { carries: prior.carries } : {}), ...(prior.page ? { page: prior.page } : {}) }, vectors: prior.vectors };
+  } else {
+    say(2, `${job.command}: writing the holo…\n`);
+    built = await build.buildFromFiles({
+      files: gated.modelFiles, lexlean: admitted.module, evaluator: guest.admitEvaluator(job.evaluator), sources: job.sources !== false,
+      // The same files, the same snapshot: the kernel is not asked twice.
+      prove: async () => gated.proved,
+    });
+    if (keyOfBuild && built.ok && built.vectors?.passed === built.vectors?.total) builtNow = { key: keyOfBuild, label: built.holo.label, name: built.holo.name ?? null, carries: built.holo.carries ?? null, page: built.holo.page ?? null, vectors: built.vectors };
+  }
   const summary = { ...gated.summary, vectorsPassed: built.vectors?.passed ?? 0, vectorsTotal: built.vectors?.total ?? 0, ...(built.holo?.carries ? { carries: built.holo.carries } : {}), ...(built.holo?.page ? { page: built.holo.page } : {}) };
   if (!built.ok) return done(EXIT.FAILED, summary, [...gated.diagnostics, diagnostic({ code: built.code ?? "build.failed", message: built.message })], { writes: job.command === "build" ? writes : [] });
   const holo = { bytes: built.holo.bytes, label: built.holo.label, name: built.holo.name };
@@ -290,7 +374,7 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
   globalThis.onmessage = async ({ data }) => {
     try {
       const result = await runJob(data.job, { mount: blobMount, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
-      globalThis.postMessage({ done: result }, result.holo ? [result.holo.bytes.buffer] : []);
+      globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });
     }
