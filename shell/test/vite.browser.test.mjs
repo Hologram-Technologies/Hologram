@@ -88,3 +88,70 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// The gate's own template: React (create-vite's react-ts, trimmed to what runs). Babel through @vitejs/plugin-react,
+// React pre-bundled by esbuild-wasm, and Fast Refresh: an edit to a component keeps its state.
+const REACT = {
+  "package.json": JSON.stringify({ name: "react-app", version: "0.0.0", type: "module", scripts: { dev: "vite --port 5174 --strictPort" }, dependencies: { react: "^19.2.0", "react-dom": "^19.2.0" }, devDependencies: { "@vitejs/plugin-react": "^5.1.0", vite: "7.3.8" } }),
+  "vite.config.ts": `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n`,
+  "index.html": `<!doctype html><html><head><title>react</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>`,
+  "src/main.tsx": `import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "./App";\ncreateRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);\n`,
+  "src/App.tsx": `import { useState } from "react";\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>clicked {n} times</button>;\n}\n`,
+};
+
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  // Playwright's WebKit for Windows: esbuild-wasm's Go runtime aborts as it starts a build ("fatal error:
+  // s.allocCount != s.nelems", in Go's own allocator, before any of this runtime's code), so React's pre-bundling
+  // fails there. Run, and reported as to do, until it is seen on Safari itself (Phase 3).
+  const todo = name === "webkit" ? "esbuild-wasm's Go runtime aborts in this WebKit build (Go allocator invariant)" : undefined;
+  test(`${name}: Vite React installs, starts, and Fast Refresh keeps a component's state across an edit`, { skip: !witness && "set VITE_WITNESS=1 to install Vite from the registry", todo, timeout: 300000 }, async (t) => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      await page.goto(`http://127.0.0.1:${app.address().port}/app.html`);
+      const out = await page.evaluate(async ({ zone, REACT }) => {
+        const { WebContainer } = await import("./api.mjs");
+        const c = await WebContainer.boot({ preview: { zones: [zone] } });
+        window.container = c;
+        const tree = {};
+        for (const [path, contents] of Object.entries(REACT)) { const parts = path.split("/"); let at = tree; for (const p of parts.slice(0, -1)) { at[p] ??= { directory: {} }; at = at[p].directory; } at[parts.at(-1)] = { file: { contents } }; }
+        await c.mount(tree);
+        let t0 = performance.now();
+        const install = await c.spawn("npm", ["install"]);
+        let text = ""; await install.output.pipeTo(new WritableStream({ write(d) { text += d; } }));
+        const installed = [await install.exit, text, performance.now() - t0];
+        const ready = new Promise((r) => c.on("server-ready", (_p, url) => r(url)));
+        t0 = performance.now();
+        const dev = await c.spawn("npm", ["run", "dev"]);
+        let devOut = ""; dev.output.pipeTo(new WritableStream({ write(d) { devOut += d; } })).catch(() => {});
+        const url = await Promise.race([ready, dev.exit.then((code) => { throw new Error(`npm run dev ended with ${code}: ${devOut}`); })]);
+        const readyMs = performance.now() - t0;
+        const frame = document.createElement("iframe");
+        frame.style.width = "600px"; frame.style.height = "300px";
+        document.body.append(frame);
+        frame.src = url;
+        return { installed, readyMs, url };
+      }, { zone: host.zone, REACT });
+      assert.equal(out.installed[0], 0, out.installed[1]);
+      let preview = null;
+      for (let i = 0; i < 100 && !preview; i += 1) { preview = page.frames().find((f) => f.url() === out.url); if (!preview) await page.waitForTimeout(100); }
+      const t0 = Date.now();
+      await preview.waitForFunction(() => document.querySelector("button")?.textContent === "clicked 0 times", null, { timeout: 180000 });
+      const firstRender = Date.now() - t0;
+      await preview.click("button");
+      await preview.click("button");
+      await preview.waitForFunction(() => document.querySelector("button")?.textContent === "clicked 2 times");
+      await preview.evaluate(() => { window.__notReloaded = true; });
+      const edited = Date.now();
+      await page.evaluate(() => window.container.fs.writeFile("src/App.tsx", `import { useState } from "react";\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>pressed {n} times</button>;\n}\n`));
+      await preview.waitForFunction(() => document.querySelector("button")?.textContent === "pressed 2 times", null, { timeout: 60000 });
+      const refreshMs = Date.now() - edited;
+      assert.equal(await preview.evaluate(() => window.__notReloaded === true), true, "Fast Refresh: the component was swapped, the page not reloaded");
+      t.diagnostic(`${name}: npm install ${Math.round(out.installed[2])} ms; npm run dev to server-ready ${Math.round(out.readyMs)} ms; first render (React pre-bundled, TSX compiled) ${firstRender} ms; edit to refreshed component, state kept, ${refreshMs} ms`);
+      assert.deepEqual(errors, []);
+      await page.evaluate(() => window.container.teardown());
+    } finally { await browser.close(); }
+  });
+}

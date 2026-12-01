@@ -15,7 +15,8 @@ import { httpModule } from "./http.mjs";
 import { httpsModule, tlsModule } from "./https.mjs";
 import { sha1Hex } from "./sha1.mjs";
 import { descriptors, O } from "./fs-fd.mjs";
-import { dnsModule, http2Module, inspectorModule, perfHooksModule, querystringModule, v8Module, workerThreadsModule } from "./more.mjs";
+import { dnsModule, http2Module, inspectorModule, perfHooksModule, querystringModule, v8Module } from "./more.mjs";
+import { workerThreadsModule } from "./worker-threads.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -573,7 +574,7 @@ export function coreModules(context) {
       case "dns": value = dnsModule({ nextTick: (fn) => (context.process?.nextTick ?? queueMicrotask)(fn) }); break;
       case "dns/promises": value = get("dns").promises; break;
       case "inspector": value = inspectorModule(); break;
-      case "worker_threads": value = workerThreadsModule(); break;
+      case "worker_threads": value = workerThreadsModule({ EventEmitter: get("events"), spawnChild: context.spawnChild ?? null, keepAlive: context.keepAlive ?? (() => () => {}), process: context.process, cwd: context.cwd, worker: context.worker ?? null, toPath: (f) => (f instanceof URL || String(f).startsWith("file:") ? decodeURIComponent(new URL(String(f)).pathname) : normalize(String(f), context.cwd())) }); break;
       case "v8": value = v8Module(); break;
       case "http2": value = http2Module({ EventEmitter: get("events") }); break;
       case "zlib": value = zlibModule({ Buffer: get("buffer").Buffer, Transform: get("stream").Transform }); break;

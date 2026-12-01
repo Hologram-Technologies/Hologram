@@ -12,7 +12,7 @@ import { applyState, stateOf } from "./node/tree-state.mjs";
 
 const port = await (async () => {
   if (typeof self === "object" && typeof self.postMessage === "function" && typeof WorkerGlobalScope !== "undefined") {
-    return { on: (take) => { self.onmessage = (event) => take(event.data); }, post: (message) => self.postMessage(message) };
+    return { on: (take) => { self.onmessage = (event) => take(event.data); }, post: (message, transfer = []) => self.postMessage(message, transfer) };
   }
   const { parentPort } = await import(/* @vite-ignore */ "node:worker_threads");
   // In a Node worker, a rejection no one handles and an exception no one catches are the host process's to hear:
@@ -20,7 +20,7 @@ const port = await (async () => {
   const host = globalThis.process;
   host.on("unhandledRejection", (reason, promise) => running?.unhandled(reason, promise));
   host.on("uncaughtException", (error) => running?.uncaught(error));
-  return { on: (take) => parentPort.on("message", take), post: (message) => parentPort.postMessage(message) };
+  return { on: (take) => parentPort.on("message", take), post: (message, transfer = []) => parentPort.postMessage(message, transfer) };
 })();
 
 let vfs = null;
@@ -101,7 +101,8 @@ port.on((message) => {
     children.set(id, handlers);
     // The child must see what this process has written so far.
     flush();
-    port.post({ spawn: { id, ...spec } });
+    // A worker's end of its channel goes with it (worker_threads).
+    port.post({ spawn: { id, ...spec } }, spec.worker?.port ? [spec.worker.port] : []);
     return { input: (data) => port.post({ childInput: { id, data } }), end: () => port.post({ childEnd: { id } }), kill: () => port.post({ childKill: { id } }) };
   };
   const process = runNode({ ...run, vfs, spawnChild, transport, write: (fd, data) => (typeof data === "string" ? port.post({ output: fd, text: data }) : port.post({ output: fd, data }, [data.buffer])) });

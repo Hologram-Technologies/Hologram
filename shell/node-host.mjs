@@ -7,6 +7,7 @@
 // table of answers. Its listens and connections go to `network` (network.mjs), the container's loopback.
 import { scriptURL } from "./trusted-types.mjs";
 import { applyState, stateOf } from "./node/tree-state.mjs";
+import { sharedSnapshot } from "./vfs.mjs";
 
 const inBrowser = () => typeof Worker === "function" && (typeof window === "object" || typeof WorkerGlobalScope !== "undefined");
 const ENTRY = () => new URL(inBrowser() ? "./node-worker.bundle.mjs" : "./node-worker.mjs", import.meta.url);
@@ -17,11 +18,11 @@ export const nodeProcesses = () => live;
 async function startWorker(entry) {
   if (inBrowser()) {
     const worker = new Worker(scriptURL(entry), { type: "module" });
-    return { post: (m) => worker.postMessage(m), end: () => worker.terminate(), set onmessage(f) { worker.onmessage = (e) => f(e.data); }, set onerror(f) { worker.onerror = (e) => { e.preventDefault?.(); f(new Error(e.message ?? "the Node worker failed")); }; } };
+    return { post: (m, transfer = []) => worker.postMessage(m, transfer), end: () => worker.terminate(), set onmessage(f) { worker.onmessage = (e) => f(e.data); }, set onerror(f) { worker.onerror = (e) => { e.preventDefault?.(); f(new Error(e.message ?? "the Node worker failed")); }; } };
   }
   const { Worker: NodeWorker } = await import(/* @vite-ignore */ "node:worker_threads");
   const worker = new NodeWorker(entry);
-  return { post: (m) => worker.postMessage(m), end: () => worker.terminate(), set onmessage(f) { worker.on("message", f); }, set onerror(f) { worker.on("error", f); } };
+  return { post: (m, transfer = []) => worker.postMessage(m, transfer), end: () => worker.terminate(), set onmessage(f) { worker.on("message", f); }, set onerror(f) { worker.on("error", f); } };
 }
 
 /**
@@ -30,7 +31,7 @@ async function startWorker(entry) {
  * together, as a terminal shows them; `onOutput(fd, text)` hears each write with its stream as well. `onSpawn(spec,
  * { output(fd, text), exit(code), error(error) })` starts a child process and gives { input(text), end(), kill() }.
  */
-export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onData = null, onSpawn = null, version, network = null }) {
+export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onData = null, onSpawn = null, version, network = null, worker = null }) {
   const port = await startWorker(entry);
   live += 1;
   let ended = false;
@@ -126,7 +127,8 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
     else if (message.childKill) children.get(message.childKill.id)?.kill();
     else if (message.exit !== undefined) finish(message.exit);
     else if (message.ready) {
-      port.post({ run: { snapshot: vfs.snapshot(), argv, env, cwd, root, table, ...(version ? { version } : {}) } });
+      // In a tab, the tree's files go as Blobs: shared with every other worker, read only when a process opens them.
+      port.post({ run: { snapshot: inBrowser() ? sharedSnapshot(vfs) : vfs.snapshot(), argv, env, cwd, root, table, ...(version ? { version } : {}), ...(worker ? { worker } : {}) } }, worker?.port ? [worker.port] : []);
       started = true;
       for (const message of waiting.splice(0)) port.post(message);
       watcher = vfs.fs.watch("/", { recursive: true }, (_event, name) => {
@@ -137,7 +139,8 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
       });
     }
   };
-  port.onerror = (error) => { controller.enqueue(`node: ${error?.message ?? error}\r\n`); finish(1); };
+  // A worker that fails says why on stderr, to whoever reads this process (a parent reading its bytes too).
+  port.onerror = (error) => { const text = `node: ${error?.message ?? error}\n`; onData?.(2, text); onOutput?.(2, text); controller.enqueue(text.replace(/\n/g, "\r\n")); finish(1); };
   return {
     output,
     // What is written is the process's stdin, in order, once it runs; closing it ends stdin.

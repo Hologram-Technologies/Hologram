@@ -33,7 +33,7 @@ class Exit extends Error { constructor(code) { super(`process.exit(${code})`); t
  * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
  * process's output. Gives { exit: Promise<number>, kill() }.
  */
-export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null }) {
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null, worker = null }) {
   if (!/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Object.assign(new Error(`${version} is not a Node version (vMAJOR.MINOR.PATCH)`), { code: "ERR_INVALID_ARG_VALUE" });
   let current = normalize(cwd);
   let finished = false;
@@ -108,6 +108,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     if (error instanceof Exit) { end(error.exitCode); return; }
     if (finished) return;
     if (process.listenerCount("uncaughtException") > 0) { try { process.emit("uncaughtException", error, "uncaughtException"); return; } catch (again) { error = again; } }
+    // A worker's uncaught error is its parent's 'error' event (worker_threads), not printed here.
+    if (worker && core("worker_threads").reportError(error)) { end(1); return; }
     const shown = error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : `Uncaught ${util().inspect(error)}`;
     write(2, `${shown}${error && typeof error === "object" && error.code ? `\n    code: '${error.code}'` : ""}\n\nNode.js ${version}\n`);
     end(error instanceof Error && typeof error.exitCode === "number" ? error.exitCode : 1);
@@ -224,7 +226,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   moduleModule.Module = moduleModule;
   // A child keeps its parent alive until it has ended, as a handle does in Node.
   const keepAlive = () => { handles += 1; let released = false; return () => { if (!released) { released = true; handles -= 1; settle(); } }; };
-  core = coreModules({ vfs, process, console: console_, spawnChild, transport, keepAlive, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
+  core = coreModules({ vfs, process, console: console_, spawnChild, transport, worker, keepAlive, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
 
   // The globals a CommonJS program sees, beside the engine's own.
   const scope = globalThis;

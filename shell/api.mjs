@@ -441,12 +441,13 @@ export class WebContainer {
    * A child a Node process asked for (child_process): `node` in a worker of its own, any other command by spawn, its
    * output and exit given back to the process that asked. Its cwd is a path in the live tree.
    */
-  async #child({ command, args, cwd, env }, sink) {
+  async #child(spec, sink) {
+    const { command, args, cwd, env } = spec;
     if (command === "node") {
       let table;
       try { table = await this.#nodeTable(); } catch (error) { sink.error(error); return null; }
       const { spawnNode } = await import("./node-host.mjs");
-      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table, version: this.#options.nodeVersion, network: this.#network, onData: (fd, data) => sink.output(fd, data), onSpawn: (spec, inner) => this.#child(spec, inner) });
+      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table, worker: spec.worker ?? null, version: this.#options.nodeVersion, network: this.#network, onData: (fd, data) => sink.output(fd, data), onSpawn: (spec, inner) => this.#child(spec, inner) });
       p.exit.then((code) => sink.exit(code));
       const writer = p.input.getWriter();
       return { input: (text) => writer.write(text).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill() };

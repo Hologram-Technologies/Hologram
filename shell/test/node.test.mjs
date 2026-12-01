@@ -29,7 +29,7 @@ async function ours(files, argv, env = {}) {
   // A child process (child_process) is `node` in a worker of its own, as @holospace/api starts it.
   const child = async (spec, sink) => {
     if (spec.command !== "node") { sink.error(Object.assign(new Error(`spawn ${spec.command} ENOENT`), { code: "ENOENT" })); return null; }
-    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, network, onData: (fd, data) => sink.output(fd, data), onSpawn: child });
+    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, network, worker: spec.worker ?? null, onData: (fd, data) => sink.output(fd, data), onSpawn: child });
     p.exit.then((code) => sink.exit(code));
     const writer = p.input.getWriter();
     return { input: (data) => writer.write(data).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill() };
@@ -206,6 +206,41 @@ child.stdin.end(Buffer.from([...Array(128).keys()].map((x) => x + 128)));
   "ES modules: an import() left running keeps the process alive": {
     "main.mjs": `import("./later.mjs").then((m) => console.log("loaded", m.value)); console.log("main done");`,
     "later.mjs": `await new Promise((r) => setTimeout(r, 30)); export const value = "later";`,
+  },
+  "worker_threads: workerData, messages both ways, a port sent in a message, error, exit, terminate": {
+    "main.js": `
+const { Worker, isMainThread, MessageChannel, threadId } = require("worker_threads");
+console.log("main", isMainThread, threadId);
+const w = new Worker("./w.js", { workerData: { n: 21 } });
+w.on("message", (m) => {
+  if (m === "ready") {
+    const { port1, port2 } = new MessageChannel();
+    port1.on("message", (x) => { console.log("on the channel", x); port1.close(); w.postMessage("done"); });
+    w.postMessage({ port: port2 }, [port2]);
+    return;
+  }
+  console.log("message", JSON.stringify(m));
+});
+w.on("exit", (code) => {
+  console.log("exit", code);
+  const bad = new Worker("throw new Error('boom in the worker')", { eval: true });
+  bad.on("error", (e) => console.log("error event:", e.message));
+  bad.on("exit", (c) => {
+    console.log("bad exit", c);
+    const forever = new Worker("setInterval(() => {}, 1000)", { eval: true });
+    forever.terminate().then((t) => console.log("terminated", t));
+  });
+});
+`,
+    "w.js": `
+const { parentPort, workerData, isMainThread, threadId } = require("worker_threads");
+parentPort.postMessage({ doubled: workerData.n * 2, isMainThread, hasThread: threadId > 0 });
+parentPort.postMessage("ready");
+parentPort.on("message", (m) => {
+  if (m && m.port) { m.port.postMessage("hello over a sent port"); return; }
+  if (m === "done") parentPort.close();
+});
+`,
   },
   "timers: unref and ref, however often": { "main.js": `
 const quiet = setTimeout(() => console.log("never: unref'd"), 50);
@@ -491,14 +526,14 @@ test("the Node version is configurable: what a process reports, never what it do
   assert.deepEqual(await run("v24.11.1"), [0, "v24.11.1 24.11.1\n"]);
 });
 
-test("dns knows this container's names only; inspector, worker_threads, v8 and http2 load, and refuse what they cannot do", async () => {
+test("dns knows this container's names only; inspector, v8 and http2 load, and refuse what they cannot do", async () => {
   const program = `
 const dns = require("dns"), inspector = require("inspector"), wt = require("worker_threads"), v8 = require("v8"), http2 = require("http2"), perf = require("perf_hooks");
 const codes = (fns) => fns.map((f) => { try { f(); return "ran"; } catch (e) { return e.code; } });
 dns.lookup("localhost", { family: 4 }, (e, address, family) => dns.lookup("example.com", async (e2) => {
   const all = await dns.promises.lookup("localhost", { all: true });
   console.log(JSON.stringify({ localhost: [e, address, family], elsewhere: e2.code, all: all.length,
-    refused: codes([() => new inspector.Session().connect(), () => new wt.Worker("x.js"), () => v8.serialize({}), () => http2.connect("https://x"), () => http2.createServer()]),
+    refused: codes([() => new inspector.Session().connect(), () => wt.receiveMessageOnPort(null), () => v8.serialize({}), () => http2.connect("https://x"), () => http2.createServer()]),
     main: wt.isMainThread, heap: typeof v8.getHeapStatistics().used_heap_size, h2: http2.constants.HTTP2_HEADER_STATUS, now: typeof perf.performance.now() }));
 }));`;
   const { out, code } = await ours({ "main.js": program }, ["main.js"]);
