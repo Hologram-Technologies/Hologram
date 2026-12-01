@@ -1,33 +1,30 @@
 # Node decision
 
-2026-11-20. Provisional: the guest measurements the prompt asked for could not be taken.
+2026-11-30. Accepted by the owner (`humuhumu33`) on 2026-11-30; replaces the 2026-11-20 decision below (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`).
 
 ## Answer
 
-Holospace does not replace Node.js. Keep both paths, with one rule for which a workload takes.
-The thin Node layer stays in PrismPM, next to Prism IDE.
-Holospace's Linux guest is the path for everything the thin layer cannot run.
+Holospace ships a Node.js runtime that runs in the tab, on the browser's own JavaScript engine.
+The Linux guest stays, as the fallback for what that runtime cannot run.
+Which path a workload takes is a decision, so it is a kernel word (`builtin`, in the runtime kernel), not ad hoc code.
 
-## Why
+## Why it changed
 
-The thin layer is fast and partial. The Node session measured that a browser shim reaches at most 38.9% of Node-only extensions; 61.1% never run, because they need native binaries, real processes or sockets.
-The guest is complete and slow. It runs real Node on a real kernel, but on an interpreter estimated at tens of millions of instructions per second (a code comment, not a measurement). Node start-up and `npm install` will take seconds to minutes there (estimate, unverified).
-Neither covers the other's weakness, so neither replaces the other.
-The thin layer has nothing to do with booting machines, so it does not belong in Holospace. Its users are the IDE and Prism apps, which live in PrismPM.
+The goal is now a drop-in replacement for StackBlitz WebContainers (`@webcontainer/api`), whose whole value is running Node.js projects in a tab: `npm install`, Vite, Next.js, Express. That needs Node, so a Holospace without Node cannot meet it.
+The guest cannot be the main path. Measured on 2026-11-20 (`ARCHITECTURE.md`): 9.4 MIPS in Chromium and 2.9 in Firefox while booting, 17 to 55 s to a cold prompt. Node and npm on that interpreter would take seconds to minutes per command.
+The browser's engine compiles JavaScript to machine code. A runtime that hands user code to it, and implements Node's built-in modules over Holospace's own file system, processes and ports, runs at the speed WebContainers does.
+The 2026-11-20 objection still holds for the thin shim it measured (38.9% of Node-only extensions reached): a shim is not enough. The runtime must cover synchronous `fs`, child processes and loopback sockets, which that shim lacked.
 
 ## Rule
 
-A workload goes to the thin layer if it needs only `fs`, `path`, `events`, `util`, `buffer`, `http` over `fetch`, or a fork of its own JavaScript.
-Anything else goes to the guest: native modules, child processes that are not JavaScript, raw sockets, package install scripts.
-The choice is a decision, so it belongs in the capability gate kernel, not in ad hoc code.
+A workload runs on the in-tab runtime when it is JavaScript or WebAssembly and uses only what the runtime provides.
+A native addon runs as its WebAssembly substitute when the runtime kernel names one (esbuild-wasm for esbuild, for example).
+Anything else (native binaries, non-JavaScript tools) goes to the Linux guest, or is refused with a typed reason when no guest can run it.
 
 ## Duplication to remove
 
-There are three Node shims in play: the planned Prism Node layer, the Node-API extension host inside holospaces' `holospace-fs` extension (`node-exthost.js`), and whatever monaco-vscode-api provides.
-Keep one: the Prism Node layer. Delete `node-exthost.js` when Holospace moves to Prism IDE.
+One Node runtime only. The in-tab runtime replaces the planned thin Prism Node layer and the `node-exthost.js` extension host. Prism IDE runs Node-only extensions on it.
 
-## Not measured, and why
+## The decision of 2026-11-20, superseded
 
-Node start-up and `npm install` in the guest. The only guest that boots without an extension is a busybox image with no Node and no network, and it panicked on the first command I ran.
-To settle this: a riscv64 image with Node, booted on the native build of the emulator, timing `node -e 0` and a small `npm install` from a local cache.
-If guest Node start-up proves to be under about 2 s after resume, revisit the rule; the guest could then take more of the load.
+Holospace did not replace Node.js: a thin Node layer would stay in PrismPM beside Prism IDE, and the Linux guest would take everything the thin layer could not run. The rule then: the thin layer for `fs`, `path`, `events`, `util`, `buffer`, `http` over `fetch`, or a fork of its own JavaScript; the guest for native modules, non-JavaScript child processes, raw sockets and install scripts. Not measured then, and still not: Node start-up and `npm install` in the guest.

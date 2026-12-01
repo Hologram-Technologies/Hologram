@@ -1,0 +1,26 @@
+# bench
+
+The same steps, measured on StackBlitz WebContainers and on Holospace, in Chromium, Firefox and WebKit (Playwright,
+headless), each run in a fresh browser so no cache carries over. This is how `docs/WEBCONTAINERS-PARITY.md` says
+"faster": by a number anyone can rerun here, never by a claim.
+
+```
+node bench/run.mjs webcontainers 3      # @webcontainer/api 1.6.4, on a cross-origin isolated page
+node bench/run.mjs holospace 3          # shell/api.mjs, on a page with no isolation headers (run `node shell/bundle.mjs` first)
+node bench/run.mjs <page> <runs> chromium,firefox   # a subset of engines
+```
+
+Each run writes `bench/results/<date>-<page>.json`: every run's steps and facts, the median of each step per engine,
+the engine versions and the machine. Results are measurements on one machine, not benchmarks: run on a quiet machine,
+and say the machine, the network and the number of runs whenever a number is quoted.
+
+- `fetch.mjs` takes `@webcontainer/api` from npm, held to the integrity npm states for its tarball, into `.cache/`.
+  Nothing of it is committed or shipped; WebContainers' terms let a prototype or a measurement use it without a
+  commercial licence.
+- `serve.mjs` serves the pages, the cached API and the shell; isolated (COOP and COEP), except under `/plain/`.
+- `pages/project.mjs` is the project both measure: the smallest Vite app, Vite pinned.
+- `pages/webcontainers.mjs` and `pages/holospace.mjs` are the two sides. A step Holospace cannot do yet is `null`
+  and named in `facts.missing`.
+
+WebContainers loads its runtime from `https://stackblitz.com/headless` in a frame (the package's `iframe-url.js`), so
+its measurements include StackBlitz's servers and the network to them. Holospace's include no server.

@@ -1,0 +1,283 @@
+\begin{lexlean}{HolospaceInstall}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: installSpecRange, parameters: [], result: Nat, body: 0}
+
+definition{name: installSpecOther, parameters: [], result: Nat, body: 1}
+
+definition{name: installSourceRegistry, parameters: [], result: Nat, body: 0}
+
+definition{name: installSourceElsewhere, parameters: [], result: Nat, body: 1}
+
+definition{name: installSourceInsecure, parameters: [], result: Nat, body: 2}
+
+definition{name: installIntegrityPending, parameters: [], result: Nat, body: 0}
+
+definition{name: installIntegritySha512, parameters: [], result: Nat, body: 1}
+
+definition{name: installIntegritySha1, parameters: [], result: Nat, body: 2}
+
+definition{name: installIntegrityNone, parameters: [], result: Nat, body: 3}
+
+definition{name: installIntegrityDiffers, parameters: [], result: Nat, body: 4}
+
+definition{name: installPlatformHere, parameters: [], result: Nat, body: 0}
+
+definition{name: installPlatformOther, parameters: [], result: Nat, body: 1}
+
+definition{name: installOptionalYes, parameters: [], result: Nat, body: 0}
+
+definition{name: installOptionalNo, parameters: [], result: Nat, body: 1}
+
+definition{name: installAnswerFetch, parameters: [], result: Nat, body: 0}
+
+definition{name: installAnswerTake, parameters: [], result: Nat, body: 1}
+
+definition{name: installAnswerSkip, parameters: [], result: Nat, body: 2}
+
+definition{name: installAnswerRefuse, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: InstallRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: spec, type: Nat},
+    {name: source, type: Nat},
+    {name: integrity, type: Nat},
+    {name: platform, type: Nat},
+    {name: optional, type: Nat}
+  ]
+}
+
+definition{
+  name: installByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installParseSpec,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72616e6765 : Bool) then (ctor Option.some [Nat] (installSpecRange)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (installSpecOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: installParseSource,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7265676973747279 : Bool) then (ctor Option.some [Nat] (installSourceRegistry)) else (if (prim equal value 0x656c73657768657265 : Bool) then (ctor Option.some [Nat] (installSourceElsewhere)) else (if (prim equal value 0x696e736563757265 : Bool) then (ctor Option.some [Nat] (installSourceInsecure)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: installParseIntegrity,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70656e64696e67 : Bool) then (ctor Option.some [Nat] (installIntegrityPending)) else (if (prim equal value 0x736861353132 : Bool) then (ctor Option.some [Nat] (installIntegritySha512)) else (if (prim equal value 0x73686131 : Bool) then (ctor Option.some [Nat] (installIntegritySha1)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (installIntegrityNone)) else (if (prim equal value 0x64696666657273 : Bool) then (ctor Option.some [Nat] (installIntegrityDiffers)) else (ctor Option.none [Nat]))))))
+}
+
+definition{
+  name: installParsePlatform,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x68657265 : Bool) then (ctor Option.some [Nat] (installPlatformHere)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (installPlatformOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: installParseOptional,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (installOptionalYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (installOptionalNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: installSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: installFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (installByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (installFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: installDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option InstallRequest),
+  body: (let e : Nat := (installFieldEnd s start (Foundation.Bytes::byteLength s)); (match (installParseOptional (installSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstallRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [InstallRequest] (record InstallRequest {spec := v1, source := v2, integrity := v3, platform := v4, optional := v5})) else (ctor Option.none [InstallRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option InstallRequest),
+  body: (let e : Nat := (installFieldEnd s start (Foundation.Bytes::byteLength s)); (match (installParsePlatform (installSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstallRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (installDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [InstallRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option InstallRequest),
+  body: (let e : Nat := (installFieldEnd s start (Foundation.Bytes::byteLength s)); (match (installParseIntegrity (installSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstallRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (installDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [InstallRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option InstallRequest),
+  body: (let e : Nat := (installFieldEnd s start (Foundation.Bytes::byteLength s)); (match (installParseSource (installSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstallRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (installDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [InstallRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option InstallRequest),
+  body: (let e : Nat := (installFieldEnd s start (Foundation.Bytes::byteLength s)); (match (installParseSpec (installSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [InstallRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (installDecodeField2 s (e + 1) v1) else (ctor Option.none [InstallRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: installRule1,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: ((project request integrity) =? (installIntegrityDiffers))
+}
+
+definition{
+  name: installRule2,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: (((project request spec) =? (installSpecOther)) && ((project request optional) =? (installOptionalYes)))
+}
+
+definition{
+  name: installRule3,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: ((project request spec) =? (installSpecOther))
+}
+
+definition{
+  name: installRule4,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: (((project request platform) =? (installPlatformOther)) && ((project request optional) =? (installOptionalYes)))
+}
+
+definition{
+  name: installRule5,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: ((project request platform) =? (installPlatformOther))
+}
+
+definition{
+  name: installRule6,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: (((project request source) =? (installSourceInsecure)) && ((project request optional) =? (installOptionalYes)))
+}
+
+definition{
+  name: installRule7,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: ((project request source) =? (installSourceInsecure))
+}
+
+definition{
+  name: installRule8,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: (((project request source) =? (installSourceElsewhere)) && ((project request optional) =? (installOptionalYes)))
+}
+
+definition{
+  name: installRule9,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: ((project request source) =? (installSourceElsewhere))
+}
+
+definition{
+  name: installRule10,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: ((project request integrity) =? (installIntegrityPending))
+}
+
+definition{
+  name: installRule11,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: (((project request integrity) =? (installIntegrityNone)) && ((project request optional) =? (installOptionalYes)))
+}
+
+definition{
+  name: installRule12,
+  parameters: [request : InstallRequest],
+  result: Bool,
+  body: ((project request integrity) =? (installIntegrityNone))
+}
+
+definition{
+  name: installJudge,
+  parameters: [request : InstallRequest],
+  result: Nat,
+  body: (if (installRule1 request) then (installAnswerRefuse) else (if (installRule2 request) then (installAnswerSkip) else (if (installRule3 request) then (installAnswerRefuse) else (if (installRule4 request) then (installAnswerSkip) else (if (installRule5 request) then (installAnswerRefuse) else (if (installRule6 request) then (installAnswerSkip) else (if (installRule7 request) then (installAnswerRefuse) else (if (installRule8 request) then (installAnswerSkip) else (if (installRule9 request) then (installAnswerRefuse) else (if (installRule10 request) then (installAnswerFetch) else (if (installRule11 request) then (installAnswerSkip) else (if (installRule12 request) then (installAnswerRefuse) else (installAnswerTake)))))))))))))
+}
+
+definition{
+  name: installEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (installAnswerFetch)) then 0x6665746368 else (if (code =? (installAnswerTake)) then 0x74616b65 else (if (code =? (installAnswerSkip)) then 0x736b6970 else (if (code =? (installAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))))
+}
+
+definition{
+  name: installDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (installDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (installEncodeAnswer (installJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

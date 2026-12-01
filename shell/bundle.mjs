@@ -65,7 +65,7 @@ const define = { HOLOSPACE_BUILD: JSON.stringify(build) };
 
 // The bundles: the shell page's worker; space.html's page (space.mjs and all it imports, one request where there were about seventy,
 // each a step deeper than the last); the library another page imports in one request; and the workers the library starts.
-for (const [entry, out] of [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"]]) {
+for (const [entry, out] of [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"]]) {
   await esbuild.build(options(entry, out, define));
 }
 // The WASI host's worker (wasi.mjs starts one per job) and the transpiler it imports on first use: jco's files,
@@ -101,4 +101,4 @@ const library = {
   files,
 };
 await writeFile(new URL("library.json", import.meta.url), JSON.stringify(library, null, 1) + "\n");
-console.log(`worker.bundle.mjs, holospace.bundle.mjs, store-worker.bundle.mjs, session-worker.bundle.mjs, wasi-worker.bundle.mjs, wasi-jco.bundle.mjs and library.json written; build ${build}`);
+console.log(`worker.bundle.mjs, holospace.bundle.mjs, store-worker.bundle.mjs, session-worker.bundle.mjs, kernel-worker.bundle.mjs, wasi-worker.bundle.mjs, wasi-jco.bundle.mjs and library.json written; build ${build}`);

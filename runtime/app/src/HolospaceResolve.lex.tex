@@ -1,0 +1,237 @@
+\begin{lexlean}{HolospaceResolve}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: resolveKindBuiltin, parameters: [], result: Nat, body: 0}
+
+definition{name: resolveKindRelative, parameters: [], result: Nat, body: 1}
+
+definition{name: resolveKindAbsolute, parameters: [], result: Nat, body: 2}
+
+definition{name: resolveKindBare, parameters: [], result: Nat, body: 3}
+
+definition{name: resolveKindHash, parameters: [], result: Nat, body: 4}
+
+definition{name: resolveKindUrl, parameters: [], result: Nat, body: 5}
+
+definition{name: resolveProvidedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: resolveProvidedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: resolveInsideYes, parameters: [], result: Nat, body: 0}
+
+definition{name: resolveInsideNo, parameters: [], result: Nat, body: 1}
+
+definition{name: resolveMappedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: resolveMappedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: resolveMappedNone, parameters: [], result: Nat, body: 2}
+
+definition{name: resolveAnswerBuiltin, parameters: [], result: Nat, body: 0}
+
+definition{name: resolveAnswerFile, parameters: [], result: Nat, body: 1}
+
+definition{name: resolveAnswerPackage, parameters: [], result: Nat, body: 2}
+
+definition{name: resolveAnswerImports, parameters: [], result: Nat, body: 3}
+
+definition{name: resolveAnswerRefuse, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: ResolveRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: provided, type: Nat},
+    {name: inside, type: Nat},
+    {name: mapped, type: Nat}
+  ]
+}
+
+definition{
+  name: resolveByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6275696c74696e : Bool) then (ctor Option.some [Nat] (resolveKindBuiltin)) else (if (prim equal value 0x72656c6174697665 : Bool) then (ctor Option.some [Nat] (resolveKindRelative)) else (if (prim equal value 0x6162736f6c757465 : Bool) then (ctor Option.some [Nat] (resolveKindAbsolute)) else (if (prim equal value 0x62617265 : Bool) then (ctor Option.some [Nat] (resolveKindBare)) else (if (prim equal value 0x68617368 : Bool) then (ctor Option.some [Nat] (resolveKindHash)) else (if (prim equal value 0x75726c : Bool) then (ctor Option.some [Nat] (resolveKindUrl)) else (ctor Option.none [Nat])))))))
+}
+
+definition{
+  name: resolveParseProvided,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (resolveProvidedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (resolveProvidedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: resolveParseInside,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (resolveInsideYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (resolveInsideNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: resolveParseMapped,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (resolveMappedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (resolveMappedNo)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (resolveMappedNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: resolveSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: resolveFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (resolveByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (resolveFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: resolveDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ResolveRequest),
+  body: (let e : Nat := (resolveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (resolveParseMapped (resolveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ResolveRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ResolveRequest] (record ResolveRequest {kind := v1, provided := v2, inside := v3, mapped := v4})) else (ctor Option.none [ResolveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ResolveRequest),
+  body: (let e : Nat := (resolveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (resolveParseInside (resolveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ResolveRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (resolveDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ResolveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ResolveRequest),
+  body: (let e : Nat := (resolveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (resolveParseProvided (resolveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ResolveRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (resolveDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ResolveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ResolveRequest),
+  body: (let e : Nat := (resolveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (resolveParseKind (resolveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ResolveRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (resolveDecodeField2 s (e + 1) v1) else (ctor Option.none [ResolveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resolveRule1,
+  parameters: [request : ResolveRequest],
+  result: Bool,
+  body: ((project request kind) =? (resolveKindUrl))
+}
+
+definition{
+  name: resolveRule2,
+  parameters: [request : ResolveRequest],
+  result: Bool,
+  body: ((project request inside) =? (resolveInsideNo))
+}
+
+definition{
+  name: resolveRule3,
+  parameters: [request : ResolveRequest],
+  result: Bool,
+  body: (((project request kind) =? (resolveKindBuiltin)) && ((project request provided) =? (resolveProvidedYes)))
+}
+
+definition{
+  name: resolveRule4,
+  parameters: [request : ResolveRequest],
+  result: Bool,
+  body: ((project request kind) =? (resolveKindBuiltin))
+}
+
+definition{
+  name: resolveRule5,
+  parameters: [request : ResolveRequest],
+  result: Bool,
+  body: (((project request kind) =? (resolveKindHash)) && ((project request mapped) =? (resolveMappedYes)))
+}
+
+definition{
+  name: resolveRule6,
+  parameters: [request : ResolveRequest],
+  result: Bool,
+  body: ((project request kind) =? (resolveKindHash))
+}
+
+definition{
+  name: resolveRule7,
+  parameters: [request : ResolveRequest],
+  result: Bool,
+  body: (((project request kind) =? (resolveKindBare)) && ((project request mapped) =? (resolveMappedNo)))
+}
+
+definition{
+  name: resolveRule8,
+  parameters: [request : ResolveRequest],
+  result: Bool,
+  body: ((project request kind) =? (resolveKindBare))
+}
+
+definition{
+  name: resolveJudge,
+  parameters: [request : ResolveRequest],
+  result: Nat,
+  body: (if (resolveRule1 request) then (resolveAnswerRefuse) else (if (resolveRule2 request) then (resolveAnswerRefuse) else (if (resolveRule3 request) then (resolveAnswerBuiltin) else (if (resolveRule4 request) then (resolveAnswerRefuse) else (if (resolveRule5 request) then (resolveAnswerImports) else (if (resolveRule6 request) then (resolveAnswerRefuse) else (if (resolveRule7 request) then (resolveAnswerRefuse) else (if (resolveRule8 request) then (resolveAnswerPackage) else (resolveAnswerFile)))))))))
+}
+
+definition{
+  name: resolveEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (resolveAnswerBuiltin)) then 0x6275696c74696e else (if (code =? (resolveAnswerFile)) then 0x66696c65 else (if (code =? (resolveAnswerPackage)) then 0x7061636b616765 else (if (code =? (resolveAnswerImports)) then 0x696d706f727473 else (if (code =? (resolveAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: resolveDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (resolveDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (resolveEncodeAnswer (resolveJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

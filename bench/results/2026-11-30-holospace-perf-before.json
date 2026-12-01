@@ -1,0 +1,259 @@
+{
+  "page": "holospace-perf",
+  "date": "2026-11-30T16:41:50.708Z",
+  "machine": {
+    "cpu": "AMD RYZEN AI MAX 390 w/ Radeon 8050S           ",
+    "cores": 24,
+    "memoryGiB": 28,
+    "os": "win32"
+  },
+  "playwright": "global",
+  "engines": {
+    "chromium": {
+      "version": "141.0.7390.37",
+      "medians": {
+        "spawn first": 721,
+        "spawn warm, median of 10": 37,
+        "cat 8 MiB to stdout": 149,
+        "spawn over 5,000 files": 124,
+        "spawn first (visit 2)": 725,
+        "spawn warm, median of 10 (visit 2)": 42,
+        "cat 8 MiB to stdout (visit 2)": 164,
+        "spawn over 5,000 files (visit 2)": 132
+      },
+      "facts": {
+        "catBytes": 8388608,
+        "stdout MB/s": 51
+      },
+      "runs": [
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 1,
+          "isolated": false,
+          "steps": {
+            "spawn first": 918,
+            "spawn warm, median of 10": 37,
+            "cat 8 MiB to stdout": 158,
+            "spawn over 5,000 files": 124,
+            "spawn first (visit 2)": 790,
+            "spawn warm, median of 10 (visit 2)": 47,
+            "cat 8 MiB to stdout (visit 2)": 207,
+            "spawn over 5,000 files (visit 2)": 149
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 51
+          },
+          "errors": []
+        },
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 2,
+          "isolated": false,
+          "steps": {
+            "spawn first": 721,
+            "spawn warm, median of 10": 31,
+            "cat 8 MiB to stdout": 149,
+            "spawn over 5,000 files": 125,
+            "spawn first (visit 2)": 725,
+            "spawn warm, median of 10 (visit 2)": 42,
+            "cat 8 MiB to stdout (visit 2)": 164,
+            "spawn over 5,000 files (visit 2)": 132
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 54
+          },
+          "errors": []
+        },
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 3,
+          "isolated": false,
+          "steps": {
+            "spawn first": 717,
+            "spawn warm, median of 10": 37,
+            "cat 8 MiB to stdout": 136,
+            "spawn over 5,000 files": 96,
+            "spawn first (visit 2)": 631,
+            "spawn warm, median of 10 (visit 2)": 39,
+            "cat 8 MiB to stdout (visit 2)": 131,
+            "spawn over 5,000 files (visit 2)": 118
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 59
+          },
+          "errors": []
+        }
+      ]
+    },
+    "firefox": {
+      "version": "142.0.1",
+      "medians": {
+        "spawn first": 1395,
+        "spawn warm, median of 10": 73,
+        "cat 8 MiB to stdout": 160,
+        "spawn over 5,000 files": 283,
+        "spawn first (visit 2)": 1197,
+        "spawn warm, median of 10 (visit 2)": 71,
+        "cat 8 MiB to stdout (visit 2)": 140,
+        "spawn over 5,000 files (visit 2)": 272
+      },
+      "facts": {
+        "catBytes": 8388608,
+        "stdout MB/s": 50
+      },
+      "runs": [
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 1,
+          "isolated": false,
+          "steps": {
+            "spawn first": 1623,
+            "spawn warm, median of 10": 77,
+            "cat 8 MiB to stdout": 160,
+            "spawn over 5,000 files": 312,
+            "spawn first (visit 2)": 1249,
+            "spawn warm, median of 10 (visit 2)": 71,
+            "cat 8 MiB to stdout (visit 2)": 140,
+            "spawn over 5,000 files (visit 2)": 292
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 50
+          },
+          "errors": []
+        },
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 2,
+          "isolated": false,
+          "steps": {
+            "spawn first": 1356,
+            "spawn warm, median of 10": 73,
+            "cat 8 MiB to stdout": 176,
+            "spawn over 5,000 files": 278,
+            "spawn first (visit 2)": 1197,
+            "spawn warm, median of 10 (visit 2)": 75,
+            "cat 8 MiB to stdout (visit 2)": 158,
+            "spawn over 5,000 files (visit 2)": 272
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 45
+          },
+          "errors": []
+        },
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 3,
+          "isolated": false,
+          "steps": {
+            "spawn first": 1395,
+            "spawn warm, median of 10": 71,
+            "cat 8 MiB to stdout": 136,
+            "spawn over 5,000 files": 283,
+            "spawn first (visit 2)": 993,
+            "spawn warm, median of 10 (visit 2)": 55,
+            "cat 8 MiB to stdout (visit 2)": 123,
+            "spawn over 5,000 files (visit 2)": 262
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 59
+          },
+          "errors": []
+        }
+      ]
+    },
+    "webkit": {
+      "version": "26.0",
+      "medians": {
+        "spawn first": 1284,
+        "spawn warm, median of 10": 125,
+        "cat 8 MiB to stdout": 312,
+        "spawn over 5,000 files": 308,
+        "spawn first (visit 2)": 1360,
+        "spawn warm, median of 10 (visit 2)": 141,
+        "cat 8 MiB to stdout (visit 2)": 307,
+        "spawn over 5,000 files (visit 2)": 281
+      },
+      "facts": {
+        "catBytes": 8388608,
+        "stdout MB/s": 29
+      },
+      "runs": [
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 1,
+          "isolated": false,
+          "steps": {
+            "spawn first": 1412,
+            "spawn warm, median of 10": 128,
+            "cat 8 MiB to stdout": 277,
+            "spawn over 5,000 files": 308,
+            "spawn first (visit 2)": 1277,
+            "spawn warm, median of 10 (visit 2)": 140,
+            "cat 8 MiB to stdout (visit 2)": 277,
+            "spawn over 5,000 files (visit 2)": 272
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 29
+          },
+          "errors": []
+        },
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 2,
+          "isolated": false,
+          "steps": {
+            "spawn first": 1284,
+            "spawn warm, median of 10": 125,
+            "cat 8 MiB to stdout": 401,
+            "spawn over 5,000 files": 293,
+            "spawn first (visit 2)": 1391,
+            "spawn warm, median of 10 (visit 2)": 141,
+            "cat 8 MiB to stdout (visit 2)": 339,
+            "spawn over 5,000 files (visit 2)": 281
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 20
+          },
+          "errors": []
+        },
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 3,
+          "isolated": false,
+          "steps": {
+            "spawn first": 1281,
+            "spawn warm, median of 10": 125,
+            "cat 8 MiB to stdout": 312,
+            "spawn over 5,000 files": 308,
+            "spawn first (visit 2)": 1360,
+            "spawn warm, median of 10 (visit 2)": 141,
+            "cat 8 MiB to stdout (visit 2)": 307,
+            "spawn over 5,000 files (visit 2)": 298
+          },
+          "facts": {
+            "catBytes": 8388608,
+            "stdout MB/s": 26
+          },
+          "errors": []
+        }
+      ]
+    }
+  }
+}

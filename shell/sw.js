@@ -210,8 +210,35 @@ async function answer(event) {
   return response;
 }
 
+// Synchronous calls (blocking.mjs, when the runtime kernel answers `xhr`): a worker that must wait sends a
+// synchronous request to SYNC_PATH + a channel's name; the page that made the channel gave this worker a port to its
+// handler, and the answer is that handler's. A service worker stopped while idle forgets the ports, so on a miss it
+// asks every page for the channel and the page that holds it sends a fresh port. It decides nothing.
+const SYNC_PATH = "/_holospace/sync/";
+const syncPorts = new Map();
+self.addEventListener("message", (event) => {
+  const name = event.data?.holospaceSync?.name;
+  if (typeof name === "string" && event.ports[0]) syncPorts.set(name, event.ports[0]);
+});
+async function syncPort(name) {
+  if (syncPorts.has(name)) return syncPorts.get(name);
+  for (const page of await self.clients.matchAll({ type: "window" })) page.postMessage({ holospaceSyncWho: name });
+  for (let waited = 0; waited < 2000 && !syncPorts.has(name); waited += 20) await new Promise((done) => setTimeout(done, 20));
+  return syncPorts.get(name) ?? null;
+}
+async function syncAnswer(request, name) {
+  const port = await syncPort(name);
+  if (!port) return new Response(null, { status: 404 });
+  const { port1, port2 } = new MessageChannel();
+  const answered = new Promise((done) => { port1.onmessage = ({ data }) => done(data); });
+  port.postMessage({ call: await request.arrayBuffer(), reply: port2 }, [port2]);
+  return new Response(await answered, { headers: { "content-type": "application/octet-stream", "cache-control": "no-store" } });
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  const at = new URL(request.url);
+  if (request.method === "POST" && at.origin === location.origin && at.pathname.startsWith(SYNC_PATH)) return event.respondWith(syncAnswer(request, at.pathname.slice(SYNC_PATH.length)));
   if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
   // The local prism-code server's own answers (its project listing, its live events: dev.mjs) are its, now, never kept:
   // an event stream kept here would never end.

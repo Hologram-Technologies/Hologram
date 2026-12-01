@@ -1,0 +1,11 @@
+[application]
+name = "holospace-agent-kernel"
+version = "0.1.0"
+description = "The Holospace agent kernel: the decisions about what the agent surface may do (network, secrets, models, context, tools, external agents, edits, reuse, toolchain), loaded when first asked."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]

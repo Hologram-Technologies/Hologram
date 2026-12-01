@@ -1,0 +1,371 @@
+{
+  "page": "holospace",
+  "date": "2026-11-30T14:16:38.983Z",
+  "machine": {
+    "cpu": "AMD RYZEN AI MAX 390 w/ Radeon 8050S           ",
+    "cores": 24,
+    "memoryGiB": 28,
+    "os": "win32"
+  },
+  "playwright": "global",
+  "engines": {
+    "chromium": {
+      "version": "141.0.7390.37",
+      "medians": {
+        "boot": 1,
+        "mount": 0,
+        "node -p": null,
+        "npm install (vite, no lockfile)": null,
+        "vite dev to server-ready": null,
+        "npm install (lockfile, warm cache)": null,
+        "fs write 1000": 4,
+        "fs read 1000": 3,
+        "wasi spawn to exit, first": 552,
+        "wasi spawn to exit, warm": 27
+      },
+      "facts": {
+        "missing": [
+          "node -p",
+          "npm install (vite, no lockfile)",
+          "vite dev to server-ready",
+          "npm install (lockfile, warm cache)"
+        ],
+        "isolated": false,
+        "firstExit": 0,
+        "workdir": "/home/project",
+        "jsHeapBytes": 35100000
+      },
+      "runs": [
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 1,
+          "isolated": false,
+          "steps": {
+            "boot": 1,
+            "mount": 0,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 4,
+            "fs read 1000": 3,
+            "wasi spawn to exit, first": 577,
+            "wasi spawn to exit, warm": 28
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project",
+            "jsHeapBytes": 35100000
+          },
+          "errors": []
+        },
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 2,
+          "isolated": false,
+          "steps": {
+            "boot": 1,
+            "mount": 0,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 5,
+            "fs read 1000": 2,
+            "wasi spawn to exit, first": 552,
+            "wasi spawn to exit, warm": 25
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project",
+            "jsHeapBytes": 33100000
+          },
+          "errors": []
+        },
+        {
+          "engine": "chromium",
+          "version": "141.0.7390.37",
+          "run": 3,
+          "isolated": false,
+          "steps": {
+            "boot": 1,
+            "mount": 0,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 4,
+            "fs read 1000": 3,
+            "wasi spawn to exit, first": 526,
+            "wasi spawn to exit, warm": 27
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project",
+            "jsHeapBytes": 35100000
+          },
+          "errors": []
+        }
+      ]
+    },
+    "firefox": {
+      "version": "142.0.1",
+      "medians": {
+        "boot": 0,
+        "mount": 0,
+        "node -p": null,
+        "npm install (vite, no lockfile)": null,
+        "vite dev to server-ready": null,
+        "npm install (lockfile, warm cache)": null,
+        "fs write 1000": 6,
+        "fs read 1000": 6,
+        "wasi spawn to exit, first": 874,
+        "wasi spawn to exit, warm": 42
+      },
+      "facts": {
+        "missing": [
+          "node -p",
+          "npm install (vite, no lockfile)",
+          "vite dev to server-ready",
+          "npm install (lockfile, warm cache)"
+        ],
+        "isolated": false,
+        "firstExit": 0,
+        "workdir": "/home/project"
+      },
+      "runs": [
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 1,
+          "isolated": false,
+          "steps": {
+            "boot": 0,
+            "mount": 1,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 6,
+            "fs read 1000": 7,
+            "wasi spawn to exit, first": 874,
+            "wasi spawn to exit, warm": 42
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project"
+          },
+          "errors": []
+        },
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 2,
+          "isolated": false,
+          "steps": {
+            "boot": 1,
+            "mount": 0,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 8,
+            "fs read 1000": 6,
+            "wasi spawn to exit, first": 969,
+            "wasi spawn to exit, warm": 50
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project"
+          },
+          "errors": []
+        },
+        {
+          "engine": "firefox",
+          "version": "142.0.1",
+          "run": 3,
+          "isolated": false,
+          "steps": {
+            "boot": 0,
+            "mount": 0,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 6,
+            "fs read 1000": 4,
+            "wasi spawn to exit, first": 864,
+            "wasi spawn to exit, warm": 38
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project"
+          },
+          "errors": []
+        }
+      ]
+    },
+    "webkit": {
+      "version": "26.0",
+      "medians": {
+        "boot": 1,
+        "mount": 0,
+        "node -p": null,
+        "npm install (vite, no lockfile)": null,
+        "vite dev to server-ready": null,
+        "npm install (lockfile, warm cache)": null,
+        "fs write 1000": 4,
+        "fs read 1000": 4,
+        "wasi spawn to exit, first": 1061,
+        "wasi spawn to exit, warm": 108
+      },
+      "facts": {
+        "missing": [
+          "node -p",
+          "npm install (vite, no lockfile)",
+          "vite dev to server-ready",
+          "npm install (lockfile, warm cache)"
+        ],
+        "isolated": false,
+        "firstExit": 0,
+        "workdir": "/home/project"
+      },
+      "runs": [
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 1,
+          "isolated": false,
+          "steps": {
+            "boot": 1,
+            "mount": 0,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 4,
+            "fs read 1000": 3,
+            "wasi spawn to exit, first": 1061,
+            "wasi spawn to exit, warm": 108
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project"
+          },
+          "errors": []
+        },
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 2,
+          "isolated": false,
+          "steps": {
+            "boot": 1,
+            "mount": 0,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 4,
+            "fs read 1000": 4,
+            "wasi spawn to exit, first": 969,
+            "wasi spawn to exit, warm": 107
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project"
+          },
+          "errors": []
+        },
+        {
+          "engine": "webkit",
+          "version": "26.0",
+          "run": 3,
+          "isolated": false,
+          "steps": {
+            "boot": 0,
+            "mount": 1,
+            "node -p": null,
+            "npm install (vite, no lockfile)": null,
+            "vite dev to server-ready": null,
+            "npm install (lockfile, warm cache)": null,
+            "fs write 1000": 5,
+            "fs read 1000": 4,
+            "wasi spawn to exit, first": 1074,
+            "wasi spawn to exit, warm": 108
+          },
+          "facts": {
+            "missing": [
+              "node -p",
+              "npm install (vite, no lockfile)",
+              "vite dev to server-ready",
+              "npm install (lockfile, warm cache)"
+            ],
+            "isolated": false,
+            "firstExit": 0,
+            "workdir": "/home/project"
+          },
+          "errors": []
+        }
+      ]
+    }
+  }
+}

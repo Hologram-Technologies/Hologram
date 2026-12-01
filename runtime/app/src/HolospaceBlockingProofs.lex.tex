@@ -1,0 +1,289 @@
+\begin{lexlean}{HolospaceBlockingProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceBlocking}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: blockingBreaksInv001,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedYes))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerAtomics))))
+}
+
+theorem{
+  name: blockingInv001Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv002,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerAtomics)))
+}
+
+theorem{
+  name: blockingInv002Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv003,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request jspi) =? (HolospaceBlocking::blockingJspiNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerJspi)))
+}
+
+theorem{
+  name: blockingInv003Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv004,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request caller) =? (HolospaceBlocking::blockingCallerJs))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerJspi)))
+}
+
+theorem{
+  name: blockingInv004Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv005,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request sw) =? (HolospaceBlocking::blockingSwNo))) && ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerXhr)))
+}
+
+theorem{
+  name: blockingInv005Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv006,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((project request jspi) =? (HolospaceBlocking::blockingJspiNo))) && ((project request sw) =? (HolospaceBlocking::blockingSwNo))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerRefuse))))
+}
+
+theorem{
+  name: blockingInv006Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv007,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request caller) =? (HolospaceBlocking::blockingCallerWasm))) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((project request jspi) =? (HolospaceBlocking::blockingJspiYes))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerJspi))))
+}
+
+theorem{
+  name: blockingInv007Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockingBreaksInv008,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  result: Bool,
+  body: (((((((((project request caller) <? 2) && ((project request isolated) <? 2)) && ((project request jspi) <? 2)) && ((project request sw) <? 2)) && ((project request caller) =? (HolospaceBlocking::blockingCallerJs))) && ((project request isolated) =? (HolospaceBlocking::blockingIsolatedNo))) && ((project request sw) =? (HolospaceBlocking::blockingSwYes))) && (not ((HolospaceBlocking::blockingJudge request) =? (HolospaceBlocking::blockingAnswerXhr))))
+}
+
+theorem{
+  name: blockingInv008Holds,
+  parameters: [request : HolospaceBlocking::BlockingRequest],
+  statement: ((blockingBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBlocking::blockingAnswerAtomics,
+      HolospaceBlocking::blockingAnswerJspi,
+      HolospaceBlocking::blockingAnswerRefuse,
+      HolospaceBlocking::blockingAnswerXhr,
+      HolospaceBlocking::blockingCallerJs,
+      HolospaceBlocking::blockingCallerWasm,
+      HolospaceBlocking::blockingIsolatedNo,
+      HolospaceBlocking::blockingIsolatedYes,
+      HolospaceBlocking::blockingJspiNo,
+      HolospaceBlocking::blockingJspiYes,
+      HolospaceBlocking::blockingJudge,
+      HolospaceBlocking::blockingRule1,
+      HolospaceBlocking::blockingRule2,
+      HolospaceBlocking::blockingRule3,
+      HolospaceBlocking::blockingSwNo,
+      HolospaceBlocking::blockingSwYes,
+      blockingBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

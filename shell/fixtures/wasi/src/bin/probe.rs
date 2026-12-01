@@ -65,6 +65,21 @@ fn main() {
             println!("monotonic moves forward: {}", start.elapsed() >= std::time::Duration::ZERO);
             println!("random keyed map: {}", map.len() == 1);
         }
+        // A file written, then the program goes on running: what it wrote must reach the workspace before it ends.
+        "write-spin" => {
+            if let Err(error) = std::fs::write(arg(2), arg(3)) { fail(&arg(2), error) }
+            let mut n: u64 = 0;
+            loop { n = std::hint::black_box(n.wrapping_add(1)); }
+        }
+        // Waits for its input to end, then prints a file: what it prints is the file as it is then.
+        "wait-cat" => {
+            let mut sink = Vec::new();
+            std::io::stdin().read_to_end(&mut sink).unwrap();
+            match std::fs::read(arg(2)) {
+                Ok(bytes) => std::io::stdout().write_all(&bytes).unwrap(),
+                Err(error) => fail(&arg(2), error),
+            }
+        }
         "spin" => {
             let mut n: u64 = 0;
             loop { n = std::hint::black_box(n.wrapping_add(1)); }

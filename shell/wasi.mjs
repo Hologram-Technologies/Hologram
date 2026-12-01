@@ -14,8 +14,10 @@
 //   2. The kernel is asked about each interface the component imports.
 //   3. The workspace, when there is one, is read whole through its provider (paths held by checkPath).
 //   4. A worker (wasi-worker.mjs) runs the program on the host's WASI (wasi-host.mjs) with only the linked
-//      interfaces. Output streams back as it is written; each change to the files streams back too and is
-//      applied to the workspace when the program has ended, however it ended. The worker is then ended.
+//      interfaces. Output streams back as it is written; each change to the files streams back too and reaches
+//      the workspace while the program runs (gathered for a few milliseconds), and the last of them when it has
+//      ended, however it ended. The worker is then ended. The program reads its own view: the workspace as it was
+//      when it started, with its own changes (a read of the live tree from a worker waits on HK-17's blocking call).
 // A program that does not exit within `timeoutMs` (time on the clock from when it starts) has its worker
 // ended and is refused (engine.time).
 import { blake3Hex } from "./hash.mjs";
@@ -108,8 +110,26 @@ async function readyWorker(entry) {
   return port;
 }
 
-// ---- 1. Transpile, once per component and mode. ----
+// ---- 1. Transpile, once per component and mode, ever. ----
 const transpiled = new Map();
+// What jco makes is a function of the component's bytes, jco's own files and the mode, so it is kept across visits
+// by those labels (derived.mjs): a returning visit reads and re-hashes it instead of loading jco (6.24 MB) at all.
+let derived = null;
+/** Where transpiled components are kept across visits: a derivedCache, or null for this page's memory only. */
+export function keepTranspiled(cache) { derived = Promise.resolve(cache); }
+const derivedStore = () => (derived ??= (async () => {
+  if (typeof indexedDB === "undefined") return null;
+  try {
+    const [{ derivedCache }, { receiptKey }] = await Promise.all([import("./derived.mjs"), import("./receipt.mjs")]);
+    return derivedCache({ key: await receiptKey() });
+  } catch { return null; }
+})());
+let transpiler = null;
+const transpilerLabel = async () => (transpiler ??= (async () => {
+  // By an address computed here, as the worker is, so a first visit's precache list does not take jco's pin.
+  const { JCO } = await import(/* @vite-ignore */ new URL("./wasi/jco-pin.mjs", import.meta.url).href);
+  return `blake3:${blake3Hex(new TextEncoder().encode(JSON.stringify([JCO.version, JCO.files])))}`;
+})());
 let transpileRetries = 0;
 /** How many transpiles were asked a second time because the first was refused. */
 export const wasiTranspileRetries = () => transpileRetries;
@@ -120,6 +140,15 @@ export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker
     const kept = transpiled.get(key);
     transpiled.delete(key);
     transpiled.set(key, kept);
+    return kept;
+  }
+  const cache = await derivedStore();
+  const inputs = cache ? [key.split(":jspi")[0], await transpilerLabel(), jspi ? "jspi" : "plain"] : null;
+  const held = cache ? await cache.get("jco-transpile", inputs).catch(() => null) : null;
+  if (held) {
+    const kept = Object.freeze({ js: held.value.js, modules: held.blobs, imports: Object.freeze(held.value.imports), exports: Object.freeze(held.value.exports), address: key.split(":jspi")[0] });
+    transpiled.set(key, kept);
+    while (transpiled.size > CACHE_ENTRIES) transpiled.delete(transpiled.keys().next().value);
     return kept;
   }
   // jco is WebAssembly, and an engine can end it in a fault of its own that the same bytes do not meet again:
@@ -151,7 +180,27 @@ export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker
   const kept = Object.freeze({ js: out.js, modules: out.modules, imports: Object.freeze(out.imports), exports: Object.freeze(out.exports), address: key.split(":jspi")[0] });
   transpiled.set(key, kept);
   while (transpiled.size > CACHE_ENTRIES) transpiled.delete(transpiled.keys().next().value);
+  // Kept for the next visit in the background: nothing waits on the write.
+  if (cache) cache.put("jco-transpile", inputs, { js: kept.js, imports: [...kept.imports], exports: [...kept.exports] }, kept.modules).catch(() => {});
   return kept;
+}
+
+// Each core module compiled once per component (its BLAKE3 label) and name, and handed to every worker that runs it, compiled: a module
+// can be posted to a worker (structured clone), so a spawn does not compile it again. Where a module cannot be
+// compiled here or posted (Node's worker threads take bytes), the bytes go and the worker compiles them.
+const modulesByLabel = new Map();
+async function compiledModules(program) {
+  if (!inBrowser()) return program.modules.map(([name, bytes]) => [name, bytes.slice()]);
+  return Promise.all(program.modules.map(async ([name, bytes]) => {
+    const at = `${program.address ?? `blake3:${blake3Hex(bytes)}`}/${name}`;
+    if (!modulesByLabel.has(at)) {
+      const compiling = WebAssembly.compile(bytes);
+      compiling.catch(() => modulesByLabel.delete(at));
+      modulesByLabel.set(at, compiling);
+      while (modulesByLabel.size > CACHE_ENTRIES * 4) modulesByLabel.delete(modulesByLabel.keys().next().value);
+    }
+    try { return [name, await modulesByLabel.get(at)]; } catch { return [name, bytes.slice()]; }
+  }));
 }
 
 // ---- 2. Link: the kernel's word for each interface the program imports. ----
@@ -180,6 +229,14 @@ export async function link(imports, { decide, grants = [], serving = false }) {
 async function readWorkspace(workspace) {
   if (!workspace) return null;
   const LIMIT = 100000;
+  // A provider that holds its files in memory (vfs.mjs) gives them in one pass.
+  if (typeof workspace.files === "function") {
+    const files = workspace.files({ limit: LIMIT });
+    if (files.length >= LIMIT) refuse("wasi.workspace", `the workspace has more than ${LIMIT} entries; a program here is given at most that many`);
+    let held = 0;
+    for (const [, bytes] of files) if (bytes) { held += bytes.length; if (held > FILES_MAXIMUM) refuse("wasi.workspace", `the workspace holds more than ${FILES_MAXIMUM} bytes, the most a program here is given`); }
+    return files;
+  }
   const entries = await walk(workspace, { limit: LIMIT });
   if (entries.length >= LIMIT) refuse("wasi.workspace", `the workspace has more than ${LIMIT} entries; a program here is given at most that many`);
   const files = [];
@@ -209,6 +266,7 @@ async function writeBack(workspace, before, after) {
   for (const [path, node] of after) {
     if (node.dir) continue;
     const old = before.get(path);
+    if (old && !old.dir && !node.changed && old.data === node.data && old.size === node.size) continue;
     const now = contentOf(node);
     if (!old || old.dir || old.size !== node.size || !contentOf(old).every((byte, i) => byte === now[i])) changed.push([path, now.slice()]);
   }
@@ -231,16 +289,45 @@ async function writeBack(workspace, before, after) {
  * word), grants, timeoutMs, name (the program's own name, its first argument), jspi (default: if the engine has it),
  * cwd (a workspace path: the program's initial directory as wasi:cli gives it; a C library that does not ask for it
  * starts at the workspace's root), output(fd, bytes) (each write as it comes, in the order written, instead of the
- * two streams, which then stay empty).
+ * two streams, which then stay empty), liveMs (how long writes are gathered before the workspace is given them while the
+ * program runs; -1 gives them only at its end).
  */
-export async function spawnComponent(bytes, { args = [], env = [], stdin = null, open = false, workspace = null, decide, grants = [], timeoutMs = TIMEOUT_MS, name = "program", jspi = jspiAvailable(), worker = ENTRY(), cwd = "", output = null } = {}) {
+export async function spawnComponent(bytes, { args = [], env = [], stdin = null, open = false, workspace = null, decide, grants = [], timeoutMs = TIMEOUT_MS, name = "program", jspi = jspiAvailable(), worker = ENTRY(), cwd = "", output = null, liveMs = 16 } = {}) {
   const directory = checkPath(cwd);
   const program = await transpileComponent(bytes, { jspi, worker });
   const linked = await link(program.imports, { decide, grants });
   const files = linked.includes("filesystem") ? await readWorkspace(workspace) : null;
-  const before = files === null ? null : treeOf(files);
-  const mirror = files === null ? null : treeOf(files);
+  // Both trees share the files' bytes: the mirror copies a file only when the program changes it, so a file it
+  // did not change is the same bytes in both and is known unchanged without being compared (writeBack).
+  const before = files === null ? null : treeOf(files, { copy: false });
+  const mirror = files === null ? null : treeOf(files, { copy: false });
   const refused = [];
+  // What the program writes reaches the workspace while it runs, not only when it ends: changes are gathered for
+  // `liveMs` and handed to the provider (and so to its gate, quotas and watchers) as one change, in order. `flushed`
+  // is the workspace as last handed over; a refusal stops the handing over and is the run's refusal at its end.
+  let flushed = before;
+  let flushing = Promise.resolve();
+  let flushTimer = null;
+  let flushError = null;
+  const flush = () => {
+    flushTimer = null;
+    flushing = flushing.then(async () => {
+      if (flushError || !workspace || mirror === null) return;
+      const now = new Map();
+      for (const [path, node] of mirror) {
+        if (node.dir) now.set(path, { dir: true });
+        else {
+          const last = flushed.get(path);
+          // A file not changed since the last hand-over keeps the bytes handed over; any other is copied, as the
+          // mirror's own bytes go on changing in place.
+          now.set(path, !node.changed && last && !last.dir ? last : { data: contentOf(node).slice(), size: node.size, owned: true });
+          node.changed = false;
+        }
+      }
+      try { await writeBack(workspace, flushed, now); flushed = now; } catch (error) { flushError = error; }
+    });
+    return flushing;
+  };
 
   let out, err;
   const stdout = new ReadableStream({ start: (controller) => { out = controller; } });
@@ -248,6 +335,43 @@ export async function spawnComponent(bytes, { args = [], env = [], stdin = null,
   const closeStreams = () => { for (const controller of [out, err]) try { controller.close(); } catch { /* closed */ } };
 
   const port = await readyWorker(worker);
+  // What others change in the workspace while the program runs is told to its worker, which applies it to the
+  // program's view when the program next waits. A change whose state is what was last handed over is the program's
+  // own write coming back, and is not told.
+  let unsubscribe = null;
+  // A change is announced a microtask after it is made, so the input waits a microtask before taking its place in turn.
+  const afterTold = (send) => { if (unsubscribe === null) send(); else queueMicrotask(() => { flushing = flushing.then(() => { if (!settled) send(); }); }); };
+  if (mirror !== null && typeof workspace?.subscribe === "function") {
+    const told = async (path) => {
+      if (settled || path === "") return;
+      const last = flushed.get(path);
+      let now;
+      try { const stat = await workspace.stat(path); now = stat.dir ? { dir: true } : { data: await workspace.readFile(path) }; } catch { now = null; }
+      if (settled) return;
+      const same = now === null ? !last : now.dir ? Boolean(last?.dir) : Boolean(last) && !last.dir && last.size === now.data.length && contentOf(last).every((byte, i) => byte === now.data[i]);
+      if (same) return;
+      const ops = [];
+      if (now === null || (last && Boolean(last.dir) !== Boolean(now.dir))) {
+        for (const [other, node] of [...mirror].filter(([p]) => p === path || p.startsWith(`${path}/`)).sort(([a], [b]) => (a < b ? 1 : -1))) ops.push({ op: node.dir ? "rmdir" : "unlink", path: other });
+      }
+      if (now !== null) {
+        for (let parent = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""; parent !== "" && !mirror.get(parent)?.dir; parent = parent.includes("/") ? parent.slice(0, parent.lastIndexOf("/")) : "") ops.unshift({ op: "mkdir", path: parent });
+        if (now.dir) { if (!mirror.get(path)?.dir) ops.push({ op: "mkdir", path }); }
+        else ops.push({ op: "size", path, size: 0 }, { op: "write", path, at: 0, bytes: now.data });
+      }
+      for (const op of ops) applyOp(mirror, op);
+      // Handed over already, as far as this run is concerned: the program did not write it.
+      for (const op of ops) {
+        if (op.op === "unlink" || op.op === "rmdir") flushed.delete(op.path);
+        else if (op.op === "mkdir") flushed.set(op.path, { dir: true });
+        else if (op.op === "write") { flushed.set(op.path, { data: now.data, size: now.data.length, owned: true }); const node = mirror.get(op.path); if (node) node.changed = false; }
+      }
+      if (ops.length > 0) port.post({ external: ops });
+    };
+    // In turn with the hand-overs, so a change is compared with what was handed over once that is settled.
+    const watcher = workspace.subscribe((path) => { flushing = flushing.then(() => told(path)).catch(() => {}); });
+    unsubscribe = () => watcher.close();
+  }
   let settled = false;
   let timer = null;
   let resolveExit, rejectExit;
@@ -256,11 +380,13 @@ export async function spawnComponent(bytes, { args = [], env = [], stdin = null,
   const finish = async (outcome) => {
     if (settled) return;
     settled = true;
+    unsubscribe?.();
     if (timer !== null) clearTimeout(timer);
     await port.end();
     closeStreams();
-    let writeError = null;
-    if (workspace && before !== null) try { await writeBack(workspace, before, mirror); } catch (error) { writeError = error; }
+    if (flushTimer !== null) clearTimeout(flushTimer);
+    if (workspace && before !== null) await flush();
+    const writeError = flushError;
     if (outcome.error) rejectExit(Object.assign(outcome.error, { refused }));
     else if (writeError) rejectExit(Object.assign(writeError, { exitCode: outcome.code, refused }));
     else resolveExit({ code: outcome.code, refused });
@@ -270,7 +396,7 @@ export async function spawnComponent(bytes, { args = [], env = [], stdin = null,
   port.onmessage = (message) => {
     if (settled) return;
     if (message.output !== undefined) { if (output) output(message.output, new Uint8Array(message.bytes)); else (message.output === 2 ? err : out).enqueue(new Uint8Array(message.bytes)); }
-    else if (message.change) { if (mirror) applyOp(mirror, message.change); }
+    else if (message.change) { if (mirror) { applyOp(mirror, message.change); if (workspace && liveMs >= 0 && flushTimer === null) flushTimer = setTimeout(flush, liveMs); } }
     else if (message.refused !== undefined) refused.push(message.refused);
     else if (message.started) { if (timeoutMs > 0) timer = setTimeout(() => finish({ error: typed("engine.time", `the program did not exit in ${timeoutMs} ms; it was ended`) }), timeoutMs); }
     else if (message.exit !== undefined) finish({ code: message.exit });
@@ -279,12 +405,14 @@ export async function spawnComponent(bytes, { args = [], env = [], stdin = null,
   port.onerror = (error) => finish({ error: typed("engine.trap", `the program's worker failed: ${error?.message ?? error}`) });
 
   const environment = Array.isArray(env) ? env.map(([key, value]) => [String(key), String(value)]) : Object.entries(env).map(([key, value]) => [key, String(value)]);
-  port.post({ job: "run", program: { js: program.js, modules: program.modules.map(([moduleName, moduleBytes]) => [moduleName, moduleBytes.slice()]), imports: [...program.imports] }, linked, args: [name, ...args.map(String)], env: environment, stdin: { chunks: stdin ? [stdin.slice()] : [], closed: !open }, files, jspi, cwd: directory });
+  port.post({ job: "run", program: { js: program.js, modules: await compiledModules(program), imports: [...program.imports] }, linked, args: [name, ...args.map(String)], env: environment, stdin: { chunks: stdin ? [stdin.slice()] : [], closed: !open }, files, jspi, cwd: directory });
 
   return Object.freeze({
     stdout, stderr, exit, linked,
-    write(chunk) { if (!settled) { const copy = chunk.slice(); port.post({ input: copy }, [copy.buffer]); } },
-    end() { if (!settled) port.post({ end: true }); },
+    // Input goes after any change to the workspace already being told, so a file written before input is sent is the
+    // file the program finds after reading it.
+    write(chunk) { if (!settled) { const copy = chunk.slice(); afterTold(() => port.post({ input: copy }, [copy.buffer])); } },
+    end() { if (!settled) afterTold(() => port.post({ end: true })); },
     kill() { finish({ error: typed("engine.killed", "the program was killed") }); },
   });
 }
@@ -423,7 +551,7 @@ export async function serveRequest(prepared, request, { limits = {}, onOutput = 
 
   port.post({
     job: "serve",
-    program: { js: prepared.program.js, modules: prepared.program.modules.map(([name, bytes]) => [name, bytes.slice()]), imports: [...prepared.program.imports] },
+    program: { js: prepared.program.js, modules: await compiledModules(prepared.program), imports: [...prepared.program.imports] },
     linked: prepared.linked,
     request: { method: request.method ?? "GET", pathWithQuery: request.pathWithQuery ?? "/", scheme: request.scheme ?? null, authority: request.authority ?? null, headers: request.headers ?? [] },
     body: given, limit: limit.responseBytes, jspi,

@@ -1,0 +1,133 @@
+\begin{lexlean}{HolospaceRememberProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceRemember}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: rememberBreaksInv001,
+  parameters: [request : HolospaceRemember::RememberRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 3) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request principal) =? (HolospaceRemember::rememberPrincipalAgent))) && ((project request consent) =? (HolospaceRemember::rememberConsentNone))) && ((HolospaceRemember::rememberJudge request) =? (HolospaceRemember::rememberAnswerSave)))
+}
+
+theorem{
+  name: rememberInv001Holds,
+  parameters: [request : HolospaceRemember::RememberRequest],
+  statement: ((rememberBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRemember::rememberAnswerAsk,
+      HolospaceRemember::rememberAnswerSave,
+      HolospaceRemember::rememberConsentFresh,
+      HolospaceRemember::rememberConsentNone,
+      HolospaceRemember::rememberJudge,
+      HolospaceRemember::rememberPrincipalAgent,
+      HolospaceRemember::rememberPrincipalModel,
+      HolospaceRemember::rememberPrincipalPerson,
+      HolospaceRemember::rememberRule1,
+      HolospaceRemember::rememberRule2,
+      HolospaceRemember::rememberTaintedNo,
+      HolospaceRemember::rememberTaintedYes,
+      rememberBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: rememberBreaksInv002,
+  parameters: [request : HolospaceRemember::RememberRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 3) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request principal) =? (HolospaceRemember::rememberPrincipalModel))) && ((project request consent) =? (HolospaceRemember::rememberConsentNone))) && ((HolospaceRemember::rememberJudge request) =? (HolospaceRemember::rememberAnswerSave)))
+}
+
+theorem{
+  name: rememberInv002Holds,
+  parameters: [request : HolospaceRemember::RememberRequest],
+  statement: ((rememberBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRemember::rememberAnswerAsk,
+      HolospaceRemember::rememberAnswerSave,
+      HolospaceRemember::rememberConsentFresh,
+      HolospaceRemember::rememberConsentNone,
+      HolospaceRemember::rememberJudge,
+      HolospaceRemember::rememberPrincipalAgent,
+      HolospaceRemember::rememberPrincipalModel,
+      HolospaceRemember::rememberPrincipalPerson,
+      HolospaceRemember::rememberRule1,
+      HolospaceRemember::rememberRule2,
+      HolospaceRemember::rememberTaintedNo,
+      HolospaceRemember::rememberTaintedYes,
+      rememberBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: rememberBreaksInv003,
+  parameters: [request : HolospaceRemember::RememberRequest],
+  result: Bool,
+  body: ((((((((project request principal) <? 3) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request tainted) =? (HolospaceRemember::rememberTaintedYes))) && ((project request principal) =? (HolospaceRemember::rememberPrincipalAgent))) && ((project request consent) =? (HolospaceRemember::rememberConsentNone))) && ((HolospaceRemember::rememberJudge request) =? (HolospaceRemember::rememberAnswerSave)))
+}
+
+theorem{
+  name: rememberInv003Holds,
+  parameters: [request : HolospaceRemember::RememberRequest],
+  statement: ((rememberBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRemember::rememberAnswerAsk,
+      HolospaceRemember::rememberAnswerSave,
+      HolospaceRemember::rememberConsentFresh,
+      HolospaceRemember::rememberConsentNone,
+      HolospaceRemember::rememberJudge,
+      HolospaceRemember::rememberPrincipalAgent,
+      HolospaceRemember::rememberPrincipalModel,
+      HolospaceRemember::rememberPrincipalPerson,
+      HolospaceRemember::rememberRule1,
+      HolospaceRemember::rememberRule2,
+      HolospaceRemember::rememberTaintedNo,
+      HolospaceRemember::rememberTaintedYes,
+      rememberBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: rememberBreaksInv004,
+  parameters: [request : HolospaceRemember::RememberRequest],
+  result: Bool,
+  body: ((((((project request principal) <? 3) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) =? (HolospaceRemember::rememberConsentFresh))) && (not ((HolospaceRemember::rememberJudge request) =? (HolospaceRemember::rememberAnswerSave))))
+}
+
+theorem{
+  name: rememberInv004Holds,
+  parameters: [request : HolospaceRemember::RememberRequest],
+  statement: ((rememberBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRemember::rememberAnswerAsk,
+      HolospaceRemember::rememberAnswerSave,
+      HolospaceRemember::rememberConsentFresh,
+      HolospaceRemember::rememberConsentNone,
+      HolospaceRemember::rememberJudge,
+      HolospaceRemember::rememberPrincipalAgent,
+      HolospaceRemember::rememberPrincipalModel,
+      HolospaceRemember::rememberPrincipalPerson,
+      HolospaceRemember::rememberRule1,
+      HolospaceRemember::rememberRule2,
+      HolospaceRemember::rememberTaintedNo,
+      HolospaceRemember::rememberTaintedYes,
+      rememberBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

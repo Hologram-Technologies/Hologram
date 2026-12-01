@@ -1,0 +1,103 @@
+"""Write a Holospace kernel word (model and proofs) from a holospace/kernel-spec/1 rule table.
+
+A dev aid, trusted only because it reproduces the modules it wrote byte for byte (check.py). It does not merge rules;
+each REQ is one rule. Usage: kgen.py <spec.json> <out-dir>
+"""
+import json, sys
+
+def cap(s): return s[0].upper() + s[1:]
+def hexb(s): return "0x" + s.encode().hex()
+
+HEAD = "\\begin{{lexlean}}{{{m}}}\n\\useglossary{{lexlean.std.bool@1.2.0}}\n\\useglossary{{lexlean.std.nat@1.2.0}}\n\\useglossary{{prism.arch@1.0.0}}\n{imports}\\title{{Text application model}}\n\\begin{{semanticmodule}}\n"
+TAIL = "\\end{semanticmodule}\n\\end{lexlean}\n"
+
+class K:
+    def __init__(self, spec):
+        self.s = spec
+        self.p = spec["word"]
+        self.mod = "Holospace" + cap(self.p)
+        self.req = cap(self.p) + "Request"
+        self.fields = spec["fields"]
+    def c(self, field, value): return f"{self.p}{cap(field)}{cap(value)}"
+    def a(self, outcome): return f"{self.p}Answer{cap(outcome)}"
+    def cond(self, w, q=""):
+        return f"((project request {w['field']}) =? ({q}{self.c(w['field'], w['value'])}))"
+    def conj(self, parts):
+        out = parts[0]
+        for x in parts[1:]: out = f"({out} && {x})"
+        return out
+
+    def model(self):
+        p, R, L = self.p, self.req, "(Foundation.Bytes::byteLength s)"
+        out = [HEAD.format(m=self.mod, imports="\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n")]
+        defs = []
+        for f in self.fields:
+            for i, v in enumerate(f["values"]):
+                defs.append(f"definition{{name: {self.c(f['name'], v)}, parameters: [], result: Nat, body: {i}}}")
+        for i, o in enumerate(self.s["outcomes"]):
+            defs.append(f"definition{{name: {self.a(o)}, parameters: [], result: Nat, body: {i}}}")
+        fl = ",\n".join(f"    {{name: {f['name']}, type: Nat}}" for f in self.fields)
+        defs.append(f"structure{{\n  name: {R},\n  type_parameters: [],\n  parameters: [],\n  fields: [\n{fl}\n  ]\n}}")
+        defs.append(f"definition{{\n  name: {p}ByteAt,\n  parameters: [s : Bytes, i : Nat],\n  result: (Option Nat),\n  body: (match (prim index s i : (Option UInt8))\n    | Option.none => (ctor Option.none [Nat])\n    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),\n  axioms: [Quot.sound, propext]\n}}")
+        for f in self.fields:
+            body = "(ctor Option.none [Nat])"
+            for v in reversed(f["values"]):
+                body = f"(if (prim equal value {hexb(v)} : Bool) then (ctor Option.some [Nat] ({self.c(f['name'], v)})) else {body})"
+            defs.append(f"definition{{\n  name: {p}Parse{cap(f['name'])},\n  parameters: [value : Bytes],\n  result: (Option Nat),\n  body: {body}\n}}")
+        defs.append(f"definition{{\n  name: {p}SliceOf,\n  parameters: [s : Bytes, start : Nat, count : Nat],\n  result: Bytes,\n  body: (match (prim slice s start count : (Option Bytes))\n    | Option.none => 0x\n    | Option.some part => part)\n}}")
+        defs.append(f"definition{{\n  name: {p}FieldEnd,\n  parameters: [s : Bytes, i : Nat, fuel : Nat],\n  result: Nat,\n  body: (match fuel\n    | Nat.zero => i\n    | Nat.succ rest => (match ({p}ByteAt s i)\n      | Option.none => i\n      | Option.some d => (if (d =? 32) then i else ({p}FieldEnd s (i + 1) rest)))),\n  axioms: [Quot.sound, propext],\n  recursive_argument: fuel\n}}")
+        n = len(self.fields)
+        for k in range(n, 0, -1):
+            f = self.fields[k - 1]
+            params = ", ".join(["s : Bytes", "start : Nat"] + [f"v{j} : Nat" for j in range(1, k)])
+            if k == n:
+                rec = ", ".join(f"{g['name']} := v{j+1}" for j, g in enumerate(self.fields))
+                some = f"(if (e =? {L}) then (ctor Option.some [{R}] (record {R} {{{rec}}})) else (ctor Option.none [{R}]))"
+            else:
+                args = " ".join(f"v{j}" for j in range(1, k + 1))
+                some = f"(if (e <? {L}) then ({p}DecodeField{k+1} s (e + 1) {args}) else (ctor Option.none [{R}]))"
+            body = f"(let e : Nat := ({p}FieldEnd s start {L}); (match ({p}Parse{cap(f['name'])} ({p}SliceOf s start (prim subtract e start : Nat)))\n    | Option.none => (ctor Option.none [{R}])\n    | Option.some v{k} => {some}))"
+            defs.append(f"definition{{\n  name: {p}DecodeField{k},\n  parameters: [{params}],\n  result: (Option {R}),\n  body: {body},\n  axioms: [Quot.sound, propext]\n}}")
+        for i, r in enumerate(self.s["rules"], 1):
+            defs.append(f"definition{{\n  name: {p}Rule{i},\n  parameters: [request : {R}],\n  result: Bool,\n  body: {self.conj([self.cond(w) for w in r['when']])}\n}}")
+        body = f"({self.a(self.s['otherwise'])})"
+        for i, r in reversed(list(enumerate(self.s["rules"], 1))):
+            body = f"(if ({p}Rule{i} request) then ({self.a(r['then'])}) else {body})"
+        defs.append(f"definition{{\n  name: {p}Judge,\n  parameters: [request : {R}],\n  result: Nat,\n  body: {body}\n}}")
+        body = "0x696e76616c6964"
+        for o in reversed(self.s["outcomes"]):
+            body = f"(if (code =? ({self.a(o)})) then {hexb(o)} else {body})"
+        defs.append(f"definition{{\n  name: {p}EncodeAnswer,\n  parameters: [code : Nat],\n  result: Bytes,\n  body: {body}\n}}")
+        lim = self.s.get("limits", {}).get("request", 112)
+        defs.append(f"definition{{\n  name: {p}Dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ({lim} <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match ({p}DecodeField1 value 0)\n    | Option.none => 0x696e76616c6964\n    | Option.some request => ({p}EncodeAnswer ({p}Judge request)))),\n  axioms: [Quot.sound, propext]\n}}")
+        return out[0] + "\n\n".join(defs) + "\n" + TAIL
+
+    def proofs(self):
+        p, q = self.p, self.mod + "::"
+        out = HEAD.format(m=self.mod + "Proofs", imports=f"\\importmodule{{{self.mod}}}\n")
+        names = [self.a(o) for o in self.s["outcomes"]] + [self.c(f["name"], v) for f in self.fields for v in f["values"]]
+        names += [f"{p}Judge"] + [f"{p}Rule{i}" for i in range(1, len(self.s["rules"]) + 1)]
+        names = sorted(names)
+        parts = []
+        for prop in self.s["properties"]:
+            num = prop["id"].split("-")[1]
+            bounds = [f"((project request {f['name']}) <? {len(f['values'])})" for f in self.fields]
+            conds = [self.cond(w, q) for w in prop["when"]]
+            judged = f"(({q}{p}Judge request) =? ({q}{self.a(prop['then'])}))"
+            last = judged if prop["kind"] == "never" else f"(not {judged})"
+            body = self.conj(bounds + conds + [last])
+            dl = ",\n".join(f"      {q}{n}" for n in names) + f",\n      {p}BreaksInv{num}"
+            parts.append(f"definition{{\n  name: {p}BreaksInv{num},\n  parameters: [request : {q}{self.req}],\n  result: Bool,\n  body: {body}\n}}\n\ntheorem{{\n  name: {p}Inv{num}Holds,\n  parameters: [request : {q}{self.req}],\n  statement: (({p}BreaksInv{num} request) = false),\n  proof: linear_arithmetic{{\n    definitions: [\n{dl}\n    ]\n  }},\n  axioms: [Quot.sound, propext]\n}}\n\n")
+        return out + "".join(parts) + TAIL
+
+    def judge(self, values):
+        for r in self.s["rules"]:
+            if all(values[w["field"]] == w["value"] for w in r["when"]): return r["then"]
+        return self.s["otherwise"]
+
+if __name__ == "__main__":
+    spec, outdir = json.load(open(sys.argv[1], encoding="utf-8")), sys.argv[2]
+    k = K(spec)
+    open(f"{outdir}/{k.mod}.lex.tex", "w", encoding="utf-8", newline="\n").write(k.model())
+    open(f"{outdir}/{k.mod}Proofs.lex.tex", "w", encoding="utf-8", newline="\n").write(k.proofs())
+    print(k.mod)

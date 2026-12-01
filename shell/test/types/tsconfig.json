@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "strict": true, "noEmit": true, "target": "es2022", "module": "esnext", "moduleResolution": "bundler", "lib": ["es2022", "dom"], "skipLibCheck": false, "allowJs": false },
+  "files": ["compat-1.6.4.ts", "compat-1.5.3.ts", "quickstart.ts"]
+}

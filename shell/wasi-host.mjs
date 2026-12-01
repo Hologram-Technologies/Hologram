@@ -46,13 +46,17 @@ export const PREOPEN = "/";
 const parentOf = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const under = (path, folder) => folder === "" || path === folder || path.startsWith(`${folder}/`);
 
-/** A tree from [[path, bytes | null]] (null a folder), as the page reads the workspace. */
-export function treeOf(entries = []) {
+/**
+ * A tree from [[path, bytes | null]] (null a folder), as the page reads the workspace. With `copy: false` a file's
+ * node shares the bytes it was given and copies them only when it is first changed (applyOp), so two trees made
+ * from the same files share every file neither changed, and an unchanged file is known by identity alone.
+ */
+export function treeOf(entries = [], { copy = true } = {}) {
   const tree = new Map([["", { dir: true, time: Date.now() }]]);
   for (const [path, bytes] of entries) {
     const at = checkPath(path);
     for (let parent = parentOf(at); parent !== "" && !tree.has(parent); parent = parentOf(parent)) tree.set(parent, { dir: true, time: Date.now() });
-    tree.set(at, bytes === null ? { dir: true, time: Date.now() } : { data: bytes.slice(), size: bytes.length, time: Date.now() });
+    tree.set(at, bytes === null ? { dir: true, time: Date.now() } : { data: copy ? bytes.slice() : bytes, size: bytes.length, time: Date.now(), owned: copy });
   }
   return tree;
 }
@@ -71,7 +75,10 @@ export function applyOp(tree, op) {
   const now = Date.now();
   const file = () => {
     let node = tree.get(op.path);
-    if (!node) tree.set(op.path, (node = { data: new Uint8Array(0), size: 0, time: now }));
+    if (!node) tree.set(op.path, (node = { data: new Uint8Array(0), size: 0, time: now, owned: true }));
+    // A node sharing bytes it was given (treeOf with copy: false) takes its own copy before its first change.
+    if (node.owned === false) { node.data = node.data.slice(); node.owned = true; }
+    node.changed = true;
     return node;
   };
   const room = (node, length) => {
@@ -134,7 +141,7 @@ export class Exit extends Error {
  *   refused(path)      each path refused as outside the workspace
  *   jspi               a call that must wait answers with a promise (the program is suspended), instead of refusing
  *   cwd                the program's initial directory, a workspace path ("" its root), as wasi:cli/environment says it
- * Gives { imports, input(bytes), end(), streams }: `streams` makes the host's own wasi:io streams and pollables from a
+ * Gives { imports, input(bytes), end(), update(op), streams }: `streams` makes the host's own wasi:io streams and pollables from a
  * source or a sink (as stdin's and stdout's are made), for another interface whose resources are streams (wasi:http).
  */
 export function wasiHost({ args = [], env = [], stdin = { chunks: [], closed: true }, tree = null, output = () => {}, change = () => {}, refused = () => {}, jspi = false, cwd = "" } = {}) {
@@ -468,5 +475,7 @@ export function wasiHost({ args = [], env = [], stdin = { chunks: [], closed: tr
     streams: Object.freeze({ input: (source) => new InputStream(source), output: (sink) => new OutputStream(sink), pollable: (ready, wait) => new Pollable(ready, wait), closed: () => CLOSED, failed, IoError }),
     input(bytes) { if (input.closed) return; input.chunks.push(bytes.slice()); wake(); },
     end() { input.closed = true; wake(); },
+    /** A change made to the workspace by someone else while the program runs, applied to its view and not reported back. */
+    update(op) { if (tree !== null) applyOp(tree, op); },
   };
 }

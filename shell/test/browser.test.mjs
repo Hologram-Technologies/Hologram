@@ -316,7 +316,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.goto(url);
       await ready(page);
       const kernels = await page.evaluate(() => window.holospace.kernels);
-      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "capabilityGate", "command", "commandLine", "ideBoundary", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "routing", "start"]);
+      // The Holospace, work and runtime kernels' words, and the agent kernel's (loaded when first asked), as kernel.json pins them.
+      const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.find((k) => k.name === "agent").words;
+      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "tree", ...agentWords].sort());
 
       const good = await open(page, "./fixtures/Calculator.holo");
       assert.equal(good.verdict, "verified");
@@ -771,6 +773,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       console.log(`# ${name}: Holo Linux ready in ${booted.readyMs} ms (fetch ${booted.timings.fetchMs}, check ${booted.timings.checkMs}, emulator ${booted.timings.loadMs}, disk ${booted.timings.assembleMs}, then the boot)`);
       // xterm.js draws on the next frames, so the drawn prompt is waited for.
       await page.waitForFunction(() => document.getElementById("term").textContent.includes("root@holo"), null, { timeout: 30_000 });
+      // Holo Linux's welcome is still being drawn when the prompt first shows, and a line typed then can lose its first
+      // characters ("Recho: command not found"). The shell is ready when a probe line comes back whole.
+      for (let tries = 0; ; tries += 1) {
+        await type(`echo ready-$((${tries}+40))`);
+        const back = await page.waitForFunction((t) => window.holospace.linux.screen.includes(t), `ready-${tries + 40}
+`, { timeout: 5_000 }).then(() => true, () => false);
+        if (back) break;
+        if (tries === 9) throw new Error("the shell never echoed a whole line back");
+      }
 
       // It is Debian's bash on Linux 6.6.
       await type("echo sh=$0; cat /etc/debian_version; uname -sr; echo done-$((2*21))");
@@ -1638,7 +1649,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const { labelOf } = await import("../store.mjs");
     const library = JSON.parse(await readFile(join(root, "library.json"), "utf8"));
     assert.equal(library.schema, "holospace/library/1");
-    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo"]);
+    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo"]);
     for (const file of library.files) {
       const bytes = new Uint8Array(await readFile(join(root, file.path)));
       assert.deepEqual([labelOf(bytes), bytes.length], [file.blake3, file.size], file.path);
@@ -1762,7 +1773,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       page.on("pageerror", (error) => errors.push(String(error)));
       for (const app of corpus.apps) {
         const opened = await open(page, `sha256:${app.sha256} ./corpus/holos/${app.sha256}.holo`);
-        assert.equal(opened.verdict, "verified", app.name);
+        assert.equal(opened.verdict, "verified", `${app.name}${opened.error ? `: ${opened.error}` : ""}`);
         assert.equal(opened.fingerprint, app.fingerprint, app.name);
         assert.deepEqual(opened.replay, app.examples, app.name);
         assert.equal(opened.admitted.checked, `sha256:${app.sha256}`, app.name);

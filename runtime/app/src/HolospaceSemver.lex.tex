@@ -1,0 +1,249 @@
+\begin{lexlean}{HolospaceSemver}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: semverOpEq, parameters: [], result: Nat, body: 0}
+
+definition{name: semverOpGt, parameters: [], result: Nat, body: 1}
+
+definition{name: semverOpGte, parameters: [], result: Nat, body: 2}
+
+definition{name: semverOpLt, parameters: [], result: Nat, body: 3}
+
+definition{name: semverOpLte, parameters: [], result: Nat, body: 4}
+
+definition{name: semverOpCaret, parameters: [], result: Nat, body: 5}
+
+definition{name: semverOpTilde, parameters: [], result: Nat, body: 6}
+
+definition{name: semverAnswerYes, parameters: [], result: Nat, body: 0}
+
+definition{name: semverAnswerNo, parameters: [], result: Nat, body: 1}
+
+definition{name: semverBefore, parameters: [], result: Nat, body: 0}
+
+definition{name: semverSame, parameters: [], result: Nat, body: 1}
+
+definition{name: semverAfter, parameters: [], result: Nat, body: 2}
+
+definition{name: semverDigitsMaximum, parameters: [], result: Nat, body: 9}
+
+structure{
+  name: SemverVersion,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: major, type: Nat},
+    {name: minor, type: Nat},
+    {name: patch, type: Nat}
+  ]
+}
+
+structure{
+  name: SemverRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: op, type: Nat},
+    {name: left, type: SemverVersion},
+    {name: right, type: SemverVersion}
+  ]
+}
+
+definition{
+  name: semverCompare,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Nat,
+  body: (if (a1 <? b1) then (semverBefore) else (if (b1 <? a1) then (semverAfter) else (if (a2 <? b2) then (semverBefore) else (if (b2 <? a2) then (semverAfter) else (if (a3 <? b3) then (semverBefore) else (if (b3 <? a3) then (semverAfter) else (semverSame)))))))
+}
+
+definition{
+  name: semverCaret,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((not ((semverCompare a1 a2 a3 b1 b2 b3) =? (semverBefore))) && ((((0 <? b1) && (a1 =? b1)) || ((((b1 =? 0) && (0 <? b2)) && (a1 =? 0)) && (a2 =? b2))) || (((((b1 =? 0) && (b2 =? 0)) && (a1 =? 0)) && (a2 =? 0)) && (a3 =? b3))))
+}
+
+definition{
+  name: semverTilde,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: (((not ((semverCompare a1 a2 a3 b1 b2 b3) =? (semverBefore))) && (a1 =? b1)) && (a2 =? b2))
+}
+
+definition{
+  name: semverIsEq,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((semverCompare a1 a2 a3 b1 b2 b3) =? (semverSame))
+}
+
+definition{
+  name: semverIsGt,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((semverCompare a1 a2 a3 b1 b2 b3) =? (semverAfter))
+}
+
+definition{
+  name: semverIsGte,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: (not ((semverCompare a1 a2 a3 b1 b2 b3) =? (semverBefore)))
+}
+
+definition{
+  name: semverIsLt,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((semverCompare a1 a2 a3 b1 b2 b3) =? (semverBefore))
+}
+
+definition{
+  name: semverIsLte,
+  parameters: [a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: (not ((semverCompare a1 a2 a3 b1 b2 b3) =? (semverAfter)))
+}
+
+definition{
+  name: semverHolds,
+  parameters: [op : Nat, a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Bool,
+  body: ((((((((op =? (semverOpEq)) && (semverIsEq a1 a2 a3 b1 b2 b3)) || ((op =? (semverOpGt)) && (semverIsGt a1 a2 a3 b1 b2 b3))) || ((op =? (semverOpGte)) && (semverIsGte a1 a2 a3 b1 b2 b3))) || ((op =? (semverOpLt)) && (semverIsLt a1 a2 a3 b1 b2 b3))) || ((op =? (semverOpLte)) && (semverIsLte a1 a2 a3 b1 b2 b3))) || ((op =? (semverOpCaret)) && (semverCaret a1 a2 a3 b1 b2 b3))) || ((op =? (semverOpTilde)) && (semverTilde a1 a2 a3 b1 b2 b3)))
+}
+
+definition{
+  name: semverJudge,
+  parameters: [op : Nat, a1 : Nat, a2 : Nat, a3 : Nat, b1 : Nat, b2 : Nat, b3 : Nat],
+  result: Nat,
+  body: (if (semverHolds op a1 a2 a3 b1 b2 b3) then (semverAnswerYes) else (semverAnswerNo))
+}
+
+definition{
+  name: semverByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: semverScan,
+  parameters: [s : Bytes, i : Nat, stop : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (semverByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? stop) then i else (semverScan s (i + 1) stop rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: semverTimesTen,
+  parameters: [x : Nat],
+  result: Nat,
+  body: (let d : Nat := (x + x); (let q : Nat := (d + d); ((q + q) + d)))
+}
+
+definition{
+  name: semverDigits,
+  parameters: [s : Bytes, i : Nat, acc : Nat, fuel : Nat],
+  result: (Option Nat),
+  body: (match fuel
+    | Nat.zero => (ctor Option.some [Nat] acc)
+    | Nat.succ rest => (match (semverByteAt s i)
+      | Option.none => (ctor Option.some [Nat] acc)
+      | Option.some d => (if ((48 <=? d) && (d <=? 57)) then (semverDigits s (i + 1) ((semverTimesTen acc) + (prim subtract d 48 : Nat)) rest) else (ctor Option.none [Nat])))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: semverLeadingZero,
+  parameters: [part : Bytes],
+  result: Bool,
+  body: (match (semverByteAt part 0)
+    | Option.none => false
+    | Option.some d => ((d =? 48) && (1 <? (Foundation.Bytes::byteLength part)))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverNumber,
+  parameters: [part : Bytes],
+  result: (Option Nat),
+  body: (let n : Nat := (Foundation.Bytes::byteLength part); (if (n =? 0) then (ctor Option.none [Nat]) else (if ((semverDigitsMaximum) <? n) then (ctor Option.none [Nat]) else (if (semverLeadingZero part) then (ctor Option.none [Nat]) else (semverDigits part 0 0 n))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverVersionOf,
+  parameters: [v : Bytes],
+  result: (Option SemverVersion),
+  body: (let n : Nat := (Foundation.Bytes::byteLength v); (let d1 : Nat := (semverScan v 0 46 n); (let d2 : Nat := (semverScan v (d1 + 1) 46 n); (let d3 : Nat := (semverScan v (d2 + 1) 46 n); (if (((d1 <? n) && (d2 <? n)) && (d3 =? n)) then (match (semverNumber (semverSliceOf v 0 d1))
+    | Option.none => (ctor Option.none [SemverVersion])
+    | Option.some x => (match (semverNumber (semverSliceOf v (d1 + 1) (prim subtract (prim subtract d2 d1 : Nat) 1 : Nat)))
+      | Option.none => (ctor Option.none [SemverVersion])
+      | Option.some y => (match (semverNumber (semverSliceOf v (d2 + 1) (prim subtract (prim subtract n d2 : Nat) 1 : Nat)))
+        | Option.none => (ctor Option.none [SemverVersion])
+        | Option.some z => (ctor Option.some [SemverVersion] (record SemverVersion {major := x, minor := y, patch := z}))))) else (ctor Option.none [SemverVersion])))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverParseOp,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6571 : Bool) then (ctor Option.some [Nat] (semverOpEq)) else (if (prim equal value 0x6774 : Bool) then (ctor Option.some [Nat] (semverOpGt)) else (if (prim equal value 0x677465 : Bool) then (ctor Option.some [Nat] (semverOpGte)) else (if (prim equal value 0x6c74 : Bool) then (ctor Option.some [Nat] (semverOpLt)) else (if (prim equal value 0x6c7465 : Bool) then (ctor Option.some [Nat] (semverOpLte)) else (if (prim equal value 0x6361726574 : Bool) then (ctor Option.some [Nat] (semverOpCaret)) else (if (prim equal value 0x74696c6465 : Bool) then (ctor Option.some [Nat] (semverOpTilde)) else (ctor Option.none [Nat]))))))))
+}
+
+definition{
+  name: semverDecode,
+  parameters: [s : Bytes],
+  result: (Option SemverRequest),
+  body: (let n : Nat := (Foundation.Bytes::byteLength s); (let e1 : Nat := (semverScan s 0 32 n); (let e2 : Nat := (semverScan s (e1 + 1) 32 n); (let e3 : Nat := (semverScan s (e2 + 1) 32 n); (if (((e1 <? n) && (e2 <? n)) && (e3 =? n)) then (match (semverParseOp (semverSliceOf s 0 e1))
+    | Option.none => (ctor Option.none [SemverRequest])
+    | Option.some op => (match (semverVersionOf (semverSliceOf s (e1 + 1) (prim subtract (prim subtract e2 e1 : Nat) 1 : Nat)))
+      | Option.none => (ctor Option.none [SemverRequest])
+      | Option.some a => (match (semverVersionOf (semverSliceOf s (e2 + 1) (prim subtract (prim subtract n e2 : Nat) 1 : Nat)))
+        | Option.none => (ctor Option.none [SemverRequest])
+        | Option.some b => (ctor Option.some [SemverRequest] (record SemverRequest {op := op, left := a, right := b}))))) else (ctor Option.none [SemverRequest])))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: semverEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (semverAnswerYes)) then 0x796573 else 0x6e6f)
+}
+
+definition{
+  name: semverDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (semverDecode value)
+    | Option.none => 0x696e76616c6964
+    | Option.some r => (semverEncodeAnswer (semverJudge (project r op) (project (project r left) major) (project (project r left) minor) (project (project r left) patch) (project (project r right) major) (project (project r right) minor) (project (project r right) patch))))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

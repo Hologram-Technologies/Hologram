@@ -1,0 +1,184 @@
+\begin{lexlean}{HolospaceReview}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: reviewActionComment, parameters: [], result: Nat, body: 0}
+
+definition{name: reviewActionEdit, parameters: [], result: Nat, body: 1}
+
+definition{name: reviewActionPropose, parameters: [], result: Nat, body: 2}
+
+definition{name: reviewTargetComments, parameters: [], result: Nat, body: 0}
+
+definition{name: reviewTargetReviewed, parameters: [], result: Nat, body: 1}
+
+definition{name: reviewTargetLive, parameters: [], result: Nat, body: 2}
+
+definition{name: reviewTargetFixbranch, parameters: [], result: Nat, body: 3}
+
+definition{name: reviewEffectRead, parameters: [], result: Nat, body: 0}
+
+definition{name: reviewEffectWrite, parameters: [], result: Nat, body: 1}
+
+definition{name: reviewAnswerAdmit, parameters: [], result: Nat, body: 0}
+
+definition{name: reviewAnswerRefuse, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: ReviewRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: action, type: Nat},
+    {name: target, type: Nat},
+    {name: effect, type: Nat}
+  ]
+}
+
+definition{
+  name: reviewByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reviewParseAction,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636f6d6d656e74 : Bool) then (ctor Option.some [Nat] (reviewActionComment)) else (if (prim equal value 0x65646974 : Bool) then (ctor Option.some [Nat] (reviewActionEdit)) else (if (prim equal value 0x70726f706f7365 : Bool) then (ctor Option.some [Nat] (reviewActionPropose)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: reviewParseTarget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636f6d6d656e7473 : Bool) then (ctor Option.some [Nat] (reviewTargetComments)) else (if (prim equal value 0x7265766965776564 : Bool) then (ctor Option.some [Nat] (reviewTargetReviewed)) else (if (prim equal value 0x6c697665 : Bool) then (ctor Option.some [Nat] (reviewTargetLive)) else (if (prim equal value 0x6669786272616e6368 : Bool) then (ctor Option.some [Nat] (reviewTargetFixbranch)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: reviewParseEffect,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72656164 : Bool) then (ctor Option.some [Nat] (reviewEffectRead)) else (if (prim equal value 0x7772697465 : Bool) then (ctor Option.some [Nat] (reviewEffectWrite)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: reviewSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: reviewFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (reviewByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (reviewFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: reviewDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ReviewRequest),
+  body: (let e : Nat := (reviewFieldEnd s start (Foundation.Bytes::byteLength s)); (match (reviewParseEffect (reviewSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReviewRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ReviewRequest] (record ReviewRequest {action := v1, target := v2, effect := v3})) else (ctor Option.none [ReviewRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reviewDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ReviewRequest),
+  body: (let e : Nat := (reviewFieldEnd s start (Foundation.Bytes::byteLength s)); (match (reviewParseTarget (reviewSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReviewRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (reviewDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ReviewRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reviewDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ReviewRequest),
+  body: (let e : Nat := (reviewFieldEnd s start (Foundation.Bytes::byteLength s)); (match (reviewParseAction (reviewSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReviewRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (reviewDecodeField2 s (e + 1) v1) else (ctor Option.none [ReviewRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reviewRule1,
+  parameters: [request : ReviewRequest],
+  result: Bool,
+  body: ((project request action) =? (reviewActionEdit))
+}
+
+definition{
+  name: reviewRule2,
+  parameters: [request : ReviewRequest],
+  result: Bool,
+  body: ((project request target) =? (reviewTargetLive))
+}
+
+definition{
+  name: reviewRule3,
+  parameters: [request : ReviewRequest],
+  result: Bool,
+  body: ((project request target) =? (reviewTargetReviewed))
+}
+
+definition{
+  name: reviewRule4,
+  parameters: [request : ReviewRequest],
+  result: Bool,
+  body: ((((project request action) =? (reviewActionComment)) && ((project request target) =? (reviewTargetComments))) && ((project request effect) =? (reviewEffectRead)))
+}
+
+definition{
+  name: reviewRule5,
+  parameters: [request : ReviewRequest],
+  result: Bool,
+  body: (((project request action) =? (reviewActionPropose)) && ((project request target) =? (reviewTargetFixbranch)))
+}
+
+definition{
+  name: reviewJudge,
+  parameters: [request : ReviewRequest],
+  result: Nat,
+  body: (if (reviewRule1 request) then (reviewAnswerRefuse) else (if (reviewRule2 request) then (reviewAnswerRefuse) else (if (reviewRule3 request) then (reviewAnswerRefuse) else (if (reviewRule4 request) then (reviewAnswerAdmit) else (if (reviewRule5 request) then (reviewAnswerAdmit) else (reviewAnswerRefuse))))))
+}
+
+definition{
+  name: reviewEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (reviewAnswerAdmit)) then 0x61646d6974 else (if (code =? (reviewAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))
+}
+
+definition{
+  name: reviewDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (reviewDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (reviewEncodeAnswer (reviewJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

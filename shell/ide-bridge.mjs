@@ -5,6 +5,7 @@
 // never reaches the files. A call it allows is made through the holospace's gated workspace and storage, which
 // ask the capability gate (HK-04) for every path, so a path the gate denies is refused there: together, a call is
 // answered only when both kernels allow it. Nothing else of this page is reachable from the frame.
+import { ask } from "./agent-kernel.mjs";
 export const PROTOCOL = "holospace-ide/1";
 
 /** The IDE's own settings live under this folder of the holospace's storage, and nothing else of it is offered. */
@@ -18,6 +19,13 @@ export const RESOURCE = Object.freeze({
   "storage.readFile": "settings", "storage.writeFile": "settings",
   "replace": "build", "run.open": "build", "run.dispatch": "build", "run.close": "build",
   "terminal.open": "terminal", "terminal.input": "terminal", "terminal.resize": "terminal", "terminal.close": "terminal",
+  // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
+  // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
+  "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai",
+  // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
+  // run, keep or resume of something listed. Each is decided inside by the delegate word.
+  "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
 });
 
 /**
@@ -25,7 +33,7 @@ export const RESOURCE = Object.freeze({
  * holospace's own shell, which reads and writes the files and builds: it is answered only when the kernel allows this
  * frame both, and it reaches nothing the two do not.
  */
-const ASKED = Object.freeze({ files: ["files"], settings: ["settings"], build: ["build"], terminal: ["files", "build"] });
+const ASKED = Object.freeze({ files: ["files"], settings: ["settings"], build: ["build"], terminal: ["files", "build"], ai: ["files"] });
 
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETTINGS) && !path.split("/").includes("..") ? path : refuse("ide.refused", `${JSON.stringify(path)} is not under the IDE's settings, ${SETTINGS}`));
@@ -35,7 +43,15 @@ const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETT
  * the holospace the IDE was opened on, `{ workspace, storage }`; `build` is `{ replace, open, dispatch, close }`.
  * Gives the call's value, or throws its typed error.
  */
-export async function answer({ kernels, walled, space, build, terminal = null }, call, args = []) {
+export async function answer({ kernels, walled, space, build, terminal = null, ai = null, notify = null }, call, args = []) {
+  // A secret is never the IDE's or an extension's (3.6; HK-24 secret): a call that asks for one (ai.secret.*, secret.*)
+  // is put to the secret word as the principal it comes from, which holds no secret, and refused with its answer. Keys
+  // stay sealed in the secret worker; an extension reaches a model only through the agent session's own calls.
+  if (typeof call === "string" && /^(ai\.)?secrets?\./.test(call)) {
+    const principal = args[0]?.from === "extension" ? "extension" : "ide";
+    const said = await ask(kernels, "secret", { principal, action: /reveal|read|get|list/.test(call) ? "reveal" : "attach", host: "other", consent: "none" });
+    refuse("ide.refused", `the secret word answered ${said} for the ${principal}'s ${call}`);
+  }
   const resource = typeof call === "string" && Object.hasOwn(RESOURCE, call) ? RESOURCE[call] : refuse("ide.refused", `${JSON.stringify(call)} is not a call of ${PROTOCOL}`);
   for (const each of ASKED[resource]) {
     const decided = await kernels.ideBoundary.decide(`own ${walled ? "sandboxed" : "shared"} ${each} allow`);
@@ -53,6 +69,60 @@ export async function answer({ kernels, walled, space, build, terminal = null },
     if (method === "stat") { const found = await space.workspace.stat(first); return { type: found.dir ? 2 : 1, size: found.size ?? 0, mtime: 0, ctime: 0, label: found.label ?? null }; }
     return space.workspace[method](first, ...rest);
   }
+  if (resource === "ai") {
+    // The agent session's own calls: each is decided again inside it by the agent kernel (context, model, egress,
+    // secret, tool, apply). Accepting a promote here gives the IDE nothing it lacks: it may already write the files.
+    if (!ai) refuse("ide.refused", "this holospace offers its IDE no agent");
+    const o = first ?? {};
+    // Progress as it happens (text as it streams, each tool call as it is decided and done), for the request the IDE
+    // named by `stream`: sent as { event: "ai", value: { stream, kind, ... } } on the same channel. It reports what the
+    // session did; it grants nothing.
+    const stream = Number.isSafeInteger(o.stream) ? o.stream : null;
+    const tell = (value) => { if (stream !== null && notify) notify({ stream, ...value }); };
+    const onEvent = (e) => { if (e.type === "text") tell({ kind: "text", text: e.text }); else if (e.type === "tool") tell({ kind: "tool", id: e.id, name: e.name, input: e.input ?? {} }); };
+    const onCalls = (calls) => tell({ kind: "calls", calls: calls.map(({ id, name, answer, result }) => ({ id, name, answer, result })) });
+    // Cursor's @ mentions, as plain data; @terminal is the holospace's own terminal's last output, never the IDE's text.
+    const context = mentionsOf(o.context, terminal);
+    if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent });
+    if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
+    if (call === "ai.next") {
+      const c = o.cursor ?? {};
+      const recent = Array.isArray(o.recent) ? o.recent.slice(-5).map((e) => ({ path: String(e?.path ?? ""), line: Number(e?.line) || 0, before: String(e?.before ?? "").slice(0, 400), after: String(e?.after ?? "").slice(0, 400) })) : [];
+      const diagnostics = Array.isArray(o.diagnostics) ? o.diagnostics.slice(0, 20).map((d) => ({ line: Number(d?.line) || 0, message: String(d?.message ?? "").slice(0, 200) })) : [];
+      return ai.next({ path: String(o.path ?? ""), text: String(o.text ?? "").slice(0, 262144), cursor: { line: Math.max(1, Number(c.line) | 0), character: Math.max(0, Number(c.character) | 0) }, recent, diagnostics });
+    }
+    if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
+    // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
+    // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).
+    const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); });
+    if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
+    if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
+    if (call === "ai.trust") return ai.trust();
+    if (call === "ai.docs") return typeof ai.docs === "function" ? ai.docs() : [];
+    if (call === "ai.review") return ai.review.files();
+    // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
+    if (call === "ai.hunk") return ai.review.act(String(o.path ?? ""), String(o.id ?? ""), String(o.action ?? ""), "person");
+    if (call === "ai.file") return ai.review.file(String(o.path ?? ""), String(o.action ?? ""), "person");
+    if (call === "ai.ghost") return ai.ghost({ version: o.version === true, cursor: o.cursor === true, cancelled: o.cancelled === true });
+    if (call === "ai.read") { const rel = String(o.path ?? "").replace(/^\/+/, ""); if (rel.split("/").some((p) => p === ".." || p === ".")) refuse("ide.refused", "a path inside the workspace"); const at = `/workspace/${rel}`; return ai.branch.vfs.fs.exists(at) ? new TextDecoder().decode(ai.branch.vfs.fs.readFile(at)) : null; }
+    if (call === "ai.transcript") return ai.transcript.read();
+    if (call === "ai.checkpoint") return ai.branch.checkpoint(String(o.note ?? "").slice(0, 200));
+    if (call === "ai.diff") return ai.branch.diff();
+    if (call === "ai.checkpoints") return ai.branch.checkpoints();
+    if (call === "ai.restore") return ai.branch.restore(o.n | 0);
+    if (call.startsWith("ai.inbox") || call === "ai.delegate") {
+      if (!ai.inbox) refuse("ide.refused", "this holospace has no Prism ID to reach the person's other devices with yet");
+      if (call === "ai.inbox") return ai.inbox.list();
+      // The branch's tree as it stands now is the task's base: what the person sees is what the other device starts from.
+      if (call === "ai.delegate") { const out = await ai.inbox.send({ live: ai.branch.vfs, task: String(o.task ?? "").slice(0, 8000), grants: { allowed: ["read", "write"].includes(o.allowed) ? o.allowed : "write" }, to: { kind: "device", account: ai.inbox.me, device: typeof o.device === "string" ? o.device : undefined } }); return { label: out.label }; }
+      const label = String(o.label ?? "");
+      if (call === "ai.inboxRun") { const out = await ai.inbox.run(label); return { label: out.label, answer: out.result.answer }; }
+      if (call === "ai.inboxKeep") { const out = await ai.inbox.keep(label); return { session: out.branch.repository, changed: out.branch.diff().map((d) => d.path), answer: out.result.answer }; }
+      const out = await ai.inbox.resume(label);
+      return { answer: out.answer ?? null, turns: out.turns };
+    }
+    return ai.branch.promote({ accept: o.accept === true, only: Array.isArray(o.only) ? o.only.map(String) : null });
+  }
   if (call === "storage.readFile") return space.storage.readFile(settingsPath(first));
   if (call === "storage.writeFile") return space.storage.writeFile(settingsPath(first), rest[0]);
   if (call === "replace") return build.replace(first);
@@ -67,6 +137,9 @@ export async function answer({ kernels, walled, space, build, terminal = null },
   if (call === "run.dispatch") return build.dispatch(first, rest[0]);
   return build.close(first);
 }
+
+const WAITING = new WeakMap();
+const waitingOf = (ai) => { if (!WAITING.has(ai)) WAITING.set(ai, new Map()); return WAITING.get(ai); };
 
 /** The handle of the app the holospace itself is running. No build opened to be tried is given it. */
 export const RUNNING = 0;
@@ -114,6 +187,10 @@ export function builds({ replace, open, run, labelOf, view, running, ask }) {
 export function terminals({ shell, session, out, most = 4 }) {
   const open = new Map();
   let next = 0;
+  // The last output of the terminal written to last, for @terminal: at most 64 KB, escape sequences taken out.
+  let tailText = "", last = null;
+  const TAIL = 65536;
+  const keep = (text) => { tailText = (tailText + text.replace(/\x1b\[[0-?]*[ -\/]*[@-~]|\x1b\][^\x07]*\x07|\r/g, "")).slice(-TAIL); };
   const size = (value, otherwise, limit) => (Number.isInteger(value) && value > 0 && value <= limit ? value : otherwise);
   const of = (id) => open.get(id) ?? refuse("ide.refused", `no terminal ${id} is open for the IDE`);
   const end = (id) => { const held = open.get(id); if (!held) return; open.delete(id); held.shell.interrupt?.().catch?.(() => {}); };
@@ -129,7 +206,7 @@ export function terminals({ shell, session, out, most = 4 }) {
         cols: size(cols, 80, 1000), rows: size(rows, 24, 1000),
         write: (data, done) => {
           const text = (typeof data === "string" ? data : decoder.decode(data, { stream: true })).replace(/\r?\n/g, "\r\n");
-          if (text && open.has(id)) out(id, text);
+          if (text && open.has(id)) { if (last !== id) { tailText = ""; last = id; } keep(text); out(id, text); }
           done?.();
         },
         onData: listen(typed), onResize: listen(sized),
@@ -147,7 +224,28 @@ export function terminals({ shell, session, out, most = 4 }) {
     /** Every terminal ended: the IDE has gone, or has connected anew. */
     closeAll: () => { for (const id of [...open.keys()]) end(id); },
     count: () => open.size,
+    /** What the terminal written to last printed, for @terminal. */
+    tail: () => tailText,
   };
+}
+
+/** The IDE's @ mentions as the session takes them (agent-mentions.mjs); anything else is left out. At most 64. */
+function mentionsOf(list, terminal) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const m of list.slice(0, 64)) {
+    if (!m || typeof m !== "object") continue;
+    if (typeof m.file === "string") out.push(Array.isArray(m.lines) ? { file: m.file, lines: m.lines.slice(0, 2).map((n) => Number(n)) } : { file: m.file });
+    else if (typeof m.folder === "string") out.push({ folder: m.folder });
+    else if (typeof m.code === "string") out.push({ code: m.code.slice(0, 200) });
+    else if (m.terminal === true && terminal?.tail) out.push({ terminal: terminal.tail() });
+    else if (Array.isArray(m.diagnostics)) out.push({ diagnostics: m.diagnostics.slice(0, 500).map((d) => ({ path: String(d?.path ?? ""), line: Number(d?.line) || 0, severity: String(d?.severity ?? "error"), message: String(d?.message ?? "").slice(0, 500) })) });
+    else if (m.git === true) out.push({ git: true });
+    else if (typeof m.web === "string" && m.web.startsWith("https://") && m.web.length <= 2048) out.push({ web: m.web });
+    else if (typeof m.docs === "string" && m.docs.length <= 64) out.push({ docs: m.docs });
+    else if (typeof m.search === "string" && m.search.length <= 400) out.push({ search: m.search });
+  }
+  return out;
 }
 
 /** A value the channel can carry: plain data and bytes; anything else (functions, handles) is left out. */
@@ -167,7 +265,7 @@ function plain(value) {
  * as { event: "running", value: { label, name, holo } }, so an IDE that previews the running app can open it again
  * (run.open of those bytes answers RUNNING). Returns the remover.
  */
-export function serveIde({ frame, ideOrigin, kernels, space, build, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
+export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
   let port = null;
   // What the shell writes is sent as an event on the channel the IDE holds now: { event: "terminal", value: { id, text } }.
   const terminal = terminalFor ? terminalFor((id, text) => port?.postMessage({ event: "terminal", value: { id, text } })) : null;
@@ -187,7 +285,7 @@ export function serveIde({ frame, ideOrigin, kernels, space, build, terminal: te
     port.onmessage = async ({ data }) => {
       const { id, call, args } = data ?? {};
       try {
-        const value = await answer({ kernels, walled, space, build, terminal }, call, Array.isArray(args) ? args : []);
+        const value = await answer({ kernels, walled, space, build, terminal, ai, notify: (value) => port?.postMessage({ event: "ai", value: plain(value) }) }, call, Array.isArray(args) ? args : []);
         port.postMessage({ id, ok: true, value: plain(value) });
       } catch (error) {
         port.postMessage({ id, ok: false, error: { code: error?.code ?? "ide.failed", message: String(error?.message ?? error) } });

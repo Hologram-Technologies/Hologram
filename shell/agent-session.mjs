@@ -1,0 +1,177 @@
+// One agent session over a holospace (docs/CURSOR-PARITY.md Phase 1: 1.5 chat, 1.6 inline edit, 1.9 Tab completion,
+// and the tool loop the Prism tools run in).
+//
+// A session has a branch (agent-branch.mjs), tools (agent-tools.mjs), a transcript (agent-model.mjs) and a memo
+// (agent-memo.mjs). Every model call goes through callModel (the model, egress and secret words); every tool call
+// through the tool word; every edit lands on the branch; nothing reaches the live tree until the person promotes it.
+// A model's reply is data: it can propose a tool call, never authorise one.
+import { buildPack, kappaOf } from "./agent-context.mjs";
+import { callModel, transcript } from "./agent-model.mjs";
+import { openReview } from "./agent-review.mjs";
+import { rulesFor, rulesOf } from "./agent-rules.mjs";
+import { ask as askWord } from "./agent-kernel.mjs";
+import { resolveMentions } from "./agent-mentions.mjs";
+import { webItems } from "./agent-web.mjs";
+
+/** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
+export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
+
+const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
+const textOf = (events) => events.filter((e) => e.type === "text").map((e) => e.text).join("");
+
+/**
+ * `model`: { provider, grant } as callModel takes them. `settings`: { privacy, grants (secret-bearing paths),
+ * allowed (the in-tab agent's class), budget: { left } }. `ask(calls)` asks the person about calls the tool word
+ * answered "ask", giving the set of call ids they said yes to.
+ */
+export function agentSession({ kernels, vault, store, live, branch, tools, memo, model, session, root = "/workspace", settings = {}, ask = async () => new Set(), memories = null }) {
+  const t = transcript(store, session);
+  const privacy = settings.privacy ?? "open";
+  const budget = settings.budget ?? { left: Infinity };
+  const pack = (items) => buildPack({ kernels, fs: branch.vfs.fs, root, items, grants: settings.grants ?? new Set(), privacy });
+  // Files named and Cursor's @ mentions (agent-mentions.mjs) as pack items, and the paths the rules' globs see.
+  // @web and @docs pages come through the egress and context words as fetched content (agent-web.mjs).
+  const mentioned = async (files, context) => {
+    const local = resolveMentions([...files, ...context.filter((m) => m?.web === undefined && m?.docs === undefined && m?.search === undefined)], { branch, root });
+    const pages = await webItems(context, { kernels, web: settings.web ?? {}, fetch: settings.webFetch ?? globalThis.fetch, privacy, vault });
+    return { ...local, items: [...local.items, ...pages] };
+  };
+
+  // The project's rules for a request (HK-33): Cursor's .cursor/rules, AGENTS.md, CLAUDE.md, the Prism skill, the person's.
+  const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [] }), ...(memories?.asRules() ?? [])], { files, named })).text;
+  async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [] } = {}) {
+    system = [system, await rules(files)].filter(Boolean).join("\n\n");
+    const out = await callModel({ kernels, vault, store, provider: model.provider, grant: model.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });
+    budget.left -= out.usage.input + out.usage.output;
+    if (p.pack.untrusted) await tools.taintBy?.("remote");
+    return out;
+  }
+
+  /** Ask mode: a question about the code, with the files named. Nothing is written. */
+  async function chat(question, { files = [], context = [], onEvent } = {}) {
+    const m = await mentioned(files, context);
+    const p = await pack(m.items);
+    const out = await call(p, [{ role: "user", content: question }], { system: "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
+    const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
+    return { answer: textOf(out.events), turn: label, pack: p.label, refused: p.pack.refused };
+  }
+
+  /**
+   * Inline edit: replace lines [from, to) of `path` as `instruction` says. The new text lands on the branch as one
+   * change and a checkpoint; the person accepts it by promoting, or restores the checkpoint before it.
+   */
+  async function edit(path, { from, to, instruction, onEvent }) {
+    const p = await pack([{ path }]);
+    const lines = new TextDecoder().decode(branch.vfs.fs.readFile(`${root}/${path}`)).split("\n");
+    const selected = lines.slice(from, to).join("\n");
+    const out = await call(p, [{ role: "user", content: `In ${path}, rewrite lines ${from + 1} to ${to} as asked. Reply with the new lines only, no fences.\n\nLines:\n${selected}\n\nAsk: ${instruction}` }], { system: "You rewrite a selection of code. Reply with the replacement text only.", onEvent, files: [path] });
+    const replacement = textOf(out.events).replace(/^```[a-z]*\n|\n```$/g, "");
+    const before = branch.checkpoints().length ? null : await branch.checkpoint("before inline edit");
+    await branch.write(path, [...lines.slice(0, from), ...replacement.split("\n"), ...lines.slice(to)].join("\n"));
+    const after = await branch.checkpoint(`inline edit: ${instruction}`.slice(0, 200));
+    const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "edit" });
+    return { replacement, diff: branch.diff(), checkpoint: after, before, turn: label };
+  }
+
+  /**
+   * Tab: a completion at a cursor, from the text before and after it and the files named. Remembered under the κ of
+   * its inputs as a suggestion (shown again only here), so the same context is answered with no request. `signal`
+   * cancels it: a cancelled completion is never returned.
+   */
+  async function complete({ path, prefix, suffix = "", files = [], signal, maxTokens = 128 }) {
+    const p = await pack(files.map((f) => ({ path: f })));
+    const inputs = { pack: p.label, path, prefix: kappaOf(prefix), suffix: kappaOf(suffix), model: model.local ? model.local.label : model.grant?.model ?? null };
+    const value = await memo.run("suggestion", inputs, async () => {
+      if (model.local) {
+        // The pinned local model (agent-local.mjs): the model word, asked as a model in this tab with pinned
+        // weights, is the only one a local holospace allows; nothing is sent anywhere.
+        const said = await askWord(kernels, "model", { grant: model.grant ? "granted" : "none", pack: p.pack.refused.length ? "refused" : "admitted", privacy, provider: "local", weights: model.local.pinned ? "pinned" : "unpinned", budget: "within" });
+        if (said !== "call") refuse("agent.model", `the model word answered ${said}`, { answer: said });
+        return (await model.local.engine.complete({ prefix, suffix, maxTokens })).text;
+      }
+      const out = await call(p, [{ role: "user", content: `Complete the code at <cursor/> in ${path}. Reply with the inserted text only.\n\n${prefix}<cursor/>${suffix}` }], { system: "You complete code at a cursor. Reply with the text to insert only, nothing else.", maxTokens });
+      return textOf(out.events);
+    });
+    if (signal?.aborted) refuse("agent.cancelled", "the completion was cancelled");
+    return value;
+  }
+
+  /**
+   * Tab's next edit (Cursor's jump): from the file as the editor has it (`text`), where the cursor is, the person's recent edits and the problems,
+   * where they will edit next and what that edit is. The file comes through the pack, so the context word decides
+   * it; an ignored file gets nothing. Gives { line, old, new } (1-based line; `old` is exactly the text there now) or
+   * null. Remembered under the κ of its inputs, like a completion; a reply that does not name text in the file is
+   * dropped, never shown.
+   */
+  async function next({ path, text, cursor = { line: 1, character: 0 }, recent = [], diagnostics = [], signal, maxTokens = 512 }) {
+    const p = await pack([{ path, text: String(text ?? "") }]);
+    if (!p.pack.items.length) return null;
+    const lines = String(text ?? "").split("\n");
+    const edits = recent.slice(-5).map((e) => `<edit path=${JSON.stringify(String(e.path ?? path))} line="${Number(e.line) || 0}">\n- ${String(e.before ?? "").slice(0, 400)}\n+ ${String(e.after ?? "").slice(0, 400)}\n</edit>`).join("\n");
+    const problems = diagnostics.slice(0, 20).map((d) => `${Number(d.line) || 0}: ${String(d.message ?? "").slice(0, 200)}`).join("\n");
+    const inputs = { pack: p.label, path, cursor: [cursor.line, cursor.character], recent: kappaOf(edits), problems: kappaOf(problems), model: model.grant?.model ?? null };
+    const reply = await memo.run("suggestion", { next: inputs }, async () => {
+      const out = await call(p, [{ role: "user", content: `The person is editing ${path}; the cursor is at line ${cursor.line}, column ${cursor.character + 1}.\n\nTheir recent edits:\n${edits || "(none)"}\n\nProblems in the file:\n${problems || "(none)"}\n\nPredict their next edit in this file, usually the same change carried on somewhere else. Reply with JSON only: {"line": <1-based line where the edit starts>, "old": "<the exact current text of the lines it replaces>", "new": "<their new text>"}, or {"none": true}.` }], { system: "You predict a programmer's next edit. Reply with one JSON object only.", maxTokens, files: [path] });
+      return textOf(out.events);
+    });
+    if (signal?.aborted) refuse("agent.cancelled", "the next edit was cancelled");
+    let e; try { e = JSON.parse(String(reply).trim().replace(/^```(?:json)?\n?|\n?```$/g, "")); } catch { return null; }
+    if (!e || e.none || !Number.isSafeInteger(e.line) || e.line < 1 || typeof e.old !== "string" || typeof e.new !== "string" || !e.old || e.old === e.new) return null;
+    const span = e.old.split("\n").length;
+    return lines.slice(e.line - 1, e.line - 1 + span).join("\n") === e.old ? { line: e.line, old: e.old, new: e.new } : null;
+  }
+
+  /**
+   * The tool loop: the model may call tools; each turn's calls are decided together (one ask of the kernel per call,
+   * all at once), those the word answers ask go to the person, the results go back to the model, until it stops or
+   * `maxTurns` is reached. Gives { answer, turns, calls }.
+   */
+  // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
+  // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
+  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity } = {}) {
+    if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    const classOf = MODES[mode] ?? settings.allowed ?? "write";
+    const messages = resume ? structuredClone(resume) : [{ role: "user", content: goal }];
+    const calls = [];
+    const m = await mentioned(files, context);
+    for (let turn = 0; turn < maxTurns; turn += 1) {
+      if (turn >= stopAfter) return { answer: null, turns: turn, calls, suspended: { goal, messages: structuredClone(messages), mode } };
+      const p = await pack(m.items);
+      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
+      const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
+      const text = textOf(out.events);
+      if (!wanted.length) { await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" }); return { answer: text, turns: turn + 1, calls }; }
+      const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: classOf, consent: new Set() };
+      // A turn runs at most maxCalls calls; the rest are refused as capped, and the model is told so.
+      const within = wanted.slice(0, maxCalls);
+      let results = await tools.call(within, caller);
+      const asked = results.filter((r) => r.answer === "ask");
+      if (asked.length) {
+        caller.consent = await askPerson(asked);
+        const again = await tools.call(within.filter((w) => caller.consent.has(w.id)), caller);
+        results = results.map((r) => again.find((a) => a.id === r.id) ?? r);
+      }
+      results = [...results, ...wanted.slice(maxCalls).map((w) => ({ id: w.id, name: w.name, answer: "capped" }))];
+      calls.push(...results);
+      onCalls?.(results);
+      await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, tools: results.map((r) => ({ id: r.id, name: r.name, answer: r.answer, label: r.label ?? null })), note: "run" });
+      messages.push({ role: "assistant", content: [...(text ? [{ type: "text", text }] : []), ...wanted.map((w) => ({ type: "tool_use", id: w.id, name: w.name, input: w.input }))] });
+      messages.push({ role: "user", content: results.map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
+    }
+    return { answer: null, turns: maxTurns, calls, stopped: "maxTurns" };
+  }
+
+  /** The review of the branch against the live tree (HK-60), opened once per session. */
+  const review = openReview({ kernels, branch, live, root });
+
+  /** Whether a Tab suggestion may be shown now (HK-61): the IDE says where the document and cursor are. */
+  const ghost = ({ version, cursor, cancelled = false }) => askWord(kernels, "ghost", { version: version ? "same" : "moved", cursor: cursor ? "same" : "moved", cancelled: cancelled ? "yes" : "no", pack: "admitted", model: "call" });
+
+  /** The person clears the session's taint (HK-31: only the person may). */
+  const trust = () => tools.taintBy("clear", "person");
+
+  /** The docs pages the person named in the AI settings, for the @ menu (agent-web.mjs). */
+  const docs = () => (settings.web?.docs ?? []).map((d) => d.name);
+
+  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools });
+}

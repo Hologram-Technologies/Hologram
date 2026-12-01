@@ -1,0 +1,344 @@
+// @holospace/api: WebContainers' public API (@webcontainer/api 1.6.4, read from its published types on 2026-11-30)
+// over a holospace, so a page written for WebContainers runs by changing its import. Phase 1 skeleton: the file
+// system, mount and export are whole; spawn runs WebAssembly (WASI 0.2) programs from the holospace's command table;
+// `node`, `npm` and the rest of a Node toolchain arrive with the in-tab Node runtime (docs/WEBCONTAINERS-PARITY.md,
+// Phase 2) and until then answer as a command not found, never as a fake.
+//
+// It decides nothing. Processes are the process kernel's (HK-11) and their imports the imports kernel's (HK-10),
+// asked through the pinned kernels; the file system is vfs.mjs's live tree; nothing here needs cross-origin
+// isolation, a server, an account or an API key.
+import { createVfs, fsError, glob, normalize, vfsProvider } from "./vfs.mjs";
+
+const failure = (code, message) => Object.assign(new Error(message), { code });
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+let booted = null;
+let apiKey = null;
+
+/** Accepted for compatibility: Holospace needs no key. Throws after a boot, as WebContainers does. */
+export function configureAPIKey(key) {
+  if (booted) throw failure("api.key", "configureAPIKey must be called before WebContainer.boot");
+  apiKey = String(key);
+}
+/** Accepted for compatibility: Holospace needs no account, so every visitor is authorized. */
+export const auth = Object.freeze({
+  init: () => { if (booted) throw failure("api.auth", "auth.init must be called before WebContainer.boot"); return { status: "authorized" }; },
+  startAuthFlow: () => {},
+  loggedIn: () => Promise.resolve(),
+  logout: () => Promise.resolve(),
+  on: () => () => {},
+});
+export const PreviewMessageType = Object.freeze({ UncaughtException: "PREVIEW_UNCAUGHT_EXCEPTION", UnhandledRejection: "PREVIEW_UNHANDLED_REJECTION", ConsoleError: "PREVIEW_CONSOLE_ERROR" });
+
+/** Reloads a preview frame (WebContainers' reloadPreview): a soft reload, then a hard one if it did not answer. */
+export async function reloadPreview(preview, hardRefreshTimeout = 200) {
+  const src = preview.src;
+  await new Promise((done) => {
+    const timer = setTimeout(() => { preview.src = src; done(); }, hardRefreshTimeout);
+    preview.addEventListener("load", () => { clearTimeout(timer); done(); }, { once: true });
+    try { preview.contentWindow?.location.reload(); } catch { preview.src = src; }
+  });
+}
+
+/**
+ * Opens the kernels the shell pins (kernels/kernel.json beside this module), once. On a page, in a worker of their own
+ * (kernel-worker.mjs), so the page's policy need not allow WebAssembly to compile; a page that cannot start that
+ * worker opens them itself. Elsewhere (Node, a worker), here.
+ */
+let pinnedKernels = null;
+async function openPinnedKernels() {
+  pinnedKernels ??= (async () => {
+    if (typeof window === "object" && typeof Worker === "function") {
+      try { return await kernelsInWorker(); } catch (error) { if (error?.code !== "kernel.worker") throw error; }
+    }
+    const { openKernels, onDemandOf } = await import("./kernel.mjs");
+    const base = new URL("./", import.meta.url);
+    const bytes = async (path) => new Uint8Array(await (await fetch(new URL(path, base))).arrayBuffer());
+    const pinned = await (await fetch(new URL("kernels/kernel.json", base))).json();
+    return openKernels({ holoBytes: await bytes(pinned.holo), pin: pinned.blake3, sha256: pinned.sha256, onDemand: onDemandOf(pinned, bytes) });
+  })();
+  // A failed open is not kept: the next spawn tries again.
+  pinnedKernels.catch(() => { pinnedKernels = null; });
+  return pinnedKernels;
+}
+
+/** The kernels as kernel.mjs gives them, each `decide(line)` answered by the kernel worker. */
+async function kernelsInWorker() {
+  const { scriptURL } = await import("./trusted-types.mjs");
+  let worker;
+  try { worker = new Worker(scriptURL(new URL("./kernel-worker.bundle.mjs", import.meta.url)), { type: "module" }); } catch (error) { throw Object.assign(new Error(`the kernel worker did not start: ${error?.message ?? error}`), { code: "kernel.worker" }); }
+  const waiting = new Map();
+  let next = 0;
+  const opened = await new Promise((resolve, reject) => {
+    worker.onerror = (event) => { event.preventDefault?.(); reject(Object.assign(new Error(`the kernel worker failed: ${event.message ?? "it did not load"}`), { code: "kernel.worker" })); };
+    worker.onmessage = ({ data }) => {
+      if (data.opened) return resolve(data.opened);
+      if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
+      const pending = waiting.get(data.id);
+      if (!pending) return;
+      waiting.delete(data.id);
+      if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code })); else pending.resolve(data.answer);
+    };
+  }).catch((error) => { worker.terminate(); throw error; });
+  const ask = (kernel, line) => new Promise((resolve, reject) => { const id = (next += 1); waiting.set(id, { resolve, reject }); worker.postMessage({ id, kernel, line: String(line) }); });
+  const words = Object.fromEntries(opened.names.map((name) => [name, Object.freeze({ name, source: "kernel worker", decide: (line) => ask(name, line) })]));
+  return Object.freeze({ address: opened.address, sha256: opened.sha256, vectors: opened.vectors, ...words });
+}
+
+export class WebContainer {
+  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null;
+
+  /**
+   * One instance at a time, as WebContainers. Holospace options beside WebContainers' own: `kernels` (an opened set,
+   * as kernel.mjs's openKernels gives) and `persist: { name, store? }`, which restores the tree kept under `name` and
+   * keeps every change from then on (persist.mjs), in `store` or else the best durable store this browser has.
+   */
+  static async boot(options = {}) {
+    if (booted) throw failure("api.boot", "Only a single WebContainer instance can be booted");
+    const name = options.workdirName;
+    if (name !== undefined && (typeof name !== "string" || name === "" || name.includes("/") || name === ".." || name === ".")) throw failure("api.boot", "workdirName should be a valid folder name");
+    const container = new WebContainer(options);
+    booted = container;
+    if (options.persist) {
+      try { await container.#keep(options.persist); } catch (error) { booted = null; container.#torn = true; throw error; }
+    }
+    return container;
+  }
+
+  async #keep({ name, store }) {
+    const { persistTree } = await import("./persist.mjs");
+    const kernels = await (this.#kernels ??= openPinnedKernels());
+    if (!store) {
+      const { openStore, bestBacking } = await import("./store.mjs");
+      store = openStore(await bestBacking(), kernels);
+    }
+    this.#keeper = persistTree(this.#vfs, store, String(name), { tree: (line) => kernels.tree.decide(line), onError: (error) => this.#emit("error", { message: `the tree was not kept: ${error?.message ?? error}` }) });
+    await this.#keeper.open();
+    // A kept tree from an earlier visit may predate this workdir.
+    this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
+    // The last changes before a tab goes are written if the browser gives the time.
+    globalThis.addEventListener?.("pagehide", () => { this.#keeper?.flush().catch(() => {}); });
+  }
+
+  constructor(options = {}) {
+    if (booted) throw failure("api.boot", "use WebContainer.boot()");
+    this.#options = { coep: options.coep ?? "require-corp", forwardPreviewErrors: options.forwardPreviewErrors ?? false, apiKey };
+    this.#vfs = createVfs();
+    this.#workdir = `/home/${options.workdirName ?? "project"}`;
+    this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
+    // Opening the kernels and transpiling a command do not depend on each other, so both start as early as they
+    // can and run at once: the kernels now, in the background (nothing waits on boot for them), and a command's
+    // transpile when it is added. The first spawn then waits on the slower of the two, not their sum.
+    this.#kernels = options.kernels ? Promise.resolve(options.kernels) : null;
+    if (!this.#kernels && options.warm !== false) { this.#kernels = openPinnedKernels(); this.#kernels.catch(() => {}); }
+    this.fs = this.#fileSystem();
+    /** What Holospace adds, beside WebContainers' surface. */
+    this.holospace = Object.freeze({
+      vfs: this.#vfs,
+      commands: Object.freeze({
+        add: (name, bytes) => {
+          if (!/^[A-Za-z0-9._+-]{1,64}$/.test(name)) throw failure("api.command", `${name} is not a command name`);
+          const program = new Uint8Array(bytes);
+          this.#commands.set(name, program);
+          if (options.warm !== false) import("./wasi.mjs").then((wasi) => wasi.transpileComponent(program)).catch(() => {});
+        },
+        remove: (name) => this.#commands.delete(name),
+        list: () => [...this.#commands.keys()].sort(),
+      }),
+      /** The kept tree, when booted with `persist`: flush() writes every change so far and gives the manifest's label. */
+      persist: Object.freeze({
+        flush: () => (this.#keeper ? this.#keeper.flush() : Promise.reject(failure("api.persist", "this container was not booted with persist"))),
+        label: () => this.#keeper?.label() ?? null,
+      }),
+      /**
+       * Installs package.json's dependencies under the workdir (or `cwd` in it) from the npm registry (install.mjs):
+       * versions by the kernel's semver word, every tarball verified, kept in the store when booted with `persist`.
+       * Not `npm`: no package's scripts are run. Gives the installer's report.
+       */
+      install: async ({ cwd = ".", registry, platform } = {}) => {
+        this.#alive();
+        const [{ install }, { semverResolver }] = await Promise.all([import("./install.mjs"), import("./semver.mjs")]);
+        const kernels = await (this.#kernels ??= openPinnedKernels());
+        return install({ fs: this.#vfs.fs, cwd: this.#at(cwd), semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line), store: this.#keeper?.store ?? null, ...(registry ? { registry } : {}), ...(platform ? { platform } : {}) });
+      },
+      snapshot: () => this.#vfs.snapshot(),
+      restore: (data) => this.#vfs.restore(data),
+      options: Object.freeze({ ...this.#options }),
+    });
+  }
+
+  get workdir() { this.#alive(); return this.#workdir; }
+  get path() { this.#alive(); return "/bin:/usr/bin:/usr/local/bin"; }
+
+  #alive() { if (this.#torn) throw failure("api.torn", "this WebContainer was torn down"); }
+  // As WebContainers' fs: a path is the workdir's, absolute or not ('/index.js' is the workdir's index.js), and no
+  // path reaches above the workdir.
+  #at(path) { const inside = normalize(String(path), "/"); return inside === "/" ? this.#workdir : `${this.#workdir}${inside}`; }
+  #emit(event, ...args) { for (const listener of this.#events.get(event) ?? []) { try { listener(...args); } catch {} } }
+
+  #fileSystem() {
+    const vfs = this.#vfs;
+    const at = (path) => { this.#alive(); return this.#at(path); };
+    const encodingOf = (options) => (typeof options === "string" ? options : options?.encoding ?? null);
+    const wrap = (run) => (...args) => { try { return Promise.resolve(run(...args)); } catch (error) { return Promise.reject(error); } };
+    return Object.freeze({
+      readFile: wrap((path, encoding = null) => vfs.fs.readFile(at(path), encoding)),
+      writeFile: wrap((path, data, options) => vfs.fs.writeFile(at(path), data, { encoding: encodingOf(options) ?? undefined })),
+      readdir: wrap((path, options) => {
+        const buffer = options === "buffer" || options?.encoding === "buffer";
+        const entries = vfs.fs.readdir(at(path), { withFileTypes: Boolean(options?.withFileTypes) });
+        if (!buffer) return entries;
+        return options?.withFileTypes ? entries.map((d) => ({ ...d, name: enc.encode(d.name) })) : entries.map((name) => enc.encode(name));
+      }),
+      mkdir: wrap((path, options) => vfs.fs.mkdir(at(path), { recursive: Boolean(options?.recursive) })),
+      rm: wrap((path, options) => vfs.fs.rm(at(path), { recursive: Boolean(options?.recursive), force: Boolean(options?.force) })),
+      rename: wrap((from, to) => vfs.fs.rename(at(from), at(to))),
+      watch: (path, options, listener) => {
+        if (typeof options === "function") [options, listener] = [{}, options];
+        const buffer = options?.encoding === "buffer";
+        return vfs.fs.watch(at(path), { recursive: Boolean(options?.recursive) }, (event, name) => listener?.(event, buffer ? enc.encode(name) : name));
+      },
+    });
+  }
+
+  /** Writes a FileSystemTree, or bytes from export(…, { format: "binary" }), under the workdir or `mountPoint`. */
+  async mount(tree, { mountPoint } = {}) {
+    this.#alive();
+    const at = mountPoint === undefined ? this.#workdir : this.#at(mountPoint);
+    if (tree instanceof ArrayBuffer || ArrayBuffer.isView(tree)) {
+      const bytes = tree instanceof ArrayBuffer ? new Uint8Array(tree) : new Uint8Array(tree.buffer, tree.byteOffset, tree.byteLength);
+      // Bytes are either what @webcontainer/snapshot writes, or this API's own binary export.
+      const snapshot = await import("./wc-snapshot.mjs");
+      tree = snapshot.isWebContainerSnapshot(bytes) ? snapshot.readWebContainerSnapshot(bytes) : fromBinary(bytes);
+    }
+    // Every entry is the runtime kernel's to admit (HK-21) before any of the tree is taken in.
+    const [{ admitEntries, fileSystemTreeEntries }, kernels] = await Promise.all([import("./tree.mjs"), this.#kernels ??= openPinnedKernels()]);
+    await admitEntries(fileSystemTreeEntries(tree, at), (line) => kernels.tree.decide(line));
+    this.#vfs.mount(tree, at);
+  }
+
+  /** The tree under `path`: 'json' (the default), 'binary' (mount takes it back), or 'zip'. */
+  async export(path, { format = "json", includes, excludes } = {}) {
+    this.#alive();
+    const tree = this.#vfs.tree(this.#at(path), { includes, excludes });
+    if (format === "json") return tree;
+    if (format === "binary") return toBinary(tree);
+    if (format === "zip") return zip(tree);
+    throw failure("api.export", `no export format ${format}`);
+  }
+
+  on(event, listener) {
+    this.#alive();
+    if (!["port", "server-ready", "error", "preview-message", "xdg-open", "code"].includes(event)) throw failure("api.event", `no event ${event}`);
+    const set = this.#events.get(event) ?? new Set();
+    this.#events.set(event, set.add(listener));
+    return () => set.delete(listener);
+  }
+
+  async setPreviewScript(scriptSrc, options = {}) { this.#alive(); this.#previewScript = { scriptSrc: String(scriptSrc), ...options }; }
+
+  /** Runs a command. `spawn(command, args?, options?)` or `spawn(command, options?)`. */
+  async spawn(command, args = [], options = {}) {
+    this.#alive();
+    if (!Array.isArray(args)) [args, options] = [[], args ?? {}];
+    const program = this.#commands.get(command);
+    if (!program) return finished(`jsh: command not found: ${command}\r\n`, 127, options);
+    const kernels = await (this.#kernels ??= openPinnedKernels());
+    const { spawnProcess } = await import("./process.mjs");
+    const { labelOf } = await import("./store.mjs");
+    const cwd = this.#at(options.cwd ?? ".");
+    const relative = cwd === this.#workdir ? "" : cwd.startsWith(`${this.#workdir}/`) ? cwd.slice(this.#workdir.length + 1) : null;
+    if (relative === null) throw fsError("ENOENT", "spawn", cwd);
+    const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
+    let spawned;
+    try {
+      spawned = await spawnProcess(program, {
+        expected: await labelOf(program), decide: (line) => kernels.process.decide(line), imports: (line) => kernels.programImports.decide(line),
+        args, env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd: relative, workspace: await vfsProvider(this.#vfs, this.#workdir), name: command,
+        terminal: options.terminal ?? null,
+      });
+    } catch (error) {
+      this.#emit("error", { message: String(error?.message ?? error) });
+      return finished(`jsh: ${command}: ${error?.message ?? error}\r\n`, 126, options);
+    }
+    const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output.pipeThrough(new TransformStream({ transform: (chunk, out) => out.enqueue(typeof chunk === "string" ? chunk : dec.decode(chunk, { stream: true })) }));
+    const writer = spawned.input.getWriter();
+    return {
+      output,
+      input: new WritableStream({ write: (text) => writer.write(enc.encode(String(text))), close: () => writer.close() }),
+      exit: spawned.exit.then((ended) => (ended.code ?? 1)),
+      kill: () => { spawned.kill(); },
+      resize: ({ cols, rows }) => { spawned.resize(cols, rows); },
+    };
+  }
+
+  teardown() {
+    if (this.#torn) return;
+    this.#torn = true;
+    this.#events.clear();
+    this.#keeper?.close().catch(() => {});
+    if (booted === this) booted = null;
+  }
+}
+
+/** A process that has already ended: `text` on its output, then `code`. */
+function finished(text, code, options) {
+  return {
+    output: new ReadableStream({ start(controller) { if (options?.output !== false) controller.enqueue(text); controller.close(); } }),
+    input: new WritableStream(),
+    exit: Promise.resolve(code),
+    kill() {},
+    resize() {},
+  };
+}
+
+// The binary form of a tree this API exports: "HSFT", a version byte, then JSON whose file contents are base64.
+// Holospace's own, as it keeps symbolic links; mount also takes what @webcontainer/snapshot writes (wc-snapshot.mjs).
+const MAGIC = [0x48, 0x53, 0x46, 0x54, 1];
+const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+function toBinary(tree) {
+  const walk = (t) => Object.fromEntries(Object.entries(t).map(([name, e]) => [name, e.directory ? { directory: walk(e.directory) } : typeof e.file.symlink === "string" ? e : { file: { base64: b64(e.file.contents instanceof Uint8Array ? e.file.contents : enc.encode(e.file.contents)) } }]));
+  const body = enc.encode(JSON.stringify(walk(tree)));
+  const out = new Uint8Array(MAGIC.length + body.length); out.set(MAGIC); out.set(body, MAGIC.length);
+  return out;
+}
+function fromBinary(bytes) {
+  if (!MAGIC.every((b, i) => bytes[i] === b)) throw failure("api.mount", "these bytes are not a tree this API exported");
+  const walk = (t) => Object.fromEntries(Object.entries(t).map(([name, e]) => [name, e.directory ? { directory: walk(e.directory) } : e.file.base64 !== undefined ? { file: { contents: Uint8Array.from(atob(e.file.base64), (c) => c.charCodeAt(0)) } } : e]));
+  return walk(JSON.parse(dec.decode(bytes.subarray(MAGIC.length))));
+}
+
+// A zip of the tree, stored (no compression), with CRC-32: every unzip tool reads it.
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n += 1) { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (bytes) => { let c = 0xffffffff; for (const b of bytes) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(tree) {
+  const files = [];
+  const walk = (t, at) => { for (const [name, e] of Object.entries(t)) { const path = at ? `${at}/${name}` : name; if (e.directory) { files.push([`${path}/`, new Uint8Array(0)]); walk(e.directory, path); } else if (typeof e.file.symlink !== "string") files.push([path, e.file.contents instanceof Uint8Array ? e.file.contents : enc.encode(e.file.contents)]); } };
+  walk(tree, "");
+  const parts = [], central = [];
+  let offset = 0;
+  for (const [path, data] of files) {
+    const name = enc.encode(path), crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true); local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true); local.setUint16(26, name.length, true);
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, 0x02014b50, true); entry.setUint16(4, 20, true); entry.setUint16(6, 20, true); entry.setUint16(8, 0x0800, true); entry.setUint32(16, crc, true); entry.setUint32(20, data.length, true); entry.setUint32(24, data.length, true); entry.setUint16(28, name.length, true); entry.setUint32(42, offset, true);
+    parts.push(new Uint8Array(local.buffer), name, data); central.push(new Uint8Array(entry.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const size = central.reduce((n, p) => n + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, offset, true);
+  const all = [...parts, ...central, new Uint8Array(end.buffer)];
+  const out = new Uint8Array(all.reduce((n, p) => n + p.length, 0));
+  let at = 0; for (const p of all) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+/** Whether `data` is a message a preview sent (WebContainers' isPreviewMessage). */
+export function isPreviewMessage(data) {
+  return data !== null && typeof data === "object" && Object.values(PreviewMessageType).includes(data.type) && typeof data.previewId === "string";
+}
+
+export { glob };

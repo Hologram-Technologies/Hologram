@@ -1,0 +1,194 @@
+\begin{lexlean}{HolospaceTaintProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceTaint}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: taintBreaksInv001,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  result: Bool,
+  body: (((((((project request state) <? 2) && ((project request event) <? 4)) && ((project request principal) <? 3)) && ((project request state) =? (HolospaceTaint::taintStateTainted))) && ((project request principal) =? (HolospaceTaint::taintPrincipalModel))) && ((HolospaceTaint::taintJudge request) =? (HolospaceTaint::taintAnswerClean)))
+}
+
+theorem{
+  name: taintInv001Holds,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  statement: ((taintBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTaint::taintAnswerClean,
+      HolospaceTaint::taintAnswerRefuse,
+      HolospaceTaint::taintAnswerTainted,
+      HolospaceTaint::taintEventClear,
+      HolospaceTaint::taintEventOwn,
+      HolospaceTaint::taintEventRemote,
+      HolospaceTaint::taintEventThirdparty,
+      HolospaceTaint::taintJudge,
+      HolospaceTaint::taintPrincipalAgent,
+      HolospaceTaint::taintPrincipalModel,
+      HolospaceTaint::taintPrincipalPerson,
+      HolospaceTaint::taintRule1,
+      HolospaceTaint::taintRule2,
+      HolospaceTaint::taintRule3,
+      HolospaceTaint::taintRule4,
+      HolospaceTaint::taintRule5,
+      HolospaceTaint::taintStateClean,
+      HolospaceTaint::taintStateTainted,
+      taintBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taintBreaksInv002,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  result: Bool,
+  body: (((((((project request state) <? 2) && ((project request event) <? 4)) && ((project request principal) <? 3)) && ((project request state) =? (HolospaceTaint::taintStateTainted))) && ((project request principal) =? (HolospaceTaint::taintPrincipalAgent))) && ((HolospaceTaint::taintJudge request) =? (HolospaceTaint::taintAnswerClean)))
+}
+
+theorem{
+  name: taintInv002Holds,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  statement: ((taintBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTaint::taintAnswerClean,
+      HolospaceTaint::taintAnswerRefuse,
+      HolospaceTaint::taintAnswerTainted,
+      HolospaceTaint::taintEventClear,
+      HolospaceTaint::taintEventOwn,
+      HolospaceTaint::taintEventRemote,
+      HolospaceTaint::taintEventThirdparty,
+      HolospaceTaint::taintJudge,
+      HolospaceTaint::taintPrincipalAgent,
+      HolospaceTaint::taintPrincipalModel,
+      HolospaceTaint::taintPrincipalPerson,
+      HolospaceTaint::taintRule1,
+      HolospaceTaint::taintRule2,
+      HolospaceTaint::taintRule3,
+      HolospaceTaint::taintRule4,
+      HolospaceTaint::taintRule5,
+      HolospaceTaint::taintStateClean,
+      HolospaceTaint::taintStateTainted,
+      taintBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taintBreaksInv003,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  result: Bool,
+  body: ((((((project request state) <? 2) && ((project request event) <? 4)) && ((project request principal) <? 3)) && ((project request event) =? (HolospaceTaint::taintEventRemote))) && ((HolospaceTaint::taintJudge request) =? (HolospaceTaint::taintAnswerClean)))
+}
+
+theorem{
+  name: taintInv003Holds,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  statement: ((taintBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTaint::taintAnswerClean,
+      HolospaceTaint::taintAnswerRefuse,
+      HolospaceTaint::taintAnswerTainted,
+      HolospaceTaint::taintEventClear,
+      HolospaceTaint::taintEventOwn,
+      HolospaceTaint::taintEventRemote,
+      HolospaceTaint::taintEventThirdparty,
+      HolospaceTaint::taintJudge,
+      HolospaceTaint::taintPrincipalAgent,
+      HolospaceTaint::taintPrincipalModel,
+      HolospaceTaint::taintPrincipalPerson,
+      HolospaceTaint::taintRule1,
+      HolospaceTaint::taintRule2,
+      HolospaceTaint::taintRule3,
+      HolospaceTaint::taintRule4,
+      HolospaceTaint::taintRule5,
+      HolospaceTaint::taintStateClean,
+      HolospaceTaint::taintStateTainted,
+      taintBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taintBreaksInv004,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  result: Bool,
+  body: ((((((project request state) <? 2) && ((project request event) <? 4)) && ((project request principal) <? 3)) && ((project request event) =? (HolospaceTaint::taintEventThirdparty))) && ((HolospaceTaint::taintJudge request) =? (HolospaceTaint::taintAnswerClean)))
+}
+
+theorem{
+  name: taintInv004Holds,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  statement: ((taintBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTaint::taintAnswerClean,
+      HolospaceTaint::taintAnswerRefuse,
+      HolospaceTaint::taintAnswerTainted,
+      HolospaceTaint::taintEventClear,
+      HolospaceTaint::taintEventOwn,
+      HolospaceTaint::taintEventRemote,
+      HolospaceTaint::taintEventThirdparty,
+      HolospaceTaint::taintJudge,
+      HolospaceTaint::taintPrincipalAgent,
+      HolospaceTaint::taintPrincipalModel,
+      HolospaceTaint::taintPrincipalPerson,
+      HolospaceTaint::taintRule1,
+      HolospaceTaint::taintRule2,
+      HolospaceTaint::taintRule3,
+      HolospaceTaint::taintRule4,
+      HolospaceTaint::taintRule5,
+      HolospaceTaint::taintStateClean,
+      HolospaceTaint::taintStateTainted,
+      taintBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taintBreaksInv005,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  result: Bool,
+  body: (((((((project request state) <? 2) && ((project request event) <? 4)) && ((project request principal) <? 3)) && ((project request event) =? (HolospaceTaint::taintEventClear))) && ((project request principal) =? (HolospaceTaint::taintPrincipalPerson))) && (not ((HolospaceTaint::taintJudge request) =? (HolospaceTaint::taintAnswerClean))))
+}
+
+theorem{
+  name: taintInv005Holds,
+  parameters: [request : HolospaceTaint::TaintRequest],
+  statement: ((taintBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTaint::taintAnswerClean,
+      HolospaceTaint::taintAnswerRefuse,
+      HolospaceTaint::taintAnswerTainted,
+      HolospaceTaint::taintEventClear,
+      HolospaceTaint::taintEventOwn,
+      HolospaceTaint::taintEventRemote,
+      HolospaceTaint::taintEventThirdparty,
+      HolospaceTaint::taintJudge,
+      HolospaceTaint::taintPrincipalAgent,
+      HolospaceTaint::taintPrincipalModel,
+      HolospaceTaint::taintPrincipalPerson,
+      HolospaceTaint::taintRule1,
+      HolospaceTaint::taintRule2,
+      HolospaceTaint::taintRule3,
+      HolospaceTaint::taintRule4,
+      HolospaceTaint::taintRule5,
+      HolospaceTaint::taintStateClean,
+      HolospaceTaint::taintStateTainted,
+      taintBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -40,7 +40,7 @@ export const TOOLCHAIN_TIMEOUT_MS = 300000;
 /** Where a build is written, under the model's folder, as `prism-code build` writes it. */
 export const BUILD_FOLDER = ".prism/build";
 /** The holospace page a built holo is opened on (prism-code's holospace-link.mjs HOLOSPACE_PAGE). */
-export const HOLOSPACE_PAGE = "https://hologram-technologies.github.io/holospace/space.html";
+export const HOLOSPACE_PAGE = "https://uor.foundation/prism/holospace/space.html";
 export const LISTING_SCHEMA = "holospace/toolchain/2";
 
 const LABEL = /^blake3:[0-9a-f]{64}$/;
@@ -325,7 +325,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
    * held to its own label (journey/template.mjs canonicalTemplate), and each file to the label the index gives it.
    */
   const template = async () => {
-    const { template: indexPath, starterPage, files } = await read();
+    const { template: indexPath, starterPage, skill: skillFolder = null, files } = await read();
     const index = JSON.parse(dec.decode(await admit(indexPath)));
     if (index.schema !== "prism/template-bundle/1" || labelOf(enc.encode(JSON.stringify(index.files))) !== index.label) refuse("template.altered", `the template's index is not the one its label ${index.label} names`);
     const folder = indexPath.slice(0, indexPath.lastIndexOf("/") + 1);
@@ -336,7 +336,17 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     };
     const page = new Map();
     for (const path of Object.keys(files)) if (path.startsWith(starterPage)) page.set(path.slice(starterPage.length), await admit(path));
-    return { index, object, page };
+    // The Prism skill (D25: only from the pinned release, as npx init fetches nothing): SKILL.md and its references,
+    // each admitted by its label, and SKILL.md held to the label the release's skills.json pins for it.
+    const skill = async () => {
+      if (!skillFolder) return null;
+      const out = new Map();
+      for (const path of Object.keys(files).sort()) if (path.startsWith(skillFolder) && path !== `${skillFolder}skills.json`) out.set(path.slice(skillFolder.length), await admit(path));
+      const pins = JSON.parse(dec.decode(await admit(`${skillFolder}skills.json`)));
+      if (!out.has("SKILL.md") || labelOf(out.get("SKILL.md")) !== pins?.skills?.prism?.markdown) refuse("template.altered", "the Prism skill is not the one the release pins");
+      return out;
+    };
+    return { index, object, page, skill };
   };
   /** Lean's kernel's three files, decoded and held to their pins, kept in the store by label as reprove keeps them. */
   const kernelStore = store ? { get: (label) => store.getBlob(label).catch(() => null), put: (bytes) => (store.writable === false ? null : store.putBlob(bytes)) } : null;
@@ -370,6 +380,12 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
    * the holo a build made from them, as { key, holo, label, name, carries, page, vectors } or null. A job checks
    * each key against the files it judges, and the holo against its label, before it takes either.
    */
+  // The projects a build here proved, each by the BLAKE3 label of its files' listing (every byte of every file the
+  // build was given: the model and the registers, as prism-code's build cache keys one): what brief may call proved.
+  const builtTrees = new Set();
+  // A project's files as [path, label] pairs, sorted, named by their own label: what brief's "proved" is held to.
+  const treeKey = (labelled) => labelOf(enc.encode(JSON.stringify(labelled.slice().sort((a, b) => (a[0] < b[0] ? -1 : 1)))));
+  const labelled = (files) => files.map(([path, bytes]) => [path, labelOf(bytes)]);
   const recalled = async (files, model, { sources = true } = {}) => {
     const { lexlean, evaluator, files: listed } = await read();
     const modelFiles = modelFilesOf(files, model);
@@ -517,6 +533,29 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         say(1, typeof parsed.options.format === "string" ? result.text : parsed.options.json ? result.json : result.text);
         return { code: result.code };
       }
+      // lock and eval: prism-code's own (model-cli.mjs modelLock, modelEval), run as jobs on the model's files.
+      if (command === "lock" || command === "eval" || command === "defects" || command === "brief") {
+        const form = command === "lock" ? "lock [<dir>] [--project <dir>] [--check] [--json]" : command === "defects" ? "defects [<dir>] [--json]" : command === "brief" ? "brief [<dir>] [--print] [--json]" : "eval [<request>...] [--project <dir>] [--vectors] [--as-vector] [--json]";
+        const parsed = parseArgs(args, { values: command === "defects" || command === "brief" ? [] : ["project"], flags: command === "lock" ? ["json", "check", "toolchain"] : command === "defects" ? ["json"] : command === "brief" ? ["json", "print"] : ["json", "vectors", "as-vector"] });
+        if (parsed.error) return usage(parsed.error, form);
+        if (parsed.options.toolchain) { say(2, "lock --toolchain: not supported here: it moves the project to the Lean toolchain of the template npm's package carries. Run it on your machine: npx prism-code@" + (await read()).prismCode.version + " lock --toolchain (shell.notsupported)\n"); return { code: 69 }; }
+        if (command !== "eval" && parsed.positional.length > 1) return usage(`${command} takes at most one project`, form);
+        const target = resolvePath("/" + cwd, command !== "eval" ? (parsed.positional[0] ?? ".") : ".");
+        if (target === null || !(await statOf(target))) return answer(EXIT.REFUSED, {}, [{ code: "load.path", severity: "error", file: null, line: null, column: null, message: "/" + (target ?? parsed.positional[0]) + " does not exist", remediation: "Name a project directory." }], parsed.options.json);
+        const project = await projectAt(target, parsed.options.project);
+        if (project.error) return refusedProject(project.error, parsed.options.json);
+        const files = await rootFiles(workspace, target);
+        const shownAs = shownFrom(target);
+        const given = command === "lock"
+          ? { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, check: parsed.options.check === true }
+          : command === "defects" ? { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, remembered: [], known: [] }
+          : command === "brief" ? { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, remembered: [], known: [], print: parsed.options.print === true, lastBuild: builtTrees.has(treeKey(labelled(files))), defectsRun: await workspace.readFile(joined(joined(target, project.model), ".prism/cache/defects.json")).then((b) => JSON.parse(dec.decode(b))).catch(() => null) }
+          : { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, requests: parsed.positional, vectors: parsed.options.vectors === true, asVector: parsed.options["as-vector"] === true };
+        const result = await run(await job(command, given));
+        for (const [path, bytes] of result.writes ?? []) await workspace.writeFile(joined(target, path), new Uint8Array(bytes));
+        const summary = command === "lock" && result.summary?.lockfile ? { ...result.summary, lockfile: shownFrom(joined(target, result.summary.lockfile)) } : command === "brief" && result.summary?.brief ? { ...result.summary, brief: shownFrom(joined(target, "BRIEF.md")) || "BRIEF.md" } : result.summary;
+        return answer(result.code, summary, result.diagnostics, parsed.options.json);
+      }
       const forms = {
         check: "check [<dir>] [--project <dir>] [--json]",
         build: "build [<dir>] [--project <dir>] [--out <dir>] [--no-sources] [--json]",
@@ -549,6 +588,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (command === "check") return answer(result.code, result.summary, result.diagnostics, options.json);
       if (command === "build") {
         if (result.code !== EXIT.OK) return answer(result.code, result.summary, result.diagnostics, options.json);
+        builtTrees.add(treeKey(labels ?? labelled(await rootFiles(workspace, target))));
         const name = /^[A-Za-z0-9._-]+$/.test(result.holo.name ?? "") ? result.holo.name : "app";
         let path = joined(joined(modelAt, BUILD_FOLDER), `${name}.holo`);
         const holo = new Uint8Array(result.holo.bytes);
