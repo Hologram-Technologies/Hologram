@@ -46,6 +46,7 @@ The three honesty levels (R2):
 | `HK-66` | `build` | An entity, relation or figure description enters the graph only with the held chunk it came from, and only when its names occur in that chunk's text; a model's figure description and anything from outside are kept marked, never as the person's own | `HolospaceGroundProofs.groundInv001Holds`, `HolospaceGroundProofs.groundInv002Holds`, `HolospaceGroundProofs.groundInv003Holds`, `HolospaceGroundProofs.groundInv004Holds`, `HolospaceGroundProofs.groundInv005Holds`, `HolospaceGroundProofs.groundInv006Holds`, `HolospaceGroundProofs.groundInv007Holds`, `HolospaceGroundProofs.groundInv008Holds` |
 | `HK-67` | `build` | An answer is shown as grounded only when every sentence cites a chunk the model was given, every quote is verbatim, and every source is current; a citation to a chunk not given, or a misquote, shows it ungrounded | `HolospaceCiteProofs.citeInv001Holds`, `HolospaceCiteProofs.citeInv002Holds`, `HolospaceCiteProofs.citeInv003Holds`, `HolospaceCiteProofs.citeInv004Holds`, `HolospaceCiteProofs.citeInv005Holds`, `HolospaceCiteProofs.citeInv006Holds`, `HolospaceCiteProofs.citeInv007Holds` |
 | `HK-68` | `build` | A knowledge object goes to a kappa-registry only on the person's yes, only to a registry they granted, never from a local holospace, and from a private one only sealed to the person's own devices | `HolospacePublishProofs.publishInv001Holds`, `HolospacePublishProofs.publishInv002Holds`, `HolospacePublishProofs.publishInv003Holds`, `HolospacePublishProofs.publishInv004Holds`, `HolospacePublishProofs.publishInv005Holds` |
+| `HK-69` | `build` | A correction of the knowledge graph (a merge, a hidden name, a restored one) applies when the person makes it or says yes to it; an agent's or a model's waits for that yes, and another party's never applies | `HolospaceCurateProofs.curateInv001Holds`, `HolospaceCurateProofs.curateInv002Holds`, `HolospaceCurateProofs.curateInv003Holds`, `HolospaceCurateProofs.curateInv004Holds`, `HolospaceCurateProofs.curateInv005Holds` |
 | `CP-C1` | `open` | Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11 |  |
 | `CP-C2` | `open` | Inline edit: lines replaced on the agent's branch, shown as hunks the person keeps or drops |  |
 | `CP-C3` | `open` | Chat and Ask mode over a context pack the context word admitted |  |
@@ -74,6 +75,24 @@ The three honesty levels (R2):
 | `CP-C26` | `open` | Compliance certificates: not applicable to a serverless library; the evidence is proofs and tests |  |
 | `CP-C27` | `open` | Voice: out of scope |  |
 | `CP-P11` | `open` | A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub |  |
+| `RA-1` | `open` | Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument and PDF (pdf.js pinned); a failed parse named, never decoded as text |  |
+| `RA-2` | `open` | A ready content list in RAG-Anything's own format (insert_content_list) taken as a document |  |
+| `RA-3` | `open` | Multimodal items: tables as schema, statistics and rows; equations; figures as chunks named by their image's BLAKE3 label, linked by caption and context |  |
+| `RA-4` | `open` | A knowledge graph of entities and relations, built without a model, every node and edge in the chunk it came from; a change costs the change |  |
+| `RA-5` | `open` | Model extraction on the person's yes, row by row grounded in its chunk, behind a fence the document cannot close |  |
+| `RA-6` | `open` | Figure descriptions by a granted vision model on a yes, kept marked as the model's words |  |
+| `RA-7` | `open` | LightRAG's query modes local, global, hybrid, naive, mix and bypass |  |
+| `RA-8` | `open` | A question with an image, table or equation (aquery_with_multimodal) |  |
+| `RA-9` | `open` | The cited figures handed to a vision model with their bytes by label (aquery_vlm_enhanced); sending them through each provider's image parts is open |  |
+| `RA-10` | `open` | Vectors in the tab: bge-small on WebGPU where it holds, else WebAssembly, in the background; int8 search by Hologram's kernel, 100,000 rows in 2 to 17 ms |  |
+| `RA-11` | `open` | Answers grounded: every citation and quote checked against the chunks the model was given |  |
+| `RA-12` | `open` | Incremental insert and delete, nothing parsed or embedded twice, by attribute address |  |
+| `RA-13` | `open` | Entity merge, hide and restore (amerge_entities, adelete_by_entity) on the person's word |  |
+| `RA-14` | `open` | A pack budget (max_total_tokens) for what a search hands the model |  |
+| `RA-15` | `open` | Storage and sharing: the base as one OCI object of BLAKE3 labels, pushed to and pulled from a kappa-registry, re-derived on pull |  |
+| `RA-16` | `open` | Reranking by a remote model: open, not built |  |
+| `RA-17` | `open` | Audio and video items: open, not built |  |
+| `RA-18` | `open` | OCR of scanned pages (D27): open, not built |  |
 
 ## Cited authorities
 

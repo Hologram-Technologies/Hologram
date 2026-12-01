@@ -26,6 +26,39 @@ export const KNOWLEDGE_SCHEMA = "holospace/knowledge/1";
 export const KNOWLEDGE_TYPE = "application/vnd.holospace.knowledge.v1+json";
 export const DIGEST_TYPE = "application/vnd.holospace.knowledge.digest.v1+json";
 export const PARSER = kappaOf({ kind: "parser", name: "holospace/knowledge-parse", version: 1 });
+/** The parser of a ready content list in RAG-Anything's own format (its insert_content_list): no bytes are parsed. */
+export const CONTENT_LIST_PARSER = kappaOf({ kind: "parser", name: "raganything/content-list", version: 1 });
+/** LightRAG's query modes (QueryParam.mode): which channels a search may use. */
+export const MODES = Object.freeze(["mix", "local", "global", "hybrid", "naive", "bypass"]);
+
+/**
+ * RAG-Anything's content list (insert_content_list) as items: text with page_idx, image with img_path, captions and
+ * footnotes, table with table_body and caption, equation with latex and text, any other type with content. Page
+ * numbers become 1-based. An image's bytes come from `imageOf(img_path)` when given, so the figure has a κ.
+ */
+export async function itemsOfContentList(list, { imageOf = null } = {}) {
+  if (!Array.isArray(list)) refuse("knowledge.content-list", "a content list is an array of items");
+  const items = [], figures = new Map();
+  const page = (x) => (Number.isInteger(x?.page_idx) && x.page_idx >= 0 ? { page: x.page_idx + 1 } : {});
+  const join = (v) => (Array.isArray(v) ? v.join(" ") : String(v ?? "")).trim();
+  for (const x of list) {
+    if (!x || typeof x !== "object") continue;
+    const type = String(x.type ?? "text");
+    if (type === "text") { const level = Number(x.text_level ?? 0); items.push(level > 0 ? { kind: "heading", text: join(x.text), section: [], ...page(x) } : { kind: "text", text: join(x.text), section: [], ...page(x) }); }
+    else if (type === "image") {
+      const bytes = imageOf && x.img_path ? await imageOf(String(x.img_path)) : null;
+      const figure = bytes ? labelOf(bytes) : null;
+      if (bytes) figures.set(figure, { bytes, type: "application/octet-stream" });
+      items.push({ kind: "figure", text: [join(x.image_caption), join(x.image_footnote)].filter(Boolean).join("\n"), section: [], ...page(x), ...(figure ? { figure } : { src: String(x.img_path ?? "") }) });
+    } else if (type === "table") items.push({ kind: "table", text: [join(x.table_caption), join(x.table_body), join(x.table_footnote)].filter(Boolean).join("\n"), section: [], ...page(x) });
+    else if (type === "equation") items.push({ kind: "equation", text: [join(x.latex), join(x.text)].filter(Boolean).join("\n"), section: [], ...page(x) });
+    else items.push({ kind: "text", text: join(x.content ?? x.text), section: [], ...page(x) });
+  }
+  // Sections from headings, as the parsers give them.
+  let section = [];
+  for (const it of items) { if (it.kind === "heading") { section = [it.text]; it.section = []; } else it.section = section; }
+  return { items: items.filter((i) => i.text || i.figure), figures };
+}
 export const DOCUMENT_MOST = 64 * 1024 * 1024;
 const CHUNK_CHARS = 1200;
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -79,6 +112,11 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
   const extras = new Map(); // chunk address -> { entities, pairs } from model parts
   const graph = openGraph(); // one live graph: a change costs the change, never a rebuild of the base
   const marked = new Map(); // chunk address -> "model" | "untrusted": shown as such
+  // The person's corrections (LightRAG's amerge_entities, adelete_by_entity), each an object by its attributes and
+  // decided by the curate word (HK-69): merged names answer as one, hidden names seed nothing.
+  const aliases = new Map(); // entity key -> the key it was merged into
+  const hidden = new Set();
+  const edits = []; // [{ kind: "merge" | "hide" | "restore", from?, into?, entity? }], in order
   // Vectors: per model, one table of chunks (by chunk address) and one of entities (by name), each a contiguous int8
   // matrix searched by Hologram's kernel (vectors.mjs). A row is found by the address it was added under.
   const tables = new Map(); // model -> { chunks, entities }
@@ -145,6 +183,54 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
 
   const remove = (path) => unplace(path);
 
+  /**
+   * A ready content list (RAG-Anything's insert_content_list), offered as a document: its address is the κ of the list
+   * as given, its parser the content-list reader, and it is decided by the ingest word like any document.
+   */
+  async function addContentList({ path, list, source = "dropped", imageOf = null }) {
+    const bytes = enc.encode(canonical(list));
+    const answer = await ask(kernels, "ingest", { source, ignored: "no", kind: isSecretClass(path) ? "secret" : "plain", format: Array.isArray(list) ? "known" : "unknown", parser: "pinned", size: bytes.length > DOCUMENT_MOST ? "over" : "within" });
+    if (answer !== "ingest") { remove(path); return { answer }; }
+    const document = labelOf(bytes);
+    if (placed.get(path)?.document === document) return { answer, document, chunks: placed.get(path).chunks.length, kept: true };
+    const { items, figures } = await itemsOfContentList(list, { imageOf });
+    for (const f of figures.values()) await store.putBlob(f.bytes);
+    const made = chunksOfItems(items);
+    const value = { kind: "digest", schema: KNOWLEDGE_SCHEMA, document, parser: CONTENT_LIST_PARSER, format: "content-list", coverage: { bytes: bytes.length, items: items.length }, chunks: made.map(({ address, ...c }) => c) };
+    const digest = await keep(store, value);
+    const origin = source === "fetched" ? "untrusted" : "own";
+    unplace(path);
+    place(path, { document, digest, chunks: made.map((c) => ({ ...c, document })), origin, source, format: "content-list" });
+    if (origin === "untrusted") for (const c of made) marked.set(c.address, "untrusted");
+    return { answer, document, digest, chunks: made.length };
+  }
+
+  /**
+   * The person's correction of the graph: merge one name into another, hide a name, or restore it. Decided by the
+   * curate word (HK-69): the person's own edit applies; an agent's or a model's waits for the person's yes; another
+   * party's (a pulled base's) never applies. Gives the word's answer.
+   */
+  async function curate({ action, from = null, into = null, entity = null, principal = "person", consent = false }) {
+    const answer = await ask(kernels, "curate", { principal, consent: consent ? "person" : "none", action });
+    if (answer !== "apply") return { answer };
+    const key = (n) => String(n).toLowerCase().replace(/\s+/g, " ").trim();
+    if (action === "merge") { if (!from || !into || key(from) === key(into)) return { answer: "invalid" }; aliases.set(key(from), key(into)); edits.push({ kind: "merge", from: key(from), into: key(into) }); }
+    else if (action === "hide") { hidden.add(key(entity)); edits.push({ kind: "hide", entity: key(entity) }); }
+    else if (action === "restore") { hidden.delete(key(entity)); aliases.delete(key(entity)); edits.push({ kind: "restore", entity: key(entity) }); }
+    else return { answer: "invalid" };
+    return { answer, edit: kappaOf(edits[edits.length - 1]) };
+  }
+
+  /**
+   * The figures of a search's hits, by κ, with their bytes from the store: what a vision model is given to answer
+   * with the images themselves (RAG-Anything's aquery_vlm_enhanced), through the model word like any call.
+   */
+  async function figuresOf(hits) {
+    const out = [];
+    for (const h of hits) if (h.figure) { const bytes = await store.getBlob(h.figure); if (bytes) out.push({ n: h.n, figure: h.figure, bytes }); }
+    return out;
+  }
+
   /** Bring the knowledge base to a workspace's files (a vfs under `root`): new and changed files added, gone ones removed. */
   async function sync(vfs, root = "/workspace") {
     const ignored = workspaceIgnores(vfs.fs, root);
@@ -171,20 +257,45 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
    * Search: names, the graph one hop out, and meaning where vectors exist (mix). Gives [{ n, address, text, path,
    * page?, line?, section, why, marked? }]: n is the citation number an answer uses.
    */
-  async function search(question, { k = 8, embedder = null } = {}) {
+  async function search(question, { k = 8, embedder = null, mode = "mix", items = [], vision = null, budget = null } = {}) {
+    if (!MODES.includes(mode)) refuse("knowledge.mode", `${mode} is not a query mode`);
+    if (mode === "bypass") return []; // LightRAG's bypass: no retrieval; the model answers from its own words
     const g = current();
     const lex = await groundLexical();
+    // A question with content (RAG-Anything's aquery_with_multimodal): tables and equations join it as text; an image
+    // joins by its caption, or by a description a vision model writes only where the extract word allows (HK-65).
+    const parts = [String(question)];
+    for (const it of items ?? []) {
+      if (it.kind === "image") {
+        let text = String(it.text ?? "");
+        if (vision?.complete && it.bytes) {
+          const a = await ask(kernels, "extract", { extractor: vision.extractor ?? "remote", privacy, budget: vision.budget ?? "within", consent: vision.consent ? "person" : "none" });
+          if (a === "extract") text = String(await vision.complete({ bytes: it.bytes, context: String(question) })).trim() || text;
+        }
+        if (text) parts.push(`Related image: ${text}`);
+      } else if (it.text) parts.push(`Related ${it.kind === "equation" ? "equation" : it.kind === "table" ? "table" : "content"}: ${String(it.text)}`);
+    }
+    question = parts.join("\n");
     let vec = null;
     if (embedder && tables.has(embedder.model)) {
       const [q] = await embedder.embed([String(question)], { query: true });
       const t = tables.get(embedder.model);
       vec = { chunks: t.chunks.search(q, 24), entities: t.entities.search(q, 12) };
     }
-    const hits = g.query(String(question), { k, mode: "mix", vectors: vec });
+    const hits = g.query(String(question), { k, mode, vectors: vec, aliases, hidden });
     // Lexical entities enter as the ground word answers for their chunk's origin (HK-66): own admitted, outside marked.
     const out = hits.filter((h) => lex.own !== "refuse" && (h.origin !== "untrusted" || lex.fetched !== "refuse"));
     for (const h of out) touched.add(h.label);
-    return out.slice(0, k).map((h, i) => ({ n: i + 1, address: h.label, text: h.text, ...where(h), why: h.why, ...(marked.has(h.label) ? { marked: marked.get(h.label) } : {}) }));
+    // A budget for the pack (LightRAG's max_total_tokens, here in characters): each hit trimmed, the total capped.
+    let left = budget ?? Infinity;
+    const results = [];
+    for (const [i, h] of out.slice(0, k).entries()) {
+      if (left <= 0) break;
+      const text = h.text.length > left ? `${h.text.slice(0, Math.max(0, left - 1))}…` : h.text;
+      left -= text.length;
+      results.push({ n: i + 1, address: h.label, text, ...where(h), why: h.why, ...(h.figure ? { figure: h.figure } : {}), ...(marked.has(h.label) ? { marked: marked.get(h.label) } : {}) });
+    }
+    return results;
   }
 
   /**
@@ -304,7 +415,7 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
    */
   async function snapshot() {
     const documents = [...placed].filter(([, p]) => p.source !== "pulled").map(([path, p]) => ({ path, document: p.document, digest: p.digest, origin: p.origin })).sort((a, b) => (a.path < b.path ? -1 : 1));
-    const config = { kind: "knowledge", schema: KNOWLEDGE_SCHEMA, extractor: EXTRACTOR, documents };
+    const config = { kind: "knowledge", schema: KNOWLEDGE_SCHEMA, extractor: EXTRACTOR, documents, ...(edits.length ? { edits } : {}) };
     const configLabel = await keep(store, config);
     const layers = [];
     const seen = new Set();
@@ -346,7 +457,8 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
     if (m.artifactType !== KNOWLEDGE_TYPE) refuse("knowledge.type", `${reference} is not a knowledge base`);
     const config = await fetchValue(store, m.config.digest);
     if (config?.kind !== "knowledge" || !Array.isArray(config.documents)) refuse("knowledge.object", `${reference}'s config is not a knowledge base's`);
-    let documents = 0, chunks = 0;
+    let documents = 0, chunks = 0, editsRefused = 0;
+    for (const e of Array.isArray(config.edits) ? config.edits : []) if ((await curate({ action: String(e.kind), from: e.from, into: e.into, entity: e.entity, principal: "peer" })).answer !== "apply") editsRefused += 1;
     for (const d of config.documents) {
       const digest = await fetchValue(store, d.digest);
       if (digest?.kind !== "digest" || !Array.isArray(digest.chunks)) refuse("knowledge.object", `${d.digest} is not a digest`);
@@ -359,7 +471,7 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
       for (const c of cs) marked.set(c.address, "untrusted");
       documents += 1; chunks += cs.length;
     }
-    return { manifest: label, documents, chunks, graph: current().label };
+    return { manifest: label, documents, chunks, editsRefused, graph: current().label };
   }
 
   /** The person's view: documents, chunks, entities, relations, vectors, and the graph's address. */
@@ -398,7 +510,7 @@ export function openKnowledge({ kernels, store, privacy = "open", name = "defaul
   }
   const embedding = () => ({ ...progress, running: Boolean(warming) });
 
-  return Object.freeze({ add, remove, sync, search, embed, warm, embedding, cite, deepen, describe, snapshot, push, pull, stats, documents, get label() { return current().label; }, graph: () => current() });
+  return Object.freeze({ add, addContentList, curate, figuresOf, remove, sync, search, embed, warm, embedding, cite, deepen, describe, snapshot, push, pull, stats, documents, get label() { return current().label; }, graph: () => current() });
 }
 
 // ---- model extraction (LightRAG's row format, adapted) ---------------------------------------------------------------

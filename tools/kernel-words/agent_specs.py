@@ -726,5 +726,25 @@ spec("publish", "HK-68", "Whether a knowledge object goes to a kappa-registry",
  [("granted open no person", "push"), ("granted open no none", "ask"), ("ungranted open no person", "refuse"), ("granted private no person", "refuse"), ("granted private yes person", "push"), ("granted local yes person", "refuse")],
  "A knowledge object goes to a kappa-registry only on the person's yes, only to a registry they granted, never from a local holospace, and from a private one only sealed to the person's own devices")
 
+
+# HK-69 curate: the person's corrections of the knowledge graph (LightRAG's amerge_entities, adelete_by_entity)
+spec("curate", "HK-69", "Whether a correction of the knowledge graph applies",
+ "decide whether a merge of two names, a hidden name or a restored one applies to the holospace's knowledge graph",
+ [("principal", ["person", "agent", "model", "peer"], "who asks: the person, the agent, a model's reply, or another party (a pulled base's edits)"),
+  ("consent", ["none", "person"], "whether the person said yes to this correction"),
+  ("action", ["merge", "hide", "restore"], "merge one name into another, hide a name from retrieval, or restore it")],
+ ["apply", "ask", "refuse"],
+ [([("principal", "peer")], "refuse", "another party's correction never changes this base"),
+  ([("principal", "person")], "apply", "the person's own correction applies"),
+  ([("consent", "person")], "apply", "a correction the person said yes to applies")],
+ "ask", "an agent's or a model's correction waits for the person's yes",
+ [("never", [("principal", "peer")], "apply", "a pulled base's edits never apply here"),
+  ("never", [("principal", "agent"), ("consent", "none")], "apply", "an agent never corrects the graph without the person's yes"),
+  ("never", [("principal", "model"), ("consent", "none")], "apply", "a model never corrects the graph without the person's yes"),
+  ("always", [("principal", "person")], "apply", "the person's own correction always applies"),
+  ("always", [("principal", "agent"), ("consent", "person")], "apply", "an agent's correction the person said yes to applies")],
+ [("person none merge", "apply"), ("agent none hide", "ask"), ("model person restore", "apply"), ("peer person merge", "refuse")],
+ "A correction of the knowledge graph (a merge, a hidden name, a restored one) applies when the person makes it or says yes to it; an agent's or a model's waits for that yes, and another party's never applies")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

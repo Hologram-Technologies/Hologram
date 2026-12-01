@@ -187,6 +187,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with publish are answered by the agent kernel, by HolospacePublish
 
+  @HK-69 @build
+  Scenario: A correction of the knowledge graph (a merge, a hidden name, a restored one) applies when the person makes it or says yes to it; an agent's or a model's waits for that yes, and another party's never applies
+    Given the model in app/src/HolospaceCurateProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with curate are answered by the agent kernel, by HolospaceCurate
+
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs
@@ -352,5 +359,113 @@ Feature: holospace
   @CP-P11 @open
   Scenario: A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub
     Given the Holospace shell's tests share-reprove.browser.test.mjs, prism-ipfs.test.mjs, prism-github.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-1 @open
+  Scenario: Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument and PDF (pdf.js pinned); a failed parse named, never decoded as text
+    Given the Holospace shell's tests knowledge.test.mjs, knowledge.browser.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-2 @open
+  Scenario: A ready content list in RAG-Anything's own format (insert_content_list) taken as a document
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-3 @open
+  Scenario: Multimodal items: tables as schema, statistics and rows; equations; figures as chunks named by their image's BLAKE3 label, linked by caption and context
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-4 @open
+  Scenario: A knowledge graph of entities and relations, built without a model, every node and edge in the chunk it came from; a change costs the change
+    Given the Holospace shell's tests agent-graph.test.mjs, knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-5 @open
+  Scenario: Model extraction on the person's yes, row by row grounded in its chunk, behind a fence the document cannot close
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-6 @open
+  Scenario: Figure descriptions by a granted vision model on a yes, kept marked as the model's words
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-7 @open
+  Scenario: LightRAG's query modes local, global, hybrid, naive, mix and bypass
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-8 @open
+  Scenario: A question with an image, table or equation (aquery_with_multimodal)
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-9 @open
+  Scenario: The cited figures handed to a vision model with their bytes by label (aquery_vlm_enhanced); sending them through each provider's image parts is open
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-10 @open
+  Scenario: Vectors in the tab: bge-small on WebGPU where it holds, else WebAssembly, in the background; int8 search by Hologram's kernel, 100,000 rows in 2 to 17 ms
+    Given the Holospace shell's tests vectors.test.mjs, knowledge-meaning.browser.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-11 @open
+  Scenario: Answers grounded: every citation and quote checked against the chunks the model was given
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-12 @open
+  Scenario: Incremental insert and delete, nothing parsed or embedded twice, by attribute address
+    Given the Holospace shell's tests knowledge.test.mjs, agent-graph.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-13 @open
+  Scenario: Entity merge, hide and restore (amerge_entities, adelete_by_entity) on the person's word
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-14 @open
+  Scenario: A pack budget (max_total_tokens) for what a search hands the model
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-15 @open
+  Scenario: Storage and sharing: the base as one OCI object of BLAKE3 labels, pushed to and pulled from a kappa-registry, re-derived on pull
+    Given the Holospace shell's tests knowledge-kappa.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-16 @open
+  Scenario: Reranking by a remote model: open, not built
+    Given the Holospace shell's tests none
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-17 @open
+  Scenario: Audio and video items: open, not built
+    Given the Holospace shell's tests none
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-18 @open
+  Scenario: OCR of scanned pages (D27): open, not built
+    Given the Holospace shell's tests none
     When they are run in the engines they name
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted

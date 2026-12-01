@@ -24,7 +24,7 @@ export const TOOLS = Object.freeze({
   read_file: { effect: "read", description: "Read a file of the workspace (the agent's branch).", schema: obj({ path: str("path relative to the workspace") }) },
   list_files: { effect: "read", description: "List the files of the workspace, or of a folder in it.", schema: obj({ dir: str("folder relative to the workspace; \"\" for all") }, []) },
   codebase_search: { effect: "read", description: "Search the codebase for a question's words: where they are defined first, then the files that use them together. Ignored and secret files are never in the index.", schema: obj({ query: str("what to look for, in words or names") }) },
-  knowledge_search: { effect: "read", description: "Search the holospace's knowledge base: every document of the workspace (Markdown, text, code, PDF, Word, PowerPoint, Excel, CSV, OpenDocument, EPUB, HTML), by names, the links between them and meaning. Each source comes numbered; cite the sentence it supports with [n].", schema: obj({ query: str("the question, in words") }) },
+  knowledge_search: { effect: "read", description: "Search the holospace's knowledge base: every document of the workspace (Markdown, text, code, PDF, Word, PowerPoint, Excel, CSV, OpenDocument, EPUB, HTML), by names, the links between them and meaning. Each source comes numbered; cite the sentence it supports with [n].", schema: obj({ query: str("the question, in words"), mode: { type: "string", enum: ["mix", "local", "global", "hybrid", "naive"], description: "LightRAG's modes: mix (default: names, the graph, words and meaning), local (names and their neighbours), global (relations between names), hybrid (both), naive (words and meaning only)" } }, ["query"]) },
   search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str("folder to search; \"\" for all") }, ["pattern"]) },
   write_file: { effect: "write", description: "Write a file on the agent's branch (never the live tree).", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
   delete_file: { effect: "write", description: "Delete a file on the agent's branch.", schema: obj({ path: str("path relative to the workspace") }) },
@@ -102,7 +102,8 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     }
     if (name === "knowledge_search") {
       const kb = await known();
-      const found = await kb.search(String(input.query ?? ""), { k: 8, embedder });
+      const mode = ["mix", "local", "global", "hybrid", "naive"].includes(input.mode) ? input.mode : "mix";
+      const found = await kb.search(String(input.query ?? ""), { k: 8, embedder, mode, budget: 12000 });
       // Meaning fills in behind, the chunks this search reached first: the next question has it, this one never waits.
       if (embedder) kb.warm({ embedder });
       // Numbered across the request, so every [n] the answer gives names one source the model was given.

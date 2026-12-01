@@ -167,7 +167,7 @@ The largest gain came from removing work, not from Hologram: a vector key was de
 
 ## 5. Kernel words
 
-Built into the agent kernel with the existing pipeline: `agent_specs.py`, `agent_kernel.py`, `check.py --kernel agent`, `npx prism-code@0.11.13 build` and `verify` in `agent/`. Results for these five alone: 175 of 175 theorems, 299 of 299 vectors. Merged with the base branch's HK-34 `delegate`, HK-35 `policy` and HK-36 `review`, the kernel has 26 words: 194 of 194 theorems proved by Lean's kernel, 340 of 340 vectors, `verify` passing. The pin in `shell/kernels/kernel.json` is `blake3:4dd7952b…`, and `test/kernels.test.mjs` holds the pinned holo to each table on every request. The longest request is 49 bytes, inside the kernel's 112-byte cap.
+Built into the agent kernel with the existing pipeline: `agent_specs.py`, `agent_kernel.py`, `check.py --kernel agent`, `npx prism-code@0.11.13 build` and `verify` in `agent/`. Results for these five alone: 175 of 175 theorems, 299 of 299 vectors. With the base's HK-34 `delegate`, HK-35 `policy` and HK-36 `review`, and HK-69 `curate` below, the kernel has 27 words: 199 of 199 theorems proved by Lean's kernel, 351 of 351 vectors, `verify` passing, built with prism-code 0.11.14. The pin in `shell/kernels/kernel.json` is `blake3:24269497…`, and `test/kernels.test.mjs` holds the pinned holo to each table on every request. The longest request is 49 bytes, inside the kernel's 112-byte cap.
 
 | ID | Word | Fields | Answers | Guarantees (each a theorem) | Planted defect |
 |---|---|---|---|---|---|
@@ -176,8 +176,34 @@ Built into the agent kernel with the existing pipeline: `agent_specs.py`, `agent
 | HK-66 | `ground`: an extracted entity, relation or figure description enters the graph | cites, held, found (yes, no, figure), by (lexical, model), origin (own, untrusted) | admit, mark, refuse | never without its held chunk; never a name its chunk does not contain, admitted or marked; outside content only marked; a model's figure description never taken as the document's own | **planted in the rendered LexLean (the name-must-occur rule answering admit): Lean's kernel refused `groundInv004Holds` and `groundInv006Holds`**, restored by rendering again |
 | HK-67 | `cite`: an answer is shown grounded | refs (all, some, none), held, quote (match, none, differ), base (same, stale) | grounded, partial, ungrounded | never grounded, or even partial, by a chunk the model was not given; never grounded with a misquote, without citations, with an uncited sentence, or by a stale source | invented-citation rule dropped: INV-001 |
 | HK-68 | `publish`: a knowledge object goes to a kappa-registry | host (granted, ungranted), privacy, sealed, consent | push, ask, refuse | never to an ungranted registry; never a local holospace's knowledge; never a private one's unsealed; never without the person's yes | private-unsealed rule dropped: INV-003 |
+| HK-69 | `curate`: a correction of the knowledge graph applies (LightRAG's `amerge_entities`, `adelete_by_entity`) | principal (person, agent, model, peer), consent, action (merge, hide, restore) | apply, ask, refuse | a pulled base's edits never apply here; an agent or a model never corrects the graph without the person's yes; the person's own correction always applies | peer rule answering apply: refused by Lean's kernel |
 
-`tools/kernel-words/knowledge_defects.py` plants the table defects again on demand. The words decide from facts the body supplies: that a name occurs in a chunk, a quote matches, or a parser is pinned is computed by the body and held by the tests. That a model's description of a figure is true is not claimed.
+**Defects, by the SDK.** `agent/model/brief.toml` (`prism/brief/1`) names one defect per knowledge word, each the exact edit of its rendered LexLean that would break its guarantee. `npx prism-code defects` plants each in a copy of the workspace, checks and replays it there, and requires it refused: all six caught, each by Lean's kernel (the guarantee's theorem no longer proves) and by one or two stated vectors (94 s). `npx prism-code brief` writes `agent/BRIEF.md` from the registers and the last defects run: 73 guarantees, 27 words proved, 6 of 6 defects caught. `tools/kernel-words/knowledge_defects.py` still checks the tables before rendering. The words decide from facts the body supplies: that a name occurs in a chunk, a quote matches, or a parser is pinned is computed by the body and held by the tests. That a model's description of a figure is true is not claimed.
+
+### 5.1 RAG-Anything parity, registered
+
+Each RAG-Anything and LightRAG capability is a row of the agent kernel's `model/ids.toml` (written by `agent_kernel.py`, RA-1 to RA-18). Every row has its scenario in `features/suites/holospace.feature` and is listed in the `CONFORMANCE.md` prism-code writes. A row is open, measured and reported, never asserted: it names the tests that measure it. The words that decide each capability are their own build rows, proved.
+
+| ID | RAG-Anything / LightRAG | Here | Tests |
+|---|---|---|---|
+| RA-1 | `parse_document` (MinerU, Docling, PaddleOCR, LibreOffice) | Every format read in the tab; PDF by pinned pdf.js; a failed parse named | knowledge, knowledge.browser |
+| RA-2 | `insert_content_list` | `addContentList`: RAG-Anything's own list format, pages 1-based, figures by label, decided by HK-64 | knowledge |
+| RA-3 | modal processors (image, table, equation) | Tables as schema, statistics and rows; equations; figures as chunks by their image's label | knowledge |
+| RA-4 | `extract_entities`, `merge_nodes_and_edges` | A live graph without a model, every node in its chunk; a change costs the change | agent-graph, knowledge |
+| RA-5 | model extraction with gleaning | On a yes (HK-65), row by row grounded (HK-66), fenced; no gleaning | knowledge |
+| RA-6 | `ImageModalProcessor` descriptions | By a granted vision model on a yes, marked as its words | knowledge |
+| RA-7 | `QueryParam.mode` local, global, hybrid, naive, mix, bypass | All six; the agent's `knowledge_search` takes the first five | knowledge |
+| RA-8 | `aquery_with_multimodal` | A question with a table, equation or image; the image described only on a yes, never from a private holospace | knowledge |
+| RA-9 | `aquery_vlm_enhanced` | `figuresOf`: the cited figures with their bytes by label; sending them in each provider's image parts is open | knowledge |
+| RA-10 | embeddings, NanoVectorDB | bge-small on WebGPU or WebAssembly in the background; int8 on Hologram's kernel | vectors, knowledge-meaning.browser |
+| RA-11 | the answer prompt's references | Every citation and quote checked (HK-67), a badge | knowledge |
+| RA-12 | `ainsert`, `adelete_by_doc_id` | By attribute address: nothing parsed or embedded twice | knowledge, agent-graph |
+| RA-13 | `amerge_entities`, `adelete_by_entity` | `curate` merge, hide, restore on the person's word (HK-69) | knowledge |
+| RA-14 | `max_total_tokens` | A pack budget; the agent's tool hands at most 12,000 characters | knowledge |
+| RA-15 | JSON, NetworkX and vector files | One OCI object of BLAKE3 labels, kappa-registry push and pull, re-derived on pull | knowledge-kappa |
+| RA-16 | remote rerankers | Open | none |
+| RA-17 | audio and video items | Open | none |
+| RA-18 | OCR of scanned pages | Open (D27) | none |
 
 ## 6. What runs where
 
