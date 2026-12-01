@@ -10,6 +10,39 @@ from cover_word import covering
 
 WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate"]
 PREFIX = "PrismHolospaceAgentKernel"
+# The gap table's rows (docs/CURSOR-PARITY.md section 5) at the level each has: open, measured and reported, never
+# asserted. Each names the tests that measure it (shell/test/) and, where there is one, the number, with its engine.
+# What a word of this kernel proves is its own build row; a row here says only what was run and seen.
+OPEN = [
+ ("CP-C1", "Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11", "agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs"),
+ ("CP-C2", "Inline edit: lines replaced on the agent's branch, shown as hunks the person keeps or drops", "agent-session.test.mjs, agent-review.test.mjs, ide-panel.browser.test.mjs"),
+ ("CP-C3", "Chat and Ask mode over a context pack the context word admitted", "agent-session.test.mjs, agent-session.browser.test.mjs"),
+ ("CP-C4", "Agent, Plan, Debug and Review modes and parallel subagents, each on a branch of its own", "agent-session.test.mjs, agent-parallel.test.mjs, agent-tictactoe.test.mjs"),
+ ("CP-C5", "The agent's terminal: run modes ask, allowlist, auto and everything, inside the workspace only", "agent-exec.test.mjs"),
+ ("CP-C6", "Multi-file changes on a branch with a stale-base conflict, reviewed hunk by hunk, promoted only on the person's yes", "agent-review.test.mjs, agent-session.test.mjs"),
+ ("CP-C7", "Checkpoints tagged per step and restored by their label", "agent-session.test.mjs"),
+ ("CP-C8", "Background agents on the person's devices and granted peers: a signed capsule run elsewhere, its result kept only as a signed branch; a session suspended on one device and resumed on another with the same next request", "agent-capsule.test.mjs, agent-move.test.mjs"),
+ ("CP-C9", "Review: a read-only agent finds a planted bug, keeps it as a comment named by its label and offers the fix as a branch of its own", "agent-reviewer.test.mjs"),
+ ("CP-C10", "Indexing and search: lexical and semantic in the tab; a 1,000-file, 10 MB repository indexed by meaning in 52.2 s on Chrome WebGPU against a 60 s budget; a second device searches a known tree with no chunk embedded", "agent-index.test.mjs, agent-semantic.browser.test.mjs, agent-sync.test.mjs"),
+ ("CP-C11", "Ignore files: an ignored file never enters a pack or the index", "agent-index.test.mjs, agent-session.test.mjs"),
+ ("CP-C12", "At-mentions: files with lines, folders, code symbols, terminal, problems, git, web pages, docs and web search", "agent-mentions.test.mjs, agent-web.test.mjs, agent-search.test.mjs"),
+ ("CP-C13", "Rules and skills: .cursor/rules, AGENTS.md, CLAUDE.md and the Prism skill, never from fetched content", "agent-rules.test.mjs"),
+ ("CP-C14", "Memories saved only on the person's word", "agent-memories.test.mjs"),
+ ("CP-C15", "MCP client over Streamable HTTP, with stdio servers through the local bridge", "agent-mcp-client.test.mjs, agent-mcp-process.test.mjs"),
+ ("CP-C16", "External agents drive the holospace over a signed MCP bridge, and a headless CLI", "agent-mcp.test.mjs, agent-mcp.browser.test.mjs, agent-cli.test.mjs"),
+ ("CP-C17", "Model choice with the person's own key, sealed in a worker and attached only to its provider's host", "agent-vault.browser.test.mjs, agent-grants.test.mjs, agent-model.test.mjs"),
+ ("CP-C18", "Own models: not matched by design; providers' models and pinned open models instead", "agent-local.browser.test.mjs"),
+ ("CP-C19", "CLI and headless runs", "agent-cli.test.mjs"),
+ ("CP-C20", "Privacy: no backend between the tab and the provider; a local-only pack never leaves the tab", "agent-model.test.mjs, agent-web.test.mjs"),
+ ("CP-C21", "Team policy: signed by an accepted team id, only narrowing each member's settings; no SSO or SCIM by design", "agent-policy.test.mjs"),
+ ("CP-C22", "Hooks: every agent decision is a word of this kernel; person-written hooks are team policy", "agent-policy.test.mjs, kernels.test.mjs"),
+ ("CP-C23", "Extensions: an extension or the IDE asking for a secret is refused; Open VSX itself is Prism IDE's to load", "ide-bridge.test.mjs"),
+ ("CP-C24", "A browser tool for the agent: View errors forwarded; no tool drives a View yet", "browser.test.mjs"),
+ ("CP-C25", "Parallel agents and best-of-n on branches, judged by the pinned toolchain", "agent-parallel.test.mjs, agent-speculate.test.mjs"),
+ ("CP-C26", "Compliance certificates: not applicable to a serverless library; the evidence is proofs and tests", "kernels.test.mjs"),
+ ("CP-C27", "Voice: out of scope", "none"),
+ ("CP-P11", "A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub", "share-reprove.browser.test.mjs, prism-ipfs.test.mjs, prism-github.test.mjs"),
+]
 INVALID = "0x696e76616c6964"
 
 def router(ks):
@@ -91,6 +124,8 @@ def main(repo):
         n = len(k.s["properties"])
         names = ", ".join(f'"{k.mod}Proofs.{k.p}Inv{i:03d}Holds"' for i in range(1, n + 1))
         rows.append(f'[[id]]\nid = "{k.hk}"\nlevel = "build"\nsuite = "holospace"\nstatement = "{k.statement}"\ntheorems = [{names}]\n')
+    for oid, statement, tests in OPEN:
+        rows.append(f'[[id]]\nid = "{oid}"\nlevel = "open"\nsuite = "holospace"\nstatement = "{statement}"\n')
     p.write_bytes((s + "\n".join(rows)).encode("utf-8"))
 
     feat = ("Feature: holospace\n\n"
@@ -104,6 +139,10 @@ def main(repo):
                  f"    When prism-code check proves its {n} theorems with Lean's kernel\n"
                  "    Then model/ids.toml names each of them for this claim, and none is unproved\n"
                  f"    And requests that begin with {k.p} are answered by the agent kernel, by {k.mod}\n")
+    for oid, statement, tests in OPEN:
+        feat += (f"\n  @{oid} @open\n  Scenario: {statement}\n    Given the Holospace shell's tests {tests}\n"
+                 "    When they are run in the engines they name\n"
+                 "    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted\n")
     (agent / "features" / "suites" / "holospace.feature").write_bytes(feat.encode("utf-8"))
     print("agent kernel:", words)
 

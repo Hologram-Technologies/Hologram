@@ -20,6 +20,7 @@ export const RESULT_SCHEMA = "holospace/capsule-result/1";
 export const SIGNED = "holospace/signed/1";
 export const CAPSULE_TAG = "holospace/capsule";
 export const RESULT_TAG = "holospace/capsule-result";
+export const RAN_TAG = "holospace/capsule-ran";
 const CLASSES = ["read", "write", "network"];
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -105,6 +106,9 @@ export async function runCapsule({ kernels, identity, verify, origin, me, peers,
   if (capsule.schema !== CAPSULE_SCHEMA) refuse("capsule.shape", "not a capsule");
   const said = await ask(kernels, "delegate", { stage: "run", to: relation(who, { me, peers }), grant: wider(capsule.grants, held) ? "wider" : "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
   if (said !== "run") refuse("capsule.refused", `the delegate word answered ${said}`, { answer: said });
+  // A capsule runs once on a device: its κ (which holds its nonce) is remembered before it runs.
+  if (await store.getTag(RAN_TAG, label.slice(7))) refuse("capsule.replay", `${label} has run on this device already`);
+  await store.setTag(RAN_TAG, label.slice(7), label);
   const live = await liveOf(store, capsule.files, root);
   if (treeLabelOf(filesOf(live, root)).label !== capsule.base) refuse("capsule.base", "the files do not make the base tree the capsule names");
   const branch = await openBranch({ kernels, store, live, session: `capsule-${label.slice(7, 19)}`, root });

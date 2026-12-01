@@ -103,6 +103,7 @@ test("a result unsigned, or signed by another id or device, is never kept; a cap
   const wrongDevice = (await store.putBlob(enc.encode(canonical(await signObject(laptopId, result))))).label;
   await assert.rejects(keepResult({ kernels, verify, origin: ORIGIN, me, store, capsuleLabel: sent.label, resultLabel: wrongDevice }), (e) => e.code === "capsule.refused");
   assert.ok((await keepResult({ kernels, verify, origin: ORIGIN, me, store, capsuleLabel: sent.label, resultLabel: ran.label })).branch);
+  await assert.rejects(runCapsule({ kernels, identity: desktopId, verify, origin: ORIGIN, me, held: HELD, store, label: sent.label, session: sessionFor(store, workspace()) }), (e) => e.code === "capsule.replay", "a capsule runs once");
   await assert.rejects(sendCapsule({ kernels, identity: laptopId, store, live: workspace(), task: "t", grants: { allowed: "network", models: ["m"] }, held: HELD, to: { kind: "device", account: me } }), (e) => e.answer === "refuse");
   await assert.rejects(sendCapsule({ kernels, identity: laptopId, store, live: workspace(), task: "t", grants: { allowed: "write", models: ["other-model"] }, held: HELD, to: { kind: "device", account: me } }), (e) => e.answer === "refuse");
 });
