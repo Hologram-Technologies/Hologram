@@ -25,8 +25,9 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 // section, as prism-code inspect places it) changed.
 const holo = new Uint8Array(await readFile(join(root, "starter/app.holo")));
 const altered = holo.slice();
-const inspect = JSON.parse(execSync(`npx --offline prism-code@0.11.13 inspect "${join(root, "starter/app.holo")}" --json`, { encoding: "utf8" }));
-const proofRecord = inspect.sections.find((s) => s.role === "attestations");
+// prism-code's own inspect, from the vendored reader (the same module the published package has), so no npx is run.
+const { inspect } = await import("../vendor/prism-code/src/index.mjs");
+const proofRecord = (await inspect(holo)).sections.find((s) => s.role === "attestations");
 altered[proofRecord.offset + Math.floor(proofRecord.length / 2)] ^= 1;
 const server = createServer(async (request, response) => {
   try {
