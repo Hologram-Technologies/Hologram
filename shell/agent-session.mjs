@@ -126,13 +126,16 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    * all at once), those the word answers ask go to the person, the results go back to the model, until it stops or
    * `maxTurns` is reached. Gives { answer, turns, calls }.
    */
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask } = {}) {
+  // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
+  // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
+  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
-    const messages = [{ role: "user", content: goal }];
+    const messages = resume ? structuredClone(resume) : [{ role: "user", content: goal }];
     const calls = [];
     const m = await mentioned(files, context);
     for (let turn = 0; turn < maxTurns; turn += 1) {
+      if (turn >= stopAfter) return { answer: null, turns: turn, calls, suspended: { goal, messages: structuredClone(messages), mode } };
       const p = await pack(m.items);
       const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
