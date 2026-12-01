@@ -62,5 +62,61 @@
   "recorded_approach": "Preview origins <id>--<port>.<zone> on a preview zone of its own domain (the agent advised against uor.foundation itself: a preview on a subdomain of it could set cookies for it). The zone serves only the pinned preview site (shell/preview/site, SHA-256 and BLAKE3 in shell/preview/manifest.mjs), published on IPFS like the UOR site and served at the wildcard by a Cloudflare Worker that carries those bytes and runs no other logic (or any static host with a wildcard name). A tab holds a zone's files to the pins before using it and fails over across the zones it is given.",
   "differs_from_d2": "D2 said 'served statically (DNS only, no server)'. A Cloudflare IPFS gateway maps one hostname per gateway and its docs name no wildcard, so the wildcard is served by a Worker that returns fixed bytes by path: static in effect, but a Worker is code at the edge. Any static wildcard host serving the same bytes replaces it.",
   "status": "Approach recorded from the owner's direction; the zone's domain is NOT_ESTABLISHED."
+ },
+ "phase2_decisions": {
+  "on": "2026-12-01",
+  "owner_words": [
+   "proceed with optimal answers to open decisons",
+   "making sure its aligne with Prism SDk and lexlean",
+   "npx prism-code@latest init",
+   "feel free to check with Prism specs"
+  ],
+  "basis": "prism-code 0.11.14 (README, skill): every artifact named by its BLAKE3 label and admitted only when its bytes have it; shared by `push ipfs` or `push github:` as holo://blake3:<hex>. Aligned with the Cursor-parity answers in 9c4a181: D10 IPFS by label, no IPNS; D11 BLAKE3 the identity, SHA-256 beside it; D13 trust the proof, not the peer.",
+  "answers": [
+   {
+    "id": "P2-1",
+    "question": "Foundry's request: a release manifest, immutable release paths, current.json, the embed protocol unchanged",
+    "answer": "Accepted, Prism-shaped. A release is a manifest listing space.html and every file it loads by BLAKE3 label with SHA-256 beside; the release's label is the BLAKE3 of that manifest, served at /releases/blake3-<hex>/ and never changed. current.json names the newest label and is a hint only: an embedder pins a label and admits the bytes only by it, as prism-code admits a holo. The embed protocol is unchanged. Building the release step is follow-up work."
+   },
+   {
+    "id": "P2-2",
+    "question": "Package substitution (esbuild, rollup as WebAssembly builds)",
+    "answer": "Decided by a proved kernel word, HK-40 substitute, not a JS table: Lean proves only esbuild and rollup are replaced, only by their own WebAssembly builds, only when asked for by a plain range."
+   },
+   {
+    "id": "P2-3",
+    "question": "Git history and push (needed isomorphic-git, a download not approved)",
+    "answer": "No third-party git. GitHub import stays tarball-based and content-addressed, as built. History and push move to Phase 3 as an in-house smart-HTTP client, with its decisions as kernel words."
+   },
+   {
+    "id": "P2-4",
+    "question": "npm CLIs",
+    "answer": "The owner accepted the verbs: install over the kernel-decided installer; pnpm and yarn lockfiles are not written; the real CLIs move to Phase 3."
+   },
+   {
+    "id": "P2-5",
+    "question": "The container's root",
+    "answer": "/ (CONTAINER_ROOT), as WebContainers: the container is the whole filesystem, /tmp exists with mode 1777, and HK-20 still refuses any path outside it."
+   },
+   {
+    "id": "P2-6",
+    "question": "process.version",
+    "answer": "Node 22 is reported until Node 24's added APIs are held to Node by the witnesses; claiming 24 earlier would be a false version."
+   },
+   {
+    "id": "P2-7",
+    "question": "Vite React in WebKit",
+    "answer": "Recorded, not met: Playwright WebKit on Windows fails inside esbuild-wasm's Go runtime (s.allocCount != s.nelems). Chromium and Firefox pass; vanilla Vite passes in all three. Re-tested on Safari on macOS in Phase 3 before it counts."
+   },
+   {
+    "id": "P2-8",
+    "question": "prism-code version",
+    "answer": "Kernels are built with a pinned prism-code. Move from 0.11.9 to 0.11.14 (latest) once its check passes on runtime/; `prism-code init` on an existing model adds only the Prism skill."
+   }
+  ],
+  "not_answered_here": [
+   "The preview zone's domain stays NOT_ESTABLISHED: registering a domain is a purchase only the owner makes.",
+   "The @webcontainer/api alias stays with legal review."
+  ]
  }
 }
