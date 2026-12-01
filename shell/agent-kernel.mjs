@@ -20,10 +20,11 @@ export const FIELDS = Object.freeze({
   toolchain: ["files", "integrity", "version", "approval", "chooser", "pins"],
   hunk: ["principal", "action", "state", "base"],
   ghost: ["version", "cursor", "cancelled", "pack", "model"],
+  instruct: ["source", "kind", "matched", "mention"],
 });
 
 /** What each word answers when the call may go ahead. Anything else is not "go ahead". */
-export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"] });
+export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };

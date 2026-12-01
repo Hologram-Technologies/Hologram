@@ -55,11 +55,12 @@
     "memo",
     "toolchain",
     "hunk",
-    "ghost"
+    "ghost",
+    "instruct"
    ],
-   "blake3": "blake3:ce3cd0402ba1b43284379ca79c8612b0662169d3e2e3d9c823070cc19c0566bd",
-   "sha256": "sha256:7a2262c85cab149138c4d048ab90ffcc8bc8e7fd9bf67830282ce789cc882be1",
-   "vectors": 148,
+   "blake3": "blake3:2f3370964184974b32b94730968a165357cc2a65641f4b4fd3c1cee52d323e2d",
+   "sha256": "sha256:cd25ffa9bdd447f3da9809a2bb6f1c2b927675b9797980f2137546a5d7bb1e69",
+   "vectors": 163,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   }
  ]

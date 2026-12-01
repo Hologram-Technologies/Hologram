@@ -81,3 +81,10 @@ Feature: holospace
     When prism-code check proves its 6 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with ghost are answered by the agent kernel, by HolospaceGhost
+
+  @HK-33 @build
+  Scenario: A rule enters an agent's instructions only from the person or the workspace, never from fetched content or a model's reply: always rules in every request, a glob rule when a file it names is in context, a requested rule when the model or the person asks for it, a manual rule only when the person names it
+    Given the model in app/src/HolospaceInstructProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with instruct are answered by the agent kernel, by HolospaceInstruct

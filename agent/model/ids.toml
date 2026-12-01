@@ -108,3 +108,10 @@ level = "build"
 suite = "holospace"
 statement = "A Tab suggestion is shown only for the document version and cursor it was asked for, never once cancelled, and only when its context was admitted and its model call allowed"
 theorems = ["HolospaceGhostProofs.ghostInv001Holds", "HolospaceGhostProofs.ghostInv002Holds", "HolospaceGhostProofs.ghostInv003Holds", "HolospaceGhostProofs.ghostInv004Holds", "HolospaceGhostProofs.ghostInv005Holds", "HolospaceGhostProofs.ghostInv006Holds"]
+
+[[id]]
+id = "HK-33"
+level = "build"
+suite = "holospace"
+statement = "A rule enters an agent's instructions only from the person or the workspace, never from fetched content or a model's reply: always rules in every request, a glob rule when a file it names is in context, a requested rule when the model or the person asks for it, a manual rule only when the person names it"
+theorems = ["HolospaceInstructProofs.instructInv001Holds", "HolospaceInstructProofs.instructInv002Holds", "HolospaceInstructProofs.instructInv003Holds", "HolospaceInstructProofs.instructInv004Holds", "HolospaceInstructProofs.instructInv005Holds", "HolospaceInstructProofs.instructInv006Holds", "HolospaceInstructProofs.instructInv007Holds"]

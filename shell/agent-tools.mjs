@@ -9,6 +9,7 @@
 import { askAll } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
+import { rulesFor, rulesOf } from "./agent-rules.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -24,6 +25,7 @@ export const TOOLS = Object.freeze({
   search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str("folder to search; \"\" for all") }, ["pattern"]) },
   write_file: { effect: "write", description: "Write a file on the agent's branch (never the live tree).", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
   delete_file: { effect: "write", description: "Delete a file on the agent's branch.", schema: obj({ path: str("path relative to the workspace") }) },
+  read_rule: { effect: "read", description: "Read one of the project's rules by its name, when the instructions offer it.", schema: obj({ name: str("the rule's name, as offered") }) },
   diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj({}, []) },
   checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its κ.", schema: obj({ note: str("what this step did") }, []) },
   restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj({ n: { type: "integer", minimum: 0 } }) },
@@ -74,6 +76,11 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     }
     if (name === "write_file") { await branch.write(rel(input.path), String(input.content ?? "")); return { written: rel(input.path) }; }
     if (name === "delete_file") { await branch.remove(rel(input.path)); return { deleted: rel(input.path) }; }
+    if (name === "read_rule") {
+      // The model names a requested rule; the instruct word decides whether it may read it (HK-33).
+      const { included } = await rulesFor(kernels, rulesOf(branch.vfs, { root }).filter((r) => r.name === String(input.name)), { named: { model: new Set([String(input.name)]) } });
+      return included[0]?.text ?? { error: "no rule of that name may be read" };
+    }
     if (name === "diff") return branch.diff();
     if (name === "checkpoint") return branch.checkpoint(input.note ?? "");
     if (name === "restore") return branch.restore(input.n);

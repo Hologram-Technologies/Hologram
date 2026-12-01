@@ -8,6 +8,7 @@
 import { buildPack, kappaOf } from "./agent-context.mjs";
 import { callModel, transcript } from "./agent-model.mjs";
 import { openReview } from "./agent-review.mjs";
+import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { ask as askWord } from "./agent-kernel.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
@@ -27,7 +28,10 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   const budget = settings.budget ?? { left: Infinity };
   const pack = (items) => buildPack({ kernels, fs: branch.vfs.fs, root, items, grants: settings.grants ?? new Set(), privacy });
 
-  async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent } = {}) {
+  // The project's rules for a request (HK-33): Cursor's .cursor/rules, AGENTS.md, CLAUDE.md, the Prism skill, the person's.
+  const rules = async (files, named = {}) => (await rulesFor(kernels, rulesOf(branch.vfs, { root, person: settings.rules ?? [] }), { files, named })).text;
+  async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [] } = {}) {
+    system = [system, await rules(files)].filter(Boolean).join("\n\n");
     const out = await callModel({ kernels, vault, store, provider: model.provider, grant: model.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });
     budget.left -= out.usage.input + out.usage.output;
     if (p.pack.untrusted) tools.session.tainted = true;
@@ -37,7 +41,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   /** Ask mode: a question about the code, with the files named. Nothing is written. */
   async function chat(question, { files = [], onEvent } = {}) {
     const p = await pack(files.map((path) => ({ path })));
-    const out = await call(p, [{ role: "user", content: question }], { system: "Answer questions about the person's code. The items are their files.", onEvent });
+    const out = await call(p, [{ role: "user", content: question }], { system: "Answer questions about the person's code. The items are their files.", onEvent, files });
     const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
     return { answer: textOf(out.events), turn: label, pack: p.label, refused: p.pack.refused };
   }
@@ -50,7 +54,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const p = await pack([{ path }]);
     const lines = new TextDecoder().decode(branch.vfs.fs.readFile(`${root}/${path}`)).split("\n");
     const selected = lines.slice(from, to).join("\n");
-    const out = await call(p, [{ role: "user", content: `In ${path}, rewrite lines ${from + 1} to ${to} as asked. Reply with the new lines only, no fences.\n\nLines:\n${selected}\n\nAsk: ${instruction}` }], { system: "You rewrite a selection of code. Reply with the replacement text only.", onEvent });
+    const out = await call(p, [{ role: "user", content: `In ${path}, rewrite lines ${from + 1} to ${to} as asked. Reply with the new lines only, no fences.\n\nLines:\n${selected}\n\nAsk: ${instruction}` }], { system: "You rewrite a selection of code. Reply with the replacement text only.", onEvent, files: [path] });
     const replacement = textOf(out.events).replace(/^```[a-z]*\n|\n```$/g, "");
     const before = branch.checkpoints().length ? null : await branch.checkpoint("before inline edit");
     await branch.write(path, [...lines.slice(0, from), ...replacement.split("\n"), ...lines.slice(to)].join("\n"));
@@ -87,7 +91,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const calls = [];
     for (let turn = 0; turn < maxTurns; turn += 1) {
       const p = await pack(files.map((path) => ({ path })));
-      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192 });
+      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192, files });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
       const text = textOf(out.events);
       if (!wanted.length) { await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" }); return { answer: text, turns: turn + 1, calls }; }

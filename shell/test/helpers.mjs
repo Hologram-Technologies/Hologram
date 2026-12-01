@@ -34,6 +34,7 @@ export const SPECS = {
   toolchain: "./specs/toolchain.json",
   hunk: "./specs/hunk.json",
   ghost: "./specs/ghost.json",
+  instruct: "./specs/instruct.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

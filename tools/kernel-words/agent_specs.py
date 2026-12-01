@@ -366,5 +366,32 @@ spec("ghost", "HK-61", "Whether a Tab suggestion is shown",
  [("same same no admitted call", "show"), ("moved same no admitted call", "drop"), ("same same yes admitted call", "drop")],
  "A Tab suggestion is shown only for the document version and cursor it was asked for, never once cancelled, and only when its context was admitted and its model call allowed")
 
+
+# HK-33 instruct: which rules enter an agent's standing instructions (Cursor's .cursor/rules, AGENTS.md, CLAUDE.md)
+spec("instruct", "HK-33", "Which rules enter an agent's instructions",
+ "decide whether a rule (a project rule, AGENTS.md, CLAUDE.md, the Prism skill, the person's own) enters the instructions of a request",
+ [("source", ["person", "workspace", "remote", "model"], "where the rule comes from: the person's own settings, a file of the workspace, content fetched from elsewhere, or a model's reply"),
+  ("kind", ["always", "glob", "requested", "manual"], "how it applies: always; when a file it names is in context; when its description is asked for; only when mentioned"),
+  ("matched", ["no", "yes"], "for a glob rule, whether a file in the request's context matches it"),
+  ("mention", ["none", "person", "model"], "who asked for it by name: no one, the person (an @-mention), or the model (by its description)")],
+ ["include", "skip", "refuse"],
+ [([("source", "remote")], "refuse", "fetched content never becomes an instruction"),
+  ([("source", "model")], "refuse", "a model never writes itself an instruction"),
+  ([("kind", "always")], "include", "an always rule is in every request"),
+  ([("kind", "glob"), ("matched", "yes")], "include", "a glob rule applies when a file it names is in context"),
+  ([("kind", "requested"), ("mention", "model")], "include", "a rule whose description the model asked for"),
+  ([("kind", "requested"), ("mention", "person")], "include", "or that the person named"),
+  ([("kind", "manual"), ("mention", "person")], "include", "a manual rule only when the person names it")],
+ "skip", "a rule that does not apply to this request",
+ [("never", [("source", "remote")], "include", "fetched content is never an instruction"),
+  ("never", [("source", "model")], "include", "a model's text is never an instruction"),
+  ("never", [("kind", "manual"), ("mention", "model")], "include", "a model never pulls in a manual rule"),
+  ("never", [("kind", "manual"), ("mention", "none")], "include", "a manual rule is never in a request no one named it in"),
+  ("never", [("kind", "glob"), ("matched", "no"), ("mention", "none")], "include", "a glob rule with no matching file is not in the request"),
+  ("always", [("source", "workspace"), ("kind", "always")], "include", "the workspace's always rules are in every request"),
+  ("always", [("source", "person"), ("kind", "always")], "include", "the person's always rules are in every request")],
+ [("workspace always no none", "include"), ("remote always no none", "refuse"), ("workspace glob yes none", "include"), ("workspace manual no model", "skip"), ("model always no none", "refuse")],
+ "A rule enters an agent's instructions only from the person or the workspace, never from fetched content or a model's reply: always rules in every request, a glob rule when a file it names is in context, a requested rule when the model or the person asks for it, a manual rule only when the person names it")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)
