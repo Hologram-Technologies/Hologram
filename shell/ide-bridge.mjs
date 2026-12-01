@@ -21,7 +21,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai",
 });
 
 /**
@@ -72,7 +72,12 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], onEvent });
     if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
     if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
-    if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], mode: String(o.mode ?? "agent"), onEvent, onCalls });
+    // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
+    // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).
+    const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); });
+    if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
+    if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
+    if (call === "ai.trust") return ai.trust();
     if (call === "ai.review") return ai.review.files();
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
     if (call === "ai.hunk") return ai.review.act(String(o.path ?? ""), String(o.id ?? ""), String(o.action ?? ""), "person");
@@ -100,6 +105,9 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
   if (call === "run.dispatch") return build.dispatch(first, rest[0]);
   return build.close(first);
 }
+
+const WAITING = new WeakMap();
+const waitingOf = (ai) => { if (!WAITING.has(ai)) WAITING.set(ai, new Map()); return WAITING.get(ai); };
 
 /** The handle of the app the holospace itself is running. No build opened to be tried is given it. */
 export const RUNNING = 0;

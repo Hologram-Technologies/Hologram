@@ -137,3 +137,9 @@ textarea::placeholder { color: var(--faint); }
 .app.fresh .composer { order: 1; margin-top: 4px; }
 .app.fresh .empty { order: 2; }
 .app.fresh textarea { min-height: 120px; }
+
+/* Cursor's approval card: what the agent wants to run, Skip or Run. */
+.approve { margin: 8px 0; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.approve-head { display: flex; align-items: center; gap: 7px; padding: 7px 10px 4px; color: var(--text-2); font-size: 12.5px; }
+.approve-cmd { margin: 0 10px; padding: 7px 9px; border-radius: var(--radius-sm); background: #101010; font: 12px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.approve-actions { display: flex; justify-content: flex-end; gap: 6px; padding: 7px 8px 8px; }

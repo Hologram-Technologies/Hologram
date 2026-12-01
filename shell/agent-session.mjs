@@ -34,7 +34,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     system = [system, await rules(files)].filter(Boolean).join("\n\n");
     const out = await callModel({ kernels, vault, store, provider: model.provider, grant: model.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });
     budget.left -= out.usage.input + out.usage.output;
-    if (p.pack.untrusted) tools.session.tainted = true;
+    if (p.pack.untrusted) await tools.taintBy?.("remote");
     return out;
   }
 
@@ -84,7 +84,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    * all at once), those the word answers ask go to the person, the results go back to the model, until it stops or
    * `maxTurns` is reached. Gives { answer, turns, calls }.
    */
-  async function run(goal, { files = [], maxTurns = 12, onEvent, onCalls, mode = "agent" } = {}) {
+  async function run(goal, { files = [], maxTurns = 12, onEvent, onCalls, mode = "agent", ask: askPerson = ask } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
     const messages = [{ role: "user", content: goal }];
@@ -99,7 +99,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       let results = await tools.call(wanted, caller);
       const asked = results.filter((r) => r.answer === "ask");
       if (asked.length) {
-        caller.consent = await ask(asked);
+        caller.consent = await askPerson(asked);
         const again = await tools.call(wanted.filter((w) => caller.consent.has(w.id)), caller);
         results = results.map((r) => again.find((a) => a.id === r.id) ?? r);
       }
@@ -118,5 +118,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   /** Whether a Tab suggestion may be shown now (HK-61): the IDE says where the document and cursor are. */
   const ghost = ({ version, cursor, cancelled = false }) => askWord(kernels, "ghost", { version: version ? "same" : "moved", cursor: cursor ? "same" : "moved", cancelled: cancelled ? "yes" : "no", pack: "admitted", model: "call" });
 
-  return Object.freeze({ chat, edit, complete, run, review, ghost, transcript: t, branch, budget });
+  /** The person clears the session's taint (HK-31: only the person may). */
+  const trust = () => tools.taintBy("clear", "person");
+
+  return Object.freeze({ chat, edit, complete, run, review, ghost, trust, transcript: t, branch, budget, tools });
 }

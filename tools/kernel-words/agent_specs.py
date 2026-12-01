@@ -393,5 +393,55 @@ spec("instruct", "HK-33", "Which rules enter an agent's instructions",
  [("workspace always no none", "include"), ("remote always no none", "refuse"), ("workspace glob yes none", "include"), ("workspace manual no model", "skip"), ("model always no none", "refuse")],
  "A rule enters an agent's instructions only from the person or the workspace, never from fetched content or a model's reply: always rules in every request, a glob rule when a file it names is in context, a requested rule when the model or the person asks for it, a manual rule only when the person names it")
 
+
+# HK-30 exec: whether an agent's command runs (Cursor's run modes: ask every time, allowlist, auto, run everything)
+spec("exec", "HK-30", "Whether an agent's command runs",
+ "decide whether a command the agent wants to run in the holospace runs now, waits for the person, or is refused",
+ [("mode", ["ask", "allowlist", "auto", "everything"], "the person's run mode: ask every time, only listed commands, auto (anything that stays in the holospace), or run everything"),
+  ("listed", ["no", "yes"], "whether the command's name is on the person's allowlist"),
+  ("network", ["no", "yes"], "whether the command reaches the network"),
+  ("inside", ["yes", "no"], "whether every path it names stays inside the workspace"),
+  ("tainted", ["no", "yes"], "whether the session has read untrusted content"),
+  ("consent", ["none", "fresh"], "whether the person said Run to this command just now")],
+ ["run", "ask", "refuse"],
+ [([("inside", "no")], "refuse", "nothing runs outside the workspace"),
+  ([("consent", "fresh")], "run", "the person said Run"),
+  ([("tainted", "yes"), ("network", "yes")], "ask", "after untrusted content, the network needs the person"),
+  ([("mode", "ask")], "ask", "ask every time"),
+  ([("mode", "everything")], "run", "the person chose to run everything"),
+  ([("listed", "yes")], "run", "an allowlisted command runs"),
+  ([("mode", "auto"), ("network", "no")], "run", "auto runs what stays in the holospace")],
+ "ask", "anything else waits for the person",
+ [("never", [("inside", "no")], "run", "nothing runs outside the workspace"),
+  ("never", [("tainted", "yes"), ("network", "yes"), ("consent", "none")], "run", "a tainted session never reaches the network without a yes"),
+  ("never", [("mode", "ask"), ("consent", "none")], "run", "ask every time means every time"),
+  ("never", [("mode", "allowlist"), ("listed", "no"), ("consent", "none")], "run", "an unlisted command never runs in allowlist mode without a yes"),
+  ("never", [("mode", "auto"), ("listed", "no"), ("network", "yes"), ("consent", "none")], "run", "auto never reaches the network unlisted"),
+  ("always", [("inside", "yes"), ("consent", "fresh")], "run", "the person's Run always runs a command inside the workspace"),
+  ("always", [("inside", "no")], "refuse", "a command outside the workspace is always refused")],
+ [("auto no no yes no none", "run"), ("ask no no yes no none", "ask"), ("everything no yes yes yes none", "ask"), ("allowlist yes no yes no none", "run"), ("auto no no no no fresh", "refuse")],
+ "An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything, or in auto mode when it stays off the network; never on the network after untrusted content without the person's yes; otherwise it waits for the person")
+
+# HK-31 taint: the session's trust after each thing it reads
+spec("taint", "HK-31", "How a session's trust changes",
+ "decide whether a session is clean or tainted after it reads something, and who may make it clean again",
+ [("state", ["clean", "tainted"], "the session's state before"),
+  ("event", ["own", "remote", "thirdparty", "clear"], "what happened: it read the person's own content, fetched content, a third-party tool's answer, or someone asked to clear it"),
+  ("principal", ["person", "agent", "model"], "who caused it")],
+ ["clean", "tainted", "refuse"],
+ [([("event", "clear"), ("principal", "person")], "clean", "only the person clears a session"),
+  ([("event", "clear")], "refuse", "no one else may"),
+  ([("event", "remote")], "tainted", "fetched content taints"),
+  ([("event", "thirdparty")], "tainted", "a third-party answer taints"),
+  ([("state", "tainted")], "tainted", "a tainted session stays tainted")],
+ "clean", "the person's own content keeps a clean session clean",
+ [("never", [("state", "tainted"), ("principal", "model")], "clean", "a model never clears a session"),
+  ("never", [("state", "tainted"), ("principal", "agent")], "clean", "an agent never clears a session"),
+  ("never", [("event", "remote")], "clean", "fetched content never leaves a session clean"),
+  ("never", [("event", "thirdparty")], "clean", "a third-party answer never leaves a session clean"),
+  ("always", [("event", "clear"), ("principal", "person")], "clean", "the person can always clear it")],
+ [("clean own agent", "clean"), ("clean remote agent", "tainted"), ("tainted clear model", "refuse"), ("tainted clear person", "clean")],
+ "A session becomes tainted when it reads fetched content or a third-party tool's answer and stays tainted until the person, and only the person, clears it")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

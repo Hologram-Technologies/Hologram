@@ -150,6 +150,7 @@ function activate(context) {
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });
           else if (m.type === "keepAll" || m.type === "undoAll") { for (const f of review) await call("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
+          else if (m.type === "consent") await call("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
           else if (m.type === "restore") { await call("ai.restore", { n: m.n }); await refreshReview({ open: true }); }
         } catch (error) { webview.postMessage({ type: "error", id: m.id, message: String(error?.message ?? error) }); }
       });

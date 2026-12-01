@@ -140,16 +140,32 @@
     return out;
   }
 
-  const TOOL = { read_file: ["eye", "Read"], list_files: ["search", "Listed"], search: ["search", "Searched"], write_file: ["edit", "Edited"], delete_file: ["edit", "Deleted"], diff: ["eye", "Diffed"], checkpoint: ["restore", "Checkpoint"], restore: ["restore", "Restored"] };
+  const TOOL = { read_file: ["eye", "Read"], list_files: ["search", "Listed"], search: ["search", "Searched"], write_file: ["edit", "Edited"], delete_file: ["edit", "Deleted"], diff: ["eye", "Diffed"], checkpoint: ["restore", "Checkpoint"], restore: ["restore", "Restored"], run_command: ["term", "Run"], read_rule: ["eye", "Read rule"] };
   function toolCard(c) {
     const [ic, verb] = TOOL[c.name] ?? (c.name?.startsWith("prism.") ? ["shield", `Ran ${c.name}`] : c.name?.startsWith("mcp.") ? ["cube", c.name] : ["term", c.name]);
-    if (c.answer === "running") return [el("div", { class: "tool" }, icon(ic), el("span", { class: "name shimmer", text: `${verb}${(c.input?.path ?? c.input?.dir ?? "") ? ` ${c.input.path ?? c.input.dir}` : ""}` }))];
+    const what = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.name ?? "";
+    if (c.answer === "running") return [el("div", { class: "tool" }, icon(ic), el("span", { class: "name shimmer", text: `${verb}${what ? ` ${what}` : ""}` }))];
     const ok = c.answer === "ok";
-    const target = c.input?.path ?? c.input?.dir ?? c.input?.pattern ?? "";
+    const target = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.pattern ?? c.input?.name ?? "";
     const detail = ok ? (c.result?.report ? (c.result.report.ok ? "passed" : `failed · ${c.result.report.diagnostics?.length ?? 0} diagnostics`) : "") : (c.answer === "ask" ? "waiting for you" : `refused by the kernel: ${c.answer}`);
     const body = el("div", { class: "tool-body", hidden: true, text: JSON.stringify(c.result ?? c.answer, null, 2).slice(0, 4000) });
     const row = el("button", { class: `tool${ok ? "" : " refused"}`, "aria-expanded": "false", on: { click: () => { body.hidden = !body.hidden; row.setAttribute("aria-expanded", String(!body.hidden)); } } }, icon(ic), el("span", { class: "name", text: `${verb}${target ? ` ${target}` : ""}` }), el("span", { class: "detail", text: detail }));
     return [row, body];
+  }
+  /** A call the kernel answered ask: Cursor's approval card, Run or Skip, for the person. */
+  function approval(live, c) {
+    const decide = (yes) => {
+      const ids = yes ? [c.id] : [];
+      live.asking = live.asking.filter((x) => x.id !== c.id);
+      if (!live.asking.length) vscode.postMessage({ type: "consent", stream: live.id, ids: [...(live.approved ?? []), ...ids] });
+      else if (yes) (live.approved ??= []).push(c.id);
+      drawThread();
+    };
+    const what = c.input?.command ?? c.name;
+    return el("div", { class: "approve", role: "group", "aria-label": "Approve" },
+      el("div", { class: "approve-head" }, icon(c.name === "run_command" ? "term" : "globe"), el("span", { text: c.name === "run_command" ? "Run this command?" : `Allow ${c.name}?` })),
+      el("pre", { class: "approve-cmd", text: what }),
+      el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => decide(false) } }, "Skip"), el("button", { class: "btn primary", on: { click: () => decide(true) } }, "Run")));
   }
   function changesCard() {
     if (!state.review.length) return null;
@@ -172,7 +188,7 @@
         thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text)));
       } else if (m.role === "thinking") {
         // Live progress: tool cards as they happen and the answer as it streams, until the final answer replaces it.
-        const live = el("div", { class: "msg assistant" }, ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []));
+        const live = el("div", { class: "msg assistant" }, ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []), ...(m.asking ?? []).map((c) => approval(m, c)));
         if (!m.streamed) live.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
         thread.append(live);
       }
@@ -252,6 +268,7 @@
       if (m.kind === "text") live.streamed += m.text;
       else if (m.kind === "tool") live.calls.push({ id: m.id, name: m.name, input: m.input, answer: "running" });
       else if (m.kind === "calls") for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); }
+      else if (m.kind === "ask") live.asking = (m.calls ?? []).map((c) => ({ ...c, input: live.calls.find((x) => x.id === c.id)?.input ?? {} }));
       if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
       schedule();
     } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }

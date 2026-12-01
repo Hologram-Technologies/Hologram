@@ -29,6 +29,7 @@ export const TOOLS = Object.freeze({
   diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj({}, []) },
   checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its κ.", schema: obj({ note: str("what this step did") }, []) },
   restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj({ n: { type: "integer", minimum: 0 } }) },
+  run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj({ command: str("the command line") }) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
@@ -54,14 +55,24 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
  * Gives one { id, name, answer, result?, label? } per call, in order: answer "ok" ran, "ask" waits for the person, any
  * other answer is the tool word's refusal by name.
  */
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [] }) {
+/** Commands that reach the network (installers, fetchers, publishing): what the exec word is told of a command line. */
+const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
+const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
+
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [] }) {
+  // The session's trust after each thing it reads is the taint word's (HK-31): only the person clears it.
+  const taintBy = async (event, principal = "agent") => {
+    const answer = await askAll(kernels, [["taint", { state: session.tainted ? "tainted" : "clean", event, principal }]]).then((a) => a[0]);
+    if (answer === "clean" || answer === "tainted") session.tainted = answer === "tainted";
+    return answer;
+  };
   // Remote MCP servers' tools (agent-mcp-client.mjs), each with the class the person gave it, "other" if none.
   const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
   const effectOf = (name) => TOOLS[name]?.effect ?? remote().get(name)?.effect ?? "other";
   const rel = (p) => String(p ?? "").replace(/^\/+/, "");
   async function runOne(name, input) {
     const far = remote().get(name);
-    if (far) { session.tainted = true; return far.server.call(name, input); }
+    if (far) { const out = await far.server.call(name, input); await taintBy("thirdparty"); return out; }
     const t = TOOLS[name];
     if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
     if (name === "list_files") { const all = [...filesOf(branch.vfs, root).keys()]; const d = rel(input.dir); return all.filter((p) => !d || p.startsWith(`${d}/`)).sort(); }
@@ -80,6 +91,12 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       // The model names a requested rule; the instruct word decides whether it may read it (HK-33).
       const { included } = await rulesFor(kernels, rulesOf(branch.vfs, { root }).filter((r) => r.name === String(input.name)), { named: { model: new Set([String(input.name)]) } });
       return included[0]?.text ?? { error: "no rule of that name may be read" };
+    }
+    if (name === "run_command") {
+      if (!exec) return { error: "no terminal is attached to this branch" };
+      const { status, out, err } = await exec(String(input.command ?? ""));
+      const text = (v) => (typeof v === "string" ? v : new TextDecoder().decode(v ?? new Uint8Array()));
+      return { status, output: (text(out) + text(err)).slice(-65536) };
     }
     if (name === "diff") return branch.diff();
     if (name === "checkpoint") return branch.checkpoint(input.note ?? "");
@@ -105,6 +122,13 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       }];
     });
     const answers = await askAll(kernels, facts);
+    // A command the tool word allows is then the exec word's (HK-30): run now, wait for the person, or refuse.
+    for (const [i, c] of calls.entries()) {
+      if (answers[i] !== "ok" || c.name !== "run_command") continue;
+      const line = String(c.input?.command ?? "").trim();
+      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(runMode) ? runMode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+      answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
+    }
     const out = [];
     for (const [i, c] of calls.entries()) {
       const answer = answers[i];
@@ -112,11 +136,11 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       let result;
       try { result = await runOne(c.name, c.input ?? {}); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
       const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
-      if (effectOf(c.name) === "network") session.tainted = true;
+      if (effectOf(c.name) === "network" || (c.name === "run_command" && NETWORK.test(String(c.input?.command ?? "")))) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer, result, label });
     }
     return out;
   }
 
-  return Object.freeze({ call, list: () => [...toolList(), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))], session });
+  return Object.freeze({ call, taintBy, list: () => [...toolList(), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))], session });
 }

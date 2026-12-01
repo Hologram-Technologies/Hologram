@@ -56,11 +56,13 @@
     "toolchain",
     "hunk",
     "ghost",
-    "instruct"
+    "instruct",
+    "exec",
+    "taint"
    ],
-   "blake3": "blake3:2f3370964184974b32b94730968a165357cc2a65641f4b4fd3c1cee52d323e2d",
-   "sha256": "sha256:cd25ffa9bdd447f3da9809a2bb6f1c2b927675b9797980f2137546a5d7bb1e69",
-   "vectors": 163,
+   "blake3": "blake3:5ca1b2f019f67c4f2c6a034fa950d9a7f3bc1fa279844bf2df0c002592a71415",
+   "sha256": "sha256:c3cc50dbe928bdc943057e1f77127a2dbc1a3de5544bd93fe00819df4b7b8f26",
+   "vectors": 191,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   }
  ]

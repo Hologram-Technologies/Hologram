@@ -88,3 +88,17 @@ Feature: holospace
     When prism-code check proves its 7 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with instruct are answered by the agent kernel, by HolospaceInstruct
+
+  @HK-30 @build
+  Scenario: An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything, or in auto mode when it stays off the network; never on the network after untrusted content without the person's yes; otherwise it waits for the person
+    Given the model in app/src/HolospaceExecProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with exec are answered by the agent kernel, by HolospaceExec
+
+  @HK-31 @build
+  Scenario: A session becomes tainted when it reads fetched content or a third-party tool's answer and stays tainted until the person, and only the person, clears it
+    Given the model in app/src/HolospaceTaintProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with taint are answered by the agent kernel, by HolospaceTaint
