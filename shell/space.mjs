@@ -381,6 +381,11 @@ async function begin() {
   // page's replace(), which judges it as it judges the IDE's.
   const toolchain = h.toolchain();
   terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile });
+  // Each project's build, made as its files change, so the one asked for is ready (ahead, below). The last few are told
+  // in state.prepared; window.holospace.prepare(dir) makes one now.
+  state.prepared = [];
+  const building = ahead({ toolchain, workspace: space.workspace, projectOf: (path) => projectFolderOf(space.workspace, path), tell: (done) => { state.prepared = [...state.prepared.slice(-9), done]; } });
+  window.holospace.prepare = (dir = "") => building.now(dir);
 
   // The running app runs as a container in this holospace: in a worker of its own, under the holospace's
   // limits, every move the lifecycle kernel's, each step saved after its answer and taken up again on the
@@ -695,7 +700,7 @@ async function begin() {
       stopIde?.();
       stopIde = serveIde({
         frame, ideOrigin, kernels: h.kernels, build,
-        space: { workspace: live(dev ? mirroredWorkspace(space.workspace) : space.workspace), storage: space.storage },
+        space: { workspace: live(dev ? mirroredWorkspace(space.workspace) : space.workspace, { saved: (paths) => building.changed(paths) }), storage: space.storage },
         connect: { space: { id: space.id, address }, app: { address, name: opened.name, from: published, holo: bytes }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
         onWritable: (listener) => h.store.onWritable(listener),
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
@@ -926,14 +931,75 @@ function chosenFile(address) {
 // When the editor's frame was given its address, for saying how long it took to draw (state.ideDrawn, ms).
 let opening = 0;
 
-/** A file provider that says, at its first call, that the editor has begun to ask for files. */
-function live(provider) {
+/**
+ * A file provider that says, at its first call, that the editor has begun to ask for files, and tells `saved(paths)`
+ * of each change the editor made once it has landed.
+ */
+function live(provider, { saved = null } = {}) {
+  const CHANGES = new Set(["writeFile", "writeFiles", "delete", "rename", "createDirectory"]);
   return new Proxy(provider, { get(target, key) {
     const member = target[key];
     if (typeof member !== "function") return member;
     // The Explorer listing a folder is the editor drawing its window; the calls before it are the editor starting.
-    return (...given) => { if (key === "readDirectory") setTimeout(() => document.documentElement.classList.add("ide-live"), 6000); return member.apply(target, given); };
+    return (...given) => {
+      if (key === "readDirectory") setTimeout(() => document.documentElement.classList.add("ide-live"), 6000);
+      const answer = member.apply(target, given);
+      if (saved && CHANGES.has(key)) {
+        const paths = key === "writeFiles" ? [...(given[0] instanceof Map ? given[0].keys() : (given[0] ?? []).map((entry) => entry[0]))] : [given[0], ...(key === "rename" ? [given[1]] : [])];
+        Promise.resolve(answer).then(() => saved(paths.filter((path) => typeof path === "string")), () => {});
+      }
+      return answer;
+    };
   } });
+}
+
+/**
+ * Builds ahead of being asked: after the files of a project change, its build is made out of sight (the toolchain's
+ * prepare: nothing written, nothing said), so the build a person then asks for is answered from what it kept. Changes
+ * that come close together make one build; one build runs at a time, and a change while it runs makes one more after.
+ * `projectOf(path)` names the project folder a changed file belongs to, or null.
+ */
+function ahead({ toolchain, workspace, projectOf, wait = 400, tell = () => {} }) {
+  let timer = null;
+  let running = null;
+  const pending = new Set();
+  const go = async () => {
+    timer = null;
+    if (running) return;
+    const dirs = [...pending];
+    pending.clear();
+    running = (async () => {
+      for (const dir of dirs) {
+        const started = performance.now();
+        const code = await toolchain.prepare({ workspace, dir }).catch(() => null);
+        tell({ dir, code, ms: Math.round(performance.now() - started) });
+      }
+    })();
+    await running;
+    running = null;
+    if (pending.size) go();
+  };
+  return {
+    async changed(paths) {
+      for (const path of paths) { const dir = await projectOf(path).catch(() => null); if (dir !== null) pending.add(dir); }
+      if (!pending.size) return;
+      clearTimeout(timer);
+      timer = setTimeout(go, wait);
+    },
+    /** The build of `dir`, made now, as a change would have made it. */
+    now: async (dir) => { pending.add(dir); clearTimeout(timer); await go(); await running; },
+  };
+}
+
+/** The folder of the nearest project above `path` (a prism.toml or lexlean.toml in it), or null. */
+async function projectFolderOf(workspace, path) {
+  const parts = path.replace(/^\/+/, "").split("/").slice(0, -1);
+  for (let n = parts.length; n >= 0; n -= 1) {
+    const dir = parts.slice(0, n).join("/");
+    // A model folder (lexlean.toml) inside a project (prism.toml) belongs to that project.
+    if (await workspace.stat(dir === "" ? "prism.toml" : `${dir}/prism.toml`).catch(() => null)) return dir;
+  }
+  return null;
 }
 
 /** The studio's own bars: what the status bar says of the app, its Terminal control, and the preview's reload. */

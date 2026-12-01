@@ -153,6 +153,33 @@ Where a build after an edit spends its time, from a CPU profile of one such buil
 
 The build's record pass proves from the snapshot alone, by design, so it is not shortened by the kept verdicts. All of this is prism-code's code, so it is not changed here. Opening Lean's kernel alone took 4.2 s loading its library and 2.3 s resumed from its image (the vendored `openKernelFrom`, in Node).
 
+## A check or build already done, and one made ahead
+
+Four more things make a person's check or build in the page answer at once (`toolchain.mjs`, `toolchain-job.mjs`, `space.mjs`):
+
+- **A whole result, remembered.** A check or a build is a function of every file it is given (every file of the project but the folders no gate reads, so never what a build writes under `.prism/`), where the model is, how paths are shown, whether sources are carried, and the toolchain, LexLean, evaluator and kernel. Its whole result (the report, the holo, and what it writes) is kept under a derivation over all of them, and the same inputs are answered with it, with no job. The key is found from the labels the workspace's listing names, so a kept result is answered without reading a file. On a miss the files are read, and a file that changed between the listing and the read is keyed by its bytes. A result is kept under the files as they were and as they are once the build's own writes land, so a second build of an unchanged project is answered too. Only a result that passed is kept, and verify never takes one. The terminal says so ("the result for these exact files, remembered"), as does `summary.remembered`.
+- **A toolchain kept open.** One worker per tab runs the toolchain's jobs one at a time and is kept between them, with prism-code's modules mounted, LexLean compiled and Lean's kernel open. The kernel is opened resettable and laid back to its library before each job (prism-code's `reset()`). Each is kept by its own label. A job that is killed, runs out of time or fails ends the worker, and the next starts a new one. `workerHost({ keep: false })` keeps the old way.
+- **Made ready ahead.** Once the IDE opens, `warm()` fetches the toolchain and the canonical template, then has the kept worker compile LexLean and open the kernel.
+- **Built ahead on save.** When the IDE saves a file, the page builds its project out of sight (`toolchain.prepare`: nothing written, nothing said), then checks it, so the build or check a person asks for next is answered from what that kept. Saves close together make one build, and one runs at a time. `window.holospace.prepare(dir)` makes one now, and `state.prepared` holds the last few.
+
+`init` writes the template in one store change (`writeFiles`) rather than one per file.
+
+End to end in three browsers: the same steps a person types, in the holospace terminal of a new project, with the edit made through the workspace and then `window.holospace.prepare` standing in for the IDE's save. The page is `space.html` served from this repository on 127.0.0.1, each browser started with nothing stored (a first visit), Playwright's engines headless, one Windows desktop, 2026-12-01, one run each (WebKit with a worker per job, as above). The comparison is `npx prism-code@latest` (0.11.12) on the same machine, in a terminal, the same steps. These are measurements on one machine, not benchmarks, and the page measured here is not yet the published one. Seconds:
+
+| Step | `npx prism-code` | Chromium 141 | Firefox 142 | WebKit 26 |
+|---|---|---|---|---|
+| init (first visit) | 2.6 | 1.6 | 8.0 | 7.6 |
+| check | 4.8 | 2.8 | 6.6 | 7.3 |
+| check, unchanged | 4.8 | 0.12 | 0.56 | 1.1 |
+| build | 5.8 | 2.5 | 3.7 | 6.4 |
+| build, unchanged | 2.0 | 0.055 | 0.31 | 0.82 |
+| an edit, then build (made ahead on save) | 5.6 | 0.057 | 0.62 | 0.80 |
+| check after that edit | 2.1 | 0.051 | 0.50 | 0.62 |
+| verify (takes nothing kept) | 5.5 | 3.1 | 9.0 | 10.5 |
+| run --input | 2.1 | 0.10 | 0.25 | 0.44 |
+
+The build made ahead took 2.8 s in Chromium, 6.6 s in Firefox and 9.1 s in WebKit, out of sight. The first check and build vary from run to run with whether the kernel had finished opening ahead (in an earlier run, 0.87 s and 0.91 s in Chromium). In Firefox and WebKit even a remembered result takes 0.6 to 0.9 s, which is most likely store round trips while the project's folders are listed. Not measured: a returning visit, a model larger than the template (where the build ahead is prism-code's interpreter replaying the vectors), and Safari itself.
+
 ## Content Security Policy and Trusted Types
 
 GitHub Pages sends no response header of ours, so each published page carries its policy as `<meta http-equiv="Content-Security-Policy">`, the first element of its head (a meta policy covers only what comes after it). `test/csp.test.mjs` reads them; `test/csp.browser.test.mjs` shows Chromium, Firefox and WebKit hold the pages to them.
@@ -209,6 +236,7 @@ GitHub Pages sends no response header of ours, so each published page carries it
 - A new kernel is proposed by the `pin` workflow and taken by opening and merging the pull request its issue links to; that path has not run yet.
 - Chromium warns that a frame with both `allow-scripts` and `allow-same-origin` can escape its sandbox. Here those frames are only Prism IDE's (`#ide`, `#ide-warm`), and `space.mjs` refuses to open an IDE served from this page's own origin (`ide.shared`). Always on another origin, such a frame cannot reach this page, so the warning does not apply. `allow-same-origin` keeps the IDE's own origin, which its service worker needs.
 - When a build replaces the running app, the page tells the IDE `{ event: "running", value: { label, name, holo } }`, whether the build came from the shell's `run` or elsewhere. Prism IDE does not listen for it yet, so its preview keeps showing the build it last opened itself until it handles that event, for example with `run.open` of those bytes, which answers RUNNING.
+- In WebKit (Playwright's WebKit 26), a toolchain job in a worker kept open from earlier jobs at times did not answer until its 300 s ran out (twice in one run of six jobs), where the same job in a fresh worker answered. So in WebKit each job still has a worker of its own, and the kept-open worker is Chromium's and Firefox's. The cause is not known.
 - What a check or build keeps is never collected: verdicts, builds, and the kernel's image (76.8 MB of memory, 9.2 MB gzipped). The store has no collection of tags yet.
 - `prism-code run` (prism-code 0.11.12) serves an older holospace release whose shell has no toolchain, and listens on 127.0.0.1 alone while its `ide.json` names `localhost`, which a browser may try first over IPv6 and be refused. Both are prism-code's to change.
 

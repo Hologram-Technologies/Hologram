@@ -109,7 +109,8 @@ test("a build is not given a check's verdict: it needs the kernel-proof record, 
   // The holo is the same bytes either way: the record kept is the record the kernel made, and the holo kept is the one
   // built from these exact files.
   assert.equal(report.summary.address, JSON.parse(built.out).summary.address);
-  assert.match(again.err, /the holo built from these exact files, kept/);
+  // The whole result for these files answers first; without it, the holo kept for them would.
+  assert.match(again.err, /the result for these exact files, remembered|the holo built from these exact files, kept/);
   // verify takes nothing kept: it proves and builds again, and compares.
   const verified = await line("verify");
   assert.equal(verified.status, 0, verified.err + verified.out);
@@ -134,6 +135,8 @@ test("planted: kept bytes that are not their label, or a verdict under another k
     for (const [blobPath] of map) if (blobPath.endsWith(label.slice(7))) verdictBlobs.push(blobPath);
   }
   assert.ok(verdictBlobs.length > 0, "the test found the kept verdict");
+  // The whole check is kept too, and would answer first: it is taken away, so the verdict alone is put to the test.
+  for (const [path] of [...map]) if (path.includes("kappa/results")) map.delete(path);
   for (const blobPath of verdictBlobs) {
     const json = JSON.parse(dec.decode(map.get(blobPath)));
     json.theorems = [];
@@ -182,6 +185,62 @@ test("after an edit, a theorem whose statement and definitions did not change is
   const verified = await line("verify --json");
   assert.equal(verified.status, 0, verified.err + verified.out);
   assert.doesNotMatch(verified.err, /remembered/, "verify judges every theorem again");
+});
+
+// The kernel checks each batch as a suffix of its library and keeps none of it, so a kernel left un-reset still judges
+// the next model correctly today (a planted removal of reset() does not fail this test). reset() is kept as prism-code
+// keeps it, so no later kernel that does keep declarations could let one job's stand in for the next's.
+test("a kept-open toolchain lays its kernel back to the library before each job: an edited model is judged afresh", async () => {
+  const map = new Map();
+  const h = await openHolospace({ base: root, fetchBytes: fromDisk, backing: memoryBacking(map), locks: null, reprove: pinnedReprover({ base: new URL("lean-kernel/", root), fetch: kernelFetch, load }) });
+  const kept = await inProcessHost({ dir: scratch, keep: true });
+  const tool = h.toolchain({ fetchBytes: mirrored, kernelFetch, host: kept });
+  const p = await h.project({ files: { "prism.project": MARKER } });
+  const shell = p.shell({ toolchain: tool });
+  const line = async (text) => {
+    const out = [], err = [];
+    const result = await shell.run(text, { out: (b) => out.push(dec.decode(b)), err: (b) => err.push(dec.decode(b)) });
+    return { ...result, out: out.join(""), err: err.join("") };
+  };
+  assert.equal((await line("init app && cd app && build")).status, 0);
+  // A changed model, with nothing remembered for its theorems: the kept kernel must judge it as a fresh one would.
+  await bump(p, "app/app/src/App.lex.tex");
+  for (const [path] of [...map]) if (path.includes("kappa/theorem-verdicts")) map.delete(path);
+  const again = await line("build");
+  assert.equal(again.status, 0, again.err + again.out);
+  assert.match(again.err, /Lean's kernel, kept open in this tab, laid back to its library/);
+  assert.match(again.out, /1 of 1 theorems proved by Lean's kernel in this page/);
+  // verify on the same kept kernel proves again from nothing, and agrees.
+  const verified = await line("verify");
+  assert.equal(verified.status, 0, verified.err + verified.out);
+});
+
+test("a whole check or build is remembered by every file it reads; prepare builds ahead and writes nothing", async () => {
+  const { h, p, line, map } = await setup();
+  assert.equal((await line("init app && cd app && build")).status, 0);
+  // build again: the result for these exact files (CONFORMANCE.md and the lock as the build wrote them), no job.
+  const again = await line("build --json");
+  assert.equal(again.status, 0, again.err);
+  assert.match(again.err, /build: the result for these exact files, remembered/);
+  assert.equal(JSON.parse(again.out).summary.remembered, true);
+  // A change to any file the gate reads, even one outside the model (the register), is another key.
+  const register = "app/model/ids.toml";
+  await p.workspace.writeFile(register, enc.encode(`${dec.decode(await p.workspace.readFile(register))}\n`));
+  const changed = await line("build");
+  assert.doesNotMatch(changed.err, /the result for these exact files/);
+  // prepare: the build of an edited project, made ahead, writes nothing; the build then asked for is remembered.
+  await bump(p, "app/app/src/App.lex.tex");
+  const before = new Map(await Promise.all((await p.workspace.readDirectory("app/app/.prism/build")).map(async (e) => [e.name, labelOf(await p.workspace.readFile(`app/app/.prism/build/${e.name}`))])));
+  const tool = h.toolchain({ fetchBytes: mirrored, kernelFetch, host });
+  assert.equal(await tool.prepare({ workspace: p.workspace, dir: "app" }), 0);
+  const after = new Map(await Promise.all((await p.workspace.readDirectory("app/app/.prism/build")).map(async (e) => [e.name, labelOf(await p.workspace.readFile(`app/app/.prism/build/${e.name}`))])));
+  assert.deepEqual([...after], [...before], "prepare wrote nothing");
+  const asked = await line("build");
+  assert.equal(asked.status, 0, asked.err);
+  assert.match(asked.err, /build: the result for these exact files, remembered/);
+  // verify never takes a kept result.
+  assert.doesNotMatch((await line("verify")).err, /the result for these exact files/);
+  void map;
 });
 
 test("the kernel's image is kept by its pins, and a later job resumes the kernel from it", async () => {
