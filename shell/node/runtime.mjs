@@ -1,0 +1,231 @@
+// One Node process, in whatever holds it: a worker of its own in a tab (node-worker.mjs), or a test in Node itself.
+// It runs a CommonJS program over a file tree (vfs.mjs) with Node's module system, its core modules as far as they
+// are provided (builtins.mjs), `process` and `console`, and ends as Node ends: when nothing is left to run, at
+// process.exit, or on an uncaught error (exit 1).
+//
+// It decides nothing. Where a module may resolve is the runtime kernel's (HK-20), taken from the table of its
+// answers (resolve.mjs's decisionTable), read on the page before the process starts, so `require` can answer
+// synchronously, as Node's does. A core module this runtime does not provide is refused by that word, never faked.
+//
+// Not yet: ES modules (a program or package whose format is "module" is refused, ERR_REQUIRE_ESM), stdin, signals,
+// worker_threads and child processes, and the network (http, net): each refused, never answered by a stand-in.
+import { normalize } from "../vfs.mjs";
+import { BUILTINS, moduleResolver } from "../resolve.mjs";
+import { coreModules, PROVIDED } from "./builtins.mjs";
+
+export const NODE_VERSION = "v22.21.0";
+const EXEC_PATH = "/usr/local/bin/node";
+const enc = new TextEncoder();
+
+// The engine's own timers and microtask queue, taken before the program's globals replace them: the runtime's
+// internals use these, and the program's tracked versions are built on them.
+const native = { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis), setInterval: globalThis.setInterval.bind(globalThis), clearInterval: globalThis.clearInterval.bind(globalThis), queueMicrotask: globalThis.queueMicrotask.bind(globalThis) };
+
+class Exit extends Error { constructor(code) { super(`process.exit(${code})`); this.exitCode = code; } }
+
+/**
+ * Runs `argv` (as after `node`: ["-e", code, ...] or ["-p", code, ...] or [script, ...args]) over `vfs` in `cwd`,
+ * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
+ * process's output. Gives { exit: Promise<number>, kill() }.
+ */
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write }) {
+  let current = normalize(cwd);
+  let finished = false;
+  let resolveExit;
+  const exit = new Promise((resolve) => { resolveExit = resolve; });
+  const out = (fd) => (chunk, encoding, cb) => {
+    if (typeof encoding === "function") cb = encoding;
+    write(fd, typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk));
+    if (typeof cb === "function") native.queueMicrotask(cb);
+    return true;
+  };
+
+  // ---- Handles: what keeps the process alive. Timers count; a promise nothing will settle does not, as in Node. ----
+  let handles = 0;
+  const timers = new Map();
+  let checking = false;
+  const settle = () => {
+    if (checking || finished) return;
+    checking = true;
+    native.setTimeout(() => {
+      checking = false;
+      if (finished || handles > 0) return;
+      try {
+        process.emit("beforeExit", process.exitCode ?? 0);
+        if (handles > 0) return;
+        end(process.exitCode ?? 0);
+      } catch (error) { fatal(error); }
+    }, 0);
+  };
+  const track = (native, clear, repeat) => (fn, ms, ...args) => {
+    const id = native(() => {
+      if (!repeat) { timers.delete(id); handles -= 1; }
+      guard(() => fn(...args));
+      settle();
+    }, ms);
+    timers.set(id, clear);
+    handles += 1;
+    const handle = { ref() { return handle; }, unref() { if (timers.has(id)) { handles -= 1; timers.set(id, null); settle(); } return handle; }, hasRef: () => timers.get(id) !== null, refresh: () => handle, [Symbol.toPrimitive]: () => id, _id: id };
+    return handle;
+  };
+  const untrack = (handle) => {
+    const id = handle?._id ?? handle;
+    if (!timers.has(id)) return;
+    const clear = timers.get(id);
+    if (clear !== null) handles -= 1;
+    (clear ?? native.clearTimeout)(id);
+    timers.delete(id);
+    settle();
+  };
+  const setTimeoutT = track(native.setTimeout, native.clearTimeout, false);
+  const setIntervalT = track(native.setInterval, native.clearInterval, true);
+  const setImmediateT = (fn, ...args) => setTimeoutT(fn, 0, ...args);
+
+  const guard = (fn) => { if (finished) return; try { fn(); } catch (error) { fatal(error); } };
+  const end = (code) => {
+    if (finished) return;
+    try { process.exitCode = code; process.emit("exit", code); } catch { /* an exit listener that throws ends nothing more */ }
+    finished = true;
+    for (const [id, clear] of timers) (clear ?? native.clearTimeout)(id);
+    timers.clear();
+    resolveExit(process.exitCode ?? code);
+  };
+  const fatal = (error) => {
+    if (error instanceof Exit) { end(error.exitCode); return; }
+    if (finished) return;
+    if (process.listenerCount("uncaughtException") > 0) { try { process.emit("uncaughtException", error, "uncaughtException"); return; } catch (again) { error = again; } }
+    const shown = error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : `Uncaught ${util().inspect(error)}`;
+    write(2, `${shown}${error && typeof error === "object" && error.code ? `\n    code: '${error.code}'` : ""}\n\nNode.js ${NODE_VERSION}\n`);
+    end(error instanceof Error && typeof error.exitCode === "number" ? error.exitCode : 1);
+  };
+
+  // ---- process ----
+  let core;
+  const util = () => core("util");
+  const EventEmitter = coreModules({})("events");
+  const process = new EventEmitter();
+  Object.assign(process, {
+    title: "node", version: NODE_VERSION, versions: { node: NODE_VERSION.slice(1), v8: "12.4.254.21-node.33", uv: "1.51.0", modules: "127", holospace: "1" },
+    arch: "x64", platform: "linux", release: { name: "node", lts: "Jod" }, pid: 1, ppid: 0, execPath: EXEC_PATH, execArgv: [], argv0: "node",
+    env: Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v)])), exitCode: undefined, config: { variables: {} }, features: {},
+    cwd: () => current,
+    chdir(dir) { const target = normalize(dir, current); if (!vfs.fs.stat(target).isDirectory()) throw Object.assign(new Error(`ENOTDIR: not a directory, chdir '${dir}'`), { code: "ENOTDIR" }); current = target; },
+    exit(code) { if (code !== undefined) process.exitCode = Number(code); throw new Exit(process.exitCode ?? 0); },
+    abort() { throw new Exit(134); },
+    nextTick: (fn, ...args) => native.queueMicrotask(() => guard(() => fn(...args))),
+    hrtime: Object.assign((prev) => { const t = performance.now(); const s = Math.floor(t / 1000), ns = Math.floor((t % 1000) * 1e6); if (!prev) return [s, ns]; let ds = s - prev[0], dn = ns - prev[1]; if (dn < 0) { ds -= 1; dn += 1e9; } return [ds, dn]; }, { bigint: () => BigInt(Math.floor(performance.now() * 1e6)) }),
+    uptime: () => performance.now() / 1000,
+    memoryUsage: Object.assign(() => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 }), { rss: () => 0 }),
+    cpuUsage: () => ({ user: 0, system: 0 }),
+    umask: () => 0o22, getuid: () => 1000, getgid: () => 1000, geteuid: () => 1000, getegid: () => 1000,
+    emitWarning(warning, type = "Warning") { const message = warning instanceof Error ? warning.message : warning; write(2, `(node:1) ${typeof type === "string" ? type : type?.type ?? "Warning"}: ${message}\n(Use \`node --trace-warnings ...\` to show where the warning was created)\n`); },
+    kill: () => { throw Object.assign(new Error("process.kill is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
+    binding: () => { throw Object.assign(new Error("process.binding is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
+  });
+  const stream = (fd) => Object.assign(new EventEmitter(), { fd, isTTY: false, writable: true, write: out(fd), end: (chunk) => { if (chunk) out(fd)(chunk); }, columns: undefined, rows: undefined, getColorDepth: () => 1, hasColors: () => false, cork() {}, uncork() {} });
+  process.stdout = stream(1);
+  process.stderr = stream(2);
+  process.stdin = Object.assign(new EventEmitter(), { fd: 0, isTTY: false, readable: true, setEncoding() {}, resume() {}, pause() {}, setRawMode() {} });
+
+  // ---- console ----
+  let indent = "";
+  const counts = new Map(), clocks = new Map();
+  const line = (fd) => (...args) => write(fd, `${indent}${util().format(...args).replace(/\n/g, `\n${indent}`)}\n`);
+  const console_ = {
+    log: line(1), info: line(1), debug: line(1), error: line(2), warn: line(2),
+    trace: (...args) => line(2)(`Trace: ${util().format(...args)}\n${new Error().stack.split("\n").slice(2).join("\n")}`),
+    dir: (value, options) => line(1)(util().inspect(value, options)),
+    assert: (ok, ...args) => { if (!ok) line(2)(`Assertion failed${args.length ? `: ${util().format(...args)}` : ""}`); },
+    count: (label = "default") => { counts.set(label, (counts.get(label) ?? 0) + 1); line(1)(`${label}: ${counts.get(label)}`); },
+    countReset: (label = "default") => counts.delete(label),
+    time: (label = "default") => clocks.set(label, performance.now()),
+    timeEnd: (label = "default") => { const t = clocks.get(label); clocks.delete(label); if (t !== undefined) line(1)(`${label}: ${(performance.now() - t).toFixed(3)}ms`); },
+    timeLog: (label = "default", ...args) => { const t = clocks.get(label); if (t !== undefined) line(1)(`${label}: ${(performance.now() - t).toFixed(3)}ms`, ...args); },
+    group: (...args) => { if (args.length) line(1)(...args); indent += "  "; },
+    groupEnd: () => { indent = indent.slice(2); },
+    table: (data) => line(1)(util().inspect(data)),
+  };
+  console_.groupCollapsed = console_.group;
+
+  // ---- modules ----
+  const resolver = moduleResolver({ vfs, root, table, provided: PROVIDED });
+  const cache = Object.create(null);
+  const formatOf = (path) => (path.endsWith(".json") ? "json" : resolver.resolveSync(path, { from: path, mode: "require" }).format);
+  class Module {
+    constructor(id, parent) { this.id = id; this.filename = id; this.path = id.slice(0, id.lastIndexOf("/")) || "/"; this.exports = {}; this.loaded = false; this.children = []; this.parent = parent ?? null; this.paths = []; this.require = requireFrom(this); }
+  }
+  const requireFrom = (module) => {
+    const require = (specifier) => load(specifier, module);
+    require.resolve = (specifier) => { const found = resolver.resolveSync(specifier, { from: module.filename, mode: "require" }); return found.kind === "builtin" ? found.name.replace(/^node:/, "") : found.path; };
+    require.resolve.paths = () => [];
+    require.cache = cache;
+    require.main = mainModule;
+    return require;
+  };
+  const compile = (module, source) => {
+    const text = source.startsWith("#!") ? `//${source}` : source;
+    const wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `${text}\n//# sourceURL=${module.filename}`);
+    wrapper.call(module.exports, module.exports, module.require, module, module.filename, module.path);
+  };
+  const load = (specifier, parent) => {
+    const found = resolver.resolveSync(specifier, { from: parent.filename, mode: "require" });
+    if (found.kind === "builtin") return core(found.name.replace(/^node:/, ""));
+    if (cache[found.path]) return cache[found.path].exports;
+    if (found.format === "module") throw Object.assign(new Error(`require() of ES Module ${found.path} from ${parent.filename} is not supported here yet.`), { code: "ERR_REQUIRE_ESM" });
+    const module = new Module(found.path, parent);
+    cache[found.path] = module;
+    parent.children?.push(module);
+    try {
+      const source = vfs.fs.readFile(found.path, "utf8");
+      if (found.format === "json") module.exports = JSON.parse(source.charCodeAt(0) === 0xfeff ? source.slice(1) : source);
+      else compile(module, source);
+    } catch (error) { delete cache[found.path]; throw error; }
+    module.loaded = true;
+    return module.exports;
+  };
+  const moduleModule = Object.assign(function ModuleConstructor() {}, {
+    builtinModules: [...BUILTINS], Module: undefined,
+    createRequire: (filename) => requireFrom(new Module(filename instanceof URL ? decodeURIComponent(filename.pathname) : normalize(String(filename), current))),
+    isBuiltin: (name) => BUILTINS.includes(String(name).replace(/^node:/, "")),
+    _cache: cache,
+  });
+  moduleModule.Module = moduleModule;
+  core = coreModules({ vfs, process, console: console_, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
+
+  // The globals a CommonJS program sees, beside the engine's own.
+  const scope = globalThis;
+  Object.assign(scope, { process, console: console_, Buffer: core("buffer").Buffer, global: scope, setTimeout: setTimeoutT, setInterval: setIntervalT, setImmediate: setImmediateT, clearTimeout: untrack, clearInterval: untrack, clearImmediate: untrack, queueMicrotask: (fn) => native.queueMicrotask(() => guard(fn)) });
+  scope.addEventListener?.("unhandledrejection", (event) => { event.preventDefault?.(); if (process.listenerCount("unhandledRejection") > 0) { process.emit("unhandledRejection", event.reason, event.promise); return; } fatal(event.reason); });
+  scope.addEventListener?.("error", (event) => { event.preventDefault?.(); fatal(event.error ?? event.message); });
+
+  // ---- main ----
+  let mainModule = null;
+  native.queueMicrotask(() => guard(() => {
+    const [first, ...rest] = argv;
+    if (first === "-v" || first === "--version") { write(1, `${NODE_VERSION}\n`); end(0); return; }
+    if (first === "-e" || first === "--eval" || first === "-p" || first === "--print") {
+      const code = rest.shift() ?? "";
+      process.argv = [EXEC_PATH, ...rest];
+      mainModule = new Module(`${current === "/" ? "" : current}/[eval]`);
+      mainModule.filename = "[eval]";
+      mainModule.require.main = mainModule;
+      const wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `return eval(${JSON.stringify(code)});`);
+      const result = wrapper.call(mainModule.exports, mainModule.exports, mainModule.require, mainModule, "[eval]", ".");
+      if (first === "-p" || first === "--print") write(1, `${typeof result === "string" ? result : util().inspect(result)}\n`);
+    } else {
+      if (first === undefined) throw Object.assign(new Error("a script, -e or -p is needed: there is no REPL here"), { code: "ERR_NOT_PROVIDED" });
+      const path = normalize(first, current);
+      const found = resolver.resolveSync(path, { from: `${current}/[main]`, mode: "require" });
+      process.argv = [EXEC_PATH, found.path, ...rest];
+      if (found.format === "module") throw Object.assign(new Error(`${found.path} is an ES module, which this runtime does not run yet.`), { code: "ERR_REQUIRE_ESM" });
+      mainModule = new Module(found.path);
+      mainModule.require.main = mainModule;
+      cache[found.path] = mainModule;
+      compile(mainModule, vfs.fs.readFile(found.path, "utf8"));
+      mainModule.loaded = true;
+    }
+    settle();
+  }));
+
+  return { exit, kill: () => { if (!finished) { write(2, ""); end(143); } }, process };
+}

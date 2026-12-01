@@ -1,0 +1,454 @@
+// Node's core modules for the in-tab runtime (runtime.mjs), as far as they are provided: each is a factory taking the
+// process's context ({ vfs, process, cwd }) and giving the module's exports. What is here is listed in PROVIDED;
+// anything else Node has (http, net, child_process, worker_threads and the rest) is not provided, and requiring it is
+// the runtime kernel's to refuse (HK-20, `builtin no ...`), never answered by a stand-in.
+//
+// The behaviour is Node 22's where it is written, held to Node by test/node.test.mjs; where a function takes options
+// this does not read, they are ignored as documented beside it.
+import { normalize } from "../vfs.mjs";
+import { sha256HexSync, blake3Hex } from "../hash.mjs";
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+// ---- path (POSIX) ----
+function pathModule() {
+  const normalizeString = (path, allowAbove) => {
+    const out = [];
+    for (const part of path.split("/")) {
+      if (part === "" || part === ".") continue;
+      if (part === "..") { if (out.length && out[out.length - 1] !== "..") out.pop(); else if (allowAbove) out.push(".."); }
+      else out.push(part);
+    }
+    return out.join("/");
+  };
+  const p = {
+    sep: "/", delimiter: ":",
+    normalize(path) {
+      if (path === "") return ".";
+      const absolute = path.startsWith("/"), trailing = path.endsWith("/");
+      let out = normalizeString(path, !absolute);
+      if (out === "" && !absolute) out = ".";
+      if (out !== "" && trailing) out += "/";
+      return absolute ? `/${out}` : out;
+    },
+    join(...parts) { const joined = parts.filter((x) => { if (typeof x !== "string") throw typeError("path", x); return x !== ""; }).join("/"); return joined === "" ? "." : p.normalize(joined); },
+    resolve(...parts) {
+      let resolved = "";
+      for (let i = parts.length - 1; i >= -1 && !resolved.startsWith("/"); i -= 1) {
+        const part = i >= 0 ? parts[i] : globalThis.process?.cwd?.() ?? "/";
+        if (typeof part !== "string") throw typeError("paths[" + i + "]", part);
+        if (part === "") continue;
+        resolved = resolved === "" ? part : `${part}/${resolved}`;
+      }
+      const out = normalizeString(resolved, false);
+      return `/${out}`;
+    },
+    isAbsolute: (path) => path.startsWith("/"),
+    dirname(path) {
+      if (path === "") return ".";
+      const trimmed = path.replace(/\/+$/, "");
+      if (trimmed === "") return "/";
+      const at = trimmed.lastIndexOf("/");
+      if (at === -1) return ".";
+      if (at === 0) return "/";
+      return trimmed.slice(0, at).replace(/\/+$/, "") || "/";
+    },
+    basename(path, ext) {
+      const trimmed = path.replace(/\/+$/, "");
+      let base = trimmed.slice(trimmed.lastIndexOf("/") + 1);
+      if (ext && base.endsWith(ext) && base !== ext) base = base.slice(0, -ext.length);
+      return base;
+    },
+    extname(path) {
+      const base = p.basename(path);
+      const at = base.lastIndexOf(".");
+      return at <= 0 ? "" : base.slice(at);
+    },
+    relative(from, to) {
+      const a = p.resolve(from).split("/").filter(Boolean), b = p.resolve(to).split("/").filter(Boolean);
+      let i = 0;
+      while (i < a.length && i < b.length && a[i] === b[i]) i += 1;
+      return [...a.slice(i).map(() => ".."), ...b.slice(i)].join("/");
+    },
+    parse(path) {
+      const root = path.startsWith("/") ? "/" : "";
+      const base = p.basename(path), ext = p.extname(path);
+      const dir = path.includes("/") ? p.dirname(path) : "";
+      return { root, dir, base, ext, name: ext ? base.slice(0, -ext.length) : base };
+    },
+    format({ root = "", dir, base, name = "", ext = "" }) { const b = base ?? `${name}${ext}`; return dir ? (dir === root ? `${dir}${b}` : `${dir}/${b}`) : `${root}${b}`; },
+    toNamespacedPath: (path) => path,
+  };
+  p.posix = p;
+  p.win32 = null; // not provided: a holospace is POSIX
+  return p;
+}
+const typeError = (name, value) => Object.assign(new TypeError(`The "${name}" argument must be of type string. Received ${describe(value)}`), { code: "ERR_INVALID_ARG_TYPE" });
+const describe = (value) => (value === null ? "null" : value === undefined ? "undefined" : typeof value === "object" ? `an instance of ${value.constructor?.name ?? "Object"}` : `type ${typeof value} (${String(value)})`);
+
+// ---- events ----
+function eventsModule() {
+  class EventEmitter {
+    constructor() { this._events = new Map(); this._max = EventEmitter.defaultMaxListeners; }
+    on(name, fn) { if (this._events.has("newListener") && name !== "newListener") this.emit("newListener", name, fn); (this._events.get(name) ?? this._events.set(name, []).get(name)).push(fn); return this; }
+    addListener(name, fn) { return this.on(name, fn); }
+    prependListener(name, fn) { (this._events.get(name) ?? this._events.set(name, []).get(name)).unshift(fn); return this; }
+    once(name, fn) { const once = (...args) => { this.off(name, once); return fn.apply(this, args); }; once.listener = fn; return this.on(name, once); }
+    prependOnceListener(name, fn) { const once = (...args) => { this.off(name, once); return fn.apply(this, args); }; once.listener = fn; return this.prependListener(name, once); }
+    off(name, fn) { const list = this._events.get(name); if (!list) return this; const i = list.findIndex((f) => f === fn || f.listener === fn); if (i >= 0) list.splice(i, 1); if (!list.length) this._events.delete(name); return this; }
+    removeListener(name, fn) { return this.off(name, fn); }
+    removeAllListeners(name) { if (name === undefined) this._events.clear(); else this._events.delete(name); return this; }
+    emit(name, ...args) {
+      const list = this._events.get(name);
+      if (!list || list.length === 0) { if (name === "error") throw args[0] instanceof Error ? args[0] : Object.assign(new Error(`Unhandled error. (${args[0]})`), { code: "ERR_UNHANDLED_ERROR" }); return false; }
+      for (const fn of [...list]) fn.apply(this, args);
+      return true;
+    }
+    listeners(name) { return (this._events.get(name) ?? []).map((f) => f.listener ?? f); }
+    rawListeners(name) { return [...(this._events.get(name) ?? [])]; }
+    listenerCount(name) { return (this._events.get(name) ?? []).length; }
+    eventNames() { return [...this._events.keys()]; }
+    setMaxListeners(n) { this._max = n; return this; }
+    getMaxListeners() { return this._max; }
+  }
+  EventEmitter.defaultMaxListeners = 10;
+  EventEmitter.EventEmitter = EventEmitter;
+  EventEmitter.once = (emitter, name) => new Promise((resolve, reject) => { emitter.once(name, (...args) => resolve(args)); if (name !== "error") emitter.once("error", reject); });
+  EventEmitter.errorMonitor = Symbol("events.errorMonitor");
+  return EventEmitter;
+}
+
+// ---- buffer ----
+function bufferModule() {
+  const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+  const fromB64 = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "") .padEnd(Math.ceil(text.replace(/[^A-Za-z0-9+/_-]/g, "").length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+  const encodingOf = (e) => { const v = String(e ?? "utf8").toLowerCase(); return v === "utf-8" ? "utf8" : v === "binary" ? "latin1" : v === "ucs2" || v === "ucs-2" || v === "utf-16le" ? "utf16le" : v; };
+  const bytesOf = (text, encoding) => {
+    switch (encodingOf(encoding)) {
+      case "utf8": return enc.encode(text);
+      case "hex": { const out = new Uint8Array(Math.floor(text.length / 2)); for (let i = 0; i < out.length; i += 1) { const v = parseInt(text.substr(i * 2, 2), 16); if (Number.isNaN(v)) return out.subarray(0, i); out[i] = v; } return out; }
+      case "base64": case "base64url": return fromB64(text);
+      case "latin1": case "ascii": return Uint8Array.from(text, (c) => c.charCodeAt(0) & 0xff);
+      case "utf16le": { const out = new Uint8Array(text.length * 2); for (let i = 0; i < text.length; i += 1) { const c = text.charCodeAt(i); out[i * 2] = c & 0xff; out[i * 2 + 1] = c >> 8; } return out; }
+      default: throw Object.assign(new TypeError(`Unknown encoding: ${encoding}`), { code: "ERR_UNKNOWN_ENCODING" });
+    }
+  };
+  class Buffer extends Uint8Array {
+    static from(value, encodingOrOffset, length) {
+      if (typeof value === "string") return Buffer.adopt(bytesOf(value, encodingOrOffset));
+      if (value instanceof ArrayBuffer) return new Buffer(value, encodingOrOffset ?? 0, length ?? value.byteLength - (encodingOrOffset ?? 0));
+      if (ArrayBuffer.isView(value)) { const out = Buffer.alloc(value.byteLength); out.set(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)); return out; }
+      if (Array.isArray(value) || (value && typeof value.length === "number")) { const out = Buffer.alloc(value.length); for (let i = 0; i < value.length; i += 1) out[i] = value[i] & 0xff; return out; }
+      if (value?.type === "Buffer" && Array.isArray(value.data)) return Buffer.from(value.data);
+      throw Object.assign(new TypeError(`The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received ${describe(value)}`), { code: "ERR_INVALID_ARG_TYPE" });
+    }
+    static adopt(bytes) { return new Buffer(bytes.buffer, bytes.byteOffset, bytes.byteLength); }
+    static alloc(size, fill, encoding) { const out = new Buffer(size); if (fill !== undefined) out.fill(fill, 0, size, encoding); return out; }
+    static allocUnsafe(size) { return new Buffer(size); }
+    static allocUnsafeSlow(size) { return new Buffer(size); }
+    static isBuffer(value) { return value instanceof Buffer; }
+    static isEncoding(e) { return ["utf8", "hex", "base64", "base64url", "latin1", "ascii", "utf16le"].includes(encodingOf(e)); }
+    static byteLength(value, encoding) { return typeof value === "string" ? bytesOf(value, encoding).length : value.byteLength; }
+    static concat(list, total) { const length = total ?? list.reduce((n, b) => n + b.length, 0); const out = Buffer.alloc(length); let at = 0; for (const b of list) { if (at >= length) break; out.set(b.subarray(0, length - at), at); at += b.length; } return out; }
+    static compare(a, b) { return a.compare(b); }
+    toString(encoding = "utf8", start = 0, end = this.length) {
+      const bytes = this.subarray(start, end);
+      switch (encodingOf(encoding)) {
+        case "utf8": return dec.decode(bytes);
+        case "hex": return Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join("");
+        case "base64": return b64(bytes);
+        case "base64url": return b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        case "latin1": return String.fromCharCode(...bytes);
+        case "ascii": return String.fromCharCode(...Array.from(bytes, (x) => x & 0x7f));
+        case "utf16le": { let s = ""; for (let i = 0; i + 1 < bytes.length; i += 2) s += String.fromCharCode(bytes[i] | (bytes[i + 1] << 8)); return s; }
+        default: throw Object.assign(new TypeError(`Unknown encoding: ${encoding}`), { code: "ERR_UNKNOWN_ENCODING" });
+      }
+    }
+    toJSON() { return { type: "Buffer", data: Array.from(this) }; }
+    equals(other) { return this.length === other.length && this.every((x, i) => x === other[i]); }
+    compare(other) { const n = Math.min(this.length, other.length); for (let i = 0; i < n; i += 1) if (this[i] !== other[i]) return this[i] < other[i] ? -1 : 1; return this.length === other.length ? 0 : this.length < other.length ? -1 : 1; }
+    slice(start, end) { return this.subarray(start, end); }
+    subarray(start, end) { const s = super.subarray(start, end); return new Buffer(s.buffer, s.byteOffset, s.byteLength); }
+    write(text, offset = 0, length, encoding) { if (typeof offset === "string") [encoding, offset] = [offset, 0]; const bytes = bytesOf(text, encoding).subarray(0, length ?? this.length - offset); this.set(bytes.subarray(0, this.length - offset), offset); return Math.min(bytes.length, this.length - offset); }
+    fill(value, offset = 0, end = this.length, encoding) { if (typeof value === "string") { const bytes = bytesOf(value, encoding); if (!bytes.length) return super.fill(0, offset, end); for (let i = offset; i < end; i += 1) this[i] = bytes[(i - offset) % bytes.length]; return this; } return super.fill(value, offset, end); }
+    indexOf(value, from = 0) { if (typeof value === "number") return super.indexOf(value, from); const needle = typeof value === "string" ? enc.encode(value) : value; outer: for (let i = from; i <= this.length - needle.length; i += 1) { for (let j = 0; j < needle.length; j += 1) if (this[i + j] !== needle[j]) continue outer; return i; } return -1; }
+    includes(value, from) { return this.indexOf(value, from) !== -1; }
+    copy(target, targetStart = 0, start = 0, end = this.length) { const part = this.subarray(start, end).subarray(0, target.length - targetStart); target.set(part, targetStart); return part.length; }
+    readUInt8(at = 0) { return this[at]; }
+    readUInt16LE(at = 0) { return this[at] | (this[at + 1] << 8); }
+    readUInt32LE(at = 0) { return new DataView(this.buffer, this.byteOffset).getUint32(at, true); }
+    readUInt32BE(at = 0) { return new DataView(this.buffer, this.byteOffset).getUint32(at, false); }
+    readInt32LE(at = 0) { return new DataView(this.buffer, this.byteOffset).getInt32(at, true); }
+    writeUInt8(v, at = 0) { this[at] = v; return at + 1; }
+    writeUInt32LE(v, at = 0) { new DataView(this.buffer, this.byteOffset).setUint32(at, v, true); return at + 4; }
+    writeUInt32BE(v, at = 0) { new DataView(this.buffer, this.byteOffset).setUint32(at, v, false); return at + 4; }
+  }
+  Object.defineProperty(Buffer.prototype, "parent", { get() { return this.buffer; } });
+  return { Buffer, kMaxLength: 2 ** 32, constants: { MAX_LENGTH: 2 ** 32, MAX_STRING_LENGTH: 2 ** 29 - 24 }, isUtf8: (b) => { try { new TextDecoder("utf-8", { fatal: true }).decode(b); return true; } catch { return false; } } };
+}
+
+// ---- util ----
+function utilModule() {
+  const inspect = (value, options = {}) => show(value, typeof options === "object" ? options : {}, 0, new Set());
+  inspect.custom = Symbol.for("nodejs.util.inspect.custom");
+  inspect.defaultOptions = { depth: 2 };
+  const quote = (s) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n")}'`;
+  function show(value, options, depth, seen) {
+    if (value === null) return "null";
+    if (value === undefined) return "undefined";
+    if (typeof value === "string") return quote(value);
+    if (typeof value === "number") return Object.is(value, -0) ? "-0" : String(value);
+    if (typeof value === "bigint") return `${value}n`;
+    if (typeof value === "boolean") return String(value);
+    if (typeof value === "symbol") return value.toString();
+    if (typeof value === "function") { const name = value.name ? `: ${value.name}` : " (anonymous)"; return /^class\s/.test(Function.prototype.toString.call(value)) ? `[class ${value.name || "(anonymous)"}]` : `[Function${name}]`; }
+    if (typeof value[inspect.custom] === "function") return String(value[inspect.custom](options.depth ?? 2, options, inspect));
+    if (seen.has(value)) return "[Circular *1]";
+    if (value instanceof Error) return value.stack ?? `${value.name}: ${value.message}`;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
+    if (value instanceof RegExp) return String(value);
+    const maxDepth = options.depth === undefined ? 2 : options.depth === null ? Infinity : options.depth;
+    const inner = (v) => show(v, options, depth + 1, new Set([...seen, value]));
+    if (Array.isArray(value)) {
+      if (depth > maxDepth) return "[Array]";
+      if (value.length === 0) return "[]";
+      return wrap(value.map((v) => (v === undefined ? "undefined" : inner(v))), "[", "]");
+    }
+    if (value instanceof Map) return depth > maxDepth ? "[Map]" : `Map(${value.size}) ${value.size ? wrap([...value].map(([k, v]) => `${inner(k)} => ${inner(v)}`), "{", "}") : "{}"}`;
+    if (value instanceof Set) return depth > maxDepth ? "[Set]" : `Set(${value.size}) ${value.size ? wrap([...value].map(inner), "{", "}") : "{}"}`;
+    if (ArrayBuffer.isView(value)) { const name = value.constructor?.name ?? "TypedArray"; if (name === "Buffer") return `<Buffer${Array.from(value.subarray(0, 50), (x) => ` ${x.toString(16).padStart(2, "0")}`).join("")}${value.length > 50 ? ` ... ${value.length - 50} more bytes` : ""}>`; return `${name}(${value.length}) ${wrap(Array.from(value, String), "[", "]")}`; }
+    if (value instanceof Promise) return "Promise { <pending> }";
+    const keys = Object.keys(value);
+    const ctor = Object.getPrototypeOf(value) === null ? "[Object: null prototype] " : value.constructor && value.constructor !== Object ? `${value.constructor.name} ` : "";
+    if (depth > maxDepth) return ctor ? `[${ctor.trim()}]` : "[Object]";
+    if (keys.length === 0) return `${ctor}{}`;
+    return ctor + wrap(keys.map((k) => `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : quote(k)}: ${inner(value[k])}`), "{", "}");
+  }
+  const wrap = (items, open, close) => { const flat = `${open} ${items.join(", ")} ${close}`; return flat.length <= 72 && !items.some((i) => i.includes("\n")) ? flat : `${open}\n${items.map((i) => `  ${i.replace(/\n/g, "\n  ")}`).join(",\n")}\n${close}`; };
+  const format = (first, ...args) => {
+    if (typeof first === "string" && args.length === 0) return first;
+    if (typeof first !== "string") return [first, ...args].map((v) => (typeof v === "string" ? v : inspect(v))).join(" ");
+    let i = 0;
+    const out = first.replace(/%([sdifjoOc%])/g, (m, f) => {
+      if (f === "%") return "%";
+      if (i >= args.length) return m;
+      const v = args[i++];
+      switch (f) {
+        case "s": return typeof v === "string" ? v : typeof v === "bigint" ? `${v}n` : typeof v === "object" && v !== null ? inspect(v, { depth: 1 }) : String(v);
+        case "d": case "i": return typeof v === "bigint" ? `${v}n` : String(f === "i" ? parseInt(v) : Number(v));
+        case "f": return String(parseFloat(v));
+        case "j": try { return JSON.stringify(v); } catch { return "[Circular]"; }
+        case "o": case "O": return inspect(v);
+        case "c": return "";
+        default: return m;
+      }
+    });
+    return [out, ...args.slice(i).map((v) => (typeof v === "string" ? v : inspect(v)))].join(" ");
+  };
+  const promisify = (fn) => { if (fn[promisify.custom]) return fn[promisify.custom]; return function (...args) { return new Promise((resolve, reject) => fn.call(this, ...args, (error, value) => (error ? reject(error) : resolve(value)))); }; };
+  promisify.custom = Symbol.for("nodejs.util.promisify.custom");
+  const isDeepStrictEqual = (a, b) => deepEqual(a, b, true);
+  return {
+    format, inspect, promisify, isDeepStrictEqual,
+    formatWithOptions: (_options, ...args) => format(...args),
+    inherits(ctor, superCtor) { Object.setPrototypeOf(ctor.prototype, superCtor.prototype); Object.setPrototypeOf(ctor, superCtor); ctor.super_ = superCtor; },
+    deprecate(fn, message) { let warned = false; return function (...args) { if (!warned) { warned = true; globalThis.process?.emitWarning?.(message, "DeprecationWarning"); } return fn.apply(this, args); }; },
+    callbackify: (fn) => (...args) => { const cb = args.pop(); fn(...args).then((v) => cb(null, v), (e) => cb(e)); },
+    debuglog: () => Object.assign(() => {}, { enabled: false }),
+    isArray: Array.isArray, isError: (e) => e instanceof Error, isFunction: (f) => typeof f === "function", isString: (s) => typeof s === "string", isObject: (o) => o !== null && typeof o === "object",
+    types: { isPromise: (p) => p instanceof Promise, isDate: (d) => d instanceof Date, isRegExp: (r) => r instanceof RegExp, isUint8Array: (u) => u instanceof Uint8Array, isAnyArrayBuffer: (b) => b instanceof ArrayBuffer, isTypedArray: (t) => ArrayBuffer.isView(t) && !(t instanceof DataView), isNativeError: (e) => e instanceof Error, isAsyncFunction: (f) => typeof f === "function" && f.constructor?.name === "AsyncFunction", isGeneratorFunction: (f) => typeof f === "function" && /GeneratorFunction/.test(f.constructor?.name ?? "") },
+    TextEncoder, TextDecoder,
+    stripVTControlCharacters: (s) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, ""),
+  };
+}
+function deepEqual(a, b, strict) {
+  if (strict ? Object.is(a, b) : a == b) return true; // eslint-disable-line eqeqeq
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (strict && Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+  if (a instanceof Date) return b instanceof Date && a.getTime() === b.getTime();
+  if (ArrayBuffer.isView(a)) return ArrayBuffer.isView(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+  if (a instanceof Map) return b instanceof Map && a.size === b.size && [...a].every(([k, v]) => b.has(k) && deepEqual(v, b.get(k), strict));
+  if (a instanceof Set) return b instanceof Set && a.size === b.size && [...a].every((v) => b.has(v));
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k], strict));
+}
+
+// ---- assert ----
+function assertModule(util) {
+  class AssertionError extends Error {
+    constructor({ message, actual, expected, operator }) { super(message); this.name = "AssertionError"; this.code = "ERR_ASSERTION"; Object.assign(this, { actual, expected, operator, generatedMessage: false }); }
+  }
+  const fail = (message, actual, expected, operator, fallback) => { throw message instanceof Error ? message : new AssertionError({ message: message ?? fallback, actual, expected, operator }); };
+  const assert = (value, message) => { if (!value) fail(message, value, true, "==", "The expression evaluated to a falsy value:\n\n  assert(" + util.inspect(value) + ")\n"); };
+  Object.assign(assert, {
+    AssertionError, ok: assert,
+    equal: (a, b, m) => { if (a != b) fail(m, a, b, "==", `${util.inspect(a)} == ${util.inspect(b)}`); }, // eslint-disable-line eqeqeq
+    notEqual: (a, b, m) => { if (a == b) fail(m, a, b, "!=", `${util.inspect(a)} != ${util.inspect(b)}`); }, // eslint-disable-line eqeqeq
+    strictEqual: (a, b, m) => { if (!Object.is(a, b)) fail(m, a, b, "strictEqual", `Expected values to be strictly equal:\n\n${util.inspect(a)} !== ${util.inspect(b)}\n`); },
+    notStrictEqual: (a, b, m) => { if (Object.is(a, b)) fail(m, a, b, "notStrictEqual", `Expected "actual" to be strictly unequal to: ${util.inspect(b)}`); },
+    deepEqual: (a, b, m) => { if (!deepEqual(a, b, false)) fail(m, a, b, "deepEqual", "Expected values to be loosely deep-equal"); },
+    deepStrictEqual: (a, b, m) => { if (!deepEqual(a, b, true)) fail(m, a, b, "deepStrictEqual", "Expected values to be strictly deep-equal"); },
+    notDeepStrictEqual: (a, b, m) => { if (deepEqual(a, b, true)) fail(m, a, b, "notDeepStrictEqual", "Expected \"actual\" not to be strictly deep-equal to: " + util.inspect(b)); },
+    throws(fn, expected, m) { try { fn(); } catch (error) { if (typeof expected === "function" && expected.prototype !== undefined && !(error instanceof expected)) throw error; if (expected && typeof expected === "object") for (const [k, v] of Object.entries(expected)) if (!(v instanceof RegExp ? v.test(error[k]) : deepEqual(error[k], v, true))) fail(m, error, expected, "throws", `Expected values to be strictly deep-equal: ${k}`); return; } fail(typeof expected === "string" ? expected : m, undefined, expected, "throws", "Missing expected exception."); },
+    async rejects(p, expected, m) { try { await (typeof p === "function" ? p() : p); } catch { return; } fail(m, undefined, expected, "rejects", "Missing expected rejection."); },
+    doesNotThrow(fn) { fn(); },
+    match: (s, re, m) => { if (!re.test(s)) fail(m, s, re, "match", `The input did not match the regular expression ${re}. Input:\n\n${util.inspect(s)}\n`); },
+    fail: (m) => fail(m ?? "Failed", undefined, undefined, "fail", "Failed"),
+  });
+  assert.strict = assert;
+  return assert;
+}
+
+// ---- os, tty ----
+function osModule() {
+  return {
+    EOL: "\n", platform: () => "linux", type: () => "Linux", arch: () => "x64", release: () => "6.0.0-holospace", version: () => "#1 Holospace",
+    machine: () => "x86_64", endianness: () => "LE", hostname: () => "holospace", homedir: () => globalThis.process?.env?.HOME ?? "/home", tmpdir: () => "/tmp",
+    cpus: () => [{ model: "Holospace", speed: 0, times: { user: 0, nice: 0, sys: 0, idle: 0, irq: 0 } }], availableParallelism: () => 1,
+    totalmem: () => 2 ** 32, freemem: () => 2 ** 31, uptime: () => Math.floor(performance.now() / 1000), loadavg: () => [0, 0, 0],
+    networkInterfaces: () => ({}), userInfo: () => ({ uid: 1000, gid: 1000, username: "holospace", homedir: globalThis.process?.env?.HOME ?? "/home", shell: "/bin/jsh" }),
+    constants: { signals: { SIGINT: 2, SIGTERM: 15, SIGKILL: 9 }, errno: {} },
+  };
+}
+function ttyModule() { return { isatty: () => false, ReadStream: class ReadStream {}, WriteStream: class WriteStream {} }; }
+
+// ---- url ----
+function urlModule() {
+  return {
+    URL, URLSearchParams,
+    fileURLToPath(url) { const u = typeof url === "string" ? new URL(url) : url; if (u.protocol !== "file:") throw Object.assign(new TypeError("The URL must be of scheme file"), { code: "ERR_INVALID_URL_SCHEME" }); return decodeURIComponent(u.pathname); },
+    pathToFileURL: (path) => new URL(`file://${encodeURI(normalize(path, globalThis.process?.cwd?.() ?? "/")).replace(/[?#]/g, encodeURIComponent)}`),
+    parse(text) { try { const u = new URL(text); return { protocol: u.protocol, host: u.host, hostname: u.hostname, port: u.port || null, pathname: u.pathname, search: u.search || null, query: u.search ? u.search.slice(1) : null, hash: u.hash || null, href: u.href, path: `${u.pathname}${u.search}` }; } catch { return { protocol: null, host: null, pathname: text, path: text, href: text, search: null, query: null, hash: null }; } },
+    format: (u) => (u instanceof URL ? u.href : `${u.protocol ?? ""}${u.slashes || u.protocol ? "//" : ""}${u.host ?? u.hostname ?? ""}${u.pathname ?? ""}${u.search ?? ""}${u.hash ?? ""}`),
+  };
+}
+
+// ---- string_decoder ----
+function stringDecoderModule(buffer) {
+  class StringDecoder {
+    constructor(encoding = "utf8") { this.encoding = encoding; this.decoder = ["utf8", "utf-8"].includes(String(encoding).toLowerCase()) ? new TextDecoder("utf-8") : null; }
+    write(bytes) { return this.decoder ? this.decoder.decode(bytes, { stream: true }) : buffer.Buffer.from(bytes).toString(this.encoding); }
+    end(bytes) { return (bytes ? this.write(bytes) : "") + (this.decoder ? this.decoder.decode() : ""); }
+  }
+  return { StringDecoder };
+}
+
+// ---- crypto (what can be answered synchronously here) ----
+function cryptoModule(buffer) {
+  const hashes = { sha256: (b) => sha256HexSync(b), blake3: (b) => blake3Hex(b) };
+  return {
+    randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); crypto.getRandomValues(out); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
+    randomUUID: () => crypto.randomUUID(),
+    getRandomValues: (a) => crypto.getRandomValues(a),
+    randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
+    createHash(name) {
+      const algorithm = String(name).toLowerCase();
+      if (!hashes[algorithm]) throw Object.assign(new Error(`Digest method not supported here: ${name} (sha256 and blake3 are)`), { code: "ERR_CRYPTO_INVALID_DIGEST" });
+      const parts = [];
+      const hash = {
+        update(data, encoding) { parts.push(typeof data === "string" ? buffer.Buffer.from(data, encoding) : new Uint8Array(data.buffer ?? data, data.byteOffset ?? 0, data.byteLength)); return hash; },
+        digest(encoding) { const hex = hashes[algorithm](buffer.Buffer.concat(parts)); const out = buffer.Buffer.from(hex, "hex"); return encoding ? out.toString(encoding) : out; },
+      };
+      return hash;
+    },
+    getHashes: () => Object.keys(hashes),
+    webcrypto: globalThis.crypto, subtle: globalThis.crypto?.subtle,
+  };
+}
+
+// ---- fs ----
+function fsModule({ vfs, buffer, cwd }) {
+  const at = (path) => {
+    if (path instanceof URL) path = decodeURIComponent(path.pathname);
+    if (ArrayBuffer.isView(path)) path = dec.decode(path);
+    if (typeof path !== "string") throw Object.assign(new TypeError(`The "path" argument must be of type string or an instance of Buffer or URL. Received ${describe(path)}`), { code: "ERR_INVALID_ARG_TYPE" });
+    return normalize(path, cwd());
+  };
+  const encodingOf = (options) => (typeof options === "string" ? options : options?.encoding ?? null);
+  const asBuffer = (bytes) => buffer.Buffer.adopt(bytes);
+  const stats = (s) => {
+    const out = Object.assign(Object.create(Stats.prototype), s);
+    for (const name of ["atime", "mtime", "ctime", "birthtime"]) out[name] = new Date(s[`${name}Ms`]);
+    return out;
+  };
+  class Stats {}
+  for (const k of ["isFile", "isDirectory", "isSymbolicLink", "isBlockDevice", "isCharacterDevice", "isFIFO", "isSocket"]) Stats.prototype[k] = function () { return this[`_${k}`]; };
+  const statOf = (s) => { const out = stats(s); for (const k of ["isFile", "isDirectory", "isSymbolicLink", "isBlockDevice", "isCharacterDevice", "isFIFO", "isSocket"]) { out[`_${k}`] = s[k](); delete out[k]; } return out; };
+  const sync = {
+    existsSync: (p) => { try { return vfs.fs.exists(at(p)); } catch { return false; } },
+    readFileSync(p, options) { const e = encodingOf(options); const bytes = vfs.fs.readFile(at(p)); return e ? buffer.Buffer.adopt(bytes).toString(e) : asBuffer(bytes); },
+    writeFileSync(p, data, options) { vfs.fs.writeFile(at(p), typeof data === "string" ? buffer.Buffer.from(data, encodingOf(options) ?? "utf8") : data, { flag: options?.flag === "a" ? "a" : options?.flag === "wx" ? "wx" : "w", mode: options?.mode }); },
+    appendFileSync(p, data, options) { vfs.fs.appendFile(at(p), typeof data === "string" ? buffer.Buffer.from(data, encodingOf(options) ?? "utf8") : data); },
+    statSync(p, options) { try { return statOf(vfs.fs.stat(at(p))); } catch (error) { if (options?.throwIfNoEntry === false && error.code === "ENOENT") return undefined; throw error; } },
+    lstatSync(p, options) { try { return statOf(vfs.fs.lstat(at(p))); } catch (error) { if (options?.throwIfNoEntry === false && error.code === "ENOENT") return undefined; throw error; } },
+    readdirSync(p, options) {
+      const names = vfs.fs.readdir(at(p));
+      if (options?.withFileTypes) return vfs.fs.readdir(at(p), { withFileTypes: true }).map((d) => Object.assign(Object.create({ isFile() { return d.isFile(); }, isDirectory() { return d.isDirectory(); }, isSymbolicLink() { return d.isSymbolicLink(); } }), { name: d.name, parentPath: at(p), path: at(p) }));
+      return encodingOf(options) === "buffer" ? names.map((n) => buffer.Buffer.from(n)) : names;
+    },
+    mkdirSync: (p, options) => vfs.fs.mkdir(at(p), { recursive: Boolean(typeof options === "object" ? options?.recursive : false) }),
+    rmSync: (p, options) => vfs.fs.rm(at(p), { recursive: Boolean(options?.recursive), force: Boolean(options?.force) }),
+    rmdirSync: (p, options) => (options?.recursive ? vfs.fs.rm(at(p), { recursive: true }) : vfs.fs.rmdir(at(p))),
+    unlinkSync: (p) => vfs.fs.unlink(at(p)),
+    renameSync: (a, b) => vfs.fs.rename(at(a), at(b)),
+    copyFileSync: (a, b) => vfs.fs.copyFile(at(a), at(b)),
+    realpathSync: Object.assign((p) => vfs.fs.realpath(at(p)), { native: (p) => vfs.fs.realpath(at(p)) }),
+    readlinkSync: (p) => vfs.fs.readlink(at(p)),
+    symlinkSync: (target, p) => vfs.fs.symlink(target, at(p)),
+    linkSync: (a, b) => vfs.fs.link(at(a), at(b)),
+    chmodSync: (p, mode) => vfs.fs.chmod(at(p), typeof mode === "string" ? parseInt(mode, 8) : mode),
+    utimesSync: (p, a, m) => vfs.fs.utimes(at(p), a, m),
+    truncateSync: (p, length) => vfs.fs.truncate(at(p), length),
+    accessSync(p) { if (!vfs.fs.exists(at(p))) vfs.fs.stat(at(p)); },
+    mkdtempSync(prefix) { const path = `${prefix}${Math.random().toString(36).slice(2, 8)}`; vfs.fs.mkdir(at(path)); return path; },
+    watch: (p, options, listener) => vfs.fs.watch(at(p), options, listener),
+  };
+  // Callback and promise forms of every synchronous one: the work is done at once, the answer given after it.
+  const callbacks = {}, promises = {};
+  for (const [name, fn] of Object.entries(sync)) {
+    if (!name.endsWith("Sync")) continue;
+    const base = name.slice(0, -4);
+    callbacks[base] = (...args) => { const cb = typeof args[args.length - 1] === "function" ? args.pop() : null; let result, error = null; try { result = fn(...args); } catch (e) { error = e; } if (base === "exists") { cb?.(result); return; } if (cb) queueMicrotask(() => (error ? cb(error) : cb(null, result))); };
+    if (base !== "exists") promises[base] = async (...args) => fn(...args);
+  }
+  promises.rm = async (p, options) => { try { sync.rmSync(p, options); } catch (error) { if (!(options?.force && error.code === "ENOENT")) throw error; } };
+  const constants = { F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1, O_RDONLY: 0, O_WRONLY: 1, O_RDWR: 2 };
+  return { ...sync, ...callbacks, promises: { ...promises, constants }, constants, Stats };
+}
+
+/** The core modules this runtime provides, by name (without `node:`). */
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "buffer", "console", "crypto", "events", "fs", "fs/promises", "module", "os", "path", "path/posix", "process", "string_decoder", "timers", "timers/promises", "tty", "url", "util", "util/types"]);
+
+/** Makes the provided core modules for one process: name -> exports, built when first required. */
+export function coreModules(context) {
+  const made = new Map();
+  const get = (name) => {
+    if (made.has(name)) return made.get(name);
+    let value;
+    switch (name) {
+      case "path": case "path/posix": value = pathModule(); break;
+      case "events": value = eventsModule(); break;
+      case "buffer": value = bufferModule(); break;
+      case "util": value = utilModule(); break;
+      case "util/types": value = get("util").types; break;
+      case "assert": case "assert/strict": value = assertModule(get("util")); break;
+      case "os": value = osModule(); break;
+      case "tty": value = ttyModule(); break;
+      case "url": value = urlModule(); break;
+      case "string_decoder": value = stringDecoderModule(get("buffer")); break;
+      case "crypto": value = cryptoModule(get("buffer")); break;
+      case "fs": value = fsModule({ ...context, buffer: get("buffer") }); break;
+      case "fs/promises": value = get("fs").promises; break;
+      case "process": value = context.process; break;
+      case "console": value = context.console; break;
+      case "timers": value = { setTimeout, clearTimeout, setInterval, clearInterval, setImmediate: context.setImmediate, clearImmediate: context.clearImmediate }; break;
+      case "timers/promises": value = { setTimeout: (ms, v) => new Promise((r) => setTimeout(() => r(v), ms)), setImmediate: (v) => new Promise((r) => context.setImmediate(() => r(v))) }; break;
+      case "module": value = context.moduleModule; break;
+      default: throw Object.assign(new Error(`Cannot find module 'node:${name}'`), { code: "ERR_UNKNOWN_BUILTIN_MODULE" });
+    }
+    made.set(name, value);
+    return value;
+  };
+  return get;
+}

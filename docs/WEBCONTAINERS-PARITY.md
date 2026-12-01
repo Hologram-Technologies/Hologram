@@ -246,6 +246,8 @@ Gate: decisions accepted by the owner; baseline published; runtime kernel `verif
 
 ## Phase 2 progress (2026-11-30)
 
+- Node in the tab, first step (2026-12-01, branch `phase2/node-in-tab`): `node` in `@holospace/api` and the shell's spawn runs CommonJS programs in a worker of their own over the live tree, by HK-18 and HK-20, with the core modules the common packages need (see `shell/README.md`). The same stdout and exit code as Node 22 on a 14-program corpus and on six registry packages installed by `install.mjs`; runs in Chromium, Firefox and WebKit under the shell's strictest page policy. A planted defect (the module cache turned off) was caught. Not yet: ES modules, `npm` itself, the network, preview.
+
 - HK-22 `install` (13 theorems): every decision the installer made in JavaScript is now the runtime kernel's. Each package is asked about before its tarball is fetched and after its bytes are hashed; a tarball on another host or without HTTPS is refused before any fetch (it was fetched before), and a required package for another platform is refused as npm refuses it (it was installed before). Every tarball path goes to HK-21. The runtime kernel: 67 of 67 theorems, 902 of 902 vectors, `verify` exits 0; a planted rule fetching over plain HTTP was refused (`installInv004Holds`). LexLean reads at most 1,024 nesting levels and the vector list nests one per vector, so HK-21 and HK-22 carry a covering set (one request per rule, the examples, four malformed requests); every combination is still held to the spec by the shell's tests against the built kernel.
 
 D1 to D4 were proposals while this was done, so only work that serves either answer to D1 was done; they are now accepted (2026-11-30).

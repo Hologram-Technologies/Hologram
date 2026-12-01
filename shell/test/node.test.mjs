@@ -1,0 +1,202 @@
+// The in-tab Node runtime (node/runtime.mjs, run by node-host.mjs in a worker of its own) held to Node itself: each
+// program of the corpus below is run by real Node in a folder on disk and by the runtime over a live tree holding
+// the same files, and stdout and the exit code must be Node's. The corpus uses the core modules the runtime provides
+// and prints no absolute paths (Node here may run on Windows; path.posix is used for that reason). Its writes must
+// reach the live tree, a core module it does not provide must be refused by the runtime kernel (HK-20), and an
+// uncaught error must end it with 1, as Node.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { spawnNode, nodeProcesses } from "../node-host.mjs";
+import { decisionTable } from "../resolve.mjs";
+import { createVfs } from "../vfs.mjs";
+import { kernels } from "./helpers.mjs";
+
+const table = await decisionTable((line) => kernels.resolve.decide(line));
+const text = async (stream) => { let out = ""; await stream.pipeTo(new WritableStream({ write(chunk) { out += chunk; } })); return out.replace(/\r\n/g, "\n"); };
+
+/** Runs `argv` over `files` ({ path: text }) in /w, by the runtime; gives { stdout, code, vfs }. */
+async function ours(files, argv, env = {}) {
+  const vfs = createVfs();
+  vfs.fs.mkdir("/w", { recursive: true });
+  for (const [path, body] of Object.entries(files)) { vfs.fs.mkdir(`/w/${dirname(path)}`.replace(/\/\.$/, ""), { recursive: true }); vfs.fs.writeFile(`/w/${path}`, body); }
+  let out = "", err = "";
+  const process = await spawnNode({ vfs, argv, env, cwd: "/w", root: "/w", table, onOutput: (fd, chunk) => { if (fd === 1) out += chunk; else err += chunk; } });
+  const [all, code] = await Promise.all([text(process.output), process.exit]);
+  return { out, err, all, code, vfs };
+}
+/** The same by Node itself in a fresh folder; gives { out (stdout), code }. */
+function theirs(files, argv, env = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "node-witness-"));
+  try {
+    for (const [path, body] of Object.entries(files)) { mkdirSync(join(dir, dirname(path)), { recursive: true }); writeFileSync(join(dir, path), body); }
+    try { return { out: execFileSync(process.execPath, argv, { cwd: dir, env: { ...env, PATH: process.env.PATH, SystemRoot: process.env.SystemRoot }, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }), code: 0 }; }
+    catch (error) { return { out: error.stdout ?? "", code: error.status ?? 1 }; }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+const CORPUS = {
+  "console and util.format": { "main.js": `
+const util = require("util");
+console.log("plain", 1, true, null, undefined);
+console.log("%s is %d years and %i days, %j", "Ada", 36.5, 7.9, { a: [1, 2] });
+console.log(util.format("%s:%s", "a"), util.format("100%%"), util.format(1, "two", [3]));
+console.log({ a: 1, b: "two", c: [1, 2, 3], d: { e: { f: { g: 1 } } } });
+console.log([1, "a", { b: 2 }], new Map([["k", 1]]), new Set([1, 2]));
+console.log(util.inspect("quoted"), util.inspect([undefined, null]), util.inspect({ "a-b": 1 }));
+console.error("to stderr");
+` },
+  "path.posix": { "main.js": `
+const path = require("path").posix;
+console.log(path.join("a", "b", "../c", "./d"), path.normalize("/a//b/../c/."), path.normalize("./x/"), path.normalize(""));
+console.log(path.dirname("/a/b/c.txt"), path.dirname("c.txt"), path.dirname("/"), path.basename("/a/b/c.txt"), path.basename("/a/b/c.txt", ".txt"));
+console.log(path.extname("a.tar.gz"), path.extname(".bashrc"), path.extname("a."), path.isAbsolute("/x"), path.isAbsolute("x"));
+console.log(path.relative("/a/b/c", "/a/d"), path.relative("/a", "/a/b"), JSON.stringify(path.parse("/home/u/f.txt")));
+console.log(path.format({ dir: "/x", base: "y.js" }), path.sep, path.delimiter, path.resolve("/a", "b", "../c"));
+` },
+  "events": { "main.js": `
+const EventEmitter = require("events");
+const e = new EventEmitter();
+e.on("x", (a, b) => console.log("on", a, b));
+e.once("x", () => console.log("once"));
+e.prependListener("x", () => console.log("first"));
+console.log(e.emit("x", 1, 2), e.emit("x", 3, 4), e.emit("nothing"), e.listenerCount("x"), e.eventNames());
+try { e.emit("error", new Error("boom")); } catch (err) { console.log("caught", err.message); }
+EventEmitter.once(e, "y").then((args) => console.log("awaited", args));
+e.emit("y", "v");
+` },
+  "Buffer": { "main.js": `
+const b = Buffer.from("héllo wörld");
+console.log(b.length, b.toString("hex"), b.toString("base64"), b.toString());
+console.log(Buffer.from("68656c6c6f", "hex").toString(), Buffer.from("aGVsbG8=", "base64").toString(), Buffer.byteLength("héllo"));
+const c = Buffer.concat([Buffer.from("ab"), Buffer.from("cd")]);
+console.log(c.toString(), c.equals(Buffer.from("abcd")), Buffer.compare(Buffer.from("a"), Buffer.from("b")), c.indexOf("c"), c.includes("z"));
+console.log(Buffer.alloc(3, 1), Buffer.isBuffer(c), Buffer.isBuffer(new Uint8Array(1)), JSON.stringify(Buffer.from([1, 2])), c.slice(1, 3).toString());
+const w = Buffer.alloc(8); w.writeUInt32LE(0xdeadbeef, 0); w.writeUInt32BE(1, 4);
+console.log(w.toString("hex"), w.readUInt32LE(0).toString(16), w.readUInt32BE(4));
+` },
+  "fs, sync and async": { "main.js": `
+const fs = require("fs");
+fs.mkdirSync("out/deep/er", { recursive: true });
+fs.writeFileSync("out/a.txt", "alpha");
+fs.appendFileSync("out/a.txt", " beta");
+console.log(fs.readFileSync("out/a.txt", "utf8"), fs.existsSync("out/a.txt"), fs.existsSync("out/none"));
+console.log(fs.readdirSync("out").sort(), fs.statSync("out").isDirectory(), fs.statSync("out/a.txt").size);
+fs.renameSync("out/a.txt", "out/deep/b.txt");
+console.log(fs.readdirSync("out/deep").sort(), fs.readdirSync("out", { withFileTypes: true }).map((d) => [d.name, d.isDirectory()]));
+try { fs.readFileSync("out/missing.txt"); } catch (error) { console.log(error.code, error.syscall); }
+fs.readFile("out/deep/b.txt", "utf8", (error, text) => console.log("callback", error, text));
+fs.promises.readFile("out/deep/b.txt").then((bytes) => console.log("promise", bytes.length));
+fs.writeFileSync("kept.json", JSON.stringify({ kept: true }));
+` },
+  "require: modules, JSON, cycles, cache": {
+    "main.js": `
+const a = require("./lib/a");
+const data = require("./data.json");
+console.log(a.name, a.fromB, data.list.length, require("./lib/a") === a, Object.keys(require.cache).length >= 3);
+console.log(require.main === module, typeof __filename, typeof __dirname, module.children.length);
+try { require("./nope"); } catch (error) { console.log(error.code); }
+try { require("not-installed"); } catch (error) { console.log(error.code); }
+console.log(require("pkg").hello(), require("pkg/package.json").version);
+`,
+    "lib/a.js": `exports.name = "a"; const b = require("./b"); exports.fromB = b.sawA;`,
+    "lib/b.js": `const a = require("./a"); exports.sawA = a.name;`,
+    "data.json": `{ "list": [1, 2, 3] }`,
+    "node_modules/pkg/package.json": `{ "name": "pkg", "version": "1.2.3", "main": "lib/index.js" }`,
+    "node_modules/pkg/lib/index.js": `module.exports = { hello: () => "hello from pkg" };`,
+  },
+  "process: argv, env, exitCode": { "main.js": `
+console.log(process.argv.length, process.argv.slice(2), typeof process.env, process.env.GREETING);
+console.log(typeof process.version, process.version.startsWith("v"), typeof process.nextTick, typeof process.hrtime.bigint());
+process.on("exit", (code) => console.log("exit event", code));
+process.exitCode = 3;
+` },
+  "process.exit stops the program": { "main.js": `
+console.log("before");
+setTimeout(() => console.log("never"), 10);
+process.exit(5);
+console.log("never either");
+` },
+  "an uncaught error ends with 1": { "main.js": `
+console.log("first");
+setTimeout(() => { console.log("in timer"); throw new Error("late"); }, 1);
+` },
+  "timers and order": { "main.js": `
+const order = [];
+setTimeout(() => order.push("timeout 100"), 100);
+setTimeout(() => order.push("timeout 0"), 0);
+setImmediate(() => order.push("immediate"));
+Promise.resolve().then(() => order.push("promise"));
+const id = setInterval(() => { order.push("interval"); if (order.filter((x) => x === "interval").length === 2) clearInterval(id); }, 5);
+setTimeout(() => console.log(order.filter((x) => x !== "immediate").join(",")), 200);
+` },
+  "assert": { "main.js": `
+const assert = require("assert");
+assert.ok(true); assert.equal(1, "1"); assert.strictEqual(2, 2); assert.deepStrictEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] });
+try { assert.strictEqual(1, 2); } catch (error) { console.log(error.name, error.code); }
+try { assert.deepStrictEqual({ a: 1 }, { a: 2 }); } catch (error) { console.log(error.code); }
+assert.throws(() => { throw new TypeError("t"); }, TypeError);
+console.log("asserts done");
+` },
+  "crypto and url": { "main.js": `
+const crypto = require("crypto");
+console.log(crypto.createHash("sha256").update("abc").digest("hex"));
+console.log(crypto.randomBytes(8).length, typeof crypto.randomUUID());
+const url = require("url");
+const u = new URL("https://example.com:8080/a/b?x=1&y=2#h");
+console.log(u.hostname, u.port, u.pathname, u.searchParams.get("y"), url.parse("https://a.example/p?q=1").query);
+` },
+};
+
+for (const [name, files] of Object.entries(CORPUS)) {
+  test(`${name}: what real Node prints, and its exit code`, async () => {
+    const mine = await ours(files, ["main.js"], { GREETING: "hi" });
+    const node = theirs(files, ["main.js", "x", "y"].slice(0, name.startsWith("process: argv") ? 3 : 1), { GREETING: "hi" });
+    const again = name.startsWith("process: argv") ? await ours(files, ["main.js", "x", "y"], { GREETING: "hi" }) : mine;
+    assert.equal(again.out, node.out);
+    assert.equal(again.code, node.code);
+  });
+}
+
+test("-e and -p, as Node runs them", async () => {
+  for (const argv of [["-e", "console.log(1 + 1, typeof require, __filename)"], ["-p", "[1, 2].map((x) => x * 2)"], ["-p", "require('path').posix.join('a', 'b')"], ["-e", "process.exit(7)"]]) {
+    const mine = await ours({}, argv);
+    const node = theirs({}, argv);
+    assert.deepEqual([mine.out, mine.code], [node.out, node.code], argv.join(" "));
+  }
+  assert.deepEqual((await ours({}, ["--version"])).out.trim().slice(0, 4), "v22.");
+});
+
+test("what a program writes reaches the live tree; what it may not have is refused by the runtime kernel", async () => {
+  const { vfs, code } = await ours(CORPUS["fs, sync and async"], ["main.js"]);
+  assert.equal(code, 0);
+  assert.equal(vfs.fs.readFile("/w/out/deep/b.txt", "utf8"), "alpha beta", "written in the process, there in the live tree");
+  assert.equal(vfs.fs.exists("/w/out/a.txt"), false, "a rename in the process is a rename here");
+  assert.deepEqual(JSON.parse(vfs.fs.readFile("/w/kept.json", "utf8")), { kept: true });
+  assert.ok(vfs.fs.stat("/w/out/deep/er").isDirectory());
+  // A core module this runtime does not provide: refused by HK-20, never faked.
+  const refused = await ours({ "main.js": `try { require("http"); } catch (error) { console.log(error.code, error.answer); }` }, ["main.js"]);
+  assert.equal(refused.out, "resolve.refused refuse\n");
+  // Nothing outside the workspace is loaded.
+  const outside = await ours({ "main.js": `try { require("/etc/thing.js"); } catch (error) { console.log(error.code); }` }, ["main.js"]);
+  assert.match(outside.out, /^(MODULE_NOT_FOUND|resolve\.refused)\n$/);
+  assert.equal(nodeProcesses(), 0, "every worker ended");
+});
+
+test("@holospace/api: spawn('node') runs in the tab, by the runtime kernel's word, over the container's live tree", async () => {
+  const { WebContainer } = await import("../api.mjs");
+  const c = await WebContainer.boot({ kernels, warm: false });
+  try {
+    await c.mount({ "index.js": { file: { contents: `const fs = require("fs"); fs.writeFileSync("made.txt", "by node"); console.log("hello from", process.argv.slice(2).join(" "), require("./lib").n);` } }, "lib.js": { file: { contents: "module.exports = { n: 42 };" } } });
+    const run = await c.spawn("node", ["index.js", "the", "tab"]);
+    const [out, code] = await Promise.all([text(run.output), run.exit]);
+    assert.equal(code, 0, out);
+    assert.equal(out, "hello from the tab 42\n");
+    assert.equal(await c.fs.readFile("made.txt", "utf-8"), "by node");
+    const version = await c.spawn("node", ["-v"]);
+    assert.match(await text(version.output), /^v22\./);
+  } finally { c.teardown(); }
+});

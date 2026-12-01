@@ -87,7 +87,7 @@ async function kernelsInWorker() {
 }
 
 export class WebContainer {
-  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null;
+  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null; #resolveTable = null;
 
   /**
    * One instance at a time, as WebContainers. Holospace options beside WebContainers' own: `kernels` (an opened set,
@@ -243,6 +243,7 @@ export class WebContainer {
     this.#alive();
     if (!Array.isArray(args)) [args, options] = [[], args ?? {}];
     const program = this.#commands.get(command);
+    if (!program && command === "node") return this.#node(args, options);
     if (!program) return finished(`jsh: command not found: ${command}\r\n`, 127, options);
     const kernels = await (this.#kernels ??= openPinnedKernels());
     const { spawnProcess } = await import("./process.mjs");
@@ -271,6 +272,25 @@ export class WebContainer {
       kill: () => { spawned.kill(); },
       resize: ({ cols, rows }) => { spawned.resize(cols, rows); },
     };
+  }
+
+  /**
+   * `node`: the in-tab Node runtime (node-host.mjs), in a worker of its own over the live tree. Which path runs
+   * JavaScript is the runtime kernel's (HK-18, `builtin`), asked before anything starts; where each module resolves is
+   * its resolve word's (HK-20), from the table of its answers read once for this container.
+   */
+  async #node(args, options) {
+    const kernels = await (this.#kernels ??= openPinnedKernels());
+    const path = String(await kernels.builtin.decide("js yes no no")).trim();
+    if (path !== "runtime") return finished(`jsh: node: the runtime kernel answered ${path} to "builtin js yes no no"
+`, 126, options);
+    const [{ spawnNode }, { decisionTable }] = await Promise.all([import("./node-host.mjs"), import("./resolve.mjs")]);
+    this.#resolveTable ??= decisionTable((line) => kernels.resolve.decide(line));
+    const cwd = this.#at(options.cwd ?? ".");
+    const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
+    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table: await this.#resolveTable });
+    const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
+    return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
   }
 
   teardown() {

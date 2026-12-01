@@ -8,6 +8,7 @@ store-worker.bundle.mjs
 session-worker.bundle.mjs
 wasi-worker.bundle.mjs
 kernel-worker.bundle.mjs
+node-worker.bundle.mjs
 wasi-jco.bundle.mjs
 wasi/jco/
 fixtures/wasi/target/

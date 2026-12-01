@@ -68,15 +68,20 @@ const quickstart = async () => {
   const made = await webcontainerInstance.fs.readFile("out/made.txt", "utf-8");
   await new Promise((done) => setTimeout(done, 0));
   watcher.close();
-  const node = await webcontainerInstance.spawn("node", ["-v"]);
+  // node runs in the tab (Phase 2); npm is not a command yet, and says so, never a fake.
+  const node = await webcontainerInstance.spawn("node", ["-e", "console.log(require('path').posix.join('in', 'tab'))"]);
+  let nodeOut = "";
+  await node.output.pipeTo(new WritableStream({ write(data) { nodeOut += data; } }));
   const nodeCode = await node.exit;
+  const npm = await webcontainerInstance.spawn("npm", ["-v"]);
+  const npmCode = await npm.exit;
   // A snapshot @webcontainer/snapshot wrote, mounted as WebContainers' docs show it.
   await webcontainerInstance.fs.mkdir("snap");
   await webcontainerInstance.mount(await (await fetch("./fixtures/webcontainer-snapshot/tree.bin")).arrayBuffer(), { mountPoint: "snap" });
   const snapped = await webcontainerInstance.fs.readFile("snap/many/f20.txt", "utf-8");
   const exported = await webcontainerInstance.export(".", { format: "zip" });
   webcontainerInstance.teardown();
-  return { boot, spawnToExit, packageJSON, installed, installCode, edited, writeCode, made, heard, nodeCode, snapped, zip: exported.length, isolated: globalThis.crossOriginIsolated };
+  return { boot, spawnToExit, packageJSON, installed, installCode, edited, writeCode, made, heard, nodeCode, nodeOut, npmCode, snapped, zip: exported.length, isolated: globalThis.crossOriginIsolated };
 };
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
@@ -98,7 +103,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(run.writeCode, 0);
       assert.equal(run.made, "written by a program", "a file a program wrote, read by the API");
       assert.ok(run.heard.includes("rename out/made.txt"), `the watcher heard the program's write: ${JSON.stringify(run.heard)}`);
-      assert.equal(run.nodeCode, 127, "node is a command not found until Phase 2, never a fake");
+      assert.equal(run.nodeCode, 0, run.nodeOut);
+      assert.equal(run.nodeOut, "in/tab\r\n", "node ran in the tab");
+      assert.equal(run.npmCode, 127, "npm is a command not found until it is one, never a fake");
       assert.equal(run.snapped, "file 20");
       assert.ok(headers.every((names) => !names.includes("cross-origin-opener-policy") && !names.includes("cross-origin-embedder-policy")));
 
