@@ -123,3 +123,10 @@ Feature: holospace
     When prism-code check proves its 4 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with remember are answered by the agent kernel, by HolospaceRemember
+
+  @HK-63 @build
+  Scenario: A local model runs only when its piece table is the pinned one, every piece was admitted by its own BLAKE3 label, its engine's files are the pinned ones and its licence was checked; missing pieces are fetched only on the person's yes
+    Given the model in app/src/HolospaceWeightsProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with weights are answered by the agent kernel, by HolospaceWeights

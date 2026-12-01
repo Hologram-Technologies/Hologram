@@ -512,5 +512,30 @@ spec("remember", "HK-62", "Whether a memory is saved",
  [("person none no", "save"), ("agent none no", "ask"), ("agent none yes", "ask"), ("model fresh yes", "save")],
  "A memory is saved only when the person writes it or says yes to it; an agent's or a model's proposal, from a clean or a tainted session, waits for the person")
 
+# HK-63 weights: whether a local model (its weights and its inference engine) may be fetched or run (D18, D21)
+spec("weights", "HK-63", "Whether a local model may run",
+ "decide whether a local model's weights may be fetched, and whether the model may run, from what was checked of its pieces, its engine and its licence",
+ [("table", ["pinned", "other"], "whether the piece table is the one the model is pinned by, by its BLAKE3 label"),
+  ("pieces", ["all", "missing"], "whether every piece is held and was admitted by its own label"),
+  ("engine", ["pinned", "other"], "whether every file of the inference engine is the one pinned, by its label"),
+  ("licence", ["checked", "unknown"], "whether the model's licence was checked to allow running and keeping it"),
+  ("approval", ["none", "person"], "whether the person said yes to fetching what is missing, its size shown first")],
+ ["run", "fetch", "ask", "refuse"],
+ [([("table", "other")], "refuse", "weights not pinned by their table never run"),
+  ([("engine", "other")], "refuse", "an engine that is not the pinned one never runs a model"),
+  ([("licence", "unknown")], "refuse", "a model whose licence was not checked is not kept or run"),
+  ([("pieces", "missing"), ("approval", "person")], "fetch", "missing pieces are fetched on the person's yes"),
+  ([("pieces", "missing")], "ask", "missing pieces wait for the person's yes")],
+ "run", "every piece admitted, the engine pinned, the licence checked",
+ [("never", [("table", "other")], "run", "never with a table that is not the pinned one"),
+  ("never", [("engine", "other")], "run", "never on an engine that is not pinned"),
+  ("never", [("licence", "unknown")], "run", "never with a licence not checked"),
+  ("never", [("pieces", "missing")], "run", "never before every piece is admitted"),
+  ("never", [("approval", "none")], "fetch", "never fetched without the person's yes"),
+  ("never", [("table", "other")], "fetch", "never fetched for a table that is not pinned"),
+  ("always", [("table", "pinned"), ("pieces", "all"), ("engine", "pinned"), ("licence", "checked")], "run", "a pinned, whole, checked model on a pinned engine runs")],
+ [("pinned all pinned checked none", "run"), ("pinned missing pinned checked none", "ask"), ("pinned missing pinned checked person", "fetch"), ("other all pinned checked person", "refuse"), ("pinned all other checked none", "refuse")],
+ "A local model runs only when its piece table is the pinned one, every piece was admitted by its own BLAKE3 label, its engine's files are the pinned ones and its licence was checked; missing pieces are fetched only on the person's yes")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

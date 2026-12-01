@@ -38,6 +38,9 @@ function trigramsOf(text) {
 
 /** One file's contribution, by its κ: computed once in this tab. */
 const BY_LABEL = new Map();
+/** A file's chunks by its κ, and a chunk's int8 vector by (model, text): each computed once in this tab. */
+const CHUNKS = new Map();
+const VECTORS = new Map();
 function entryOf(label, bytes, path) {
   let e = BY_LABEL.get(label);
   if (e) return e;
@@ -166,5 +169,33 @@ export function openIndex({ kernels, vfs, root = "/workspace", privacy = "open",
     return out.slice(0, limit);
   }
 
-  return Object.freeze({ refresh, search, symbols, codebase, get label() { return current.label; }, files: () => [...current.files.keys()].sort() });
+  /**
+   * Semantic search (D18, D21): the indexed files' chunks embedded in the tab by `embedder` (agent-embed.mjs), each
+   * chunk once per (model, text) κ, kept as int8; the query embedded and the chunks ranked by cosine. Only files the
+   * index word admitted are ever embedded. [{ path, line, text, score }], best first.
+   */
+  async function semantic(query, { embedder, k = 10 } = {}) {
+    const { chunksOf, quantize } = await import("./agent-embed.mjs");
+    const chunks = [];
+    for (const [path, f] of current.files) {
+      let cs = CHUNKS.get(f.label);
+      if (!cs) { cs = chunksOf(path, f.entry.text); CHUNKS.set(f.label, cs); }
+      for (const c of cs) chunks.push({ ...c, path });
+    }
+    const missing = chunks.filter((c) => !VECTORS.has(`${embedder.model}|${c.text}`));
+    for (let i = 0; i < missing.length; i += 16) {
+      const batch = missing.slice(i, i + 16);
+      const vs = await embedder.embed(batch.map((c) => c.text));
+      batch.forEach((c, j) => VECTORS.set(`${embedder.model}|${c.text}`, quantize(vs[j])));
+    }
+    const [q] = await embedder.embed([String(query)], { query: true });
+    const scored = chunks.map((c) => {
+      const { q: v, scale } = VECTORS.get(`${embedder.model}|${c.text}`);
+      let s = 0; for (let i = 0; i < v.length; i += 1) s += v[i] * q[i];
+      return { path: c.path, line: c.line, text: c.text.slice(0, LINE_MOST * 4), score: s * scale };
+    });
+    return scored.sort((a, b) => b.score - a.score).slice(0, k);
+  }
+
+  return Object.freeze({ refresh, search, symbols, codebase, semantic, get label() { return current.label; }, files: () => [...current.files.keys()].sort() });
 }

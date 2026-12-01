@@ -62,7 +62,7 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null }) {
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null }) {
   // The codebase index over the branch (agent-index.mjs, HK-32), brought to the branch as it is before each search.
   let codebaseIndex = index;
   const indexed = async () => { codebaseIndex ??= openIndex({ kernels, vfs: branch.vfs, root }); await codebaseIndex.refresh(); return codebaseIndex; };
@@ -82,7 +82,14 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     const t = TOOLS[name];
     if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
     if (name === "list_files") { const all = [...filesOf(branch.vfs, root).keys()]; const d = rel(input.dir); return all.filter((p) => !d || p.startsWith(`${d}/`)).sort(); }
-    if (name === "codebase_search") return (await indexed()).codebase(String(input.query ?? "")).map((h) => `${h.path}:${h.line}: ${h.text.slice(0, 300)}  (${h.why})`);
+    if (name === "codebase_search") {
+      // Definitions and words first; then, with the pinned embedder open (agent-models.mjs), the closest code by meaning.
+      const idx = await indexed();
+      const lexical = idx.codebase(String(input.query ?? "")).map((h) => `${h.path}:${h.line}: ${h.text.slice(0, 300)}  (${h.why})`);
+      if (!embedder) return lexical;
+      const near = (await idx.semantic(String(input.query ?? ""), { embedder, k: 8 })).map((h) => `${h.path}:${h.line}: ${h.text.split("\n")[0].slice(0, 300)}  (close in meaning, ${h.score.toFixed(2)})`);
+      return [...lexical.slice(0, 12), ...near.filter((n) => !lexical.some((l) => l.split(":")[0] === n.split(":")[0] && l.split(":")[1] === n.split(":")[1]))];
+    }
     if (name === "search") {
       // Through the index: its trigrams narrow the files, and an ignored or secret file is never in it.
       const hits = (await indexed()).search(String(input.pattern ?? ""), { dir: rel(input.dir) });

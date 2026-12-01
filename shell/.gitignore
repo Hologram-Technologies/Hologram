@@ -21,5 +21,6 @@ hash/target/
 terminal/xterm/
 fixtures/http/target/
 test/.toolchain/
+test/.models/
 fixtures/wasi-suite/cases/
 fixtures/wasi-suite/tools/

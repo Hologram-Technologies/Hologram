@@ -150,3 +150,10 @@ level = "build"
 suite = "holospace"
 statement = "A memory is saved only when the person writes it or says yes to it; an agent's or a model's proposal, from a clean or a tainted session, waits for the person"
 theorems = ["HolospaceRememberProofs.rememberInv001Holds", "HolospaceRememberProofs.rememberInv002Holds", "HolospaceRememberProofs.rememberInv003Holds", "HolospaceRememberProofs.rememberInv004Holds"]
+
+[[id]]
+id = "HK-63"
+level = "build"
+suite = "holospace"
+statement = "A local model runs only when its piece table is the pinned one, every piece was admitted by its own BLAKE3 label, its engine's files are the pinned ones and its licence was checked; missing pieces are fetched only on the person's yes"
+theorems = ["HolospaceWeightsProofs.weightsInv001Holds", "HolospaceWeightsProofs.weightsInv002Holds", "HolospaceWeightsProofs.weightsInv003Holds", "HolospaceWeightsProofs.weightsInv004Holds", "HolospaceWeightsProofs.weightsInv005Holds", "HolospaceWeightsProofs.weightsInv006Holds", "HolospaceWeightsProofs.weightsInv007Holds"]

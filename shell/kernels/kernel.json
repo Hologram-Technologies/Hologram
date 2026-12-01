@@ -61,11 +61,12 @@
     "taint",
     "index",
     "claim",
-    "remember"
+    "remember",
+    "weights"
    ],
-   "blake3": "blake3:1d4f170a6cb9969d74e4c14424d092b11931c6e01a321d341ca4ccec1073537f",
-   "sha256": "sha256:1f98f4a4a8db46ca88af7cc2c3a1faed18c8ba3074b10cde852744452e9b0c07",
-   "vectors": 223,
+   "blake3": "blake3:99b2692379b158c6d3471f30363d122a7f4ca4ff6a2908ffea89e265bf6490f4",
+   "sha256": "sha256:aea8346eb592670cee6dfaeaf90e07a32670bc0d80ed0f2e4802b73414dcdaec",
+   "vectors": 234,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   }
  ]
