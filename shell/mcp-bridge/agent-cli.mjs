@@ -8,14 +8,20 @@
 // branch's checkpoint, the tree, the transcript's head. Exit 0 when the agent answered, 1 when the tab refused, 2 on
 // a usage error.
 //
-//   holospace-agent "<goal>" [--mode agent|plan|ask] [--port 7358] [--origin <holospace page origin>] [--key <file>] [--json]
+//   holospace-agent "<goal>" [--mode agent|plan|ask] [--background [--read-only]] [--port 7358] [--origin <holospace page origin>] [--key <file>] [--json]
+//
+// With --background, the tab signs the task with its Prism ID and sends it to the person's other devices
+// (`agent.delegate`, docs/CURSOR-PARITY.md 3.3); the CLI prints the capsule's label and the result arrives in the
+// IDE's Agent Inbox, to be kept as a branch there.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const argv = process.argv.slice(2);
 const option = (name, fallback) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : fallback; };
-const goal = argv.find((a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && argv[i - 1] !== "--json"));
-if (!goal) { process.stderr.write("usage: holospace-agent \"<goal>\" [--mode agent|plan|ask] [--port 7358] [--origin <origin>] [--key <file>] [--json]\n"); process.exit(2); }
+const FLAGS = ["--json", "--background", "--read-only"];
+const goal = argv.find((a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !FLAGS.includes(argv[i - 1])));
+const background = argv.includes("--background");
+if (!goal) { process.stderr.write("usage: holospace-agent \"<goal>\" [--mode agent|plan|ask] [--background [--read-only]] [--port 7358] [--origin <origin>] [--key <file>] [--json]\n"); process.exit(2); }
 const json = argv.includes("--json");
 const pass = ["--port", "--origin", "--key"].flatMap((name) => argv.flatMap((a, i) => (a === name ? [a, argv[i + 1]] : [])));
 const bridge = spawn(process.execPath, [fileURLToPath(new URL("./bridge.mjs", import.meta.url)), ...pass], { stdio: ["pipe", "pipe", "inherit"] });
@@ -40,7 +46,7 @@ if (!init.result) { process.stderr.write(`holospace-agent: the bridge did not st
 // The bridge answers tool calls only once the person's tab is connected and paired; ask until it is.
 let answer;
 for (let tries = 0; tries < 600; tries += 1) {
-  answer = await rpc("tools/call", { name: "agent.run", arguments: { goal, mode: option("--mode", "agent") } });
+  answer = await rpc("tools/call", background ? { name: "agent.delegate", arguments: { task: goal, allowed: argv.includes("--read-only") ? "read" : "write" } } : { name: "agent.run", arguments: { goal, mode: option("--mode", "agent") } });
   const text = answer.result?.content?.[0]?.text ?? "";
   if (!(answer.result?.isError && /not connected|no holospace|waiting/i.test(text))) break;
   if (tries === 0) process.stderr.write("holospace-agent: waiting for your holospace tab to connect to the bridge…\n");
@@ -49,6 +55,11 @@ for (let tries = 0; tries < 600; tries += 1) {
 const text = answer.result?.content?.[0]?.text ?? JSON.stringify(answer.error ?? answer);
 if (answer.result?.isError || !answer.result) { process.stderr.write(`holospace-agent: refused: ${text}\n`); done(1); }
 const out = JSON.parse(text);
+if (background) { process.stdout.write(json ? `${JSON.stringify(out)}
+` : `sent to your other devices: ${out.capsule}
+base:   ${out.base}
+Its result arrives in the IDE's Agent Inbox.
+`); done(0); }
 if (json) process.stdout.write(`${JSON.stringify(out)}\n`);
 else process.stdout.write(`${out.answer ?? "(no answer)"}\n\nbranch:     ${out.branch}\ntree:       ${out.tree}\ntranscript: ${out.transcript}\nchanged:    ${out.changed.length ? out.changed.join(", ") : "nothing"}\n`);
 done(0);

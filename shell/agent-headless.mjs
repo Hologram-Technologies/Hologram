@@ -13,21 +13,36 @@ const RUN = Object.freeze({
   annotations: { readOnlyHint: false, openWorldHint: false },
 });
 
-/** `tools` (agentTools) with `agent.run` added, run by `session` (agentSession) on its branch. */
-export function withAgentRun(tools, session, { kernels, maxTurns = 12 }) {
+// 3.3, from the CLI: the CLI holds no Prism ID, so it asks the person's paired tab to sign and send the task to their
+// other devices (agent-inbox.mjs). Class network: the branch's files leave this tab, sealed, for the person's devices.
+const DELEGATE = Object.freeze({
+  name: "agent.delegate",
+  description: "Send a task to run in the background on another of the person's devices, starting from the agent's branch as it is; its result comes back as a branch to keep. Gives the capsule's BLAKE3 label.",
+  inputSchema: { type: "object", properties: { task: { type: "string", description: "what the agent should do there" }, allowed: { type: "string", enum: ["read", "write"], description: "what it may do there: read, or write its own branch (default)" } }, required: ["task"], additionalProperties: false },
+  annotations: { readOnlyHint: false, openWorldHint: true },
+});
+
+/** `tools` (agentTools) with `agent.run` added, run by `session` (agentSession) on its branch; with `inbox`, `agent.delegate` too. */
+export function withAgentRun(tools, session, { kernels, maxTurns = 12, inbox = null }) {
+  const NAMES = new Set([RUN.name, ...(inbox ? [DELEGATE.name] : [])]);
   async function call(calls, caller) {
-    const mine = calls.filter((c) => c.name === RUN.name);
-    const rest = calls.filter((c) => c.name !== RUN.name);
+    const mine = calls.filter((c) => NAMES.has(c.name));
+    const rest = calls.filter((c) => !NAMES.has(c.name));
     const theirs = rest.length ? await tools.call(rest, caller) : [];
     const decided = await askAll(kernels, mine.map((c) => ["tool", {
       granted: caller.granted ? "yes" : "no", live: caller.live ? "yes" : "no", signed: caller.signed ? "yes" : "no", bound: caller.bound ? "yes" : "no",
-      scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no", effect: "write",
+      scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no", effect: c.name === DELEGATE.name ? "network" : "write",
       allowed: ["read", "write", "network"].includes(caller.allowed) ? caller.allowed : "?", offline: tools.session?.offline ? "yes" : "no",
       tainted: tools.session?.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none",
     }]));
     const ran = [];
     for (const [i, c] of mine.entries()) {
       if (decided[i] !== "ok") { ran.push({ id: c.id, name: c.name, answer: decided[i] }); continue; }
+      if (c.name === DELEGATE.name) {
+        const sent = await inbox.send({ live: session.branch.vfs, task: String(c.input?.task ?? "").slice(0, 8000), grants: { allowed: c.input?.allowed === "read" ? "read" : "write" }, to: { kind: "device", account: inbox.me } });
+        ran.push({ id: c.id, name: c.name, answer: "ok", result: { capsule: sent.label, base: sent.capsule.base } });
+        continue;
+      }
       const goal = String(c.input?.goal ?? "");
       const mode = ["agent", "plan", "ask"].includes(c.input?.mode) ? c.input.mode : "agent";
       const out = await session.run(goal, { mode, maxTurns });
@@ -36,5 +51,5 @@ export function withAgentRun(tools, session, { kernels, maxTurns = 12 }) {
     }
     return calls.map((c) => [...theirs, ...ran].find((r) => r.id === c.id));
   }
-  return Object.freeze({ ...tools, call, list: tools.list, mcpList: () => [...mcpToolList(), RUN] });
+  return Object.freeze({ ...tools, call, list: tools.list, mcpList: () => [...mcpToolList(), RUN, ...(inbox ? [DELEGATE] : [])] });
 }

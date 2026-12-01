@@ -388,7 +388,30 @@ async function begin() {
   // egress word; with none named, the holo is handed over as a file.
   // A GitHub token is the vault's: the secret worker attaches it, so this page only asks it to send (started on first use).
   let vaultHere = null;
-  const send = (name, url, init) => (vaultHere ??= secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" }))).send(name, url, init);
+  const send = (name, url, init, options) => (vaultHere ??= secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" }))).send(name, url, init, options);
+  // The person's agent settings as every agent call here takes them: their own, with each team policy applied (HK-35).
+  // The agent's modules are one bundle, fetched when first asked for (agent-page.mjs).
+  let agentModules = null;
+  const agentPage = () => (agentModules ??= import(/* @vite-ignore */ new URL("./agent-page.bundle.mjs", import.meta.url).href));
+  const agentSettings = async () => {
+    const { effectiveSettings } = await agentPage();
+    const own = await readSettings(h.store, space.id);
+    if (!own) return null;
+    const verify = state.devices?.identity?.verify ?? (async () => { throw new Error("no Prism ID"); });
+    return (await effectiveSettings({ kernels: h.kernels, store: h.store, space: space.id, settings: own, verify, origin: location.origin })).settings;
+  };
+  // The agent the IDE is given (agent-host.mjs), with the inbox of the person's other devices when a Prism ID is here.
+  const ideAgent = async (workspace) => {
+    const vault = { send };
+    const { pageAgent, sessionOn, agentInbox } = await agentPage();
+    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings });
+    const sync = await state.devices?.start?.().catch(() => null);
+    const identity = state.devices?.identity;
+    if (!sync || !identity?.account?.()) return ai;
+    const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
+      sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox" }) });
+    return Object.freeze({ ...ai, inbox });
+  };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
   terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
 
@@ -703,9 +726,12 @@ async function begin() {
       const build = builds({ replace: (holoBytes) => replace(holoBytes), open: (holoBytes) => h.open(holoBytes), run: (judged) => h.run(judged), labelOf, view: viewFiles, running: () => running, ask: (request) => answer(request) });
       state.ideBuilds = () => build.tried();
       stopIde?.();
+      const ideWorkspace = live(dev ? mirroredWorkspace(space.workspace) : space.workspace);
+      // A page whose agent cannot be made (no store to keep its branch) offers the IDE none, as before.
+      const ai = await ideAgent(ideWorkspace).catch((error) => { say("agent-panel", `The agent is not offered: ${error?.message ?? error}`); return null; });
       stopIde = serveIde({
-        frame, ideOrigin, kernels: h.kernels, build,
-        space: { workspace: live(dev ? mirroredWorkspace(space.workspace) : space.workspace), storage: space.storage },
+        frame, ideOrigin, kernels: h.kernels, build, ai,
+        space: { workspace: ideWorkspace, storage: space.storage },
         connect: { space: { id: space.id, address }, app: { address, name: opened.name, from: published, holo: bytes }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
         onWritable: (listener) => h.store.onWritable(listener),
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
@@ -1191,6 +1217,7 @@ function devices(h, store, initial) {
   framed.then(() => { if (state.frame?.shown) { panel.hidden = false; if (frame.account) start().catch(() => null); } });
   paint();
   state.devices = {
+    identity,
     setting: () => ({ relay: setting.relay, ice: [...setting.ice], kept: setting.kept }),
     choose,
     start,
