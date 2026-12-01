@@ -139,3 +139,66 @@ export function http2Module({ EventEmitter }) {
   class Http2ServerResponse extends EventEmitter {}
   return { constants: HTTP2_CONSTANTS, connect: refuse("http2.connect"), createServer: refuse("http2.createServer"), createSecureServer: refuse("http2.createSecureServer"), getDefaultSettings: () => ({ headerTableSize: 4096, enablePush: true, initialWindowSize: 65535, maxFrameSize: 16384, maxConcurrentStreams: 4294967295, maxHeaderListSize: 65535, maxHeaderSize: 65535, enableConnectProtocol: false }), getPackedSettings: refuse("http2.getPackedSettings"), getUnpackedSettings: refuse("http2.getUnpackedSettings"), sensitiveHeaders: Symbol("nodejs.http2.sensitiveHeaders"), Http2ServerRequest, Http2ServerResponse };
 }
+
+//   diagnostics_channel  named channels to publish on and subscribe to, and tracing channels (start, end, asyncStart,
+//                  asyncEnd, error) around a call, as Node's: a message reaches every subscriber at once
+export function diagnosticsChannelModule() {
+  const channels = new Map();
+  class Channel {
+    constructor(name) { this.name = name; this._subscribers = []; this._stores = new Map(); }
+    get hasSubscribers() { return this._subscribers.length > 0 || this._stores.size > 0; }
+    publish(message) { for (const fn of [...this._subscribers]) { try { fn(message, this.name); } catch (error) { queueMicrotask(() => { throw error; }); } } }
+    subscribe(fn) { this._subscribers.push(fn); }
+    unsubscribe(fn) { const i = this._subscribers.indexOf(fn); if (i < 0) return false; this._subscribers.splice(i, 1); return true; }
+    bindStore(store, transform) { this._stores.set(store, transform); }
+    unbindStore(store) { return this._stores.delete(store); }
+    runStores(data, fn, thisArg, ...args) {
+      let run = () => { this.publish(data); return fn.apply(thisArg, args); };
+      for (const [store, transform] of this._stores) { const inner = run; run = () => store.run(transform ? transform(data) : data, inner); }
+      return run();
+    }
+  }
+  const channel = (name) => { if (!channels.has(name)) channels.set(name, new Channel(name)); return channels.get(name); };
+  class TracingChannel {
+    constructor(nameOrChannels) {
+      const part = (p) => (typeof nameOrChannels === "string" ? channel(`tracing:${nameOrChannels}:${p}`) : nameOrChannels[p]);
+      this.start = part("start"); this.end = part("end"); this.asyncStart = part("asyncStart"); this.asyncEnd = part("asyncEnd"); this.error = part("error");
+    }
+    get hasSubscribers() { return [this.start, this.end, this.asyncStart, this.asyncEnd, this.error].some((c) => c.hasSubscribers); }
+    subscribe(handlers) { for (const [k, fn] of Object.entries(handlers)) this[k]?.subscribe(fn); }
+    unsubscribe(handlers) { let all = true; for (const [k, fn] of Object.entries(handlers)) all = (this[k]?.unsubscribe(fn) ?? false) && all; return all; }
+    traceSync(fn, context = {}, thisArg, ...args) {
+      if (!this.hasSubscribers) return fn.apply(thisArg, args);
+      return this.start.runStores(context, () => {
+        try { context.result = fn.apply(thisArg, args); return context.result; }
+        catch (error) { context.error = error; this.error.publish(context); throw error; }
+        finally { this.end.publish(context); }
+      });
+    }
+    tracePromise(fn, context = {}, thisArg, ...args) {
+      if (!this.hasSubscribers) return fn.apply(thisArg, args);
+      return this.start.runStores(context, () => {
+        try {
+          const promise = Promise.resolve(fn.apply(thisArg, args));
+          return promise.then((result) => { context.result = result; this.asyncStart.publish(context); this.asyncEnd.publish(context); return result; },
+            (error) => { context.error = error; this.error.publish(context); this.asyncStart.publish(context); this.asyncEnd.publish(context); throw error; });
+        } catch (error) { context.error = error; this.error.publish(context); throw error; }
+        finally { this.end.publish(context); }
+      });
+    }
+    traceCallback(fn, position = -1, context = {}, thisArg, ...args) {
+      if (!this.hasSubscribers) return fn.apply(thisArg, args);
+      const at = position < 0 ? args.length + position : position;
+      const cb = args[at];
+      args[at] = (error, result) => { if (error) { context.error = error; this.error.publish(context); } else context.result = result; this.asyncStart.publish(context); try { return cb(error, result); } finally { this.asyncEnd.publish(context); } };
+      return this.traceSync(fn, context, thisArg, ...args);
+    }
+  }
+  return {
+    channel, Channel,
+    hasSubscribers: (name) => channels.get(name)?.hasSubscribers ?? false,
+    subscribe: (name, fn) => channel(name).subscribe(fn),
+    unsubscribe: (name, fn) => channel(name).unsubscribe(fn),
+    tracingChannel: (name) => new TracingChannel(name),
+  };
+}

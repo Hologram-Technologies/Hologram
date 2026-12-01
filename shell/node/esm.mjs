@@ -11,7 +11,20 @@
 //
 // Not here: an import cycle among ES modules (a module's URL depends on its rewritten source, so a cycle cannot be
 // written down; it is refused, ERR_ESM_CYCLE), and require() of an ES module (ERR_REQUIRE_ESM).
-import { init, parse } from "../vendor/es-module-lexer/lexer.minimal.js";
+import { init as lexerInit, parse } from "../vendor/es-module-lexer/lexer.minimal.js";
+import { blake3Hex } from "../hash.mjs";
+
+// Outside a browser (a Node worker, under test), a rewritten module is a file named by the BLAKE3 of its text: data:
+// URLs would nest each module's imports inside it, without bound, and the same text is written once.
+let nodeFiles = null;
+const init = async () => {
+  await lexerInit();
+  if (nodeFiles || (typeof Blob === "function" && typeof URL.createObjectURL === "function" && typeof WorkerGlobalScope !== "undefined")) return;
+  const [fs, os, path, url] = await Promise.all([import(/* @vite-ignore */ "node:fs"), import(/* @vite-ignore */ "node:os"), import(/* @vite-ignore */ "node:path"), import(/* @vite-ignore */ "node:url")]);
+  const dir = path.join(os.tmpdir(), "holospace-esm");
+  fs.mkdirSync(dir, { recursive: true });
+  nodeFiles = (text) => { const bytes = new TextEncoder().encode(text); const file = path.join(dir, `${blake3Hex(bytes)}.mjs`); if (!fs.existsSync(file)) fs.writeFileSync(file, bytes); return url.pathToFileURL(file).href; };
+};
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public await".split(" "));
@@ -25,7 +38,7 @@ const exportable = (names) => names.filter((n) => IDENTIFIER.test(n) && !RESERVE
 export function esmLoader({ resolver, core, requireFile, readFile, keepAlive = () => () => {} }) {
   const urls = new Map(); // path or "node:name" -> URL
   const inBrowser = typeof Blob === "function" && typeof URL.createObjectURL === "function" && typeof WorkerGlobalScope !== "undefined";
-  const urlOf = (text) => (inBrowser ? URL.createObjectURL(new Blob([text], { type: "text/javascript" })) : `data:text/javascript;base64,${base64(text)}`);
+  const urlOf = (text) => (inBrowser ? URL.createObjectURL(new Blob([text], { type: "text/javascript" })) : nodeFiles ? nodeFiles(text) : `data:text/javascript;base64,${base64(text)}`);
   const failure = (code, message) => Object.assign(new Error(message), { code });
 
   const synthetic = (expression, value) => {
@@ -52,7 +65,11 @@ export function esmLoader({ resolver, core, requireFile, readFile, keepAlive = (
       const edits = [];
       const next = new Set(stack).add(path);
       for (const i of imports) {
-        if (i.d === -1) edits.push([i.s, i.e, target(resolved(i.n, path), next)]);
+        if (i.d === -1) {
+          edits.push([i.s, i.e, target(resolved(i.n, path), next)]);
+          // An import attribute (with { type: "json" }) goes: what the specifier now names is a JavaScript module.
+          if (i.a > -1) { const close = source.indexOf("}", i.a); if (close > i.e) edits.push([i.e + 1, close + 1, ""]); }
+        }
         else if (i.d === -2) edits.push([i.s, i.e, `globalThis.__holospaceMeta(${JSON.stringify(path)})`]);
         else edits.push([i.ss, i.d, `globalThis.__holospaceImport.bind(null, ${JSON.stringify(path)})`]);
       }

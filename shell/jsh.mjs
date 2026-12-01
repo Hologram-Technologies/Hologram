@@ -17,7 +17,7 @@ import { normalize } from "./vfs.mjs";
 
 const BUILTINS = new Set(["cd", "pwd", "echo", "export", "unset", "env", "exit", "true", "false", ":", "jobs", "fg", "bg", "wait", "kill", "clear", "which", "type", "cat", "ls", "mkdir", "rm", "touch", "mv", "cp", "sleep", "history"]);
 /** Commands that are never looked up in PATH: started by `launch` by name. */
-const STARTED = new Set(["node", "npm", "npx", "pnpm", "yarn", "jsh"]);
+const STARTED = new Set(["node", "npm", "npx", "pnpm", "yarn", "jsh", "sh"]);
 const dec = new TextDecoder();
 
 /**
@@ -43,7 +43,7 @@ export function createJsh({ fs, read, launch, has = () => true, cwd = "/", env =
   // Where a command name leads: a builtin, a JavaScript file run by node, or a command started by name.
   function lookup(name, cmdEnv) {
     if (BUILTINS.has(name)) return { kind: "builtin" };
-    if (STARTED.has(name) && name !== "jsh") return { kind: "started", command: name };
+    if (STARTED.has(name) && name !== "jsh" && name !== "sh") return { kind: "started", command: name };
     if (name.includes("/")) {
       const path = at(name);
       if (!exists(path)) return { kind: "missing", message: `jsh: ${name}: No such file or directory\n`, code: 127 };

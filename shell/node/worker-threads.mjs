@@ -77,7 +77,7 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
       const eval_ = Boolean(options.eval);
       const target = eval_ ? null : toPath(filename);
       this.threadId = (threads += 1) + (worker?.threadId ?? 0) * 1000;
-      this.resourceLimits = {};
+      this.resourceLimits = { ...(options.resourceLimits ?? {}) };
       const channel = new NativeChannel();
       this.#port = new MessagePort(channel.port1);
       this.#port.on("message", (value) => this.emit("message", value));
@@ -91,7 +91,7 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
       const env = options.env && typeof options.env === "object" ? Object.fromEntries(Object.entries(options.env).map(([k, v]) => [k, String(v)])) : { ...process.env };
       this.#child = spawnChild({
         command: "node", args: eval_ ? ["-e", String(filename), ...argv] : [target, ...argv], cwd: cwd(), env,
-        worker: { port: channel.port2, workerData: options.workerData ?? null, threadId: this.threadId },
+        worker: { port: channel.port2, workerData: options.workerData ?? null, threadId: this.threadId, ...(options.resourceLimits?.stackSizeMb ? { stackSizeMb: Number(options.resourceLimits.stackSizeMb) } : {}) },
       }, {
         output: (fd, data) => { const out = fd === 2 ? process.stderr : process.stdout; if (!(fd === 2 ? options.stderr : options.stdout)) out.write(typeof data === "string" ? data : data); },
         exit: (code) => this.#ended(code),

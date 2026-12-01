@@ -57,7 +57,8 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
     [offset, length, position] = readArgs(buffer, offset, length, position);
     const f = fileOf(fd, "read");
     if (!f.flags.read) throw badf(fd, "read");
-    const bytes = vfs.fs.readFile(f.path);
+    // The bytes as held (no copy of the whole file for each part read).
+    const bytes = vfs.fs.view(f.path);
     const from = position === null || position < 0 ? f.position : position;
     const n = Math.max(0, Math.min(length, bytes.length - from));
     buffer.set(bytes.subarray(from, from + n), offset);

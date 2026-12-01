@@ -95,7 +95,14 @@ test("npm install, npm run (pre and post, a package's command), npx, npm install
     assert.equal(again.code, 0, again.out);
     const notThere = await run(c, "npx", ["nothing-here"]);
     assert.equal(notThere.code, 1);
-    assert.match(notThere.out, /not installed/);
+    assert.match(notThere.out, /nothing-here is not in the registry/, "npx fetches what is not installed, and the registry has no such package");
+    assert.match((await run(c, "npx", ["--no-install", "nothing-here"])).out, /not installed here, and --no-install was given/);
+    // A version named: fetched into ~/.npm/_npx (named by the spec's BLAKE3), then run; again, run from there.
+    const fetched = await run(c, "npx", ["greet@1.0.0", "fetched"]);
+    assert.equal(fetched.out, "greet says fetched one\n", "1.0.0 itself, not the 1.1.0 installed in the project");
+    assert.equal((await c.fs.readdir(".npm/_npx")).length, 1, "one install, and nothing left by the fetch that failed");
+    assert.equal((await run(c, "npx", ["greet@1.0.0", "again"])).out, "greet says again one\n");
+    assert.equal((await c.fs.readdir(".npm/_npx")).length, 1, "the same spec, the same install");
     const refused = await run(c, "npm", ["publish"]);
     assert.equal(refused.code, 1);
     assert.match(refused.out, /npm publish is not provided here/);

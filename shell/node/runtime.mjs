@@ -232,11 +232,30 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   const scope = globalThis;
   Object.assign(scope, { process, console: console_, Buffer: core("buffer").Buffer, global: scope, setTimeout: setTimeoutT, setInterval: setIntervalT, setImmediate: setImmediateT, clearTimeout: untrack, clearInterval: untrack, clearImmediate: untrack, queueMicrotask: (fn) => native.queueMicrotask(() => guard(fn)) });
   // fetch() to this container's own loopback goes over its network, as http does; any other URL is the engine's fetch.
+  // Work the engine does for the program, asynchronously, keeps the process alive until it settles, as it does in Node
+  // (a compile on its thread pool, a request on its loop): a program that awaits only that still runs to its end.
+  const held = (promise) => { const release = keepAlive(); return Promise.resolve(promise).finally(release); };
+  const W = scope.WebAssembly;
+  if (W && !W.__holospaceHeld) {
+    const compile = W.compile.bind(W), instantiate = W.instantiate.bind(W);
+    W.compile = (...args) => held(compile(...args));
+    W.instantiate = (...args) => held(instantiate(...args));
+    if (W.compileStreaming) { const cs = W.compileStreaming.bind(W); W.compileStreaming = (...args) => held(cs(...args)); }
+    if (W.instantiateStreaming) { const is = W.instantiateStreaming.bind(W); W.instantiateStreaming = (...args) => held(is(...args)); }
+    Object.defineProperty(W, "__holospaceHeld", { value: true });
+  }
+  const subtle = scope.crypto?.subtle;
+  if (subtle && !subtle.__holospaceHeld) {
+    for (const name of ["digest", "encrypt", "decrypt", "sign", "verify", "generateKey", "deriveKey", "deriveBits", "importKey", "exportKey", "wrapKey", "unwrapKey"]) {
+      if (typeof subtle[name] === "function") { const fn = subtle[name].bind(subtle); try { Object.defineProperty(subtle, name, { value: (...args) => held(fn(...args)), configurable: true }); } catch { /* left as the engine has it */ } }
+    }
+    try { Object.defineProperty(subtle, "__holospaceHeld", { value: true }); } catch { /* frozen */ }
+  }
   const engineFetch = globalThis.fetch?.bind(globalThis);
   scope.fetch = async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    if (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || !transport) return engineFetch(request);
+    if (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || !transport) return held(engineFetch(request));
     // The process is kept alive until the connection is done, as Node keeps it for a socket.
     const release = keepAlive();
     const done = (f) => (...args) => { release(); return f(...args); };

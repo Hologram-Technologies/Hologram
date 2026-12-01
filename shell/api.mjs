@@ -35,6 +35,10 @@ export const auth = Object.freeze({
 });
 export const PreviewMessageType = Object.freeze({ UncaughtException: "PREVIEW_UNCAUGHT_EXCEPTION", UnhandledRejection: "PREVIEW_UNHANDLED_REJECTION", ConsoleError: "PREVIEW_CONSOLE_ERROR" });
 
+// What a Node process may load from (HK-20's root): the container's whole tree, its own and no one else's, as a
+// WebContainer's file system is its program's (/tmp, the npx cache and the workdir alike).
+const CONTAINER_ROOT = "/";
+
 // The page's package cache: one durable store (backing.mjs's best) for every container on the page, opened when first needed.
 let PACKAGE_CACHE = null;
 const packageCache = (kernels) => (PACKAGE_CACHE ??= import("./store.mjs").then(async ({ openStore, bestBacking }) => openStore(await bestBacking(), kernels)).catch(() => { PACKAGE_CACHE = null; return null; }));
@@ -149,6 +153,8 @@ export class WebContainer {
     // Where GitHub import reads from (Holospace's own option): { fetch, api, raw }; GitHub itself by default.
     this.#githubFrom = options.github ?? {};
     this.#vfs = createVfs();
+    // As on Linux: a /tmp for programs to write to (os.tmpdir() names it).
+    this.#vfs.fs.mkdir("/tmp", { recursive: true, mode: 0o1777 });
     this.#workdir = `/home/${options.workdirName ?? "project"}`;
     this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
     // The container's loopback network (network.mjs): a port opened by any of its processes is announced, as
@@ -260,7 +266,7 @@ export class WebContainer {
     // (`install: { cache: false }` keeps none). A package installed once is installed again with no network.
     const store = this.#keeper?.store ?? (from.cache === false ? null : await packageCache(kernels));
     const { cache: _cache, ...rest } = from;
-    return install({ fs: this.#vfs.fs, cwd: at, semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line), store, ...rest });
+    return install({ fs: this.#vfs.fs, cwd: at, semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), substitute: (line) => kernels.substitute.decide(line), tree: (line) => kernels.tree.decide(line), store, ...rest });
   }
 
   get workdir() { this.#alive(); return this.#workdir; }
@@ -340,7 +346,8 @@ export class WebContainer {
     const program = this.#commands.get(command);
     if (!program && command === "node") return this.#node(args, options);
     if (!program && ["npm", "npx", "pnpm", "yarn"].includes(command)) return this.#npm(command, args, options);
-    if (!program && command === "jsh") return this.#jsh(args, options);
+    // sh is jsh: a program that runs `sh -c <line>` (nodemon, npm-run-all and the like) gets the shell that reads it.
+    if (!program && (command === "jsh" || command === "sh")) return this.#jsh(args, options);
     if (!program) return finished(`jsh: command not found: ${command}\r\n`, 127, options);
     const kernels = await (this.#kernels ??= openPinnedKernels());
     const { spawnProcess } = await import("./process.mjs");
@@ -382,7 +389,7 @@ export class WebContainer {
     const { spawnNode } = await import("./node-host.mjs");
     const cwd = this.#at(options.cwd ?? ".");
     const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
-    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table, version: this.#options.nodeVersion, network: this.#network, onSpawn: (spec, sink) => this.#child(spec, sink) });
+    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: CONTAINER_ROOT, table, version: this.#options.nodeVersion, network: this.#network, onSpawn: (spec, sink) => this.#child(spec, sink) });
     const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
     return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
   }
@@ -444,7 +451,7 @@ export class WebContainer {
   }
 
   /** Whether spawn starts `command`: the runtime's own, or a program of the command table. */
-  #has(command) { return ["node", "npm", "npx", "pnpm", "yarn", "jsh"].includes(command) || this.#commands.has(command); }
+  #has(command) { return ["node", "npm", "npx", "pnpm", "yarn", "jsh", "sh"].includes(command) || this.#commands.has(command); }
 
   /**
    * A child a Node process asked for (child_process): `node` in a worker of its own, any other command by spawn, its
@@ -456,7 +463,7 @@ export class WebContainer {
       let table;
       try { table = await this.#nodeTable(); } catch (error) { sink.error(error); return null; }
       const { spawnNode } = await import("./node-host.mjs");
-      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table, worker: spec.worker ?? null, version: this.#options.nodeVersion, network: this.#network, onData: (fd, data) => sink.output(fd, data), onSpawn: (spec, inner) => this.#child(spec, inner) });
+      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: CONTAINER_ROOT, table, worker: spec.worker ?? null, version: this.#options.nodeVersion, network: this.#network, onData: (fd, data) => sink.output(fd, data), onSpawn: (spec, inner) => this.#child(spec, inner) });
       p.exit.then((code) => sink.exit(code));
       const writer = p.input.getWriter();
       return { input: (text) => writer.write(text).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill() };

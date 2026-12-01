@@ -109,6 +109,8 @@ export function createVfs({ now = () => Date.now() } = {}) {
       const copy = n.data.slice();
       return encoding && encoding !== "buffer" ? new TextDecoder(encoding === "utf-8" ? "utf8" : encoding).decode(copy) : copy;
     },
+    /** A file's bytes as held, not a copy: for a reader that takes a part at a time (a descriptor's read). Not to be changed. */
+    view(path) { const { node: n } = existing(path, "open"); if (n.type === "dir") throw fsError("EISDIR", "read", path); n.atime = now(); return n.data; },
     writeFile(path, data, { encoding, mode = 0o644, flag = "w" } = {}) {
       const found = walk(path, "open");
       if (!found.parent && found.node === root) throw fsError("EISDIR", "open", path);

@@ -9,6 +9,7 @@
 // provided: asked for, they are refused with a message, never answered by a stand-in. The version npm reports is
 // the one bundled with the Node a process reports (v22.21.0 bundles npm 10.9.4).
 import { createJsh } from "./jsh.mjs";
+import { blake3Hex } from "./hash.mjs";
 
 export const NPM_VERSION = "10.9.4";
 export const PNPM_VERSION = "9.15.9";
@@ -212,14 +213,37 @@ async function byScriptName(tool, command, rest, cwd, ctx) {
   refuse("ENOTPROVIDED", `${tool} ${command} is not provided here (install, add, run, exec, dlx, or a script's name)`);
 }
 
-// npx <command> [args]: a package's command from node_modules/.bin, nearest first. Not installed: refused (npx would
-// fetch it; here an install is `npm install`'s).
+// npx <package>[@<version>] [args]: a package's command, from node_modules/.bin here (when no version is named), else
+// installed first, as npm's npx does, into a folder of its own under ~/.npm/_npx named by the BLAKE3 of the spec, so
+// the same spec runs from the same install every time (and its files come from the page's package cache). --no-install
+// (or --no) refuses to fetch.
 async function npx(args, cwd, ctx) {
+  const noInstall = args.includes("--no-install") || args.includes("--no");
   const plain = args.filter((a) => a !== "--yes" && a !== "-y" && a !== "--no-install" && a !== "--no");
-  const [command, ...rest] = plain;
-  if (!command) refuse("EUSAGE", "npx needs a command");
-  const bin = binOf(ctx.fs, command.replace(/@[^/@]*$/, "").replace(/^@[^/]+\//, ""), cwd);
-  if (!bin) refuse("ENOTINSTALLED", `${command} is not installed in node_modules here: npm install it first (npx does not fetch packages here)`);
+  const [spec, ...rest] = plain;
+  if (!spec) refuse("EUSAGE", "npx needs a command");
+  const at = spec.indexOf("@", 1);
+  const pkg = at > 0 ? spec.slice(0, at) : spec;
+  const range = at > 0 ? spec.slice(at + 1) : "latest";
+  const name = pkg.replace(/^@[^/]+\//, "");
+  let bin = at < 0 ? binOf(ctx.fs, name, cwd) : null;
+  if (!bin) {
+    if (noInstall) refuse("ENOTINSTALLED", `${spec} is not installed here, and --no-install was given`);
+    if (!/^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/i.test(pkg)) refuse("EINVALIDPACKAGENAME", `${spec} is not a package this npx fetches (registry packages only)`);
+    const dir = `${(ctx.env.HOME ?? "/home").replace(/\/+$/, "")}/.npm/_npx/${blake3Hex(new TextEncoder().encode(`${pkg}@${range}`)).slice(0, 16)}`;
+    if (!ctx.fs.exists(`${dir}/node_modules/${pkg}/package.json`)) {
+      ctx.fs.mkdir(dir, { recursive: true });
+      ctx.fs.writeFile(`${dir}/package.json`, `${JSON.stringify({ name: "npx", version: "0.0.0", dependencies: { [pkg]: range } }, null, 2)}
+`);
+      // A fetch that fails leaves nothing behind.
+      try { await ctx.install(dir); } catch (error) { ctx.fs.rm(dir, { recursive: true, force: true }); throw error; }
+    }
+    const manifest = readJson(ctx.fs, `${dir}/node_modules/${pkg}/package.json`);
+    const bins = typeof manifest?.bin === "string" ? { [name]: manifest.bin } : manifest?.bin ?? {};
+    const target = bins[name] ?? Object.values(bins)[0];
+    if (!target) refuse("ENOBIN", `${spec} has no command to run`);
+    bin = join(`${dir}/node_modules/${pkg}`, String(target));
+  }
   return ctx.run("node", [bin, ...rest], { cwd, env: ctx.env });
 }
 

@@ -9,12 +9,26 @@ export function streamModule(EventEmitter) {
 
   class Stream extends EventEmitter {
     pipe(dest, options = {}) {
-      this.on("data", (chunk) => { if (dest.write(chunk) === false && this.pause) { this.pause(); dest.once("drain", () => this.resume()); } });
-      if (options.end !== false) this.on("end", () => dest.end());
-      this.on("error", (error) => dest.emit("error", error));
+      const ondata = (chunk) => { if (dest.write(chunk) === false && this.pause) { this.pause(); dest.once("drain", () => this.resume()); } };
+      const onend = () => dest.end();
+      const onerror = (error) => dest.emit("error", error);
+      this.on("data", ondata);
+      if (options.end !== false) this.on("end", onend);
+      this.on("error", onerror);
+      (this._pipes ??= []).push({ dest, ondata, onend, onerror });
       dest.emit("pipe", this);
       this.resume?.();
       return dest;
+    }
+    // Stops piping to `dest` (or to every destination): its listeners come off, and `dest` hears 'unpipe'.
+    unpipe(dest) {
+      for (const p of [...(this._pipes ?? [])]) {
+        if (dest !== undefined && p.dest !== dest) continue;
+        this.removeListener("data", p.ondata); this.removeListener("end", p.onend); this.removeListener("error", p.onerror);
+        this._pipes.splice(this._pipes.indexOf(p), 1);
+        p.dest.emit("unpipe", this);
+      }
+      return this;
     }
   }
 

@@ -34,11 +34,12 @@
     "resolve",
     "semver",
     "tree",
-    "install"
+    "install",
+    "substitute"
    ],
-   "blake3": "blake3:2b9e554ba00fee02b199d65690470e15b65f396e4f8bfb2f8fa4db2cd88c21ed",
-   "sha256": "sha256:e5187fe7d21ddcbe0887fa94f85cff0f4f8e1c2cffec8fafaf4309b44820ccb4",
-   "vectors": 902,
+   "blake3": "blake3:fe26e7a1108771ce665ce427a09752554054b6dbe80994a29c781ce883dc8656",
+   "sha256": "sha256:37124a16df38628050583b7fd106911380658efc11c9a4cb1eae92311f653fb8",
+   "vectors": 910,
    "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
   }
  ]

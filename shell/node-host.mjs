@@ -18,13 +18,14 @@ const KEEP = 16;
 /** How many Node processes are running now. */
 export const nodeProcesses = () => live;
 
-async function startWorker(entry) {
+async function startWorker(entry, { stackSizeMb } = {}) {
   if (inBrowser()) {
     const worker = new Worker(scriptURL(entry), { type: "module" });
     return { post: (m, transfer = []) => worker.postMessage(m, transfer), end: () => worker.terminate(), set onmessage(f) { worker.onmessage = (e) => f(e.data); }, set onerror(f) { worker.onerror = (e) => { e.preventDefault?.(); f(new Error(e.message ?? "the Node worker failed")); }; } };
   }
   const { Worker: NodeWorker } = await import(/* @vite-ignore */ "node:worker_threads");
-  const worker = new NodeWorker(entry);
+  // A worker_threads Worker's stack, as asked (resourceLimits.stackSizeMb); a page's workers have the browser's.
+  const worker = new NodeWorker(entry, stackSizeMb ? { resourceLimits: { stackSizeMb } } : {});
   return { post: (m, transfer = []) => worker.postMessage(m, transfer), end: () => worker.terminate(), set onmessage(f) { worker.on("message", f); }, set onerror(f) { worker.on("error", f); } };
 }
 
@@ -35,7 +36,7 @@ async function startWorker(entry) {
  * { output(fd, text), exit(code), error(error) })` starts a child process and gives { input(text), end(), kill() }.
  */
 export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onData = null, onSpawn = null, version, network = null, worker = null }) {
-  const port = await startWorker(entry);
+  const port = await startWorker(entry, { stackSizeMb: worker?.stackSizeMb });
   live += 1;
   let ended = false;
   let controller;

@@ -15,8 +15,9 @@ import { httpModule } from "./http.mjs";
 import { httpsModule, tlsModule } from "./https.mjs";
 import { sha1Hex } from "./sha1.mjs";
 import { descriptors, O } from "./fs-fd.mjs";
-import { dnsModule, http2Module, inspectorModule, perfHooksModule, querystringModule, v8Module } from "./more.mjs";
+import { diagnosticsChannelModule, dnsModule, http2Module, inspectorModule, perfHooksModule, querystringModule, v8Module } from "./more.mjs";
 import { workerThreadsModule } from "./worker-threads.mjs";
+import { cpSync, cryptoExtras, parseArgs } from "./extras.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -114,33 +115,84 @@ const describe = (value) => (value === null ? "null" : value === undefined ? "un
 
 // ---- events ----
 function eventsModule() {
-  class EventEmitter {
-    constructor() { this._events = new Map(); this._max = EventEmitter.defaultMaxListeners; }
-    on(name, fn) { if (this._events.has("newListener") && name !== "newListener") this.emit("newListener", name, fn); (this._events.get(name) ?? this._events.set(name, []).get(name)).push(fn); return this; }
-    addListener(name, fn) { return this.on(name, fn); }
-    prependListener(name, fn) { (this._events.get(name) ?? this._events.set(name, []).get(name)).unshift(fn); return this; }
-    once(name, fn) { const once = (...args) => { this.off(name, once); return fn.apply(this, args); }; once.listener = fn; return this.on(name, once); }
-    prependOnceListener(name, fn) { const once = (...args) => { this.off(name, once); return fn.apply(this, args); }; once.listener = fn; return this.prependListener(name, once); }
-    off(name, fn) { const list = this._events.get(name); if (!list) return this; const i = list.findIndex((f) => f === fn || f.listener === fn); if (i >= 0) list.splice(i, 1); if (!list.length) this._events.delete(name); return this; }
-    removeListener(name, fn) { return this.off(name, fn); }
-    removeAllListeners(name) { if (name === undefined) this._events.clear(); else this._events.delete(name); return this; }
+  // As Node's: a function constructor (old code calls EventEmitter.call(this) and util.inherits; classes extend it), its
+  // listeners in `_events`, a null-prototype object holding one listener as a function and several as an array, which
+  // some packages read directly.
+  function EventEmitter(options) { EventEmitter.init.call(this, options); }
+  EventEmitter.init = function init() {
+    if (this._events === undefined || this._events === Object.getPrototypeOf(this)._events) { this._events = Object.create(null); this._eventsCount = 0; }
+    this._maxListeners = this._maxListeners || undefined;
+  };
+  const eventsOf = (self) => { if (!self._events) { self._events = Object.create(null); self._eventsCount = 0; } return self._events; };
+  const add = (self, name, fn, prepend) => {
+    if (typeof fn !== "function") throw Object.assign(new TypeError(`The "listener" argument must be of type function. Received ${fn === null ? "null" : typeof fn}`), { code: "ERR_INVALID_ARG_TYPE" });
+    const events = eventsOf(self);
+    if (events.newListener !== undefined && name !== "newListener") self.emit("newListener", name, fn.listener ?? fn);
+    const now = events[name];
+    if (now === undefined) { events[name] = fn; self._eventsCount += 1; }
+    else if (typeof now === "function") events[name] = prepend ? [fn, now] : [now, fn];
+    else if (prepend) now.unshift(fn); else now.push(fn);
+    return self;
+  };
+  const onceWrap = (self, name, fn) => { const wrapped = function (...args) { self.removeListener(name, wrapped); return fn.apply(this, args); }; wrapped.listener = fn; return wrapped; };
+  Object.assign(EventEmitter.prototype, {
+    _events: undefined, _eventsCount: 0, _maxListeners: undefined,
+    on(name, fn) { return add(this, name, fn, false); },
+    addListener(name, fn) { return add(this, name, fn, false); },
+    prependListener(name, fn) { return add(this, name, fn, true); },
+    once(name, fn) { return add(this, name, onceWrap(this, name, fn), false); },
+    prependOnceListener(name, fn) { return add(this, name, onceWrap(this, name, fn), true); },
+    removeListener(name, fn) {
+      const events = eventsOf(this);
+      const now = events[name];
+      if (now === undefined) return this;
+      if (now === fn || now.listener === fn) { delete events[name]; this._eventsCount -= 1; if (events.removeListener) this.emit("removeListener", name, now.listener ?? now); return this; }
+      if (typeof now !== "function") {
+        for (let i = now.length - 1; i >= 0; i -= 1) {
+          if (now[i] === fn || now[i].listener === fn) {
+            const [gone] = now.splice(i, 1);
+            if (now.length === 1) events[name] = now[0];
+            if (events.removeListener) this.emit("removeListener", name, gone.listener ?? gone);
+            break;
+          }
+        }
+      }
+      return this;
+    },
+    off(name, fn) { return this.removeListener(name, fn); },
+    removeAllListeners(name) {
+      const events = eventsOf(this);
+      if (name === undefined) { this._events = Object.create(null); this._eventsCount = 0; }
+      else if (events[name] !== undefined) { delete events[name]; this._eventsCount -= 1; }
+      return this;
+    },
     emit(name, ...args) {
-      const list = this._events.get(name);
-      if (!list || list.length === 0) { if (name === "error") throw args[0] instanceof Error ? args[0] : Object.assign(new Error(`Unhandled error. (${args[0]})`), { code: "ERR_UNHANDLED_ERROR" }); return false; }
-      for (const fn of [...list]) fn.apply(this, args);
+      const handler = eventsOf(this)[name];
+      if (handler === undefined) {
+        if (name === "error") { const error = args[0]; if (error instanceof Error) throw error; throw Object.assign(new Error(`Unhandled error. (${error})`), { code: "ERR_UNHANDLED_ERROR", context: error }); }
+        return false;
+      }
+      if (typeof handler === "function") handler.apply(this, args);
+      else for (const fn of [...handler]) fn.apply(this, args);
       return true;
-    }
-    listeners(name) { return (this._events.get(name) ?? []).map((f) => f.listener ?? f); }
-    rawListeners(name) { return [...(this._events.get(name) ?? [])]; }
-    listenerCount(name) { return (this._events.get(name) ?? []).length; }
-    eventNames() { return [...this._events.keys()]; }
-    setMaxListeners(n) { this._max = n; return this; }
-    getMaxListeners() { return this._max; }
-  }
+    },
+    listeners(name) { const h = eventsOf(this)[name]; return h === undefined ? [] : typeof h === "function" ? [h.listener ?? h] : h.map((f) => f.listener ?? f); },
+    rawListeners(name) { const h = eventsOf(this)[name]; return h === undefined ? [] : typeof h === "function" ? [h] : [...h]; },
+    listenerCount(name) { const h = eventsOf(this)[name]; return h === undefined ? 0 : typeof h === "function" ? 1 : h.length; },
+    eventNames() { return Reflect.ownKeys(eventsOf(this)); },
+    setMaxListeners(n) { this._maxListeners = n; return this; },
+    getMaxListeners() { return this._maxListeners === undefined ? EventEmitter.defaultMaxListeners : this._maxListeners; },
+  });
+  EventEmitter.prototype.constructor = EventEmitter;
   EventEmitter.defaultMaxListeners = 10;
   EventEmitter.EventEmitter = EventEmitter;
-  EventEmitter.once = (emitter, name) => new Promise((resolve, reject) => { emitter.once(name, (...args) => resolve(args)); if (name !== "error") emitter.once("error", reject); });
+  EventEmitter.listenerCount = (emitter, name) => emitter.listenerCount(name);
+  EventEmitter.once = (emitter, name) => new Promise((resolve, reject) => { const ok = (...args) => { if (name !== "error") emitter.removeListener("error", fail); resolve(args); }; const fail = (error) => { emitter.removeListener(name, ok); reject(error); }; emitter.once(name, ok); if (name !== "error") emitter.once("error", fail); });
+  EventEmitter.on = (emitter, name) => { const queue = [], waiting = []; emitter.on(name, (...args) => { const w = waiting.shift(); if (w) w({ value: args, done: false }); else queue.push(args); }); return { [Symbol.asyncIterator]() { return this; }, next: () => (queue.length ? Promise.resolve({ value: queue.shift(), done: false }) : new Promise((r) => waiting.push(r))), return: () => Promise.resolve({ value: undefined, done: true }) }; };
   EventEmitter.errorMonitor = Symbol("events.errorMonitor");
+  EventEmitter.captureRejections = false;
+  EventEmitter.getEventListeners = (emitter, name) => (typeof emitter.listeners === "function" ? emitter.listeners(name) : []);
+  EventEmitter.setMaxListeners = () => {};
   return EventEmitter;
 }
 
@@ -302,7 +354,7 @@ function utilModule() {
     debuglog: () => Object.assign(() => {}, { enabled: false }),
     isArray: Array.isArray, isError: (e) => e instanceof Error, isFunction: (f) => typeof f === "function", isString: (s) => typeof s === "string", isObject: (o) => o !== null && typeof o === "object",
     types: { isPromise: (p) => p instanceof Promise, isDate: (d) => d instanceof Date, isRegExp: (r) => r instanceof RegExp, isUint8Array: (u) => u instanceof Uint8Array, isAnyArrayBuffer: (b) => b instanceof ArrayBuffer, isTypedArray: (t) => ArrayBuffer.isView(t) && !(t instanceof DataView), isNativeError: (e) => e instanceof Error, isAsyncFunction: (f) => typeof f === "function" && f.constructor?.name === "AsyncFunction", isGeneratorFunction: (f) => typeof f === "function" && /GeneratorFunction/.test(f.constructor?.name ?? "") },
-    TextEncoder, TextDecoder,
+    TextEncoder, TextDecoder, parseArgs,
     stripVTControlCharacters: (s) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, ""),
   };
 }
@@ -381,9 +433,18 @@ function stringDecoderModule(buffer) {
 // ---- crypto (what can be answered synchronously here) ----
 function cryptoModule(buffer) {
   const hashes = { sha256: (b) => sha256HexSync(b), blake3: (b) => blake3Hex(b), sha1: (b) => sha1Hex(b) };
-  return {
+  const cryptoApi = {
     // getRandomValues fills at most 65536 bytes a call.
     randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) crypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
+    // Fill a buffer (or a part of it) with random bytes, as Node's; getRandomValues takes at most 65536 a call.
+    randomFillSync(view, offset = 0, size) {
+      const bytes = new Uint8Array(view.buffer ?? view, view.byteOffset ?? 0, view.byteLength);
+      const end = size === undefined ? bytes.length : offset + size;
+      if (offset < 0 || end > bytes.length) throw Object.assign(new RangeError(`The value of "offset + size" is out of range. It must be <= ${bytes.length}. Received ${end}`), { code: "ERR_OUT_OF_RANGE" });
+      for (let at = offset; at < end; at += 65536) crypto.getRandomValues(bytes.subarray(at, Math.min(end, at + 65536)));
+      return view;
+    },
+    randomFill(view, offset, size, cb) { if (typeof offset === "function") [cb, offset, size] = [offset, 0, undefined]; else if (typeof size === "function") [cb, size] = [size, undefined]; try { cryptoApi.randomFillSync(view, offset, size); queueMicrotask(() => cb(null, view)); } catch (e) { queueMicrotask(() => cb(e)); } },
     randomUUID: () => crypto.randomUUID(),
     getRandomValues: (a) => crypto.getRandomValues(a),
     randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
@@ -400,8 +461,11 @@ function cryptoModule(buffer) {
     // Node 21.7's one-shot digest: hash(algorithm, data, outputEncoding = "hex").
     hash(algorithm, data, encoding = "hex") { const digest = this.createHash(algorithm).update(data).digest(); return encoding === "buffer" ? digest : digest.toString(encoding); },
     getHashes: () => Object.keys(hashes),
+    // HMAC over these hashes (block 64 bytes each), timingSafeEqual, and key objects named but refused (extras.mjs).
+    ...cryptoExtras({ Buffer: buffer.Buffer, createHash: (name) => cryptoApi.createHash(name), blockSizes: { sha256: 64, sha1: 64, blake3: 64 } }),
     webcrypto: globalThis.crypto, subtle: globalThis.crypto?.subtle,
   };
+  return cryptoApi;
 }
 
 // ---- fs ----
@@ -459,6 +523,9 @@ function fsModule({ vfs, buffer, cwd, process: processOf, events, stream }) {
     if (base !== "exists") promises[base] = async (...args) => fn(...args);
   }
   promises.rm = async (p, options) => { try { sync.rmSync(p, options); } catch (error) { if (!(options?.force && error.code === "ENOENT")) throw error; } };
+  sync.cpSync = (src, dest, options) => cpSync(vfs, at, src, dest, options);
+  callbacks.cp = (src, dest, options, cb) => { if (typeof options === "function") [cb, options] = [options, {}]; try { sync.cpSync(src, dest, options); queueMicrotask(() => cb(null)); } catch (e) { queueMicrotask(() => cb(e)); } };
+  promises.cp = async (src, dest, options) => sync.cpSync(src, dest, options);
   const constants = { F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1, ...O, S_IFMT: 0o170000, S_IFREG: 0o100000, S_IFDIR: 0o40000, S_IFLNK: 0o120000, COPYFILE_EXCL: 1 };
   // File descriptors, streams and watchers (fs-fd.mjs).
   const d = descriptors({ vfs, at, process: processOf, Buffer: buffer.Buffer, statOf, EventEmitter: events, stream });
@@ -547,7 +614,7 @@ function asyncHooksModule() {
 }
 
 /** The core modules this runtime provides, by name (without `node:`). */
-export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "dns", "dns/promises", "events", "fs", "fs/promises", "http", "http2", "https", "inspector", "module", "net", "os", "path", "path/posix", "perf_hooks", "process", "querystring", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm", "worker_threads", "zlib"]);
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "diagnostics_channel", "dns", "dns/promises", "events", "fs", "fs/promises", "http", "http2", "https", "inspector", "module", "net", "os", "path", "path/posix", "perf_hooks", "process", "querystring", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm", "worker_threads", "zlib"]);
 
 /** Makes the provided core modules for one process: name -> exports, built when first required. */
 export function coreModules(context) {
@@ -576,6 +643,7 @@ export function coreModules(context) {
       case "inspector": value = inspectorModule(); break;
       case "worker_threads": value = workerThreadsModule({ EventEmitter: get("events"), spawnChild: context.spawnChild ?? null, keepAlive: context.keepAlive ?? (() => () => {}), process: context.process, cwd: context.cwd, worker: context.worker ?? null, toPath: (f) => (f instanceof URL || String(f).startsWith("file:") ? decodeURIComponent(new URL(String(f)).pathname) : normalize(String(f), context.cwd())) }); break;
       case "v8": value = v8Module(); break;
+      case "diagnostics_channel": value = diagnosticsChannelModule(); break;
       case "http2": value = http2Module({ EventEmitter: get("events") }); break;
       case "zlib": value = zlibModule({ Buffer: get("buffer").Buffer, Transform: get("stream").Transform }); break;
       case "buffer": value = bufferModule(); break;

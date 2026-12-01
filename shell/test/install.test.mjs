@@ -14,8 +14,8 @@ import { kernels } from "./helpers.mjs";
 
 const enc = new TextEncoder();
 const semver = semverResolver((line) => kernels.semver.decide(line));
-// The runtime kernel's words, as the API passes them: HK-22 for each package, HK-21 for each path.
-const words = { decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line) };
+// The runtime kernel's words, as the API passes them: HK-22 for each package, HK-21 for each path, HK-40 for what each is installed as.
+const words = { decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line), substitute: (line) => kernels.substitute.decide(line) };
 const install = (options) => installer({ ...words, ...options });
 const resolveTree = (manifest, options) => resolver(manifest, { ...words, ...options });
 
@@ -198,6 +198,17 @@ test("an alias (npm:<name>@<range>) is that package under another name; a packag
   const plain = project({ dependencies: { tool: "1.0.0" } });
   await install({ fs: plain.fs, cwd: "/p", semver, ...reg, substitutes: {} });
   assert.equal(read(plain, "node_modules/esbuild/index.js"), "module.exports = 'native';");
+  // Without the kernel's word, nothing is replaced.
+  const bare = project({ dependencies: { tool: "1.0.0" } });
+  await installer({ ...words, substitute: null, fs: bare.fs, cwd: "/p", semver, ...reg });
+  assert.equal(read(bare, "node_modules/esbuild/index.js"), "module.exports = 'native';");
+});
+
+test("HK-40: the kernel replaces only esbuild and rollup, only by their WebAssembly builds, only when asked for by a range", async () => {
+  const answers = {};
+  for (const pkg of ["esbuild", "rollup", "other"]) for (const spec of ["range", "other"]) answers[`${pkg} ${spec}`] = String(await kernels.substitute.decide(`${pkg} ${spec}`)).trim();
+  assert.deepEqual(answers, { "esbuild range": "wasm", "esbuild other": "keep", "rollup range": "wasm", "rollup other": "keep", "other range": "keep", "other other": "keep" });
+  assert.notEqual(String(await kernels.substitute.decide("left-pad range")).trim(), "wasm", "a name the word does not know is never replaced");
 });
 
 test("a tarball is read as npm reads it: ustar prefixes, pax and GNU long names; links and folders are not files", () => {
