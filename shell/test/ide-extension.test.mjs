@@ -215,3 +215,16 @@ test("an ignored file gets no next edit: the context word refuses it before anyt
   assert.equal(out, null);
   assert.equal(w.sent.length, 0, "nothing was sent");
 });
+
+test("holospace.newAgent with { prompt }: held until the panel is ready, then sent as the first message; without one, a fresh chat", async () => {
+  const w = await world([text("Started.")]);
+  const posted = [];
+  const webview = { options: {}, cspSource: "x", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { webview.receive = f; } };
+  w.providers.view.resolveWebviewView({ webview });
+  await w.commands.get("holospace.newAgent")({ prompt: "A tic-tac-toe app" });
+  assert.equal(posted.filter((m) => m.type === "new").length, 0, "held: the panel has not said ready");
+  await webview.receive({ type: "ready" });
+  assert.deepEqual(posted.find((m) => m.type === "new"), { type: "new", prompt: "A tic-tac-toe app" });
+  await w.commands.get("holospace.newAgent")();
+  assert.deepEqual(posted.filter((m) => m.type === "new").at(-1), { type: "new" });
+});

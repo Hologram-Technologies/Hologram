@@ -49,6 +49,8 @@ function activate(context) {
   let reviewAt = 0;         // which file the editor is on
   const changed = new vscode.EventEmitter();
   let view = null;
+  let panelReady = false;   // the panel's script said "ready": a message posted before that is held, not lost
+  let heldNew = null;
 
   // ---- the branch, as documents the editor can diff against the live file -------------------------------------
   sub(vscode.workspace.registerTextDocumentContentProvider(BRANCH, {
@@ -201,13 +203,14 @@ function activate(context) {
   sub(vscode.window.registerWebviewViewProvider("holospace.agent", {
     resolveWebviewView(webviewView) {
       view = webviewView;
+      panelReady = false; // a new webview says ready again
       const { webview } = webviewView;
       webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, "media")] };
       const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
       webview.html = panelHtml({ nonce, cspSource: webview.cspSource, css: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", "panel.css")).toString(), js: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", "panel.js")).toString() });
       webview.onDidReceiveMessage(async (m) => {
         try {
-          if (m.type === "ready") { webview.postMessage({ type: "pills", pills }); pills.length = 0; webview.postMessage({ type: "history", chats: context.globalState.get("holospace.chats", []) }); await refreshReview(); }
+          if (m.type === "ready") { panelReady = true; if (heldNew) { webview.postMessage(heldNew); heldNew = null; } webview.postMessage({ type: "pills", pills }); pills.length = 0; webview.postMessage({ type: "history", chats: context.globalState.get("holospace.chats", []) }); await refreshReview(); }
           else if (m.type === "send") {
             // A file named alone is one of `files`; any other @ mention goes as `context` (agent-mentions.mjs).
             // Problems are the IDE's own diagnostics, read here; the terminal's output is the holospace's, not ours.
@@ -251,7 +254,14 @@ function activate(context) {
     return s.isEmpty ? { path } : { path, lines: [s.start.line + 1, s.end.line + 1] };
   };
   const reg = (id, fn) => sub(vscode.commands.registerCommand(id, fn));
-  reg("holospace.newAgent", async () => { await focusAgent(); view?.webview.postMessage({ type: "new" }); });
+  // A new chat; with { prompt }, the prompt is sent at once, as the person's own first message (Prism IDE's start view
+  // calls it from "Ask the agent", the person's click being the request).
+  reg("holospace.newAgent", async (arg) => {
+    await focusAgent();
+    const prompt = typeof arg?.prompt === "string" && arg.prompt.trim() ? arg.prompt.slice(0, 8000) : null;
+    const message = prompt ? { type: "new", prompt } : { type: "new" };
+    if (view && panelReady) view.webview.postMessage(message); else heldNew = message;
+  });
   reg("holospace.toggleAgent", () => focusAgent());
   reg("holospace.addToChat", async () => { const p = selectionPill(); if (p) { pills.push(p); view?.webview.postMessage({ type: "pills", pills: [p] }); } await focusAgent(); });
   reg("holospace.inlineEdit", async () => {
