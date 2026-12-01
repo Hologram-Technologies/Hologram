@@ -74,8 +74,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         let shOut = "";
         await sh.output.pipeTo(new WritableStream({ write(d) { shOut += d; } }));
         network.jsh = [await sh.exit, shOut];
+        // A child at process.execPath, written to as soon as spawn() returns: every byte reaches it, in order.
+        await c.mount({
+          "echo.mjs": { file: { contents: `let n = 0; process.stdin.on("data", (d) => { n += d.length; process.stdout.write(d); }); process.stdin.on("end", () => process.stderr.write("got " + n));` } },
+          "parent.mjs": { file: { contents: `import { spawn } from "node:child_process"; import { createHash } from "node:crypto"; const child = spawn(process.execPath, ["echo.mjs"], { stdio: ["pipe", "pipe", "pipe"] }); const sent = createHash("sha256"), got = createHash("sha256"); let err = "", n = 0; child.stdout.on("data", (d) => { got.update(d); n += d.length; }); child.stderr.on("data", (d) => { err += d; }); for (let i = 0; i < 60; i += 1) { const chunk = new Uint8Array(1 + ((i * 7919) % 70000)).map((_, k) => (k * 31 + i) & 255); sent.update(chunk); child.stdin.write(chunk); } child.stdin.end(); const code = await new Promise((r) => child.on("close", r)); console.log(JSON.stringify({ code, whole: sent.digest("hex") === got.digest("hex") && err === "got " + n }));` } },
+        });
+        const piped = await run(["parent.mjs"]);
         c.teardown();
-        return { cjs, esm, family, threads, made, first, network };
+        return { cjs, esm, family, threads, made, first, network, piped };
       });
       t.diagnostic(`${name}: first node run ${Math.round(out.first)} ms (the runtime kernel opened on the way)`);
       assert.deepEqual(out.cjs, [0, "a/b STREAM\r\n"]);
@@ -84,6 +90,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(out.threads, [0, "from a worker 42\r\nworker exit 0\r\n"], "a worker_threads Worker in a Web Worker of its own");
       assert.deepEqual(out.family, [0, "parent got kid says hi from the kid\r\n"], "a child process in a worker of its own; the parent reads what it wrote");
       assert.deepEqual(out.network, { announced: [3000, "http://localhost:3000"], fetched: "served GET /from-page", client: [0, "200 served GET /from-node\r\n"], stopped: 143, jsh: [0, "late\r\nA B\r\n"] });
+      assert.deepEqual(out.piped, [0, '{"code":0,"whole":true}\r\n'], "a child's stdin, written before it started, arrives whole");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

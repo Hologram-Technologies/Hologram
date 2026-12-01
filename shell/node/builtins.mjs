@@ -137,11 +137,13 @@ function eventsModule() {
   const onceWrap = (self, name, fn) => { const wrapped = function (...args) { self.removeListener(name, wrapped); return fn.apply(this, args); }; wrapped.listener = fn; return wrapped; };
   Object.assign(EventEmitter.prototype, {
     _events: undefined, _eventsCount: 0, _maxListeners: undefined,
+    // once and addListener go through this.on, as Node's do: a subclass that overrides on (a Readable starts reading
+    // when "readable" or "data" is listened for) sees every listener, however it was added.
     on(name, fn) { return add(this, name, fn, false); },
-    addListener(name, fn) { return add(this, name, fn, false); },
+    addListener(name, fn) { return this.on(name, fn); },
     prependListener(name, fn) { return add(this, name, fn, true); },
-    once(name, fn) { return add(this, name, onceWrap(this, name, fn), false); },
-    prependOnceListener(name, fn) { return add(this, name, onceWrap(this, name, fn), true); },
+    once(name, fn) { return this.on(name, onceWrap(this, name, fn)); },
+    prependOnceListener(name, fn) { return this.prependListener(name, onceWrap(this, name, fn)); },
     removeListener(name, fn) {
       const events = eventsOf(this);
       const now = events[name];

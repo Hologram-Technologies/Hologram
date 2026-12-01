@@ -38,6 +38,10 @@ export const PreviewMessageType = Object.freeze({ UncaughtException: "PREVIEW_UN
 // What a Node process may load from (HK-20's root): the container's whole tree, its own and no one else's, as a
 // WebContainer's file system is its program's (/tmp, the npx cache and the workdir alike).
 const CONTAINER_ROOT = "/";
+// Where Node, npm and the shell are, as a program names them (process.execPath is /usr/local/bin/node): the command
+// itself, unless the container holds a file of its own at that path.
+const SYSTEM_PATH = /^\/(?:usr\/(?:local\/)?)?bin\/(node|npm|npx|jsh|sh)$/;
+const systemCommand = (command, vfs) => { const m = SYSTEM_PATH.exec(String(command)); if (!m) return command; try { vfs.fs.lstat(command); return command; } catch { return m[1]; } };
 
 // The page's package cache: one durable store (backing.mjs's best) for every container on the page, opened when first needed.
 let PACKAGE_CACHE = null;
@@ -343,6 +347,7 @@ export class WebContainer {
   async spawn(command, args = [], options = {}) {
     this.#alive();
     if (!Array.isArray(args)) [args, options] = [[], args ?? {}];
+    command = systemCommand(command, this.#vfs);
     const program = this.#commands.get(command);
     if (!program && command === "node") return this.#node(args, options);
     if (!program && ["npm", "npx", "pnpm", "yarn"].includes(command)) return this.#npm(command, args, options);
@@ -458,7 +463,8 @@ export class WebContainer {
    * output and exit given back to the process that asked. Its cwd is a path in the live tree.
    */
   async #child(spec, sink) {
-    const { command, args, cwd, env } = spec;
+    const { args, cwd, env } = spec;
+    const command = systemCommand(spec.command, this.#vfs);
     if (command === "node") {
       let table;
       try { table = await this.#nodeTable(); } catch (error) { sink.error(error); return null; }

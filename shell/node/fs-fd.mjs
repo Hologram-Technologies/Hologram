@@ -89,22 +89,27 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
   const noop = (fd) => { if (!(fd >= 0 && fd <= 2)) fileOf(fd, "fsync"); };
   const sync = { openSync, closeSync, readSync, writeSync, fstatSync, ftruncateSync, futimesSync, fchmodSync, fsyncSync: noop, fdatasyncSync: noop, fchownSync: noop };
 
-  // A read of stdin (fd 0) waits for what the process is given; at its end, 0 bytes.
-  const readStdin = (buffer, offset, length, cb) => {
+  // A read of stdin (fd 0) waits for what the process is given; at its end, 0 bytes. Its callback is never called
+  // during the read itself, even when bytes are already waiting: Node never does, and Go's WebAssembly runtime (esbuild's)
+  // parks for the callback after the call returns, so one given early is lost and Go reports a deadlock. Only its own
+  // listeners are removed: a program's own "end" listeners on stdin stay.
+  const readStdin = (buffer, offset, length, done) => {
     const stdin = process.stdin;
+    const cb = (...args) => later(() => done(...args));
+    const onEnd = () => { stdin.removeListener("readable", attempt); cb(null, 0, buffer); };
     const attempt = () => {
       const chunk = stdin.read();
       if (chunk === null) {
         if (stdin._readableState.ended) { cb(null, 0, buffer); return; }
         stdin.once("readable", attempt);
-        stdin.once("end", () => { stdin.removeListener("readable", attempt); cb(null, 0, buffer); });
+        if (!stdin.listeners("end").includes(onEnd)) stdin.once("end", onEnd);
         return;
       }
       const bytes = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
       const n = Math.min(length, bytes.length);
       buffer.set(bytes.subarray(0, n), offset);
       if (n < bytes.length) stdin.unshift(bytes.subarray(n));
-      stdin.removeAllListeners("end");
+      stdin.removeListener("end", onEnd);
       cb(null, n, buffer);
     };
     attempt();

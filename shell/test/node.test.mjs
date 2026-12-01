@@ -559,3 +559,32 @@ test("WebAssembly is compiled once per tab: a second process gets the first one'
   const second = await run();
   assert.deepEqual(second, [0, `${size} object {"hits":2,"compiled":0}\n`], "the second process compiles nothing: the module came from the page, by label");
 });
+
+test("@holospace/api: a child at process.execPath gets every byte its parent writes, written as soon as spawn() returns", async () => {
+  const { WebContainer } = await import("../api.mjs");
+  const c = await WebContainer.boot({ kernels, warm: false });
+  try {
+    await c.mount({
+      // The child's own "end" listener must survive the runtime's fs.read of stdin.
+      "echo.mjs": { file: { contents: `import { readSync } from "node:fs"; let n = 0; process.stdin.on("data", (d) => { n += d.length; process.stdout.write(d); }); process.stdin.on("end", () => process.stderr.write("got " + n));` } },
+      "parent.mjs": { file: { contents: `
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+const child = spawn(process.execPath, ["echo.mjs"], { stdio: ["pipe", "pipe", "pipe"] });
+const sent = createHash("sha256"), got = createHash("sha256");
+let err = "", n = 0;
+child.stdout.on("data", (d) => { got.update(d); n += d.length; });
+child.stderr.on("data", (d) => { err += d; });
+for (let i = 0; i < 60; i += 1) { const chunk = new Uint8Array(1 + ((i * 7919) % 70000)).map((_, k) => (k * 31 + i) & 255); sent.update(chunk); child.stdin.write(chunk); }
+child.stdin.end();
+const code = await new Promise((r) => child.on("close", r));
+console.log(JSON.stringify({ code, n, err, same: sent.digest("hex") === got.digest("hex") }));
+` } },
+    });
+    const run = await c.spawn("node", ["parent.mjs"]);
+    const [out, code] = await Promise.all([text(run.output), run.exit]);
+    assert.equal(code, 0, out);
+    const result = JSON.parse(out);
+    assert.deepEqual([result.code, result.same, result.err], [0, true, `got ${result.n}`], out);
+  } finally { c.teardown(); }
+});

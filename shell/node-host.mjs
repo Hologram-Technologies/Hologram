@@ -94,12 +94,22 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
     else if (message.spawn) {
       const { id, ...spec } = message.spawn;
       if (!onSpawn) { port.post({ childError: { id, message: `spawn ${spec.command} ENOENT: this process cannot start others here`, code: "ENOENT" } }); return; }
+      // What the parent writes, ends or kills before the child has started is held, in order, and given to it once it
+      // has: a parent writes to a child's stdin as soon as spawn() returns.
+      const held = [];
+      const early = { input: (data) => held.push(["input", data]), end: () => held.push(["end"]), kill: () => held.push(["kill"]) };
+      children.set(id, early);
+      const started = (child) => {
+        if (children.get(id) !== early) { if (held.some(([what]) => what === "kill")) child.kill(); return; }
+        children.set(id, child);
+        for (const [what, data] of held.splice(0)) child[what](data);
+      };
       Promise.resolve(onSpawn(spec, {
         output: (fd, data) => { if (ended) return; if (typeof data === "string") port.post({ child: { id, fd, text: data } }); else { const bytes = data.slice(); port.post({ child: { id, fd, data: bytes } }, [bytes.buffer]); } },
         // What the child wrote reaches this process before its exit does, as in Node: changes still waiting go first.
         exit: (code) => { children.delete(id); if (ended) return; clearTimeout(sending); send(); port.post({ childExit: { id, code } }); },
         error: (error) => { children.delete(id); if (!ended) port.post({ childError: { id, message: String(error?.message ?? error), code: error?.code } }); },
-      })).then((child) => { if (child) children.set(id, child); }, (error) => { if (!ended) port.post({ childError: { id, message: String(error?.message ?? error), code: error?.code } }); });
+      })).then((child) => { if (child) started(child); else if (children.get(id) === early) children.delete(id); }, (error) => { if (children.get(id) === early) children.delete(id); return Promise.reject(error); }).catch((error) => { if (!ended) port.post({ childError: { id, message: String(error?.message ?? error), code: error?.code } }); });
     }
     else if (message.netData) peers.get(message.netData.conn)?.data(message.netData.bytes);
     else if (message.netEnd) peers.get(message.netEnd.conn)?.end();

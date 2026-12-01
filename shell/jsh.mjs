@@ -46,6 +46,9 @@ export function createJsh({ fs, read, launch, has = () => true, cwd = "/", env =
     if (STARTED.has(name) && name !== "jsh" && name !== "sh") return { kind: "started", command: name };
     if (name.includes("/")) {
       const path = at(name);
+      // Node, npm and the shell where a program names them (process.execPath is /usr/local/bin/node), unless a file is there.
+      const system = /^\/(?:usr\/(?:local\/)?)?bin\/(node|npm|npx|jsh|sh)$/.exec(path);
+      if (system && !exists(path)) return lookup(system[1], cmdEnv);
       if (!exists(path)) return { kind: "missing", message: `jsh: ${name}: No such file or directory\n`, code: 127 };
       return scriptOf(path) ?? { kind: "missing", message: `jsh: ${name}: Permission denied\n`, code: 126 };
     }

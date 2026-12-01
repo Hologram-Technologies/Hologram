@@ -68,13 +68,15 @@ const quickstart = async () => {
   const made = await webcontainerInstance.fs.readFile("out/made.txt", "utf-8");
   await new Promise((done) => setTimeout(done, 0));
   watcher.close();
-  // node runs in the tab (Phase 2); npm is not a command yet, and says so, never a fake.
+  // node and npm run in the tab (Phase 2).
   const node = await webcontainerInstance.spawn("node", ["-e", "console.log(require('path').posix.join('in', 'tab'))"]);
   let nodeOut = "";
   await node.output.pipeTo(new WritableStream({ write(data) { nodeOut += data; } }));
   const nodeCode = await node.exit;
   const npm = await webcontainerInstance.spawn("npm", ["-v"]);
-  const npmCode = await npm.exit;
+  let npmOut = "";
+  await npm.output.pipeTo(new WritableStream({ write(data) { npmOut += data; } }));
+  const npmCode = [await npm.exit, npmOut.trim()];
   // A snapshot @webcontainer/snapshot wrote, mounted as WebContainers' docs show it.
   await webcontainerInstance.fs.mkdir("snap");
   await webcontainerInstance.mount(await (await fetch("./fixtures/webcontainer-snapshot/tree.bin")).arrayBuffer(), { mountPoint: "snap" });
@@ -105,7 +107,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.ok(run.heard.includes("rename out/made.txt"), `the watcher heard the program's write: ${JSON.stringify(run.heard)}`);
       assert.equal(run.nodeCode, 0, run.nodeOut);
       assert.equal(run.nodeOut, "in/tab\r\n", "node ran in the tab");
-      assert.equal(run.npmCode, 127, "npm is a command not found until it is one, never a fake");
+      assert.equal(run.npmCode[0], 0, "npm runs in the tab");
+      assert.match(run.npmCode[1], /^\d+\.\d+\.\d+$/, "npm -v prints its version");
       assert.equal(run.snapped, "file 20");
       assert.ok(headers.every((names) => !names.includes("cross-origin-opener-policy") && !names.includes("cross-origin-embedder-policy")));
 

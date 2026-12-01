@@ -100,9 +100,11 @@ const REACT = {
 };
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
-  // Playwright's WebKit for Windows: esbuild-wasm's Go runtime aborts as it starts a build ("fatal error:
-  // s.allocCount != s.nelems", in Go's own allocator, before any of this runtime's code), so React's pre-bundling
-  // fails there. Run, and reported as to do, until it is seen on Safari itself (Phase 3).
+  // Playwright's WebKit for Windows: esbuild-wasm's Go runtime, run as Node runs it (a child process over stdio, its
+  // module compiled synchronously), corrupts its own heap ("fatal error: freeIndex is not valid", "s.allocCount !=
+  // s.nelems") on its first builds, so React's pre-bundling fails there; esbuild-wasm's browser build passes 50 large
+  // transforms in the same engine, in a page and in a worker. Run, and reported as to do, until it is seen on Safari
+  // itself (Phase 3).
   const todo = name === "webkit" ? "esbuild-wasm's Go runtime aborts in this WebKit build (Go allocator invariant)" : undefined;
   test(`${name}: Vite React installs, starts, and Fast Refresh keeps a component's state across an edit`, { skip: !witness && "set VITE_WITNESS=1 to install Vite from the registry", todo, timeout: 300000 }, async (t) => {
     const browser = await playwright[name].launch();

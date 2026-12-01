@@ -14,8 +14,10 @@ export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env,
 
   function spawn(command, args = [], options = {}) {
     if (!Array.isArray(args)) [args, options] = [[], args ?? {}];
-    // stdio "inherit" (fork's default): the child writes to this process's own stdout and stderr, as Node's does.
-    const inherit = options.stdio === "inherit" || (Array.isArray(options.stdio) && options.stdio[1] === "inherit");
+    // Each of stdout and stderr as its own stdio entry says, as Node's: "inherit" (fork's default) writes to this
+    // process's own, "ignore" drops it, anything else is piped (esbuild's service is ["pipe", "pipe", "inherit"]).
+    const modeOf = (fd) => (typeof options.stdio === "string" ? options.stdio : Array.isArray(options.stdio) ? options.stdio[fd] ?? "pipe" : "pipe");
+    const modes = [null, modeOf(1), modeOf(2)];
     if (options.shell) [command, args] = [words(command)[0], [...words(command).slice(1), ...args]];
     const child = new ChildProcess();
     child.pid = 1000 + (next += 1);
@@ -28,7 +30,7 @@ export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env,
     let held = keepAlive(), ended = false;
     const release = () => { ended = true; held?.(); held = null; };
     const handle = spawnChild({ command: String(command), args: args.map(String), cwd: options.cwd ? String(options.cwd) : cwd(), env: { ...(options.env ?? env) } }, {
-      output: (fd, data) => { const chunk = typeof data === "string" ? data : Buffer.from(data); if (inherit) (fd === 2 ? parent().stderr : parent().stdout).write(chunk); else (fd === 2 ? child.stderr : child.stdout).push(chunk); },
+      output: (fd, data) => { const chunk = typeof data === "string" ? data : Buffer.from(data); const mode = modes[fd === 2 ? 2 : 1]; if (mode === "inherit") (fd === 2 ? parent().stderr : parent().stdout).write(chunk); else if (mode !== "ignore") (fd === 2 ? child.stderr : child.stdout).push(chunk); },
       exit: (code) => {
         child.exitCode = code;
         child.stdout.push(null); child.stderr.push(null);
