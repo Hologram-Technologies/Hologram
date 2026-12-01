@@ -132,11 +132,9 @@ textarea::placeholder { color: var(--faint); }
 .past .age { color: var(--faint); flex: none; }
 .notice { margin: 8px 12px; color: var(--muted); font-size: 12px; }
 
-/* An empty chat: the composer at the top, past chats at the foot (as Cursor lays it out); a thread: composer below. */
-.app.fresh .head { order: 0; }
-.app.fresh .composer { order: 1; margin-top: 4px; }
-.app.fresh .empty { order: 2; }
-.app.fresh textarea { min-height: 120px; }
+/* The composer is always the last thing in the panel, docked to its bottom edge (as Cursor has it): an empty chat
+   shows its past chats just above it, a thread scrolls above it. */
+.app.fresh textarea { min-height: 89px; }
 
 /* Cursor's approval card: what the agent wants to run, Skip or Run. */
 .approve { margin: 8px 0; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
