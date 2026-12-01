@@ -316,7 +316,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.goto(url);
       await ready(page);
       const kernels = await page.evaluate(() => window.holospace.kernels);
-      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "install", "resolve", "routing", "semver", "start", "tree"]);
+      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "tree"]);
 
       const good = await open(page, "./fixtures/Calculator.holo");
       assert.equal(good.verdict, "verified");
@@ -1638,7 +1638,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const { labelOf } = await import("../store.mjs");
     const library = JSON.parse(await readFile(join(root, "library.json"), "utf8"));
     assert.equal(library.schema, "holospace/library/1");
-    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo"]);
+    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo"]);
     for (const file of library.files) {
       const bytes = new Uint8Array(await readFile(join(root, file.path)));
       assert.deepEqual([labelOf(bytes), bytes.length], [file.blake3, file.size], file.path);
