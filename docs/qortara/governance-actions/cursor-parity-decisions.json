@@ -48,6 +48,22 @@
     {
       "id": "D19",
       "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal decision on D19' and Claude chose. Holospace keeps its own MCP frame layer for Phase 1 (the bridge's P-256 signed frames, nonce and window, origin refusal, HK-28 and HK-27). UOR-Foundation/mcp's core is not put on the hot path. It is adopted when four conditions hold: a release exists; a root serves a host-supplied Provider; its wasm32 build is at most 100 KB gzipped; and a 100 KB tools/call takes at most 5 ms. The reasons were measured at mcp 2f307e2, built to wasm32 release: 927,299 bytes, 251,929 gzipped; tools/list 1.7 ms; a 100 KB tools/call 20.4 ms in Node. Every root compiles a fixed fixture catalog. The core speaks only 2026-07-28 over Streamable HTTP, while today's clients speak 2025-11-25. The owner may reverse this."
+    },
+    {
+      "id": "D18",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with most optimal solutions for below: decisions D18 and D20 to D22, and verified speculation's shared-memory path' and Claude chose; the owner may reverse it. Pin, by BLAKE3 piece table (1 MiB pieces, each named by its κ, the table by its own), Qwen2.5-Coder-0.5B base for Tab (Apache-2.0, 494M parameters, fill-in-the-middle tokens in its tokenizer) and bge-small-en-v1.5 for embeddings (MIT, 33M parameters, ONNX int8 33.8 MB). Any host is a source and none is trusted: Hugging Face's own CDN (Range and CORS), a static mirror, a self-run kappa-registry and the person's devices; each piece is admitted only by its κ. The quantized Tab weights are produced by a reproducible conversion pinned by the κ of its input and output; Qwen's own q4_0 GGUF is 428.7 MB, over the 400 MB budget, so the budget is measured against our own conversion first. Rejected: SmolLM2 (no fill-in-the-middle tokens), DeepSeek-Coder-1.3B (custom licence, too large), StarCoder2-3B (too large)."
+    },
+    {
+      "id": "D20",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with most optimal solutions for below: decisions D18 and D20 to D22, and verified speculation's shared-memory path' and Claude chose; the owner may reverse it. Contribute upstream and carry tested copies pinned by κ until merged. None of the five fixes has an issue or a pull request in Hologram-Technologies/hologram (all 140 checked at d63cce2, 2026-11-27); one issue each, with a failing test, is an owner action (opening issues is outward and is not done here). Holospace's own BLAKE3 piece loader (agent-pieces.mjs) covers browser piece fetch and hash-checked lazy weights meanwhile."
+    },
+    {
+      "id": "D21",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with most optimal solutions for below: decisions D18 and D20 to D22, and verified speculation's shared-memory path' and Claude chose; the owner may reverse it. Holospace's own κ-verified loader feeds the engine already-verified bytes; the engine Phase 2 ships is wllama (MIT, 4.0.0, 2026-11-22: WebGPU by default with a WebAssembly fallback, single- or multi-threaded, and it loads weights from Blobs we hand it, so every piece is checked before it runs). Hologram compute is the contender and replaces it where it measures faster in Chromium, Firefox and WebKit. hologram-ai is reference code for the tokenizer and sampler, not a dependency: no LICENSE file, CI failing, it pins a personal fork, and a rewrite is open (issue 20). Embeddings run on onnxruntime-web (MIT; a session from bytes). WebLLM is not chosen: it fetches weight shards itself and its integrity check does not cover them."
+    },
+    {
+      "id": "D22",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with most optimal solutions for below: decisions D18 and D20 to D22, and verified speculation's shared-memory path' and Claude chose; the owner may reverse it. Cross-origin isolation stays opt-in per holospace and never required: the single-threaded path is the baseline everywhere. GitHub Pages cannot send COOP/COEP; isolation there is coi-serviceworker, only on a holospace's opt-in, and only where its frames can follow (the Prism IDE frame breaks under COEP unless it sends COEP itself, and Safari has no credentialless). Verified speculation's parallel path needs no shared memory: each candidate tree is judged in its own worker, side by side (agent-speculate.mjs), so isolation only speeds up the work inside one check, as HK-17 reports it."
     }
   ],
   "still_open": [
@@ -57,14 +73,11 @@
     "D14: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
     "D15: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
     "D16: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D17: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D18: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D20: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D21: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-    "D22: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted."
+    "D17: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted."
   ],
   "owner_todo": [
-    "Answer D10, D11, D13 to D18 and D20 to D22 before the Phase 2 and Phase 3 items that rest on them.",
-    "Run Qortara's mandatory checks; the qortara CLI was not available in this session."
+    "Answer D10, D11 and D13 to D17 before the Phase 3 items that rest on them.",
+    "Run Qortara's mandatory checks; the qortara CLI was not available in this session.",
+    "D20: open one issue per fix in Hologram-Technologies/hologram (browser piece fetch, hash-checked lazy weights, OPFS pin and index, wasmi fuel and memory limits, signatures beyond traits), each with its failing test."
   ]
 }
