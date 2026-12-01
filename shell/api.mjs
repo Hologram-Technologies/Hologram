@@ -109,7 +109,22 @@ async function kernelsInWorker() {
       if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code })); else pending.resolve(data.answer);
     };
   }).catch((error) => { worker.terminate(); throw error; });
-  const ask = (kernel, line) => new Promise((resolve, reject) => { const id = (next += 1); waiting.set(id, { resolve, reject }); worker.postMessage({ id, kernel, line: String(line) }); });
+  // The worker's kernels are the pinned holos, named by their BLAKE3 labels: a word's answer to a line is fixed by those
+  // bytes, so an answer is kept here and a line asked again costs no crossing to the worker (a crossing is 15 ms in
+  // some engines' workers). An asking that fails is not kept. Bounded, oldest first.
+  const answers = new Map();
+  const askWorker = (kernel, line) => new Promise((resolve, reject) => { const id = (next += 1); waiting.set(id, { resolve, reject }); worker.postMessage({ id, kernel, line }); });
+  const ask = (kernel, line) => {
+    const key = `${kernel}
+${line = String(line)}`;
+    const known = answers.get(key);
+    if (known) return known;
+    const asking = askWorker(kernel, line);
+    answers.set(key, asking);
+    asking.catch(() => { if (answers.get(key) === asking) answers.delete(key); });
+    if (answers.size > 4096) answers.delete(answers.keys().next().value);
+    return asking;
+  };
   const words = Object.fromEntries(opened.names.map((name) => [name, Object.freeze({ name, source: "kernel worker", decide: (line) => ask(name, line) })]));
   return Object.freeze({ address: opened.address, sha256: opened.sha256, vectors: opened.vectors, ...words });
 }
