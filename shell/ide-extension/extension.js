@@ -140,6 +140,62 @@ function activate(context) {
     },
   }));
 
+  // ---- Tab's next edit (Cursor's jump): after an edit, where the next one is; Tab jumps there, Tab again takes it --
+  const recent = [];
+  let pending = null; // { doc, version, line, old, new }
+  let nextTimer = null;
+  const jumpMark = vscode.window.createTextEditorDecorationType({ isWholeLine: true, after: { contentText: "  ⇥ Tab to jump", color: new vscode.ThemeColor("editorGhostText.foreground") } });
+  const clearNext = () => {
+    pending = null;
+    vscode.window.activeTextEditor?.setDecorations(jumpMark, []);
+    vscode.commands.executeCommand("setContext", "holospace.nextEdit", false);
+  };
+  sub(vscode.workspace.onDidChangeTextDocument((ev) => {
+    const doc = ev.document, path = relOf(doc.uri);
+    if (pending) clearNext(); // the document moved: a suggestion for the old one is never shown
+    if (!tabOn || path === null || !ev.contentChanges.length) return;
+    for (const c of ev.contentChanges) {
+      const line = c.range.start.line;
+      recent.push({ path, line: line + 1, before: c.rangeLength ? `(${c.rangeLength} characters replaced)` : "", after: line < doc.lineCount ? doc.lineAt(line).text : c.text });
+    }
+    recent.splice(0, Math.max(0, recent.length - 5));
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(() => askNext(doc).catch(() => {}), vscode.workspace.getConfiguration("holospace").get("tab.nextEditMs", 300));
+  }));
+  async function askNext(doc) {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || editor.document !== doc) return;
+    const version = doc.version, at = editor.selection.active;
+    const problems = (vscode.languages.getDiagnostics?.(doc.uri) ?? []).map((d) => ({ line: d.range.start.line + 1, message: String(d.message) }));
+    const e = await call("ai.next", { path: relOf(doc.uri), text: doc.getText(), cursor: { line: at.line + 1, character: at.character }, recent: recent.slice(), diagnostics: problems });
+    if (!e || e.line > doc.lineCount) return;
+    const now = editor.selection.active;
+    const answer = await call("ai.ghost", { version: doc.version === version, cursor: now.line === at.line && now.character === at.character, cancelled: false });
+    if (answer !== "show") return;
+    pending = { doc, version, ...e };
+    editor.setDecorations(jumpMark, [new vscode.Range(e.line - 1, 0, e.line - 1, 0)]);
+    await vscode.commands.executeCommand("setContext", "holospace.nextEdit", true);
+  }
+  sub(vscode.commands.registerCommand("holospace.acceptNext", async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (!pending || !editor || editor.document !== pending.doc || pending.doc.version !== pending.version) return clearNext();
+    const start = pending.line - 1, span = pending.old.split("\n").length;
+    if (editor.selection.active.line !== start) {
+      // First Tab: jump to the edit and show what it will be.
+      const there = new vscode.Position(start, 0);
+      editor.selection = new vscode.Selection(there, there);
+      editor.revealRange(new vscode.Range(start, 0, start, 0));
+      return;
+    }
+    // Second Tab: take it. The lines are exactly what the suggestion named, or nothing changes.
+    const range = new vscode.Range(start, 0, start + span - 1, pending.doc.lineAt(start + span - 1).text.length);
+    if (pending.doc.getText(range) !== pending.old) return clearNext();
+    const replacement = pending.new;
+    clearNext();
+    await editor.edit((b) => b.replace(range, replacement));
+  }));
+  sub(vscode.commands.registerCommand("holospace.dismissNext", clearNext));
+
   // ---- the Agent panel -------------------------------------------------------------------------------------------
   const pills = [];
   sub(vscode.window.registerWebviewViewProvider("holospace.agent", {

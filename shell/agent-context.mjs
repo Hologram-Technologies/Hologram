@@ -108,8 +108,11 @@ export async function buildPack({ kernels, fs, root = "/workspace", items, grant
     if (typeof item.path === "string") {
       rel = insideOf(root, item.path);
       const full = rel === null ? null : `${root.replace(/\/$/, "")}/${rel}`;
-      const present = full !== null && fs.exists(full) && fs.stat(full).isFile();
-      bytes = present ? fs.readFile(full) : new Uint8Array(0);
+      // `text`: the editor's copy of a file of the workspace (what the person has typed, saved or not); the facts are
+      // still the path's, so an ignored or secret-bearing file is refused whatever text comes with it.
+      const edited = typeof item.text === "string" && full !== null;
+      const present = edited || (full !== null && fs.exists(full) && fs.stat(full).isFile());
+      bytes = edited ? enc.encode(item.text) : present ? fs.readFile(full) : new Uint8Array(0);
       // A range of lines (1-based, inclusive): the facts are the file's; only the lines asked for are carried.
       if (Array.isArray(item.lines) && present) bytes = enc.encode(dec.decode(bytes).split("\n").slice(item.lines[0] - 1, item.lines[1]).join("\n"));
       facts = {

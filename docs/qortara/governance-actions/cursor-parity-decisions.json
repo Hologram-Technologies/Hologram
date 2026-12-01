@@ -1,67 +1,70 @@
 {
- "schema": "qortara.repository-governance-owner-action/v1",
- "id": "cursor-parity-decisions",
- "status": "OWNER_ACCEPTED_IN_PART",
- "opened": "2026-11-30",
- "file": "docs/CURSOR-PARITY.md",
- "acceptance_verified": false,
- "host_authority_verified": false,
- "owner_role": "repository owner or authorized administrator",
- "context": "The owner named in GOVERNANCE.md (GitHub account humuhumu33) accepted the plan's recommendations for D5 to D9 and D23 to D25 on 2026-11-30 in a Claude Code session, answering 'Accept all (Recommended)'. Recorded as stated; not verified by the Qortara runtime, which was not available.",
- "accepted_decisions": [
-  {
-   "id": "D5",
-   "answer": "One LexLean grant/tool module shared with Foundry (FA-96 effect classes 0 to 3 and refusal names)."
-  },
-  {
-   "id": "D6",
-   "answer": "Phase 1 calls providers directly from the tab; a person-run relay only if a needed provider refuses browser CORS, always labelled."
-  },
-  {
-   "id": "D7",
-   "answer": "No AI request leaves the tab before the person grants a key or a local model; no default model."
-  },
-  {
-   "id": "D8",
-   "answer": "Identity for devices, delegated agents and peers is the Prism ID with Verdant-compatible P-256 keys, compared by full SHA-256 fingerprint; not Verdant's extractable root key."
-  },
-  {
-   "id": "D9",
-   "answer": "Keys live in a worker on the shell's origin while the IDE is walled; a dedicated keys origin once D2's domain exists."
-  },
-  {
-   "id": "D23",
-   "answer": "The in-tab toolchain follows prism-code@latest the same day through the pin workflow, gated by the parity test."
-  },
-  {
-   "id": "D24",
-   "answer": "Agent tool names are prism-code's verbs plus lexlean-mcp's tool names, to be agreed with the PrismPM and LexLean owners."
-  },
-  {
-   "id": "D25",
-   "answer": "The in-tab Prism skill and template come only from the pinned prism-code release, as npx init fetches nothing."
-  },
-  {
-   "id": "D12",
-   "answer": "The AI surface in the IDE is a Holospace-owned VS Code web extension (shell/ide-extension/) that Prism IDE loads, with a dark look of its own in Cursor's manner (no Cursor branding); accepted 2026-12-01."
-  }
- ],
- "still_open": [
-  "D10: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D11: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D13: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D14: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D15: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D16: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D17: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D18: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D19: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D20: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D21: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
-  "D22: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted."
- ],
- "owner_todo": [
-  "Answer D10 to D22 before the Phase 2 and Phase 3 items that rest on them.",
-  "Run Qortara's mandatory checks; the qortara CLI was not available in this session."
- ]
+  "schema": "qortara.repository-governance-owner-action/v1",
+  "id": "cursor-parity-decisions",
+  "status": "OWNER_ACCEPTED_IN_PART",
+  "opened": "2026-11-30",
+  "file": "docs/CURSOR-PARITY.md",
+  "acceptance_verified": false,
+  "host_authority_verified": false,
+  "owner_role": "repository owner or authorized administrator",
+  "context": "The owner named in GOVERNANCE.md (GitHub account humuhumu33) accepted the plan's recommendations for D5 to D9 and D23 to D25 on 2026-11-30 in a Claude Code session, answering 'Accept all (Recommended)'. Recorded as stated; not verified by the Qortara runtime, which was not available.",
+  "accepted_decisions": [
+    {
+      "id": "D5",
+      "answer": "One LexLean grant/tool module shared with Foundry (FA-96 effect classes 0 to 3 and refusal names)."
+    },
+    {
+      "id": "D6",
+      "answer": "Phase 1 calls providers directly from the tab; a person-run relay only if a needed provider refuses browser CORS, always labelled."
+    },
+    {
+      "id": "D7",
+      "answer": "No AI request leaves the tab before the person grants a key or a local model; no default model."
+    },
+    {
+      "id": "D8",
+      "answer": "Identity for devices, delegated agents and peers is the Prism ID with Verdant-compatible P-256 keys, compared by full SHA-256 fingerprint; not Verdant's extractable root key."
+    },
+    {
+      "id": "D9",
+      "answer": "Keys live in a worker on the shell's origin while the IDE is walled; a dedicated keys origin once D2's domain exists."
+    },
+    {
+      "id": "D23",
+      "answer": "The in-tab toolchain follows prism-code@latest the same day through the pin workflow, gated by the parity test."
+    },
+    {
+      "id": "D24",
+      "answer": "Agent tool names are prism-code's verbs plus lexlean-mcp's tool names, to be agreed with the PrismPM and LexLean owners."
+    },
+    {
+      "id": "D25",
+      "answer": "The in-tab Prism skill and template come only from the pinned prism-code release, as npx init fetches nothing."
+    },
+    {
+      "id": "D12",
+      "answer": "The AI surface in the IDE is a Holospace-owned VS Code web extension (shell/ide-extension/) that Prism IDE loads, with a dark look of its own in Cursor's manner (no Cursor branding); accepted 2026-12-01."
+    },
+    {
+      "id": "D19",
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal decision on D19' and Claude chose. Holospace keeps its own MCP frame layer for Phase 1 (the bridge's P-256 signed frames, nonce and window, origin refusal, HK-28 and HK-27). UOR-Foundation/mcp's core is not put on the hot path. It is adopted when four conditions hold: a release exists; a root serves a host-supplied Provider; its wasm32 build is at most 100 KB gzipped; and a 100 KB tools/call takes at most 5 ms. The reasons were measured at mcp 2f307e2, built to wasm32 release: 927,299 bytes, 251,929 gzipped; tools/list 1.7 ms; a 100 KB tools/call 20.4 ms in Node. Every root compiles a fixed fixture catalog. The core speaks only 2026-07-28 over Streamable HTTP, while today's clients speak 2025-11-25. The owner may reverse this."
+    }
+  ],
+  "still_open": [
+    "D10: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D11: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D13: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D14: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D15: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D16: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D17: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D18: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D20: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D21: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted.",
+    "D22: see docs/CURSOR-PARITY.md section 9; recommendation recorded there, not accepted."
+  ],
+  "owner_todo": [
+    "Answer D10, D11, D13 to D18 and D20 to D22 before the Phase 2 and Phase 3 items that rest on them.",
+    "Run Qortara's mandatory checks; the qortara CLI was not available in this session."
+  ]
 }

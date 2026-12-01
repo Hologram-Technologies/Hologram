@@ -20,7 +20,7 @@ export const RESOURCE = Object.freeze({
   "terminal.open": "terminal", "terminal.input": "terminal", "terminal.resize": "terminal", "terminal.close": "terminal",
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
-  "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
+  "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
   "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai",
 });
 
@@ -73,6 +73,12 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     const context = mentionsOf(o.context, terminal);
     if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent });
     if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
+    if (call === "ai.next") {
+      const c = o.cursor ?? {};
+      const recent = Array.isArray(o.recent) ? o.recent.slice(-5).map((e) => ({ path: String(e?.path ?? ""), line: Number(e?.line) || 0, before: String(e?.before ?? "").slice(0, 400), after: String(e?.after ?? "").slice(0, 400) })) : [];
+      const diagnostics = Array.isArray(o.diagnostics) ? o.diagnostics.slice(0, 20).map((d) => ({ line: Number(d?.line) || 0, message: String(d?.message ?? "").slice(0, 200) })) : [];
+      return ai.next({ path: String(o.path ?? ""), text: String(o.text ?? "").slice(0, 262144), cursor: { line: Math.max(1, Number(c.line) | 0), character: Math.max(0, Number(c.character) | 0) }, recent, diagnostics });
+    }
     if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
     // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
     // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).

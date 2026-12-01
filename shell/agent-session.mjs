@@ -84,6 +84,31 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   }
 
   /**
+   * Tab's next edit (Cursor's jump): from the file as the editor has it (`text`), where the cursor is, the person's recent edits and the problems,
+   * where they will edit next and what that edit is. The file comes through the pack, so the context word decides
+   * it; an ignored file gets nothing. Gives { line, old, new } (1-based line; `old` is exactly the text there now) or
+   * null. Remembered under the κ of its inputs, like a completion; a reply that does not name text in the file is
+   * dropped, never shown.
+   */
+  async function next({ path, text, cursor = { line: 1, character: 0 }, recent = [], diagnostics = [], signal, maxTokens = 512 }) {
+    const p = await pack([{ path, text: String(text ?? "") }]);
+    if (!p.pack.items.length) return null;
+    const lines = String(text ?? "").split("\n");
+    const edits = recent.slice(-5).map((e) => `<edit path=${JSON.stringify(String(e.path ?? path))} line="${Number(e.line) || 0}">\n- ${String(e.before ?? "").slice(0, 400)}\n+ ${String(e.after ?? "").slice(0, 400)}\n</edit>`).join("\n");
+    const problems = diagnostics.slice(0, 20).map((d) => `${Number(d.line) || 0}: ${String(d.message ?? "").slice(0, 200)}`).join("\n");
+    const inputs = { pack: p.label, path, cursor: [cursor.line, cursor.character], recent: kappaOf(edits), problems: kappaOf(problems), model: model.grant?.model ?? null };
+    const reply = await memo.run("suggestion", { next: inputs }, async () => {
+      const out = await call(p, [{ role: "user", content: `The person is editing ${path}; the cursor is at line ${cursor.line}, column ${cursor.character + 1}.\n\nTheir recent edits:\n${edits || "(none)"}\n\nProblems in the file:\n${problems || "(none)"}\n\nPredict their next edit in this file, usually the same change carried on somewhere else. Reply with JSON only: {"line": <1-based line where the edit starts>, "old": "<the exact current text of the lines it replaces>", "new": "<their new text>"}, or {"none": true}.` }], { system: "You predict a programmer's next edit. Reply with one JSON object only.", maxTokens, files: [path] });
+      return textOf(out.events);
+    });
+    if (signal?.aborted) refuse("agent.cancelled", "the next edit was cancelled");
+    let e; try { e = JSON.parse(String(reply).trim().replace(/^```(?:json)?\n?|\n?```$/g, "")); } catch { return null; }
+    if (!e || e.none || !Number.isSafeInteger(e.line) || e.line < 1 || typeof e.old !== "string" || typeof e.new !== "string" || !e.old || e.old === e.new) return null;
+    const span = e.old.split("\n").length;
+    return lines.slice(e.line - 1, e.line - 1 + span).join("\n") === e.old ? { line: e.line, old: e.old, new: e.new } : null;
+  }
+
+  /**
    * The tool loop: the model may call tools; each turn's calls are decided together (one ask of the kernel per call,
    * all at once), those the word answers ask go to the person, the results go back to the model, until it stops or
    * `maxTurns` is reached. Gives { answer, turns, calls }.
@@ -126,5 +151,5 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   /** The person clears the session's taint (HK-31: only the person may). */
   const trust = () => tools.taintBy("clear", "person");
 
-  return Object.freeze({ chat, edit, complete, run, review, ghost, trust, transcript: t, branch, budget, tools });
+  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, transcript: t, branch, budget, tools });
 }

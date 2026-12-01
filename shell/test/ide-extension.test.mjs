@@ -28,9 +28,13 @@ function fakeVscode(channel) {
   class Emitter { constructor() { this.fns = []; this.event = (f) => this.fns.push(f); } fire(x) { for (const f of this.fns) f(x); } }
   class Range { constructor(a, b, c, d) { this.start = { line: a, character: b }; this.end = { line: c, character: d }; } }
   const Uri = { from: ({ scheme, path }) => ({ scheme, path, toString: () => `${scheme}:${path}` }), joinPath: (b, ...p) => ({ path: [b.path, ...p].join("/") }) };
-  const editor = { document: null, selection: { active: { line: 0 }, start: { line: 0 }, end: { line: 0 }, isEmpty: true } };
+  const editor = { document: null, selection: { active: { line: 0 }, start: { line: 0 }, end: { line: 0 }, isEmpty: true }, marks: [], edits: [],
+    setDecorations: (_t, ranges) => { editor.marks = ranges; }, revealRange: () => {}, edit: async (f) => { f({ replace: (range, text) => editor.edits.push({ range, text }) }); return true; } };
+  const changes = new Emitter();
   const vscode = {
-    EventEmitter: Emitter, Range, Uri,
+    EventEmitter: Emitter, Range, Uri, ThemeColor: class { constructor(id) { this.id = id; } },
+    Position: class { constructor(line, character) { this.line = line; this.character = character; } },
+    Selection: class { constructor(a, b) { this.anchor = a; this.active = b; this.start = a; this.end = b; this.isEmpty = true; } },
     CodeLens: class { constructor(range, command) { this.range = range; this.command = command; } },
     InlineCompletionItem: class { constructor(insertText, range) { this.insertText = insertText; this.range = range; } },
     StatusBarAlignment: { Right: 2 }, ProgressLocation: { Notification: 15 },
@@ -43,16 +47,16 @@ function fakeVscode(channel) {
         if (commands.has(id)) return commands.get(id)(...args);
       },
     },
-    workspace: { registerTextDocumentContentProvider: (s, p) => { providers.content = p; return {}; }, getConfiguration: () => ({ get: (k, d) => d }), findFiles: async () => [] },
+    workspace: { registerTextDocumentContentProvider: (s, p) => { providers.content = p; return {}; }, getConfiguration: () => ({ get: (k, d) => (k === "tab.nextEditMs" ? 0 : d) }), findFiles: async () => [], onDidChangeTextDocument: (f) => { changes.event(f); return {}; } },
     languages: { registerCodeLensProvider: (s, p) => { providers.lens = p; return {}; }, registerInlineCompletionItemProvider: (s, p) => { providers.inline = p; return {}; },
-      getDiagnostics: () => [[{ scheme: "file", path: "/workspace/app/main.js" }, [{ range: { start: { line: 1 } }, severity: 0, message: "b is never read" }]]] },
+      getDiagnostics: (uri) => { const d = { range: { start: { line: 1 } }, severity: 0, message: "b is never read" }; return uri ? [d] : [[{ scheme: "file", path: "/workspace/app/main.js" }, [d]]]; } },
     window: {
       activeTextEditor: editor, registerWebviewViewProvider: (id, p) => { providers.view = p; return {}; },
-      createStatusBarItem: () => ({ show() {}, hide() {} }), showWarningMessage: (m) => shown.push({ warning: m }), showErrorMessage: (m) => shown.push({ error: m }),
+      createStatusBarItem: () => ({ show() {}, hide() {} }), createTextEditorDecorationType: () => ({}), showWarningMessage: (m) => shown.push({ warning: m }), showErrorMessage: (m) => shown.push({ error: m }),
       showInputBox: async () => "say hello", withProgress: (_o, f) => f(), showTextDocument: async () => {},
     },
   };
-  return { vscode, commands, providers, shown, context, editor };
+  return { vscode, commands, providers, shown, context, editor, changes };
 }
 
 async function world(replies) {
@@ -152,4 +156,62 @@ test("@ mentions from the panel: lines of a file and the IDE's problems reach th
   assert.match(prompt, /app\/main\.js:2-2/);
   assert.match(prompt, /app\/main\.js:2: error: b is never read/);
   assert.ok(!prompt.includes("sk-live"), "the folder's .env never reaches the prompt");
+});
+
+/** A document as the editor holds it: its text, version and lines. */
+function docOf(text, version = 1) {
+  const doc = {
+    uri: { scheme: "file", path: "/workspace/app/main.js" }, version, text,
+    get lineCount() { return doc.text.split("\n").length; },
+    lineAt: (n) => ({ text: doc.text.split("\n")[n] }),
+    getText: (range) => {
+      if (!range) return doc.text;
+      const lines = doc.text.split("\n").slice(range.start.line, range.end.line + 1);
+      lines[lines.length - 1] = lines[lines.length - 1].slice(0, range.end.character);
+      lines[0] = lines[0].slice(range.start.character);
+      return lines.join("\n");
+    },
+  };
+  return doc;
+}
+const settle = async (w, until) => { for (let i = 0; i < 200 && !until(); i += 1) await new Promise((r) => setTimeout(r, 5)); };
+
+test("Tab's next edit: after an edit, Tab jumps to where the same change goes next, and Tab again takes it", async () => {
+  const w = await world([text('{"line": 3, "old": "const c = 3;", "new": "const c = 30;"}')]);
+  const doc = docOf("const a = 10;\nconst b = 2;\nconst c = 3;\n");
+  w.editor.document = doc; w.editor.selection = { active: { line: 0, character: 12 } };
+  w.changes.fire({ document: doc, contentChanges: [{ range: new w.vscode.Range(0, 10, 0, 11), rangeLength: 1, text: "10" }] });
+  await settle(w, () => w.context.get("holospace.nextEdit") === true);
+  assert.equal(w.context.get("holospace.nextEdit"), true, "a next edit is offered");
+  assert.equal(w.editor.marks[0].start.line, 2, "marked at line 3");
+  await w.commands.get("holospace.acceptNext")();
+  assert.equal(w.editor.selection.active.line, 2, "the first Tab jumps");
+  assert.deepEqual(w.editor.edits, [], "and takes nothing yet");
+  await w.commands.get("holospace.acceptNext")();
+  assert.equal(w.editor.edits.length, 1);
+  assert.equal(w.editor.edits[0].text, "const c = 30;");
+  assert.equal(w.context.get("holospace.nextEdit"), false);
+});
+
+test("a next edit that names text not in the file, or arrives after the document moved, is never shown", async () => {
+  const w = await world([text('{"line": 3, "old": "const z = 9;", "new": "const z = 90;"}'), text('{"line": 3, "old": "const c = 3;", "new": "const c = 30;"}')]);
+  const doc = docOf("const a = 10;\nconst b = 2;\nconst c = 3;\n");
+  w.editor.document = doc; w.editor.selection = { active: { line: 0, character: 12 } };
+  w.changes.fire({ document: doc, contentChanges: [{ range: new w.vscode.Range(0, 10, 0, 11), rangeLength: 1, text: "10" }] });
+  await new Promise((r) => setTimeout(r, 150));
+  assert.notEqual(w.context.get("holospace.nextEdit"), true, "a suggestion for text that is not there is dropped");
+  // The document moves while the second is asked: the ghost word refuses to show it.
+  const moving = docOf("const a = 10;\nconst b = 2;\nconst c = 3;\n");
+  let v = 1; Object.defineProperty(moving, "version", { get: () => v++ });
+  w.editor.document = moving;
+  w.changes.fire({ document: moving, contentChanges: [{ range: new w.vscode.Range(0, 10, 0, 11), rangeLength: 1, text: "10" }] });
+  await new Promise((r) => setTimeout(r, 150));
+  assert.notEqual(w.context.get("holospace.nextEdit"), true, "a suggestion for a version that moved is dropped");
+});
+
+test("an ignored file gets no next edit: the context word refuses it before anything is sent", async () => {
+  const w = await world([text('{"line": 1, "old": "TOKEN=1", "new": "TOKEN=2"}')]);
+  const out = await w.s.next({ path: ".env", text: "TOKEN=1\n", cursor: { line: 1, character: 0 } });
+  assert.equal(out, null);
+  assert.equal(w.sent.length, 0, "nothing was sent");
 });
