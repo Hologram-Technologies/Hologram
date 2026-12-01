@@ -58,3 +58,25 @@ export function dailyBudget(settings, { now = () => Date.now() } = {}) {
     set left(v) { used = (settings?.budget?.perDay ?? 0) - v; },
   };
 }
+
+/**
+ * A project's `.cursor/mcp.json` (Cursor's format: { mcpServers: { name: { url, headers } | { command, args } } }) as
+ * servers the person may add: remote ones over HTTPS, each still added and classed by the person in the shell's AI
+ * settings; local ones (a command to start) cannot run in a browser and are listed so the person can reach them
+ * through holospace-mcp-bridge instead. Nothing here grants anything.
+ */
+export function cursorMcpServers(text) {
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { return { remote: [], local: [], refused: ["mcp.json is not JSON"] }; }
+  const remote = [], local = [], refused = [];
+  for (const [name, s] of Object.entries(parsed?.mcpServers ?? {})) {
+    const clean = String(name).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+    if (typeof s?.url === "string") {
+      let url; try { url = new URL(s.url); } catch { refused.push(`${name}: not an address`); continue; }
+      if (url.protocol !== "https:") { refused.push(`${name}: only HTTPS servers are reached from a browser`); continue; }
+      remote.push({ name: clean, url: url.href, headers: Object.keys(s.headers ?? {}) });
+    } else if (typeof s?.command === "string") local.push({ name: clean, command: [s.command, ...(Array.isArray(s.args) ? s.args : [])].join(" ") });
+    else refused.push(`${name}: neither a url nor a command`);
+  }
+  return { remote, local, refused };
+}

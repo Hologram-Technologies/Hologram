@@ -46,3 +46,16 @@ test("a model not granted, or past the day's budget, is refused before anything 
   assert.equal(budget.left, 20000, "a new day starts full");
   assert.equal(sent, 0);
 });
+
+test("a project's .cursor/mcp.json: remote HTTPS servers carry over, local commands are named for the bridge", async () => {
+  const { cursorMcpServers } = await import("../agent-grants.mjs");
+  const out = cursorMcpServers(JSON.stringify({ mcpServers: {
+    Docs: { url: "https://mcp.docs.example/mcp", headers: { Authorization: "Bearer ${env:DOCS}" } },
+    plain: { url: "http://insecure.example/mcp" },
+    git: { command: "npx", args: ["-y", "@modelcontextprotocol/server-git"] },
+  } }));
+  assert.deepEqual(out.remote, [{ name: "docs", url: "https://mcp.docs.example/mcp", headers: ["Authorization"] }]);
+  assert.deepEqual(out.local, [{ name: "git", command: "npx -y @modelcontextprotocol/server-git" }]);
+  assert.deepEqual(out.refused, ["plain: only HTTPS servers are reached from a browser"]);
+  assert.deepEqual(cursorMcpServers("{nope").refused, ["mcp.json is not JSON"]);
+});
