@@ -65,7 +65,10 @@ export async function openPinned({ kernels, store, fetch = globalThis.fetch, app
  * Fill-in-the-middle as Qwen2.5-Coder takes it, greedy. Only in a page (wllama runs in a worker of its own).
  */
 /** Threads the engine may use (D22): several only where the page is cross-origin isolated (shared memory), else one. */
-export const threadsHere = () => (globalThis.crossOriginIsolated === true ? Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)) : 1);
+// WebKit (Safari) is kept to one: wllama's main build runs its threads in Chromium and Firefox, and its own guide sends
+// Safari to a compat build; threaded, it stalled in Playwright's WebKit though the page was isolated (measured 2026-12-01).
+const webkit = () => /AppleWebKit/.test(globalThis.navigator?.userAgent ?? "") && !/Chrome|Chromium|Edg|Firefox/.test(globalThis.navigator?.userAgent ?? "");
+export const threadsHere = () => (globalThis.crossOriginIsolated === true && !webkit() ? Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)) : 1);
 
 export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, approval = false, tables = "models/", threads = threadsHere(), context = 2048 }) {
   const got = await openPinned({ kernels, store, fetch, approval, model: LOCAL_TAB, tables });
