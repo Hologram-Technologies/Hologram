@@ -1,0 +1,189 @@
+\begin{lexlean}{HolospacePublishProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospacePublish}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: publishBreaksInv001,
+  parameters: [request : HolospacePublish::PublishRequest],
+  result: Bool,
+  body: (((((((project request host) <? 2) && ((project request privacy) <? 3)) && ((project request sealed) <? 2)) && ((project request consent) <? 2)) && ((project request host) =? (HolospacePublish::publishHostUngranted))) && ((HolospacePublish::publishJudge request) =? (HolospacePublish::publishAnswerPush)))
+}
+
+theorem{
+  name: publishInv001Holds,
+  parameters: [request : HolospacePublish::PublishRequest],
+  statement: ((publishBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePublish::publishAnswerAsk,
+      HolospacePublish::publishAnswerPush,
+      HolospacePublish::publishAnswerRefuse,
+      HolospacePublish::publishConsentNone,
+      HolospacePublish::publishConsentPerson,
+      HolospacePublish::publishHostGranted,
+      HolospacePublish::publishHostUngranted,
+      HolospacePublish::publishJudge,
+      HolospacePublish::publishPrivacyLocal,
+      HolospacePublish::publishPrivacyOpen,
+      HolospacePublish::publishPrivacyPrivate,
+      HolospacePublish::publishRule1,
+      HolospacePublish::publishRule2,
+      HolospacePublish::publishRule3,
+      HolospacePublish::publishRule4,
+      HolospacePublish::publishSealedNo,
+      HolospacePublish::publishSealedYes,
+      publishBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishBreaksInv002,
+  parameters: [request : HolospacePublish::PublishRequest],
+  result: Bool,
+  body: (((((((project request host) <? 2) && ((project request privacy) <? 3)) && ((project request sealed) <? 2)) && ((project request consent) <? 2)) && ((project request privacy) =? (HolospacePublish::publishPrivacyLocal))) && ((HolospacePublish::publishJudge request) =? (HolospacePublish::publishAnswerPush)))
+}
+
+theorem{
+  name: publishInv002Holds,
+  parameters: [request : HolospacePublish::PublishRequest],
+  statement: ((publishBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePublish::publishAnswerAsk,
+      HolospacePublish::publishAnswerPush,
+      HolospacePublish::publishAnswerRefuse,
+      HolospacePublish::publishConsentNone,
+      HolospacePublish::publishConsentPerson,
+      HolospacePublish::publishHostGranted,
+      HolospacePublish::publishHostUngranted,
+      HolospacePublish::publishJudge,
+      HolospacePublish::publishPrivacyLocal,
+      HolospacePublish::publishPrivacyOpen,
+      HolospacePublish::publishPrivacyPrivate,
+      HolospacePublish::publishRule1,
+      HolospacePublish::publishRule2,
+      HolospacePublish::publishRule3,
+      HolospacePublish::publishRule4,
+      HolospacePublish::publishSealedNo,
+      HolospacePublish::publishSealedYes,
+      publishBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishBreaksInv003,
+  parameters: [request : HolospacePublish::PublishRequest],
+  result: Bool,
+  body: ((((((((project request host) <? 2) && ((project request privacy) <? 3)) && ((project request sealed) <? 2)) && ((project request consent) <? 2)) && ((project request privacy) =? (HolospacePublish::publishPrivacyPrivate))) && ((project request sealed) =? (HolospacePublish::publishSealedNo))) && ((HolospacePublish::publishJudge request) =? (HolospacePublish::publishAnswerPush)))
+}
+
+theorem{
+  name: publishInv003Holds,
+  parameters: [request : HolospacePublish::PublishRequest],
+  statement: ((publishBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePublish::publishAnswerAsk,
+      HolospacePublish::publishAnswerPush,
+      HolospacePublish::publishAnswerRefuse,
+      HolospacePublish::publishConsentNone,
+      HolospacePublish::publishConsentPerson,
+      HolospacePublish::publishHostGranted,
+      HolospacePublish::publishHostUngranted,
+      HolospacePublish::publishJudge,
+      HolospacePublish::publishPrivacyLocal,
+      HolospacePublish::publishPrivacyOpen,
+      HolospacePublish::publishPrivacyPrivate,
+      HolospacePublish::publishRule1,
+      HolospacePublish::publishRule2,
+      HolospacePublish::publishRule3,
+      HolospacePublish::publishRule4,
+      HolospacePublish::publishSealedNo,
+      HolospacePublish::publishSealedYes,
+      publishBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishBreaksInv004,
+  parameters: [request : HolospacePublish::PublishRequest],
+  result: Bool,
+  body: (((((((project request host) <? 2) && ((project request privacy) <? 3)) && ((project request sealed) <? 2)) && ((project request consent) <? 2)) && ((project request consent) =? (HolospacePublish::publishConsentNone))) && ((HolospacePublish::publishJudge request) =? (HolospacePublish::publishAnswerPush)))
+}
+
+theorem{
+  name: publishInv004Holds,
+  parameters: [request : HolospacePublish::PublishRequest],
+  statement: ((publishBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePublish::publishAnswerAsk,
+      HolospacePublish::publishAnswerPush,
+      HolospacePublish::publishAnswerRefuse,
+      HolospacePublish::publishConsentNone,
+      HolospacePublish::publishConsentPerson,
+      HolospacePublish::publishHostGranted,
+      HolospacePublish::publishHostUngranted,
+      HolospacePublish::publishJudge,
+      HolospacePublish::publishPrivacyLocal,
+      HolospacePublish::publishPrivacyOpen,
+      HolospacePublish::publishPrivacyPrivate,
+      HolospacePublish::publishRule1,
+      HolospacePublish::publishRule2,
+      HolospacePublish::publishRule3,
+      HolospacePublish::publishRule4,
+      HolospacePublish::publishSealedNo,
+      HolospacePublish::publishSealedYes,
+      publishBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishBreaksInv005,
+  parameters: [request : HolospacePublish::PublishRequest],
+  result: Bool,
+  body: (((((((((project request host) <? 2) && ((project request privacy) <? 3)) && ((project request sealed) <? 2)) && ((project request consent) <? 2)) && ((project request host) =? (HolospacePublish::publishHostGranted))) && ((project request privacy) =? (HolospacePublish::publishPrivacyOpen))) && ((project request consent) =? (HolospacePublish::publishConsentPerson))) && (not ((HolospacePublish::publishJudge request) =? (HolospacePublish::publishAnswerPush))))
+}
+
+theorem{
+  name: publishInv005Holds,
+  parameters: [request : HolospacePublish::PublishRequest],
+  statement: ((publishBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePublish::publishAnswerAsk,
+      HolospacePublish::publishAnswerPush,
+      HolospacePublish::publishAnswerRefuse,
+      HolospacePublish::publishConsentNone,
+      HolospacePublish::publishConsentPerson,
+      HolospacePublish::publishHostGranted,
+      HolospacePublish::publishHostUngranted,
+      HolospacePublish::publishJudge,
+      HolospacePublish::publishPrivacyLocal,
+      HolospacePublish::publishPrivacyOpen,
+      HolospacePublish::publishPrivacyPrivate,
+      HolospacePublish::publishRule1,
+      HolospacePublish::publishRule2,
+      HolospacePublish::publishRule3,
+      HolospacePublish::publishRule4,
+      HolospacePublish::publishSealedNo,
+      HolospacePublish::publishSealedYes,
+      publishBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

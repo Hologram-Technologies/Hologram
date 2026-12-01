@@ -130,3 +130,38 @@ Feature: holospace
     When prism-code check proves its 7 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with weights are answered by the agent kernel, by HolospaceWeights
+
+  @HK-64 @build
+  Scenario: A document enters the knowledge base only when it is not ignored, not secret-bearing, of a known format, within the cap, and read by the pinned parser
+    Given the model in app/src/HolospaceIngestProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with ingest are answered by the agent kernel, by HolospaceIngest
+
+  @HK-65 @build
+  Scenario: A chunk is given to a model to extract from only on the person's yes, and to a remote model only for an open holospace within budget; the lexical extractor, which sends nothing, always runs
+    Given the model in app/src/HolospaceExtractProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with extract are answered by the agent kernel, by HolospaceExtract
+
+  @HK-66 @build
+  Scenario: An entity, relation or figure description enters the graph only with the held chunk it came from, and only when its names occur in that chunk's text; a model's figure description and anything from outside are kept marked, never as the person's own
+    Given the model in app/src/HolospaceGroundProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with ground are answered by the agent kernel, by HolospaceGround
+
+  @HK-67 @build
+  Scenario: An answer is shown as grounded only when every sentence cites a chunk the model was given, every quote is verbatim, and every source is current; a citation to a chunk not given, or a misquote, shows it ungrounded
+    Given the model in app/src/HolospaceCiteProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with cite are answered by the agent kernel, by HolospaceCite
+
+  @HK-68 @build
+  Scenario: A knowledge object goes to a kappa-registry only on the person's yes, only to a registry they granted, never from a local holospace, and from a private one only sealed to the person's own devices
+    Given the model in app/src/HolospacePublishProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with publish are answered by the agent kernel, by HolospacePublish

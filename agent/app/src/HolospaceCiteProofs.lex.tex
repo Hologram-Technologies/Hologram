@@ -1,0 +1,275 @@
+\begin{lexlean}{HolospaceCiteProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceCite}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: citeBreaksInv001,
+  parameters: [request : HolospaceCite::CiteRequest],
+  result: Bool,
+  body: (((((((project request refs) <? 3) && ((project request held) <? 2)) && ((project request quote) <? 3)) && ((project request base) <? 2)) && ((project request held) =? (HolospaceCite::citeHeldNo))) && ((HolospaceCite::citeJudge request) =? (HolospaceCite::citeAnswerGrounded)))
+}
+
+theorem{
+  name: citeInv001Holds,
+  parameters: [request : HolospaceCite::CiteRequest],
+  statement: ((citeBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCite::citeAnswerGrounded,
+      HolospaceCite::citeAnswerPartial,
+      HolospaceCite::citeAnswerUngrounded,
+      HolospaceCite::citeBaseSame,
+      HolospaceCite::citeBaseStale,
+      HolospaceCite::citeHeldNo,
+      HolospaceCite::citeHeldYes,
+      HolospaceCite::citeJudge,
+      HolospaceCite::citeQuoteDiffer,
+      HolospaceCite::citeQuoteMatch,
+      HolospaceCite::citeQuoteNone,
+      HolospaceCite::citeRefsAll,
+      HolospaceCite::citeRefsNone,
+      HolospaceCite::citeRefsSome,
+      HolospaceCite::citeRule1,
+      HolospaceCite::citeRule2,
+      HolospaceCite::citeRule3,
+      HolospaceCite::citeRule4,
+      HolospaceCite::citeRule5,
+      citeBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: citeBreaksInv002,
+  parameters: [request : HolospaceCite::CiteRequest],
+  result: Bool,
+  body: (((((((project request refs) <? 3) && ((project request held) <? 2)) && ((project request quote) <? 3)) && ((project request base) <? 2)) && ((project request held) =? (HolospaceCite::citeHeldNo))) && ((HolospaceCite::citeJudge request) =? (HolospaceCite::citeAnswerPartial)))
+}
+
+theorem{
+  name: citeInv002Holds,
+  parameters: [request : HolospaceCite::CiteRequest],
+  statement: ((citeBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCite::citeAnswerGrounded,
+      HolospaceCite::citeAnswerPartial,
+      HolospaceCite::citeAnswerUngrounded,
+      HolospaceCite::citeBaseSame,
+      HolospaceCite::citeBaseStale,
+      HolospaceCite::citeHeldNo,
+      HolospaceCite::citeHeldYes,
+      HolospaceCite::citeJudge,
+      HolospaceCite::citeQuoteDiffer,
+      HolospaceCite::citeQuoteMatch,
+      HolospaceCite::citeQuoteNone,
+      HolospaceCite::citeRefsAll,
+      HolospaceCite::citeRefsNone,
+      HolospaceCite::citeRefsSome,
+      HolospaceCite::citeRule1,
+      HolospaceCite::citeRule2,
+      HolospaceCite::citeRule3,
+      HolospaceCite::citeRule4,
+      HolospaceCite::citeRule5,
+      citeBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: citeBreaksInv003,
+  parameters: [request : HolospaceCite::CiteRequest],
+  result: Bool,
+  body: (((((((project request refs) <? 3) && ((project request held) <? 2)) && ((project request quote) <? 3)) && ((project request base) <? 2)) && ((project request quote) =? (HolospaceCite::citeQuoteDiffer))) && ((HolospaceCite::citeJudge request) =? (HolospaceCite::citeAnswerGrounded)))
+}
+
+theorem{
+  name: citeInv003Holds,
+  parameters: [request : HolospaceCite::CiteRequest],
+  statement: ((citeBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCite::citeAnswerGrounded,
+      HolospaceCite::citeAnswerPartial,
+      HolospaceCite::citeAnswerUngrounded,
+      HolospaceCite::citeBaseSame,
+      HolospaceCite::citeBaseStale,
+      HolospaceCite::citeHeldNo,
+      HolospaceCite::citeHeldYes,
+      HolospaceCite::citeJudge,
+      HolospaceCite::citeQuoteDiffer,
+      HolospaceCite::citeQuoteMatch,
+      HolospaceCite::citeQuoteNone,
+      HolospaceCite::citeRefsAll,
+      HolospaceCite::citeRefsNone,
+      HolospaceCite::citeRefsSome,
+      HolospaceCite::citeRule1,
+      HolospaceCite::citeRule2,
+      HolospaceCite::citeRule3,
+      HolospaceCite::citeRule4,
+      HolospaceCite::citeRule5,
+      citeBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: citeBreaksInv004,
+  parameters: [request : HolospaceCite::CiteRequest],
+  result: Bool,
+  body: (((((((project request refs) <? 3) && ((project request held) <? 2)) && ((project request quote) <? 3)) && ((project request base) <? 2)) && ((project request refs) =? (HolospaceCite::citeRefsNone))) && ((HolospaceCite::citeJudge request) =? (HolospaceCite::citeAnswerGrounded)))
+}
+
+theorem{
+  name: citeInv004Holds,
+  parameters: [request : HolospaceCite::CiteRequest],
+  statement: ((citeBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCite::citeAnswerGrounded,
+      HolospaceCite::citeAnswerPartial,
+      HolospaceCite::citeAnswerUngrounded,
+      HolospaceCite::citeBaseSame,
+      HolospaceCite::citeBaseStale,
+      HolospaceCite::citeHeldNo,
+      HolospaceCite::citeHeldYes,
+      HolospaceCite::citeJudge,
+      HolospaceCite::citeQuoteDiffer,
+      HolospaceCite::citeQuoteMatch,
+      HolospaceCite::citeQuoteNone,
+      HolospaceCite::citeRefsAll,
+      HolospaceCite::citeRefsNone,
+      HolospaceCite::citeRefsSome,
+      HolospaceCite::citeRule1,
+      HolospaceCite::citeRule2,
+      HolospaceCite::citeRule3,
+      HolospaceCite::citeRule4,
+      HolospaceCite::citeRule5,
+      citeBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: citeBreaksInv005,
+  parameters: [request : HolospaceCite::CiteRequest],
+  result: Bool,
+  body: (((((((project request refs) <? 3) && ((project request held) <? 2)) && ((project request quote) <? 3)) && ((project request base) <? 2)) && ((project request base) =? (HolospaceCite::citeBaseStale))) && ((HolospaceCite::citeJudge request) =? (HolospaceCite::citeAnswerGrounded)))
+}
+
+theorem{
+  name: citeInv005Holds,
+  parameters: [request : HolospaceCite::CiteRequest],
+  statement: ((citeBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCite::citeAnswerGrounded,
+      HolospaceCite::citeAnswerPartial,
+      HolospaceCite::citeAnswerUngrounded,
+      HolospaceCite::citeBaseSame,
+      HolospaceCite::citeBaseStale,
+      HolospaceCite::citeHeldNo,
+      HolospaceCite::citeHeldYes,
+      HolospaceCite::citeJudge,
+      HolospaceCite::citeQuoteDiffer,
+      HolospaceCite::citeQuoteMatch,
+      HolospaceCite::citeQuoteNone,
+      HolospaceCite::citeRefsAll,
+      HolospaceCite::citeRefsNone,
+      HolospaceCite::citeRefsSome,
+      HolospaceCite::citeRule1,
+      HolospaceCite::citeRule2,
+      HolospaceCite::citeRule3,
+      HolospaceCite::citeRule4,
+      HolospaceCite::citeRule5,
+      citeBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: citeBreaksInv006,
+  parameters: [request : HolospaceCite::CiteRequest],
+  result: Bool,
+  body: (((((((project request refs) <? 3) && ((project request held) <? 2)) && ((project request quote) <? 3)) && ((project request base) <? 2)) && ((project request refs) =? (HolospaceCite::citeRefsSome))) && ((HolospaceCite::citeJudge request) =? (HolospaceCite::citeAnswerGrounded)))
+}
+
+theorem{
+  name: citeInv006Holds,
+  parameters: [request : HolospaceCite::CiteRequest],
+  statement: ((citeBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCite::citeAnswerGrounded,
+      HolospaceCite::citeAnswerPartial,
+      HolospaceCite::citeAnswerUngrounded,
+      HolospaceCite::citeBaseSame,
+      HolospaceCite::citeBaseStale,
+      HolospaceCite::citeHeldNo,
+      HolospaceCite::citeHeldYes,
+      HolospaceCite::citeJudge,
+      HolospaceCite::citeQuoteDiffer,
+      HolospaceCite::citeQuoteMatch,
+      HolospaceCite::citeQuoteNone,
+      HolospaceCite::citeRefsAll,
+      HolospaceCite::citeRefsNone,
+      HolospaceCite::citeRefsSome,
+      HolospaceCite::citeRule1,
+      HolospaceCite::citeRule2,
+      HolospaceCite::citeRule3,
+      HolospaceCite::citeRule4,
+      HolospaceCite::citeRule5,
+      citeBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: citeBreaksInv007,
+  parameters: [request : HolospaceCite::CiteRequest],
+  result: Bool,
+  body: ((((((((((project request refs) <? 3) && ((project request held) <? 2)) && ((project request quote) <? 3)) && ((project request base) <? 2)) && ((project request refs) =? (HolospaceCite::citeRefsAll))) && ((project request held) =? (HolospaceCite::citeHeldYes))) && ((project request quote) =? (HolospaceCite::citeQuoteMatch))) && ((project request base) =? (HolospaceCite::citeBaseSame))) && (not ((HolospaceCite::citeJudge request) =? (HolospaceCite::citeAnswerGrounded))))
+}
+
+theorem{
+  name: citeInv007Holds,
+  parameters: [request : HolospaceCite::CiteRequest],
+  statement: ((citeBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCite::citeAnswerGrounded,
+      HolospaceCite::citeAnswerPartial,
+      HolospaceCite::citeAnswerUngrounded,
+      HolospaceCite::citeBaseSame,
+      HolospaceCite::citeBaseStale,
+      HolospaceCite::citeHeldNo,
+      HolospaceCite::citeHeldYes,
+      HolospaceCite::citeJudge,
+      HolospaceCite::citeQuoteDiffer,
+      HolospaceCite::citeQuoteMatch,
+      HolospaceCite::citeQuoteNone,
+      HolospaceCite::citeRefsAll,
+      HolospaceCite::citeRefsNone,
+      HolospaceCite::citeRefsSome,
+      HolospaceCite::citeRule1,
+      HolospaceCite::citeRule2,
+      HolospaceCite::citeRule3,
+      HolospaceCite::citeRule4,
+      HolospaceCite::citeRule5,
+      citeBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

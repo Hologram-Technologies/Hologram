@@ -1,0 +1,197 @@
+\begin{lexlean}{HolospacePublish}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: publishHostGranted, parameters: [], result: Nat, body: 0}
+
+definition{name: publishHostUngranted, parameters: [], result: Nat, body: 1}
+
+definition{name: publishPrivacyOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: publishPrivacyPrivate, parameters: [], result: Nat, body: 1}
+
+definition{name: publishPrivacyLocal, parameters: [], result: Nat, body: 2}
+
+definition{name: publishSealedNo, parameters: [], result: Nat, body: 0}
+
+definition{name: publishSealedYes, parameters: [], result: Nat, body: 1}
+
+definition{name: publishConsentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: publishConsentPerson, parameters: [], result: Nat, body: 1}
+
+definition{name: publishAnswerPush, parameters: [], result: Nat, body: 0}
+
+definition{name: publishAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: publishAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: PublishRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: host, type: Nat},
+    {name: privacy, type: Nat},
+    {name: sealed, type: Nat},
+    {name: consent, type: Nat}
+  ]
+}
+
+definition{
+  name: publishByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishParseHost,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (publishHostGranted)) else (if (prim equal value 0x756e6772616e746564 : Bool) then (ctor Option.some [Nat] (publishHostUngranted)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: publishParsePrivacy,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (publishPrivacyOpen)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (publishPrivacyPrivate)) else (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (publishPrivacyLocal)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: publishParseSealed,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (publishSealedNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (publishSealedYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: publishParseConsent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (publishConsentNone)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (publishConsentPerson)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: publishSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: publishFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (publishByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (publishFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: publishDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option PublishRequest),
+  body: (let e : Nat := (publishFieldEnd s start (Foundation.Bytes::byteLength s)); (match (publishParseConsent (publishSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PublishRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [PublishRequest] (record PublishRequest {host := v1, privacy := v2, sealed := v3, consent := v4})) else (ctor Option.none [PublishRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option PublishRequest),
+  body: (let e : Nat := (publishFieldEnd s start (Foundation.Bytes::byteLength s)); (match (publishParseSealed (publishSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PublishRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (publishDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [PublishRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option PublishRequest),
+  body: (let e : Nat := (publishFieldEnd s start (Foundation.Bytes::byteLength s)); (match (publishParsePrivacy (publishSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PublishRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (publishDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [PublishRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option PublishRequest),
+  body: (let e : Nat := (publishFieldEnd s start (Foundation.Bytes::byteLength s)); (match (publishParseHost (publishSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PublishRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (publishDecodeField2 s (e + 1) v1) else (ctor Option.none [PublishRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: publishRule1,
+  parameters: [request : PublishRequest],
+  result: Bool,
+  body: ((project request host) =? (publishHostUngranted))
+}
+
+definition{
+  name: publishRule2,
+  parameters: [request : PublishRequest],
+  result: Bool,
+  body: ((project request privacy) =? (publishPrivacyLocal))
+}
+
+definition{
+  name: publishRule3,
+  parameters: [request : PublishRequest],
+  result: Bool,
+  body: (((project request privacy) =? (publishPrivacyPrivate)) && ((project request sealed) =? (publishSealedNo)))
+}
+
+definition{
+  name: publishRule4,
+  parameters: [request : PublishRequest],
+  result: Bool,
+  body: ((project request consent) =? (publishConsentNone))
+}
+
+definition{
+  name: publishJudge,
+  parameters: [request : PublishRequest],
+  result: Nat,
+  body: (if (publishRule1 request) then (publishAnswerRefuse) else (if (publishRule2 request) then (publishAnswerRefuse) else (if (publishRule3 request) then (publishAnswerRefuse) else (if (publishRule4 request) then (publishAnswerAsk) else (publishAnswerPush)))))
+}
+
+definition{
+  name: publishEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (publishAnswerPush)) then 0x70757368 else (if (code =? (publishAnswerAsk)) then 0x61736b else (if (code =? (publishAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: publishDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (publishDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (publishEncodeAnswer (publishJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
