@@ -54,15 +54,17 @@ test("2.10: of three candidates, only the one whose own check passed is verified
       const own = new Map(files);
       own.set("prism.project", enc.encode(`id = "${(await import("../agent-branch.mjs")).treeLabelOf(files).label.slice(7)}"\n`));
       const p = await h.project({ files: Object.fromEntries(own) });
-      const out = [];
-      const r = await p.shell({ toolchain }).run("build app --json", { out: (b) => out.push(dec.decode(b)), err: () => {} });
+      const out = [], errs = [];
+      const r = await p.shell({ toolchain }).run("build app --json", { out: (b) => out.push(dec.decode(b)), err: (b) => errs.push(dec.decode(b)) });
+      // A build that printed no report says why on its error stream: that is the failure, as it was said.
+      if (!out.join("").trim()) throw new Error(`build answered ${r.status} with no report: ${errs.join("").slice(0, 600)}`);
       const report = JSON.parse(out.join(""));
       return { ok: r.status === 0 && report.ok === true, toolchain: TOOLCHAIN.label, report };
     };
     const t0 = performance.now();
     const ranked = await speculate({ kernels, branch, candidates: [{ id: "broken", files: broken }, { id: "garbled", files: garbled }, { id: "good", files: good }, { id: "good-again", files: good }], check, pinned: TOOLCHAIN.label });
     const ms = performance.now() - t0;
-    assert.deepEqual(ranked.map((r) => [r.id, r.claim]), [["good", "verified"], ["good-again", "verified"], ["broken", "failed"], ["garbled", "failed"]], JSON.stringify(ranked.map((r) => [r.id, r.report?.diagnostics?.map((d) => d.code + ": " + String(d.message).slice(0, 120))])));
+    assert.deepEqual(ranked.map((r) => [r.id, r.claim]), [["good", "verified"], ["good-again", "verified"], ["broken", "failed"], ["garbled", "failed"]], JSON.stringify(ranked.map((r) => [r.id, r.report?.error ?? r.report?.diagnostics?.map((d) => d.code + ": " + String(d.message).slice(0, 120))])));
     assert.equal(checks, 3, "two candidates with one tree are checked once");
     assert.ok(ranked[2].report.diagnostics.some((d) => d.code === "proof.rejected"));
     // A badge shown against another tree is never verified, though the verdict passed.
