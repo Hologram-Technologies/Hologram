@@ -5,6 +5,7 @@
 // never reaches the files. A call it allows is made through the holospace's gated workspace and storage, which
 // ask the capability gate (HK-04) for every path, so a path the gate denies is refused there: together, a call is
 // answered only when both kernels allow it. Nothing else of this page is reachable from the frame.
+import { ask } from "./agent-kernel.mjs";
 export const PROTOCOL = "holospace-ide/1";
 
 /** The IDE's own settings live under this folder of the holospace's storage, and nothing else of it is offered. */
@@ -40,6 +41,14 @@ const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETT
  * Gives the call's value, or throws its typed error.
  */
 export async function answer({ kernels, walled, space, build, terminal = null, ai = null, notify = null }, call, args = []) {
+  // A secret is never the IDE's or an extension's (3.6; HK-24 secret): a call that asks for one (ai.secret.*, secret.*)
+  // is put to the secret word as the principal it comes from, which holds no secret, and refused with its answer. Keys
+  // stay sealed in the secret worker; an extension reaches a model only through the agent session's own calls.
+  if (typeof call === "string" && /^(ai\.)?secrets?\./.test(call)) {
+    const principal = args[0]?.from === "extension" ? "extension" : "ide";
+    const said = await ask(kernels, "secret", { principal, action: /reveal|read|get|list/.test(call) ? "reveal" : "attach", host: "other", consent: "none" });
+    refuse("ide.refused", `the secret word answered ${said} for the ${principal}'s ${call}`);
+  }
   const resource = typeof call === "string" && Object.hasOwn(RESOURCE, call) ? RESOURCE[call] : refuse("ide.refused", `${JSON.stringify(call)} is not a call of ${PROTOCOL}`);
   for (const each of ASKED[resource]) {
     const decided = await kernels.ideBoundary.decide(`own ${walled ? "sandboxed" : "shared"} ${each} allow`);

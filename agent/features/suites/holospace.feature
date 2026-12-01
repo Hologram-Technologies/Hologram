@@ -145,6 +145,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with policy are answered by the agent kernel, by HolospacePolicy
 
+  @HK-34 @build
+  Scenario: A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here
+    Given the model in app/src/HolospaceDelegateProofs.lex.tex
+    When prism-code check proves its 9 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with delegate are answered by the agent kernel, by HolospaceDelegate
+
   @HK-64 @build
   Scenario: A document enters the knowledge base only when it is not ignored, not secret-bearing, of a known format, within the cap, and read by the pinned parser
     Given the model in app/src/HolospaceIngestProofs.lex.tex
@@ -179,3 +186,171 @@ Feature: holospace
     When prism-code check proves its 5 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with publish are answered by the agent kernel, by HolospacePublish
+
+  @CP-C1 @open
+  Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
+    Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C2 @open
+  Scenario: Inline edit: lines replaced on the agent's branch, shown as hunks the person keeps or drops
+    Given the Holospace shell's tests agent-session.test.mjs, agent-review.test.mjs, ide-panel.browser.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C3 @open
+  Scenario: Chat and Ask mode over a context pack the context word admitted
+    Given the Holospace shell's tests agent-session.test.mjs, agent-session.browser.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C4 @open
+  Scenario: Agent, Plan, Debug and Review modes and parallel subagents, each on a branch of its own
+    Given the Holospace shell's tests agent-session.test.mjs, agent-parallel.test.mjs, agent-tictactoe.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C5 @open
+  Scenario: The agent's terminal: run modes ask, allowlist, auto and everything, inside the workspace only
+    Given the Holospace shell's tests agent-exec.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C6 @open
+  Scenario: Multi-file changes on a branch with a stale-base conflict, reviewed hunk by hunk, promoted only on the person's yes
+    Given the Holospace shell's tests agent-review.test.mjs, agent-session.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C7 @open
+  Scenario: Checkpoints tagged per step and restored by their label
+    Given the Holospace shell's tests agent-session.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C8 @open
+  Scenario: Background agents on the person's devices and granted peers: a signed capsule run elsewhere, its result kept only as a signed branch; a session suspended on one device and resumed on another with the same next request
+    Given the Holospace shell's tests agent-capsule.test.mjs, agent-move.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C9 @open
+  Scenario: Review: a read-only agent finds a planted bug, keeps it as a comment named by its label and offers the fix as a branch of its own
+    Given the Holospace shell's tests agent-reviewer.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C10 @open
+  Scenario: Indexing and search: lexical and semantic in the tab; a 1,000-file, 10 MB repository indexed by meaning in 52.2 s on Chrome WebGPU against a 60 s budget; a second device searches a known tree with no chunk embedded
+    Given the Holospace shell's tests agent-index.test.mjs, agent-semantic.browser.test.mjs, agent-sync.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C11 @open
+  Scenario: Ignore files: an ignored file never enters a pack or the index
+    Given the Holospace shell's tests agent-index.test.mjs, agent-session.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C12 @open
+  Scenario: At-mentions: files with lines, folders, code symbols, terminal, problems, git, web pages, docs and web search
+    Given the Holospace shell's tests agent-mentions.test.mjs, agent-web.test.mjs, agent-search.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C13 @open
+  Scenario: Rules and skills: .cursor/rules, AGENTS.md, CLAUDE.md and the Prism skill, never from fetched content
+    Given the Holospace shell's tests agent-rules.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C14 @open
+  Scenario: Memories saved only on the person's word
+    Given the Holospace shell's tests agent-memories.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C15 @open
+  Scenario: MCP client over Streamable HTTP, with stdio servers through the local bridge
+    Given the Holospace shell's tests agent-mcp-client.test.mjs, agent-mcp-process.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C16 @open
+  Scenario: External agents drive the holospace over a signed MCP bridge, and a headless CLI
+    Given the Holospace shell's tests agent-mcp.test.mjs, agent-mcp.browser.test.mjs, agent-cli.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C17 @open
+  Scenario: Model choice with the person's own key, sealed in a worker and attached only to its provider's host
+    Given the Holospace shell's tests agent-vault.browser.test.mjs, agent-grants.test.mjs, agent-model.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C18 @open
+  Scenario: Own models: not matched by design; providers' models and pinned open models instead
+    Given the Holospace shell's tests agent-local.browser.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C19 @open
+  Scenario: CLI and headless runs
+    Given the Holospace shell's tests agent-cli.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C20 @open
+  Scenario: Privacy: no backend between the tab and the provider; a local-only pack never leaves the tab
+    Given the Holospace shell's tests agent-model.test.mjs, agent-web.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C21 @open
+  Scenario: Team policy: signed by an accepted team id, only narrowing each member's settings; no SSO or SCIM by design
+    Given the Holospace shell's tests agent-policy.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C22 @open
+  Scenario: Hooks: every agent decision is a word of this kernel; person-written hooks are team policy
+    Given the Holospace shell's tests agent-policy.test.mjs, kernels.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C23 @open
+  Scenario: Extensions: an extension or the IDE asking for a secret is refused; Open VSX itself is Prism IDE's to load
+    Given the Holospace shell's tests ide-bridge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C24 @open
+  Scenario: A browser tool for the agent: View errors forwarded; no tool drives a View yet
+    Given the Holospace shell's tests browser.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C25 @open
+  Scenario: Parallel agents and best-of-n on branches, judged by the pinned toolchain
+    Given the Holospace shell's tests agent-parallel.test.mjs, agent-speculate.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C26 @open
+  Scenario: Compliance certificates: not applicable to a serverless library; the evidence is proofs and tests
+    Given the Holospace shell's tests kernels.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-C27 @open
+  Scenario: Voice: out of scope
+    Given the Holospace shell's tests none
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @CP-P11 @open
+  Scenario: A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub
+    Given the Holospace shell's tests share-reprove.browser.test.mjs, prism-ipfs.test.mjs, prism-github.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted

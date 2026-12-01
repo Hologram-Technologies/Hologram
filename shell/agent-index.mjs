@@ -11,6 +11,7 @@ import { askAll } from "./agent-kernel.mjs";
 import { canonical, isSecretClass, workspaceIgnores } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { labelOf } from "./store.mjs";
+import { chunksOf as chunkText } from "./agent-embed.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -175,7 +176,8 @@ export function openIndex({ kernels, vfs, root = "/workspace", privacy = "open",
    * index word admitted are ever embedded. [{ path, line, text, score }], best first.
    */
   async function semantic(query, { embedder, k = 10 } = {}) {
-    const { chunksOf, quantize } = await import("./agent-embed.mjs");
+    const { quantize } = await import("./agent-embed.mjs");
+    const chunksOf = chunkText;
     const chunks = [];
     for (const [path, f] of current.files) {
       let cs = CHUNKS.get(f.label);
@@ -199,5 +201,31 @@ export function openIndex({ kernels, vfs, root = "/workspace", privacy = "open",
     return scored.sort((a, b) => b.score - a.score).slice(0, k);
   }
 
-  return Object.freeze({ refresh, search, symbols, codebase, semantic, get label() { return current.label; }, files: () => [...current.files.keys()].sort() });
+  /**
+   * The int8 vectors this tab holds for the current tree's chunks under `model`, by each chunk text's κ (3.10: what
+   * another of the person's devices may adopt): [[chunk κ, scale, vector bytes]], sorted by κ.
+   */
+  function vectorTable(model) {
+    const out = new Map();
+    for (const [path, f] of current.files) {
+      for (const c of CHUNKS.get(f.label) ?? []) {
+        const v = VECTORS.get(`${model}|${c.text}`);
+        if (v) out.set(labelOf(enc.encode(c.text)), [v.scale, v.q]);
+      }
+    }
+    return [...out].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, [scale, q]]) => [k, scale, q]);
+  }
+  /** Takes `table` (vectorTable's) for `model`: each chunk of the current tree whose text has that κ gets its vector. */
+  function adoptVectors(model, table) {
+    const byLabel = new Map(table.map(([k, scale, q]) => [k, { scale, q }]));
+    let adopted = 0;
+    for (const [path, f] of current.files) {
+      let cs = CHUNKS.get(f.label);
+      if (!cs) { cs = chunkText(path, f.entry.text); CHUNKS.set(f.label, cs); }
+      for (const c of cs) { const v = byLabel.get(labelOf(enc.encode(c.text))); if (v && !VECTORS.has(`${model}|${c.text}`)) { VECTORS.set(`${model}|${c.text}`, v); adopted += 1; } }
+    }
+    return adopted;
+  }
+
+  return Object.freeze({ refresh, search, symbols, codebase, semantic, vectorTable, adoptVectors, get label() { return current.label; }, files: () => [...current.files.keys()].sort() });
 }

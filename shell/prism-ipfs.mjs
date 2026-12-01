@@ -69,11 +69,17 @@ export function egressFetch(kernels, f = globalThis.fetch, granted = new Set()) 
  * `settings()` gives the agent settings (agent-grants.mjs readSettings) or null. Null when no node is named, and share
  * then hands the holo over as a file.
  */
-export function publisherOf({ kernels, settings, fetch: f = globalThis.fetch }) {
+export function publisherOf({ kernels, settings, fetch: f = globalThis.fetch, send = null }) {
   return async () => {
-    const api = (await settings().catch(() => null))?.publish?.ipfs;
-    if (!api) return null;
-    return ipfsPublisher({ api, fetch: egressFetch(kernels, f, new Set([new URL(api).host])) });
+    const publish = (await settings().catch(() => null))?.publish;
+    if (publish?.github && send) {
+      const { githubPublisher } = await import("./prism-github.mjs");
+      // The token is the vault's, attached in the secret worker to api.github.com alone; the read back is a plain GET of a
+      // public file, judged by the egress word as a granted host.
+      return githubPublisher({ target: publish.github, send: async (url, init) => (await send(publish.secret, url, init)).response, read: egressFetch(kernels, f, new Set(["raw.githubusercontent.com"])) });
+    }
+    if (!publish?.ipfs) return null;
+    return ipfsPublisher({ api: publish.ipfs, fetch: egressFetch(kernels, f, new Set([new URL(publish.ipfs).host])) });
   };
 }
 

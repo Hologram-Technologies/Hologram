@@ -173,6 +173,13 @@ statement = "A team policy applies only when its signature verifies and its sign
 theorems = ["HolospacePolicyProofs.policyInv001Holds", "HolospacePolicyProofs.policyInv002Holds", "HolospacePolicyProofs.policyInv003Holds", "HolospacePolicyProofs.policyInv004Holds", "HolospacePolicyProofs.policyInv005Holds"]
 
 [[id]]
+id = "HK-34"
+level = "build"
+suite = "holospace"
+statement = "A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here"
+theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds"]
+
+[[id]]
 id = "HK-64"
 level = "build"
 suite = "holospace"
@@ -206,3 +213,171 @@ level = "build"
 suite = "holospace"
 statement = "A knowledge object goes to a kappa-registry only on the person's yes, only to a registry they granted, never from a local holospace, and from a private one only sealed to the person's own devices"
 theorems = ["HolospacePublishProofs.publishInv001Holds", "HolospacePublishProofs.publishInv002Holds", "HolospacePublishProofs.publishInv003Holds", "HolospacePublishProofs.publishInv004Holds", "HolospacePublishProofs.publishInv005Holds"]
+
+[[id]]
+id = "CP-C1"
+level = "open"
+suite = "holospace"
+statement = "Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11"
+
+[[id]]
+id = "CP-C2"
+level = "open"
+suite = "holospace"
+statement = "Inline edit: lines replaced on the agent's branch, shown as hunks the person keeps or drops"
+
+[[id]]
+id = "CP-C3"
+level = "open"
+suite = "holospace"
+statement = "Chat and Ask mode over a context pack the context word admitted"
+
+[[id]]
+id = "CP-C4"
+level = "open"
+suite = "holospace"
+statement = "Agent, Plan, Debug and Review modes and parallel subagents, each on a branch of its own"
+
+[[id]]
+id = "CP-C5"
+level = "open"
+suite = "holospace"
+statement = "The agent's terminal: run modes ask, allowlist, auto and everything, inside the workspace only"
+
+[[id]]
+id = "CP-C6"
+level = "open"
+suite = "holospace"
+statement = "Multi-file changes on a branch with a stale-base conflict, reviewed hunk by hunk, promoted only on the person's yes"
+
+[[id]]
+id = "CP-C7"
+level = "open"
+suite = "holospace"
+statement = "Checkpoints tagged per step and restored by their label"
+
+[[id]]
+id = "CP-C8"
+level = "open"
+suite = "holospace"
+statement = "Background agents on the person's devices and granted peers: a signed capsule run elsewhere, its result kept only as a signed branch; a session suspended on one device and resumed on another with the same next request"
+
+[[id]]
+id = "CP-C9"
+level = "open"
+suite = "holospace"
+statement = "Review: a read-only agent finds a planted bug, keeps it as a comment named by its label and offers the fix as a branch of its own"
+
+[[id]]
+id = "CP-C10"
+level = "open"
+suite = "holospace"
+statement = "Indexing and search: lexical and semantic in the tab; a 1,000-file, 10 MB repository indexed by meaning in 52.2 s on Chrome WebGPU against a 60 s budget; a second device searches a known tree with no chunk embedded"
+
+[[id]]
+id = "CP-C11"
+level = "open"
+suite = "holospace"
+statement = "Ignore files: an ignored file never enters a pack or the index"
+
+[[id]]
+id = "CP-C12"
+level = "open"
+suite = "holospace"
+statement = "At-mentions: files with lines, folders, code symbols, terminal, problems, git, web pages, docs and web search"
+
+[[id]]
+id = "CP-C13"
+level = "open"
+suite = "holospace"
+statement = "Rules and skills: .cursor/rules, AGENTS.md, CLAUDE.md and the Prism skill, never from fetched content"
+
+[[id]]
+id = "CP-C14"
+level = "open"
+suite = "holospace"
+statement = "Memories saved only on the person's word"
+
+[[id]]
+id = "CP-C15"
+level = "open"
+suite = "holospace"
+statement = "MCP client over Streamable HTTP, with stdio servers through the local bridge"
+
+[[id]]
+id = "CP-C16"
+level = "open"
+suite = "holospace"
+statement = "External agents drive the holospace over a signed MCP bridge, and a headless CLI"
+
+[[id]]
+id = "CP-C17"
+level = "open"
+suite = "holospace"
+statement = "Model choice with the person's own key, sealed in a worker and attached only to its provider's host"
+
+[[id]]
+id = "CP-C18"
+level = "open"
+suite = "holospace"
+statement = "Own models: not matched by design; providers' models and pinned open models instead"
+
+[[id]]
+id = "CP-C19"
+level = "open"
+suite = "holospace"
+statement = "CLI and headless runs"
+
+[[id]]
+id = "CP-C20"
+level = "open"
+suite = "holospace"
+statement = "Privacy: no backend between the tab and the provider; a local-only pack never leaves the tab"
+
+[[id]]
+id = "CP-C21"
+level = "open"
+suite = "holospace"
+statement = "Team policy: signed by an accepted team id, only narrowing each member's settings; no SSO or SCIM by design"
+
+[[id]]
+id = "CP-C22"
+level = "open"
+suite = "holospace"
+statement = "Hooks: every agent decision is a word of this kernel; person-written hooks are team policy"
+
+[[id]]
+id = "CP-C23"
+level = "open"
+suite = "holospace"
+statement = "Extensions: an extension or the IDE asking for a secret is refused; Open VSX itself is Prism IDE's to load"
+
+[[id]]
+id = "CP-C24"
+level = "open"
+suite = "holospace"
+statement = "A browser tool for the agent: View errors forwarded; no tool drives a View yet"
+
+[[id]]
+id = "CP-C25"
+level = "open"
+suite = "holospace"
+statement = "Parallel agents and best-of-n on branches, judged by the pinned toolchain"
+
+[[id]]
+id = "CP-C26"
+level = "open"
+suite = "holospace"
+statement = "Compliance certificates: not applicable to a serverless library; the evidence is proofs and tests"
+
+[[id]]
+id = "CP-C27"
+level = "open"
+suite = "holospace"
+statement = "Voice: out of scope"
+
+[[id]]
+id = "CP-P11"
+level = "open"
+suite = "holospace"
+statement = "A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub"
