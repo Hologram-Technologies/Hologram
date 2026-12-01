@@ -257,11 +257,15 @@ export function viewFiles(view) {
   for (const [name, value] of view.files) {
     const bytes = value?.content ?? value;
     if (!(bytes instanceof Uint8Array)) continue;
-    total += bytes.length;
-    if (total > VIEW_MAXIMUM) refuse("view.size", `the View is larger than ${VIEW_MAXIMUM} bytes`);
+    // The bound is on what is carried into the page: a file that is neither text nor an image (a View's WebAssembly,
+    // a font) is left out, so it counts for nothing, however large.
     const type = IMAGE_TYPES[(/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? "").toLowerCase()];
-    if (type !== undefined) { files[name] = { image: `data:${type};base64,${base64(bytes)}` }; continue; }
-    try { files[name] = strictText.decode(bytes); } catch { /* neither text nor an image this shell shows */ }
+    let carried;
+    if (type !== undefined) carried = { image: `data:${type};base64,${base64(bytes)}` };
+    else try { carried = strictText.decode(bytes); } catch { continue; /* neither text nor an image this shell shows */ }
+    total += bytes.length;
+    if (total > VIEW_MAXIMUM) refuse("view.size", `the View carries more than ${VIEW_MAXIMUM} bytes of text and images`);
+    files[name] = carried;
   }
   return { entry: view.entry, files };
 }

@@ -773,6 +773,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       console.log(`# ${name}: Holo Linux ready in ${booted.readyMs} ms (fetch ${booted.timings.fetchMs}, check ${booted.timings.checkMs}, emulator ${booted.timings.loadMs}, disk ${booted.timings.assembleMs}, then the boot)`);
       // xterm.js draws on the next frames, so the drawn prompt is waited for.
       await page.waitForFunction(() => document.getElementById("term").textContent.includes("root@holo"), null, { timeout: 30_000 });
+      // Holo Linux's welcome is still being drawn when the prompt first shows, and a line typed then can lose its first
+      // characters ("Recho: command not found"). The shell is ready when a probe line comes back whole.
+      for (let tries = 0; ; tries += 1) {
+        await type(`echo ready-$((${tries}+40))`);
+        const back = await page.waitForFunction((t) => window.holospace.linux.screen.includes(t), `ready-${tries + 40}
+`, { timeout: 5_000 }).then(() => true, () => false);
+        if (back) break;
+        if (tries === 9) throw new Error("the shell never echoed a whole line back");
+      }
 
       // It is Debian's bash on Linux 6.6.
       await type("echo sh=$0; cat /etc/debian_version; uname -sr; echo done-$((2*21))");

@@ -81,6 +81,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.goto(url);
       await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
       assert.equal(await p.getAttribute("textarea", "placeholder"), "Plan, @ for context, / for commands");
+      // A new chat as Cursor lays it out: the composer is the last thing in the panel, docked to its bottom edge, and
+      // the past chats sit above it.
+      const at = await p.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(); return { app: box(".app").bottom, composer: box(".composer").bottom, past: box(".past").bottom, top: box(".composer").top }; });
+      assert.ok(at.app - at.composer <= 14, `the composer ends ${at.app - at.composer}px above the panel's bottom`);
+      assert.ok(at.past <= at.top, "the past chats are above the composer");
       // The mode menu: Agent, Plan, Debug, Ask, the current one checked.
       await p.click(".pick.mode");
       assert.deepEqual(await p.$$eval(".menu .item span:not(.hint)", (n) => n.map((x) => x.textContent).filter(Boolean)), ["Agent", "Plan", "Debug", "Ask"]);
