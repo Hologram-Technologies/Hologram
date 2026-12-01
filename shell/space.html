@@ -130,12 +130,12 @@
     var(--background); }
   html.studio:not(.ide-live) #ide { opacity: 0; }
   html.studio #ide { transition: opacity 0.25s; }
-  /* Every holospace loads on one quiet screen: blank, in the editor's tone, Hologram's H in the middle (34 px, a step
-     of the golden scale). It lifts as soon as there is something to show: the start page, the editor drawn, the
+  /* Every holospace loads on one quiet screen: blank, in the editor's tone, Hologram's H in the middle (89 px, a step
+     of the golden scale; its words 21 px). It lifts as soon as there is something to show: the start page, the editor drawn, the
      app's own page, or a refusal to read (space.mjs, lift). */
-  #holo-loading { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; background: var(--background); transition: opacity 0.21s ease; }
-  #holo-loading p { margin: 0; font: 400 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.02em; color: var(--muted-foreground); }
-  #holo-loading svg { width: 34px; height: 34px; fill: var(--foreground); }
+  #holo-loading { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 21px; background: var(--background); transition: opacity 0.21s ease; }
+  #holo-loading p { margin: 0; font: 400 21px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.02em; color: var(--muted-foreground); }
+  #holo-loading svg { width: 89px; height: 89px; fill: var(--foreground); }
   html.welcome #holo-loading, html.ide-live #holo-loading, html.loaded #holo-loading { opacity: 0; pointer-events: none; }
   /* The start page is drawn as the editor's own window with nothing open: the bar of views, the Explorer saying no
      project is open, a Welcome tab (Start, Recent, Walkthroughs) and the status bar, in the editor's dark colours,
