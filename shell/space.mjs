@@ -305,6 +305,7 @@ async function begin() {
   const relay = await readRelay(kept);
   relayRead(relay);
   if (!embedded) devices(h, kept, relay);
+  if (!embedded) aiSettings(kept, address);
   // The app's bytes: from this browser if it holds them, else from where the link says, once.
   let bytes = bySha?.bytes ?? (await h.store.getBlob(address).catch(() => null));
   // Whether this page has itself seen these bytes at that address: the app's own store is named by it (ownerOf).
@@ -1095,6 +1096,22 @@ async function runtimeSaid() {
   const ide = state.ide?.label ?? null;
   const parts = [release && `release ${release}`, kernel && `kernel ${short(kernel)}`, ide && `IDE ${short(ide)}`].filter(Boolean);
   if (parts.length) frame.setAttribute("runtime", `Holospace ${parts.join(", ")}`);
+}
+
+// The person's AI settings (agent-panel.mjs, docs/CURSOR-PARITY.md 1.12): keys sealed in the secret worker, models,
+// limits and MCP servers, for this holospace. Nothing of it loads until the person opens it: the panel and the secret
+// worker are files of their own, fetched then, so a visit that never opens it pays nothing for it.
+function aiSettings(store, space) {
+  const panel = $("agent");
+  panel.hidden = false;
+  let opened = null;
+  panel.addEventListener("toggle", () => {
+    if (!panel.open || opened) return;
+    const at = "./agent-panel.bundle.mjs";
+    opened = import(at).then(({ agentPanel, secretsOf }) => agentPanel({ root: $("agent-panel"), secrets: secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" })), store, space }))
+      .then((made) => { state.agent = made; return made; })
+      .catch((error) => { opened = null; say("agent-panel", `The AI settings could not open: ${error?.message ?? error}`); });
+  });
 }
 
 // The person's devices (relay.mjs, device-sync.mjs). The relay they meet on is shown and chosen here, kept in this

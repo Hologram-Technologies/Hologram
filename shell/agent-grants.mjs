@@ -1,6 +1,7 @@
 // The person's agent settings for a holospace (docs/CURSOR-PARITY.md 1.12, D7): which models may be called, through
 // which of the vault's secrets, at which provider class; the pack's privacy class; the class the in-tab agent may
-// act at; the daily token budget; the remote MCP servers and the class of each of their tools.
+// act at; the daily token budget; the remote MCP servers and the class of each of their tools; the names of the
+// vault's grants (never a value).
 //
 // Kept in the store as one JSON blob under the tag holospace/agent:<space>, written only by the shell's own UI, sent
 // nowhere. With no settings there is no grant: no model is called (D7: no AI before the person grants). A setting that
@@ -22,6 +23,7 @@ export function checkSettings(s) {
   if (!["open", "private", "local"].includes(s.privacy)) refuse("agent.settings", "privacy is open, private or local");
   if (!CLASSES.includes(s.allowed)) refuse("agent.settings", "the agent's class is read, write or network");
   if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse("agent.settings", "a daily budget in tokens");
+  if (!Array.isArray(s.secrets ?? []) || !(s.secrets ?? []).every((n) => /^[a-z0-9][a-z0-9-]{0,62}$/.test(n))) refuse("agent.settings", "the vault's names are short lower-case names");
   if (!Array.isArray(s.mcp ?? []) || !(s.mcp ?? []).every((m) => typeof m.name === "string" && typeof m.url === "string" && typeof m.grant === "string" && Object.values(m.classes ?? {}).every((c) => CLASSES.includes(c)))) refuse("agent.settings", "an MCP server names its URL, its grant and its tools' classes");
   return s;
 }
