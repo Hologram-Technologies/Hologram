@@ -13,8 +13,12 @@
 // word first (HK-10): it reads and writes the project's files (filesystem, inside the workspace), the clock and
 // random numbers, and nothing else; it has no network of its own. Each job is one worker (toolchain-job.mjs).
 //
-// Nothing is carried between jobs: Lean's kernel is opened afresh in each, no verdict is kept, and what a build makes
-// is bytes, which are judged by the holospace's own open path (verify, run), never on the toolchain's word.
+// Each job is a worker of its own, ended after. Two things are kept in the holospace's store between jobs, each by a
+// BLAKE3 key (toolchain-job.mjs verdictKey, imageKey): the verdict Lean's kernel gave on a model's exact files, under
+// this toolchain, LexLean and kernel, and the kernel's memory once its library is loaded. A job uses a verdict only
+// when its key is the key of the files it judges, and resumes the kernel from the image instead of loading the
+// library. What a build makes is bytes, which are judged by the holospace's own open path (verify, run), never on
+// the toolchain's word.
 import { TOOLCHAIN } from "./toolchain-pin.mjs";
 import { labelOf } from "./store.mjs";
 import { link } from "./wasi.mjs";
@@ -22,7 +26,8 @@ import { walk } from "./workspace.mjs";
 import { TOOLCHAIN_COMMANDS, resolvePath } from "./prism-shell.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { admitBytes } from "./vendor/prism-code/src/journey/toolchain.mjs";
-import { EXIT, REPORT_SCHEMA, SKIPPED_FOLDERS, modelFilesOf, staticImportsOf } from "./toolchain-job.mjs";
+import { derive } from "./vendor/prism-code/src/journey/proof-cache.mjs";
+import { EXIT, REPORT_SCHEMA, SKIPPED_FOLDERS, buildKey, imageKey, modelFilesOf, staticImportsOf, verdictKey } from "./toolchain-job.mjs";
 import { runInit } from "./toolchain-init.mjs";
 
 export { TOOLCHAIN };
@@ -87,7 +92,7 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
         if (data?.failed) end(() => settle.reject(Object.assign(new Error(data.failed.message), { code: data.failed.code })));
       };
       worker.onerror = (event) => { event.preventDefault?.(); end(() => settle.reject(Object.assign(new Error(event.message || "the toolchain's worker failed"), { code: "engine.trap" }))); };
-      const transfer = [job.lexlean?.bytes.buffer, job.evaluator?.buffer, ...(job.kernel?.files ?? []).map((bytes) => bytes.buffer)].filter(Boolean);
+      const transfer = [job.lexlean?.bytes.buffer, job.evaluator?.buffer, job.kernelImage?.buffer, job.built?.holo?.buffer, ...(job.kernel?.files ?? []).map((bytes) => bytes.buffer)].filter(Boolean);
       worker.postMessage({ job }, transfer);
       return { done, kill: () => end(() => settle.reject(Object.assign(new Error("killed"), { code: "engine.killed" }))) };
     },
@@ -115,7 +120,7 @@ function weightLine(weight) {
 export function formatReport(r) {
   const lines = [`${r.ok ? "ok      " : "failed  "} ${r.command}, in ${r.durationMs} ms`];
   const s = r.summary;
-  if (s.modulesChecked !== undefined) lines.push(`  model      ${s.modulesChecked} module${s.modulesChecked === 1 ? "" : "s"}; ${s.theoremsVerified} of ${s.theoremsDeclared} theorems proved by Lean's kernel in this page`);
+  if (s.modulesChecked !== undefined) lines.push(`  model      ${s.modulesChecked} module${s.modulesChecked === 1 ? "" : "s"}; ${s.theoremsVerified} of ${s.theoremsDeclared} theorems proved by Lean's kernel ${s.remembered ? "in this browser on these exact files, remembered" : "in this page"}`);
   if (s.idsRegistered !== undefined) lines.push(`  contract   ${s.idsRegistered} IDs, ${s.scenarios} scenarios, ${s.authorities} authorities, ${s.claims} claims; ${s.contractViolations} violation${s.contractViolations === 1 ? "" : "s"}`);
   if (s.artifact) lines.push(`  artifact   ${s.artifact}${s.address ? ` (${s.address})` : ""}`);
   if (s.weight) lines.push(`  size       ${weightLine(s.weight)}`);
@@ -253,6 +258,77 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   const kernelStore = store ? { get: (label) => store.getBlob(label).catch(() => null), put: (bytes) => (store.writable === false ? null : store.putBlob(bytes)) } : null;
   const kernelFiles = () => Promise.all(["loader", "kernel", "library"].map((name) => admitBytes(kernel[name], { store: kernelStore, fetch: kernelFetch, what: `Lean's kernel's ${name}`, refuse: (message) => Object.assign(new Error(message), { code: "toolchain.kernel" }) })));
 
+  // ── what is kept between jobs: each a blob by its label, found by a tag named by its key ─────────────────────────
+  const VERDICTS = "kappa/verdicts";
+  const BUILDS = "kappa/builds";
+  const KNOWN = "kappa/theorem-verdicts";
+  const IMAGES = "kappa/kernel-images";
+  const tagged = Boolean(store) && typeof store.getTag === "function" && typeof store.setTag === "function";
+  const keeps = () => tagged && store.writable !== false;
+  const hashing = { derive, kappa: labelOf };
+  const kernelLabels = { loader: kernel.loader.kappa, kernel: kernel.kernel.kappa, library: kernel.library.kappa };
+  /** The blob a tag leads to, only when its bytes are that label. */
+  const tagBlob = async (repository, key) => {
+    if (!tagged) return null;
+    const label = await store.getTag(repository, key.slice(7)).catch(() => null);
+    const bytes = label ? await store.getBlob(label).catch(() => null) : null;
+    return bytes && labelOf(bytes) === label ? bytes : null;
+  };
+  const keepTagged = async (repository, key, bytes) => {
+    if (!keeps()) return;
+    const put = await store.putBlob(bytes);
+    await store.setTag(repository, key.slice(7), put?.label ?? labelOf(bytes));
+  };
+  const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  const json = (bytes) => { try { return JSON.parse(dec.decode(bytes)); } catch { return null; } };
+  /**
+   * What is kept for these files: the verdicts, a build's (with its record) and a check's, as [{ key, proved }], and
+   * the holo a build made from them, as { key, holo, label, name, carries, page, vectors } or null. A job checks
+   * each key against the files it judges, and the holo against its label, before it takes either.
+   */
+  const recalled = async (files, model, { sources = true } = {}) => {
+    const { lexlean, evaluator, files: listed } = await read();
+    const modelFiles = modelFilesOf(files, model);
+    const [recordKey, plainKey] = [true, false].map((record) => verdictKey(hashing, modelFiles, { toolchain: pin.label, lexlean: lexlean.kappa, kernel: kernelLabels, record }));
+    const verdicts = (await Promise.all([recordKey, plainKey].map(async (key) => {
+      const proved = json((await tagBlob(VERDICTS, key)) ?? new Uint8Array());
+      return proved?.ok === true ? { key, proved } : null;
+    }))).filter(Boolean);
+    const key = buildKey(hashing, recordKey, listed[evaluator]?.kappa ?? "", sources);
+    const meta = json((await tagBlob(BUILDS, key)) ?? new Uint8Array());
+    const holo = meta?.label ? await store.getBlob(meta.label).catch(() => null) : null;
+    const built = holo && labelOf(holo) === meta.label ? { ...meta, key, holo } : null;
+    return { verdicts, built };
+  };
+  const keepVerdict = ({ key, proved }) => keepTagged(VERDICTS, key, enc.encode(JSON.stringify(proved)));
+  const keepBuild = async ({ key, ...meta }, holo) => {
+    if (!keeps()) return;
+    await store.putBlob(holo);
+    await keepTagged(BUILDS, key, enc.encode(JSON.stringify(meta)));
+  };
+  /** The kernel's memory with its library loaded, kept gzipped; null when none is kept or it does not read. */
+  const recallImage = async () => {
+    const gz = await tagBlob(IMAGES, imageKey(hashing, kernelLabels));
+    return gz ? through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
+  };
+  /**
+   * Each theorem's verdict, by prism-code's Merkle key over its statement and the definitions it depends on (the
+   * `known` map proveSnapshot takes), kept as one list under a key over the toolchain and the kernel. The newest are
+   * kept first, at most KNOWN_MOST.
+   */
+  const KNOWN_MOST = 5000;
+  const knownKey = () => derive("holospace/theorem-verdicts/1", [pin.label, kernelLabels.loader, kernelLabels.kernel, kernelLabels.library]);
+  const recallKnown = async () => {
+    const list = json((await tagBlob(KNOWN, knownKey())) ?? new Uint8Array());
+    return Array.isArray(list) ? list.filter((entry) => Array.isArray(entry) && typeof entry[0] === "string" && Array.isArray(entry[1]?.axioms)) : [];
+  };
+  const keepKnown = async (given, fresh) => {
+    const merged = new Map(given);
+    for (const [key, value] of fresh) { merged.delete(key); merged.set(key, value); }
+    await keepTagged(KNOWN, knownKey(), enc.encode(JSON.stringify([...merged].slice(-KNOWN_MOST))));
+  };
+  const keepImage = async (raw) => keepTagged(IMAGES, imageKey(hashing, kernelLabels), await through(raw, new CompressionStream("gzip")));
+
   /** Everything a job is given, each part held to its label. */
   async function job(command, extra = {}) {
     const { prismCode, lexlean, evaluator } = await read();
@@ -260,7 +336,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     const [mods, gz, guest, kernelBytes] = await Promise.all([modules(), admit(lexlean.file), admit(evaluator), kernelFiles()]);
     const plain = (p) => ({ kappa: p.kappa, url: p.url, encoding: p.encoding });
     return {
-      command, version: prismCode.version, modules: mods, ...extra,
+      command, version: prismCode.version, modules: mods, toolchain: pin.label, ...extra,
       lexlean: { bytes: gz.slice(), kappa: lexlean.kappa, encoding: lexlean.encoding },
       evaluator: guest.slice(),
       kernel: { pins: { loader: plain(kernel.loader), kernel: plain(kernel.kernel), library: plain(kernel.library) }, files: kernelBytes.map((bytes) => bytes.slice()) },
@@ -413,8 +489,21 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       const files = await rootFiles(workspace, target);
       const model = project.model;
       const shownAs = shownFrom(target);
-      const given = { project: { files, model, shownAs: shownAs === "" ? "" : `${shownAs}/` }, sources: options["no-sources"] !== true };
+      const sources = options["no-sources"] !== true;
+      // verify proves and builds again: nothing kept is given it.
+      const [kept, kernelImage, known] = await Promise.all([
+        command === "verify" ? { verdicts: [], built: null } : recalled(files, model, { sources }).catch(() => ({ verdicts: [], built: null })),
+        recallImage().catch(() => null),
+        recallKnown().catch(() => []),
+      ]);
+      const given = { project: { files, model, shownAs: shownAs === "" ? "" : `${shownAs}/` }, sources, remembered: kept.verdicts, known: command === "verify" ? [] : known, ...(command === "build" && kept.built ? { built: kept.built } : {}), kernelImage };
       const result = await run(await job(command, given));
+      // Kept for the next job; a store that cannot keep them costs only the time they would have saved.
+      if (result.remember) await keepVerdict(result.remember).catch(() => {});
+      if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
+      // A copy: the store may hand its bytes to a worker, and the build's own are written to the workspace below.
+      if (result.builtNow && result.holo) await keepBuild(result.builtNow, new Uint8Array(result.holo.bytes).slice()).catch(() => {});
+      if (result.keptImage) keepImage(new Uint8Array(result.keptImage)).catch(() => {});
       const modelAt = joined(target, model);
       for (const [path, bytes] of result.writes ?? []) await workspace.writeFile(joined(target, path), new Uint8Array(bytes));
       if (command === "check") return answer(result.code, result.summary, result.diagnostics, options.json);
@@ -453,12 +542,22 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     };
   };
 
+  /**
+   * Everything a first check or build fetches, fetched and kept now (the listing, prism-code's modules, LexLean, the
+   * evaluator guest, Lean's kernel), so the first command waits on none of it. Each part is held to its label as a
+   * job would hold it. Resolves when all of it is in the store; a part that cannot be had is asked again by the job.
+   */
+  const warm = async () => {
+    const { lexlean, evaluator } = await read();
+    await Promise.all([modules(), admit(lexlean.file), admit(evaluator), kernelFiles()]);
+  };
+
   return Object.freeze({
     label: pin.label,
     version: async () => (await read()).prismCode.version,
     listing: async () => (await read()).files,
     listingBytes: async () => (await read()).bytes,
-    admit, modules, template, job, runner,
+    admit, modules, template, job, runner, warm,
   });
 }
 

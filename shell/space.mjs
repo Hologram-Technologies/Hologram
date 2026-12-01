@@ -548,6 +548,8 @@ async function begin() {
    * judged, and the first to start a container must have started it before the next asks for one.
    */
   let replacing = Promise.resolve();
+  // Who is told that a build replaced the running app: the IDE, so its preview shows the app that runs now.
+  const runningListeners = new Set();
   function replace(holoBytes) {
     const turn = replacing.then(() => replaceNow(holoBytes));
     replacing = turn.catch(() => {});
@@ -602,8 +604,10 @@ async function begin() {
       if (judgedApp.replay) frame.setAttribute("examples", `${judgedApp.replay.passed}/${judgedApp.replay.total}`);
     }
     // Told once the answer is there: one event for the one decision.
-    if (result.replaced) tell("replace", { from, to: result.label, carried: result.carried });
-    else if (/^(holo|proof)\./.test(result.reason)) tell("kept", { label, reason: result.reason, ...(result.why ? { why: result.why } : {}), diagnostics: result.diagnostics ?? [] });
+    if (result.replaced) {
+      tell("replace", { from, to: result.label, carried: result.carried });
+      for (const listener of [...runningListeners]) { try { listener({ label: result.label, name: judgedApp.name ?? null, holo: copy }); } catch { /* one listener does not stop the rest */ } }
+    } else if (/^(holo|proof)\./.test(result.reason)) tell("kept", { label, reason: result.reason, ...(result.why ? { why: result.why } : {}), diagnostics: result.diagnostics ?? [] });
     else tell("error", { code: result.reason, message: result.why ?? result.reason, label, diagnostics: result.diagnostics });
     return result;
   }
@@ -709,9 +713,14 @@ async function begin() {
         // On this machine, the project on disk may be edited outside the IDE: each change the server serves is read
         // into the workspace, and the IDE is told which files changed.
         onChanged: dev ? (listener) => followDisk(space.workspace, listener) : null,
+        onRunning: (listener) => { runningListeners.add(listener); return () => runningListeners.delete(listener); },
       });
       opening = performance.now();
       frame.src = entry;
+      // An open IDE is where check and build are asked for: what the first one needs is fetched now, once the IDE's
+      // own files have had the network, so the first command waits on none of it. Nothing runs until it is asked.
+      const warmToolchain = () => toolchain.warm?.().catch(() => {});
+      if (typeof requestIdleCallback === "function") requestIdleCallback(warmToolchain, { timeout: 5000 }); else setTimeout(warmToolchain, 2000);
       $("ide-mount").hidden = false;
       state.ide = { label: chosen.label, entry, origin: ideOrigin, walled: true };
       runtimeSaid();
