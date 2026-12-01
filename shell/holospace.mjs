@@ -419,6 +419,16 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
             version: toolchain?.version ?? TOOLCHAIN.prismCode,
             ...(publish ? { publish } : {}),
             ...(download ? { download } : {}),
+            // The app of a holo judged here, as prism-code's replay.mjs takes it (record, replay): only a verified one,
+            // with its archive parsed for the digests a recording states.
+            app: async (holoBytes) => {
+              const bytes = new Uint8Array(holoBytes);
+              const opened = await open(bytes, { prove: false });
+              if (opened.verdict !== "verified") return { verdict: opened.verdict, app: null };
+              const { parseArchiveAsync } = await import("./vendor/prism-code/src/index.mjs");
+              const archive = await parseArchiveAsync(bytes);
+              return { verdict: opened.verdict, app: Object.freeze({ kind: "holo", archive, name: opened.name, vectors: opened.vectors, sessions: opened.sessions, world: { session: opened.stateful, contract: opened.world }, identities: { verified: true }, dispatch: opened.dispatch, open: opened.open }) };
+            },
             // One request to a holo judged here first: prism-code's `run <app.holo> <input>`.
             answer: async (holoBytes, input) => {
               const opened = await open(new Uint8Array(holoBytes), { prove: false });

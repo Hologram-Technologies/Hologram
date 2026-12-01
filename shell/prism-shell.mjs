@@ -36,8 +36,6 @@ export const NOT_SUPPORTED = Object.freeze({
   edit: "it serves an editor on this machine",
   push: "it writes to a registry or a repository, with your credentials; share gives the link and the file",
   pull: "it fetches from a registry; open a holo link in the holospace page instead",
-  record: "it writes a recording beside the holo on disk",
-  replay: "it re-executes recordings read from disk",
   attest: "it signs with a key on this machine",
   "verify-attestation": "it checks signatures with sigstore's packages",
   export: "it writes a release's browser export to disk",
@@ -48,18 +46,17 @@ export const NOT_SUPPORTED = Object.freeze({
   skill: "it copies the Prism skill into a folder on disk",
   design: "it reads the design system from disk",
   brief: "it reads the brief from disk",
-  defects: "it plants defects in a folder on disk",
   auth: "it keeps credentials on this machine", login: "it keeps credentials on this machine", logout: "it keeps credentials on this machine",
   containers: "it manages containers on this machine", container: "it manages containers on this machine",
   images: "it manages stored images on this machine", image: "it manages stored images on this machine",
   volumes: "it manages volumes on this machine", volume: "it manages volumes on this machine",
   system: "it reports on this machine",
 });
-export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", ...Object.keys(NOT_SUPPORTED)]);
+export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** prism-code's verbs that run its toolchain as a program (toolchain.mjs), each resolved to the toolchain's κ. */
-export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval"]);
+export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects"]);
 /** prism-code's verbs the shell answers, and the shell's own `test` (vectors) and `share` (push's link, with no server). */
-export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "vectors", "test", "share", ...Object.keys(NOT_SUPPORTED)]);
+export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "vectors", "test", "share", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** The status a line ends with when it is refused, a name is not found, a verb is not carried out here, or a process ends without a code. */
 export const STATUS = Object.freeze({ refused: 126, notfound: 127, notsupported: 69, killed: 130, time: 124, memory: 137, trap: 134 });
 /** Options of prism-code's verbs whose value is not a path. */
@@ -474,6 +471,7 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
           return status;
         }
         case "vectors": case "test": case "verify": case "run": case "share": return await judged(name, args, { say, fail, err });
+        case "record": case "replay": return await recorded(name, args, { say, fail, err });
         default:
           if (Object.hasOwn(NOT_SUPPORTED, name)) {
             err(`${name}: not supported here: ${NOT_SUPPORTED[name]}. Run it on your machine: npx prism-code@${prism.version ?? "latest"} ${[name, ...args].join(" ")} (shell.notsupported)\n`);
@@ -491,6 +489,72 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
   // named, or, with none named, the one `build` wrote under the folder named (the one the shell is in by default) or
   // under its model's folder. Each is judged by the holospace's own open path; nothing is taken from the toolchain
   // that built it.
+  /**
+   * prism-code's record and replay (replay.mjs, the same file as the pinned release's), on a holo the holospace judged:
+   *   record <app.holo> [--output <file>]            its acceptance vectors as a recording (prism/history/1 or /2)
+   *   replay <recording | dir>... --image <app.holo> [--json]   re-execute recordings; exit 0 unchanged, 1 diverged, 2 could not
+   */
+  async function recorded(name, argv, { say, fail, err }) {
+    const options = {}, positional = [];
+    const VALUES = name === "record" ? ["output"] : ["image"];
+    for (let i = 0; i < argv.length; i += 1) {
+      const arg = argv[i];
+      if (arg.startsWith("--") && arg.length > 2) {
+        const key = arg.slice(2);
+        if (VALUES.includes(key)) { const value = argv[++i]; if (typeof value !== "string" || value === "") { err(`--${key} takes a value\n`); return 64; } options[key] = value; }
+        else if (key === "json" && name === "replay") options.json = true;
+        else { err(`${name} has no option ${arg}\n\nUsage: ${name === "record" ? "record <app.holo> [--output <file>]" : "replay <recording | dir>... --image <app.holo> [--json]"}\n`); return 64; }
+      } else positional.push(arg);
+    }
+    if (typeof prism.app !== "function") return fail("this shell has no holospace to judge a holo with", 2);
+    const lib = await import("./vendor/prism-code/src/index.mjs");
+    const show = await import("./vendor/prism-code/src/replay.mjs");
+    const appOf = async (path) => {
+      const target = at(path);
+      const bytes = await workspace.readFile(target).catch(() => null);
+      if (bytes === null) return { error: `/${target}: no such file` };
+      const { verdict, app } = await prism.app(bytes);
+      return app ? { app } : { error: `/${target}: not judged: the launch verdict is ${verdict}` };
+    };
+    if (name === "record") {
+      if (positional.length !== 1) { err("record takes one artifact\n"); return 64; }
+      const { app, error } = await appOf(positional[0]);
+      if (!app) return fail(error, 2);
+      const text = lib.historyJson(await lib.acceptanceHistory(app));
+      if (options.output) await workspace.writeFile(at(options.output), new TextEncoder().encode(text)); else say(text);
+      return 0;
+    }
+    if (positional.length === 0) { err("replay takes at least one recording\n"); return 64; }
+    if (!options.image) { err("replay takes --image <app.holo>, the build to replay against\n"); return 64; }
+    const { app, error } = await appOf(options.image);
+    if (!app) { err(`could not replay: replay.holo: ${error}\n`); return 2; }
+    const files = [];
+    for (const p of positional) {
+      const target = at(p);
+      const info = await workspace.stat(target).catch(() => null);
+      if (!info) { err(`could not replay: replay.history: ${p} does not exist\n`); return 2; }
+      if (info.dir) files.push(...(await workspace.readDirectory(target)).filter((e) => !e.dir && /\.json$/i.test(e.name)).map((e) => e.name).sort().map((n) => (target === "" ? n : `${target}/${n}`)));
+      else files.push(target);
+    }
+    let result;
+    try { result = await lib.experimental_replay(app, await Promise.all(files.map((f) => workspace.readFile(f))), { throw: false, runtime: { name: "prism-code", version: prism.version } }); }
+    catch (error) { err(`could not replay: ${error?.check ?? error?.code}: ${error?.message}\n`); return 2; }
+    if (options.json) say(`${lib.canonicalJson({ schema: "prismpm/replay-result/1", ...result })}\n`);
+    else {
+      const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+      const target = result.statement ? `${result.application ?? "unnamed"}@sha256:${result.statement.subject[0].digest.sha256.slice(0, 12)}` : (result.application ?? "unnamed");
+      const lines = [`Replaying ${plural(files.length, "history").replace("historys", "histories")} against ${target}`];
+      result.histories.forEach((h, i) => {
+        const count = h.divergences.length;
+        lines.push(`  ${files[i].slice(files[i].lastIndexOf("/") + 1)}  ${plural(h.events, "event")}, ${count === 0 ? "no divergence" : plural(count, "divergence")}`);
+        for (const d of h.divergences) lines.push(`    event ${d.index}: request ${show.displayBytes(d.request)}`, `      recorded ${show.displayOutcome(d.expected)}`, `      replayed ${show.displayOutcome(d.actual)}`);
+      });
+      lines.push(result.divergenceCount === 0 ? "Replay: PASS  no divergence" : `Replay: FAIL  ${plural(result.divergenceCount, "divergence")} (DeterminismViolationError, replay.divergence)`);
+      say(`${lines.join("\n")}\n`);
+    }
+    return result.divergenceCount === 0 ? 0 : 1;
+  }
+
   async function judged(name, argv, { say, fail, err }) {
     const options = {};
     const positional = [];

@@ -143,18 +143,15 @@ var init_agent_providers = __esm({
       header: "x-api-key",
       prefix: "",
       request({ model, system = "", messages, tools = [], maxTokens = 16e3 }) {
-        const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : m.content.map((b) => b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b) }));
+        const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content.map((b) => b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b) }));
+        const cache = { type: "ephemeral" };
+        const last = wire.at(-1);
+        if (last?.content.length) last.content[last.content.length - 1] = { ...last.content[last.content.length - 1], cache_control: cache };
+        const toolList = tools.map((t, i) => ({ name: wireName(t.name), description: t.description, input_schema: t.schema, ...i === tools.length - 1 ? { cache_control: cache } : {} }));
         return {
           url: "https://api.anthropic.com/v1/messages",
           headers: { "content-type": "application/json", "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
-          body: {
-            model,
-            max_tokens: maxTokens,
-            stream: true,
-            ...system ? { system } : {},
-            messages: wire,
-            ...tools.length ? { tools: tools.map((t) => ({ name: wireName(t.name), description: t.description, input_schema: t.schema })) } : {}
-          }
+          body: { model, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList } : {}, ...system ? { system: [{ type: "text", text: system, cache_control: cache }] } : {}, messages: wire }
         };
       },
       async *events(body) {
@@ -643,9 +640,13 @@ var FIELDS = Object.freeze({
   ghost: ["version", "cursor", "cancelled", "pack", "model"],
   instruct: ["source", "kind", "matched", "mention"],
   exec: ["mode", "listed", "network", "inside", "tainted", "consent"],
-  taint: ["state", "event", "principal"]
+  taint: ["state", "event", "principal"],
+  index: ["place", "ignored", "kind", "grant", "target", "privacy"],
+  claim: ["verdict", "tree", "toolchain", "scope"],
+  remember: ["principal", "consent", "tainted"],
+  weights: ["table", "pieces", "engine", "licence", "approval"]
 });
-var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"] });
+var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"] });
 
 // agent-context.mjs
 var IGNORE_FILES = Object.freeze([".cursorignore", ".holoignore", ".gitignore"]);

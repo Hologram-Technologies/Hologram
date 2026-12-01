@@ -17,7 +17,7 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const root = new URL("../", import.meta.url);
 
-test("eval and lock in the tab give npx's reports; the lock written is npx's", { skip, timeout: 1_800_000 }, async () => {
+test("eval, lock, record, replay and defects in the tab give npx's reports and bytes", { skip, timeout: 1_800_000 }, async () => {
   const disk = await mkdtemp(join(tmpdir(), "sdk-verbs-"));
   try {
     const kernelFetch = async (url) => new Response(await readFile(fileURLToPath(url)));
@@ -45,6 +45,38 @@ test("eval and lock in the tab give npx's reports; the lock written is npx's", {
 
     // current: true means the lock proposed here is, byte for byte, the one npx's init wrote.
     assert.equal(report(lockHere.out).summary.current, true);
+
+    // record and replay: on the same holo (each side builds it; parity.test.mjs holds the two to one label).
+    const builtHere = JSON.parse((await line("build --json")).out).summary.artifact;
+    const builtThere = JSON.parse(npx("build --json", at).out).summary.artifact;
+    const [recHere, recThere] = [await line(`record ${builtHere}`), npx(`record ${builtThere}`, at)];
+    assert.equal(recHere.status, 0, recHere.err);
+    assert.equal(recHere.out, recThere.out, "the recording is npx's, byte for byte");
+    await line(`record ${builtHere} --output rec.json`);
+    await writeFile(join(at, "rec.json"), recThere.out);
+    const replayed = [await line(`replay rec.json --image ${builtHere} --json`), npx(`replay rec.json --image ${builtThere} --json`, at)];
+    assert.deepEqual(replayed.map((r) => r.status), [0, 0]);
+    assert.equal(replayed[0].out, replayed[1].out, "replay's result is npx's, byte for byte");
+    // A recording that says the app answered otherwise: both replays diverge, alike.
+    const forged = JSON.stringify(JSON.parse(recThere.out), null, 0).replace(/"response":"68656c6c6f"/, '"response":"6a656c6c6f"');
+    await project.workspace.writeFile("app/forged.json", enc.encode(forged));
+    await writeFile(join(at, "forged.json"), forged);
+    const diverged = [await line(`replay forged.json --image ${builtHere} --json`), npx(`replay forged.json --image ${builtThere} --json`, at)];
+    assert.deepEqual(diverged.map((r) => [r.status, JSON.parse(r.out).divergenceCount]), [[1, 1], [1, 1]]);
+
+    // defects: a brief's defects planted and judged in the tab, with npx's results.
+    const brief = [
+      'schema = "prism/brief/1"', 'thesis = "An app that answers every request with the request."', 'audience = "tests"', "",
+      "[[defect]]", 'guarantee = "APP-01"', 'defect = "the answer is not the request"', 'file = "app/src/App.lex.tex"', 'find = "body: request"', 'replace = "body: 0x00"', "",
+      "[[defect]]", 'guarantee = "APP-01"', 'defect = "a cosmetic edit"', 'file = "app/src/App.lex.tex"', `find = "\\\\title{Text application model}"`, `replace = "\\\\title{Text application model, edited}"`, "",
+    ].join("\n");
+    await project.workspace.writeFile("app/model/brief.toml", enc.encode(brief));
+    await writeFile(join(at, "model", "brief.toml"), brief);
+    const [defHere, defThere] = [await line("defects --json"), npx("defects --json", at)];
+    assert.equal(defHere.status, defThere.status, defHere.err);
+    assert.deepEqual(report(defHere.out).summary, report(defThere.out).summary, "defects' results are npx's");
+    assert.equal(report(defHere.out).summary.results[0].caught, true, "the echo broken is refused");
+    assert.deepEqual(report(defHere.out).diagnostics.map((d) => d.code), report(defThere.out).diagnostics.map((d) => d.code));
 
     // lexlean.toml changed: both say the lock is stale, and both refuse what LexLean does not accept, alike.
     const toml = `app/${report(lockThere.out).summary.lockfile.replace(/lexlean\.lock$/, "lexlean.toml")}`;

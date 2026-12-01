@@ -275,7 +275,7 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     }
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
-  if (!["check", "build", "verify", "lock", "eval"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
+  if (!["check", "build", "verify", "lock", "eval", "defects"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
@@ -310,6 +310,45 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
 
   if (job.command === "lock") return lockJob(job, m, { admitted: admitted.module, lexlean, shown, done });
   if (job.command === "eval") return evalJob(job, m, { admitted: admitted.module, lexlean, done });
+  if (job.command === "defects") {
+    // prism-code defects (brief-cli.mjs modelDefects): each [[defect]] of model/brief.toml planted in a copy of the
+    // files, then the same check and the same eval --vectors as the commands of those names; caught only by what the
+    // plant changes. One job: Lean's kernel opens once, and a theorem the plant did not touch is remembered by its key.
+    const files = new Map(job.project.files);
+    const briefText = textOf(files.get("model/brief.toml") ?? new Uint8Array());
+    if (!files.has("model/brief.toml")) return done(EXIT.REFUSED, {}, [diagnostic({ code: "brief.missing", message: "There is no model/brief.toml to read defects from; write one with [[defect]] rows (prism-code brief explains it).", file: "model/brief.toml" })]);
+    let brief;
+    try { brief = m.contract.parseRegister(briefText); } catch (error) { return done(EXIT.REFUSED, {}, [diagnostic({ code: "brief.schema", message: `model/brief.toml cannot be read: ${error.message}`, file: "model/brief.toml", remediation: "Repair it; it is TOML." })]); }
+    const defects = Array.isArray(brief.defect) ? brief.defect : [];
+    const named = (x) => (x.id ? `${x.code} ${x.id}` : x.code);
+    const judged = async (given) => {
+      const at = { ...job, project: { ...job.project, files: [...given] } };
+      const checked = await gate(at, m, { write: false, kernel, shown, record: false, out: {} });
+      const evaluated = await evalJob({ ...at, vectors: true, requests: [] }, m, { admitted: admitted.module, lexlean, done: (code, summary, diagnostics) => ({ code, summary, diagnostics }) });
+      return { said: new Set(checked.diagnostics.filter((x) => !String(x.code).startsWith("brief.")).map(named)), differ: new Set(evaluated.diagnostics.filter((x) => x.code === "eval.vector").map((x) => x.message)) };
+    };
+    const baseline = await judged(files);
+    const results = [];
+    for (const d of defects) {
+      const text = files.has(d.file) ? textOf(files.get(d.file)) : null;
+      if (text === null || text.split(d.find).length !== 2) { results.push({ guarantee: d.guarantee, defect: d.defect, caught: false, planted: false, by: ["not planted: find must occur once in file"] }); continue; }
+      say(2, `Planted "${d.defect}" (${d.guarantee}); checking the model with it.\n`);
+      const planted = new Map(files);
+      planted.set(d.file, new TextEncoder().encode(text.replace(d.find, () => d.replace)));
+      const now = await judged(planted);
+      const by = [...now.said].filter((x) => !baseline.said.has(x)).slice(0, 6);
+      const differ = [...now.differ].filter((x) => !baseline.differ.has(x)).length;
+      if (differ) by.push(`${differ} acceptance vector${differ === 1 ? "" : "s"}`);
+      results.push({ guarantee: d.guarantee, defect: d.defect, caught: by.length > 0, planted: true, by });
+    }
+    const missed = results.filter((r) => !r.caught);
+    const keptAt = job.project.model === "" ? ".prism/cache/defects.json" : `${job.project.model}/.prism/cache/defects.json`;
+    const kept = new TextEncoder().encode(JSON.stringify({ schema: "prism/defects-run/1", at: new Date().toISOString(), results }, null, 2));
+    const diagnostics = missed.map((r) => diagnostic(r.planted
+      ? { code: "brief.defect-missed", message: `The defect "${r.defect}" was planted and the model still checks and answers every stated example as before: ${r.guarantee} does not catch it.`, file: "model/brief.toml", remediation: "State the theorem or the example that this bug breaks, so the model refuses it; a guarantee that no plausible bug can break proves nothing." }
+      : { code: "brief.defect-unplantable", message: `The defect "${r.defect}" could not be planted: its find text does not occur exactly once.`, file: "model/brief.toml", remediation: "Make find a text that occurs exactly once in the file." }));
+    return done(missed.length ? EXIT.FAILED : EXIT.OK, { defects: results.length, caught: results.length - missed.length, results }, diagnostics, { writes: [[keptAt, kept]] });
+  }
 
   let writes = [];
   // A build writes a stale lock again first, as prism-code build does: proposed here, kept only when LexLean accepts it.
