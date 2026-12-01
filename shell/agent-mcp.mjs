@@ -57,7 +57,7 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
         });
         if (admitted !== "admit") { await reply("result", { id: body.id ?? null, answer: "refused", reason: `bridge ${admitted}` }); return; }
         seen.set(body.nonce, now());
-        if (msg.t === "list") { await reply("tools", { id: body.id, tools: mcpToolList() }); return; }
+        if (msg.t === "list") { await reply("tools", { id: body.id, tools: tools.mcpList?.() ?? mcpToolList() }); return; }
         const [out] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
           granted: true, live: current.live, signed: true, bound: true,
           scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(),

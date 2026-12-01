@@ -18,3 +18,10 @@ key it pinned. Writes land on the agent's branch, never the live tree; the perso
 
 The key is kept in `~/.holospace/mcp-bridge-key.json` (mode 0600). Delete it to make a new one; the holospace will ask
 you to pair again.
+
+## holospace-agent (the headless agent)
+
+`node mcp-bridge/agent-cli.mjs "<goal>" [--mode agent|plan|ask] [--port 7358] [--origin <holospace page origin>] [--key <file>] [--json]`
+starts this bridge, waits for the person's holospace tab to connect and pair, and calls the tab's `agent.run` tool
+(`agent-headless.mjs`). The agent runs in the tab on its own branch, decided there as in the tab; the CLI prints the
+answer, the branch's checkpoint, the tree and the transcript, each by its BLAKE3 label. It never writes the live tree.
