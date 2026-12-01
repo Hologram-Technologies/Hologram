@@ -147,3 +147,33 @@ test("a transcript whose head moved under another writer is refused, not overwri
   assert.ok(x.status === "fulfilled" && y.status === "fulfilled");
   assert.deepEqual((await a.read()).map((t) => t.note), ["one", "two", "three"], "no turn lost");
 });
+
+test("one tool loop in every provider's own shape; tool names travel without dots and come back with them", async () => {
+  const { openaiMessages, geminiContents, wireName, holoName } = await import("../agent-providers.mjs");
+  const loop = [
+    { role: "user", content: "Make it check." },
+    { role: "assistant", content: [{ type: "text", text: "Checking." }, { type: "tool_use", id: "c1", name: "prism.check", input: { dir: "app" } }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "c1", content: "{\"ok\":false}", is_error: false }] },
+  ];
+  assert.equal(wireName("prism.check"), "prism__check");
+  assert.equal(holoName("prism__check"), "prism.check");
+  const tools = [{ name: "prism.check", description: "check", schema: { type: "object", properties: {} } }];
+  const a = anthropic.request({ model: "m", messages: loop, tools });
+  assert.equal(a.body.tools[0].name, "prism__check");
+  assert.equal(a.body.messages[1].content[1].name, "prism__check");
+  assert.ok(/^[A-Za-z0-9_-]+$/.test(a.body.tools[0].name));
+  assert.deepEqual(openaiMessages("sys", loop), [
+    { role: "system", content: "sys" },
+    { role: "user", content: "Make it check." },
+    { role: "assistant", content: "Checking.", tool_calls: [{ id: "c1", type: "function", function: { name: "prism__check", arguments: "{\"dir\":\"app\"}" } }] },
+    { role: "tool", tool_call_id: "c1", content: "{\"ok\":false}" },
+  ]);
+  assert.deepEqual(geminiContents(loop), [
+    { role: "user", parts: [{ text: "Make it check." }] },
+    { role: "model", parts: [{ text: "Checking." }, { functionCall: { name: "prism__check", args: { dir: "app" } } }] },
+    { role: "user", parts: [{ functionResponse: { name: "prism__check", response: { content: "{\"ok\":false}", error: false } } }] },
+  ]);
+  assert.equal(gemini.request({ model: "m", messages: loop, tools }).body.tools[0].functionDeclarations[0].name, "prism__check");
+  const ev = []; for await (const e of anthropic.events(streamOf(sseOf([["content_block_start", { type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "x", name: "prism__check" } }], ["content_block_stop", { type: "content_block_stop", index: 0 }]])))) ev.push(e);
+  assert.equal(ev[0].name, "prism.check");
+});

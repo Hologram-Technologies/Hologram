@@ -6,12 +6,22 @@
 // nothing here sees it. Requests are built in the tab and their bytes are what the provider receives, so the prompt's
 // κ shown to the person is the prompt sent.
 //
-// Browser access (unverified until Phase 1's provider check runs against each host): Anthropic's SDK has an opt-in for
-// direct browser calls, sent as the header below; OpenAI-compatible and Gemini endpoints are checked per host.
+// Messages are one neutral shape: { role: "user" | "assistant", content: string | blocks }, blocks being
+// { type: "text", text }, { type: "tool_use", id, name, input } and { type: "tool_result", tool_use_id, content,
+// is_error }. Each adapter writes them in its provider's own form. Tool names are the holospace's (prism.check); the
+// providers allow only [A-Za-z0-9_-] in a name, so a dot travels as "__" and is read back as a dot.
+//
+// Browser access, checked 2026-12-01 by a preflight from https://hologram-technologies.github.io and a keyless POST:
+// api.anthropic.com allows any origin, and answers a POST with Access-Control-Allow-Origin only when the request
+// carries anthropic-dangerous-direct-browser-access (sent below); api.openai.com and generativelanguage.googleapis.com
+// allow the origin with their key headers. So all three are reached directly, with no relay (D6).
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
+
+export const wireName = (name) => String(name).replace(/\./g, "__");
+export const holoName = (name) => String(name).replace(/__/g, ".");
 
 /** Reads a fetch body of server-sent events as { event, data } records. */
 export async function* sse(body) {
@@ -36,6 +46,9 @@ export async function* sse(body) {
 }
 
 const parse = (text) => { try { return JSON.parse(text); } catch { return null; } };
+const blocksOf = (content) => (typeof content === "string" ? [{ type: "text", text: content }] : Array.isArray(content) ? content : []);
+const textOfBlocks = (blocks) => blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
+const resultText = (content) => (typeof content === "string" ? content : JSON.stringify(content));
 
 export const anthropic = Object.freeze({
   name: "anthropic",
@@ -43,11 +56,12 @@ export const anthropic = Object.freeze({
   header: "x-api-key",
   prefix: "",
   request({ model, system = "", messages, tools = [], maxTokens = 16000 }) {
+    const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : m.content.map((b) => (b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b)) }));
     return {
       url: "https://api.anthropic.com/v1/messages",
       headers: { "content-type": "application/json", "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
-      body: { model, max_tokens: maxTokens, stream: true, ...(system ? { system } : {}), messages,
-        ...(tools.length ? { tools: tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema })) } : {}) },
+      body: { model, max_tokens: maxTokens, stream: true, ...(system ? { system } : {}), messages: wire,
+        ...(tools.length ? { tools: tools.map((t) => ({ name: wireName(t.name), description: t.description, input_schema: t.schema })) } : {}) },
     };
   },
   async *events(body) {
@@ -61,7 +75,7 @@ export const anthropic = Object.freeze({
         else if (m.delta?.type === "input_json_delta") blocks.get(m.index).json += m.delta.partial_json;
       } else if (m.type === "content_block_stop") {
         const b = blocks.get(m.index);
-        if (b?.type === "tool_use") yield { type: "tool", id: b.id, name: b.name, input: parse(b.json || "{}") };
+        if (b?.type === "tool_use") yield { type: "tool", id: b.id, name: holoName(b.name), input: parse(b.json || "{}") };
       } else if (m.type === "message_delta") {
         if (m.usage) yield { type: "usage", input: 0, output: m.usage.output_tokens ?? 0 };
         if (m.delta?.stop_reason) yield { type: "stop", reason: m.delta.stop_reason };
@@ -69,6 +83,23 @@ export const anthropic = Object.freeze({
     }
   },
 });
+
+/** Neutral messages as chat completions' messages: tool calls on the assistant's turn, each result its own "tool" message. */
+export function openaiMessages(system, messages) {
+  const out = system ? [{ role: "system", content: system }] : [];
+  for (const m of messages) {
+    const blocks = blocksOf(m.content);
+    if (m.role === "assistant") {
+      const calls = blocks.filter((b) => b.type === "tool_use").map((b) => ({ id: b.id, type: "function", function: { name: wireName(b.name), arguments: JSON.stringify(b.input ?? {}) } }));
+      out.push({ role: "assistant", content: textOfBlocks(blocks) || null, ...(calls.length ? { tool_calls: calls } : {}) });
+    } else {
+      for (const b of blocks.filter((x) => x.type === "tool_result")) out.push({ role: "tool", tool_call_id: b.tool_use_id, content: resultText(b.content) });
+      const text = textOfBlocks(blocks);
+      if (text) out.push({ role: "user", content: text });
+    }
+  }
+  return out;
+}
 
 export function openaiCompatible({ base = "https://api.openai.com", host = new URL(base).host } = {}) {
   return Object.freeze({
@@ -78,8 +109,8 @@ export function openaiCompatible({ base = "https://api.openai.com", host = new U
         url: `${base.replace(/\/$/, "")}/v1/chat/completions`,
         headers: { "content-type": "application/json" },
         body: { model, stream: true, max_completion_tokens: maxTokens, stream_options: { include_usage: true },
-          messages: [...(system ? [{ role: "system", content: system }] : []), ...messages],
-          ...(tools.length ? { tools: tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.schema } })) } : {}) },
+          messages: openaiMessages(system, messages),
+          ...(tools.length ? { tools: tools.map((t) => ({ type: "function", function: { name: wireName(t.name), description: t.description, parameters: t.schema } })) } : {}) },
       };
     },
     async *events(body) {
@@ -96,7 +127,7 @@ export function openaiCompatible({ base = "https://api.openai.com", host = new U
           calls.set(c.index, at);
         }
         if (choice.finish_reason) {
-          for (const at of calls.values()) yield { type: "tool", id: at.id, name: at.name, input: parse(at.args || "{}") };
+          for (const at of calls.values()) yield { type: "tool", id: at.id, name: holoName(at.name), input: parse(at.args || "{}") };
           calls.clear();
           yield { type: "stop", reason: choice.finish_reason };
         }
@@ -105,14 +136,32 @@ export function openaiCompatible({ base = "https://api.openai.com", host = new U
   });
 }
 
+/** Neutral messages as Gemini's contents: a call is a functionCall part, a result a functionResponse part by the call's name. */
+export function geminiContents(messages) {
+  const names = new Map();
+  const out = [];
+  for (const m of messages) {
+    const parts = [];
+    for (const b of blocksOf(m.content)) {
+      if (b.type === "text" && b.text) parts.push({ text: b.text });
+      else if (b.type === "tool_use") { names.set(b.id, wireName(b.name)); parts.push({ functionCall: { name: wireName(b.name), args: b.input ?? {} } }); }
+      else if (b.type === "tool_result") parts.push({ functionResponse: { name: names.get(b.tool_use_id) ?? String(b.tool_use_id), response: { content: resultText(b.content), error: Boolean(b.is_error) } } });
+    }
+    if (parts.length) out.push({ role: m.role === "assistant" ? "model" : "user", parts });
+  }
+  return out;
+}
+
+let geminiCall = 0;
 export const gemini = Object.freeze({
   name: "gemini", host: "generativelanguage.googleapis.com", header: "x-goog-api-key", prefix: "",
-  request({ model, system = "", messages, maxTokens = 16000 }) {
+  request({ model, system = "", messages, tools = [], maxTokens = 16000 }) {
     return {
       url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
       headers: { "content-type": "application/json" },
       body: { ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), generationConfig: { maxOutputTokens: maxTokens },
-        contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: typeof m.content === "string" ? m.content : JSON.stringify(m.content) }] })) },
+        contents: geminiContents(messages),
+        ...(tools.length ? { tools: [{ functionDeclarations: tools.map((t) => ({ name: wireName(t.name), description: t.description, parameters: t.schema })) }] } : {}) },
     };
   },
   async *events(body) {
@@ -120,7 +169,8 @@ export const gemini = Object.freeze({
       const m = parse(data); if (!m) continue;
       for (const part of m.candidates?.[0]?.content?.parts ?? []) {
         if (typeof part.text === "string") yield { type: "text", text: part.text };
-        if (part.functionCall) yield { type: "tool", id: part.functionCall.name, name: part.functionCall.name, input: part.functionCall.args ?? {} };
+        // Gemini gives a call no id; one is made here, unique in this tab, so its result can name it.
+        if (part.functionCall) yield { type: "tool", id: `g${++geminiCall}`, name: holoName(part.functionCall.name), input: part.functionCall.args ?? {} };
       }
       if (m.usageMetadata) yield { type: "usage", input: m.usageMetadata.promptTokenCount ?? 0, output: m.usageMetadata.candidatesTokenCount ?? 0 };
       if (m.candidates?.[0]?.finishReason) yield { type: "stop", reason: m.candidates[0].finishReason };
