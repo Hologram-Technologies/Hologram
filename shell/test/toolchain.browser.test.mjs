@@ -22,7 +22,7 @@ const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".css": "text/css" };
 /** The holo `npx prism-code@<pinned> init app && build` writes (parity.test.mjs). */
-const TEMPLATE_HOLO = "blake3:45eabcbc31622211c0675be7e682143509431975a0c43b0cb3c86c9d2d319bf5";
+const TEMPLATE_HOLO = "blake3:6119a0221bd112b443dc0d33eb881a2364a4155a805cedc115e7c5a46a352377";
 
 // Every file a job takes, in the mirror, from Node first.
 const scratch = await mkdtemp(join(tmpdir(), "toolchain-"));
@@ -97,7 +97,7 @@ for (const name of BROWSERS) {
       assert.equal(shared.status, 0, shared.screen);
       assert.equal(download.suggestedFilename(), "app.holo");
       assert.equal(labelOf(new Uint8Array(await readFile(await download.path()))), TEMPLATE_HOLO);
-      assert.match(shared.screen.replace(/\s+/g, ""), new RegExp(`open:https://hologram-technologies\\.github\\.io/holospace/space\\.html#app=${TEMPLATE_HOLO}`));
+      assert.match(shared.screen.replace(/\s+/g, ""), new RegExp(`open:https://uor\\.foundation/prism/holospace/space\\.html#app=${TEMPLATE_HOLO}`));
       const dev = await run("dev");
       assert.equal(dev.status, 69, dev.screen);
       assert.match(dev.screen, new RegExp(`npx prism-code@${TOOLCHAIN.prismCode.replaceAll(".", "\\.")} dev`));

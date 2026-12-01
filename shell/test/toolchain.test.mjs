@@ -31,7 +31,7 @@ const ID = "5e".repeat(32);
 const MARKER = enc.encode(`# Written by prism-code init.\nid = "${ID}"\n`);
 const kernel = kernelPins(new URL("lean-kernel/", root));
 /** The holo `npx prism-code@<pinned> init app && build` writes (parity.test.mjs builds it with npx and holds it to this). */
-const TEMPLATE_HOLO = "blake3:45eabcbc31622211c0675be7e682143509431975a0c43b0cb3c86c9d2d319bf5";
+const TEMPLATE_HOLO = "blake3:6119a0221bd112b443dc0d33eb881a2364a4155a805cedc115e7c5a46a352377";
 
 async function line(shell, text) {
   const out = [];
@@ -261,12 +261,12 @@ test("share: into a store the person chose, push's lines; with none, the file ha
   assert.equal(kept.get(label)?.length, holo.length);
   assert.ok(published.out.includes(`holo: holo://${label}?from=${store}\n`), published.out);
   assert.ok(published.out.includes(`run:  npx prism-code@${TOOLCHAIN.prismCode} run "holo://${label}?from=${store}"\n`));
-  assert.ok(published.out.includes(`open: https://hologram-technologies.github.io/holospace/space.html#app=${label}&from=${encodeURIComponent(store)}\n`));
+  assert.ok(published.out.includes(`open: https://uor.foundation/prism/holospace/space.html#app=${label}&from=${encodeURIComponent(store)}\n`));
   const plain = p.shell({ toolchain: tool, download: async (name, bytes) => { downloads.push([name, bytes.length]); } });
   const handed = await line(plain, "share app.holo --json");
   assert.equal(handed.status, 0, handed.err);
   const result = JSON.parse(handed.out);
-  assert.deepEqual([result.published, result.downloaded, result.link], [false, true, `https://hologram-technologies.github.io/holospace/space.html#app=${label}`]);
+  assert.deepEqual([result.published, result.downloaded, result.link], [false, true, `https://uor.foundation/prism/holospace/space.html#app=${label}`]);
   assert.equal(result.publish, `npx prism-code@${TOOLCHAIN.prismCode} push app.holo github:<you>/<repo>`);
   assert.deepEqual(downloads, [["app.holo", holo.length]]);
 });
