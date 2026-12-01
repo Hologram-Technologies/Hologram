@@ -56,12 +56,18 @@ export const anthropic = Object.freeze({
   header: "x-api-key",
   prefix: "",
   request({ model, system = "", messages, tools = [], maxTokens = 16000 }) {
-    const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : m.content.map((b) => (b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b)) }));
+    const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content.map((b) => (b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b)) }));
+    // Prompt caching (docs/CURSOR-PARITY.md 2.9): the prefix is always tools, then the system text (rules and pack),
+    // then the turns, in that order; a cache breakpoint closes each, and one the newest turn, so a loop's next turn
+    // reads only what is new.
+    const cache = { type: "ephemeral" };
+    const last = wire.at(-1);
+    if (last?.content.length) last.content[last.content.length - 1] = { ...last.content[last.content.length - 1], cache_control: cache };
+    const toolList = tools.map((t, i) => ({ name: wireName(t.name), description: t.description, input_schema: t.schema, ...(i === tools.length - 1 ? { cache_control: cache } : {}) }));
     return {
       url: "https://api.anthropic.com/v1/messages",
       headers: { "content-type": "application/json", "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
-      body: { model, max_tokens: maxTokens, stream: true, ...(system ? { system } : {}), messages: wire,
-        ...(tools.length ? { tools: tools.map((t) => ({ name: wireName(t.name), description: t.description, input_schema: t.schema })) } : {}) },
+      body: { model, max_tokens: maxTokens, stream: true, ...(tools.length ? { tools: toolList } : {}), ...(system ? { system: [{ type: "text", text: system, cache_control: cache }] } : {}), messages: wire },
     };
   },
   async *events(body) {

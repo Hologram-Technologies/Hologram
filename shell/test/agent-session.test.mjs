@@ -40,7 +40,8 @@ test("chat answers about the named files, and the turn is kept by its κ", async
   const { s, sent } = await world([textReply("Moves are legal on empty squares.")]);
   const out = await s.chat("When is a move legal?", { files: ["app/src/Game.lex.tex", ".env"] });
   assert.equal(out.answer, "Moves are legal on empty squares.");
-  assert.ok(sent[0].system.includes("square is empty"));
+  assert.ok(sent[0].system[0].text.includes("square is empty"));
+  assert.deepEqual(sent[0].system[0].cache_control, { type: "ephemeral" }, "the system prefix is a cache breakpoint");
   assert.deepEqual(out.refused.map((r) => r.name), [".env"]);
   assert.equal((await s.transcript.read()).at(-1).label, out.turn);
 });
@@ -117,4 +118,14 @@ test("Prism IDE reaches the agent only over holospace-ide/1, only from a walled 
   for (const call of ["ai.reveal", "ai.grant", "vault.send", "secret.reveal"]) await assert.rejects(answer({ kernels, walled: true, space: {}, build: {}, ai: s }, call, []), (e) => e.code === "ide.refused", call);
   assert.equal((await answer({ kernels, walled: true, space: {}, build: {}, ai: s }, "ai.promote", [{}])).answer, "ask", "without the person's accept, the person is asked");
   assert.equal((await answer({ kernels, walled: true, space: {}, build: {}, ai: s }, "ai.promote", [{ accept: true }])).answer, "apply");
+});
+
+test("a turn runs at most maxCalls tool calls; the rest are refused as capped and the model is told", async () => {
+  const many = sseOf([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } },
+    ...Array.from({ length: 5 }, (_, i) => [{ type: "content_block_start", index: i, content_block: { type: "tool_use", id: `r${i}`, name: "read_file" } }, { type: "content_block_delta", index: i, delta: { type: "input_json_delta", partial_json: JSON.stringify({ path: "app/notes.md" }) } }, { type: "content_block_stop", index: i }]).flat(),
+    { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 5 } }]);
+  const { s, sent } = await world([many, textReply("Read it.")]);
+  const out = await s.run("Read the notes.", { maxCalls: 3 });
+  assert.deepEqual(out.calls.map((c) => c.answer), ["ok", "ok", "ok", "capped", "capped"]);
+  assert.ok(JSON.stringify(sent[1].messages.at(-1)).includes("at most 3 tool calls a turn"));
 });

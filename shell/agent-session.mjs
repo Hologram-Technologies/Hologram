@@ -113,7 +113,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    * all at once), those the word answers ask go to the person, the results go back to the model, until it stops or
    * `maxTurns` is reached. Gives { answer, turns, calls }.
    */
-  async function run(goal, { files = [], context = [], maxTurns = 12, onEvent, onCalls, mode = "agent", ask: askPerson = ask } = {}) {
+  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
     const messages = [{ role: "user", content: goal }];
@@ -126,18 +126,21 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       const text = textOf(out.events);
       if (!wanted.length) { await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" }); return { answer: text, turns: turn + 1, calls }; }
       const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: classOf, consent: new Set() };
-      let results = await tools.call(wanted, caller);
+      // A turn runs at most maxCalls calls; the rest are refused as capped, and the model is told so.
+      const within = wanted.slice(0, maxCalls);
+      let results = await tools.call(within, caller);
       const asked = results.filter((r) => r.answer === "ask");
       if (asked.length) {
         caller.consent = await askPerson(asked);
-        const again = await tools.call(wanted.filter((w) => caller.consent.has(w.id)), caller);
+        const again = await tools.call(within.filter((w) => caller.consent.has(w.id)), caller);
         results = results.map((r) => again.find((a) => a.id === r.id) ?? r);
       }
+      results = [...results, ...wanted.slice(maxCalls).map((w) => ({ id: w.id, name: w.name, answer: "capped" }))];
       calls.push(...results);
       onCalls?.(results);
       await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, tools: results.map((r) => ({ id: r.id, name: r.name, answer: r.answer, label: r.label ?? null })), note: "run" });
       messages.push({ role: "assistant", content: [...(text ? [{ type: "text", text }] : []), ...wanted.map((w) => ({ type: "tool_use", id: w.id, name: w.name, input: w.input }))] });
-      messages.push({ role: "user", content: results.map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
+      messages.push({ role: "user", content: results.map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
     }
     return { answer: null, turns: maxTurns, calls, stopped: "maxTurns" };
   }
