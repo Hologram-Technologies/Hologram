@@ -162,9 +162,12 @@ function plain(value) {
  * Serve the IDE framed in `frame` from `ideOrigin`. Waits for its hello, then hands it one port and answers its
  * calls on it. `connect` is the rest of the connect message ({ space, app, limits, store }). `writable` and
  * `onWritable` keep the IDE told whether this tab may write; `onChanged` tells it which files of the workspace changed
- * under it (a project on disk edited outside the IDE: dev.mjs), as { event: "changed", value: [path…] }. Returns the remover.
+ * under it (a project on disk edited outside the IDE: dev.mjs), as { event: "changed", value: [path…] }; `onRunning`
+ * tells it when a build replaced the app this holospace runs (the shell's `run`, or anything else that calls replace),
+ * as { event: "running", value: { label, name, holo } }, so an IDE that previews the running app can open it again
+ * (run.open of those bytes answers RUNNING). Returns the remover.
  */
-export function serveIde({ frame, ideOrigin, kernels, space, build, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onShows = null, onDrawn = null, window: view = globalThis }) {
+export function serveIde({ frame, ideOrigin, kernels, space, build, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
   let port = null;
   // What the shell writes is sent as an event on the channel the IDE holds now: { event: "terminal", value: { id, text } }.
   const terminal = terminalFor ? terminalFor((id, text) => port?.postMessage({ event: "terminal", value: { id, text } })) : null;
@@ -195,5 +198,6 @@ export function serveIde({ frame, ideOrigin, kernels, space, build, terminal: te
   view.addEventListener("message", onMessage);
   const stopWritable = onWritable?.((value) => port?.postMessage({ event: "writable", value })) ?? (() => {});
   const stopChanged = onChanged?.((paths) => port?.postMessage({ event: "changed", value: [...paths] })) ?? (() => {});
-  return () => { view.removeEventListener("message", onMessage); stopWritable(); stopChanged(); terminal?.closeAll(); port?.close(); port = null; };
+  const stopRunning = onRunning?.((running) => port?.postMessage({ event: "running", value: plain(running) })) ?? (() => {});
+  return () => { view.removeEventListener("message", onMessage); stopWritable(); stopChanged(); stopRunning(); terminal?.closeAll(); port?.close(); port = null; };
 }

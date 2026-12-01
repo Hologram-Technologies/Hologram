@@ -133,6 +133,38 @@ Every median is within its budget. The worst single run is not: in each engine t
 
 Where the time went before: in `open`, about 100 ms of the reader hashing the holo (its seal, each member twice, the whole file, and a JavaScript SHA-256 of the snapshot) and about 10 ms of replaying the 35 vectors; in `contain`, reading the holo's objects twice over its seal to find the guest, hashing the whole holo again, and starting the guest's worker. The WebAssembly hasher is nearly all of the gain. Receipts gain nothing measurable for this app: its vectors replay in about 10 ms, about what finding the receipt costs. They pay for an app whose vectors take longer to run. What is left: starting the store's worker (about 30 ms) and the guest's (about 30 ms), loading the bundle (about 50 ms, not counted above), and recovering the container's journal (see Known limits). Hashing and verifying only the sections a run needs was not done: the reader checks every member on every open, and what remains is not hashing.
 
+## Check and build again, measured
+
+What a job carries from the one before it (`toolchain.mjs`, `toolchain-job.mjs`), each kept in the holospace's store by a BLAKE3 key and used only on an exact match:
+
+- **A verdict.** Lean's kernel's verdict on a model, kept under `verdictKey`. The key is a derivation (prism-code's `derive`, each operand framed by its length) over the toolchain's label, LexLean's, the kernel's three pins, whether the verdict carries the build's kernel-proof record, and every model file's path and label. A job takes a kept verdict only when its key is the key of the files it is judging, after any rewritten lock. It keeps a verdict only when every theorem was proved, and the report says when one was used ("proved by Lean's kernel in this browser on these exact files, remembered", and `summary.remembered` in `--json`).
+- **A build.** The holo a build made, under `buildKey`: the record verdict's key, the evaluator guest's label, and whether sources are carried. A build is a function of those (a second build of the same model writes the same bytes), and a kept holo is given back only when its bytes are its label. `run` judges and re-proves it as it judges any build.
+- **The kernel's memory.** Kept once its base library is loaded, gzipped, under `imageKey` over its three pins. prism-code's `openKernel` resumes from it, probing that the resumed kernel answers, and sets it aside if not.
+- **Each theorem's verdict.** prism-code's own `known` map, kept as one list under a key over the toolchain and the kernel. A theorem is keyed by prism-code's Merkle key over its statement and every definition it depends on, so after an edit only the theorems that depend on what changed are judged. The job says on stderr how many were remembered. The `--json` report keeps prism-code's own members, which `parity.test.mjs` holds to npx's. Within a job, the proofs the first pass finds are handed to the record pass a build makes, so the kernel judges them there instead of finding them again.
+
+`verify` takes nothing kept: it proves and builds again, and compares. `warm()` fetches what a first check or build needs (prism-code's modules, LexLean, the evaluator guest, Lean's kernel) once the IDE opens, so the first command does not wait for the network. `test/speed.test.mjs` holds all this, with planted defects:
+- a job that takes a verdict under any key fails it;
+- a job that gives back a kept holo without checking its label fails it;
+- verify given theorems' kept verdicts fails it;
+- a kept verdict whose bytes were altered is set aside by the store, which re-derives every label it reads.
+
+The chess example of the Prism skill (26 theorems, 40 acceptance vectors), through the shell's own toolchain job in Node (`inProcessHost`), one Windows desktop, 2026-11-30, two runs each, with other work running on the machine. Times are wall-clock seconds for the shell command. These are measurements on one machine, not benchmarks, and the page was not measured with this change.
+
+| Command | Before (`origin/main`) | After |
+|---|---|---|
+| check, model unchanged | 7.5, 8.0 | 2.5, 2.8 (kernel not asked) |
+| build, model unchanged | 19.7 | 4.7 (kept holo; before the build was kept, 16.9) |
+| build after a one-line edit | 21.4; 18.9, 21.5 | 17.3, 17.6 (all 26 theorems remembered, kernel resumed from its image) |
+
+The edit measured changes the app's version, which no theorem depends on. An edit to a rule re-judges the theorems that depend on that rule.
+
+Where a build after an edit spends its time, from a CPU profile of one such build in Node:
+- prism-code's model interpreter (`model-eval.mjs` `dispatch`) about 9.9 s, evaluating the 40 acceptance vectors when the holo is built and again when it is read back;
+- the kernel about 3.2 s proving, plus about 2.5 s opening it. Of that, 1.5 s is `loadLibrary` parsing the library's text in JavaScript, which runs even when the kernel's memory is resumed.
+- garbage collection about 3.2 s.
+
+The build's record pass proves from the snapshot alone, by design, so it is not shortened by the kept verdicts. All of this is prism-code's code, so it is not changed here. Opening Lean's kernel alone took 4.2 s loading its library and 2.3 s resumed from its image (the vendored `openKernelFrom`, in Node).
+
 ## Content Security Policy and Trusted Types
 
 GitHub Pages sends no response header of ours, so each published page carries its policy as `<meta http-equiv="Content-Security-Policy">`, the first element of its head (a meta policy covers only what comes after it). `test/csp.test.mjs` reads them; `test/csp.browser.test.mjs` shows Chromium, Firefox and WebKit hold the pages to them.
@@ -187,6 +219,10 @@ GitHub Pages sends no response header of ours, so each published page carries it
 - WebKit here is Playwright's build, not Safari on a Mac or phone. In that build a worker has no file system, so the store uses the Cache API, and on a page with no service worker (the library imported by another page) what the cache held was gone after a reload. The shell's own page, which has a service worker, keeps its store across reloads there. Whether Safari itself behaves so is not known.
 - The store checks a backing before using it, by writing a few bytes and reading them back, and takes the next one if they do not come back; it cannot see storage the browser discards later.
 - A new kernel is proposed by the `pin` workflow and taken by opening and merging the pull request its issue links to; that path has not run yet.
+- Chromium warns that a frame with both `allow-scripts` and `allow-same-origin` can escape its sandbox. Here those frames are only Prism IDE's (`#ide`, `#ide-warm`), and `space.mjs` refuses to open an IDE served from this page's own origin (`ide.shared`). Always on another origin, such a frame cannot reach this page, so the warning does not apply. `allow-same-origin` keeps the IDE's own origin, which its service worker needs.
+- When a build replaces the running app, the page tells the IDE `{ event: "running", value: { label, name, holo } }`, whether the build came from the shell's `run` or elsewhere. Prism IDE does not listen for it yet, so its preview keeps showing the build it last opened itself until it handles that event, for example with `run.open` of those bytes, which answers RUNNING.
+- What a check or build keeps is never collected: verdicts, builds, and the kernel's image (76.8 MB of memory, 9.2 MB gzipped). The store has no collection of tags yet.
+- `prism-code run` (prism-code 0.11.12) serves an older holospace release whose shell has no toolchain, and listens on 127.0.0.1 alone while its `ide.json` names `localhost`, which a browser may try first over IPv6 and be refused. Both are prism-code's to change.
 
 ## Licence
 

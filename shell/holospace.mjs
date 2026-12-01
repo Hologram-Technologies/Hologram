@@ -885,6 +885,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
         ...(timeoutMs === undefined ? {} : { timeoutMs }),
         listingBytes: async () => (await load()).listingBytes(),
         runner: async (name, options) => (await load()).runner(name, options),
+        /** Fetch and keep what a first check or build needs, ahead of it (toolchain.mjs warm). */
+        warm: async () => (await load()).warm(),
         opened: load,
       });
     },
