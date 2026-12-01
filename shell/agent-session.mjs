@@ -74,8 +74,15 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    */
   async function complete({ path, prefix, suffix = "", files = [], signal, maxTokens = 128 }) {
     const p = await pack(files.map((f) => ({ path: f })));
-    const inputs = { pack: p.label, path, prefix: kappaOf(prefix), suffix: kappaOf(suffix), model: model.grant?.model ?? null };
+    const inputs = { pack: p.label, path, prefix: kappaOf(prefix), suffix: kappaOf(suffix), model: model.local ? model.local.label : model.grant?.model ?? null };
     const value = await memo.run("suggestion", inputs, async () => {
+      if (model.local) {
+        // The pinned local model (agent-local.mjs): the model word, asked as a model in this tab with pinned
+        // weights, is the only one a local holospace allows; nothing is sent anywhere.
+        const said = await askWord(kernels, "model", { grant: model.grant ? "granted" : "none", pack: p.pack.refused.length ? "refused" : "admitted", privacy, provider: "local", weights: model.local.pinned ? "pinned" : "unpinned", budget: "within" });
+        if (said !== "call") refuse("agent.model", `the model word answered ${said}`, { answer: said });
+        return (await model.local.engine.complete({ prefix, suffix, maxTokens })).text;
+      }
       const out = await call(p, [{ role: "user", content: `Complete the code at <cursor/> in ${path}. Reply with the inserted text only.\n\n${prefix}<cursor/>${suffix}` }], { system: "You complete code at a cursor. Reply with the text to insert only, nothing else.", maxTokens });
       return textOf(out.events);
     });

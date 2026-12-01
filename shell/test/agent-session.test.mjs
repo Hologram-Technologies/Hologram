@@ -129,3 +129,20 @@ test("a turn runs at most maxCalls tool calls; the rest are refused as capped an
   assert.deepEqual(out.calls.map((c) => c.answer), ["ok", "ok", "ok", "capped", "capped"]);
   assert.ok(JSON.stringify(sent[1].messages.at(-1)).includes("at most 3 tool calls a turn"));
 });
+
+test("a local holospace's Tab runs on the pinned local model, with nothing sent; unpinned weights are refused", async () => {
+  const { s: _s, sent } = await world([]);
+  const { createVault, memoryStorage } = await import("../agent-vault.mjs");
+  const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true }); live.fs.writeFile("/workspace/a.js", "const x = 1;\n");
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "loc" });
+  let asked = 0;
+  const engine = { complete: async ({ prefix }) => { asked += 1; return { text: prefix.endsWith("= ") ? "42;" : "" }; } };
+  const make = (pinned) => agentSession({ kernels, vault: createVault({ kernels, storage: memoryStorage(), fetch: async () => { throw new Error("nothing is sent"); } }), store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), session: "loc",
+    model: { grant: { model: "local" }, local: { label: "blake3:" + "8d".repeat(32), pinned, engine } }, settings: { privacy: "local" } });
+  assert.equal(await make(true).complete({ path: "a.js", prefix: "const answer = ", suffix: "\n" }), "42;");
+  assert.equal(asked, 1);
+  await assert.rejects(make(false).complete({ path: "a.js", prefix: "const other = ", suffix: "\n" }), (e) => e.answer === "refuse");
+  assert.equal(asked, 1, "unpinned weights never ran");
+  assert.equal(sent.length, 0);
+});
