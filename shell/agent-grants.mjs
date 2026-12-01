@@ -33,6 +33,9 @@ export function checkSettings(s) {
   const https = (u) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
   if (s.web?.search !== undefined && !(["tavily", "exa"].includes(s.web.search.provider) && /^[a-z0-9][a-z0-9-]{0,62}$/.test(s.web.search.secret ?? ""))) refuse("agent.settings", "web search names a provider (tavily or exa) and the name of its key");
   if (s.web !== undefined && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
+  // Who may sign a team policy for this holospace (agent-policy.mjs, D14): Prism IDs the person accepted, and those revoked.
+  const ids = (list) => Array.isArray(list ?? []) && (list ?? []).every((id) => typeof id === "string" && /^[A-Za-z0-9:._-]{8,200}$/.test(id));
+  if (s.team !== undefined && (typeof s.team !== "object" || s.team === null || !ids(s.team.signers) || !ids(s.team.revoked))) refuse("agent.settings", "team names the Prism IDs that may sign its policy, and those revoked");
   // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API origin.
   if (s.publish !== undefined) { try { if (typeof s.publish !== "object" || Object.keys(s.publish).some((k) => k !== "ipfs") || (s.publish.ipfs !== undefined && ipfsApi(s.publish.ipfs) !== s.publish.ipfs)) throw 0; } catch { refuse("agent.settings", "publish names an IPFS node's API: http://127.0.0.1:<port>, or https://<host>"); } }
   return s;
