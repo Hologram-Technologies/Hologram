@@ -10,8 +10,11 @@ import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
-import { addDirectory, ipfsApi, ipfsPublisher, storeFiles } from "../prism-ipfs.mjs";
-import { labelOf } from "../store.mjs";
+import { addDirectory, egressFetch, ipfsApi, ipfsPublisher, publisherOf, storeFiles } from "../prism-ipfs.mjs";
+import { labelOf, memoryBacking } from "../store.mjs";
+import { checkSettings, readSettings, SETTINGS_SCHEMA, writeSettings } from "../agent-grants.mjs";
+import { openHolospace } from "../holospace.mjs";
+import { kernels } from "./helpers.mjs";
 
 const holo = new Uint8Array(readFileSync(new URL("../starter/app.holo", import.meta.url)));
 // prism-code 0.11.13 as npx keeps it (the version the toolchain pins).
@@ -48,6 +51,54 @@ test("a node that gives other bytes back is not where the holo is", async () => 
   await assert.rejects(ipfsPublisher({ fetch }).put(holo), { code: "publish.unconfirmed" });
 });
 
+const SETTINGS = { schema: SETTINGS_SCHEMA, models: [], privacy: "private", allowed: "read", budget: { perDay: 0 }, mcp: [] };
+
+test("the IPFS node is a setting: an API origin, loopback http or https, nothing else", () => {
+  assert.ok(checkSettings({ ...SETTINGS, publish: { ipfs: "http://127.0.0.1:5001" } }));
+  assert.ok(checkSettings({ ...SETTINGS, publish: { ipfs: "https://ipfs.example" } }));
+  for (const publish of [{ ipfs: "http://ipfs.example:5001" }, { ipfs: "https://ipfs.example/api/v0" }, { ipfs: "http://127.0.0.1:5001/" }, { github: "me/repo" }, "ipfs"]) assert.throws(() => checkSettings({ ...SETTINGS, publish }), { code: "agent.settings" }, JSON.stringify(publish));
+});
+
+test("each request to the node is the egress word's: loopback and the named node go; any other host is refused unsent", async () => {
+  const sent = [];
+  const f = egressFetch(kernels, async (url) => { sent.push(url); return new Response("ok"); }, new Set(["ipfs.example"]));
+  await f("http://127.0.0.1:5001/api/v0/add");
+  await f("https://ipfs.example/api/v0/add");
+  await assert.rejects(f("https://elsewhere.example/api/v0/add"), { code: "publish.egress" });
+  await assert.rejects(f("http://ipfs.example/api/v0/add"), { code: "publish.egress" }, "a remote node only over HTTPS");
+  assert.deepEqual(sent, ["http://127.0.0.1:5001/api/v0/add", "https://ipfs.example/api/v0/add"]);
+});
+
+/** A shell's share with the publisher the settings name, as space.mjs wires it; `fetch` stands for the network. */
+async function shareWith(settings, fetch) {
+  const h = await openHolospace({ base: new URL("../", import.meta.url), fetchBytes: async (url) => new Uint8Array(readFileSync(new URL(url))), backing: memoryBacking(new Map()), locks: null });
+  const space = `blake3:${"5".repeat(64)}`;
+  if (settings) await writeSettings(h.store, space, settings);
+  const p = await h.project({ files: { "prism.project": new TextEncoder().encode(`# Written by prism-code init.
+id = "${"5e".repeat(32)}"
+`) } });
+  await p.workspace.writeFile("app.holo", holo);
+  const shell = p.shell({ publish: publisherOf({ kernels, settings: () => readSettings(h.store, space), fetch }), download: async () => true });
+  const out = [], err = [];
+  const result = await shell.run("share app.holo --json", { out: (b) => out.push(new TextDecoder().decode(b)), err: (b) => err.push(new TextDecoder().decode(b)) });
+  return { status: result.status, out: out.join(""), err: err.join("") };
+}
+
+test("share asks the settings when it runs: with no node named the holo is handed over, with one it is published there", async () => {
+  const cid = `b${"a".repeat(58)}`;
+  const net = async (url) => url.includes("/add?") ? new Response(`{"Name":"","Hash":"${cid}"}
+`) : new Response(holo);
+  const none = await shareWith(null, net);
+  assert.equal(none.status, 0, none.err);
+  assert.deepEqual([JSON.parse(none.out).published, JSON.parse(none.out).downloaded], [false, true]);
+  const named = await shareWith({ ...SETTINGS, publish: { ipfs: "http://127.0.0.1:5001" } }, net);
+  assert.equal(named.status, 0, named.err);
+  assert.equal(JSON.parse(named.out).holo, `holo://${labelOf(holo)}?from=ipfs:${cid}`);
+  const unreachable = await shareWith({ ...SETTINGS, publish: { ipfs: "http://127.0.0.1:5001" } }, async () => { throw new Error("connection refused"); });
+  assert.equal(unreachable.status, 2);
+  assert.match(unreachable.err, /not published: .*could not be reached/);
+});
+
 const kubo = (() => { try { return execFileSync("ipfs", ["version"], { encoding: "utf8" }).trim(); } catch { return null; } })();
 const freePort = () => new Promise((done) => { const s = createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); });
 
@@ -64,7 +115,7 @@ test("a real IPFS node: the page's push and prism-code's give one CID, and the h
   try {
     await new Promise((ready, failed) => { let out = ""; daemon.stdout.on("data", (d) => { out += d; if (out.includes("Daemon is ready")) ready(); }); daemon.on("exit", (code) => failed(new Error(`ipfs daemon exited ${code}`))); });
     const origin = `http://127.0.0.1:${api}`;
-    const put = await ipfsPublisher({ api: origin }).put(holo);
+    const put = await (await publisherOf({ kernels, settings: async () => ({ publish: { ipfs: origin } }) })()).put(holo);
     assert.equal(put.label, labelOf(holo));
     assert.match(put.store, /^ipfs:b[a-z2-7]{58,}$/);
     if (upstream) {

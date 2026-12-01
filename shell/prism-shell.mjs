@@ -673,10 +673,14 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const version = prism.version ?? "latest";
     const page = prism.page ?? "https://hologram-technologies.github.io/holospace/space.html";
     const result = { schema: "prism/share-result/1", label, size: bytes.length, file, published: false, store: null, holo: null, link: `${page}#app=${label}`, run: null, downloaded: false, publish: `npx prism-code@${version} push ${file} github:<you>/<repo>` };
-    if (typeof prism.publish?.put === "function") {
-      const put = await prism.publish.put(bytes);
+    // A publisher is given as it is, or as a function asked now (prism-ipfs.mjs publisherOf: the person's settings).
+    const publisher = typeof prism.publish === "function" ? await prism.publish() : prism.publish;
+    if (typeof publisher?.put === "function") {
+      let put;
+      try { put = await publisher.put(bytes); } catch (error) { err(`share: not published: ${error?.message ?? error}${error?.code ? ` (${error.code})` : ""}
+`); return 2; }
       // A store named by what was put in it (ipfs:<cid>, prism-ipfs.mjs) is known only once the put answers.
-      const store = put?.store ?? prism.publish.store;
+      const store = put?.store ?? publisher.store;
       if (put?.label !== label) { err(`share: the store ${store} did not keep ${label}\n`); return 2; }
       Object.assign(result, { published: true, store, holo: `holo://${label}?from=${store}`, link: `${page}#app=${label}&from=${encodeURIComponent(store)}` });
       result.run = `npx prism-code@${version} run "${result.holo}"`;

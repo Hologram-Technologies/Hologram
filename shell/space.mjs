@@ -35,6 +35,8 @@ import { deviceSync } from "./device-sync.mjs";
 import { fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
+import { publisherOf } from "./prism-ipfs.mjs";
+import { readSettings } from "./agent-grants.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (id, text) => { $(id).textContent = text; };
@@ -381,7 +383,10 @@ async function begin() {
   // The shell's check and build run the toolchain this release pins, loaded on first use; run hands a build to this
   // page's replace(), which judges it as it judges the IDE's.
   const toolchain = h.toolchain();
-  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile });
+  // share publishes to the IPFS node the person named in the AI settings (prism-ipfs.mjs), each request judged by the
+  // egress word; with none named, the holo is handed over as a file.
+  const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id) });
+  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
 
   // The running app runs as a container in this holospace: in a worker of its own, under the holospace's
   // limits, every move the lifecycle kernel's, each step saved after its answer and taken up again on the
@@ -702,7 +707,7 @@ async function begin() {
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
         // terminal, drawn by the editor (ide-bridge.mjs). The session's code is loaded when a terminal is first opened.
         terminal: (out) => (state.ideTerminals = terminals({
-          shell: () => space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile }),
+          shell: () => space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish }),
           session: async (term, shell) => (await import(/* @vite-ignore */ new URL("./terminal-session.mjs", import.meta.url).href)).shellSession(term, shell),
           out,
         })),
@@ -781,7 +786,7 @@ function saveFile(name, bytes) {
   return true;
 }
 
-function terminalFor(space, { toolchain = null, replace = null, download = null } = {}) {
+function terminalFor(space, { toolchain = null, replace = null, download = null, publish = null } = {}) {
   const control = $("terminal-open");
   const panel = $("terminal");
   control.hidden = false;
@@ -808,7 +813,7 @@ function terminalFor(space, { toolchain = null, replace = null, download = null 
       }
     }
     if (session === null) {
-      const shell = space.shell({ toolchain, replace, download });
+      const shell = space.shell({ toolchain, replace, download, publish });
       session = made.module.shellSession(made.term, shell);
       status.shell = shell;
       session.ended.then(() => { session = null; });

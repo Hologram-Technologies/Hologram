@@ -644,9 +644,11 @@ var FIELDS = Object.freeze({
   index: ["place", "ignored", "kind", "grant", "target", "privacy"],
   claim: ["verdict", "tree", "toolchain", "scope"],
   remember: ["principal", "consent", "tainted"],
-  weights: ["table", "pieces", "engine", "licence", "approval"]
+  weights: ["table", "pieces", "engine", "licence", "approval"],
+  review: ["action", "target", "effect"],
+  policy: ["signer", "signature", "change"]
 });
-var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"] });
+var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"] });
 
 // agent-context.mjs
 var IGNORE_FILES = Object.freeze([".cursorignore", ".holoignore", ".gitignore"]);
@@ -698,24 +700,42 @@ var secretMatcher = ignoreMatcher(SECRET_PATTERNS.join("\n"));
 
 // agent-grants.mjs
 init_agent_providers();
+
+// prism-ipfs.mjs
+var refuse2 = (code, message) => {
+  throw Object.assign(new Error(message), { code });
+};
+function ipfsApi(text = "http://127.0.0.1:5001") {
+  let u;
+  try {
+    u = new URL(text);
+  } catch {
+    refuse2("publish.api", `${text} is not an origin`);
+  }
+  const loopback = u.hostname === "127.0.0.1" || u.hostname === "localhost" || u.hostname === "[::1]";
+  if (!(u.protocol === "https:" || u.protocol === "http:" && loopback) || u.pathname !== "/" && u.pathname !== "") refuse2("publish.api", `${text} is not an origin: http://127.0.0.1:<port>, or https://<host>`);
+  return u.origin;
+}
+
+// agent-grants.mjs
 var SETTINGS_SCHEMA = "holospace/agent-settings/1";
 var enc4 = new TextEncoder();
 var dec4 = new TextDecoder();
-var refuse2 = (code, message) => {
+var refuse3 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
 var PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini });
 var CLASSES = ["read", "write", "network"];
 function checkSettings(s) {
-  if (s?.schema !== SETTINGS_SCHEMA) refuse2("agent.settings", "not agent settings");
-  if (!Array.isArray(s.models) || !s.models.every((m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass))) refuse2("agent.settings", "a model grant names a model, a provider, a secret and a provider class");
-  if (!["open", "private", "local"].includes(s.privacy)) refuse2("agent.settings", "privacy is open, private or local");
-  if (!CLASSES.includes(s.allowed)) refuse2("agent.settings", "the agent's class is read, write or network");
-  if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse2("agent.settings", "a daily budget in tokens");
-  if (s.runMode !== void 0 && !["ask", "allowlist", "auto", "everything"].includes(s.runMode)) refuse2("agent.settings", "the run mode is ask, allowlist, auto or everything");
-  if (!Array.isArray(s.allowlist ?? []) || !(s.allowlist ?? []).every((c) => /^[A-Za-z0-9._-]{1,64}$/.test(c))) refuse2("agent.settings", "the allowlist holds command names");
-  if (!Array.isArray(s.secrets ?? []) || !(s.secrets ?? []).every((n) => /^[a-z0-9][a-z0-9-]{0,62}$/.test(n))) refuse2("agent.settings", "the vault's names are short lower-case names");
-  if (!Array.isArray(s.mcp ?? []) || !(s.mcp ?? []).every((m) => typeof m.name === "string" && typeof m.url === "string" && typeof m.grant === "string" && Object.values(m.classes ?? {}).every((c) => CLASSES.includes(c)))) refuse2("agent.settings", "an MCP server names its URL, its grant and its tools' classes");
+  if (s?.schema !== SETTINGS_SCHEMA) refuse3("agent.settings", "not agent settings");
+  if (!Array.isArray(s.models) || !s.models.every((m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass))) refuse3("agent.settings", "a model grant names a model, a provider, a secret and a provider class");
+  if (!["open", "private", "local"].includes(s.privacy)) refuse3("agent.settings", "privacy is open, private or local");
+  if (!CLASSES.includes(s.allowed)) refuse3("agent.settings", "the agent's class is read, write or network");
+  if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse3("agent.settings", "a daily budget in tokens");
+  if (s.runMode !== void 0 && !["ask", "allowlist", "auto", "everything"].includes(s.runMode)) refuse3("agent.settings", "the run mode is ask, allowlist, auto or everything");
+  if (!Array.isArray(s.allowlist ?? []) || !(s.allowlist ?? []).every((c) => /^[A-Za-z0-9._-]{1,64}$/.test(c))) refuse3("agent.settings", "the allowlist holds command names");
+  if (!Array.isArray(s.secrets ?? []) || !(s.secrets ?? []).every((n) => /^[a-z0-9][a-z0-9-]{0,62}$/.test(n))) refuse3("agent.settings", "the vault's names are short lower-case names");
+  if (!Array.isArray(s.mcp ?? []) || !(s.mcp ?? []).every((m) => typeof m.name === "string" && typeof m.url === "string" && typeof m.grant === "string" && Object.values(m.classes ?? {}).every((c) => CLASSES.includes(c)))) refuse3("agent.settings", "an MCP server names its URL, its grant and its tools' classes");
   const host = (h) => typeof h === "string" && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(h);
   const https = (u) => {
     try {
@@ -724,12 +744,19 @@ function checkSettings(s) {
       return false;
     }
   };
-  if (s.web?.search !== void 0 && !(["tavily", "exa"].includes(s.web.search.provider) && /^[a-z0-9][a-z0-9-]{0,62}$/.test(s.web.search.secret ?? ""))) refuse2("agent.settings", "web search names a provider (tavily or exa) and the name of its key");
-  if (s.web !== void 0 && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse2("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
+  if (s.web?.search !== void 0 && !(["tavily", "exa"].includes(s.web.search.provider) && /^[a-z0-9][a-z0-9-]{0,62}$/.test(s.web.search.secret ?? ""))) refuse3("agent.settings", "web search names a provider (tavily or exa) and the name of its key");
+  if (s.web !== void 0 && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse3("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
+  if (s.publish !== void 0) {
+    try {
+      if (typeof s.publish !== "object" || Object.keys(s.publish).some((k) => k !== "ipfs") || s.publish.ipfs !== void 0 && ipfsApi(s.publish.ipfs) !== s.publish.ipfs) throw 0;
+    } catch {
+      refuse3("agent.settings", "publish names an IPFS node's API: http://127.0.0.1:<port>, or https://<host>");
+    }
+  }
   return s;
 }
 var repositoryOf = (space) => {
-  if (!/^blake3:[0-9a-f]{64}$/.test(space ?? "")) refuse2("agent.space", "a holospace is named by its \u03BA");
+  if (!/^blake3:[0-9a-f]{64}$/.test(space ?? "")) refuse3("agent.space", "a holospace is named by its \u03BA");
   return "holospace/agent";
 };
 var tagOf = (space) => space.slice("blake3:".length);
@@ -755,7 +782,7 @@ var SEARCH = Object.freeze({
 });
 
 // agent-mcp-client.mjs
-var refuse3 = (code, message, extra = {}) => {
+var refuse4 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 var VERSION = "2025-11-25";
@@ -774,10 +801,10 @@ async function answerOf(response, id) {
       if (m.id === id) return m;
     }
   }
-  refuse3("mcp.answer", `the server answered ${response.status} ${type || "with no type"}`);
+  refuse4("mcp.answer", `the server answered ${response.status} ${type || "with no type"}`);
 }
 function remoteMcp({ vault, server }) {
-  if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(server?.name ?? "")) refuse3("mcp.server", `${JSON.stringify(server?.name)} is not a server's name`);
+  if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(server?.name ?? "")) refuse4("mcp.server", `${JSON.stringify(server?.name)} is not a server's name`);
   let session = null, version = null, next2 = 0, listed = [];
   async function rpc(method, params, notification = false) {
     const id = notification ? void 0 : ++next2;
@@ -787,10 +814,10 @@ function remoteMcp({ vault, server }) {
     const body = JSON.stringify({ jsonrpc: "2.0", ...notification ? {} : { id }, method, ...params ? { params } : {} });
     const { response } = await vault.send(server.grant, server.url, { method: "POST", headers, body: new TextEncoder().encode(body) }, { principal: "worker", pack: "none" });
     if (notification) return null;
-    if (!response.ok) refuse3("mcp.status", `${server.name} answered ${response.status}`, { status: response.status });
+    if (!response.ok) refuse4("mcp.status", `${server.name} answered ${response.status}`, { status: response.status });
     if (method === "initialize") session = response.headers.get("mcp-session-id");
     const answer = await answerOf(response, id);
-    if (answer?.error) refuse3("mcp.error", `${server.name}: ${answer.error.message}`, { error: answer.error });
+    if (answer?.error) refuse4("mcp.error", `${server.name}: ${answer.error.message}`, { error: answer.error });
     return answer?.result;
   }
   async function connect() {
@@ -999,6 +1026,27 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       tell(`Not kept: ${error?.message ?? error}`);
     }
   } } }, field("agent-search-provider", "Provider", searchProvider), field("agent-search-key", "Key", searchKey), el("button", { type: "submit", text: "Keep sealed" }));
+  const ipfsUrl = el("input", { id: "agent-ipfs-api", type: "url", placeholder: "http://127.0.0.1:5001", autocomplete: "off", spellcheck: false });
+  const ipfsNow = el("p", { id: "agent-ipfs-now" });
+  const ipfsForm = el(
+    "form",
+    { id: "agent-ipfs-form", on: { submit: async (event) => {
+      event.preventDefault();
+      let api;
+      try {
+        api = ipfsApi(ipfsUrl.value.trim());
+      } catch (error) {
+        return tell(`Not kept: ${error.message}.`);
+      }
+      await save({ ...settings, publish: { ipfs: api } }, `share publishes to the IPFS node at ${api}. Allow ${location.origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).`);
+    } } },
+    field("agent-ipfs-api", "IPFS node API", ipfsUrl),
+    el("button", { type: "submit", text: "Use" }),
+    el("button", { type: "button", id: "agent-ipfs-clear", text: "Stop publishing", on: { click: () => {
+      const { publish, ...rest } = settings;
+      return save(rest, "share hands the holo over as a file again; nothing is published.");
+    } } })
+  );
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
     webList.replaceChildren(
@@ -1015,6 +1063,8 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       modelKey.replaceChildren(...held.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
     modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
+    ipfsUrl.value = settings.publish?.ipfs ?? "";
+    ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : "share hands the holo over as a file: no IPFS node is named.";
     privacy.value = settings.privacy;
     allowed.value = settings.allowed;
     budget.value = String(settings.budget.perDay);
@@ -1057,6 +1107,9 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     webList,
     el("h3", { text: "Web search" }),
     searchForm,
+    el("h3", { text: "Publishing" }),
+    ipfsNow,
+    ipfsForm,
     status
   );
   paint();

@@ -10,6 +10,7 @@
 import { SETTINGS_SCHEMA, readSettings, writeSettings } from "./agent-grants.mjs";
 import { SEARCH } from "./agent-search.mjs";
 import { remoteMcp } from "./agent-mcp-client.mjs";
+import { ipfsApi } from "./prism-ipfs.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 
 /** Where each provider's key goes (its host, header and prefix). */
@@ -143,6 +144,17 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
   } } }, field("agent-search-provider", "Provider", searchProvider), field("agent-search-key", "Key", searchKey), el("button", { type: "submit", text: "Keep sealed" }));
 
+  // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API's origin. Only the holo shared
+  // goes there, each request judged by the egress word; the node must allow this page's origin in its API headers.
+  const ipfsUrl = el("input", { id: "agent-ipfs-api", type: "url", placeholder: "http://127.0.0.1:5001", autocomplete: "off", spellcheck: false });
+  const ipfsNow = el("p", { id: "agent-ipfs-now" });
+  const ipfsForm = el("form", { id: "agent-ipfs-form", on: { submit: async (event) => {
+    event.preventDefault();
+    let api; try { api = ipfsApi(ipfsUrl.value.trim()); } catch (error) { return tell(`Not kept: ${error.message}.`); }
+    await save({ ...settings, publish: { ipfs: api } }, `share publishes to the IPFS node at ${api}. Allow ${location.origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).`);
+  } } }, field("agent-ipfs-api", "IPFS node API", ipfsUrl), el("button", { type: "submit", text: "Use" }),
+  el("button", { type: "button", id: "agent-ipfs-clear", text: "Stop publishing", on: { click: () => { const { publish, ...rest } = settings; return save(rest, "share hands the holo over as a file again; nothing is published."); } } }));
+
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
     webList.replaceChildren(
@@ -159,6 +171,8 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       modelKey.replaceChildren(...held.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
     modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
+    ipfsUrl.value = settings.publish?.ipfs ?? "";
+    ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : "share hands the holo over as a file: no IPFS node is named.";
     privacy.value = settings.privacy; allowed.value = settings.allowed; budget.value = String(settings.budget.perDay);
     mcpList.replaceChildren(...settings.mcp.map((m) => el("fieldset", { "data-server": m.name }, el("legend", { text: `${m.name}: ${m.url}` }),
       (m.tools ?? []).map((t) => field(`agent-mcp-${m.name}-${t}`, t, (() => {
@@ -180,6 +194,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     el("h3", { text: "MCP servers" }), mcpForm, mcpList,
     el("h3", { text: "Web pages" }), webForm, webList,
     el("h3", { text: "Web search" }), searchForm,
+    el("h3", { text: "Publishing" }), ipfsNow, ipfsForm,
     status,
   );
   paint();

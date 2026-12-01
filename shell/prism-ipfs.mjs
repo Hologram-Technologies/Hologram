@@ -8,6 +8,7 @@
 // one) and allow this page's origin there (kubo: API.HTTPHeaders.Access-Control-Allow-Origin). `fetch` is the page's
 // egress, which the egress word judges like any other request.
 import { labelOf } from "./store.mjs";
+import { ask } from "./agent-kernel.mjs";
 
 export const CID = /^b[a-z2-7]{58,}$/;
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -46,6 +47,34 @@ export async function addDirectory(files, { api, fetch: f = globalThis.fetch }) 
   const dir = text.split("\n").filter(Boolean).map((line) => JSON.parse(line)).find((e) => e.Name === "")?.Hash;
   if (!CID.test(dir ?? "")) refuse("publish.ipfs", `the IPFS node at ${api} named no directory for the store`);
   return dir;
+}
+
+/**
+ * `fetch` with each request judged first by the egress word (HK-23): the node the person named in their settings is
+ * granted, or this machine's loopback; nothing of the person's pack rides on it (the holo is what they share). A
+ * request the word does not answer "direct" is refused before it leaves.
+ */
+export function egressFetch(kernels, f = globalThis.fetch, granted = new Set()) {
+  return async (url, init) => {
+    const u = new URL(url);
+    const loopback = u.hostname === "127.0.0.1" || u.hostname === "localhost" || u.hostname === "[::1]";
+    const said = await ask(kernels, "egress", { host: loopback ? "loopback" : granted.has(u.host) ? "granted" : "ungranted", scheme: u.protocol === "https:" ? "https" : "http", cors: "yes", relay: "none", pack: "none" });
+    if (said !== "direct") refuse("publish.egress", `the egress word answered ${said} for ${u.host}`);
+    return f(url, init);
+  };
+}
+
+/**
+ * The publisher the person's settings name, read when share runs (so a node named after the shell opened is used):
+ * `settings()` gives the agent settings (agent-grants.mjs readSettings) or null. Null when no node is named, and share
+ * then hands the holo over as a file.
+ */
+export function publisherOf({ kernels, settings, fetch: f = globalThis.fetch }) {
+  return async () => {
+    const api = (await settings().catch(() => null))?.publish?.ipfs;
+    if (!api) return null;
+    return ipfsPublisher({ api, fetch: egressFetch(kernels, f, new Set([new URL(api).host])) });
+  };
 }
 
 /**
