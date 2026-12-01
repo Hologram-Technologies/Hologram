@@ -594,3 +594,13 @@ test("events: once and addListener go through a subclass's on, as Node's do (a R
   const { out } = await ours({ "main.js": code }, ["main.js"]);
   assert.equal(out, "2 1 0\n");
 });
+
+test("crypto.createHash md5 and sha512, and their HMACs, as Node's digests", async () => {
+  const code = `const c = require("crypto"); const out = []; for (const n of [0, 55, 56, 111, 112, 128, 5000]) { const b = Buffer.alloc(n, n % 251); out.push(c.createHash("md5").update(b).digest("hex"), c.createHash("sha512").update(b).digest("base64")); } out.push(c.createHmac("sha512", "key").update("data").digest("hex"), c.createHmac("md5", "key").update("data").digest("hex")); console.log(out.join(" "));`;
+  const { createHash, createHmac } = await import("node:crypto");
+  const want = [];
+  for (const n of [0, 55, 56, 111, 112, 128, 5000]) { const b = Buffer.alloc(n, n % 251); want.push(createHash("md5").update(b).digest("hex"), createHash("sha512").update(b).digest("base64")); }
+  want.push(createHmac("sha512", "key").update("data").digest("hex"), createHmac("md5", "key").update("data").digest("hex"));
+  const { out } = await ours({ "main.js": code }, ["main.js"]);
+  assert.equal(out, `${want.join(" ")}\n`);
+});

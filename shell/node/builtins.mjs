@@ -17,6 +17,7 @@ import { sha1Hex } from "./sha1.mjs";
 import { descriptors, O } from "./fs-fd.mjs";
 import { diagnosticsChannelModule, dnsModule, http2Module, inspectorModule, perfHooksModule, querystringModule, v8Module } from "./more.mjs";
 import { workerThreadsModule } from "./worker-threads.mjs";
+import { md5Hex, sha512Hex } from "./digests.mjs";
 import { cpSync, cryptoExtras, parseArgs } from "./extras.mjs";
 
 const enc = new TextEncoder();
@@ -112,6 +113,9 @@ function pathModule() {
 }
 const typeError = (name, value) => Object.assign(new TypeError(`The "${name}" argument must be of type string. Received ${describe(value)}`), { code: "ERR_INVALID_ARG_TYPE" });
 const describe = (value) => (value === null ? "null" : value === undefined ? "undefined" : typeof value === "object" ? `an instance of ${value.constructor?.name ?? "Object"}` : `type ${typeof value} (${String(value)})`);
+
+// util.styleText's names, as util.inspect.colors gives them: [open, close].
+const STYLES = Object.freeze({ reset: [0, 0], bold: [1, 22], dim: [2, 22], italic: [3, 23], underline: [4, 24], blink: [5, 25], inverse: [7, 27], hidden: [8, 28], strikethrough: [9, 29], doubleunderline: [21, 24], black: [30, 39], red: [31, 39], green: [32, 39], yellow: [33, 39], blue: [34, 39], magenta: [35, 39], cyan: [36, 39], white: [37, 39], bgBlack: [40, 49], bgRed: [41, 49], bgGreen: [42, 49], bgYellow: [43, 49], bgBlue: [44, 49], bgMagenta: [45, 49], bgCyan: [46, 49], bgWhite: [47, 49], framed: [51, 54], overlined: [53, 55], gray: [90, 39], grey: [90, 39], redBright: [91, 39], greenBright: [92, 39], yellowBright: [93, 39], blueBright: [94, 39], magentaBright: [95, 39], cyanBright: [96, 39], whiteBright: [97, 39], bgGray: [100, 49], bgRedBright: [101, 49], bgGreenBright: [102, 49], bgYellowBright: [103, 49], bgBlueBright: [104, 49], bgMagentaBright: [105, 49], bgCyanBright: [106, 49], bgWhiteBright: [107, 49] });
 
 // ---- events ----
 function eventsModule() {
@@ -358,6 +362,14 @@ function utilModule() {
     types: { isPromise: (p) => p instanceof Promise, isDate: (d) => d instanceof Date, isRegExp: (r) => r instanceof RegExp, isUint8Array: (u) => u instanceof Uint8Array, isAnyArrayBuffer: (b) => b instanceof ArrayBuffer, isTypedArray: (t) => ArrayBuffer.isView(t) && !(t instanceof DataView), isNativeError: (e) => e instanceof Error, isAsyncFunction: (f) => typeof f === "function" && f.constructor?.name === "AsyncFunction", isGeneratorFunction: (f) => typeof f === "function" && /GeneratorFunction/.test(f.constructor?.name ?? "") },
     TextEncoder, TextDecoder, parseArgs,
     stripVTControlCharacters: (s) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, ""),
+    // As Node 22's: styled only for a stream that is a terminal (validateStream, the default, against process.stdout).
+    styleText(format, text, { validateStream = true, stream = globalThis.process?.stdout } = {}) {
+      if (typeof text !== "string") throw Object.assign(new TypeError(`The "text" argument must be of type string. Received ${typeof text}`), { code: "ERR_INVALID_ARG_TYPE" });
+      const names = Array.isArray(format) ? format : [format];
+      for (const name of names) if (!(name in STYLES)) throw Object.assign(new TypeError(`The argument 'format' must be one of: ${Object.keys(STYLES).join(", ")}. Received ${JSON.stringify(name)}`), { code: "ERR_INVALID_ARG_VALUE" });
+      if (validateStream && !stream?.isTTY) return text;
+      return names.reduce((t, name) => `\x1b[${STYLES[name][0]}m${t}\x1b[${STYLES[name][1]}m`, text);
+    },
   };
 }
 function deepEqual(a, b, strict) {
@@ -434,7 +446,7 @@ function stringDecoderModule(buffer) {
 
 // ---- crypto (what can be answered synchronously here) ----
 function cryptoModule(buffer) {
-  const hashes = { sha256: (b) => sha256HexSync(b), blake3: (b) => blake3Hex(b), sha1: (b) => sha1Hex(b) };
+  const hashes = { sha256: (b) => sha256HexSync(b), sha512: (b) => sha512Hex(b), blake3: (b) => blake3Hex(b), sha1: (b) => sha1Hex(b), md5: (b) => md5Hex(b) };
   const cryptoApi = {
     // getRandomValues fills at most 65536 bytes a call.
     randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) crypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
@@ -452,7 +464,7 @@ function cryptoModule(buffer) {
     randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
     createHash(name) {
       const algorithm = String(name).toLowerCase();
-      if (!hashes[algorithm]) throw Object.assign(new Error(`Digest method not supported here: ${name} (sha256, sha1 and blake3 are)`), { code: "ERR_CRYPTO_INVALID_DIGEST" });
+      if (!hashes[algorithm]) throw Object.assign(new Error(`Digest method not supported here: ${name} (sha256, sha512, sha1, md5 and blake3 are)`), { code: "ERR_CRYPTO_INVALID_DIGEST" });
       const parts = [];
       const hash = {
         update(data, encoding) { parts.push(typeof data === "string" ? buffer.Buffer.from(data, encoding) : new Uint8Array(data.buffer ?? data, data.byteOffset ?? 0, data.byteLength)); return hash; },
@@ -464,7 +476,7 @@ function cryptoModule(buffer) {
     hash(algorithm, data, encoding = "hex") { const digest = this.createHash(algorithm).update(data).digest(); return encoding === "buffer" ? digest : digest.toString(encoding); },
     getHashes: () => Object.keys(hashes),
     // HMAC over these hashes (block 64 bytes each), timingSafeEqual, and key objects named but refused (extras.mjs).
-    ...cryptoExtras({ Buffer: buffer.Buffer, createHash: (name) => cryptoApi.createHash(name), blockSizes: { sha256: 64, sha1: 64, blake3: 64 } }),
+    ...cryptoExtras({ Buffer: buffer.Buffer, createHash: (name) => cryptoApi.createHash(name), blockSizes: { sha256: 64, sha512: 128, sha1: 64, md5: 64, blake3: 64 } }),
     webcrypto: globalThis.crypto, subtle: globalThis.crypto?.subtle,
   };
   return cryptoApi;

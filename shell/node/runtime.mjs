@@ -269,6 +269,24 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
 
   // ES modules: an import resolves by the same table, a CommonJS module imported is run by the same loader.
   const esm = esmLoader({ resolver, core, keepAlive, requireFile: (path) => load(path, { filename: path, children: [] }), readFile: (path) => vfs.fs.readFile(path, "utf8") });
+  // `new Function(..., "return import(x)")` (a package keeping a native import() from a CommonJS build): Node resolves
+  // that import() from the module that made the function. Here the body is pointed at the loader, from that module,
+  // read from the stack (every module carries its path as its sourceURL); a body with no import() is left as it is.
+  if (!scope.Function.__holospaceImports) {
+    const NativeFunction = scope.Function;
+    const caller = () => { for (const line of String(new Error().stack).split("\n").slice(2)) { const m = /(?:^|[\s(@])(\/[^\s():@]+\.[cm]?[jt]sx?)(?::\d+)+\)?\s*$/.exec(line); if (m) return m[1]; } return null; };
+    const rewrite = (args) => {
+      const body = args.length ? String(args[args.length - 1]) : "";
+      if (!/\bimport\s*\(/.test(body)) return args;
+      const from = caller();
+      return from ? [...args.slice(0, -1), rewriteDynamicImports(body, from)] : args;
+    };
+    scope.Function = new Proxy(NativeFunction, {
+      construct: (target, args, newTarget) => Reflect.construct(target, rewrite(args), newTarget === scope.Function ? target : newTarget),
+      apply: (target, self, args) => Reflect.apply(target, self, rewrite(args)),
+      get: (target, key, receiver) => (key === "__holospaceImports" ? true : Reflect.get(target, key, receiver)),
+    });
+  }
 
   // ---- main ----
   let mainModule = null;

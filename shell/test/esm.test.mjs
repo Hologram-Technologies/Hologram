@@ -95,7 +95,18 @@ test("an import that leaves the workspace, or of a module not provided, is refus
   assert.match(outside.out, /^(ERR_MODULE_NOT_FOUND|resolve\.refused)\n$/);
   const dgram = await ours({ "main.mjs": `try { await import("node:dgram"); } catch (error) { console.log(error.code, error.answer); }` }, ["main.mjs"]);
   assert.equal(dgram.out, "resolve.refused refuse\n");
-  const cycle = await ours({ "main.mjs": `import "./a.mjs";`, "a.mjs": `import "./b.mjs";`, "b.mjs": `import "./a.mjs";` }, ["main.mjs"]);
-  assert.equal(cycle.code, 1);
-  assert.match(cycle.err, /ERR_ESM_CYCLE|imports itself/);
+});
+
+test("an import cycle among ES modules runs as Node runs it: evaluation order, hoisted functions, bindings filled in", async () => {
+  const cycle = await ours({
+    "main.mjs": `import { even, odd, LIMIT, label } from "./even.mjs";\nconsole.log("main", even(10), odd(7), LIMIT, label());`,
+    "even.mjs": `import { odd } from "./odd.mjs";\nconsole.log("even runs");\nexport function even(n) { return n === 0 ? true : odd(n - 1); }\nexport const LIMIT = 3;\nexport { odd };\nexport const label = () => "even:" + oddLabel();\nimport { oddLabel } from "./odd.mjs";`,
+    "odd.mjs": `import { even, LIMIT } from "./even.mjs";\nconsole.log("odd runs");\nexport function odd(n) { return n === 0 ? false : even(n - 1); }\nexport const oddLabel = () => "odd" + LIMIT;`,
+  }, ["main.mjs"]);
+  assert.equal(cycle.code, 0, cycle.err);
+  assert.equal(cycle.out, "odd runs\neven runs\nmain true true 3 even:odd3\n");
+  // A cycle back to a module that re-exports with export * is still refused.
+  const star = await ours({ "main.mjs": `import "./a.mjs";`, "a.mjs": `import "./b.mjs";\nexport * from "./c.mjs";`, "b.mjs": `import "./a.mjs";`, "c.mjs": `export const c = 1;` }, ["main.mjs"]);
+  assert.equal(star.code, 1);
+  assert.match(star.err, /ERR_ESM_CYCLE|export \*/);
 });
