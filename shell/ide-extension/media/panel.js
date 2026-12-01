@@ -150,10 +150,10 @@
     return out;
   }
 
-  const TOOL = { read_file: ["eye", "Read"], list_files: ["search", "Listed"], search: ["search", "Searched"], write_file: ["edit", "Edited"], delete_file: ["edit", "Deleted"], diff: ["eye", "Diffed"], checkpoint: ["restore", "Checkpoint"], restore: ["restore", "Restored"], run_command: ["term", "Run"], read_rule: ["eye", "Read rule"] };
+  const TOOL = { read_file: ["eye", "Read"], list_files: ["search", "Listed"], search: ["search", "Searched"], write_file: ["edit", "Edited"], delete_file: ["edit", "Deleted"], diff: ["eye", "Diffed"], checkpoint: ["restore", "Checkpoint"], restore: ["restore", "Restored"], run_command: ["term", "Run"], read_rule: ["eye", "Read rule"], knowledge_search: ["search", "Searched knowledge"], codebase_search: ["search", "Searched the codebase"] };
   function toolCard(c) {
     const [ic, verb] = TOOL[c.name] ?? (c.name?.startsWith("prism.") ? ["shield", `Ran ${c.name}`] : c.name?.startsWith("mcp.") ? ["cube", c.name] : ["term", c.name]);
-    const what = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.name ?? "";
+    const what = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.name ?? c.input?.query ?? "";
     if (c.answer === "running") return [el("div", { class: "tool" }, icon(ic), el("span", { class: "name shimmer", text: `${verb}${what ? ` ${what}` : ""}` }))];
     const ok = c.answer === "ok";
     const target = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.pattern ?? c.input?.name ?? "";
@@ -195,7 +195,7 @@
           el("div", { class: "text", text: m.text }),
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
-        thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text)));
+        thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding)));
       } else if (m.role === "thinking") {
         // Live progress: tool cards as they happen and the answer as it streams, until the final answer replaces it.
         const live = el("div", { class: "msg assistant" }, ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []), ...(m.asking ?? []).map((c) => approval(m, c)));
@@ -273,6 +273,18 @@
     vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.map(mentionOf) });
     paint(); drawThread();
   }
+  // The answer's sources from the knowledge base and the cite word's judgement (HK-67), as one quiet line: the badge,
+  // then each source by its number, which opens it. A source a model wrote, or from outside, says so.
+  const GROUNDING = { grounded: ["ok", "Grounded in your documents"], partial: ["part", "Partly grounded"], ungrounded: ["no", "Not grounded: a citation or quote does not match its source"] };
+  function grounded(g) {
+    if (!g?.sources?.length) return [];
+    const [kind, label] = GROUNDING[g.answer] ?? GROUNDING.ungrounded;
+    const cited = new Set((g.sentences ?? []).flatMap((x) => x.cites ?? []));
+    const sources = g.sources.filter((x) => cited.has(x.n));
+    return [el("div", { class: `grounding ${kind}`, title: label }, el("span", { class: "badge", text: label }),
+      ...sources.map((x) => el("button", { class: "source", title: x.marked ? (x.marked === "model" ? "Written by a model" : "From outside the workspace") : x.path, on: { click: () => vscode.postMessage({ type: "open", path: x.path }) } }, `[${x.n}] ${x.path.split("/").pop()}${x.page ? ` p. ${x.page}` : x.line ? `:${x.line}` : ""}${x.marked ? " ·" : ""}`)))];
+  }
+
   function stop() { state.running = null; state.thread = state.thread.filter((m) => m.role !== "thinking"); state.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
 
   window.addEventListener("message", ({ data: m }) => {
@@ -283,7 +295,7 @@
       const user = [...state.thread].reverse().find((x) => x.role === "user" && x.id === m.id);
       if (user && m.checkpoint != null) user.checkpoint = m.checkpoint;
       if (m.type === "error") state.thread.push({ role: "error", text: m.message });
-      else state.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [] });
+      else state.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null });
       paint(); drawThread();
     } else if (m.type === "stream") {
       const live = state.thread.find((x) => x.role === "thinking" && x.id === m.stream);

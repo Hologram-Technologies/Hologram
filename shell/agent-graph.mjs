@@ -1,7 +1,9 @@
 // A knowledge graph in the tab (docs/RAG-ANYTHING.md, proof of concept): LightRAG's entities and relations, made
 // without a language model, by BLAKE3.
 //
-// Each chunk is named by the κ of its text. What a chunk gives the graph (its entities, the pairs of them it mentions
+// Everything is an object addressed by its attributes: the κ (BLAKE3) of its canonical attributes (kappaOf). A chunk
+// is { kind: "chunk", text }, an entity { kind: "entity", name }, a relation { kind: "relation", ends }, a part
+// { kind: "part", extractor, chunk }, a graph { kind: "graph", extractor, chunks }. Each chunk is so named by its text. What a chunk gives the graph (its entities, the pairs of them it mentions
 // together, its words) is a pure function of those bytes, computed once per κ and kept: the same paragraph in any
 // file, tree or holospace is read once. The graph is the union of its chunks' parts, so adding a file adds its chunks,
 // and removing one removes them; there is no merge step to redo and nothing to summarise. A graph is named by the κ of
@@ -12,10 +14,8 @@
 // "naive" ranks chunks by meaning; words match entity names exactly. The lists are fused by reciprocal rank, and every
 // chunk returned says why it was chosen. This module decides nothing about what may be read, sent or shown: the
 // kernel words named in docs/RAG-ANYTHING.md do, and the body here only supplies them facts.
-import { canonical } from "./agent-context.mjs";
-import { labelOf } from "./store.mjs";
+import { kappaOf } from "./agent-context.mjs";
 
-const enc = new TextEncoder();
 export const GRAPH_SCHEMA = "holospace/knowledge-graph/1";
 export const EXTRACTOR = "lexical/1"; // part of every graph's κ: a new extractor gives a new graph
 
@@ -24,6 +24,11 @@ const CODE = /\.(m?[jt]sx?|cjs|py|rs|go|lean|java|c|h|cpp|cs|rb|php|swift|kt)$/;
 const DEFINE = /^\s*(?:export\s+(?:default\s+)?)?(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:function\*?|class|def|fn|struct|enum|trait|interface|type|func|theorem|structure|inductive)\s+([A-Za-z_$][\w$.]*)|^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/;
 
 const keyOf = (name) => name.toLowerCase().replace(/\s+/g, " ").trim();
+/** Addresses, each the κ of the object's attributes. */
+export const chunkAddress = (text) => kappaOf({ kind: "chunk", text });
+export const entityAddress = (key) => kappaOf({ kind: "entity", name: key });
+export const relationAddress = (a, b) => kappaOf({ kind: "relation", ends: [a, b].sort() });
+export const partAddress = (chunk) => kappaOf({ kind: "part", extractor: EXTRACTOR, chunk });
 
 /** The entities one chunk names, in order of first mention: [{ key, name, type, at }]. Pure. */
 export function entitiesOf(text, path = "") {
@@ -56,7 +61,7 @@ const wordsOf = (text) => new Set(text.toLowerCase().match(/[a-z_$][a-z0-9_$]{2,
 /** A chunk's part of the graph, by its κ: entities, the pairs mentioned near each other, its words. Kept once. */
 const PARTS = new Map();
 export function partOf(chunk) {
-  const label = chunk.label ?? labelOf(enc.encode(chunk.text));
+  const label = chunk.label ?? chunkAddress(chunk.text);
   let p = PARTS.get(`${EXTRACTOR}|${label}`);
   if (p) return p;
   const entities = entitiesOf(chunk.text, chunk.path);
@@ -75,7 +80,7 @@ export function partOf(chunk) {
  * A graph over chunks [{ path, line, text, label? }]. Gives { label, entities, relations, chunks, query, stats }.
  * Building is a union of kept parts; a name an extractor found anywhere links every chunk whose words contain it.
  */
-export function buildGraph(chunks) {
+export function buildGraph(chunks, { extras = new Map() } = {}) {
   const byLabel = new Map();
   const entities = new Map(); // key -> { key, name, type, chunks: Set<label> }
   const relations = new Map(); // "a\0b" -> { a, b, weight, chunks: Set<label> }
@@ -94,6 +99,22 @@ export function buildGraph(chunks) {
       r.weight += 1; r.chunks.add(part.label);
     }
   }
+  // Model parts (HK-65, grounded row by row by HK-66): their entities and pairs join the lexical ones, by the same keys.
+  for (const [label, x] of extras) {
+    if (!byLabel.has(label)) continue;
+    for (const e of x.entities ?? []) {
+      let n = entities.get(e.key);
+      if (!n) entities.set(e.key, (n = { key: e.key, name: e.name, type: e.type, chunks: new Set(), by: "model" }));
+      n.chunks.add(label);
+    }
+    for (const [a0, b0] of x.pairs ?? []) {
+      const [a, b] = [a0, b0].sort(), k = `${a}\u0000${b}`;
+      if (!entities.has(a) || !entities.has(b)) continue;
+      let r = relations.get(k);
+      if (!r) relations.set(k, (r = { a, b, weight: 0, chunks: new Set() }));
+      r.weight += 1; r.chunks.add(label);
+    }
+  }
   // One-word names found anywhere link every chunk that uses the word (a symbol defined here, used there).
   const single = new Map([...entities].filter(([k]) => /^[a-z_$][a-z0-9_$]{2,}$/.test(k)));
   for (const [label, c] of byLabel) for (const w of c.part.words) single.get(w)?.chunks.add(label);
@@ -102,7 +123,7 @@ export function buildGraph(chunks) {
     if (!neighbours.has(x)) neighbours.set(x, []);
     neighbours.get(x).push([y, r]);
   }
-  const label = labelOf(enc.encode(canonical({ schema: GRAPH_SCHEMA, extractor: EXTRACTOR, chunks: [...byLabel.keys()].sort() })));
+  const label = kappaOf({ kind: "graph", schema: GRAPH_SCHEMA, extractor: EXTRACTOR, chunks: [...byLabel.keys()].sort() });
   const total = byLabel.size;
   const idf = (n) => Math.log(1 + total / (1 + n.chunks.size));
 
