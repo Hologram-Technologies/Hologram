@@ -155,3 +155,13 @@ test("an IDE's terminal is the holospace's shell: asked only where files and a b
   await assert.rejects(answer({ kernels, walled: true, space, build }, "terminal.open", [80, 24]), { code: "ide.refused" });
   assert.deepEqual([RESOURCE["terminal.open"], RESOURCE["terminal.input"]], ["terminal", "terminal"]);
 });
+
+test("3.6: an extension, or the IDE, that asks for a secret is refused by the secret word, and nothing is reached", async () => {
+  let reached = 0;
+  const space = { workspace: new Proxy({}, { get: () => () => { reached += 1; } }), storage: {} };
+  const ai = new Proxy({}, { get: () => () => { reached += 1; } });
+  for (const [call, from] of [["ai.secret.reveal", "extension"], ["ai.secret.attach", "extension"], ["secret.get", "extension"], ["ai.secrets.list", undefined]]) {
+    await assert.rejects(answer({ kernels, walled: true, space, build: {}, ai }, call, [{ name: "anthropic", from }]), (e) => e.code === "ide.refused" && /the secret word answered refuse for the (extension|ide)'s/.test(e.message), call);
+  }
+  assert.equal(reached, 0, "no workspace or agent call was made");
+});
