@@ -20,7 +20,8 @@
   "contract-rules.mjs",
   "design/gate.mjs",
   "inspect.mjs",
-  "version.mjs"
+  "version.mjs",
+  "brief.mjs"
  ],
  "evaluator": "src/journey/guest/evaluator.wasm",
  "template": "templates/canonical/index.json",
@@ -103,6 +104,10 @@
    "kappa": "blake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb",
    "bytes": 10488
   },
+  "src/brief.mjs": {
+   "kappa": "blake3:c38064603551fd25670a7247bcb60d461e2b34da1c69a657c056888bb642bbc7",
+   "bytes": 10277
+  },
   "src/canonical/index.js": {
    "kappa": "blake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8",
    "bytes": 3594
@@ -122,6 +127,10 @@
   "src/contract-rules.mjs": {
    "kappa": "blake3:019f2e3c2e9670effecfec95b99c9bc8bbb81f3c7eba0e387a854826743f5411",
    "bytes": 29107
+  },
+  "src/contract.mjs": {
+   "kappa": "blake3:3b0bedc90a143b16fc5d5603b9c6d9ffbaa687ea0341321982d027bdb2a94489",
+   "bytes": 11615
   },
   "src/core.mjs": {
    "kappa": "blake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82",

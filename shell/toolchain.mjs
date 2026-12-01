@@ -286,6 +286,10 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
    * the holo a build made from them, as { key, holo, label, name, carries, page, vectors } or null. A job checks
    * each key against the files it judges, and the holo against its label, before it takes either.
    */
+  // The projects a build here proved, each by the BLAKE3 label of its files' listing (every byte of every file the
+  // build was given: the model and the registers, as prism-code's build cache keys one): what brief may call proved.
+  const builtTrees = new Set();
+  const treeKey = (files) => labelOf(enc.encode(JSON.stringify(files.map(([path, bytes]) => [path, labelOf(bytes)]).sort((a, b) => (a[0] < b[0] ? -1 : 1)))));
   const recalled = async (files, model, { sources = true } = {}) => {
     const { lexlean, evaluator, files: listed } = await read();
     const modelFiles = modelFilesOf(files, model);
@@ -465,9 +469,9 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         return { code: result.code };
       }
       // lock and eval: prism-code's own (model-cli.mjs modelLock, modelEval), run as jobs on the model's files.
-      if (command === "lock" || command === "eval" || command === "defects") {
-        const form = command === "lock" ? "lock [<dir>] [--project <dir>] [--check] [--json]" : command === "defects" ? "defects [<dir>] [--json]" : "eval [<request>...] [--project <dir>] [--vectors] [--as-vector] [--json]";
-        const parsed = parseArgs(args, { values: command === "defects" ? [] : ["project"], flags: command === "lock" ? ["json", "check", "toolchain"] : command === "defects" ? ["json"] : ["json", "vectors", "as-vector"] });
+      if (command === "lock" || command === "eval" || command === "defects" || command === "brief") {
+        const form = command === "lock" ? "lock [<dir>] [--project <dir>] [--check] [--json]" : command === "defects" ? "defects [<dir>] [--json]" : command === "brief" ? "brief [<dir>] [--print] [--json]" : "eval [<request>...] [--project <dir>] [--vectors] [--as-vector] [--json]";
+        const parsed = parseArgs(args, { values: command === "defects" || command === "brief" ? [] : ["project"], flags: command === "lock" ? ["json", "check", "toolchain"] : command === "defects" ? ["json"] : command === "brief" ? ["json", "print"] : ["json", "vectors", "as-vector"] });
         if (parsed.error) return usage(parsed.error, form);
         if (parsed.options.toolchain) { say(2, "lock --toolchain: not supported here: it moves the project to the Lean toolchain of the template npm's package carries. Run it on your machine: npx prism-code@" + (await read()).prismCode.version + " lock --toolchain (shell.notsupported)\n"); return { code: 69 }; }
         if (command !== "eval" && parsed.positional.length > 1) return usage(`${command} takes at most one project`, form);
@@ -480,10 +484,11 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         const given = command === "lock"
           ? { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, check: parsed.options.check === true }
           : command === "defects" ? { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, remembered: [], known: [] }
+          : command === "brief" ? { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, remembered: [], known: [], print: parsed.options.print === true, lastBuild: builtTrees.has(treeKey(files, project.model)), defectsRun: await workspace.readFile(joined(joined(target, project.model), ".prism/cache/defects.json")).then((b) => JSON.parse(dec.decode(b))).catch(() => null) }
           : { project: { files, model: project.model, shownAs: shownAs === "" ? "" : shownAs + "/" }, requests: parsed.positional, vectors: parsed.options.vectors === true, asVector: parsed.options["as-vector"] === true };
         const result = await run(await job(command, given));
         for (const [path, bytes] of result.writes ?? []) await workspace.writeFile(joined(target, path), new Uint8Array(bytes));
-        const summary = command === "lock" && result.summary?.lockfile ? { ...result.summary, lockfile: shownFrom(joined(target, result.summary.lockfile)) } : result.summary;
+        const summary = command === "lock" && result.summary?.lockfile ? { ...result.summary, lockfile: shownFrom(joined(target, result.summary.lockfile)) } : command === "brief" && result.summary?.brief ? { ...result.summary, brief: shownFrom(joined(target, "BRIEF.md")) || "BRIEF.md" } : result.summary;
         return answer(result.code, summary, result.diagnostics, parsed.options.json);
       }
       const forms = {
@@ -531,6 +536,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (command === "check") return answer(result.code, result.summary, result.diagnostics, options.json);
       if (command === "build") {
         if (result.code !== EXIT.OK) return answer(result.code, result.summary, result.diagnostics, options.json);
+        builtTrees.add(treeKey(files, model));
         const name = /^[A-Za-z0-9._-]+$/.test(result.holo.name ?? "") ? result.holo.name : "app";
         let path = joined(joined(modelAt, BUILD_FOLDER), `${name}.holo`);
         const holo = new Uint8Array(result.holo.bytes);

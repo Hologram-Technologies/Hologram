@@ -17,7 +17,7 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const root = new URL("../", import.meta.url);
 
-test("eval, lock, record, replay and defects in the tab give npx's reports and bytes", { skip, timeout: 1_800_000 }, async () => {
+test("eval, lock, record, replay, defects and brief in the tab give npx's reports and bytes", { skip, timeout: 1_800_000 }, async () => {
   const disk = await mkdtemp(join(tmpdir(), "sdk-verbs-"));
   try {
     const kernelFetch = async (url) => new Response(await readFile(fileURLToPath(url)));
@@ -77,6 +77,18 @@ test("eval, lock, record, replay and defects in the tab give npx's reports and b
     assert.deepEqual(report(defHere.out).summary, report(defThere.out).summary, "defects' results are npx's");
     assert.equal(report(defHere.out).summary.results[0].caught, true, "the echo broken is refused");
     assert.deepEqual(report(defHere.out).diagnostics.map((d) => d.code), report(defThere.out).diagnostics.map((d) => d.code));
+
+    // brief: BRIEF.md from the registers, by prism-code's own readBrief and renderBrief, the defects' last run in it.
+    const [briefHere, briefThere] = [await line("brief --json"), npx("brief --json", at)];
+    assert.equal(briefHere.status, briefThere.status, briefHere.err);
+    const { brief: _a, ...hereSummary } = report(briefHere.out).summary, { brief: _b, ...thereSummary } = report(briefThere.out).summary;
+    assert.deepEqual(hereSummary, thereSummary, "brief's report is npx's");
+    assert.equal(dec.decode(await project.workspace.readFile("app/BRIEF.md")), await readFile(join(at, "BRIEF.md"), "utf8"), "BRIEF.md is npx's, byte for byte");
+    // Built as it is now: both call the guarantee proved.
+    await line("build --json"); npx("build --json", at);
+    const [provedHere, provedThere] = [await line("brief --json"), npx("brief --json", at)];
+    assert.deepEqual([report(provedHere.out).summary.proved, report(provedThere.out).summary.proved], [1, 1]);
+    assert.equal(dec.decode(await project.workspace.readFile("app/BRIEF.md")), await readFile(join(at, "BRIEF.md"), "utf8"));
 
     // lexlean.toml changed: both say the lock is stale, and both refuse what LexLean does not accept, alike.
     const toml = `app/${report(lockThere.out).summary.lockfile.replace(/lexlean\.lock$/, "lexlean.toml")}`;

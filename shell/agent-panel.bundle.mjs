@@ -716,6 +716,15 @@ function checkSettings(s) {
   if (!Array.isArray(s.allowlist ?? []) || !(s.allowlist ?? []).every((c) => /^[A-Za-z0-9._-]{1,64}$/.test(c))) refuse2("agent.settings", "the allowlist holds command names");
   if (!Array.isArray(s.secrets ?? []) || !(s.secrets ?? []).every((n) => /^[a-z0-9][a-z0-9-]{0,62}$/.test(n))) refuse2("agent.settings", "the vault's names are short lower-case names");
   if (!Array.isArray(s.mcp ?? []) || !(s.mcp ?? []).every((m) => typeof m.name === "string" && typeof m.url === "string" && typeof m.grant === "string" && Object.values(m.classes ?? {}).every((c) => CLASSES.includes(c)))) refuse2("agent.settings", "an MCP server names its URL, its grant and its tools' classes");
+  const host = (h) => typeof h === "string" && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(h);
+  const https = (u) => {
+    try {
+      return new URL(u).protocol === "https:";
+    } catch {
+      return false;
+    }
+  };
+  if (s.web !== void 0 && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse2("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
   return s;
 }
 var repositoryOf = (space) => {
@@ -950,7 +959,29 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     }
   } } }, field("agent-mcp-name", "Name", mcpName), field("agent-mcp-url", "Server", mcpUrl), el("button", { type: "submit", text: "Add" }));
   const mcpList = el("div", { id: "agent-mcp" });
+  const webName = el("input", { id: "agent-web-name", type: "text", placeholder: "React docs (optional)", autocomplete: "off", spellcheck: false });
+  const webUrl = el("input", { id: "agent-web-url", type: "url", placeholder: "https://react.dev/reference/react", autocomplete: "off", spellcheck: false });
+  const webForm = el("form", { id: "agent-web-form", on: { submit: async (event) => {
+    event.preventDefault();
+    let url;
+    try {
+      url = new URL(webUrl.value);
+    } catch {
+      return tell("Not added: that is not an address.");
+    }
+    if (url.protocol !== "https:") return tell("Not added: a page is read only over HTTPS.");
+    const web = settings.web ?? { hosts: [], docs: [] };
+    const name = webName.value.trim().replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 64);
+    const next2 = { hosts: [.../* @__PURE__ */ new Set([...web.hosts ?? [], url.host])], docs: name ? [...(web.docs ?? []).filter((d) => d.name !== name), { name, url: url.href }] : web.docs ?? [] };
+    await save({ ...settings, web: next2 }, name ? `@Docs ${name}: ${url.host} may be read.` : `${url.host} may be read for @Web.`);
+  } } }, field("agent-web-name", "Name", webName), field("agent-web-url", "Page or site", webUrl), el("button", { type: "submit", text: "Grant" }));
+  const webList = el("ul", { id: "agent-web" });
   function paint() {
+    const web = settings.web ?? { hosts: [], docs: [] };
+    webList.replaceChildren(
+      ...(web.docs ?? []).map((d) => el("li", {}, el("span", { text: `@Docs ${d.name}: ${d.url}` }), el("button", { type: "button", text: "Remove", on: { click: () => save({ ...settings, web: { ...web, docs: web.docs.filter((x) => x.name !== d.name) } }, `@Docs ${d.name} removed.`) } }))),
+      ...(web.hosts ?? []).map((h) => el("li", {}, el("span", { text: `${h} may be read` }), el("button", { type: "button", text: "Revoke", on: { click: () => save({ ...settings, web: { hosts: web.hosts.filter((x) => x !== h), docs: (web.docs ?? []).filter((d) => new URL(d.url).host !== h) } }, `${h} may no longer be read.`) } })))
+    );
     keyList.replaceChildren();
     const names = settings.secrets ?? [];
     secrets2.list(names).then((held) => {
@@ -998,6 +1029,9 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     el("h3", { text: "MCP servers" }),
     mcpForm,
     mcpList,
+    el("h3", { text: "Web pages" }),
+    webForm,
+    webList,
     status
   );
   paint();

@@ -49,6 +49,62 @@ export function staticImportsOf(path, bytes) {
  * Each module of `modules` (Map path -> bytes) at a blob: address, its relative imports of the set written as their
  * addresses. Gives urlOf(path). A module that imports itself round about cannot be made this way (toolchain.cycle).
  */
+/**
+ * Node's builtins as a module of prism-code imports them, for the few modules that read files (brief.mjs, contract.mjs):
+ * node:fs reads the job's own files, in memory (globalThis.__prismFiles: path -> bytes, set for the call), and writes
+ * nothing; node:path is POSIX; node:crypto and node:os give nothing. Each `from 'node:x'` is written as the stand-in's
+ * path in the set, so a page and Node import the same thing, and no module of the release reads a disk here.
+ */
+const NODE_STANDINS = {
+  "__node/fs.mjs": `const files = () => globalThis.__prismFiles ?? new Map();
+const norm = (p) => String(p).split("\\\\").join("/").replace(/^\\/+/, "").replace(/\\/+$/, "");
+const has = (k) => files().has(k);
+const under = (k) => [...files().keys()].some((f) => k === "" || f.startsWith(k + "/"));
+const missing = (p) => Object.assign(new Error("ENOENT: no such file, " + p), { code: "ENOENT" });
+export const existsSync = (p) => { const k = norm(p); return has(k) || under(k); };
+export const readFileSync = (p, enc) => { const b = files().get(norm(p)); if (!b) throw missing(p); return enc ? new TextDecoder().decode(b) : b; };
+export const readdirSync = (p) => { const k = norm(p); const pre = k ? k + "/" : ""; return [...new Set([...files().keys()].filter((f) => f.startsWith(pre)).map((f) => f.slice(pre.length).split("/")[0]))].sort(); };
+const stat = (p) => { const k = norm(p); if (!has(k) && !under(k)) throw missing(p); return { isFile: () => has(k), isDirectory: () => !has(k), isSymbolicLink: () => false, size: has(k) ? files().get(k).length : 0 }; };
+export const statSync = stat; export const lstatSync = stat; export const realpathSync = (p) => p;
+export const writeFileSync = () => { throw new Error("nothing is written to a disk here"); };
+export const mkdirSync = writeFileSync; export const cpSync = writeFileSync; export const rmSync = writeFileSync; export const mkdtempSync = writeFileSync;
+export default { existsSync, readFileSync, readdirSync, statSync, lstatSync, realpathSync, writeFileSync };
+`,
+  "__node/path.mjs": `export const sep = "/";
+const parts = (p) => String(p).split("/").filter((x) => x !== "" && x !== ".");
+const norm = (list) => { const out = []; for (const x of list) { if (x === "..") out.pop(); else out.push(x); } return out; };
+export const join = (...ps) => norm(ps.flatMap(parts)).join("/") || ".";
+export const resolve = (...ps) => norm(ps.flatMap(parts)).join("/");
+export const dirname = (p) => { const l = parts(p); l.pop(); return l.join("/") || "."; };
+export const basename = (p) => parts(p).pop() ?? "";
+export const isAbsolute = (p) => String(p).startsWith("/");
+export const relative = (from, to) => { const a = norm(parts(from)), b = norm(parts(to)); let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i += 1; return [...a.slice(i).map(() => ".."), ...b.slice(i)].join("/"); };
+export const extname = (p) => { const b = basename(p); const i = b.lastIndexOf("."); return i > 0 ? b.slice(i) : ""; };
+export default { sep, join, resolve, dirname, basename, isAbsolute, relative, extname };
+`,
+  "__node/crypto.mjs": `export const createHash = () => { throw new Error("node:crypto is not here"); };
+export const randomBytes = createHash; export default { createHash, randomBytes };
+`,
+  "__node/os.mjs": `export const tmpdir = () => "/tmp"; export const homedir = () => "/"; export default { tmpdir, homedir };
+`,
+};
+const NODE_IMPORT = /(\bfrom\s*)(['"])node:(fs|path|crypto|os)\2/g;
+/** The set with each node: import written as its stand-in, the stand-ins added. Modules with none are unchanged. */
+export function withNodeStandIns(modules) {
+  const out = new Map();
+  for (const [path, bytes] of modules) {
+    if (!/\.m?js$/.test(path)) { out.set(path, bytes); continue; }
+    const text = dec.decode(bytes);
+    if (!NODE_IMPORT.test(text)) { out.set(path, bytes); continue; }
+    NODE_IMPORT.lastIndex = 0;
+    const depth = path.split("/").length - 1;
+    const up = depth === 0 ? "./" : "../".repeat(depth);
+    out.set(path, new TextEncoder().encode(text.replace(NODE_IMPORT, (all, lead, quote, name) => `${lead}${quote}${up}__node/${name}.mjs${quote}`)));
+  }
+  for (const [path, text] of Object.entries(NODE_STANDINS)) out.set(path, new TextEncoder().encode(text));
+  return out;
+}
+
 export function blobMount(modules) {
   const urls = new Map();
   const making = new Set();
@@ -261,7 +317,7 @@ function lockOf(m, modelFiles) {
  */
 export async function runJob(job, { mount, load = null, say = () => {} }) {
   const started = performance.now();
-  const urlOf = await mount(new Map(job.modules));
+  const urlOf = await mount(withNodeStandIns(new Map(job.modules)));
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
   if (job.command === "inspect") {
     const [inspection, archive] = await Promise.all([imp("inspect.mjs"), imp("archive.mjs")]);
@@ -275,7 +331,7 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
     }
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
-  if (!["check", "build", "verify", "lock", "eval", "defects"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
+  if (!["check", "build", "verify", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
@@ -310,6 +366,33 @@ export async function runJob(job, { mount, load = null, say = () => {} }) {
 
   if (job.command === "lock") return lockJob(job, m, { admitted: admitted.module, lexlean, shown, done });
   if (job.command === "eval") return evalJob(job, m, { admitted: admitted.module, lexlean, done });
+  if (job.command === "brief") {
+    // prism-code brief (brief-cli.mjs modelBrief): BRIEF.md from the registers in model/, by the release's own
+    // readBrief and renderBrief (brief.mjs) over the job's files. What is proved is what a build of the model as it is
+    // proved, as prism-code reads it from its build cache: only when this page holds a build of exactly these files,
+    // the same check is run again (each theorem remembered by its key), else nothing is claimed proved.
+    const files = new Map(job.project.files);
+    const brief = await imp("brief.mjs");
+    globalThis.__prismFiles = files;
+    let read;
+    try { read = brief.readBrief(""); } finally { globalThis.__prismFiles = undefined; }
+    const register = (name) => (files.has(`model/${name}`) ? m.contract.parseRegister(textOf(files.get(`model/${name}`))) : {});
+    const ids = register("ids.toml").id ?? [];
+    const claims = register("ledger.toml").claim ?? [];
+    const name = /^\s*name\s*=\s*"([^"]*)"/m.exec(textOf(files.get("prism.toml") ?? new Uint8Array()) ?? "")?.[1] ?? null;
+    const checked = job.lastBuild ? await gate(job, m, { write: false, kernel, shown, record: false, out: {} }) : { code: "unbuilt" };
+    const proved = checked.code === null ? new Set((checked.theorems ?? []).filter((t) => String(t.status ?? "proved").startsWith("proved")).map((t) => t.qualified ?? t.name)) : null;
+    const text = brief.renderBrief({ name, brief: read.brief, ids, claims, proved, defectsRun: job.defectsRun ?? null });
+    const summary = {
+      brief: "BRIEF.md", hasBrief: read.brief !== null,
+      guarantees: ids.filter((r) => !r.failure).length, refusals: ids.filter((r) => r.failure).length,
+      proved: proved === null ? null : ids.filter((r) => Array.isArray(r.theorems) && r.theorems.length && r.theorems.every((t) => proved.has(t))).length,
+      limits: read.brief?.limits.length ?? 0, defects: read.brief?.defects.length ?? 0,
+      defectsCaught: job.defectsRun ? job.defectsRun.results.filter((r) => r.caught).length : null,
+      ...(job.print ? { text } : {}),
+    };
+    return done(read.diagnostics.length ? EXIT.FAILED : EXIT.OK, summary, read.diagnostics, { writes: job.print ? [] : [["BRIEF.md", new TextEncoder().encode(text)]] });
+  }
   if (job.command === "defects") {
     // prism-code defects (brief-cli.mjs modelDefects): each [[defect]] of model/brief.toml planted in a copy of the
     // files, then the same check and the same eval --vectors as the commands of those names; caught only by what the
