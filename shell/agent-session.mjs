@@ -7,6 +7,11 @@
 // A model's reply is data: it can propose a tool call, never authorise one.
 import { buildPack, kappaOf } from "./agent-context.mjs";
 import { callModel, transcript } from "./agent-model.mjs";
+import { openReview } from "./agent-review.mjs";
+import { ask as askWord } from "./agent-kernel.mjs";
+
+/** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
+export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read" });
 
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
 const textOf = (events) => events.filter((e) => e.type === "text").map((e) => e.text).join("");
@@ -75,7 +80,9 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    * all at once), those the word answers ask go to the person, the results go back to the model, until it stops or
    * `maxTurns` is reached. Gives { answer, turns, calls }.
    */
-  async function run(goal, { files = [], maxTurns = 12, onEvent, onCalls } = {}) {
+  async function run(goal, { files = [], maxTurns = 12, onEvent, onCalls, mode = "agent" } = {}) {
+    if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    const classOf = MODES[mode] ?? settings.allowed ?? "write";
     const messages = [{ role: "user", content: goal }];
     const calls = [];
     for (let turn = 0; turn < maxTurns; turn += 1) {
@@ -84,7 +91,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
       const text = textOf(out.events);
       if (!wanted.length) { await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" }); return { answer: text, turns: turn + 1, calls }; }
-      const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: settings.allowed ?? "write", consent: new Set() };
+      const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: classOf, consent: new Set() };
       let results = await tools.call(wanted, caller);
       const asked = results.filter((r) => r.answer === "ask");
       if (asked.length) {
@@ -101,5 +108,11 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     return { answer: null, turns: maxTurns, calls, stopped: "maxTurns" };
   }
 
-  return Object.freeze({ chat, edit, complete, run, transcript: t, branch, budget });
+  /** The review of the branch against the live tree (HK-60), opened once per session. */
+  const review = openReview({ kernels, branch, live, root });
+
+  /** Whether a Tab suggestion may be shown now (HK-61): the IDE says where the document and cursor are. */
+  const ghost = ({ version, cursor, cancelled = false }) => askWord(kernels, "ghost", { version: version ? "same" : "moved", cursor: cursor ? "same" : "moved", cancelled: cancelled ? "yes" : "no", pack: "admitted", model: "call" });
+
+  return Object.freeze({ chat, edit, complete, run, review, ghost, transcript: t, branch, budget });
 }
