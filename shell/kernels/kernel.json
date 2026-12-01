@@ -64,11 +64,12 @@
     "remember",
     "weights",
     "review",
-    "policy"
+    "policy",
+    "delegate"
    ],
-   "blake3": "blake3:a03191ef104bd68df72cd39fb434fa8b8c4870be0bf96ab061331dbae6934fc3",
-   "sha256": "sha256:04f28d5fe9aa1d3286ced1a19082a604d203505dce2dbd5202226b47662e5bb3",
-   "vectors": 256,
+   "blake3": "blake3:83fbbb1af711982ee75ffa4b43c365a0968b67320bdd60883748cc19bf45147a",
+   "sha256": "sha256:dea2a92fe1e370493e6a04694d306b5767d6c68aaf510e8c0edab97a36614acb",
+   "vectors": 275,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   }
  ]

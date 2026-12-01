@@ -171,3 +171,10 @@ level = "build"
 suite = "holospace"
 statement = "A team policy applies only when its signature verifies and its signer is accepted, and only to narrow the person's grants, never to widen them; an unknown or revoked signer's policy is ignored"
 theorems = ["HolospacePolicyProofs.policyInv001Holds", "HolospacePolicyProofs.policyInv002Holds", "HolospacePolicyProofs.policyInv003Holds", "HolospacePolicyProofs.policyInv004Holds", "HolospacePolicyProofs.policyInv005Holds"]
+
+[[id]]
+id = "HK-34"
+level = "build"
+suite = "holospace"
+statement = "A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here"
+theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds"]
