@@ -52,9 +52,14 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
  * Gives one { id, name, answer, result?, label? } per call, in order: answer "ok" ran, "ask" waits for the person, any
  * other answer is the tool word's refusal by name.
  */
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false } }) {
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [] }) {
+  // Remote MCP servers' tools (agent-mcp-client.mjs), each with the class the person gave it, "other" if none.
+  const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
+  const effectOf = (name) => TOOLS[name]?.effect ?? remote().get(name)?.effect ?? "other";
   const rel = (p) => String(p ?? "").replace(/^\/+/, "");
   async function runOne(name, input) {
+    const far = remote().get(name);
+    if (far) { session.tainted = true; return far.server.call(name, input); }
     const t = TOOLS[name];
     if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
     if (name === "list_files") { const all = [...filesOf(branch.vfs, root).keys()]; const d = rel(input.dir); return all.filter((p) => !d || p.startsWith(`${d}/`)).sort(); }
@@ -84,11 +89,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
 
   async function call(calls, caller) {
     const facts = calls.map((c) => {
-      const t = TOOLS[c.name];
       return ["tool", {
         granted: caller.granted ? "yes" : "no", live: caller.live ? "yes" : "no", signed: caller.signed ? "yes" : "no", bound: caller.bound ? "yes" : "no",
         scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
-        effect: t ? t.effect : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
+        effect: ["read", "write", "network"].includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
         offline: session.offline ? "yes" : "no", tainted: session.tainted ? "yes" : "no",
         consent: caller.consent?.has?.(c.id) ? "fresh" : "none",
       }];
@@ -101,11 +105,11 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       let result;
       try { result = await runOne(c.name, c.input ?? {}); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
       const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
-      if (TOOLS[c.name].effect === "network") session.tainted = true;
+      if (effectOf(c.name) === "network") session.tainted = true;
       out.push({ id: c.id, name: c.name, answer, result, label });
     }
     return out;
   }
 
-  return Object.freeze({ call, list: toolList, session });
+  return Object.freeze({ call, list: () => [...toolList(), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))], session });
 }

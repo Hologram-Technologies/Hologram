@@ -16,6 +16,7 @@ export function secrets(worker) {
   const call = (message) => new Promise((resolve, reject) => { const id = ++next; pending.set(id, { resolve, reject }); worker.postMessage({ ...message, id }); });
   return Object.freeze({
     grant: (secret) => call({ op: "grant", secret }),
+    grantHost: (host) => call({ op: "grantHost", host }),
     revoke: (name) => call({ op: "revoke", name }),
     list: (names) => call({ op: "list", names }),
     reveal: (name, { principal, consent }) => call({ op: "reveal", name, principal, consent }),

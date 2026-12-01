@@ -47,6 +47,17 @@ export function createVault({ kernels, storage, crypto = globalThis.crypto, fetc
     return { name, host, route, header };
   }
 
+  /**
+   * Grants a host with no secret (an MCP server or docs site the person allows): `send` reaches it, decided by the
+   * egress word, with nothing attached.
+   */
+  async function grantHost({ name, host, route = "/", cors = true }) {
+    if (!NAME.test(name ?? "")) refuse("vault.name", `${JSON.stringify(name)} is not a grant's name`);
+    if (!HOST.test(host ?? "")) refuse("vault.host", `${JSON.stringify(host)} is not a host`);
+    await storage.set(`vault/secret/${name}`, { name, host, route, header: null, prefix: "", iv: null, sealed: null, cors: Boolean(cors) });
+    return { name, host, route, header: null };
+  }
+
   async function revoke(name) { await storage.delete(`vault/secret/${name}`); }
 
   /** What is held: names, hosts, routes and headers; never a value. */
@@ -63,6 +74,7 @@ export function createVault({ kernels, storage, crypto = globalThis.crypto, fetc
   /** The value, only when the secret word allows it: to the person, on a fresh yes. */
   async function reveal(name, { principal, consent = false }) {
     const record = await storage.get(`vault/secret/${name}`) ?? refuse("vault.missing", `no secret ${name}`);
+    if (record.sealed === null) refuse("vault.missing", `${name} holds no secret`);
     const answer = await ask(kernels, "secret", { principal: PRINCIPALS.includes(principal) ? principal : "?", action: "reveal", host: "granted", consent: consent ? "fresh" : "none" });
     if (answer !== "allow") refuse("vault.refused", `the secret word answered ${answer} to a reveal for ${principal}`, { answer });
     return open(record);
@@ -85,6 +97,12 @@ export function createVault({ kernels, storage, crypto = globalThis.crypto, fetc
       cors: record.cors ? "yes" : "no", relay: relays[target.host] ? "enabled" : "none", pack,
     });
     if (egress !== "direct" && egress !== "relay") refuse("vault.egress", `the egress word answered ${egress} for ${target.host}`, { answer: egress });
+    if (record.sealed === null) {
+      const headers = new Headers(init.headers ?? {});
+      for (const h of ["authorization", "x-api-key", "x-goog-api-key"]) if (headers.has(h)) refuse("vault.header", `${h} is set by the vault only`);
+      const sent = egress === "relay" ? `${relays[target.host]}${target.host}${target.pathname}${target.search}` : target.href;
+      return { response: await fetch(sent, { ...init, headers, credentials: "omit", referrerPolicy: "no-referrer" }), path: egress };
+    }
     const attach = await ask(kernels, "secret", { principal: PRINCIPALS.includes(principal) ? principal : "?", action: "attach", host: matches ? "granted" : "other", consent: "none" });
     if (attach !== "allow") refuse("vault.refused", `the secret word answered ${attach} to an attach for ${principal}`, { answer: attach });
     const headers = new Headers(init.headers ?? {});
@@ -95,7 +113,7 @@ export function createVault({ kernels, storage, crypto = globalThis.crypto, fetc
     return { response, path: egress };
   }
 
-  return Object.freeze({ grant, revoke, list, reveal, send });
+  return Object.freeze({ grant, grantHost, revoke, list, reveal, send });
 }
 
 /** A storage over a Map, for tests and a worker without IndexedDB (nothing kept across a reload). */

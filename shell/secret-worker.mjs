@@ -40,6 +40,7 @@ self.onmessage = async ({ data }) => {
   try {
     const vault = await opening;
     if (op === "grant") return self.postMessage({ id, value: await vault.grant(data.secret) });
+    if (op === "grantHost") return self.postMessage({ id, value: await vault.grantHost(data.host) });
     if (op === "revoke") return self.postMessage({ id, value: await vault.revoke(data.name) });
     if (op === "list") return self.postMessage({ id, value: await vault.list(data.names ?? []) });
     if (op === "reveal") return self.postMessage({ id, value: await vault.reveal(data.name, { principal: data.principal, consent: data.consent === true }) });
