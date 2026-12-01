@@ -4,7 +4,7 @@
 // the live tree while it runs (node-worker.mjs posts each change; they are applied here in order), and what anyone
 // else changes in the live tree is sent to it while it runs, so a parent sees what its child wrote. A child process
 // it asks for is started by `onSpawn`. Nothing here decides anything: resolution is the kernel's (HK-20), from its
-// table of answers.
+// table of answers. Its listens and connections go to `network` (network.mjs), the container's loopback.
 import { scriptURL } from "./trusted-types.mjs";
 import { applyState, stateOf } from "./node/tree-state.mjs";
 
@@ -30,7 +30,7 @@ async function startWorker(entry) {
  * together, as a terminal shows them; `onOutput(fd, text)` hears each write with its stream as well. `onSpawn(spec,
  * { output(fd, text), exit(code), error(error) })` starts a child process and gives { input(text), end(), kill() }.
  */
-export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onSpawn = null, version }) {
+export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onSpawn = null, version, network = null }) {
   const port = await startWorker(entry);
   live += 1;
   let ended = false;
@@ -42,10 +42,18 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
   const own = new Set();
   let watcher = null;
   const children = new Map();
+  // The network: this process's listens (id -> [port, accept]) and its ends of connections (conn -> the other end).
+  const listening = new Map();
+  const peers = new Map();
+  let accepted = 0;
   const finish = (code) => {
     if (ended) return;
     ended = true;
     live -= 1;
+    for (const [p, accept] of listening.values()) network?.unlisten(p, accept);
+    listening.clear();
+    for (const peer of peers.values()) { try { peer.close(); } catch { /* gone */ } }
+    peers.clear();
     watcher?.close();
     for (const child of children.values()) { try { child.kill(); } catch { /* ended */ } }
     port.end();
@@ -56,6 +64,12 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
   const outgoing = new Set();
   let sending = null;
   const send = () => { sending = null; if (ended || outgoing.size === 0) return; const paths = [...outgoing]; outgoing.clear(); port.post({ external: paths.map((path) => [path, stateOf(vfs, path)]) }); };
+  // The end of a connection that is this process's: what reaches it is posted to it.
+  const toProcess = (conn) => ({
+    data: (bytes) => { if (!ended && peers.has(conn)) port.post({ netData: { conn, bytes } }); },
+    end: () => { if (!ended && peers.has(conn)) port.post({ netEnd: { conn } }); },
+    close: () => { if (peers.delete(conn) && !ended) port.post({ netClose: { conn } }); },
+  });
   port.onmessage = (message) => {
     if (ended) return;
     if (message.output !== undefined) { onOutput?.(message.output, message.text); controller.enqueue(message.text.replace(/\n/g, "\r\n")); }
@@ -69,6 +83,31 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
         exit: (code) => { children.delete(id); if (ended) return; clearTimeout(sending); send(); port.post({ childExit: { id, code } }); },
         error: (error) => { children.delete(id); if (!ended) port.post({ childError: { id, message: String(error?.message ?? error), code: error?.code } }); },
       })).then((child) => { if (child) children.set(id, child); }, (error) => { if (!ended) port.post({ childError: { id, message: String(error?.message ?? error), code: error?.code } }); });
+    }
+    else if (message.netData) peers.get(message.netData.conn)?.data(message.netData.bytes);
+    else if (message.netEnd) peers.get(message.netEnd.conn)?.end();
+    else if (message.netClose) { const peer = peers.get(message.netClose.conn); peers.delete(message.netClose.conn); peer?.close(); }
+    else if (message.listen) {
+      const { id } = message.listen;
+      if (!network) { port.post({ listenError: { id, code: "ERR_NOT_PROVIDED", message: "this process was started without a network" } }); return; }
+      // Each connection to the port: an end here that posts to the process, and the process's end that it gives back.
+      const accept = (toClient) => {
+        if (ended) return null;
+        const conn = `a${(accepted += 1)}`;
+        peers.set(conn, toClient);
+        port.post({ accept: { id, conn } });
+        return toProcess(conn);
+      };
+      try { const given = network.listen(message.listen.port, accept); listening.set(id, [given, accept]); port.post({ listening: { id, port: given } }); }
+      catch (error) { port.post({ listenError: { id, code: error.code, message: error.message } }); }
+    }
+    else if (message.unlisten) { const l = listening.get(message.unlisten.id); listening.delete(message.unlisten.id); if (l) network.unlisten(l[0], l[1]); }
+    else if (message.connect) {
+      const { conn } = message.connect;
+      const peer = network?.connect(message.connect.port, toProcess(conn));
+      if (!peer) { port.post({ connectError: { conn, code: "ECONNREFUSED" } }); return; }
+      peers.set(conn, peer);
+      port.post({ connected: { conn } });
     }
     else if (message.childInput) children.get(message.childInput.id)?.input(message.childInput.text);
     else if (message.childEnd) children.get(message.childEnd.id)?.end();

@@ -28,7 +28,7 @@ await new Promise((done) => server.listen(0, "127.0.0.1", done));
 test.after(() => server.close());
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
-  test(`${name}: node runs CommonJS and ES modules in the tab, as Node does`, async (t) => {
+  test(`${name}: node runs CommonJS and ES modules in the tab, as Node does; npm start serves HTTP the page and another process reach`, async (t) => {
     const browser = await playwright[name].launch();
     try {
       const page = await browser.newPage();
@@ -54,14 +54,28 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const esm = await run(["main.mjs"]);
         const family = await run(["parent.js"]);
         const made = await c.fs.readFile("made.txt", "utf-8");
+        // The network: a server started by npm start, announced, reached by the page and by another process.
+        await c.mount({
+          "package.json": { file: { contents: JSON.stringify({ name: "web", version: "1.0.0", scripts: { start: "node server.js" } }) } },
+          "server.js": { file: { contents: `require("http").createServer((req, res) => res.end("served " + req.method + " " + req.url)).listen(3000);` } },
+          "client.js": { file: { contents: `require("http").get("http://localhost:3000/from-node", (res) => { let t = ""; res.on("data", (d) => { t += d; }); res.on("end", () => console.log(res.statusCode, t)); });` } },
+        });
+        const ready = new Promise((resolve) => c.on("server-ready", (port, url) => resolve([port, url])));
+        const server = await c.spawn("npm", ["start"]);
+        const announced = await ready;
+        const fetched = await (await c.holospace.fetch(3000, "/from-page")).text();
+        const client = await run(["client.js"]);
+        server.kill();
+        const network = { announced, fetched, client, stopped: await server.exit };
         c.teardown();
-        return { cjs, esm, family, made, first };
+        return { cjs, esm, family, made, first, network };
       });
       t.diagnostic(`${name}: first node run ${Math.round(out.first)} ms (the runtime kernel opened on the way)`);
       assert.deepEqual(out.cjs, [0, "a/b STREAM\r\n"]);
       assert.deepEqual(out.esm, [0, "hello tab 42 3 y.js lazy true\r\n"]);
       assert.equal(out.made, "by node");
       assert.deepEqual(out.family, [0, "parent got kid says hi from the kid\r\n"], "a child process in a worker of its own; the parent reads what it wrote");
+      assert.deepEqual(out.network, { announced: [3000, "http://localhost:3000"], fetched: "served GET /from-page", client: [0, "200 served GET /from-node\r\n"], stopped: 143 });
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

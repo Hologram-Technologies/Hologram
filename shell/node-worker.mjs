@@ -23,7 +23,45 @@ const incoming = new Set(); // paths changed by others, applied here: their anno
 const children = new Map(); // id -> the child's handlers
 let nextChild = 0;
 
+// The network (node/net.mjs's transport): listens and connections, carried to the page, which pairs them
+// (network.mjs). A listen is { listen: { id, port } }, answered { listening: { id, port } } or { listenError }; a
+// connection this process makes is { connect: { conn, port } }, answered { connected } or { connectError }; one made
+// to it is { accept: { id, conn } }. Bytes go both ways as { netData: { conn, bytes } }, then { netEnd } and { netClose }.
+const listens = new Map(); // id -> { accept, resolve, reject }
+const conns = new Map(); // conn -> handlers { connected?, refused?, data, end, close }
+let nextId = 0;
+const handleOf = (conn) => ({
+  write: (bytes) => { if (conns.has(conn)) port.post({ netData: { conn, bytes: bytes.slice() } }); },
+  end: () => { if (conns.has(conn)) port.post({ netEnd: { conn } }); },
+  destroy: () => { if (conns.delete(conn)) port.post({ netClose: { conn } }); },
+});
+const transport = {
+  listen: (wanted, accept) => new Promise((resolve, reject) => { const id = (nextId += 1); listens.set(id, { accept, resolve, reject }); port.post({ listen: { id, port: wanted } }); }),
+  unlisten: (id) => { if (listens.delete(id)) port.post({ unlisten: { id } }); },
+  connect: (to, handlers) => { const conn = `c${(nextId += 1)}`; conns.set(conn, handlers); port.post({ connect: { conn, port: to } }); return handleOf(conn); },
+};
+function network(message) {
+  if (message.listening) { const l = listens.get(message.listening.id); l?.resolve({ id: message.listening.id, port: message.listening.port }); return true; }
+  if (message.listenError) { const l = listens.get(message.listenError.id); listens.delete(message.listenError.id); l?.reject(Object.assign(new Error(message.listenError.message), { code: message.listenError.code })); return true; }
+  if (message.accept) {
+    const { id, conn } = message.accept;
+    const l = listens.get(id);
+    if (!l) { port.post({ netClose: { conn } }); return true; }
+    conns.set(conn, { data() {}, end() {}, close() {} });
+    const handlers = l.accept(handleOf(conn), message.accept.from);
+    if (handlers) conns.set(conn, handlers); else conns.delete(conn);
+    return true;
+  }
+  if (message.connected) { conns.get(message.connected.conn)?.connected?.(); return true; }
+  if (message.connectError) { const h = conns.get(message.connectError.conn); conns.delete(message.connectError.conn); h?.refused?.(message.connectError.code); return true; }
+  if (message.netData) { conns.get(message.netData.conn)?.data(message.netData.bytes); return true; }
+  if (message.netEnd) { conns.get(message.netEnd.conn)?.end(); return true; }
+  if (message.netClose) { const h = conns.get(message.netClose.conn); conns.delete(message.netClose.conn); h?.close(); return true; }
+  return false;
+}
+
 port.on((message) => {
+  if (network(message)) return;
   if (message.external && vfs) { for (const [path, state] of message.external) { incoming.add(path); try { applyState(vfs, path, state); } catch { /* a change that cannot be taken here is left */ } } return; }
   if (message.child) { children.get(message.child.id)?.output(message.child.fd, message.child.text); return; }
   if (message.childExit) { const c = children.get(message.childExit.id); children.delete(message.childExit.id); c?.exit(message.childExit.code); return; }
@@ -58,7 +96,7 @@ port.on((message) => {
     port.post({ spawn: { id, ...spec } });
     return { input: (text) => port.post({ childInput: { id, text } }), end: () => port.post({ childEnd: { id } }), kill: () => port.post({ childKill: { id } }) };
   };
-  const process = runNode({ ...run, vfs, spawnChild, write: (fd, text) => port.post({ output: fd, text }) });
+  const process = runNode({ ...run, vfs, spawnChild, transport, write: (fd, text) => port.post({ output: fd, text }) });
   process.exit.then((code) => { flush(); port.post({ exit: code }); });
 });
 port.post({ ready: true });

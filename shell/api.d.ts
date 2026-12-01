@@ -100,6 +100,8 @@ export interface HolospaceExtras {
   readonly commands: { add(name: string, bytes: Uint8Array | ArrayBuffer): void; remove(name: string): boolean; list(): string[] };
   readonly persist: { flush(): Promise<string>; label(): string | null };
   install(options?: { cwd?: string; registry?: string; platform?: { os: string; cpu: string } }): Promise<{ packages: number; fetched: number; fromStore: number; fromLockfile: boolean; skipped: { name: string; reason: string }[]; scripts: string[]; ms: number }>;
+  fetch(port: number, input?: string | URL | Request, init?: RequestInit): Promise<Response>;
+  ports(): number[];
   snapshot(): unknown;
   restore(data: unknown): void;
   readonly options: Readonly<{ coep: string; forwardPreviewErrors: boolean | "exceptions-only"; apiKey: string | null }>;

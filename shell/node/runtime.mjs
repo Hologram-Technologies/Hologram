@@ -7,12 +7,14 @@
 // answers (resolve.mjs's decisionTable), read on the page before the process starts, so `require` can answer
 // synchronously, as Node's does. A core module this runtime does not provide is refused by that word, never faked.
 //
-// Not yet: ES modules (a program or package whose format is "module" is refused, ERR_REQUIRE_ESM), stdin, signals,
-// worker_threads and child processes, and the network (http, net): each refused, never answered by a stand-in.
+// The network is the container's loopback (network.mjs), through `transport`: net and http reach servers in this
+// container, and fetch() to a loopback URL goes there too. Not yet: stdin, signals, worker_threads, https: each
+// refused, never answered by a stand-in.
 import { normalize } from "../vfs.mjs";
 import { BUILTINS, moduleResolver } from "../resolve.mjs";
 import { coreModules, PROVIDED } from "./builtins.mjs";
 import { esmLoader, lexerReady, rewriteDynamicImports } from "./esm.mjs";
+import { wireFetch } from "./http-wire.mjs";
 
 // The version a process reports by default: the one its behaviour is held to (test/node.test.mjs runs Node 22.21.0).
 // A process can be given another (`version`); that changes what it reports, not what it does.
@@ -31,7 +33,7 @@ class Exit extends Error { constructor(code) { super(`process.exit(${code})`); t
  * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
  * process's output. Gives { exit: Promise<number>, kill() }.
  */
-export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null }) {
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null }) {
   if (!/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Object.assign(new Error(`${version} is not a Node version (vMAJOR.MINOR.PATCH)`), { code: "ERR_INVALID_ARG_VALUE" });
   let current = normalize(cwd);
   let finished = false;
@@ -201,11 +203,22 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   moduleModule.Module = moduleModule;
   // A child keeps its parent alive until it has ended, as a handle does in Node.
   const keepAlive = () => { handles += 1; let released = false; return () => { if (!released) { released = true; handles -= 1; settle(); } }; };
-  core = coreModules({ vfs, process, console: console_, spawnChild, keepAlive, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
+  core = coreModules({ vfs, process, console: console_, spawnChild, transport, keepAlive, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
 
   // The globals a CommonJS program sees, beside the engine's own.
   const scope = globalThis;
   Object.assign(scope, { process, console: console_, Buffer: core("buffer").Buffer, global: scope, setTimeout: setTimeoutT, setInterval: setIntervalT, setImmediate: setImmediateT, clearTimeout: untrack, clearInterval: untrack, clearImmediate: untrack, queueMicrotask: (fn) => native.queueMicrotask(() => guard(fn)) });
+  // fetch() to this container's own loopback goes over its network, as http does; any other URL is the engine's fetch.
+  const engineFetch = globalThis.fetch?.bind(globalThis);
+  scope.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    if (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || !transport) return engineFetch(request);
+    // The process is kept alive until the connection is done, as Node keeps it for a socket.
+    const release = keepAlive();
+    const done = (f) => (...args) => { release(); return f(...args); };
+    return wireFetch((h) => transport.connect(Number(url.port || 80), { connected() {}, data: h.data, end: done(h.end), close: done(h.close), refused: done(h.refused) }), request);
+  };
   scope.addEventListener?.("unhandledrejection", (event) => { event.preventDefault?.(); if (process.listenerCount("unhandledRejection") > 0) { process.emit("unhandledRejection", event.reason, event.promise); return; } fatal(event.reason); });
   scope.addEventListener?.("error", (event) => { event.preventDefault?.(); fatal(event.error ?? event.message); });
 

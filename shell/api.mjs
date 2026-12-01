@@ -1,13 +1,16 @@
 // @holospace/api: WebContainers' public API (@webcontainer/api 1.6.4, read from its published types on 2026-11-30)
-// over a holospace, so a page written for WebContainers runs by changing its import. Phase 1 skeleton: the file
-// system, mount and export are whole; spawn runs WebAssembly (WASI 0.2) programs from the holospace's command table;
-// `node`, `npm` and the rest of a Node toolchain arrive with the in-tab Node runtime (docs/WEBCONTAINERS-PARITY.md,
-// Phase 2) and until then answer as a command not found, never as a fake.
+// over a holospace, so a page written for WebContainers runs by changing its import. The file system, mount
+// and export are whole; spawn runs WebAssembly (WASI 0.2) programs from the holospace's command table, `node` in the
+// in-tab Node runtime (node-host.mjs), and `npm` and `npx` (npm.mjs). Its processes share one loopback network
+// (network.mjs): a port one opens is announced (port, server-ready) and reached by the others and by the page
+// (holospace.fetch). pnpm, yarn and the shell arrive later in Phase 2 (docs/WEBCONTAINERS-PARITY.md) and until then
+// answer as a command not found, never as a fake.
 //
 // It decides nothing. Processes are the process kernel's (HK-11) and their imports the imports kernel's (HK-10),
 // asked through the pinned kernels; the file system is vfs.mjs's live tree; nothing here needs cross-origin
 // isolation, a server, an account or an API key.
 import { createVfs, fsError, glob, normalize, vfsProvider } from "./vfs.mjs";
+import { createNetwork } from "./network.mjs";
 
 const failure = (code, message) => Object.assign(new Error(message), { code });
 const enc = new TextEncoder();
@@ -87,7 +90,7 @@ async function kernelsInWorker() {
 }
 
 export class WebContainer {
-  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null; #resolveTable = null;
+  #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null; #resolveTable = null; #network; #installFrom;
 
   /**
    * One instance at a time, as WebContainers. Holospace options beside WebContainers' own: `kernels` (an opened set,
@@ -124,9 +127,18 @@ export class WebContainer {
   constructor(options = {}) {
     if (booted) throw failure("api.boot", "use WebContainer.boot()");
     this.#options = { coep: options.coep ?? "require-corp", forwardPreviewErrors: options.forwardPreviewErrors ?? false, apiKey, nodeVersion: options.nodeVersion };
+    // Where npm install fetches from (Holospace's own option): { registry, fetch, platform }; the npm registry by default.
+    this.#installFrom = options.install ?? {};
     this.#vfs = createVfs();
     this.#workdir = `/home/${options.workdirName ?? "project"}`;
     this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
+    // The container's loopback network (network.mjs): a port opened by any of its processes is announced, as
+    // WebContainers announces it. Its URL is the loopback's until the preview origin is named (Phase 2, preview).
+    this.#network = createNetwork({ onPort: (port, type) => {
+      const url = `http://localhost:${port}`;
+      this.#emit("port", port, type, url);
+      if (type === "open") this.#emit("server-ready", port, url);
+    } });
     // Opening the kernels and transpiling a command do not depend on each other, so both start as early as they
     // can and run at once: the kernels now, in the background (nothing waits on boot for them), and a command's
     // transpile when it is added. The first spawn then waits on the slower of the two, not their sum.
@@ -156,16 +168,35 @@ export class WebContainer {
        * versions by the kernel's semver word, every tarball verified, kept in the store when booted with `persist`.
        * Not `npm`: no package's scripts are run. Gives the installer's report.
        */
-      install: async ({ cwd = ".", registry, platform } = {}) => {
+      install: async ({ cwd = ".", registry, platform } = {}) => { this.#alive(); return this.#install(this.#at(cwd), { registry, platform }); },
+      /**
+       * A request to whatever listens on `port` in this container, as fetch takes it (`input` a path or a URL whose
+       * path is used): it goes over the container's network as HTTP/1.1, as a browser's would. Gives the Response.
+       */
+      fetch: async (port, input = "/", init) => {
         this.#alive();
-        const [{ install }, { semverResolver }] = await Promise.all([import("./install.mjs"), import("./semver.mjs")]);
-        const kernels = await (this.#kernels ??= openPinnedKernels());
-        return install({ fs: this.#vfs.fs, cwd: this.#at(cwd), semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line), store: this.#keeper?.store ?? null, ...(registry ? { registry } : {}), ...(platform ? { platform } : {}) });
+        const { wireFetch } = await import("./node/http-wire.mjs");
+        const path = input instanceof Request ? new URL(input.url).pathname + new URL(input.url).search : String(input).replace(/^[a-z]+:\/\/[^/]*/i, "");
+        const request = new Request(new URL(path.startsWith("/") ? path : `/${path}`, `http://localhost:${Number(port)}`), input instanceof Request ? input : init);
+        return wireFetch((h) => {
+          const peer = this.#network.connect(port, { data: h.data, end: h.end, close: h.close });
+          if (!peer) { queueMicrotask(() => h.refused("ECONNREFUSED")); return { write() {}, end() {}, destroy() {} }; }
+          return { write: (bytes) => peer.data(bytes), end: () => peer.end(), destroy: () => peer.close() };
+        }, request);
       },
+      /** The ports listened on in this container now. */
+      ports: () => this.#network.ports(),
       snapshot: () => this.#vfs.snapshot(),
       restore: (data) => this.#vfs.restore(data),
       options: Object.freeze({ ...this.#options }),
     });
+  }
+
+  async #install(at, { registry, platform } = {}) {
+    const [{ install }, { semverResolver }] = await Promise.all([import("./install.mjs"), import("./semver.mjs")]);
+    const kernels = await (this.#kernels ??= openPinnedKernels());
+    const from = { ...this.#installFrom, ...(registry ? { registry } : {}), ...(platform ? { platform } : {}) };
+    return install({ fs: this.#vfs.fs, cwd: at, semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), tree: (line) => kernels.tree.decide(line), store: this.#keeper?.store ?? null, ...from });
   }
 
   get workdir() { this.#alive(); return this.#workdir; }
@@ -244,6 +275,7 @@ export class WebContainer {
     if (!Array.isArray(args)) [args, options] = [[], args ?? {}];
     const program = this.#commands.get(command);
     if (!program && command === "node") return this.#node(args, options);
+    if (!program && (command === "npm" || command === "npx")) return this.#npm(command, args, options);
     if (!program) return finished(`jsh: command not found: ${command}\r\n`, 127, options);
     const kernels = await (this.#kernels ??= openPinnedKernels());
     const { spawnProcess } = await import("./process.mjs");
@@ -288,7 +320,28 @@ export class WebContainer {
     this.#resolveTable ??= decisionTable((line) => kernels.resolve.decide(line));
     const cwd = this.#at(options.cwd ?? ".");
     const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
-    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion, onSpawn: (spec, sink) => this.#child(spec, sink) });
+    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...env }, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion, network: this.#network, onSpawn: (spec, sink) => this.#child(spec, sink) });
+    const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
+    return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
+  }
+
+  /**
+   * `npm` and `npx` (npm.mjs): an install by install.mjs, a script's commands each started here, by spawn.
+   */
+  async #npm(name, args, options) {
+    const cwd = this.#at(options.cwd ?? ".");
+    const env = { PATH: this.path, HOME: this.#workdir, PWD: cwd, ...Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)])) };
+    const { npmProcess } = await import("./npm.mjs");
+    const inside = (path) => (path === this.#workdir ? "." : path.startsWith(`${this.#workdir}/`) ? path.slice(this.#workdir.length + 1) : null);
+    const spawned = npmProcess(name, args.map(String), {
+      fs: this.#vfs.fs, cwd, env,
+      install: (at) => this.#install(at),
+      start: (command, argv, o) => {
+        const relative = inside(o.cwd);
+        if (relative === null) return finished(`jsh: ${command}: ${o.cwd} is outside the workdir\r\n`, 126, {});
+        return this.spawn(command, argv, { cwd: relative, env: o.env });
+      },
+    });
     const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
     return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
   }
@@ -300,7 +353,7 @@ export class WebContainer {
   async #child({ command, args, cwd, env }, sink) {
     if (command === "node") {
       const [{ spawnNode }] = await Promise.all([import("./node-host.mjs")]);
-      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion, onOutput: (fd, text) => sink.output(fd, text), onSpawn: (spec, inner) => this.#child(spec, inner) });
+      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: this.#workdir, table: await this.#resolveTable, version: this.#options.nodeVersion, network: this.#network, onOutput: (fd, text) => sink.output(fd, text), onSpawn: (spec, inner) => this.#child(spec, inner) });
       p.exit.then((code) => sink.exit(code));
       return { input() {}, end() {}, kill: () => p.kill() };
     }

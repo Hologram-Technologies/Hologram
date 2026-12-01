@@ -1,6 +1,6 @@
 // Node's core modules for the in-tab runtime (runtime.mjs), as far as they are provided: each is a factory taking the
 // process's context ({ vfs, process, cwd }) and giving the module's exports. What is here is listed in PROVIDED;
-// anything else Node has (http, net, child_process, worker_threads and the rest) is not provided, and requiring it is
+// anything else Node has (https, dgram, worker_threads and the rest) is not provided, and requiring it is
 // the runtime kernel's to refuse (HK-20, `builtin no ...`), never answered by a stand-in.
 //
 // The behaviour is Node 22's where it is written, held to Node by test/node.test.mjs; where a function takes options
@@ -10,6 +10,8 @@ import { sha256HexSync, blake3Hex } from "../hash.mjs";
 import { streamModule } from "./stream.mjs";
 import { zlibModule } from "./zlib.mjs";
 import { childProcessModule } from "./child_process.mjs";
+import { netModule } from "./net.mjs";
+import { httpModule } from "./http.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -498,7 +500,7 @@ function asyncHooksModule() {
 }
 
 /** The core modules this runtime provides, by name (without `node:`). */
-export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "events", "fs", "fs/promises", "module", "os", "path", "path/posix", "process", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tty", "url", "util", "util/types", "vm", "zlib"]);
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "events", "fs", "fs/promises", "http", "module", "net", "os", "path", "path/posix", "process", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tty", "url", "util", "util/types", "vm", "zlib"]);
 
 /** Makes the provided core modules for one process: name -> exports, built when first required. */
 export function coreModules(context) {
@@ -516,6 +518,8 @@ export function coreModules(context) {
       case "vm": value = vmModule(); break;
       case "async_hooks": value = asyncHooksModule(); break;
       case "child_process": value = childProcessModule({ EventEmitter: get("events"), stream: get("stream"), spawnChild: context.spawnChild ?? (() => { throw Object.assign(new Error("this process cannot start others"), { code: "ERR_NOT_PROVIDED" }); }), cwd: context.cwd, env: context.process?.env ?? {}, keepAlive: context.keepAlive ?? (() => () => {}), parent: () => context.process }); break;
+      case "net": value = netModule({ EventEmitter: get("events"), stream: get("stream"), Buffer: get("buffer").Buffer, transport: context.transport ?? null, keepAlive: context.keepAlive ?? (() => () => {}), nextTick: (fn) => (context.process?.nextTick ?? queueMicrotask)(fn) }); break;
+      case "http": value = httpModule({ EventEmitter: get("events"), stream: get("stream"), Buffer: get("buffer").Buffer, net: get("net"), nextTick: (fn) => (context.process?.nextTick ?? queueMicrotask)(fn), setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms) }); break;
       case "zlib": value = zlibModule({ Buffer: get("buffer").Buffer, Transform: get("stream").Transform }); break;
       case "buffer": value = bufferModule(); break;
       case "util": value = utilModule(); break;

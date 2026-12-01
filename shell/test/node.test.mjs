@@ -13,6 +13,7 @@ import test from "node:test";
 import { spawnNode, nodeProcesses } from "../node-host.mjs";
 import { decisionTable } from "../resolve.mjs";
 import { createVfs } from "../vfs.mjs";
+import { createNetwork } from "../network.mjs";
 import { kernels } from "./helpers.mjs";
 
 const table = await decisionTable((line) => kernels.resolve.decide(line));
@@ -21,17 +22,18 @@ const text = async (stream) => { let out = ""; await stream.pipeTo(new WritableS
 /** Runs `argv` over `files` ({ path: text }) in /w, by the runtime; gives { stdout, code, vfs }. */
 async function ours(files, argv, env = {}) {
   const vfs = createVfs();
+  const network = createNetwork();
   vfs.fs.mkdir("/w", { recursive: true });
   for (const [path, body] of Object.entries(files)) { vfs.fs.mkdir(`/w/${dirname(path)}`.replace(/\/\.$/, ""), { recursive: true }); vfs.fs.writeFile(`/w/${path}`, body); }
   let out = "", err = "";
   // A child process (child_process) is `node` in a worker of its own, as @holospace/api starts it.
   const child = async (spec, sink) => {
     if (spec.command !== "node") { sink.error(Object.assign(new Error(`spawn ${spec.command} ENOENT`), { code: "ENOENT" })); return null; }
-    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, onOutput: (fd, text) => sink.output(fd, text), onSpawn: child });
+    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, network, onOutput: (fd, text) => sink.output(fd, text), onSpawn: child });
     p.exit.then((code) => sink.exit(code));
     return { input() {}, end() {}, kill: () => p.kill() };
   };
-  const process = await spawnNode({ vfs, argv, env, cwd: "/w", root: "/w", table, onSpawn: child, onOutput: (fd, chunk) => { if (fd === 1) out += chunk; else err += chunk; } });
+  const process = await spawnNode({ vfs, argv, env, cwd: "/w", root: "/w", table, network, onSpawn: child, onOutput: (fd, chunk) => { if (fd === 1) out += chunk; else err += chunk; } });
   const [all, code] = await Promise.all([text(process.output), process.exit]);
   return { out, err, all, code, vfs };
 }
@@ -224,6 +226,90 @@ require("fs").writeFileSync("child-" + arg + ".txt", "written by " + arg);
 console.log("child says", arg);
 `,
   },
+  "http: a server and its clients, the bytes on the wire, keep-alive, HTTP/1.0, fetch": { "main.js": `
+const http = require("http");
+const net = require("net");
+const strip = (s) => s.replace(/\\r\\nDate: [^\\r]*/g, "").replace(/:\\d{4,5}/g, ":PORT").replace(/\\r\\n/g, "|");
+const server = http.createServer((req, res) => {
+  const chunks = [];
+  req.on("data", (d) => chunks.push(d));
+  req.on("end", () => {
+    const body = Buffer.concat(chunks).toString();
+    if (req.url === "/chunked") { res.writeHead(201, { "Content-Type": "text/plain" }); res.write("part one;"); res.end("part two"); return; }
+    if (req.url === "/empty") { res.statusCode = 204; res.end(); return; }
+    if (req.url === "/json") { res.setHeader("Content-Type", "application/json"); res.setHeader("Set-Cookie", ["a=1", "b=2"]); res.end(JSON.stringify({ method: req.method, body, headers: req.headers["x-test"] })); return; }
+    res.end(req.method + " " + req.url + " " + req.httpVersion + " " + body);
+  });
+});
+server.listen(0, "127.0.0.1", async () => {
+  const { port, family, address } = server.address();
+  console.log("listening", family, address, typeof port);
+  const get = (path, options = {}) => new Promise((resolve, reject) => {
+    const req = http.request({ host: "127.0.0.1", port, path, ...options }, (res) => {
+      let t = ""; res.setEncoding("utf8"); res.on("data", (d) => { t += d; }); res.on("end", () => resolve([res.statusCode, res.statusMessage, res.headers["content-type"], res.headers["transfer-encoding"], res.headers["content-length"], res.headers["set-cookie"], res.headers.connection, t]));
+    });
+    req.on("error", reject);
+    if (options.body) req.write(options.body);
+    req.end();
+  });
+  console.log(JSON.stringify(await get("/plain")));
+  console.log(JSON.stringify(await get("/chunked")));
+  console.log(JSON.stringify(await get("/empty")));
+  console.log(JSON.stringify(await get("/json", { method: "POST", headers: { "X-Test": "yes" }, body: "payload" })));
+  console.log(JSON.stringify(await get("/head", { method: "HEAD" })));
+  // The bytes on the wire, two requests on one connection (keep-alive), the second asking to close.
+  const raw = await new Promise((resolve) => {
+    const s = net.connect(port, "127.0.0.1", () => s.write("GET /a HTTP/1.1\\r\\nHost: x\\r\\n\\r\\nGET /b HTTP/1.1\\r\\nHost: x\\r\\nConnection: close\\r\\n\\r\\n"));
+    let t = ""; s.on("data", (d) => { t += d; }); s.on("end", () => resolve(t));
+  });
+  console.log(strip(raw));
+  const http10 = await new Promise((resolve) => {
+    const s = net.connect(port, "127.0.0.1", () => s.write("POST /old HTTP/1.0\\r\\nContent-Length: 3\\r\\n\\r\\nxyz"));
+    let t = ""; s.on("data", (d) => { t += d; }); s.on("end", () => resolve(t));
+  });
+  console.log(strip(http10));
+  const f = await fetch("http://127.0.0.1:" + port + "/fetched?q=1", { method: "PUT", body: "from fetch" });
+  console.log(f.status, f.ok, await f.text());
+  const refused = await new Promise((resolve) => { const c = net.connect(1, "127.0.0.1"); c.on("error", (e) => resolve(e.code)); });
+  console.log("refused", refused);
+  server.close(() => console.log("server closed"));
+});
+server.on("close", () => console.log("close event"));
+` },
+  "net: an echo with half-close; what http's client sends": { "main.js": `
+const net = require("net");
+const http = require("http");
+const seen = [];
+const server = net.createServer({ allowHalfOpen: true }, (socket) => {
+  let t = "";
+  socket.on("data", (d) => { t += d; });
+  socket.on("end", () => {
+    seen.push(t.replace(/:\\d{4,5}/g, ":PORT").replace(/\\r\\n/g, "|"));
+    socket.end(t.startsWith("echo") ? "echo back: " + t.slice(5) : "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\n\\r\\nok");
+  });
+});
+server.listen(0, async () => {
+  const { port, family } = server.address();
+  console.log("family", family);
+  const echoed = await new Promise((resolve) => {
+    const c = net.connect({ port }, () => { console.log("connected", c.remoteAddress === "127.0.0.1" || c.remoteAddress === "::1"); c.write("echo "); c.end("hello"); });
+    let t = ""; c.setEncoding("utf8"); c.on("data", (d) => { t += d; }); c.on("close", (hadError) => resolve([t, hadError, c.bytesWritten, c.bytesRead]));
+  });
+  console.log(JSON.stringify(echoed));
+  const viaHttp = (options, body) => new Promise((resolve) => {
+    const req = http.request({ port, ...options }, (res) => { let t = ""; res.on("data", (d) => { t += d; }); res.on("end", () => resolve(t)); });
+    req.on("error", (e) => resolve(e.code));
+    if (body !== undefined) req.end(body); else req.end();
+    // The raw server answers only once the client has ended, which http's client never does first: end it here.
+    req.on("socket", (s) => s.on("connect", () => setTimeout(() => s.end(), 20)));
+  });
+  console.log(await viaHttp({ path: "/x?y=1", headers: { "X-One": "1" } }));
+  console.log(await viaHttp({ method: "POST", path: "/p" }, "body!"));
+  console.log(await viaHttp({ method: "PUT", path: "/q", headers: { "Content-Type": "text/plain" } }));
+  for (const s of seen) console.log(s);
+  server.close();
+});
+` },
   "crypto and url": { "main.js": `
 const crypto = require("crypto");
 console.log(crypto.createHash("sha256").update("abc").digest("hex"));
@@ -267,7 +353,7 @@ test("what a program writes reaches the live tree; what it may not have is refus
   assert.deepEqual(JSON.parse(vfs.fs.readFile("/w/kept.json", "utf8")), { kept: true });
   assert.ok(vfs.fs.stat("/w/out/deep/er").isDirectory());
   // A core module this runtime does not provide: refused by HK-20, never faked.
-  const refused = await ours({ "main.js": `try { require("http"); } catch (error) { console.log(error.code, error.answer); }` }, ["main.js"]);
+  const refused = await ours({ "main.js": `try { require("dgram"); } catch (error) { console.log(error.code, error.answer); }` }, ["main.js"]);
   assert.equal(refused.out, "resolve.refused refuse\n");
   // Nothing outside the workspace is loaded.
   const outside = await ours({ "main.js": `try { require("/etc/thing.js"); } catch (error) { console.log(error.code); }` }, ["main.js"]);
@@ -287,6 +373,34 @@ test("@holospace/api: spawn('node') runs in the tab, by the runtime kernel's wor
     assert.equal(await c.fs.readFile("made.txt", "utf-8"), "by node");
     const version = await c.spawn("node", ["-v"]);
     assert.match(await text(version.output), /^v22\./);
+  } finally { c.teardown(); }
+});
+
+test("@holospace/api: a server in a process announces its port (port, server-ready) and the page reaches it", async () => {
+  const { WebContainer } = await import("../api.mjs");
+  const c = await WebContainer.boot({ kernels, warm: false });
+  try {
+    await c.mount({
+      "server.js": { file: { contents: `require("http").createServer((req, res) => { if (req.url === "/stop") { res.end("bye"); setTimeout(() => process.exit(0), 10); return; } let b = ""; req.on("data", (d) => { b += d; }); req.on("end", () => res.end(JSON.stringify({ method: req.method, url: req.url, b, type: req.headers["content-type"] }))); }).listen(3000);` } },
+      "client.js": { file: { contents: `fetch("http://localhost:3000/from-another").then((r) => r.text()).then(console.log);` } },
+    });
+    const events = [];
+    c.on("port", (port, type, url) => events.push([port, type, url]));
+    const ready = new Promise((resolve) => c.on("server-ready", (port, url) => resolve([port, url])));
+    const server = await c.spawn("node", ["server.js"]);
+    assert.deepEqual(await ready, [3000, "http://localhost:3000"]);
+    assert.deepEqual(c.holospace.ports(), [3000]);
+    const got = await c.holospace.fetch(3000, "/hello?x=1", { method: "POST", body: "data", headers: { "content-type": "text/plain" } });
+    assert.equal(got.status, 200);
+    assert.deepEqual(await got.json(), { method: "POST", url: "/hello?x=1", b: "data", type: "text/plain" });
+    // Another process reaches it over the same network.
+    const client = await c.spawn("node", ["client.js"]);
+    const [out] = await Promise.all([text(client.output), client.exit]);
+    assert.equal(out, `{"method":"GET","url":"/from-another","b":""}\n`);
+    assert.equal(await (await c.holospace.fetch(3000, "/stop")).text(), "bye");
+    assert.equal(await server.exit, 0);
+    assert.deepEqual(events, [[3000, "open", "http://localhost:3000"], [3000, "close", "http://localhost:3000"]], "the port closes when its process ends");
+    await assert.rejects(c.holospace.fetch(3000, "/"), { code: "ECONNREFUSED" });
   } finally { c.teardown(); }
 });
 

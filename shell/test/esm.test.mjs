@@ -93,8 +93,8 @@ for (const [name, files] of Object.entries(PROGRAMS)) {
 test("an import that leaves the workspace, or of a module not provided, is refused by the runtime kernel", async () => {
   const outside = await ours({ "main.mjs": `try { await import("/etc/x.mjs"); } catch (error) { console.log(error.code); }` }, ["main.mjs"]);
   assert.match(outside.out, /^(ERR_MODULE_NOT_FOUND|resolve\.refused)\n$/);
-  const http = await ours({ "main.mjs": `try { await import("node:http"); } catch (error) { console.log(error.code, error.answer); }` }, ["main.mjs"]);
-  assert.equal(http.out, "resolve.refused refuse\n");
+  const dgram = await ours({ "main.mjs": `try { await import("node:dgram"); } catch (error) { console.log(error.code, error.answer); }` }, ["main.mjs"]);
+  assert.equal(dgram.out, "resolve.refused refuse\n");
   const cycle = await ours({ "main.mjs": `import "./a.mjs";`, "a.mjs": `import "./b.mjs";`, "b.mjs": `import "./a.mjs";` }, ["main.mjs"]);
   assert.equal(cycle.code, 1);
   assert.match(cycle.err, /ERR_ESM_CYCLE|imports itself/);
