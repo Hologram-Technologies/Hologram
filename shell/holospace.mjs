@@ -887,6 +887,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
         runner: async (name, options) => (await load()).runner(name, options),
         /** Fetch and keep what a first check or build needs, ahead of it (toolchain.mjs warm). */
         warm: async () => (await load()).warm(),
+        /** Build the project at `dir` of `workspace` ahead of being asked, writing nothing (toolchain.mjs prepare). */
+        prepare: async ({ workspace, dir = "" }) => (await load()).prepare({ workspace, dir, decide: kernels.programImports.decide }),
         opened: load,
       });
     },
