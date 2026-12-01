@@ -1,0 +1,111 @@
+// The agent's tools (docs/CURSOR-PARITY.md 1.16, 6.5, 6.7; HK-27): the same tools for the in-tab agent and for an
+// external agent over MCP, each with its effect class, each call decided by the agent kernel's tool word.
+//
+// Effect classes are Foundry's (FA-96): 0 reads nothing outside the call, 1 writes the workspace, 2 reaches the
+// network; any tool not listed here is class 3, which no grant allows. Files are the agent's branch (agent-branch.mjs):
+// a write lands there, never in the live tree. Prism's verbs are prism-code's own, run by the holospace's Prism shell
+// (`exec`), with prism-code's names, arguments, exit codes and --json reports (prism/report/1), so a skill written for
+// `npx prism-code` drives them unchanged. A result is kept in the store and named by its κ.
+import { askAll } from "./agent-kernel.mjs";
+import { canonical } from "./agent-context.mjs";
+import { filesOf } from "./agent-branch.mjs";
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const CLASS = Object.freeze(["read", "write", "network", "other"]);
+const str = (description) => ({ type: "string", description });
+const obj = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
+const dirArg = { dir: str("the project folder, relative to the workspace (\".\" for the workspace itself)") };
+
+/** name -> { effect, description, schema, argv? }. argv(args) gives a Prism shell line's words for prism verbs. */
+export const TOOLS = Object.freeze({
+  read_file: { effect: "read", description: "Read a file of the workspace (the agent's branch).", schema: obj({ path: str("path relative to the workspace") }) },
+  list_files: { effect: "read", description: "List the files of the workspace, or of a folder in it.", schema: obj({ dir: str("folder relative to the workspace; \"\" for all") }, []) },
+  search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str("folder to search; \"\" for all") }, ["pattern"]) },
+  write_file: { effect: "write", description: "Write a file on the agent's branch (never the live tree).", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
+  delete_file: { effect: "write", description: "Delete a file on the agent's branch.", schema: obj({ path: str("path relative to the workspace") }) },
+  diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj({}, []) },
+  checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its κ.", schema: obj({ note: str("what this step did") }, []) },
+  restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj({ n: { type: "integer", minimum: 0 } }) },
+  "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
+  "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
+  "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
+  "prism.verify": { effect: "read", description: "prism-code verify --json: judge what was built and prove it again with Lean's kernel. Never remembered.", schema: obj(dirArg, []), argv: (a) => ["verify", a.dir ?? ".", "--json"] },
+  "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj({ holo: str("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...(a.holo ? [a.holo] : []), "--json"] },
+  "prism.inspect": { effect: "read", description: "prism-code inspect --json: a holo's sections, digests, manifest and model, without running it.", schema: obj({ holo: str("the .holo") }), argv: (a) => ["inspect", a.holo, "--json"] },
+  "prism.run": { effect: "write", description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj({ dir: str("project folder"), input: str("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...(a.input !== undefined ? ["--input", a.input] : [])] },
+  "prism.share": { effect: "network", description: "prism-code push with no server: put the judged holo in a store the person chose and print its holo:// link.", schema: obj(dirArg, []), argv: (a) => ["share", a.dir ?? ".", "--json"] },
+});
+
+/** The tools as a provider's tool list (name, description, schema), and as MCP's tools/list. */
+export const toolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, schema: t.schema }));
+export const mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: t.effect === "read", openWorldHint: t.effect === "network" } }));
+
+/** A shell argument: words the Prism shell reads as one word each, quoted, never an operator. */
+const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
+
+/**
+ * The tools over a branch. `exec(line)` runs a Prism shell line in the branch's workspace and gives { status, out };
+ * `store` keeps results. `session` is { tainted, offline } for the tool word.
+ * `call(calls, caller)` decides and runs a turn's calls: calls [{ id, name, input }]; caller { granted, live, signed,
+ * bound, scope: Set | "all", allowed: "read" | "write" | "network", consent: Set of call ids the person said yes to }.
+ * Gives one { id, name, answer, result?, label? } per call, in order: answer "ok" ran, "ask" waits for the person, any
+ * other answer is the tool word's refusal by name.
+ */
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false } }) {
+  const rel = (p) => String(p ?? "").replace(/^\/+/, "");
+  async function runOne(name, input) {
+    const t = TOOLS[name];
+    if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
+    if (name === "list_files") { const all = [...filesOf(branch.vfs, root).keys()]; const d = rel(input.dir); return all.filter((p) => !d || p.startsWith(`${d}/`)).sort(); }
+    if (name === "search") {
+      let re; try { re = new RegExp(input.pattern); } catch { return { error: "not a regular expression" }; }
+      const out = []; const d = rel(input.dir);
+      for (const [path, bytes] of filesOf(branch.vfs, root)) {
+        if (d && !path.startsWith(`${d}/`)) continue;
+        dec.decode(bytes).split("\n").forEach((line, i) => { if (out.length < 200 && re.test(line)) out.push(`${path}:${i + 1}: ${line.slice(0, 300)}`); });
+      }
+      return out;
+    }
+    if (name === "write_file") { await branch.write(rel(input.path), String(input.content ?? "")); return { written: rel(input.path) }; }
+    if (name === "delete_file") { await branch.remove(rel(input.path)); return { deleted: rel(input.path) }; }
+    if (name === "diff") return branch.diff();
+    if (name === "checkpoint") return branch.checkpoint(input.note ?? "");
+    if (name === "restore") return branch.restore(input.n);
+    if (t.argv) {
+      if (!exec) return { error: "no Prism shell is attached to this branch" };
+      const { status, out } = await exec(t.argv(input).map(quote).join(" "));
+      const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
+      let report = null; try { report = JSON.parse(text); } catch { /* not --json */ }
+      return { status, ...(report ? { report } : { output: text.slice(0, 65536) }) };
+    }
+    return { error: "no such tool" };
+  }
+
+  async function call(calls, caller) {
+    const facts = calls.map((c) => {
+      const t = TOOLS[c.name];
+      return ["tool", {
+        granted: caller.granted ? "yes" : "no", live: caller.live ? "yes" : "no", signed: caller.signed ? "yes" : "no", bound: caller.bound ? "yes" : "no",
+        scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
+        effect: t ? t.effect : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
+        offline: session.offline ? "yes" : "no", tainted: session.tainted ? "yes" : "no",
+        consent: caller.consent?.has?.(c.id) ? "fresh" : "none",
+      }];
+    });
+    const answers = await askAll(kernels, facts);
+    const out = [];
+    for (const [i, c] of calls.entries()) {
+      const answer = answers[i];
+      if (answer !== "ok") { out.push({ id: c.id, name: c.name, answer }); continue; }
+      let result;
+      try { result = await runOne(c.name, c.input ?? {}); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+      const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
+      if (TOOLS[c.name].effect === "network") session.tainted = true;
+      out.push({ id: c.id, name: c.name, answer, result, label });
+    }
+    return out;
+  }
+
+  return Object.freeze({ call, list: toolList, session });
+}

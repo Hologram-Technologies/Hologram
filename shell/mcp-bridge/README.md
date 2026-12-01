@@ -1,0 +1,20 @@
+# holospace-mcp-bridge
+
+Lets an MCP client on your machine (Claude Code, or any agent that speaks MCP over stdio) use your holospace's tools.
+It is a program you run yourself, not a server of Holospace's: MCP over stdio on one side, and a WebSocket on
+loopback (127.0.0.1) only, which your holospace tab connects to. Pages from any origin you did not name are refused.
+
+```
+node shell/mcp-bridge/bridge.mjs --port 7358 --origin https://hologram-technologies.github.io
+```
+
+With Claude Code: `claude mcp add holospace -- node /path/to/shell/mcp-bridge/bridge.mjs`.
+
+It prints its key's full fingerprint. Your holospace shows the same fingerprint when it asks whether to pair, with the
+effect class you allow (read, write the workspace, or reach the network). Every call is signed by the bridge's key,
+with a fresh nonce and a time within 60 seconds; the holospace's agent kernel decides each one (the bridge word, then
+the tool word: Foundry's grant, effect classes 0 to 3) and signs its answer, which the bridge checks against the tab
+key it pinned. Writes land on the agent's branch, never the live tree; the person promotes them.
+
+The key is kept in `~/.holospace/mcp-bridge-key.json` (mode 0600). Delete it to make a new one; the holospace will ask
+you to pair again.
