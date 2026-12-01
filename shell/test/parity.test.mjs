@@ -10,7 +10,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { TOOLCHAIN, labelOf, memoryBacking, openHolospace, pinnedReprover } from "../holospace.mjs";
-import { inProcessHost } from "../toolchain.mjs";
+import { HOLOSPACE_PAGE, inProcessHost } from "../toolchain.mjs";
 import { mirrored } from "./toolchain-mirror.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
@@ -96,7 +96,11 @@ test(`check, build, vectors and inspect give npx prism-code@${TOOLCHAIN.prismCod
   // Not given here: `design` (the design system's sheet and runtime, which engine.mjs reports and buildFromFiles does
   // not), `site` (the static folder prism-code writes beside the build; null here), and `holospace.run`, the shell's
   // spelling of the command that runs it.
-  const comparable = (s) => { const { design, site, holospace, ...rest } = s; return { ...rest, holospace: { link: holospace.link, choose: holospace.choose } }; };
+  // The link's page is the holospace's own (toolchain.mjs HOLOSPACE_PAGE): prism-code 0.11.13 names
+  // https://uor.foundation/prism/holospace/space.html, which answers 404, so the link is held to the same app on the page
+  // that opens it.
+  const comparable = (s) => { const { design, site, holospace, ...rest } = s; return { ...rest, holospace: { link: holospace.link?.replace(/^.*#/, "#"), choose: holospace.choose } }; };
+  assert.equal(y.summary.holospace.link, `${HOLOSPACE_PAGE}#app=${y.summary.address}`);
   assert.deepEqual(comparable(y.summary), comparable(x.summary));
   assert.deepEqual([y.schema, y.ok, y.command, y.diagnostics], [x.schema, x.ok, x.command, x.diagnostics]);
   assert.deepEqual(Object.keys(x.summary).filter((key) => !(key in y.summary)), ["design"]);
