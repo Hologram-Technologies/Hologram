@@ -1,9 +1,9 @@
 {
  "schema": "holospace/toolchain/2",
  "prismCode": {
-  "version": "0.11.9",
-  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.9.tgz",
-  "integrity": "sha512-bceYyizV7k3vld0IxpOI6PKqs4HMro8ZkzMjM+lerxOAxxk14z4AP+UWSHbl65+9CpEDbBrduzm3Rr5F9QIpJA=="
+  "version": "0.11.13",
+  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.13.tgz",
+  "integrity": "sha512-ER5TSROypEtOBnsJFxMV8uNcmwmTzImwgcRuLaPuOz2HitqKiGYm9cR85PFWidshf0jqWX8fDV1OjA5V7DXugA=="
  },
  "source": "https://uor-foundation.github.io/prismpm/",
  "store": "kappa/",
@@ -180,7 +180,7 @@
    "bytes": 16049
   },
   "src/journey/prove-core.mjs": {
-   "kappa": "blake3:923e8841126c599c213901bc6cd9bd82252ad529b51a1ed6445c75d9fc52fa96",
+   "kappa": "blake3:07cf69821babd3d2d345f789ff7c22ba05f19b1b318451dd6a6410b862a8fb06",
    "bytes": 28253
   },
   "src/journey/relock.mjs": {
@@ -260,8 +260,8 @@
    "bytes": 115836
   },
   "src/vendor/kernel-path/lower.mjs": {
-   "kappa": "blake3:76dce8de7cabe60f66e48b989f41991b678ac61b53f76d4b487998ca277e9e54",
-   "bytes": 26662
+   "kappa": "blake3:41722d15c19fb50085772bb9887c1de6c3c0548d1f90e07f52ddba1bacdeee51",
+   "bytes": 28878
   },
   "src/vendor/kernel-path/plan.mjs": {
    "kappa": "blake3:e419da669107b2276bfc93b1e1d83fe2e0b813dcd2fbba595bdc86497f09e4e4",
@@ -288,8 +288,8 @@
    "bytes": 8564
   },
   "src/version.mjs": {
-   "kappa": "blake3:b98a17bf5b454089f6a513bcd28bbaed960acc962dc267e30bf697aabc5b9e17",
-   "bytes": 341
+   "kappa": "blake3:54c26b8baa19d5e4c47cbe092b155354e9a7f144aff2199a14c34d9c6ffcb775",
+   "bytes": 342
   },
   "src/view.mjs": {
    "kappa": "blake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6",

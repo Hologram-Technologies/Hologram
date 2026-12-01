@@ -837,6 +837,15 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
       return Object.freeze({ ...held, ...built });
     },
     /**
+     * A new project's holospace, empty: named by an ID made for it, 32 random bytes as `prism-code init` makes one
+     * (64 lowercase hex), and nothing is written into it. It is the holospace project() gives for a prism.project with
+     * that ID, so it is the same one whatever is put there later. Gives what app() gives.
+     */
+    async blank({ id, arch = ARCHITECTURES[0], capabilities = ["read", "write"], trusted = false } = {}) {
+      if (typeof id !== "string" || !/^[0-9a-f]{64}$/.test(id)) refuse("project.id", `${JSON.stringify(id)} is not a project ID: 64 lowercase hex, from 32 random bytes`);
+      return holospaceOf({ project: id }, "proj", { project: id }, { arch, capabilities, trusted });
+    },
+    /**
      * A holospace's own storage: a folder kept in the store under its identity, behind the gate. The
      * kernel allows a holospace to read and write there with no grant, when it declares read and write
      * and the user has not refused it; nothing else of the store is reached through it.

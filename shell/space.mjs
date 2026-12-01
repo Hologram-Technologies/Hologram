@@ -169,6 +169,16 @@ const asked = holoLink?.label ? new URLSearchParams({ app: holoLink.label }) : n
 const launcher = !embedded && holoLink === null && [...asked.keys()].join() === "welcome";
 const blank = !embedded && holoLink === null && ([...asked.keys()].length === 0 || launcher);
 const STARTER = "./starter/app.holo";
+// Each new project is a holospace of its own, empty, as an editor opens a new window: named by an ID made for it here,
+// 32 random bytes as `prism-code init` makes one, kept in the link (#new=<id>) so the link opens that project again.
+// A link that asks for a new project and names no ID is given one now. What the project holds is what the person
+// puts there: `npx prism-code@latest init` in its terminal, a file, or an app opened from its link.
+const PROJECT_ID = /^[0-9a-f]{64}$/;
+const linkOf = (params) => `#${[...params].map(([key, value]) => (value === "" ? key : `${key}=${encodeURIComponent(value)}`)).join("&")}`;
+if (holoLink === null && asked.has("new") && !PROJECT_ID.test(asked.get("new"))) {
+  asked.set("new", [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join(""));
+  history.replaceState(null, "", linkOf(asked));
+}
 let handed = null; // a .holo file the person chose on the start page, for begin()
 if (blank || asked.has("new")) document.documentElement.classList.add("studio");
 // Which of the View's own errors are told (&view-errors=): all of them unless the link says "exceptions-only" or "off".
@@ -370,7 +380,10 @@ async function begin() {
     tell("error", { code: `holo.${opened.verdict}`, message: $("verdict").textContent, label: address, diagnostics: opened.diagnostics ?? undefined });
     return;
   }
-  const space = await h.app({ address });
+  // A new project's holospace is its own, named by its ID and empty; the app that runs in it until its first build
+  // replaces it is the starter, which writes nothing there.
+  const newProject = holoLink === null && PROJECT_ID.test(asked.get("new") ?? "") ? asked.get("new") : null;
+  const space = newProject !== null ? await h.blank({ id: newProject }) : await h.app({ address });
   state.app = { address, id: space.id, name: opened.name, kind: opened.kind, stateful: opened.stateful };
   // A pulled bundle carries the app's model: it goes into the app's workspace, where Edit opens it, unless the person already has files there.
   if (pulled && pulled.files.size > 0 && (await space.workspace.readDirectory("").catch(() => [])).length === 0) await space.workspace.writeFiles([...pulled.files]);
@@ -701,7 +714,9 @@ async function begin() {
       stopIde = serveIde({
         frame, ideOrigin, kernels: h.kernels, build,
         space: { workspace: live(dev ? mirroredWorkspace(space.workspace) : space.workspace, { saved: (paths) => building.changed(paths) }), storage: space.storage },
-        connect: { space: { id: space.id, address }, app: { address, name: opened.name, from: published, holo: bytes }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
+        // A new project's IDE is handed no app to take a model from (no holo, no site it came from): it opens on the
+        // project's workspace as it is, empty until something is put there, and on a project once init writes one.
+        connect: { space: { id: space.id, address }, app: newProject !== null ? { address, name: null, from: null, holo: null } : { address, name: opened.name, from: published, holo: bytes }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
         onWritable: (listener) => h.store.onWritable(listener),
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
         // terminal, drawn by the editor (ide-bridge.mjs). The session's code is loaded when a terminal is first opened.
@@ -1038,7 +1053,7 @@ async function welcome() {
   const told = (text) => { $("welcome-said").textContent = text; };
   const go = async (set) => {
     for (const [key, value] of Object.entries(set)) asked.set(key, value);
-    history.replaceState(null, "", `#${[...asked].map(([key, value]) => (value === "" ? key : `${key}=${encodeURIComponent(value)}`)).join("&")}`);
+    history.replaceState(null, "", linkOf(asked));
     root.classList.remove("welcome");
     $("welcome").hidden = true;
     state.welcome = false;
@@ -1046,16 +1061,22 @@ async function welcome() {
     await start();
   };
   const KEPT = "holospace-welcome";
+  // The last project begun here, by its link (#…&new=<id>), kept in this browser: Recent opens it again.
+  const RECENT = "holospace-recent";
+  const recent = () => { try { const kept = localStorage.getItem(RECENT); return kept?.startsWith("#") && PROJECT_ID.test(new URLSearchParams(kept.slice(1)).get("new") ?? "") ? kept : null; } catch { return null; } };
   const project = async () => {
     told("Creating your project…");
     try {
       const response = await fetch(STARTER);
       if (!response.ok) throw new Error(`${STARTER} answered ${response.status}`);
       handed = new Uint8Array(await response.arrayBuffer());
-      try { localStorage.setItem("holospace-recent", "1"); } catch { /* not remembered */ }
-      await go({ app: labelOf(handed), holo: STARTER, edit: "", new: "" });
+      // A new project, empty, in a holospace of its own (PROJECT_ID, above).
+      const id = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      await go({ app: labelOf(handed), holo: STARTER, edit: "", new: id });
+      try { localStorage.setItem(RECENT, location.hash); } catch { /* not remembered */ }
     } catch (error) { told(`The project could not be created: ${error?.message ?? error}`); }
   };
+  const reopen = (link) => go(Object.fromEntries(new URLSearchParams(link.slice(1))));
   // Open Link is the box at the top of the window, where an editor takes what to open.
   const link = () => { const box = $("welcome-name"); box.placeholder = box.dataset.hint; box.focus(); };
   // Each choice is put to the kernel, which says what it does; the page carries out only that.
@@ -1086,11 +1107,13 @@ async function welcome() {
   try { shown = localStorage.getItem(KEPT) !== "off"; } catch { /* shown */ }
   $("welcome-show").checked = shown;
   $("welcome-show").addEventListener("change", (event) => { try { localStorage.setItem(KEPT, event.target.checked ? "on" : "off"); } catch { /* not kept */ } });
-  try { if (localStorage.getItem("holospace-recent")) $("wb-recent").replaceChildren(Object.assign(document.createElement("button"), { className: "link", type: "button", textContent: "My project", onclick: project })); } catch { /* none said */ }
+  const last = recent();
+  if (last !== null) $("wb-recent").replaceChildren(Object.assign(document.createElement("button"), { className: "link", type: "button", textContent: "My project", onclick: () => reopen(last) }));
   asked.delete("welcome");
-  // What this holospace opens on is the kernel's to say: the start page, or a project at once.
+  // What this holospace opens on is the kernel's to say: the start page, or a project at once (the last one begun
+  // here, as an editor opens its last window, else a new one).
   const opening = await startWord(askedFor, shown ? "shown" : "hidden", "none").catch((error) => String(error?.code ?? error));
-  if (opening === "project") { project(); return; }
+  if (opening === "project") { if (last !== null) reopen(last); else project(); return; }
   if (opening !== "welcome") told(`The kernel answered ${opening}.`);
   root.classList.add("welcome");
   $("welcome").hidden = false;
