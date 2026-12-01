@@ -545,6 +545,11 @@ The IDE experience (2026-12-01, D12 accepted: a Holospace-owned extension with i
 - LexLean decides it: HK-60 `hunk` (only the person keeps or undoes; an agent or an extension is refused; a file that moved is a conflict) and HK-61 `ghost` (Tab text only for the version and cursor it was asked for), proved with the other words (100 theorems, 148 vectors); Cursor's modes are the tool word's effect classes (Ask and Plan only read).
 - Tests: the extension against a stand-in VS Code API wired to a real agent session (3 of 3), the panel in Chromium, Firefox and WebKit (3 of 3), the review engine (4 of 4).
 
+Toward a drop-in replacement for Cursor (2026-12-01, continued):
+- Streaming: the agent's progress crosses holospace-ide/1 as it happens (`{ event: "ai" }`: each tool call as the model asks it, each result once the tool word decided and it ran, the answer's text as it streams); the panel draws once a frame (contract item 4 for Prism IDE).
+- A Cursor project's own files work unchanged: `.cursor/rules/*.mdc`, `AGENTS.md` (nested too), `CLAUDE.md`, `.cursorrules`, `.cursorignore`, and `.cursor/mcp.json` (remote HTTPS servers carry over; local commands go to holospace-mcp-bridge). HK-33 `instruct` decides which rules enter each request; fetched content and model replies never become instructions. In a Prism project the Prism skill `prism-code init` writes is an always rule, so the agent works the way `npx prism-code` expects.
+- Prism IDE's loader for the extension is being built in its own session in UOR-Foundation/PrismPM (the contract's four items).
+
 Not done in Phase 1 yet, said plainly:
 - Browser tests: the secret worker (`test/agent-vault.browser.test.mjs`, Chromium, Firefox and WebKit on Windows, Playwright's builds: it opens the kernels itself, sends with the key only to the granted host, refuses the IDE principal and a page's reveal, and the page never gets the key). It also shows the limit D9 names: script of the shell's own origin could open the worker's database and use its non-extractable key; the wall against IDE, extension and View script is that they run on other origins. The bridge and the session are now tested in three browsers too (above).
 - Tab latency against a real provider (the 300 ms budget) is unmeasured: it needs a key the person grants.
