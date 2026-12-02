@@ -24,6 +24,7 @@ export const TOOLS = Object.freeze({
   read_file: { effect: "read", description: "Read a file of the workspace (the agent's branch).", schema: obj({ path: str("path relative to the workspace") }) },
   list_files: { effect: "read", description: "List the files of the workspace, or of a folder in it.", schema: obj({ dir: str("folder relative to the workspace; \"\" for all") }, []) },
   codebase_search: { effect: "read", description: "Search the codebase for a question's words: where they are defined first, then the files that use them together. Ignored and secret files are never in the index.", schema: obj({ query: str("what to look for, in words or names") }) },
+  knowledge_search: { effect: "read", description: "Search the holospace's knowledge base: every document of the workspace (Markdown, text, code, PDF, Word, PowerPoint, Excel, CSV, OpenDocument, EPUB, HTML), by names, the links between them and meaning. Each source comes numbered; cite the sentence it supports with [n].", schema: obj({ query: str("the question, in words") }) },
   search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str("folder to search; \"\" for all") }, ["pattern"]) },
   write_file: { effect: "write", description: "Write a file on the agent's branch (never the live tree).", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
   delete_file: { effect: "write", description: "Delete a file on the agent's branch.", schema: obj({ path: str("path relative to the workspace") }) },
@@ -66,7 +67,12 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null }) {
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null }) {
+  // The knowledge base over the branch (knowledge.mjs): brought to the branch's files before each search; a file it
+  // has seen is not read again (its digest is found by its address). The hits of this request are kept for citing.
+  let base = knowledge;
+  const hits = [];
+  const known = async () => { base ??= (await import("./knowledge.mjs")).openKnowledge({ kernels, store, privacy, pdf }); await base.sync(branch.vfs, root); return base; };
   // The codebase index over the branch (agent-index.mjs, HK-32), brought to the branch as it is before each search.
   let codebaseIndex = index;
   const indexed = async () => { codebaseIndex ??= openIndex({ kernels, vfs: branch.vfs, root }); await codebaseIndex.refresh(); return codebaseIndex; };
@@ -93,6 +99,16 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (!embedder) return lexical;
       const near = (await idx.semantic(String(input.query ?? ""), { embedder, k: 8 })).map((h) => `${h.path}:${h.line}: ${h.text.split("\n")[0].slice(0, 300)}  (close in meaning, ${h.score.toFixed(2)})`);
       return [...lexical.slice(0, 12), ...near.filter((n) => !lexical.some((l) => l.split(":")[0] === n.split(":")[0] && l.split(":")[1] === n.split(":")[1]))];
+    }
+    if (name === "knowledge_search") {
+      const kb = await known();
+      const found = await kb.search(String(input.query ?? ""), { k: 8, embedder });
+      // Meaning fills in behind, the chunks this search reached first: the next question has it, this one never waits.
+      if (embedder) kb.warm({ embedder });
+      // Numbered across the request, so every [n] the answer gives names one source the model was given.
+      const out = found.map((h) => { const n = hits.length + 1; hits.push({ ...h, n }); return { n, source: `${h.path}${h.page ? ` p. ${h.page}` : h.line ? `:${h.line}` : ""}`, text: h.text.slice(0, 1500), ...(h.marked ? { marked: h.marked === "model" ? "written by a model" : "from outside the workspace" } : {}) }; });
+      if (found.some((h) => h.marked === "untrusted")) await taintBy("remote");
+      return out;
     }
     if (name === "search") {
       // Through the index: its trigrams narrow the files, and an ignored or secret file is never in it.
@@ -169,5 +185,8 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     return out;
   }
 
-  return Object.freeze({ call, taintBy, list: () => [...toolList(), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))], session });
+  /** The knowledge sources this request was given, and whether an answer is grounded in them (HK-67). */
+  const grounding = async (answer) => (hits.length && base ? { ...(await base.cite(answer, hits)), sources: hits.map((h) => ({ n: h.n, path: h.path, ...(h.page ? { page: h.page } : {}), ...(h.line ? { line: h.line } : {}), ...(h.marked ? { marked: h.marked } : {}) })) } : null);
+  const sourcesReset = () => { hits.length = 0; };
+  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, list: () => [...toolList(), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))], session });
 }

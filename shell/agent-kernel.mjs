@@ -5,7 +5,7 @@
 // caller did not give, or gave as something the kernel does not know, is not guessed: the line goes to the kernel as
 // it is and the kernel answers `invalid`, which every caller here treats as a refusal (fail closed).
 //
-// The field order is the wire format of HK-23 to HK-29, HK-37, HK-38, HK-39 and HK-35, HK-36 and HK-60 to HK-63 (test/specs/<word>.json); the rules are only
+// The field order is the wire format of HK-23 to HK-29, HK-34 to HK-39 and HK-60 to HK-68 (test/specs/<word>.json); the rules are only
 // in the kernel.
 
 export const FIELDS = Object.freeze({
@@ -30,10 +30,15 @@ export const FIELDS = Object.freeze({
   review: ["action", "target", "effect"],
   policy: ["signer", "signature", "change"],
   delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"],
+  ingest: ["source", "ignored", "kind", "format", "parser", "size"],
+  extract: ["extractor", "privacy", "budget", "consent"],
+  ground: ["cites", "held", "found", "by", "origin"],
+  cite: ["refs", "held", "quote", "base"],
+  publish: ["host", "privacy", "sealed", "consent"],
 });
 
 /** What each word answers when the call may go ahead. Anything else is not "go ahead". */
-export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"] });
+export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };

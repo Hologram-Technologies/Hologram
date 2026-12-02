@@ -1,0 +1,321 @@
+\begin{lexlean}{HolospaceGroundProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceGround}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: groundBreaksInv001,
+  parameters: [request : HolospaceGround::GroundRequest],
+  result: Bool,
+  body: ((((((((project request cites) <? 2) && ((project request held) <? 2)) && ((project request found) <? 3)) && ((project request by) <? 2)) && ((project request origin) <? 2)) && ((project request cites) =? (HolospaceGround::groundCitesNone))) && ((HolospaceGround::groundJudge request) =? (HolospaceGround::groundAnswerAdmit)))
+}
+
+theorem{
+  name: groundInv001Holds,
+  parameters: [request : HolospaceGround::GroundRequest],
+  statement: ((groundBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGround::groundAnswerAdmit,
+      HolospaceGround::groundAnswerMark,
+      HolospaceGround::groundAnswerRefuse,
+      HolospaceGround::groundByLexical,
+      HolospaceGround::groundByModel,
+      HolospaceGround::groundCitesChunk,
+      HolospaceGround::groundCitesNone,
+      HolospaceGround::groundFoundFigure,
+      HolospaceGround::groundFoundNo,
+      HolospaceGround::groundFoundYes,
+      HolospaceGround::groundHeldNo,
+      HolospaceGround::groundHeldYes,
+      HolospaceGround::groundJudge,
+      HolospaceGround::groundOriginOwn,
+      HolospaceGround::groundOriginUntrusted,
+      HolospaceGround::groundRule1,
+      HolospaceGround::groundRule2,
+      HolospaceGround::groundRule3,
+      HolospaceGround::groundRule4,
+      HolospaceGround::groundRule5,
+      groundBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundBreaksInv002,
+  parameters: [request : HolospaceGround::GroundRequest],
+  result: Bool,
+  body: ((((((((project request cites) <? 2) && ((project request held) <? 2)) && ((project request found) <? 3)) && ((project request by) <? 2)) && ((project request origin) <? 2)) && ((project request cites) =? (HolospaceGround::groundCitesNone))) && ((HolospaceGround::groundJudge request) =? (HolospaceGround::groundAnswerMark)))
+}
+
+theorem{
+  name: groundInv002Holds,
+  parameters: [request : HolospaceGround::GroundRequest],
+  statement: ((groundBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGround::groundAnswerAdmit,
+      HolospaceGround::groundAnswerMark,
+      HolospaceGround::groundAnswerRefuse,
+      HolospaceGround::groundByLexical,
+      HolospaceGround::groundByModel,
+      HolospaceGround::groundCitesChunk,
+      HolospaceGround::groundCitesNone,
+      HolospaceGround::groundFoundFigure,
+      HolospaceGround::groundFoundNo,
+      HolospaceGround::groundFoundYes,
+      HolospaceGround::groundHeldNo,
+      HolospaceGround::groundHeldYes,
+      HolospaceGround::groundJudge,
+      HolospaceGround::groundOriginOwn,
+      HolospaceGround::groundOriginUntrusted,
+      HolospaceGround::groundRule1,
+      HolospaceGround::groundRule2,
+      HolospaceGround::groundRule3,
+      HolospaceGround::groundRule4,
+      HolospaceGround::groundRule5,
+      groundBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundBreaksInv003,
+  parameters: [request : HolospaceGround::GroundRequest],
+  result: Bool,
+  body: ((((((((project request cites) <? 2) && ((project request held) <? 2)) && ((project request found) <? 3)) && ((project request by) <? 2)) && ((project request origin) <? 2)) && ((project request held) =? (HolospaceGround::groundHeldNo))) && ((HolospaceGround::groundJudge request) =? (HolospaceGround::groundAnswerAdmit)))
+}
+
+theorem{
+  name: groundInv003Holds,
+  parameters: [request : HolospaceGround::GroundRequest],
+  statement: ((groundBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGround::groundAnswerAdmit,
+      HolospaceGround::groundAnswerMark,
+      HolospaceGround::groundAnswerRefuse,
+      HolospaceGround::groundByLexical,
+      HolospaceGround::groundByModel,
+      HolospaceGround::groundCitesChunk,
+      HolospaceGround::groundCitesNone,
+      HolospaceGround::groundFoundFigure,
+      HolospaceGround::groundFoundNo,
+      HolospaceGround::groundFoundYes,
+      HolospaceGround::groundHeldNo,
+      HolospaceGround::groundHeldYes,
+      HolospaceGround::groundJudge,
+      HolospaceGround::groundOriginOwn,
+      HolospaceGround::groundOriginUntrusted,
+      HolospaceGround::groundRule1,
+      HolospaceGround::groundRule2,
+      HolospaceGround::groundRule3,
+      HolospaceGround::groundRule4,
+      HolospaceGround::groundRule5,
+      groundBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundBreaksInv004,
+  parameters: [request : HolospaceGround::GroundRequest],
+  result: Bool,
+  body: ((((((((project request cites) <? 2) && ((project request held) <? 2)) && ((project request found) <? 3)) && ((project request by) <? 2)) && ((project request origin) <? 2)) && ((project request found) =? (HolospaceGround::groundFoundNo))) && ((HolospaceGround::groundJudge request) =? (HolospaceGround::groundAnswerAdmit)))
+}
+
+theorem{
+  name: groundInv004Holds,
+  parameters: [request : HolospaceGround::GroundRequest],
+  statement: ((groundBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGround::groundAnswerAdmit,
+      HolospaceGround::groundAnswerMark,
+      HolospaceGround::groundAnswerRefuse,
+      HolospaceGround::groundByLexical,
+      HolospaceGround::groundByModel,
+      HolospaceGround::groundCitesChunk,
+      HolospaceGround::groundCitesNone,
+      HolospaceGround::groundFoundFigure,
+      HolospaceGround::groundFoundNo,
+      HolospaceGround::groundFoundYes,
+      HolospaceGround::groundHeldNo,
+      HolospaceGround::groundHeldYes,
+      HolospaceGround::groundJudge,
+      HolospaceGround::groundOriginOwn,
+      HolospaceGround::groundOriginUntrusted,
+      HolospaceGround::groundRule1,
+      HolospaceGround::groundRule2,
+      HolospaceGround::groundRule3,
+      HolospaceGround::groundRule4,
+      HolospaceGround::groundRule5,
+      groundBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundBreaksInv005,
+  parameters: [request : HolospaceGround::GroundRequest],
+  result: Bool,
+  body: ((((((((project request cites) <? 2) && ((project request held) <? 2)) && ((project request found) <? 3)) && ((project request by) <? 2)) && ((project request origin) <? 2)) && ((project request found) =? (HolospaceGround::groundFoundNo))) && ((HolospaceGround::groundJudge request) =? (HolospaceGround::groundAnswerMark)))
+}
+
+theorem{
+  name: groundInv005Holds,
+  parameters: [request : HolospaceGround::GroundRequest],
+  statement: ((groundBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGround::groundAnswerAdmit,
+      HolospaceGround::groundAnswerMark,
+      HolospaceGround::groundAnswerRefuse,
+      HolospaceGround::groundByLexical,
+      HolospaceGround::groundByModel,
+      HolospaceGround::groundCitesChunk,
+      HolospaceGround::groundCitesNone,
+      HolospaceGround::groundFoundFigure,
+      HolospaceGround::groundFoundNo,
+      HolospaceGround::groundFoundYes,
+      HolospaceGround::groundHeldNo,
+      HolospaceGround::groundHeldYes,
+      HolospaceGround::groundJudge,
+      HolospaceGround::groundOriginOwn,
+      HolospaceGround::groundOriginUntrusted,
+      HolospaceGround::groundRule1,
+      HolospaceGround::groundRule2,
+      HolospaceGround::groundRule3,
+      HolospaceGround::groundRule4,
+      HolospaceGround::groundRule5,
+      groundBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundBreaksInv006,
+  parameters: [request : HolospaceGround::GroundRequest],
+  result: Bool,
+  body: ((((((((project request cites) <? 2) && ((project request held) <? 2)) && ((project request found) <? 3)) && ((project request by) <? 2)) && ((project request origin) <? 2)) && ((project request origin) =? (HolospaceGround::groundOriginUntrusted))) && ((HolospaceGround::groundJudge request) =? (HolospaceGround::groundAnswerAdmit)))
+}
+
+theorem{
+  name: groundInv006Holds,
+  parameters: [request : HolospaceGround::GroundRequest],
+  statement: ((groundBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGround::groundAnswerAdmit,
+      HolospaceGround::groundAnswerMark,
+      HolospaceGround::groundAnswerRefuse,
+      HolospaceGround::groundByLexical,
+      HolospaceGround::groundByModel,
+      HolospaceGround::groundCitesChunk,
+      HolospaceGround::groundCitesNone,
+      HolospaceGround::groundFoundFigure,
+      HolospaceGround::groundFoundNo,
+      HolospaceGround::groundFoundYes,
+      HolospaceGround::groundHeldNo,
+      HolospaceGround::groundHeldYes,
+      HolospaceGround::groundJudge,
+      HolospaceGround::groundOriginOwn,
+      HolospaceGround::groundOriginUntrusted,
+      HolospaceGround::groundRule1,
+      HolospaceGround::groundRule2,
+      HolospaceGround::groundRule3,
+      HolospaceGround::groundRule4,
+      HolospaceGround::groundRule5,
+      groundBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundBreaksInv007,
+  parameters: [request : HolospaceGround::GroundRequest],
+  result: Bool,
+  body: (((((((((project request cites) <? 2) && ((project request held) <? 2)) && ((project request found) <? 3)) && ((project request by) <? 2)) && ((project request origin) <? 2)) && ((project request found) =? (HolospaceGround::groundFoundFigure))) && ((project request by) =? (HolospaceGround::groundByModel))) && ((HolospaceGround::groundJudge request) =? (HolospaceGround::groundAnswerAdmit)))
+}
+
+theorem{
+  name: groundInv007Holds,
+  parameters: [request : HolospaceGround::GroundRequest],
+  statement: ((groundBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGround::groundAnswerAdmit,
+      HolospaceGround::groundAnswerMark,
+      HolospaceGround::groundAnswerRefuse,
+      HolospaceGround::groundByLexical,
+      HolospaceGround::groundByModel,
+      HolospaceGround::groundCitesChunk,
+      HolospaceGround::groundCitesNone,
+      HolospaceGround::groundFoundFigure,
+      HolospaceGround::groundFoundNo,
+      HolospaceGround::groundFoundYes,
+      HolospaceGround::groundHeldNo,
+      HolospaceGround::groundHeldYes,
+      HolospaceGround::groundJudge,
+      HolospaceGround::groundOriginOwn,
+      HolospaceGround::groundOriginUntrusted,
+      HolospaceGround::groundRule1,
+      HolospaceGround::groundRule2,
+      HolospaceGround::groundRule3,
+      HolospaceGround::groundRule4,
+      HolospaceGround::groundRule5,
+      groundBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundBreaksInv008,
+  parameters: [request : HolospaceGround::GroundRequest],
+  result: Bool,
+  body: (((((((((((project request cites) <? 2) && ((project request held) <? 2)) && ((project request found) <? 3)) && ((project request by) <? 2)) && ((project request origin) <? 2)) && ((project request cites) =? (HolospaceGround::groundCitesChunk))) && ((project request held) =? (HolospaceGround::groundHeldYes))) && ((project request found) =? (HolospaceGround::groundFoundYes))) && ((project request origin) =? (HolospaceGround::groundOriginOwn))) && (not ((HolospaceGround::groundJudge request) =? (HolospaceGround::groundAnswerAdmit))))
+}
+
+theorem{
+  name: groundInv008Holds,
+  parameters: [request : HolospaceGround::GroundRequest],
+  statement: ((groundBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGround::groundAnswerAdmit,
+      HolospaceGround::groundAnswerMark,
+      HolospaceGround::groundAnswerRefuse,
+      HolospaceGround::groundByLexical,
+      HolospaceGround::groundByModel,
+      HolospaceGround::groundCitesChunk,
+      HolospaceGround::groundCitesNone,
+      HolospaceGround::groundFoundFigure,
+      HolospaceGround::groundFoundNo,
+      HolospaceGround::groundFoundYes,
+      HolospaceGround::groundHeldNo,
+      HolospaceGround::groundHeldYes,
+      HolospaceGround::groundJudge,
+      HolospaceGround::groundOriginOwn,
+      HolospaceGround::groundOriginUntrusted,
+      HolospaceGround::groundRule1,
+      HolospaceGround::groundRule2,
+      HolospaceGround::groundRule3,
+      HolospaceGround::groundRule4,
+      HolospaceGround::groundRule5,
+      groundBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
