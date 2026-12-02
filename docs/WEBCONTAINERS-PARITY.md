@@ -17,15 +17,15 @@ Status: missing, partial, ahead.
 
 | # | Area | WebContainers | Holospace today | Status |
 |---|---|---|---|---|
-| G1 | Node.js runtime | Node on the browser's JS engine | none; `NODE-DECISION.md` declines it | missing, blocked by decision |
+| G1 | Node.js runtime | Node on the browser's JS engine | holonode: Node 22's built-ins on the browser's JS engine, one Web Worker per process, CommonJS and ES modules resolved by HK-20; V8's stack trace API supplied in Firefox and WebKit | ahead on version choice, partial on built-ins (https, egress refused) |
 | G2 | Blocking calls | SharedArrayBuffer and Atomics | JSPI only, Chromium only; pipelines run one after another | partial |
-| G3 | API surface | `@webcontainer/api` 1.5.x | pieces: `spawnProcess` streams, events, view-error forwarding | partial |
-| G4 | File system | live shared VFS, symlinks, `watch` | WASI copies workspace in and out (64 MiB cap); watch polls once a second; mtimes lost on reload | partial |
-| G5 | Package managers | npm, pnpm, yarn, Turbo | none | missing |
-| G6 | Preview | per-port origin, full pages, WebSocket, HMR; `port` and `server-ready` events | per-port origin on any host serving the pinned preview site, full pages and subresources, streaming, WebSocket to the preview's server, `port`, `server-ready`, `preview-message`; Vite's own HMR not yet run; zone domain unnamed | partial |
+| G3 | API surface | `@webcontainer/api` 1.5.x | `@holospace/api`: WebContainers' 1.6.4 surface, types held to 1.5.3 and 1.6.4; the quickstart and tutorial run unchanged | met |
+| G4 | File system | live shared VFS, symlinks, `watch` | one live tree for Node, WASI, the API and the IDE; symlinks admitted by HK-21; push-based watch; kept in the store across reloads (not in Playwright's WebKit on Windows) | met, with a hole |
+| G5 | Package managers | npm, pnpm, yarn, Turbo | `npm install`/`ci`/`run`, `npx`; pnpm and yarn's common verbs over the same installer; every decision by HK-19, HK-22, HK-40; tarballs kept by BLAKE3 | partial (pnpm and yarn lockfiles, Turbo) |
+| G6 | Preview | per-port origin, full pages, WebSocket, HMR; `port` and `server-ready` events | per-port origin on any host serving the pinned preview site, full pages and subresources, streaming, WebSocket to the preview's server, `port`, `server-ready`, `preview-message`; Vite's HMR and React Fast Refresh run; zone domain unnamed | partial |
 | G7 | Outbound network | fetch, CORS rules | `wasi:http` outgoing not provided; sockets never linked; Linux guest has no network | missing |
-| G8 | Shell | full shell, `node`, `npm`, `npx` | proved line reader, 11 builtins, no job control | partial |
-| G9 | Git and GitHub import | StackBlitz GitHub import | isomorphic-git in old holospaces only; GitHub endpoints lack CORS | missing |
+| G8 | Shell | full shell, `node`, `npm`, `npx` | `jsh`: every line read by the kernel's line word; pipelines, redirections, `export`, `&` and jobs; `node`, `npm`, `npx`, `pnpm`, `yarn` | partial (`2>`, `2>&1`) |
+| G9 | Git and GitHub import | StackBlitz GitHub import | `importGitHub`: a repository at one commit over the REST API and raw content, each file held to its git blob id | partial (local history, push) |
 | G10 | Native addons | refused | none; Linux guest too slow to fall back to | missing |
 | G11 | IDE | StackBlitz editor, Codeflow (VS Code) | none shipped; providers pass 20/20 in Node, never mounted | missing |
 | G12 | Embed SDK | `@stackblitz/sdk` | `@holospace/sdk`: the same API over project.html; project ids refused; preview drawn once the preview origin lands | partial |
@@ -275,3 +275,16 @@ D1 to D4 were proposals while this was done, so only work that serves either ans
 - `semver.mjs` reads prerelease bounds as npm does wherever the kernel can answer: a release against a prerelease bound exactly, a prerelease by equality or by the order of its release version; held to npm's semver on 320 more cases. An order between two prereleases of one version is refused, not guessed: HK-19 orders release versions only.
 
 Not done: `egress` for the registry fetch; prerelease order in HK-19; git, file, URL and alias dependencies (refused, install.spec); a first install in Chromium spends most of its 5 s on kernel round trips, to be measured and cut.
+
+## Phase 2 completed (2026-12-02)
+
+The gate, against what it asked:
+
+1. The webcontainers.io quickstart runs unchanged in Chromium, Firefox and WebKit: `mount`, `fs` and `spawn` (`shell/test/api.browser.test.mjs`), then install, `npm start`, `server-ready` and the page's request (`shell/test/node.browser.test.mjs`).
+2. The webcontainers.io tutorial runs unchanged in Node (`shell/test/tutorial.test.mjs`) and now in Chromium, Firefox and WebKit (`shell/test/tutorial.browser.test.mjs`, under project.html's page policy): express and nodemon installed from the registry, `npm run start`, the page's request, an edit to `index.js`, nodemon's restart. Measured (one machine, Playwright on Windows; Chromium / Firefox / WebKit): `npm install` 14.2 / 9.4 / 7.5 s; start to server-ready 0.38 / 0.33 / 0.71 s; edit to the restarted server answering 0.23 / 0.23 / 0.45 s.
+   Running it outside Chromium found a hole: express's `depd` reads its callers through V8's stack trace API, and threw in Firefox and WebKit. `shell/node/stack-trace.mjs` now supplies `Error.captureStackTrace`, `prepareStackTrace` with CallSites and `stackTraceLimit` where the engine lacks them, read from the engine's own stack text (`shell/test/stack-trace.test.mjs`, depd's own calls on both engines' stack forms). Nothing changes in V8.
+3. Vite React installs, starts and keeps a component's state across an edit (Fast Refresh) in Chromium (50 ms) and Firefox (61 ms) (`shell/test/vite.browser.test.mjs`). Not met in WebKit, closed as recorded by the owner on 2026-12-02 (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`, "Vite React in WebKit"): in Playwright's WebKit on Windows, esbuild-wasm's Go runtime corrupts its heap and aborts ("s.allocCount != s.nelems", the same counts each time), on some runs and not others. Two causes were ruled out by measurement: not sharing compiled modules between workers (3 of 3 runs still failed) and Go's collector off (2 of 4 failed). Vanilla Vite passes in all three engines. It is re-tested on Safari on macOS in Phase 3 before it counts.
+4. `npx prism-code@0.11.9 check` runs in holonode: 288 s, against 258 s in Node itself.
+5. First bench numbers against the Phase 1 baseline: the table under "Phase 2: the same steps, with Node in the tab" above. Holospace is ahead on every step in every engine.
+
+Items 1 to 7 are in, with these left open and carried to Phase 3: https and `egress` (refused, not guessed); `2>` and `2>&1`; pnpm's and yarn's own lockfiles; git history and push; the preview zone's domain (D2); the synchronous `child_process` forms; prerelease order in HK-19.

@@ -106,7 +106,7 @@
    {
     "id": "P2-7",
     "question": "Vite React in WebKit",
-    "answer": "Recorded, not met: Playwright WebKit on Windows fails inside esbuild-wasm's Go runtime (s.allocCount != s.nelems). Chromium and Firefox pass; vanilla Vite passes in all three. Re-tested on Safari on macOS in Phase 3 before it counts."
+    "answer": "Recorded, not met: Playwright WebKit on Windows fails inside esbuild-wasm's Go runtime (s.allocCount != s.nelems). Chromium and Firefox pass; vanilla Vite passes in all three. Re-tested on Safari on macOS in Phase 3 before it counts. 2026-12-02: the owner wrote 'Close it as recorded', closing Phase 2 with this exception, after two causes were ruled out by measurement (compiled modules shared between workers; Go's collector)."
    },
    {
     "id": "P2-8",

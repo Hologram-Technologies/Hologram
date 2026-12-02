@@ -10,6 +10,7 @@
 // The network is the container's loopback (network.mjs), through `transport`: net and http reach servers in this
 // container, and fetch() to a loopback URL goes there too. Not yet: stdin, signals, worker_threads, https: each
 // refused, never answered by a stand-in.
+import { installStackTraceApi } from "./stack-trace.mjs";
 import { normalize } from "../vfs.mjs";
 import { BUILTINS, moduleResolver } from "../resolve.mjs";
 import { coreModules, PROVIDED } from "./builtins.mjs";
@@ -232,6 +233,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
 
   // The globals a CommonJS program sees, beside the engine's own.
   const scope = globalThis;
+  installStackTraceApi(scope.Error);
   Object.assign(scope, { process, console: console_, Buffer: core("buffer").Buffer, global: scope, setTimeout: setTimeoutT, setInterval: setIntervalT, setImmediate: setImmediateT, clearTimeout: untrack, clearInterval: untrack, clearImmediate: untrack, queueMicrotask: (fn) => native.queueMicrotask(() => guard(fn)) });
   // fetch() to this container's own loopback goes over its network, as http does; any other URL is the engine's fetch.
   // Work the engine does for the program, asynchronously, keeps the process alive until it settles, as it does in Node
