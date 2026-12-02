@@ -9,6 +9,8 @@ Every module of every pinned kernel carries two BLAKE3 labels, in the identity s
 
 `shell/lexlean-labels.mjs` computes them from the semantic modules each pinned holo already carries (its snapshot), so nothing is run and nothing is added to what a page loads. `node shell/kernel-modules.mjs` writes `shell/kernel-modules.json` (97 modules over the four kernels); `shell/test/lexlean-labels.test.mjs` holds the encoder to the reference's own vectors (kernel/EXAMPLE.md: its tree byte for byte, its κ, both linked records and their labels) and the file to the pinned holos. The modules are `lexlean/semantic-module/2`, as prism-code 0.11.14 writes them; LexLean's main is at `/3`. Each format names its version inside the bytes it labels, so when the pin moves, or the maintainer changes a format, the labels change and the test says so; nothing else moves.
 
+So a module's κ is of its semantic form under one compiler, not of its source text: when the pinned prism-code moves to `/3`, every module re-labels though none was edited. Nothing is kept by these labels today; anything that keys a cache by them must treat a compiler upgrade as a re-label of everything. The reference's vectors are all `/3`; for `/2` the encoder's rules are the only agreement, since the reference reads no `/2` notation.
+
 These are labels over the kernels, not a dependency: the kernels are not linked against the reference kernel, which has no browser form.
 
 ## Split into two holos (2026-11-27)
