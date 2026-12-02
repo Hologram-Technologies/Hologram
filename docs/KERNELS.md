@@ -1,5 +1,16 @@
 # Holospace kernels: what is proved
 
+## Module identities (2026-12-02)
+
+Every module of every pinned kernel carries two BLAKE3 labels, in the identity scheme LexLean proposes (UOR-Foundation/lexlean PR 651; BLAKE3 decided by the owner, the formats awaiting the LexLean maintainer's review):
+
+- module κ: the label of the module's code-module tree (`lexlean/ccmas/1`). It is of the body alone.
+- linked κ: the label of a `lexlean/linked/1` record: the body's κ, the glossaries it uses, and the linked κ of each module it imports. It changes when one of those changes, and only then.
+
+`shell/lexlean-labels.mjs` computes them from the semantic modules each pinned holo already carries (its snapshot), so nothing is run and nothing is added to what a page loads. `node shell/kernel-modules.mjs` writes `shell/kernel-modules.json` (97 modules over the four kernels); `shell/test/lexlean-labels.test.mjs` holds the encoder to the reference's own vectors (kernel/EXAMPLE.md: its tree byte for byte, its κ, both linked records and their labels) and the file to the pinned holos. The modules are `lexlean/semantic-module/2`, as prism-code 0.11.14 writes them; LexLean's main is at `/3`. Each format names its version inside the bytes it labels, so when the pin moves, or the maintainer changes a format, the labels change and the test says so; nothing else moves.
+
+These are labels over the kernels, not a dependency: the kernels are not linked against the reference kernel, which has no browser form.
+
 ## Split into two holos (2026-11-27)
 
 A returning visit to the shell opened and checked the whole kernel before anything else: 3,059,764 bytes, every one hashed several times by the fixed rule that opens it (its label, its seal, each member). Measured in the shell, that was the largest part of the visit in Firefox and WebKit. The kernel is now two apps, each its own holo and its own template contract 2 workspace. The Holospace kernel (the root: HK-01 to HK-06) holds what every visit needs before an app runs, and is 1,757,849 bytes. The work kernel (`work/`: HK-07 to HK-13) holds the work inside a running holospace, and a host opens it only when one of its words is first asked. Each module moved whole with its theorems; each acceptance vector moved to the kernel whose word it asks, and each kernel also answers one request of each of the other's words `invalid`. TEMPLATE-VERIFICATION.md records both builds and a planted defect in the work kernel.
