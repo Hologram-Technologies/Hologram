@@ -50,6 +50,8 @@ export const SPECS = {
   cite: "./specs/cite.json",
   publish: "./specs/publish.json",
   curate: "./specs/curate.json",
+  voice: "./specs/voice.json",
+  turn: "./specs/turn.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

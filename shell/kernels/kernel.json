@@ -77,6 +77,18 @@
    "sha256": "sha256:168b8ad7c6e8bb8a2c5c1aea3413f1a63e3fa25a6434cc11d55a64a534cd2735",
    "vectors": 351,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
+  },
+  {
+   "name": "voice",
+   "holo": "kernels/holospace-voice-kernel.holo",
+   "words": [
+    "voice",
+    "turn"
+   ],
+   "blake3": "blake3:061322a22eecae8fa9bb6b295bc9f0e454a13a5e135cae9a018ab681b7eedf2f",
+   "sha256": "sha256:6e78b2b793a4ccb61941d1947acc0320a7466f8901a383b74a5441c0a511a25b",
+   "vectors": 34,
+   "source": "https://hologram-technologies.github.io/holospace/voice/app.holo"
   }
  ]
 }
