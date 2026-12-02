@@ -250,15 +250,14 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
   diagnostics.push(...design);
   const fromLexLean = (list) => (list ?? []).map(m.build.placed).map((d) => diagnostic({ code: d.code, message: d.message, severity: d.severity === "warning" ? "warning" : "error", file: d.file ? shown(model === "" ? d.file.replace(/^\//, "") : `${model}/${d.file.replace(/^\//, "")}`) : null, line: d.line, column: d.column, remediation: d.code === "LLC0102" ? "Run prism-code lock, or prism-code build, which does it first: either writes lexlean.lock again for the project as it is, and keeps it only when LexLean accepts it. Never edit the lock by hand." : null }));
   timings.contract = Math.round(performance.now() - begun);
+  // One LexLean run, not two: `snapshot` is `check`'s own pipeline (lexlean cli.rs), and in language 1.0 every LexLean
+  // diagnostic is an error (diagnostic.rs: "Severity is constant"), so a model it takes has nothing more to say.
+  // A model it refuses is checked (prism-code's lexleanSnapshot runs `check` then), and refused with what check said.
   let at = performance.now();
-  const checked = await m.lexlean.lexleanCheck(job.admitted, modelFiles);
-  timings.lexleanCheck = Math.round(performance.now() - at);
-  if (!checked.success) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(checked.diagnostics)], writes, modelFiles };
-  at = performance.now();
   const taken = await m.lexlean.lexleanSnapshot(job.admitted, modelFiles);
   timings.lexleanSnapshot = Math.round(performance.now() - at);
+  if (!taken.ok && taken.check && !taken.check.success) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check.diagnostics)], writes, modelFiles };
   if (!taken.ok) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check?.diagnostics), diagnostic({ code: "model.unchecked", message: "LexLean refused the model, so it has no semantic snapshot." })], writes, modelFiles };
-  diagnostics.push(...fromLexLean(checked.diagnostics).filter((d) => d.severity === "warning"));
   let proved;
   let remember = null;
   // A verdict kept from an earlier run is used only when its key is the key of these very files: a build needs one
