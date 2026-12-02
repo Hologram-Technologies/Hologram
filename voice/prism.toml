@@ -1,7 +1,7 @@
 [application]
 name = "holospace-voice-kernel"
 version = "0.1.0"
-description = "The Holospace voice kernel: what the voice loop may do (microphone, transcription, speech, recordings) and its turn-taking, loaded when the person first presses the microphone."
+description = "The Holospace voice kernel: what the voice loop may do (microphone, transcription, speech, recordings), its turn-taking, what the IDE's voice relays, and where each engine runs, loaded when the person first presses the microphone."
 
 [model]
 source = "app/src"

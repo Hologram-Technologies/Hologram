@@ -1,0 +1,112 @@
+// Voice for the IDE's agent (docs/SPEECH-TO-SPEECH.md): talk to the agent, hear its answer. The IDE draws one button;
+// this holospace page holds the microphone, the engines and the speaker, because the IDE is walled off in its own
+// origin and its panel may not open a microphone or run the models. Over holospace-ide/1 (ide-bridge.mjs):
+//   ai.voice { action: "start", approval }  the person's press: fetches the voice once (with their yes), opens the
+//                                           microphone, and listens. Answers "listening", or "ask" with the size.
+//   ai.voice { action: "stop" }             the person's press again: everything stops, the microphone closes.
+//   events { stream: 0, kind: "voice", ... } the loop's state, what was heard ("heard": the IDE sends it to the agent
+//                                           as the person's message, marked voice), and loading progress.
+// A request marked voice (ai.chat or ai.run with voice: true) has its streamed text spoken, sentence by sentence; the
+// person speaking over it stops the speech (the agent's work goes on, on its branch). Nothing here decides: the voice
+// kernel does. The voice word opens the microphone only on the person's press, the turn word moves the loop
+// (voice.mjs), the relay word (HK-73) says what is sent to the agent and what is spoken, and the place word (HK-74)
+// where each engine runs (voice-local.mjs).
+import { ask } from "./agent-kernel.mjs";
+import { openVoice } from "./voice.mjs";
+import { openLocalVoice, textStream } from "./voice-local.mjs";
+import { openPinnedVoice } from "./voice-models.mjs";
+import { openAudio, openMicrophone, openSpeaker } from "./voice-audio.mjs";
+
+export const VOICE_STREAM = 0;
+
+/**
+ * `kernels`, `store`, `fetch`: as for any pinned model. `privacy`: the holospace's class. `parts` replaces how files,
+ * engines and audio are opened (a test's scripted ones). Gives { call(args, notify), speak(args), close() }.
+ */
+const PARTS = { pinned: openPinnedVoice, local: openLocalVoice, audio: openAudio, microphone: openMicrophone, speaker: openSpeaker };
+export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "private", tables = "models/", parts = {} }) {
+  const use = { ...PARTS, ...parts };
+  let tell = () => {};
+  let engines = null, opening = null, loop = null, ctx = null, mic = null, speaker = null;
+  let waiting = null; // the answer the loop is waiting for: a textStream, until a request marked voice takes it
+  const say = (value) => tell({ stream: VOICE_STREAM, kind: "voice", ...value });
+  const relay = (facts) => ask(kernels, "relay", facts);
+
+  async function open(approval) {
+    const files = await use.pinned({ kernels, store, fetch, approval, tables });
+    if (files.answer !== "run") return files;
+    engines = await use.local({ kernels, bytes: files.bytes, answer: false, status: (text) => say({ event: "loading", text }) });
+    ctx = await use.audio();
+    speaker = use.speaker(ctx);
+    loop = openVoice({
+      kernels, privacy,
+      vad: (frame) => (loop?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
+      stt: engines.stt, tts: engines.tts, audio: speaker,
+      // What was heard goes to the IDE, which sends it to the agent as the person's own message; the agent's answer
+      // comes back through speak(), into this stream.
+      llm: (question) => {
+        waiting?.cancel();
+        const answer = textStream({ onCancel: () => { if (waiting === answer) waiting = null; } });
+        waiting = answer;
+        relay({ step: "heard", mark: "voice", waiting: "yes", text: question.trim() ? "some" : "empty" }).then((r) => {
+          if (r === "send" && waiting === answer) say({ event: "heard", text: question }); else answer.cancel();
+        });
+        return answer;
+      },
+      onEvent: (e) => {
+        if (e.type === "state") say({ event: "state", state: e.state });
+        else if (e.type === "transcript" && !e.text) say({ event: "state", state: "listening", note: "nothing heard" });
+        else if (e.type === "refused" || e.type === "error") say({ event: "error", message: `${e.stage ?? e.action ?? ""} ${e.message ?? ""}`.trim() });
+      },
+    });
+    say({ event: "ready", plan: engines.plan });
+    return { answer: "run" };
+  }
+
+  async function start(approval) {
+    if (!loop) {
+      opening ??= open(approval).finally(() => { opening = null; });
+      const opened = await opening;
+      if (opened.answer !== "run") return { answer: opened.answer, size: opened.size ?? 0 };
+    }
+    if (mic) return { answer: "listening" };
+    const pressed = await loop.press();
+    if (pressed.answer !== "allow") return { answer: pressed.answer };
+    try { mic = await use.microphone(ctx, (frame) => loop.feed(frame)); }
+    catch (error) { await loop.release(); return { answer: "refuse", message: `the microphone did not open: ${error?.message ?? error}` }; }
+    return { answer: "listening", plan: engines.plan };
+  }
+
+  async function stop() {
+    mic?.close(); mic = null;
+    waiting?.cancel(); waiting = null;
+    await loop?.release();
+    return { answer: "stopped" };
+  }
+
+  return {
+    /** ai.voice from the IDE; `notify` is the channel's event sender, kept for the loop's later events. */
+    async call(args = {}, notify = null) {
+      if (notify) tell = notify;
+      if (args.action === "start") return start(args.approval === true);
+      if (args.action === "stop") return stop();
+      throw Object.assign(new Error(`ai.voice: no action ${JSON.stringify(args.action)}`), { code: "ide.refused" });
+    },
+    /**
+     * For an agent request: where its streamed text goes, each piece spoken only when the relay word says speak (a
+     * spoken request, the loop still waiting for it). `mark` is "voice" or "typed". Null while the loop waits for none.
+     */
+    speak({ mark = "typed" } = {}) {
+      const into = waiting;
+      if (!into) return null;
+      if (mark === "voice") waiting = null; // this request answers the question the loop is waiting on
+      let chain = Promise.resolve(), over = false;
+      const waitingNow = () => (!over && (mark !== "voice" || !into.over) ? "yes" : "no");
+      return {
+        text: (t) => { chain = chain.then(async () => { if ((await relay({ step: "answer", mark, waiting: waitingNow(), text: String(t).trim() ? "some" : "empty" })) === "speak") into.push(t); }); },
+        done: () => { chain = chain.then(() => { over = true; if (mark === "voice") into.end(); }); },
+      };
+    },
+    async close() { await stop(); await ctx?.close?.(); },
+  };
+}

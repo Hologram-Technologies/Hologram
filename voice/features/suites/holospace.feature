@@ -18,3 +18,17 @@ Feature: holospace
     When prism-code check proves its 8 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with turn are answered by the voice kernel, by HolospaceTurn
+
+  @HK-73 @build
+  Scenario: What the person says goes to the IDE's agent as their own message, and the answer to what they said is spoken; a typed request is never spoken, silence is never sent, and nothing is sent or spoken once the person stops or speaks over it
+    Given the model in app/src/HolospaceRelayProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with relay are answered by the voice kernel, by HolospaceRelay
+
+  @HK-74 @build
+  Scenario: Each voice engine runs on the GPU wherever there is one and it answers its canary as the CPU does, and on the CPU otherwise: a GPU path never serves before its canary or after failing it
+    Given the model in app/src/HolospacePlaceProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with place are answered by the voice kernel, by HolospacePlace

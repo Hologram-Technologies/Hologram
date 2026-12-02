@@ -811,5 +811,59 @@ spec("turn", "HK-72", "The voice loop's next state",
  [("idle press", "listening"), ("speaking speech", "hearing"), ("listening release", "idle"), ("idle speech", "stay"), ("hearing silence", "transcribing"), ("thinking first", "speaking"), ("speaking done", "listening")],
  "The voice loop starts only on the person's press and stops at once on their release; speech always interrupts the answer and the assistant never speaks over the person; nothing is transcribed, answered or spoken out of order")
 
+# HK-73 relay: the IDE's voice (ide-voice.mjs): what the holospace does with each step between the voice loop and the
+# IDE's agent: what the person said goes to the agent as their message, and the answer to a spoken request is spoken
+spec("relay", "HK-73", "What the IDE's voice does with a step",
+ "decide whether a transcript the voice loop heard is sent to the IDE's agent as the person's message, and whether a piece of an agent's answer is spoken",
+ [("step", ["heard", "answer"], "a transcript of what the person said, or a piece of the text the agent streams for a request"),
+  ("mark", ["voice", "typed"], "whether the request was spoken (from the microphone) or typed"),
+  ("waiting", ["yes", "no"], "whether the voice loop still waits for this: not stopped, not spoken over"),
+  ("text", ["some", "empty"], "whether there is anything to send or speak")],
+ ["send", "speak", "drop"],
+ [([("text", "empty")], "drop", "nothing is sent or spoken for empty text"),
+  ([("waiting", "no")], "drop", "what the person stopped or spoke over is neither sent nor spoken"),
+  ([("step", "heard"), ("mark", "typed")], "drop", "a transcript is always the person's speech, never typed text"),
+  ([("step", "heard")], "send", "what the person said goes to the agent as their own message"),
+  ([("step", "answer"), ("mark", "typed")], "drop", "a typed request's answer is shown, never spoken"),
+  ([("step", "answer")], "speak", "a spoken request's answer is spoken as it streams")],
+ "drop", "anything else is neither sent nor spoken",
+ [("never", [("step", "answer"), ("mark", "typed")], "speak", "a typed request's answer is never spoken"),
+  ("never", [("waiting", "no")], "speak", "nothing is spoken once the person stopped or spoke over it"),
+  ("never", [("waiting", "no")], "send", "nothing is sent once the person stopped"),
+  ("never", [("text", "empty")], "send", "silence is never sent to the agent"),
+  ("never", [("step", "heard")], "speak", "the person's own words are never spoken back"),
+  ("never", [("step", "answer")], "send", "the agent's answer is never sent to the agent as the person's message"),
+  ("always", [("step", "heard"), ("mark", "voice"), ("waiting", "yes"), ("text", "some")], "send", "what the person said always reaches the agent"),
+  ("always", [("step", "answer"), ("mark", "voice"), ("waiting", "yes"), ("text", "some")], "speak", "a spoken request's answer is always spoken")],
+ [("heard voice yes some", "send"), ("heard voice yes empty", "drop"), ("answer voice yes some", "speak"), ("answer typed yes some", "drop"), ("answer voice no some", "drop"), ("heard voice no some", "drop")],
+ "What the person says goes to the IDE's agent as their own message, and the answer to what they said is spoken; a typed request is never spoken, silence is never sent, and nothing is sent or spoken once the person stops or speaks over it")
+
+
+# HK-74 place: where each of the voice's engines runs (voice-local.mjs): the GPU wherever it is there and answers its
+# canary as the CPU does, the CPU everywhere else
+spec("place", "HK-74", "Where a voice engine runs",
+ "decide whether one of the voice's engines (voice activity, speech to text, the voice, the answer) runs on the GPU, is tried on the GPU and checked by its canary, or runs on the CPU",
+ [("engine", ["vad", "stt", "tts", "llm"], "voice activity detection, speech to text, the voice (text to speech), or the language model that answers"),
+  ("gpu", ["yes", "no"], "whether the browser gives a WebGPU adapter"),
+  ("canary", ["untried", "pass", "fail"], "the engine's fixed check on the GPU: not run yet, answered as the CPU does, or not")],
+ ["gpu", "try", "cpu"],
+ [([("gpu", "no")], "cpu", "without a GPU, the CPU"),
+  ([("canary", "fail")], "cpu", "a GPU path that answers its canary wrong is never used"),
+  ([("engine", "vad")], "cpu", "voice activity: a GPU round trip costs more than a 32 ms frame takes on the CPU"),
+  ([("engine", "stt")], "cpu", "speech to text: its decoder is one token at a time, faster on CPU threads"),
+  ([("canary", "untried")], "try", "the GPU is tried, and checked by its canary before it serves"),
+  ([("canary", "pass")], "gpu", "a GPU that answered its canary serves")],
+ "cpu", "the CPU is the baseline",
+ [("never", [("canary", "fail")], "gpu", "a GPU that answered wrong never serves"),
+  ("never", [("canary", "untried")], "gpu", "the GPU never serves before its canary"),
+  ("never", [("gpu", "no")], "gpu", "no GPU path without a GPU"),
+  ("never", [("gpu", "no")], "try", "nothing is tried on a GPU that is not there"),
+  ("always", [("engine", "tts"), ("gpu", "yes"), ("canary", "pass")], "gpu", "the voice runs on the GPU wherever it answers right"),
+  ("always", [("engine", "llm"), ("gpu", "yes"), ("canary", "pass")], "gpu", "the answer runs on the GPU wherever it answers right"),
+  ("always", [("engine", "tts"), ("gpu", "yes"), ("canary", "untried")], "try", "the voice is always tried on a GPU that is there")],
+ [("tts yes untried", "try"), ("tts yes pass", "gpu"), ("tts yes fail", "cpu"), ("tts no untried", "cpu"), ("vad yes pass", "cpu"), ("llm yes pass", "gpu"), ("stt yes untried", "cpu")],
+ "Each voice engine runs on the GPU wherever there is one and it answers its canary as the CPU does, and on the CPU otherwise: a GPU path never serves before its canary or after failing it")
+
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

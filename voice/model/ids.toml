@@ -45,3 +45,17 @@ level = "build"
 suite = "holospace"
 statement = "The voice loop starts only on the person's press and stops at once on their release; speech always interrupts the answer and the assistant never speaks over the person; nothing is transcribed, answered or spoken out of order"
 theorems = ["HolospaceTurnProofs.turnInv001Holds", "HolospaceTurnProofs.turnInv002Holds", "HolospaceTurnProofs.turnInv003Holds", "HolospaceTurnProofs.turnInv004Holds", "HolospaceTurnProofs.turnInv005Holds", "HolospaceTurnProofs.turnInv006Holds", "HolospaceTurnProofs.turnInv007Holds", "HolospaceTurnProofs.turnInv008Holds"]
+
+[[id]]
+id = "HK-73"
+level = "build"
+suite = "holospace"
+statement = "What the person says goes to the IDE's agent as their own message, and the answer to what they said is spoken; a typed request is never spoken, silence is never sent, and nothing is sent or spoken once the person stops or speaks over it"
+theorems = ["HolospaceRelayProofs.relayInv001Holds", "HolospaceRelayProofs.relayInv002Holds", "HolospaceRelayProofs.relayInv003Holds", "HolospaceRelayProofs.relayInv004Holds", "HolospaceRelayProofs.relayInv005Holds", "HolospaceRelayProofs.relayInv006Holds", "HolospaceRelayProofs.relayInv007Holds", "HolospaceRelayProofs.relayInv008Holds"]
+
+[[id]]
+id = "HK-74"
+level = "build"
+suite = "holospace"
+statement = "Each voice engine runs on the GPU wherever there is one and it answers its canary as the CPU does, and on the CPU otherwise: a GPU path never serves before its canary or after failing it"
+theorems = ["HolospacePlaceProofs.placeInv001Holds", "HolospacePlaceProofs.placeInv002Holds", "HolospacePlaceProofs.placeInv003Holds", "HolospacePlaceProofs.placeInv004Holds", "HolospacePlaceProofs.placeInv005Holds", "HolospacePlaceProofs.placeInv006Holds", "HolospacePlaceProofs.placeInv007Holds"]

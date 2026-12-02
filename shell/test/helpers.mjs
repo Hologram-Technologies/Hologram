@@ -52,6 +52,8 @@ export const SPECS = {
   curate: "./specs/curate.json",
   voice: "./specs/voice.json",
   turn: "./specs/turn.json",
+  relay: "./specs/relay.json",
+  place: "./specs/place.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

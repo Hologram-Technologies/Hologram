@@ -35,6 +35,13 @@ window.acquireVsCodeApi = () => ({
       ev({ kind: "text", text: "are proved." }, 460);
       setTimeout(() => window.postMessage({ type: "answer", id: m.id, checkpoint: 1, result: { answer: "All three theorems are proved.", calls: [{ id: "c1", name: "prism.check", input: { dir: "app" }, answer: "ok", result: { report: { ok: true, diagnostics: [] } } }] } }, "*"), 800);
     }
+    if (m.type === "voice" && m.action === "start" && !m.approval) reply({ type: "voice", result: { answer: "ask", size: 135e6 } });
+    if (m.type === "voice" && m.action === "start" && m.approval) {
+      reply({ type: "voice", result: { answer: "listening" } });
+      setTimeout(() => window.postMessage({ type: "stream", stream: 0, kind: "voice", event: "state", state: "hearing" }, "*"), 80);
+      setTimeout(() => window.postMessage({ type: "stream", stream: 0, kind: "voice", event: "heard", text: "Prove moves are legal" }, "*"), 160);
+    }
+    if (m.type === "voice" && m.action === "stop") reply({ type: "voice", result: { answer: "stopped" } });
     if (m.type === "send" && /install/.test(m.text)) {
       setTimeout(() => window.postMessage({ type: "stream", stream: m.id, kind: "tool", id: "r1", name: "run_command", input: { command: "npm install left-pad" } }, "*"), 20);
       setTimeout(() => window.postMessage({ type: "stream", stream: m.id, kind: "ask", calls: [{ id: "r1", name: "run_command" }] }, "*"), 40);
@@ -158,6 +165,18 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.click(".approve .btn.primary");
       assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => m.type === "consent").map((m) => m.ids)), [["r1"]]);
       assert.equal(await p.$(".approve"), null);
+      // Talking: the microphone asks once before its download, listens, and what was heard is sent as a spoken message.
+      await p.click(".icon.mic");
+      await p.waitForSelector(".approve >> text=Download and talk");
+      await shot("4-voice-download");
+      await p.click(".approve .btn.primary");
+      await p.waitForFunction(() => document.querySelector(".icon.mic").getAttribute("aria-pressed") === "true");
+      await p.waitForFunction(() => window.posted.some((m) => m.type === "send" && m.voice === true && m.text === "Prove moves are legal"));
+      await p.waitForSelector(".msg.user >> text=Prove moves are legal");
+      assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => m.type === "voice").map((m) => [m.action, m.approval])), [["start", false], ["start", true]]);
+      await shot("5-voice-listening");
+      await p.click(".icon.mic");
+      await p.waitForFunction(() => document.querySelector(".icon.mic").getAttribute("aria-pressed") === "false");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

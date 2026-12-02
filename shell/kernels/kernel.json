@@ -83,11 +83,13 @@
    "holo": "kernels/holospace-voice-kernel.holo",
    "words": [
     "voice",
-    "turn"
+    "turn",
+    "relay",
+    "place"
    ],
-   "blake3": "blake3:061322a22eecae8fa9bb6b295bc9f0e454a13a5e135cae9a018ab681b7eedf2f",
-   "sha256": "sha256:6e78b2b793a4ccb61941d1947acc0320a7466f8901a383b74a5441c0a511a25b",
-   "vectors": 34,
+   "blake3": "blake3:5c0e67eec69123a000a1a0c55346e2b0cc013e4edeb20f9f71f26e8ac799f9a8",
+   "sha256": "sha256:029389915450c5aacff1d2610631dd6e9278e3ab99b1a031b49be4bfff10263f",
+   "vectors": 59,
    "source": "https://hologram-technologies.github.io/holospace/voice/app.holo"
   }
  ]

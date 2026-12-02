@@ -1,0 +1,79 @@
+# Speech to speech
+
+Talk to the agent in Prism IDE and hear its answer, with everything heard, decided and spoken in the browser tab. No server is involved and nothing leaves the device. This is the capability of [huggingface/speech-to-speech](https://github.com/huggingface/speech-to-speech) (voice activity, speech to text, a language model, text to speech, as one interruptible loop), rebuilt to run inside a holospace.
+
+## 1. What the person sees
+
+In the IDE's Agent panel there is one microphone button (or Ctrl/Cmd+Shift+Space).
+
+1. The first press asks once: "The speech models download once (N MB) and stay on this device." On yes, they are fetched and kept.
+2. The panel then listens. When the person speaks and pauses, their words appear as their own message in the thread and the agent answers in the current mode.
+3. The answer to a spoken message is spoken as it streams, starting at its first clause. A typed message is never spoken.
+4. Speaking over the answer stops the speech at once. The agent's work goes on, on its branch.
+5. A second press stops everything and closes the microphone.
+
+## 2. How it runs
+
+| Stage | Engine | Where (the place word) | Measured, one machine (AMD RDNA 3, Chromium) |
+|---|---|---|---|
+| Voice activity | Silero VAD (MIT, 2 MB) | CPU, WebAssembly | 0.5 ms per 32 ms frame |
+| Speech to text | Moonshine Tiny (MIT, 28 MB, int8) | CPU, WebAssembly threads | 94 ms for a 2.7 s question |
+| Phonemes | misaki dictionaries (Apache-2.0) and our own rules | JavaScript | under 1 ms per sentence |
+| Voice | Kokoro 82M (Apache-2.0), voice af_heart | WebGPU (fp32, made right in the tab); else CPU (q8f16) | real-time factor 0.22 on the GPU; 0.42 on four CPU threads; 1.5 on one |
+| Answer | the IDE's agent, or on the test page Qwen2.5 0.5B Instruct (wllama) | WebGPU; else CPU threads | the IDE's agent streams; Qwen first token about 0.3 s, 46 tokens/s |
+
+The page that serves the IDE holds the microphone, the engines and the speaker (`shell/ide-voice.mjs`). The IDE runs walled off in its own origin, and its panel may neither open a microphone nor run the models. The panel's button sends `ai.voice` over holospace-ide/1. What the loop hears comes back as a `voice` event and is sent to the agent as the person's message, marked voice. The text the agent streams for that request is spoken.
+
+Every file is pinned by the BLAKE3 label of its piece table (`shell/voice-models.mjs`, `shell/models/`). Each file is fetched by HTTP Range from its pinned revision, and every 1 MiB piece is admitted only as its own label and kept in the store, so the voice loads again offline. The weights word decides the fetch, with the person's yes. onnxruntime-web is the embedder's own pinned build, fetched once for both.
+
+## 3. Decided by the voice kernel
+
+Nothing in these modules decides on its own: they ask. The voice kernel (`voice/`, made with `npx prism-code init`, built and verified with prism-code 0.11.14: 34 of 34 theorems proved by Lean's kernel, 59 of 59 acceptance vectors) holds four words:
+
+| Word | Decides | Some of what Lean proves |
+|---|---|---|
+| HK-70 voice | whether the microphone opens, and whether speech is transcribed or spoken in the tab or remotely | the microphone never opens for an agent, a model or another script, and never without the person's own action |
+| HK-72 turn | the loop's next state after each event | the person's release always stops it; speech always interrupts the answer; the assistant never speaks over the person |
+| HK-73 relay | what the IDE's voice sends to the agent and what it speaks | a typed request is never spoken; silence is never sent; nothing is sent or spoken once the person stops or speaks over it |
+| HK-74 place | where each engine runs: GPU, try the GPU, or CPU | a GPU path never serves before its canary, or after failing it; the voice and the answer run on the GPU wherever it answers right |
+
+`shell/test/kernels.test.mjs` holds the built kernel to each word's rule table on every request.
+
+## 4. The GPU voice, made right in the tab
+
+On onnxruntime-web's WebGPU path, the published Kokoro model speaks noise. Its fp16 export gives only NaN. Bisected tensor by tensor against the CPU, the fp32 model has two faults:
+
+1. **Upsampling.** The generator's upsampling ConvTranspose (kernel 12, stride 6) returned 95% error from inputs that were right to 1e-6. It is rewritten as zero insertion, edge padding and an ordinary Conv with the kernel transposed and flipped. This is the same arithmetic, and the GPU computes it right.
+2. **The harmonic source's sine.** It takes the sine of a phase that reaches thousands of radians, and the GPU's sine instruction is approximate (6.8e-3 relative error). The phase is rebuilt in cycles. Its exact fractional part is taken, and the sine is computed as an odd polynomial of multiplies and adds, with error below 4e-7.
+
+`shell/voice-kokoro-gpu.mjs` makes this rewrite from the pinned fp32 bytes in 0.5 s, the same bytes every time. The rewritten model speaks every test sentence back to the transcriber word for word. On each machine a canary still checks it: a fixed phrase must be heard back by the transcriber, or the place word puts the voice on the CPU.
+
+## 5. Latency
+
+These were measured on the test page with the whole loop, a spoken question fed at real time:
+
+* From the end of speech to the transcript: 50 to 100 ms.
+* To the first clause of the answer: 0.5 to 0.6 s.
+* To the first sound: 2.1 to 2.9 s. On that page the voice shares the GPU with the page's own language model while both generate, which doubles the voice's time (real-time factor 0.46 against 0.22 alone). With the voice on four CPU threads, the first sound took 1.7 to 4.1 s.
+* In the IDE the agent answers, so the voice has the GPU to itself. At 0.22 it takes about 0.75 s for a 3.4 s first clause. That figure is not yet measured end to end in the IDE.
+
+The detector waits 500 ms of silence before it ends the question.
+
+The answer is cut at its first clause, not its first sentence (`sentencer` in `shell/voice.mjs`), so the first sound waits for a few words.
+
+## 6. Try it on this machine
+
+```
+cd shell
+node voice-fetch.mjs     # the pinned files into test/.models, each checked by SHA-256
+node voice-dev.mjs       # http://127.0.0.1:4318/, cross-origin isolated for threads
+```
+
+The test page (`shell/voice.html`) runs the same loop with its own language model and shows each stage's latency and where each engine runs. Add `?cpu` to the address to compare against the CPU.
+
+## 7. Open
+
+* A long first sentence with no clause in it is spoken whole, and it waits for its synthesis.
+* The latency figures above were measured on one machine. Firefox and WebKit run the panel's voice flow in tests (`test/ide-panel.browser.test.mjs`), but the engines' speed there is not yet measured.
+* English only (misaki's US dictionaries, one voice).
+* In Agent mode, text the agent streams before a tool call is spoken too.

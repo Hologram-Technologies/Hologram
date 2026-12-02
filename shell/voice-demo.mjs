@@ -5,6 +5,7 @@
 import { onDemandOf, openKernels } from "./kernel.mjs";
 import { openVoice } from "./voice.mjs";
 import { FILES, openLocalVoice } from "./voice-local.mjs";
+import { openAudio, openMicrophone, openSpeaker } from "./voice-audio.mjs";
 
 const $ = (id) => document.getElementById(id);
 const M = "test/.models/";
@@ -12,7 +13,7 @@ const fetchBytes = async (p) => { const r = await fetch(p); if (!r.ok) throw new
 const status = (text) => { $("status").textContent = text; };
 const line = (cls, text) => { const p = document.createElement("p"); p.className = cls; p.textContent = text; $("log").prepend(p); return p; };
 // Whole files only: a model still downloading is named, not loaded half.
-const SIZES = { [FILES.llm]: 428730208, [FILES.ttsGpu]: 325532232 };
+const SIZES = { [FILES.llm]: 428730208 };
 
 async function main() {
   status("Opening the kernels…");
@@ -22,27 +23,14 @@ async function main() {
     const have = Number((await fetch(M + f, { method: "HEAD" })).headers.get("content-length") ?? 0);
     if (have !== size && f === FILES.llm) throw new Error(`the language model is still downloading (${(have / 1e6).toFixed(0)} of ${(size / 1e6).toFixed(0)} MB); reload when it is done`);
   }
-  const engines = await openLocalVoice({ bytes: (f) => fetchBytes(M + f), status, prefer: new URLSearchParams(location.search).has("cpu") ? "cpu" : "best" });
+  const engines = await openLocalVoice({ kernels, bytes: (k) => fetchBytes(M + FILES[k]), status, prefer: new URLSearchParams(location.search).has("cpu") ? "cpu" : "best" });
   const { plan } = engines;
   $("engines").textContent = `Voice activity and speech to text: ${plan.stt}, ${plan.threads} thread${plan.threads > 1 ? "s" : ""}. Voice: ${plan.tts}. Answer: ${plan.llm}. Loaded in ${(plan.loadMs / 1000).toFixed(1)} s.`;
   for (const n of plan.notes) line("note", n);
 
-  // Playback: each sentence an AudioBuffer, played in turn; stop() silences at once (barge-in, release).
-  const ctx = new AudioContext();
-  let current = null;
-  const audio = {
-    play: (sound) => new Promise((resolve) => {
-      if (!sound.samples.length) return resolve();
-      const buffer = ctx.createBuffer(1, sound.samples.length, sound.rate);
-      buffer.copyToChannel(sound.samples, 0);
-      const src = ctx.createBufferSource();
-      src.buffer = buffer; src.connect(ctx.destination);
-      src.onended = () => { if (current?.src === src) current = null; resolve(); };
-      current = { src, resolve };
-      src.start();
-    }),
-    stop: () => { if (current) { try { current.src.stop(); } catch { /* ended */ } current.resolve(); current = null; } },
-  };
+  // The speaker and the microphone (voice-audio.mjs, as the IDE's voice uses them).
+  const ctx = await openAudio();
+  const audio = openSpeaker(ctx);
 
   let answerLine = null;
   const v = openVoice({
@@ -60,27 +48,15 @@ async function main() {
     },
   });
 
-  // The microphone: 16 kHz frames of 512 samples from an AudioWorklet, the browser's echo cancellation on.
   let mic = null;
-  const worklet = `class Cap extends AudioWorkletProcessor { constructor() { super(); this.r = sampleRate / 16000; this.p = 0; this.s = 0; this.c = 0; this.b = new Float32Array(512); this.n = 0; }
-    process(inputs) { const x = inputs[0][0]; if (!x) return true; for (let i = 0; i < x.length; i++) { this.s += x[i]; this.c++; this.p += 1; if (this.p >= this.r) { this.p -= this.r; this.b[this.n++] = this.s / this.c; this.s = 0; this.c = 0; if (this.n === 512) { this.port.postMessage(this.b.slice()); this.n = 0; } } } return true; } }
-    registerProcessor("cap", Cap);`;
-  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worklet], { type: "text/javascript" })));
   async function start() {
-    await ctx.resume();
     const r = await v.press();
     if (r.answer !== "allow") { line("note", "the voice kernel did not open the microphone"); return; }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-    const src = ctx.createMediaStreamSource(stream);
-    const node = new AudioWorkletNode(ctx, "cap");
-    let busy = Promise.resolve();
-    node.port.onmessage = (m) => { busy = busy.then(() => v.feed(m.data)); };
-    src.connect(node);
-    mic = { stream, src, node };
+    mic = await openMicrophone(ctx, (frame) => v.feed(frame));
     $("talk").textContent = "Stop";
   }
   async function stop() {
-    if (mic) { mic.src.disconnect(); mic.node.disconnect(); for (const t of mic.stream.getTracks()) t.stop(); mic = null; }
+    mic?.close(); mic = null;
     await v.release();
     $("talk").textContent = "Talk";
   }

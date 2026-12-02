@@ -15,6 +15,7 @@
     up: ["M12 19V5M6 11l6-6 6 6"], stop: ["M8 8h8v8H8z"], file: ["M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z", "M14 3v4h4"],
     eye: ["M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z", "circle:12,12,2.5"], edit: ["M4 20h4L19 9l-4-4L4 16z"], term: ["M4 6l5 6-5 6M11 18h9"],
     check: ["M5 12.5l4.5 4.5L19 7.5"], search: ["circle:10.5,10.5,6", "M15 15l5 5"], shield: ["M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"],
+    mic: ["M12 3.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3z", "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"],
     restore: ["M4 12a8 8 0 1 0 2.4-5.7", "M4 4v4h4"], x: ["M6 6l12 12M18 6L6 18"], copy: ["M8 8h11v11H8z", "M5 16V5h11"], cube: ["M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z", "M12 12 20 7.4M12 12v9.2M12 12 4 7.4"],
   };
   function icon(name) {
@@ -55,7 +56,8 @@
     { name: "/review", text: null },
   ];
   const saved = vscode.getState() ?? {};
-  const state = { mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], thread: [], pills: [], running: null, files: null, review: [], chats: [], title: "New Chat", menu: null, next: 1 };
+  // voice: the holospace listens while it is on; its phase is the voice loop's state (the turn word's).
+  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], thread: [], pills: [], running: null, files: null, review: [], chats: [], title: "New Chat", menu: null, next: 1 };
   const persist = () => vscode.setState({ mode: state.mode, model: state.model });
 
   // ---- layout -----------------------------------------------------------------------------------------------------
@@ -71,12 +73,13 @@
   const input = el("textarea", { rows: "3", "aria-label": "Message the agent", spellcheck: "true" });
   const modeBtn = el("button", { class: "pick mode", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modeMenu()) } });
   const modelBtn = el("button", { class: "pick", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modelMenu()) } });
+  const mic = el("button", { class: "icon mic", "aria-pressed": "false", on: { click: () => talk() } }, icon("mic"));
   const send = el("button", { class: "send", "aria-label": "Send", title: "Send (Enter)", on: { click: () => (state.running ? stop() : submit()) } });
   const controls = el("div", { class: "controls" }, modeBtn, modelBtn, el("span", { class: "spacer" }),
     el("button", { class: "icon", title: "Add context (@)", "aria-label": "Add context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at")),
     el("button", { class: "icon", title: "Search the web", "aria-label": "Search the web", on: { click: () => addPill({ web: true }) } }, icon("globe")),
     el("button", { class: "icon", title: "Add an image (paste or drop)", "aria-label": "Add an image", on: { click: () => notice("Paste or drop an image into the message.") } }, icon("image")),
-    send);
+    mic, send);
   const composer = el("div", { class: "composer" }, chips, input, controls);
   app.append(head, thread, empty, composer);
 
@@ -92,6 +95,12 @@
     send.disabled = !state.running && !input.value.trim();
     send.setAttribute("aria-label", state.running ? "Stop" : "Send");
     title.textContent = state.title;
+    const v = state.voice;
+    const VOICE_SAYS = { off: "Talk to the agent (Ctrl+Shift+Space)", loading: "Getting the voice ready…", listening: "Listening: speak, then pause", hearing: "Hearing you", transcribing: "Writing down what you said", thinking: "The agent is answering", speaking: "Speaking: talk to interrupt" };
+    mic.classList.toggle("on", v.on); mic.dataset.phase = v.phase;
+    mic.setAttribute("aria-pressed", String(v.on));
+    mic.title = v.on ? `${VOICE_SAYS[v.phase] ?? "Listening"} · click to stop` : VOICE_SAYS[v.pending ? "loading" : "off"];
+    mic.setAttribute("aria-label", v.on ? "Stop talking" : "Talk to the agent");
     chips.replaceChildren(el("button", { class: "chip add-context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at"), "Add Context"),
       ...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
     app.classList.toggle("fresh", state.thread.length === 0);
@@ -263,7 +272,39 @@
 
   // ---- sending ----------------------------------------------------------------------------------------------------
   function reset() { state.thread = []; state.title = "New Chat"; state.pills = []; closeMenu(); paint(); drawThread(); input.focus(); }
-  function submit() {
+  // Talking: the holospace holds the microphone and the speech models; this button only asks it to listen or stop.
+  function talk({ approval = false } = {}) {
+    if (state.voice.pending) return;
+    state.voice.pending = true;
+    vscode.postMessage({ type: "voice", action: state.voice.on ? "stop" : "start", approval });
+    paint();
+  }
+  function voiceAnswered(r) {
+    state.voice.pending = false;
+    if (r?.answer === "listening") { state.voice.on = true; state.voice.phase = "listening"; }
+    else if (r?.answer === "stopped") { state.voice.on = false; state.voice.phase = "off"; }
+    else if (r?.answer === "ask") {
+      const mb = Math.max(1, Math.round((r.size ?? 0) / 1e6));
+      thread.hidden = false;
+      const card = el("div", { class: "approve", role: "group", "aria-label": "Download the voice" },
+        el("div", { class: "approve-head" }, icon("mic"), el("span", { text: "Talk to the agent" })),
+        el("div", { class: "approve-text", text: `The speech models download once (${mb} MB) and stay on this device: everything you say is heard and spoken here, offline.` }),
+        el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => card.remove() } }, "Not now"), el("button", { class: "btn primary", on: { click: () => { card.remove(); talk({ approval: true }); } } }, "Download and talk")));
+      thread.append(card); thread.scrollTop = thread.scrollHeight;
+    } else notice(r?.message ?? `The voice is not available here (${r?.answer ?? "no answer"}).`);
+    paint();
+  }
+  function onVoice(m) {
+    if (m.event === "heard" && typeof m.text === "string" && m.text.trim()) {
+      if (state.running) stop();
+      input.value = m.text; submit({ voice: true });
+    } else if (m.event === "state" && state.voice.on) { state.voice.phase = m.state === "idle" ? "off" : m.state; if (m.state === "idle") state.voice.on = false; }
+    else if (m.event === "loading") { state.voice.phase = "loading"; mic.title = m.text; }
+    else if (m.event === "error") notice(`Voice: ${m.message}`);
+    paint();
+  }
+
+  function submit({ voice = false } = {}) {
     const text = input.value.trim();
     if (!text || state.running) return;
     const id = state.next++;
@@ -271,7 +312,7 @@
     state.thread.push({ role: "user", text, pills, id }, { role: "thinking", id, text: state.mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
     state.running = id; state.pills = []; input.value = "";
-    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.map((p) => mentionOf(p, text)) });
+    vscode.postMessage({ type: "send", id, text, voice, mode: state.mode, model: state.model, context: pills.map((p) => mentionOf(p, text)) });
     paint(); drawThread();
   }
   // The answer's sources from the knowledge base and the cite word's judgement (HK-67), as one quiet line: the badge,
@@ -298,6 +339,9 @@
       if (m.type === "error") state.thread.push({ role: "error", text: m.message });
       else state.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null });
       paint(); drawThread();
+    } else if (m.type === "stream" && m.kind === "voice") { onVoice(m);
+    } else if (m.type === "voice") { voiceAnswered(m.result);
+    } else if (m.type === "talk") { talk();
     } else if (m.type === "stream") {
       const live = state.thread.find((x) => x.role === "thinking" && x.id === m.stream);
       if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
@@ -333,6 +377,7 @@
     else if (e.key === "Tab" && e.shiftKey) { e.preventDefault(); const i = MODES.findIndex((m) => m.id === state.mode); state.mode = MODES[(i + 1) % MODES.length].id; persist(); paint(); }
     else if (e.key === "/" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const i = state.models.indexOf(state.model); state.model = state.models[(i + 1) % state.models.length]; persist(); paint(); }
     else if (e.key === "Escape" && state.running) stop();
+    else if (e.key === " " && e.shiftKey && (e.ctrlKey || e.metaKey)) { e.preventDefault(); talk(); }
   });
   document.addEventListener("click", (e) => { if (state.menu && !state.menu.node.contains(e.target) && !e.target.closest?.(".pick,.icon,.add-context")) closeMenu(); });
 

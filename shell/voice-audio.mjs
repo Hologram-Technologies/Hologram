@@ -1,0 +1,57 @@
+// The voice's microphone and speaker in a page: 16 kHz frames of 512 samples from an AudioWorklet (the browser's echo
+// cancellation, noise suppression and gain control on), and sounds played one after another, stopped at once.
+
+const CAPTURE = `class Capture extends AudioWorkletProcessor {
+  constructor() { super(); this.ratio = sampleRate / 16000; this.at = 0; this.sum = 0; this.count = 0; this.frame = new Float32Array(512); this.n = 0; }
+  process(inputs) {
+    const x = inputs[0][0];
+    if (!x) return true;
+    for (let i = 0; i < x.length; i++) {
+      this.sum += x[i]; this.count++; this.at += 1;
+      if (this.at >= this.ratio) {
+        this.at -= this.ratio; this.frame[this.n++] = this.sum / this.count; this.sum = 0; this.count = 0;
+        if (this.n === 512) { this.port.postMessage(this.frame.slice()); this.n = 0; }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor("holospace-capture", Capture);`;
+
+/** The audio context the voice runs in, its capture worklet added once. */
+export async function openAudio() {
+  const ctx = new AudioContext();
+  const url = URL.createObjectURL(new Blob([CAPTURE], { type: "text/javascript" }));
+  try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+  return ctx;
+}
+
+/** The microphone, frames to `onFrame` in order (each awaited before the next): { close() }. */
+export async function openMicrophone(ctx, onFrame) {
+  await ctx.resume();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  const source = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, "holospace-capture");
+  let chain = Promise.resolve();
+  node.port.onmessage = (m) => { chain = chain.then(() => onFrame(m.data)).catch(() => {}); };
+  source.connect(node);
+  return { close() { source.disconnect(); node.disconnect(); node.port.onmessage = null; for (const t of stream.getTracks()) t.stop(); } };
+}
+
+/** The speaker: { play(sound) → Promise once it has played, stop() at once }. A sound is { samples, rate }. */
+export function openSpeaker(ctx) {
+  let current = null;
+  return {
+    play: (sound) => new Promise((resolve) => {
+      if (!sound?.samples?.length) return resolve();
+      const buffer = ctx.createBuffer(1, sound.samples.length, sound.rate);
+      buffer.copyToChannel(sound.samples, 0);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer; src.connect(ctx.destination);
+      src.onended = () => { if (current?.src === src) current = null; resolve(); };
+      current = { src, resolve };
+      src.start();
+    }),
+    stop: () => { if (current) { try { current.src.stop(); } catch { /* it had ended */ } current.resolve(); current = null; } },
+  };
+}

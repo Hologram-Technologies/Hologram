@@ -220,9 +220,11 @@ function activate(context) {
             const point = await call("ai.checkpoint", { note: String(m.text).slice(0, 80) }).catch(() => null);
             const chats = [{ note: String(m.text).slice(0, 80), at: Date.now() }, ...context.globalState.get("holospace.chats", [])].slice(0, 20);
             await context.globalState.update("holospace.chats", chats);
+            // A message the person spoke (voice) has its answer spoken too, by the holospace.
+            const voice = m.voice === true;
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id })
-              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id });
+              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice })
+              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice });
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
             await refreshReview({ open: m.mode !== "ask" });
           }
@@ -234,6 +236,8 @@ function activate(context) {
           else if (m.type === "review") await refreshReview({ open: true });
           else if (m.type === "keepAll" || m.type === "undoAll") { for (const f of review) await call("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
           else if (m.type === "consent") await call("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
+          // The microphone button: the holospace listens, and what it hears comes back as a "heard" event.
+          else if (m.type === "voice") webview.postMessage({ type: "voice", result: await call("ai.voice", { action: m.action, approval: m.approval === true }) });
           else if (m.type === "restore") { await call("ai.restore", { n: m.n }); await refreshReview({ open: true }); }
         } catch (error) { webview.postMessage({ type: "error", id: m.id, message: String(error?.message ?? error) }); }
       });
@@ -263,6 +267,8 @@ function activate(context) {
     if (view && panelReady) view.webview.postMessage(message); else heldNew = message;
   });
   reg("holospace.toggleAgent", () => focusAgent());
+  // Talk to the agent (Ctrl/Cmd+Shift+Space): the panel's microphone button, from anywhere in the editor.
+  reg("holospace.talk", async () => { await focusAgent(); if (view && panelReady) view.webview.postMessage({ type: "talk" }); });
   reg("holospace.addToChat", async () => { const p = selectionPill(); if (p) { pills.push(p); view?.webview.postMessage({ type: "pills", pills: [p] }); } await focusAgent(); });
   reg("holospace.inlineEdit", async () => {
     const e = vscode.window.activeTextEditor; const path = e && relOf(e.document.uri);
