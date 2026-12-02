@@ -923,6 +923,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
         warm: async () => (await load()).warm(),
         /** Build the project at `dir` of `workspace` ahead of being asked, writing nothing (toolchain.mjs prepare). */
         prepare: async ({ workspace, dir = "" }) => (await load()).prepare({ workspace, dir, decide: kernels.programImports.decide }),
+        /** What is derived from the model at `dir`, written beside it under .prism/ by the toolchain alone (toolchain.mjs derive). */
+        derive: async ({ workspace, dir = "", languages }) => (await load()).derive({ workspace, dir, languages, decide: kernels.programImports.decide }),
         opened: load,
       });
     },

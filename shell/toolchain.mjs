@@ -772,7 +772,42 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     return result.code;
   };
 
+  /**
+   * What is derived from the model of the project at `dir`, kept beside it (Phase 4: the model is the one source): its
+   * build (remembered, as prepare makes it) and, from that build's own holo, the typed client in each of `languages`
+   * (generate), written under the model's .prism/generate/<language>/ by the toolchain alone (HK-71). Only files whose
+   * bytes changed are written. A holo from the build was proved by the build's own gate (Lean's kernel, every vector),
+   * so it is not judged again. Resolves { code, written: [path], ms }, or null when `dir` holds no project.
+   */
+  const deriveViews = async ({ workspace, dir = "", languages = ["js", "rust", "python"], decide = null }) => {
+    const started = performance.now();
+    if (decide) await link(TOOLCHAIN_IMPORTS, { decide });
+    const project = await projectIn(workspace, dir);
+    if (project.error) return null;
+    const labels = await rootLabels(workspace, dir);
+    const inputs = { labels, readFiles: () => rootFiles(workspace, dir), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
+    const built = await compute("build", inputs);
+    if (built.code !== EXIT.OK || !built.holo?.bytes) return { code: built.code, written: [], ms: Math.round(performance.now() - started) };
+    const holo = new Uint8Array(built.holo.bytes);
+    const modelAt = joined(dir, project.model);
+    const written = [];
+    for (const language of languages) {
+      const result = await host.start(await job("generate", { holo: holo.slice(), language })).done;
+      if (result.error) continue;
+      for (const [name, text] of result.files) {
+        const path = joined(modelAt, `.prism/generate/${language}/${name}`);
+        const bytes = enc.encode(text);
+        const there = await workspace.readFile(path).catch(() => null);
+        if (there && labelOf(there) === labelOf(bytes)) continue;
+        await workspace.writeFile(path, bytes);
+        written.push(path);
+      }
+    }
+    return { code: EXIT.OK, holo: built.holo.label, written, ms: Math.round(performance.now() - started) };
+  };
+
   return Object.freeze({
+    derive: deriveViews,
     label: pin.label,
     version: async () => (await read()).prismCode.version,
     listing: async () => (await read()).files,

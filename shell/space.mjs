@@ -1023,7 +1023,9 @@ function ahead({ toolchain, workspace, projectOf, wait = 400, tell = () => {} })
       for (const dir of dirs) {
         const started = performance.now();
         const code = await toolchain.prepare({ workspace, dir }).catch(() => null);
-        tell({ dir, code, ms: Math.round(performance.now() - started) });
+        // And what is derived from the model (its clients in each language), written beside it once it builds.
+        const derived = code === 0 && toolchain.derive ? await toolchain.derive({ workspace, dir }).catch(() => null) : null;
+        tell({ dir, code, derived: derived?.written?.length ?? 0, ms: Math.round(performance.now() - started) });
       }
     })();
     await running;
@@ -1032,6 +1034,8 @@ function ahead({ toolchain, workspace, projectOf, wait = 400, tell = () => {} })
   };
   return {
     async changed(paths) {
+      // What the toolchain derives (under .prism/) is not a change of the model: it starts no build.
+      paths = paths.filter((path) => !String(path).split("/").includes(".prism"));
       for (const path of paths) { const dir = await projectOf(path).catch(() => null); if (dir !== null) pending.add(dir); }
       if (!pending.size) return;
       clearTimeout(timer);
