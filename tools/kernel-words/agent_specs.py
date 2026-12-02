@@ -612,8 +612,8 @@ spec("delegate", "HK-34", "Whether a task is delegated, run, and its result kept
   ("keep peer subset live valid branch unchecked", "refuse"), ("keep peer subset live valid branch checked", "keep"), ("run peer subset expired valid branch unchecked", "refuse")],
  "A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here")
 
-# HK-64 source: the model is the one source of truth (Phase 4, model-first)
-spec("source", "HK-64", "What may be written where the model is the source",
+# HK-71 source: the model is the one source of truth (Phase 4, model-first)
+spec("source", "HK-71", "What may be written where the model is the source",
  "decide whether a write lands, by what the path is: the model (LexLean sources, the project's registers and manifest), something derived from the model (a build, a generated client), or anything else",
  [("path", ["model", "derived", "other"], "what the path holds: the model, a file derived from it (under .prism/), or anything else"),
   ("principal", ["agent", "person", "toolchain"], "who writes: an agent, the person, or the pinned toolchain deriving from the model"),

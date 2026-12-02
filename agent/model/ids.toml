@@ -180,7 +180,7 @@ statement = "A task is delegated only to the person's devices or a peer they gra
 theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds"]
 
 [[id]]
-id = "HK-64"
+id = "HK-71"
 level = "build"
 suite = "holospace"
 statement = "Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent"

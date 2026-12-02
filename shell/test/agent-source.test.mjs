@@ -1,4 +1,4 @@
-// The model is the one source of truth (docs/CURSOR-PARITY.md, Phase 4; HK-64 source). Where the workspace holds a
+// The model is the one source of truth (docs/CURSOR-PARITY.md, Phase 4; HK-71 source). Where the workspace holds a
 // Prism project, an agent writes only the model: a LexLean source is written; what is derived from it (a build, a
 // generated client, under .prism/) and anything outside the project are refused before they reach the branch. A
 // workspace with no Prism project is open, and even there nothing derived is written by an agent.
@@ -34,7 +34,7 @@ test("what a path is, where the model is the source", () => {
   assert.equal(sourceKind("scripts/legal.js", projects), "other");
 });
 
-test("HK-64: in a Prism workspace an agent writes the model, and nothing derived or outside it", async () => {
+test("HK-71: in a Prism workspace an agent writes the model, and nothing derived or outside it", async () => {
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live: tree(PROJECT), session: "source" });
   await branch.write("app/app/src/App.lex.tex", "model, changed\n");

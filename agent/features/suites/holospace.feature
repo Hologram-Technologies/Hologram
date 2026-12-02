@@ -152,7 +152,7 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with delegate are answered by the agent kernel, by HolospaceDelegate
 
-  @HK-64 @build
+  @HK-71 @build
   Scenario: Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent
     Given the model in app/src/HolospaceSourceProofs.lex.tex
     When prism-code check proves its 5 theorems with Lean's kernel

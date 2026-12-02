@@ -48,7 +48,7 @@ export function treeLabelOf(files, known = new WeakMap()) {
  * Gives { vfs, base, write, remove, checkpoint, checkpoints, restore, diff, promote }.
  */
 /**
- * What a path holds where the model is the source (HK-64 source): "derived" under any .prism/ folder (builds, generated
+ * What a path holds where the model is the source (HK-71 source): "derived" under any .prism/ folder (builds, generated
  * clients), "model" inside a Prism project (a folder that holds prism.toml: everything its build reads), else "other".
  * `projects` is the set of Prism project folders, relative to the workspace ("" for the workspace itself).
  */
@@ -80,7 +80,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   };
   /** An agent's change to its own branch: apply word, then the write. `expect` is the checkpoint the agent read, if it says one. */
   async function change(kind, path, bytes, expect) {
-    // The model is the source (HK-64): where the tree holds a Prism project, an agent writes only the model, and what
+    // The model is the source (HK-71): where the tree holds a Prism project, an agent writes only the model, and what
     // is derived from it (under .prism/) is never written by an agent.
     const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
     // The tree's Prism projects, found once and again only when a write touches a prism.toml.

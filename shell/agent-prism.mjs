@@ -36,7 +36,7 @@ export function prismExec({ project, shell, branch, root = "/workspace" }) {
     const out = [], err = [];
     const result = await shell.run(line, { out: (b) => out.push(dec.decode(b)), err: (b) => err.push(dec.decode(b)) });
     const after = await workspaceFiles(project.workspace);
-    // A project's prism.toml first: the files of a project init just made are the model of that project (HK-64).
+    // A project's prism.toml first: the files of a project init just made are the model of that project (HK-71).
     const order = [...after].sort(([a], [b]) => (b === "prism.toml" || b.endsWith("/prism.toml")) - (a === "prism.toml" || a.endsWith("/prism.toml")));
     for (const [path, bytes] of order) {
       if (path.split("/").some((p) => p === ".prism" || p === ".lexlean" || p === ".lake")) continue; // build output stays in the project
