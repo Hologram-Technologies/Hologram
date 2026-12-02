@@ -1,0 +1,237 @@
+\begin{lexlean}{HolospaceExtractProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceExtract}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: extractBreaksInv001,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  result: Bool,
+  body: ((((((((project request extractor) <? 3) && ((project request privacy) <? 3)) && ((project request budget) <? 2)) && ((project request consent) <? 2)) && ((project request extractor) =? (HolospaceExtract::extractExtractorRemote))) && ((project request privacy) =? (HolospaceExtract::extractPrivacyPrivate))) && ((HolospaceExtract::extractJudge request) =? (HolospaceExtract::extractAnswerExtract)))
+}
+
+theorem{
+  name: extractInv001Holds,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  statement: ((extractBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtract::extractAnswerAsk,
+      HolospaceExtract::extractAnswerExtract,
+      HolospaceExtract::extractAnswerRefuse,
+      HolospaceExtract::extractBudgetOver,
+      HolospaceExtract::extractBudgetWithin,
+      HolospaceExtract::extractConsentNone,
+      HolospaceExtract::extractConsentPerson,
+      HolospaceExtract::extractExtractorLexical,
+      HolospaceExtract::extractExtractorLocal,
+      HolospaceExtract::extractExtractorRemote,
+      HolospaceExtract::extractJudge,
+      HolospaceExtract::extractPrivacyLocal,
+      HolospaceExtract::extractPrivacyOpen,
+      HolospaceExtract::extractPrivacyPrivate,
+      HolospaceExtract::extractRule1,
+      HolospaceExtract::extractRule2,
+      HolospaceExtract::extractRule3,
+      HolospaceExtract::extractRule4,
+      HolospaceExtract::extractRule5,
+      extractBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractBreaksInv002,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  result: Bool,
+  body: ((((((((project request extractor) <? 3) && ((project request privacy) <? 3)) && ((project request budget) <? 2)) && ((project request consent) <? 2)) && ((project request extractor) =? (HolospaceExtract::extractExtractorRemote))) && ((project request privacy) =? (HolospaceExtract::extractPrivacyLocal))) && ((HolospaceExtract::extractJudge request) =? (HolospaceExtract::extractAnswerExtract)))
+}
+
+theorem{
+  name: extractInv002Holds,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  statement: ((extractBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtract::extractAnswerAsk,
+      HolospaceExtract::extractAnswerExtract,
+      HolospaceExtract::extractAnswerRefuse,
+      HolospaceExtract::extractBudgetOver,
+      HolospaceExtract::extractBudgetWithin,
+      HolospaceExtract::extractConsentNone,
+      HolospaceExtract::extractConsentPerson,
+      HolospaceExtract::extractExtractorLexical,
+      HolospaceExtract::extractExtractorLocal,
+      HolospaceExtract::extractExtractorRemote,
+      HolospaceExtract::extractJudge,
+      HolospaceExtract::extractPrivacyLocal,
+      HolospaceExtract::extractPrivacyOpen,
+      HolospaceExtract::extractPrivacyPrivate,
+      HolospaceExtract::extractRule1,
+      HolospaceExtract::extractRule2,
+      HolospaceExtract::extractRule3,
+      HolospaceExtract::extractRule4,
+      HolospaceExtract::extractRule5,
+      extractBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractBreaksInv003,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  result: Bool,
+  body: ((((((((project request extractor) <? 3) && ((project request privacy) <? 3)) && ((project request budget) <? 2)) && ((project request consent) <? 2)) && ((project request extractor) =? (HolospaceExtract::extractExtractorRemote))) && ((project request budget) =? (HolospaceExtract::extractBudgetOver))) && ((HolospaceExtract::extractJudge request) =? (HolospaceExtract::extractAnswerExtract)))
+}
+
+theorem{
+  name: extractInv003Holds,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  statement: ((extractBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtract::extractAnswerAsk,
+      HolospaceExtract::extractAnswerExtract,
+      HolospaceExtract::extractAnswerRefuse,
+      HolospaceExtract::extractBudgetOver,
+      HolospaceExtract::extractBudgetWithin,
+      HolospaceExtract::extractConsentNone,
+      HolospaceExtract::extractConsentPerson,
+      HolospaceExtract::extractExtractorLexical,
+      HolospaceExtract::extractExtractorLocal,
+      HolospaceExtract::extractExtractorRemote,
+      HolospaceExtract::extractJudge,
+      HolospaceExtract::extractPrivacyLocal,
+      HolospaceExtract::extractPrivacyOpen,
+      HolospaceExtract::extractPrivacyPrivate,
+      HolospaceExtract::extractRule1,
+      HolospaceExtract::extractRule2,
+      HolospaceExtract::extractRule3,
+      HolospaceExtract::extractRule4,
+      HolospaceExtract::extractRule5,
+      extractBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractBreaksInv004,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  result: Bool,
+  body: ((((((((project request extractor) <? 3) && ((project request privacy) <? 3)) && ((project request budget) <? 2)) && ((project request consent) <? 2)) && ((project request extractor) =? (HolospaceExtract::extractExtractorLocal))) && ((project request consent) =? (HolospaceExtract::extractConsentNone))) && ((HolospaceExtract::extractJudge request) =? (HolospaceExtract::extractAnswerExtract)))
+}
+
+theorem{
+  name: extractInv004Holds,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  statement: ((extractBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtract::extractAnswerAsk,
+      HolospaceExtract::extractAnswerExtract,
+      HolospaceExtract::extractAnswerRefuse,
+      HolospaceExtract::extractBudgetOver,
+      HolospaceExtract::extractBudgetWithin,
+      HolospaceExtract::extractConsentNone,
+      HolospaceExtract::extractConsentPerson,
+      HolospaceExtract::extractExtractorLexical,
+      HolospaceExtract::extractExtractorLocal,
+      HolospaceExtract::extractExtractorRemote,
+      HolospaceExtract::extractJudge,
+      HolospaceExtract::extractPrivacyLocal,
+      HolospaceExtract::extractPrivacyOpen,
+      HolospaceExtract::extractPrivacyPrivate,
+      HolospaceExtract::extractRule1,
+      HolospaceExtract::extractRule2,
+      HolospaceExtract::extractRule3,
+      HolospaceExtract::extractRule4,
+      HolospaceExtract::extractRule5,
+      extractBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractBreaksInv005,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  result: Bool,
+  body: ((((((((project request extractor) <? 3) && ((project request privacy) <? 3)) && ((project request budget) <? 2)) && ((project request consent) <? 2)) && ((project request extractor) =? (HolospaceExtract::extractExtractorRemote))) && ((project request consent) =? (HolospaceExtract::extractConsentNone))) && ((HolospaceExtract::extractJudge request) =? (HolospaceExtract::extractAnswerExtract)))
+}
+
+theorem{
+  name: extractInv005Holds,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  statement: ((extractBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtract::extractAnswerAsk,
+      HolospaceExtract::extractAnswerExtract,
+      HolospaceExtract::extractAnswerRefuse,
+      HolospaceExtract::extractBudgetOver,
+      HolospaceExtract::extractBudgetWithin,
+      HolospaceExtract::extractConsentNone,
+      HolospaceExtract::extractConsentPerson,
+      HolospaceExtract::extractExtractorLexical,
+      HolospaceExtract::extractExtractorLocal,
+      HolospaceExtract::extractExtractorRemote,
+      HolospaceExtract::extractJudge,
+      HolospaceExtract::extractPrivacyLocal,
+      HolospaceExtract::extractPrivacyOpen,
+      HolospaceExtract::extractPrivacyPrivate,
+      HolospaceExtract::extractRule1,
+      HolospaceExtract::extractRule2,
+      HolospaceExtract::extractRule3,
+      HolospaceExtract::extractRule4,
+      HolospaceExtract::extractRule5,
+      extractBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractBreaksInv006,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  result: Bool,
+  body: (((((((project request extractor) <? 3) && ((project request privacy) <? 3)) && ((project request budget) <? 2)) && ((project request consent) <? 2)) && ((project request extractor) =? (HolospaceExtract::extractExtractorLexical))) && (not ((HolospaceExtract::extractJudge request) =? (HolospaceExtract::extractAnswerExtract))))
+}
+
+theorem{
+  name: extractInv006Holds,
+  parameters: [request : HolospaceExtract::ExtractRequest],
+  statement: ((extractBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtract::extractAnswerAsk,
+      HolospaceExtract::extractAnswerExtract,
+      HolospaceExtract::extractAnswerRefuse,
+      HolospaceExtract::extractBudgetOver,
+      HolospaceExtract::extractBudgetWithin,
+      HolospaceExtract::extractConsentNone,
+      HolospaceExtract::extractConsentPerson,
+      HolospaceExtract::extractExtractorLexical,
+      HolospaceExtract::extractExtractorLocal,
+      HolospaceExtract::extractExtractorRemote,
+      HolospaceExtract::extractJudge,
+      HolospaceExtract::extractPrivacyLocal,
+      HolospaceExtract::extractPrivacyOpen,
+      HolospaceExtract::extractPrivacyPrivate,
+      HolospaceExtract::extractRule1,
+      HolospaceExtract::extractRule2,
+      HolospaceExtract::extractRule3,
+      HolospaceExtract::extractRule4,
+      HolospaceExtract::extractRule5,
+      extractBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -141,3 +141,12 @@ textarea::placeholder { color: var(--faint); }
 .approve-head { display: flex; align-items: center; gap: 7px; padding: 7px 10px 4px; color: var(--text-2); font-size: 12.5px; }
 .approve-cmd { margin: 0 10px; padding: 7px 9px; border-radius: var(--radius-sm); background: #101010; font: 12px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .approve-actions { display: flex; justify-content: flex-end; gap: 6px; padding: 7px 8px 8px; }
+
+/* Knowledge: the answer's grounding and its sources (HK-67). */
+.grounding { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 12px; color: var(--text-2); }
+.grounding .badge { padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; }
+.grounding.ok .badge { color: var(--add); }
+.grounding.part .badge { color: var(--warn); }
+.grounding.no .badge { color: var(--del); }
+.grounding .source { background: none; border: 0; padding: 0 2px; color: var(--text-2); font: inherit; cursor: pointer; text-decoration: underline dotted; }
+.grounding .source:hover { color: var(--text); }

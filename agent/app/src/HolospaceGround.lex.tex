@@ -1,0 +1,226 @@
+\begin{lexlean}{HolospaceGround}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: groundCitesChunk, parameters: [], result: Nat, body: 0}
+
+definition{name: groundCitesNone, parameters: [], result: Nat, body: 1}
+
+definition{name: groundHeldYes, parameters: [], result: Nat, body: 0}
+
+definition{name: groundHeldNo, parameters: [], result: Nat, body: 1}
+
+definition{name: groundFoundYes, parameters: [], result: Nat, body: 0}
+
+definition{name: groundFoundNo, parameters: [], result: Nat, body: 1}
+
+definition{name: groundFoundFigure, parameters: [], result: Nat, body: 2}
+
+definition{name: groundByLexical, parameters: [], result: Nat, body: 0}
+
+definition{name: groundByModel, parameters: [], result: Nat, body: 1}
+
+definition{name: groundOriginOwn, parameters: [], result: Nat, body: 0}
+
+definition{name: groundOriginUntrusted, parameters: [], result: Nat, body: 1}
+
+definition{name: groundAnswerAdmit, parameters: [], result: Nat, body: 0}
+
+definition{name: groundAnswerMark, parameters: [], result: Nat, body: 1}
+
+definition{name: groundAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: GroundRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: cites, type: Nat},
+    {name: held, type: Nat},
+    {name: found, type: Nat},
+    {name: by, type: Nat},
+    {name: origin, type: Nat}
+  ]
+}
+
+definition{
+  name: groundByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundParseCites,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6368756e6b : Bool) then (ctor Option.some [Nat] (groundCitesChunk)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (groundCitesNone)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: groundParseHeld,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (groundHeldYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (groundHeldNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: groundParseFound,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (groundFoundYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (groundFoundNo)) else (if (prim equal value 0x666967757265 : Bool) then (ctor Option.some [Nat] (groundFoundFigure)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: groundParseBy,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c65786963616c : Bool) then (ctor Option.some [Nat] (groundByLexical)) else (if (prim equal value 0x6d6f64656c : Bool) then (ctor Option.some [Nat] (groundByModel)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: groundParseOrigin,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f776e : Bool) then (ctor Option.some [Nat] (groundOriginOwn)) else (if (prim equal value 0x756e74727573746564 : Bool) then (ctor Option.some [Nat] (groundOriginUntrusted)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: groundSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: groundFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (groundByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (groundFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: groundDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option GroundRequest),
+  body: (let e : Nat := (groundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (groundParseOrigin (groundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [GroundRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [GroundRequest] (record GroundRequest {cites := v1, held := v2, found := v3, by := v4, origin := v5})) else (ctor Option.none [GroundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option GroundRequest),
+  body: (let e : Nat := (groundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (groundParseBy (groundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [GroundRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (groundDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [GroundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option GroundRequest),
+  body: (let e : Nat := (groundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (groundParseFound (groundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [GroundRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (groundDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [GroundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option GroundRequest),
+  body: (let e : Nat := (groundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (groundParseHeld (groundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [GroundRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (groundDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [GroundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option GroundRequest),
+  body: (let e : Nat := (groundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (groundParseCites (groundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [GroundRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (groundDecodeField2 s (e + 1) v1) else (ctor Option.none [GroundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groundRule1,
+  parameters: [request : GroundRequest],
+  result: Bool,
+  body: ((project request cites) =? (groundCitesNone))
+}
+
+definition{
+  name: groundRule2,
+  parameters: [request : GroundRequest],
+  result: Bool,
+  body: ((project request held) =? (groundHeldNo))
+}
+
+definition{
+  name: groundRule3,
+  parameters: [request : GroundRequest],
+  result: Bool,
+  body: ((project request found) =? (groundFoundNo))
+}
+
+definition{
+  name: groundRule4,
+  parameters: [request : GroundRequest],
+  result: Bool,
+  body: (((project request found) =? (groundFoundFigure)) && ((project request by) =? (groundByModel)))
+}
+
+definition{
+  name: groundRule5,
+  parameters: [request : GroundRequest],
+  result: Bool,
+  body: ((project request origin) =? (groundOriginUntrusted))
+}
+
+definition{
+  name: groundJudge,
+  parameters: [request : GroundRequest],
+  result: Nat,
+  body: (if (groundRule1 request) then (groundAnswerRefuse) else (if (groundRule2 request) then (groundAnswerRefuse) else (if (groundRule3 request) then (groundAnswerRefuse) else (if (groundRule4 request) then (groundAnswerMark) else (if (groundRule5 request) then (groundAnswerMark) else (groundAnswerAdmit))))))
+}
+
+definition{
+  name: groundEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (groundAnswerAdmit)) then 0x61646d6974 else (if (code =? (groundAnswerMark)) then 0x6d61726b else (if (code =? (groundAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: groundDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (groundDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (groundEncodeAnswer (groundJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

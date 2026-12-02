@@ -1,0 +1,214 @@
+\begin{lexlean}{HolospaceIngestProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceIngest}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: ingestBreaksInv001,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  result: Bool,
+  body: (((((((((project request source) <? 3) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request format) <? 2)) && ((project request parser) <? 2)) && ((project request size) <? 2)) && ((project request ignored) =? (HolospaceIngest::ingestIgnoredYes))) && ((HolospaceIngest::ingestJudge request) =? (HolospaceIngest::ingestAnswerIngest)))
+}
+
+theorem{
+  name: ingestInv001Holds,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  statement: ((ingestBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIngest::ingestAnswerIngest,
+      HolospaceIngest::ingestAnswerRefuse,
+      HolospaceIngest::ingestAnswerSkip,
+      HolospaceIngest::ingestFormatKnown,
+      HolospaceIngest::ingestFormatUnknown,
+      HolospaceIngest::ingestIgnoredNo,
+      HolospaceIngest::ingestIgnoredYes,
+      HolospaceIngest::ingestJudge,
+      HolospaceIngest::ingestKindPlain,
+      HolospaceIngest::ingestKindSecret,
+      HolospaceIngest::ingestParserOther,
+      HolospaceIngest::ingestParserPinned,
+      HolospaceIngest::ingestRule1,
+      HolospaceIngest::ingestRule2,
+      HolospaceIngest::ingestRule3,
+      HolospaceIngest::ingestRule4,
+      HolospaceIngest::ingestRule5,
+      HolospaceIngest::ingestSizeOver,
+      HolospaceIngest::ingestSizeWithin,
+      HolospaceIngest::ingestSourceDropped,
+      HolospaceIngest::ingestSourceFetched,
+      HolospaceIngest::ingestSourceWorkspace,
+      ingestBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestBreaksInv002,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  result: Bool,
+  body: (((((((((project request source) <? 3) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request format) <? 2)) && ((project request parser) <? 2)) && ((project request size) <? 2)) && ((project request kind) =? (HolospaceIngest::ingestKindSecret))) && ((HolospaceIngest::ingestJudge request) =? (HolospaceIngest::ingestAnswerIngest)))
+}
+
+theorem{
+  name: ingestInv002Holds,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  statement: ((ingestBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIngest::ingestAnswerIngest,
+      HolospaceIngest::ingestAnswerRefuse,
+      HolospaceIngest::ingestAnswerSkip,
+      HolospaceIngest::ingestFormatKnown,
+      HolospaceIngest::ingestFormatUnknown,
+      HolospaceIngest::ingestIgnoredNo,
+      HolospaceIngest::ingestIgnoredYes,
+      HolospaceIngest::ingestJudge,
+      HolospaceIngest::ingestKindPlain,
+      HolospaceIngest::ingestKindSecret,
+      HolospaceIngest::ingestParserOther,
+      HolospaceIngest::ingestParserPinned,
+      HolospaceIngest::ingestRule1,
+      HolospaceIngest::ingestRule2,
+      HolospaceIngest::ingestRule3,
+      HolospaceIngest::ingestRule4,
+      HolospaceIngest::ingestRule5,
+      HolospaceIngest::ingestSizeOver,
+      HolospaceIngest::ingestSizeWithin,
+      HolospaceIngest::ingestSourceDropped,
+      HolospaceIngest::ingestSourceFetched,
+      HolospaceIngest::ingestSourceWorkspace,
+      ingestBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestBreaksInv003,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  result: Bool,
+  body: (((((((((project request source) <? 3) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request format) <? 2)) && ((project request parser) <? 2)) && ((project request size) <? 2)) && ((project request parser) =? (HolospaceIngest::ingestParserOther))) && ((HolospaceIngest::ingestJudge request) =? (HolospaceIngest::ingestAnswerIngest)))
+}
+
+theorem{
+  name: ingestInv003Holds,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  statement: ((ingestBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIngest::ingestAnswerIngest,
+      HolospaceIngest::ingestAnswerRefuse,
+      HolospaceIngest::ingestAnswerSkip,
+      HolospaceIngest::ingestFormatKnown,
+      HolospaceIngest::ingestFormatUnknown,
+      HolospaceIngest::ingestIgnoredNo,
+      HolospaceIngest::ingestIgnoredYes,
+      HolospaceIngest::ingestJudge,
+      HolospaceIngest::ingestKindPlain,
+      HolospaceIngest::ingestKindSecret,
+      HolospaceIngest::ingestParserOther,
+      HolospaceIngest::ingestParserPinned,
+      HolospaceIngest::ingestRule1,
+      HolospaceIngest::ingestRule2,
+      HolospaceIngest::ingestRule3,
+      HolospaceIngest::ingestRule4,
+      HolospaceIngest::ingestRule5,
+      HolospaceIngest::ingestSizeOver,
+      HolospaceIngest::ingestSizeWithin,
+      HolospaceIngest::ingestSourceDropped,
+      HolospaceIngest::ingestSourceFetched,
+      HolospaceIngest::ingestSourceWorkspace,
+      ingestBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestBreaksInv004,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  result: Bool,
+  body: (((((((((project request source) <? 3) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request format) <? 2)) && ((project request parser) <? 2)) && ((project request size) <? 2)) && ((project request format) =? (HolospaceIngest::ingestFormatUnknown))) && ((HolospaceIngest::ingestJudge request) =? (HolospaceIngest::ingestAnswerIngest)))
+}
+
+theorem{
+  name: ingestInv004Holds,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  statement: ((ingestBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIngest::ingestAnswerIngest,
+      HolospaceIngest::ingestAnswerRefuse,
+      HolospaceIngest::ingestAnswerSkip,
+      HolospaceIngest::ingestFormatKnown,
+      HolospaceIngest::ingestFormatUnknown,
+      HolospaceIngest::ingestIgnoredNo,
+      HolospaceIngest::ingestIgnoredYes,
+      HolospaceIngest::ingestJudge,
+      HolospaceIngest::ingestKindPlain,
+      HolospaceIngest::ingestKindSecret,
+      HolospaceIngest::ingestParserOther,
+      HolospaceIngest::ingestParserPinned,
+      HolospaceIngest::ingestRule1,
+      HolospaceIngest::ingestRule2,
+      HolospaceIngest::ingestRule3,
+      HolospaceIngest::ingestRule4,
+      HolospaceIngest::ingestRule5,
+      HolospaceIngest::ingestSizeOver,
+      HolospaceIngest::ingestSizeWithin,
+      HolospaceIngest::ingestSourceDropped,
+      HolospaceIngest::ingestSourceFetched,
+      HolospaceIngest::ingestSourceWorkspace,
+      ingestBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestBreaksInv005,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  result: Bool,
+  body: (((((((((((((project request source) <? 3) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request format) <? 2)) && ((project request parser) <? 2)) && ((project request size) <? 2)) && ((project request ignored) =? (HolospaceIngest::ingestIgnoredNo))) && ((project request kind) =? (HolospaceIngest::ingestKindPlain))) && ((project request format) =? (HolospaceIngest::ingestFormatKnown))) && ((project request parser) =? (HolospaceIngest::ingestParserPinned))) && ((project request size) =? (HolospaceIngest::ingestSizeWithin))) && (not ((HolospaceIngest::ingestJudge request) =? (HolospaceIngest::ingestAnswerIngest))))
+}
+
+theorem{
+  name: ingestInv005Holds,
+  parameters: [request : HolospaceIngest::IngestRequest],
+  statement: ((ingestBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIngest::ingestAnswerIngest,
+      HolospaceIngest::ingestAnswerRefuse,
+      HolospaceIngest::ingestAnswerSkip,
+      HolospaceIngest::ingestFormatKnown,
+      HolospaceIngest::ingestFormatUnknown,
+      HolospaceIngest::ingestIgnoredNo,
+      HolospaceIngest::ingestIgnoredYes,
+      HolospaceIngest::ingestJudge,
+      HolospaceIngest::ingestKindPlain,
+      HolospaceIngest::ingestKindSecret,
+      HolospaceIngest::ingestParserOther,
+      HolospaceIngest::ingestParserPinned,
+      HolospaceIngest::ingestRule1,
+      HolospaceIngest::ingestRule2,
+      HolospaceIngest::ingestRule3,
+      HolospaceIngest::ingestRule4,
+      HolospaceIngest::ingestRule5,
+      HolospaceIngest::ingestSizeOver,
+      HolospaceIngest::ingestSizeWithin,
+      HolospaceIngest::ingestSourceDropped,
+      HolospaceIngest::ingestSourceFetched,
+      HolospaceIngest::ingestSourceWorkspace,
+      ingestBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
