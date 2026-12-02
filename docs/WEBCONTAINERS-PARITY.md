@@ -20,7 +20,7 @@ Status: missing, partial, ahead.
 | G1 | Node.js runtime | Node on the browser's JS engine | holonode: Node 22's built-ins on the browser's JS engine, one Web Worker per process, CommonJS and ES modules resolved by HK-20; V8's stack trace API supplied in Firefox and WebKit | ahead on version choice, partial on built-ins (https, egress refused) |
 | G2 | Blocking calls | SharedArrayBuffer and Atomics | JSPI only, Chromium only; pipelines run one after another | partial |
 | G3 | API surface | `@webcontainer/api` 1.5.x | `@holospace/api`: WebContainers' 1.6.4 surface, types held to 1.5.3 and 1.6.4; the quickstart and tutorial run unchanged | met |
-| G4 | File system | live shared VFS, symlinks, `watch` | one live tree for Node, WASI, the API and the IDE; symlinks admitted by HK-21; push-based watch; kept in the store across reloads (not in Playwright's WebKit on Windows) | met, with a hole |
+| G4 | File system | live shared VFS, symlinks, `watch` | one live tree for Node, WASI, the API and the IDE; symlinks admitted by HK-21; push-based watch; kept in the store across reloads in all three engines | met |
 | G5 | Package managers | npm, pnpm, yarn, Turbo | `npm install`/`ci`/`run`, `npx`; pnpm and yarn's common verbs over the same installer; every decision by HK-19, HK-22, HK-40; tarballs kept by BLAKE3 | partial (pnpm and yarn lockfiles, Turbo) |
 | G6 | Preview | per-port origin, full pages, WebSocket, HMR; `port` and `server-ready` events | per-port origin on any host serving the pinned preview site, full pages and subresources, streaming, WebSocket to the preview's server, `port`, `server-ready`, `preview-message`; Vite's HMR and React Fast Refresh run; zone domain unnamed | partial |
 | G7 | Outbound network | fetch, CORS rules | `wasi:http` outgoing not provided; sockets never linked; Linux guest has no network | missing |
@@ -262,6 +262,14 @@ Each of Phase 1's seven items, against what it asked:
 7. `@holospace/api`: `boot`, `mount`, `fs`, `spawn`, `on`, `export`, `teardown` over the live tree; type-compatible with 1.5.3 and 1.6.4 (`npm run test:types`; the check found its `code` event's types wrong, now right).
 
 Gate: decisions accepted by the owner; baseline published; runtime kernel `verify` exits 0; the quickstart's `mount`, `fs` and `spawn` steps pass against a WASI program in Chromium, Firefox and WebKit, under the shell's strictest page policy. The three-phase prompt's further bar, the same tests in Playwright's Linux image, is not run here (Windows only).
+
+### Phase 1: the Linux bar (2026-12-02)
+
+The three-phase prompt's further bar, the same tests in Playwright's Linux image, now run: `mcr.microsoft.com/playwright:v1.56.1-noble` (the same Playwright as on Windows), the repository mounted, `shell/test/api.browser.test.mjs`, `blocking.browser.test.mjs`, `wasi.browser.test.mjs`, `derived.browser.test.mjs` and `csp.browser.test.mjs` in Chromium, Firefox and WebKit. All pass. The quickstart's first spawn to exit there: 406 / 670 / 1,260 ms.
+
+The one item left open on both systems, a tree kept by `persist` in WebKit, is closed. Measured in Playwright's WebKit on Windows and on Linux: a page has no `navigator.storage` (so no OPFS), what it puts in its Cache API is gone after a reload, and IndexedDB is kept. The store took the Cache API there. `shell/backing.mjs` now has an IndexedDB backing, taken after OPFS and before the Cache API, so Chromium and Firefox are unchanged; the persist test passes in all three engines, on Windows and in the Linux image, and its WebKit todo is removed. The shell's older suite (`browser.test.mjs`) also runs there, except its six x86 Linux machine tests, which need `machine/dist` (`npm run machine`), not built on this machine.
+
+Still open, as owner decisions: D2's domain for preview origins, and the legal review of the `@webcontainer/api` alias name.
 
 ## Phase 2 progress (2026-11-30)
 

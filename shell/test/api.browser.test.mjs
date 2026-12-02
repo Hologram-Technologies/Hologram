@@ -118,14 +118,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 }
 
 // Not part of the gate: a tree kept by `persist` is there again after a reload, from the browser's own durable store.
-// Open in WebKit as Playwright builds it: it has no OPFS on a page, and what a page puts in its Cache API is gone after
-// a reload, on Windows (seen 2026-11-30 with a bare cache.put, no Holospace code in the way) and on Linux (CI,
-// 2026-12-01), with or without a service worker (2026-12-01), though the store calls that backing durable. The shell's
-// own durability test, whose store is also the Cache API, survives a reload in Linux WebKit; why the API's does not is
-// not established. Safari's own storage is not tested here.
+// Playwright's WebKit has no OPFS on a page and loses what a page put in its Cache API across a reload (Windows and
+// Linux, measured 2026-12-02), but keeps IndexedDB; the store now takes IndexedDB before the Cache API
+// (backing.mjs's idbBacking), so the tree is kept there too. Safari's own storage is not tested here.
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
-  const todo = name === "webkit" ? "Playwright's WebKit keeps no Cache API entry a page wrote across a reload (Windows, and Linux in CI; a service worker does not change it)" : false;
-  test(`${name}: a tree kept by persist is there again after a reload`, { todo }, async () => {
+  test(`${name}: a tree kept by persist is there again after a reload`, async () => {
     const browser = await playwright[name].launch();
     try {
       const page = await (await browser.newContext()).newPage();
