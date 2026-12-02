@@ -13,20 +13,28 @@ export const PREROLL_MS = 300; // audio kept from before speech was detected, so
 export const MAX_QUESTION_S = 30;
 
 /** Sentences from a stream of text: each returned as soon as it ends (. ! ? or a line break), the rest kept. */
-export function sentencer({ min = 12 } = {}) {
-  let buf = "";
+// The first piece may end at a clause (a comma, a semicolon, a colon, a dash) once it is `first` characters long, so
+// the answer's first sound waits for a clause, not a whole sentence; any later piece that grows past `long` characters
+// with no sentence end yet is cut at its last clause, so no one piece keeps the voice waiting.
+export function sentencer({ min = 12, first = 24, long = 120 } = {}) {
+  let buf = "", said = 0;
+  const CLAUSE = /[,;:—–]["')\]]*\s+/g;
+  const clause = (s, from, earliest) => { let end = -1; for (const m of s.matchAll(CLAUSE)) if (m.index >= from) { end = m.index + m[0].length; if (earliest) break; } return end; };
   return {
     push(text) {
       buf += text;
       const out = [];
       for (;;) {
         const m = /([.!?…]+["')\]]*\s+|\n+)/.exec(buf.slice(min));
-        if (!m) break;
-        const end = min + m.index + m[0].length;
-        out.push(buf.slice(0, end).trim());
+        let end = m ? min + m.index + m[0].length : -1;
+        if (end < 0 && said === 0 && buf.length >= first) end = clause(buf, first - 1, true);
+        if (end < 0 && buf.length > long) end = clause(buf, min, false);
+        if (end < 0) break;
+        const piece = buf.slice(0, end).trim();
         buf = buf.slice(end);
+        if (piece) { out.push(piece); said += 1; }
       }
-      return out.filter(Boolean);
+      return out;
     },
     flush() { const s = buf.trim(); buf = ""; return s ? [s] : []; },
   };

@@ -40,6 +40,16 @@ test("the stream is cut into sentences as they end", () => {
   assert.deepEqual(s.flush(), ["Done"]);
 });
 
+test("the first piece ends at a clause, so the first sound waits for a clause; a long piece is cut at its last clause", () => {
+  const s = sentencer();
+  assert.deepEqual(s.push("The tallest mountain is Mount Everest, located in"), ["The tallest mountain is Mount Everest,"]);
+  assert.deepEqual(s.push(" the Himalayas, at 8,848 meters. Then"), ["located in the Himalayas, at 8,848 meters."]);
+  const long = sentencer({ long: 40 });
+  assert.deepEqual(long.push("Holospace is a browser runtime. "), ["Holospace is a browser runtime."]);
+  assert.deepEqual(long.push("It runs on every machine, in every browser, with no server at all and"), ["It runs on every machine, in every browser,"]);
+  assert.deepEqual(sentencer().push("Yes, it does, and"), [], "a short first clause waits");
+});
+
 test("a turn: heard, transcribed, answered, spoken sentence by sentence, then listening again", async () => {
   const { voice, played, events } = rig({ script: { 2: "speech", 8: "silence" } });
   assert.equal((await voice.press()).answer, "allow");
