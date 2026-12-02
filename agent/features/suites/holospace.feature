@@ -152,6 +152,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with delegate are answered by the agent kernel, by HolospaceDelegate
 
+  @HK-64 @build
+  Scenario: Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent
+    Given the model in app/src/HolospaceSourceProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with source are answered by the agent kernel, by HolospaceSource
+
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs

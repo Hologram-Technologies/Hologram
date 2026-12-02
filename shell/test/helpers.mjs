@@ -44,6 +44,7 @@ export const SPECS = {
   review: "./specs/review.json",
   policy: "./specs/policy.json",
   delegate: "./specs/delegate.json",
+  source: "./specs/source.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

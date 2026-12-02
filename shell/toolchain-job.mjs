@@ -92,8 +92,17 @@ const NODE_IMPORT = /(\bfrom\s*)(['"])node:(fs|path|crypto|os)\2/g;
 /** The set with each node: import written as its stand-in, the stand-ins added. Modules with none are unchanged. */
 export function withNodeStandIns(modules) {
   const out = new Map();
-  for (const [path, bytes] of modules) {
-    if (!/\.m?js$/.test(path)) { out.set(path, bytes); continue; }
+  for (const [path, given] of modules) {
+    if (!/\.m?js$/.test(path)) { out.set(path, given); continue; }
+    let bytes = given;
+    // generate/model.mjs reads its world's WIT beside itself (new URL('./core-wasm.wit', import.meta.url)), which a blob:
+    // address cannot resolve: the read is written as the job's own file path, the WIT's bytes given in __prismFiles.
+    if (path === "generate/model.mjs") {
+      const from = "new URL('./core-wasm.wit', import.meta.url)";
+      const source = dec.decode(bytes);
+      if (!source.includes(from)) throw Object.assign(new Error("generate/model.mjs no longer reads its WIT as this toolchain knows"), { code: "toolchain.generate" });
+      bytes = new TextEncoder().encode(source.replace(from, "'generate/core-wasm.wit'"));
+    }
     const text = dec.decode(bytes);
     if (!NODE_IMPORT.test(text)) { out.set(path, bytes); continue; }
     NODE_IMPORT.lastIndex = 0;
@@ -336,6 +345,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     }
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
+  if (job.command === "generate") return generateJob(job, imp);
   if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
@@ -598,6 +608,43 @@ async function evalJob(job, m, { admitted, lexlean, done }) {
     ...(stated ?? []).filter((v) => !v.passed).map((v) => diagnostic({ code: "eval.vector", message: "Acceptance vector " + v.index + " states " + JSON.stringify(v.stated.slice(0, 80)) + ", and the model answers " + JSON.stringify(String(v.answered ?? v.fault).slice(0, 80)) + ".", remediation: "Change the rule or the example in the model; the answer above is what the rule gives now." })),
   ];
   return done(faults + failing === 0 ? EXIT.OK : EXIT.FAILED, summary, diagnostics);
+}
+
+/**
+ * `generate` (generate/index.mjs's generate, without the disk): the typed client of a verified app in `job.language`,
+ * from its WIT world and model, by the release's own code model and writer. Gives the files and the record npx writes
+ * beside them (prism-generate.json, the same bytes), each with its BLAKE3 label.
+ */
+async function generateJob(job, imp) {
+  const LANGUAGES = ["js", "rust", "python"];
+  if (!LANGUAGES.includes(job.language)) return { code: EXIT.USAGE, error: `generate.language: generate writes ${LANGUAGES.join(", ")}; there is no ${job.language} writer` };
+  const files = new Map(job.modules);
+  globalThis.__prismFiles = new Map([["generate/core-wasm.wit", files.get("generate/core-wasm.wit")]]);
+  let written, model;
+  try {
+    const [codeModel, writer] = await Promise.all([imp("generate/model.mjs"), imp(`generate/${job.language}.mjs`)]);
+    model = await codeModel.codeModel(new Uint8Array(job.holo));
+    written = writer.write(model);
+  } catch (error) { return { code: EXIT.REFUSED, error: `${error?.code ?? "generate.failed"}: ${error?.message ?? error}` }; } finally { globalThis.__prismFiles = undefined; }
+  const [{ sha256Hex }, { blake3Hex }] = await Promise.all([imp("sha256.mjs"), imp("blake3.mjs")]);
+  const enc = new TextEncoder();
+  // The generator's identity as index.mjs computes it: sha256 over each .mjs and .wit file of the folder, sorted, LF ends.
+  let all = "";
+  for (const name of [...files.keys()].filter((p) => /^generate\/[^/]+\.(mjs|wit)$/.test(p)).map((p) => p.slice("generate/".length)).sort()) {
+    const text = dec.decode(files.get(`generate/${name}`)).replace(/\r\n/g, "\n");
+    all += `${name}\n${enc.encode(text).length}\n${text}`;
+  }
+  const record = {
+    schema: "prismpm/generate-record/1",
+    language: job.language,
+    generator: { name: "prism-code", version: job.version, sha256: await sha256Hex(enc.encode(all)) },
+    world: { contract: model.world.contract, blake3: model.world.digest.blake3, sha256: model.world.digest.sha256 },
+    model: { blake3: model.application.model.blake3, sha256: model.application.model.sha256 },
+    files: Object.fromEntries(await Promise.all(written.map(async ([name, text]) => [name, await sha256Hex(enc.encode(text))]))),
+  };
+  const sort = (v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v);
+  const recordText = `${JSON.stringify(sort(record), null, 2)}\n`;
+  return { code: EXIT.OK, files: [...written, ["prism-generate.json", recordText]].map(([name, text]) => [name, text, `blake3:${blake3Hex(enc.encode(text))}`]) };
 }
 
 /** What a worker keeps open between its jobs: see runJob's `warm`. */

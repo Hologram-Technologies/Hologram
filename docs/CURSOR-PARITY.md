@@ -658,3 +658,18 @@ Then (2026-12-01), the rest of Phase 3 wired into the page, the IDE and the CLI:
 - The CLI (3.3): `holospace-agent "<task>" --background [--read-only]` asks the paired tab to sign and send the task (`agent.delegate`, class network, so a write grant does not reach the person's devices); it prints the capsule's label, and the result arrives in the IDE's Agent Inbox.
 - Not here by design: Open VSX inside Prism IDE (the IDE's to load); opening `holo://` inside Prism registry and Foundry (theirs); a Sigstore signature checked in a page (prism-code's verify-attestation is Node only; the CLI checks it).
 
+
+## 15. Phase 4: the model is the one source of truth (2026-12-02)
+
+What sets Hologram IDE apart from Cursor and every other AI-first editor: the agent does not edit code and hope the tests catch it. It edits a LexLean model, which Lean's kernel checks before anything is shown; code is derived from the model, labelled by BLAKE3, and never edited by hand or by an agent.
+
+Built:
+- HK-64 `source` (LexLean, proved; 3 rules, 5 theorems; planted defect "an agent edits a derived file" refused by Lean's kernel). Where the workspace holds a Prism project, an agent writes only the model (every file of a Prism project its build reads; a `prism.toml` declares a project from its first write); what is derived from the model (anything under `.prism/`: builds, generated clients) is written only by the pinned toolchain; a workspace with no Prism project stays open, and even there nothing derived is written by an agent. Asked before every write to the agent's branch. Agent kernel: 22 words, 168 theorems, 285 vectors (prism-code 0.11.14).
+- Derived clients in every language, in the tab: the shell's `generate <app.holo> [--lang js|rust|python]` and the agent's `prism.generate` run the pinned prism-code's own code model and writers in the toolchain worker. Each language calls the one guest the model was built and proved into; none restates the logic. Only from an app the holospace verified and re-proved (an altered byte, or an unproved app, is refused). Written under `.prism/generate/<lang>/` with `prism-generate.json`; each file named by its BLAKE3 label. Tested against `npx prism-code@0.11.14 generate`: JavaScript with TypeScript declarations, Rust and Python, five files each, byte for byte, the record included.
+
+Agreed with the LexLean session (UOR-Foundation/lexlean PR 651), from what LexLean is today:
+- LexLean's own identities (source, semantic, build, attestation) are already BLAKE3; only the experimental kernel of PR 651 labels with sha256, and moving it is the maintainer's call.
+- Two tiers per save. Tier 1, every save, under 100 ms when remembered: the project's changed files in, diagnostics, the project's BLAKE3 address and a κ per module out (`lexlean check` already runs as wasm in the tab). Tier 2, a worker, seconds: proofs by Lean's kernel, the build, the derived clients (built).
+- Certified native Rust (LexLean's production export, per-root Lean-checked certificates) is bound to native Lean (about 1.5 GB a module): it runs off the tab, as a background task on the person's own device (3.1's capsules), its result kept by κ. There is no Java or TypeScript target in LexLean; the clients above are the languages today.
+
+Next, in order: LexLean's `fmt`, notation reader and module κ in the wasm the tab already pins (canonical model text before every save); the derived clients regenerated on save beside the build made ahead; the IDE showing them as read-only views with their labels and the proof that holds them; certified Rust as a background task.

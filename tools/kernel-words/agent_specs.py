@@ -612,5 +612,24 @@ spec("delegate", "HK-34", "Whether a task is delegated, run, and its result kept
   ("keep peer subset live valid branch unchecked", "refuse"), ("keep peer subset live valid branch checked", "keep"), ("run peer subset expired valid branch unchecked", "refuse")],
  "A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here")
 
+# HK-64 source: the model is the one source of truth (Phase 4, model-first)
+spec("source", "HK-64", "What may be written where the model is the source",
+ "decide whether a write lands, by what the path is: the model (LexLean sources, the project's registers and manifest), something derived from the model (a build, a generated client), or anything else",
+ [("path", ["model", "derived", "other"], "what the path holds: the model, a file derived from it (under .prism/), or anything else"),
+  ("principal", ["agent", "person", "toolchain"], "who writes: an agent, the person, or the pinned toolchain deriving from the model"),
+  ("mode", ["modelfirst", "open"], "whether the project keeps the model as its one source (a Prism project does), or not")],
+ ["write", "refuse"],
+ [([("path", "derived"), ("principal", "toolchain")], "write", "only the pinned toolchain writes what is derived from the model"),
+  ([("path", "derived")], "refuse", "a derived file is never edited by hand or by an agent: change the model and derive it again"),
+  ([("principal", "agent"), ("mode", "modelfirst"), ("path", "other")], "refuse", "where the model is the source, an agent writes only the model")],
+ "write", "the model, by anyone; anything else where the project is open",
+ [("never", [("path", "derived"), ("principal", "agent")], "write", "an agent never edits a derived file"),
+  ("never", [("path", "derived"), ("principal", "person")], "write", "a derived file is never edited by hand"),
+  ("never", [("principal", "agent"), ("mode", "modelfirst"), ("path", "other")], "write", "where the model is the source, an agent writes nothing but the model"),
+  ("always", [("path", "model"), ("principal", "agent")], "write", "an agent may always propose a change to the model"),
+  ("always", [("path", "derived"), ("principal", "toolchain")], "write", "the toolchain always writes what it derives")],
+ [("model agent modelfirst", "write"), ("derived agent modelfirst", "refuse"), ("other agent modelfirst", "refuse"), ("other agent open", "write"), ("derived toolchain modelfirst", "write"), ("derived person open", "refuse")],
+ "Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

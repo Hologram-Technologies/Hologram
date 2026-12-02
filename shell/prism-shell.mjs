@@ -39,7 +39,6 @@ export const NOT_SUPPORTED = Object.freeze({
   attest: "it signs with a key on this machine",
   "verify-attestation": "it checks signatures with sigstore's packages",
   export: "it writes a release's browser export to disk",
-  generate: "it writes bindings and a client to disk",
   "publish-model": "it writes the model beside its page on disk",
   manifest: "it lints prism.toml with its overlay, on disk",
   providers: "it starts providers on this machine",
@@ -53,9 +52,9 @@ export const NOT_SUPPORTED = Object.freeze({
 });
 export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** prism-code's verbs that run its toolchain as a program (toolchain.mjs), each resolved to the toolchain's κ. */
-export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects", "brief"]);
+export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects", "brief", "generate"]);
 /** prism-code's verbs the shell answers, and the shell's own `test` (vectors) and `share` (push's link, with no server). */
-export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "vectors", "test", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
+export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "generate", "vectors", "test", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** The status a line ends with when it is refused, a name is not found, a verb is not carried out here, or a process ends without a code. */
 export const STATUS = Object.freeze({ refused: 126, notfound: 127, notsupported: 69, killed: 130, time: 124, memory: 137, trap: 134 });
 /** Options of prism-code's verbs whose value is not a path. */

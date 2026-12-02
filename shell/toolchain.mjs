@@ -432,7 +432,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   /** Everything a job is given, each part held to its label. */
   async function job(command, extra = {}) {
     const { prismCode, lexlean, evaluator } = await read();
-    if (command === "inspect") return { command, version: prismCode.version, modules: await modules(), ...extra };
+    if (command === "inspect" || command === "generate") return { command, version: prismCode.version, modules: await modules(), ...extra };
     const [mods, gz, guest, kernelBytes] = await Promise.all([modules(), admit(lexlean.file), admit(evaluator), kernelFiles()]);
     const plain = (p) => ({ kappa: p.kappa, url: p.url, encoding: p.encoding });
     return {
@@ -532,6 +532,34 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         if (result.error) { say(2, `${result.error}\n`); return { code: result.code }; }
         say(1, typeof parsed.options.format === "string" ? result.text : parsed.options.json ? result.json : result.text);
         return { code: result.code };
+      }
+      // generate: the typed client of a verified app in a language (prism-code generate), derived from its model and
+      // never edited by hand: written under the project's .prism/generate/<language>/ with prism-generate.json beside it.
+      if (command === "generate") {
+        const form = "generate <app.holo> [--lang js|rust|python] [--out <dir>] [--json]";
+        const parsed = parseArgs(args, { values: ["lang", "out"], flags: ["json"] });
+        if (parsed.error) return usage(parsed.error, form);
+        if (parsed.positional.length !== 1) return usage("generate takes one app: its .holo", form);
+        const path = resolvePath(`/${cwd}`, parsed.positional[0]);
+        const holo = path === null ? null : await workspace.readFile(path).catch(() => null);
+        if (holo === null) { say(2, `load.path: /${path ?? parsed.positional[0]} does not exist\n`); return { code: EXIT.REFUSED }; }
+        const language = parsed.options.lang ?? "js";
+        // Derived only from a verified app: the holospace judges it first (sealed, identities, every vector, the proof
+        // record re-proved), as verify does; a holo it does not verify is generated from by nothing.
+        const judged = await judge(path, holo);
+        if (judged.code !== EXIT.OK) {
+          say(2, `generate: /${path} is not generated from: ${judged.diagnostics.map((d) => d.code).join(", ") || "not verified"}
+`);
+          return { code: EXIT.REFUSED };
+        }
+        const result = await run(await job("generate", { holo: holo.slice(), language }));
+        if (result.error) { say(2, `${result.error}\n`); return { code: result.code }; }
+        const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+        const out = parsed.options.out ? resolvePath(`/${cwd}`, parsed.options.out) : `${folder.replace(/\.prism\/build\/$/, "")}.prism/generate/${language}`;
+        for (const [name, text] of result.files) await workspace.writeFile(`${out}/${name}`, new TextEncoder().encode(text));
+        if (parsed.options.json) say(1, `${JSON.stringify({ language, out: `/${out}`, files: Object.fromEntries(result.files.map(([name, , label]) => [name, label])) }, null, 2)}\n`);
+        else say(1, `generate: ${result.files.length - 1} ${language} files and prism-generate.json in /${out}, derived from the app's model; edit the model, never these\n`);
+        return { code: EXIT.OK };
       }
       // lock and eval: prism-code's own (model-cli.mjs modelLock, modelEval), run as jobs on the model's files.
       if (command === "lock" || command === "eval" || command === "defects" || command === "brief") {
