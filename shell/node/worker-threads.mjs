@@ -6,6 +6,8 @@
 // 'error' event, then 'exit' with 1; terminate() ends it (1). A running worker keeps its parent alive unless unref'd;
 // a worker listening on its parentPort stays alive. receiveMessageOnPort, which waits, is refused.
 const ERROR = "__holospaceWorkerError";
+// The last thing a worker sends its parent, on the same port as its messages: every message before it has arrived.
+const LAST = "__holospaceWorkerLast";
 const notProvided = (what) => Object.assign(new Error(`${what} is not provided here`), { code: "ERR_NOT_PROVIDED" });
 
 export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, process, cwd, worker = null, toPath }) {
@@ -22,6 +24,7 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
       native.addEventListener("message", (event) => {
         const data = revive(event.data);
         if (data && typeof data === "object" && data[ERROR]) { this.emit("__error", data[ERROR]); return; }
+        if (data && typeof data === "object" && data[LAST]) { this.emit("__last"); return; }
         this.emit("message", data);
       });
       native.addEventListener("messageerror", (event) => this.emit("messageerror", event.data));
@@ -70,7 +73,7 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
 
   let threads = 0;
   class Worker extends EventEmitter {
-    #port; #child; #release; #exited = false; #exitCode = null; #resolveExit; #online = false;
+    #port; #child; #release; #exited = false; #exitCode = null; #resolveExit; #online = false; #last = false; #onLast = null;
     constructor(filename, options = {}) {
       super();
       if (!spawnChild) throw notProvided("worker_threads.Worker (this process cannot start others)");
@@ -81,6 +84,7 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
       const channel = new NativeChannel();
       this.#port = new MessagePort(channel.port1);
       this.#port.on("message", (value) => this.emit("message", value));
+      this.#port.on("__last", () => { this.#last = true; this.#onLast?.(); });
       this.#port.on("__error", (error) => this.emit("error", Object.assign(new Error(error.message), { name: error.name, stack: error.stack, code: error.code })));
       // The parent is kept alive by a running worker, not by its own end of the channel.
       this.#port.unref();
@@ -94,7 +98,10 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
         worker: { port: channel.port2, workerData: options.workerData ?? null, threadId: this.threadId, ...(options.resourceLimits?.stackSizeMb ? { stackSizeMb: Number(options.resourceLimits.stackSizeMb) } : {}) },
       }, {
         output: (fd, data) => { const out = fd === 2 ? process.stderr : process.stdout; if (!(fd === 2 ? options.stderr : options.stdout)) out.write(typeof data === "string" ? data : data); },
-        exit: (code) => this.#ended(code),
+        // A worker that ends by itself sent its last message first: its messages are given before its 'exit', as in
+        // Node (they travel on its port, its end on another way, so the end can come first). Not waited for long: a
+        // worker that was killed sends none.
+        exit: (code) => { if (this.#last) { this.#ended(code); return; } const timer = setTimeout(() => this.#ended(code), 1000); this.#onLast = () => { clearTimeout(timer); this.#ended(code); }; },
         error: (error) => { this.emit("error", error); this.#ended(1); },
       });
       queueMicrotask(() => { if (!this.#exited) { this.#online = true; this.emit("online"); } });
@@ -125,6 +132,8 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
     moveMessagePortToContext: () => { throw notProvided("worker_threads.moveMessagePortToContext"); },
     getEnvironmentData: () => undefined, setEnvironmentData() {},
     /** For the runtime: an uncaught error of this worker, told to its parent (its 'error' event). */
+    /** For the runtime, as this worker ends: its last message to its parent, after all the others. */
+    reportEnd() { if (!worker) return; try { worker.port.postMessage({ [LAST]: true }); } catch { /* closed */ } },
     reportError(error) { if (!worker) return false; try { worker.port.postMessage({ [ERROR]: { name: error?.name ?? "Error", message: String(error?.message ?? error), stack: error?.stack, code: error?.code } }); } catch { /* not sendable */ } return true; },
   };
 }

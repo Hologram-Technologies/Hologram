@@ -100,6 +100,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     if (finished) return;
     try { process.exitCode = code; process.emit("exit", code); } catch { /* an exit listener that throws ends nothing more */ }
     finished = true;
+    // A worker_threads worker tells its parent, on the port its messages took, that nothing follows.
+    if (worker) { try { core("worker_threads").reportEnd(); } catch { /* not a worker after all */ } }
     for (const [id, clear] of timers) (clear ?? native.clearTimeout)(id);
     timers.clear();
     resolveExit(process.exitCode ?? code);
