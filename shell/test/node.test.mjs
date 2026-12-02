@@ -610,3 +610,9 @@ test("url.pathToFileURL keeps a trailing separator, and crypto.hash works detach
   const { out } = await ours({ "main.js": code }, ["main.js"]);
   assert.equal(out, `file:///a/b/ file:///a/b file:///home/p/src/ ${(await import("node:crypto")).createHash("sha1").update("x").digest("hex")}\n`);
 });
+
+test("stream: a Transform given its own final still ends its readable side, as Node's does", async () => {
+  const code = `const { PassThrough } = require("stream"); const order = []; const p = new PassThrough({ final(cb) { order.push("final"); cb(); } }); p.on("data", (d) => order.push("data:" + d)); p.on("end", () => console.log(order.join(" "))); p.write("a"); p.end("b");`;
+  const { out } = await ours({ "main.js": code }, ["main.js"]);
+  assert.equal(out, "data:a data:b final\n");
+});

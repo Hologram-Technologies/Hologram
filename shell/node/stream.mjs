@@ -240,6 +240,9 @@ export function streamModule(EventEmitter) {
       super(options);
       if (typeof options.transform === "function") this._transform = options.transform;
       if (typeof options.flush === "function") this._flush = options.flush;
+      // A final of the caller's runs first; the transform's own end (flush, then the readable side ended) still follows,
+      // as Node's does (React Router's server entry passes one, to clear a timer).
+      if (typeof options.final === "function") { const own = Transform.prototype._final, theirs = options.final; this._final = (cb) => theirs.call(this, (error) => (error ? cb(error) : own.call(this, cb))); }
       this._read = () => {};
     }
     _transform() { throw Object.assign(new Error("The _transform() method is not implemented"), { code: "ERR_METHOD_NOT_IMPLEMENTED" }); }
