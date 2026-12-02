@@ -1,0 +1,231 @@
+\begin{lexlean}{HolospaceClaimProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceClaim}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: claimBreaksInv001,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  result: Bool,
+  body: (((((((project request verdict) <? 3) && ((project request tree) <? 2)) && ((project request toolchain) <? 2)) && ((project request scope) <? 2)) && ((project request tree) =? (HolospaceClaim::claimTreeOther))) && ((HolospaceClaim::claimJudge request) =? (HolospaceClaim::claimAnswerVerified)))
+}
+
+theorem{
+  name: claimInv001Holds,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  statement: ((claimBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceClaim::claimAnswerFailed,
+      HolospaceClaim::claimAnswerUnverified,
+      HolospaceClaim::claimAnswerVerified,
+      HolospaceClaim::claimJudge,
+      HolospaceClaim::claimRule1,
+      HolospaceClaim::claimRule2,
+      HolospaceClaim::claimRule3,
+      HolospaceClaim::claimRule4,
+      HolospaceClaim::claimRule5,
+      HolospaceClaim::claimScopePartial,
+      HolospaceClaim::claimScopeWhole,
+      HolospaceClaim::claimToolchainOther,
+      HolospaceClaim::claimToolchainPinned,
+      HolospaceClaim::claimTreeOther,
+      HolospaceClaim::claimTreeSame,
+      HolospaceClaim::claimVerdictFailed,
+      HolospaceClaim::claimVerdictNone,
+      HolospaceClaim::claimVerdictPassed,
+      claimBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimBreaksInv002,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  result: Bool,
+  body: (((((((project request verdict) <? 3) && ((project request tree) <? 2)) && ((project request toolchain) <? 2)) && ((project request scope) <? 2)) && ((project request toolchain) =? (HolospaceClaim::claimToolchainOther))) && ((HolospaceClaim::claimJudge request) =? (HolospaceClaim::claimAnswerVerified)))
+}
+
+theorem{
+  name: claimInv002Holds,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  statement: ((claimBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceClaim::claimAnswerFailed,
+      HolospaceClaim::claimAnswerUnverified,
+      HolospaceClaim::claimAnswerVerified,
+      HolospaceClaim::claimJudge,
+      HolospaceClaim::claimRule1,
+      HolospaceClaim::claimRule2,
+      HolospaceClaim::claimRule3,
+      HolospaceClaim::claimRule4,
+      HolospaceClaim::claimRule5,
+      HolospaceClaim::claimScopePartial,
+      HolospaceClaim::claimScopeWhole,
+      HolospaceClaim::claimToolchainOther,
+      HolospaceClaim::claimToolchainPinned,
+      HolospaceClaim::claimTreeOther,
+      HolospaceClaim::claimTreeSame,
+      HolospaceClaim::claimVerdictFailed,
+      HolospaceClaim::claimVerdictNone,
+      HolospaceClaim::claimVerdictPassed,
+      claimBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimBreaksInv003,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  result: Bool,
+  body: (((((((project request verdict) <? 3) && ((project request tree) <? 2)) && ((project request toolchain) <? 2)) && ((project request scope) <? 2)) && ((project request scope) =? (HolospaceClaim::claimScopePartial))) && ((HolospaceClaim::claimJudge request) =? (HolospaceClaim::claimAnswerVerified)))
+}
+
+theorem{
+  name: claimInv003Holds,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  statement: ((claimBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceClaim::claimAnswerFailed,
+      HolospaceClaim::claimAnswerUnverified,
+      HolospaceClaim::claimAnswerVerified,
+      HolospaceClaim::claimJudge,
+      HolospaceClaim::claimRule1,
+      HolospaceClaim::claimRule2,
+      HolospaceClaim::claimRule3,
+      HolospaceClaim::claimRule4,
+      HolospaceClaim::claimRule5,
+      HolospaceClaim::claimScopePartial,
+      HolospaceClaim::claimScopeWhole,
+      HolospaceClaim::claimToolchainOther,
+      HolospaceClaim::claimToolchainPinned,
+      HolospaceClaim::claimTreeOther,
+      HolospaceClaim::claimTreeSame,
+      HolospaceClaim::claimVerdictFailed,
+      HolospaceClaim::claimVerdictNone,
+      HolospaceClaim::claimVerdictPassed,
+      claimBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimBreaksInv004,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  result: Bool,
+  body: (((((((project request verdict) <? 3) && ((project request tree) <? 2)) && ((project request toolchain) <? 2)) && ((project request scope) <? 2)) && ((project request verdict) =? (HolospaceClaim::claimVerdictNone))) && ((HolospaceClaim::claimJudge request) =? (HolospaceClaim::claimAnswerVerified)))
+}
+
+theorem{
+  name: claimInv004Holds,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  statement: ((claimBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceClaim::claimAnswerFailed,
+      HolospaceClaim::claimAnswerUnverified,
+      HolospaceClaim::claimAnswerVerified,
+      HolospaceClaim::claimJudge,
+      HolospaceClaim::claimRule1,
+      HolospaceClaim::claimRule2,
+      HolospaceClaim::claimRule3,
+      HolospaceClaim::claimRule4,
+      HolospaceClaim::claimRule5,
+      HolospaceClaim::claimScopePartial,
+      HolospaceClaim::claimScopeWhole,
+      HolospaceClaim::claimToolchainOther,
+      HolospaceClaim::claimToolchainPinned,
+      HolospaceClaim::claimTreeOther,
+      HolospaceClaim::claimTreeSame,
+      HolospaceClaim::claimVerdictFailed,
+      HolospaceClaim::claimVerdictNone,
+      HolospaceClaim::claimVerdictPassed,
+      claimBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimBreaksInv005,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  result: Bool,
+  body: (((((((project request verdict) <? 3) && ((project request tree) <? 2)) && ((project request toolchain) <? 2)) && ((project request scope) <? 2)) && ((project request verdict) =? (HolospaceClaim::claimVerdictFailed))) && ((HolospaceClaim::claimJudge request) =? (HolospaceClaim::claimAnswerVerified)))
+}
+
+theorem{
+  name: claimInv005Holds,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  statement: ((claimBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceClaim::claimAnswerFailed,
+      HolospaceClaim::claimAnswerUnverified,
+      HolospaceClaim::claimAnswerVerified,
+      HolospaceClaim::claimJudge,
+      HolospaceClaim::claimRule1,
+      HolospaceClaim::claimRule2,
+      HolospaceClaim::claimRule3,
+      HolospaceClaim::claimRule4,
+      HolospaceClaim::claimRule5,
+      HolospaceClaim::claimScopePartial,
+      HolospaceClaim::claimScopeWhole,
+      HolospaceClaim::claimToolchainOther,
+      HolospaceClaim::claimToolchainPinned,
+      HolospaceClaim::claimTreeOther,
+      HolospaceClaim::claimTreeSame,
+      HolospaceClaim::claimVerdictFailed,
+      HolospaceClaim::claimVerdictNone,
+      HolospaceClaim::claimVerdictPassed,
+      claimBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimBreaksInv006,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  result: Bool,
+  body: ((((((((((project request verdict) <? 3) && ((project request tree) <? 2)) && ((project request toolchain) <? 2)) && ((project request scope) <? 2)) && ((project request verdict) =? (HolospaceClaim::claimVerdictPassed))) && ((project request tree) =? (HolospaceClaim::claimTreeSame))) && ((project request toolchain) =? (HolospaceClaim::claimToolchainPinned))) && ((project request scope) =? (HolospaceClaim::claimScopeWhole))) && (not ((HolospaceClaim::claimJudge request) =? (HolospaceClaim::claimAnswerVerified))))
+}
+
+theorem{
+  name: claimInv006Holds,
+  parameters: [request : HolospaceClaim::ClaimRequest],
+  statement: ((claimBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceClaim::claimAnswerFailed,
+      HolospaceClaim::claimAnswerUnverified,
+      HolospaceClaim::claimAnswerVerified,
+      HolospaceClaim::claimJudge,
+      HolospaceClaim::claimRule1,
+      HolospaceClaim::claimRule2,
+      HolospaceClaim::claimRule3,
+      HolospaceClaim::claimRule4,
+      HolospaceClaim::claimRule5,
+      HolospaceClaim::claimScopePartial,
+      HolospaceClaim::claimScopeWhole,
+      HolospaceClaim::claimToolchainOther,
+      HolospaceClaim::claimToolchainPinned,
+      HolospaceClaim::claimTreeOther,
+      HolospaceClaim::claimTreeSame,
+      HolospaceClaim::claimVerdictFailed,
+      HolospaceClaim::claimVerdictNone,
+      HolospaceClaim::claimVerdictPassed,
+      claimBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

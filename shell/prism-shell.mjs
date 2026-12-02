@@ -34,11 +34,8 @@ const enc = new TextEncoder();
 export const NOT_SUPPORTED = Object.freeze({
   dev: "it watches a folder on disk and serves the local studio",
   edit: "it serves an editor on this machine",
-  lock: "it is run on disk; the browser's build writes a stale lexlean.lock again itself, as prism-code build does",
   push: "it writes to a registry or a repository, with your credentials; share gives the link and the file",
   pull: "it fetches from a registry; open a holo link in the holospace page instead",
-  record: "it writes a recording beside the holo on disk",
-  replay: "it re-executes recordings read from disk",
   attest: "it signs with a key on this machine",
   "verify-attestation": "it checks signatures with sigstore's packages",
   export: "it writes a release's browser export to disk",
@@ -48,20 +45,17 @@ export const NOT_SUPPORTED = Object.freeze({
   providers: "it starts providers on this machine",
   skill: "it copies the Prism skill into a folder on disk",
   design: "it reads the design system from disk",
-  eval: "it is not carried in the browser's toolchain yet",
-  brief: "it reads the brief from disk",
-  defects: "it plants defects in a folder on disk",
   auth: "it keeps credentials on this machine", login: "it keeps credentials on this machine", logout: "it keeps credentials on this machine",
   containers: "it manages containers on this machine", container: "it manages containers on this machine",
   images: "it manages stored images on this machine", image: "it manages stored images on this machine",
   volumes: "it manages volumes on this machine", volume: "it manages volumes on this machine",
   system: "it reports on this machine",
 });
-export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", ...Object.keys(NOT_SUPPORTED)]);
+export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** prism-code's verbs that run its toolchain as a program (toolchain.mjs), each resolved to the toolchain's κ. */
-export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect"]);
+export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects", "brief"]);
 /** prism-code's verbs the shell answers, and the shell's own `test` (vectors) and `share` (push's link, with no server). */
-export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "vectors", "test", "share", ...Object.keys(NOT_SUPPORTED)]);
+export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "vectors", "test", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** The status a line ends with when it is refused, a name is not found, a verb is not carried out here, or a process ends without a code. */
 export const STATUS = Object.freeze({ refused: 126, notfound: 127, notsupported: 69, killed: 130, time: 124, memory: 137, trap: 134 });
 /** Options of prism-code's verbs whose value is not a path. */
@@ -137,6 +131,7 @@ export async function parse(line, context) {
   let command = null;
   const close = () => {
     if (command === null) return;
+    prismCalled(command);
     if (command.argv.length === 0 && command.redirects.length > 0) unread("redirect");
     if (command.argv.length === 0 && command.assigns.length === 0) unread("empty");
     pipeline.push(command);
@@ -166,6 +161,22 @@ export async function parse(line, context) {
   return list;
 }
 
+/**
+ * A line written as it is on a machine, `npx prism-code@<version> <verb> ...` or `prism-code <verb> ...`, is the verb
+ * itself: this shell's prism-code is the one the holospace pins, so the words before the verb are dropped and the
+ * version asked for is kept on the command (`asked`), for the shell to say when it is another. With no verb after
+ * them nothing is dropped, and the line is what it is.
+ */
+export function prismCalled(command) {
+  const argv = command.argv;
+  const at = argv[0] !== "npx" ? 0 : /^(-y|--yes)$/.test(argv[1] ?? "") ? 2 : 1;
+  const called = /^prism-code(?:@([0-9A-Za-z.+-]+))?$/.exec(argv[at] ?? "");
+  if (!called || !PRISM_COMMANDS.includes(argv[at + 1]) || (at === 0 && called[1] !== undefined)) return command;
+  argv.splice(0, at + 1);
+  command.asked = called[1] ?? "latest";
+  return command;
+}
+
 // ── paths ─────────────────────────────────────────────────────────────────────────────────────────
 /**
  * Where `path` is from the directory `cwd` (an absolute shell path, "/" the workspace's root): the workspace path
@@ -187,7 +198,7 @@ const shown = (at) => `/${at}`;
 // The paths a command names: its redirections, and for a builtin its arguments that are paths; for a program, every
 // argument that could be one (it has a /, or is . or ..), since what it does with them is its own.
 const PATH_BUILTINS = new Set(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir"]);
-const PRISM_PATHS = new Set([...TOOLCHAIN_COMMANDS, "vectors", "test", "run", "share"]);
+const PRISM_PATHS = new Set([...TOOLCHAIN_COMMANDS, "vectors", "test", "run", "share", "audit"]);
 /** The arguments of one of prism-code's verbs that name paths: not flags, not the values of TEXT_OPTIONS, and for run only its holo or project. */
 function prismPaths(name, args) {
   const out = [];
@@ -352,6 +363,8 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const env = { ...state.env, ...Object.fromEntries(command.assigns) };
     if (command.argv.length === 0) { Object.assign(state.env, Object.fromEntries(command.assigns)); return 0; }
     const [name, ...args] = command.argv;
+    // `npx prism-code@<version>`: the verb runs on the prism-code this holospace pins, which is said when it is another.
+    if (command.asked && command.asked !== "latest" && prism.version && command.asked !== prism.version) err(`${name}: prism-code ${prism.version} runs it here, the one this holospace pins, not ${command.asked}\n`);
     if (said.answer === "notfound") { err(`prism-shell: ${name}: not found: ${TOOLCHAIN_COMMANDS.includes(name) ? "this shell was given no toolchain to run prism-code's" : "no builtin and no program in this holospace's command table has that name"} (shell.notfound)\n`); return STATUS.notfound; }
     if (said.answer === "builtin") return builtin(name, args, { stdin, out, err, env });
     // run: a program from the table, as a process.
@@ -475,7 +488,8 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
           }
           return status;
         }
-        case "vectors": case "test": case "verify": case "run": case "share": return await judged(name, args, { say, fail, err });
+        case "vectors": case "test": case "verify": case "run": case "share": case "audit": return await judged(name, args, { say, fail, err });
+        case "record": case "replay": return await recorded(name, args, { say, fail, err });
         default:
           if (Object.hasOwn(NOT_SUPPORTED, name)) {
             err(`${name}: not supported here: ${NOT_SUPPORTED[name]}. Run it on your machine: npx prism-code@${prism.version ?? "latest"} ${[name, ...args].join(" ")} (shell.notsupported)\n`);
@@ -493,6 +507,72 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
   // named, or, with none named, the one `build` wrote under the folder named (the one the shell is in by default) or
   // under its model's folder. Each is judged by the holospace's own open path; nothing is taken from the toolchain
   // that built it.
+  /**
+   * prism-code's record and replay (replay.mjs, the same file as the pinned release's), on a holo the holospace judged:
+   *   record <app.holo> [--output <file>]            its acceptance vectors as a recording (prism/history/1 or /2)
+   *   replay <recording | dir>... --image <app.holo> [--json]   re-execute recordings; exit 0 unchanged, 1 diverged, 2 could not
+   */
+  async function recorded(name, argv, { say, fail, err }) {
+    const options = {}, positional = [];
+    const VALUES = name === "record" ? ["output"] : ["image"];
+    for (let i = 0; i < argv.length; i += 1) {
+      const arg = argv[i];
+      if (arg.startsWith("--") && arg.length > 2) {
+        const key = arg.slice(2);
+        if (VALUES.includes(key)) { const value = argv[++i]; if (typeof value !== "string" || value === "") { err(`--${key} takes a value\n`); return 64; } options[key] = value; }
+        else if (key === "json" && name === "replay") options.json = true;
+        else { err(`${name} has no option ${arg}\n\nUsage: ${name === "record" ? "record <app.holo> [--output <file>]" : "replay <recording | dir>... --image <app.holo> [--json]"}\n`); return 64; }
+      } else positional.push(arg);
+    }
+    if (typeof prism.app !== "function") return fail("this shell has no holospace to judge a holo with", 2);
+    const lib = await import("./vendor/prism-code/src/index.mjs");
+    const show = await import("./vendor/prism-code/src/replay.mjs");
+    const appOf = async (path) => {
+      const target = at(path);
+      const bytes = await workspace.readFile(target).catch(() => null);
+      if (bytes === null) return { error: `/${target}: no such file` };
+      const { verdict, app } = await prism.app(bytes);
+      return app ? { app } : { error: `/${target}: not judged: the launch verdict is ${verdict}` };
+    };
+    if (name === "record") {
+      if (positional.length !== 1) { err("record takes one artifact\n"); return 64; }
+      const { app, error } = await appOf(positional[0]);
+      if (!app) return fail(error, 2);
+      const text = lib.historyJson(await lib.acceptanceHistory(app));
+      if (options.output) await workspace.writeFile(at(options.output), new TextEncoder().encode(text)); else say(text);
+      return 0;
+    }
+    if (positional.length === 0) { err("replay takes at least one recording\n"); return 64; }
+    if (!options.image) { err("replay takes --image <app.holo>, the build to replay against\n"); return 64; }
+    const { app, error } = await appOf(options.image);
+    if (!app) { err(`could not replay: replay.holo: ${error}\n`); return 2; }
+    const files = [];
+    for (const p of positional) {
+      const target = at(p);
+      const info = await workspace.stat(target).catch(() => null);
+      if (!info) { err(`could not replay: replay.history: ${p} does not exist\n`); return 2; }
+      if (info.dir) files.push(...(await workspace.readDirectory(target)).filter((e) => !e.dir && /\.json$/i.test(e.name)).map((e) => e.name).sort().map((n) => (target === "" ? n : `${target}/${n}`)));
+      else files.push(target);
+    }
+    let result;
+    try { result = await lib.experimental_replay(app, await Promise.all(files.map((f) => workspace.readFile(f))), { throw: false, runtime: { name: "prism-code", version: prism.version } }); }
+    catch (error) { err(`could not replay: ${error?.check ?? error?.code}: ${error?.message}\n`); return 2; }
+    if (options.json) say(`${lib.canonicalJson({ schema: "prismpm/replay-result/1", ...result })}\n`);
+    else {
+      const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+      const target = result.statement ? `${result.application ?? "unnamed"}@sha256:${result.statement.subject[0].digest.sha256.slice(0, 12)}` : (result.application ?? "unnamed");
+      const lines = [`Replaying ${plural(files.length, "history").replace("historys", "histories")} against ${target}`];
+      result.histories.forEach((h, i) => {
+        const count = h.divergences.length;
+        lines.push(`  ${files[i].slice(files[i].lastIndexOf("/") + 1)}  ${plural(h.events, "event")}, ${count === 0 ? "no divergence" : plural(count, "divergence")}`);
+        for (const d of h.divergences) lines.push(`    event ${d.index}: request ${show.displayBytes(d.request)}`, `      recorded ${show.displayOutcome(d.expected)}`, `      replayed ${show.displayOutcome(d.actual)}`);
+      });
+      lines.push(result.divergenceCount === 0 ? "Replay: PASS  no divergence" : `Replay: FAIL  ${plural(result.divergenceCount, "divergence")} (DeterminismViolationError, replay.divergence)`);
+      say(`${lines.join("\n")}\n`);
+    }
+    return result.divergenceCount === 0 ? 0 : 1;
+  }
+
   async function judged(name, argv, { say, fail, err }) {
     const options = {};
     const positional = [];
@@ -508,7 +588,7 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
       } else positional.push(arg);
     }
     function usage(message) {
-      const forms = { vectors: "vectors [<app.holo>] [--json]", test: "test [<app.holo>] [--json]   (prism-code's vectors)", verify: "verify [<app.holo>] [--json]", run: "run [<app.holo | dir>] [<input> | --input <text>]", share: "share [<app.holo | dir>] [--json]" };
+      const forms = { vectors: "vectors [<app.holo>] [--json]", test: "test [<app.holo>] [--json]   (prism-code's vectors)", verify: "verify [<app.holo>] [--json]", run: "run [<app.holo | dir>] [<input> | --input <text>]", share: "share [<app.holo | dir>] [--json]", audit: "audit [<app.holo | dir>] [--json]" };
       err(`${message}\n\nUsage: ${forms[name]}\n`);
       return 64;
     }
@@ -574,6 +654,21 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
       return ok ? 0 : 1;
     }
     if (name === "share") return share({ bytes, label, file, target, json: options.json === true, say, err });
+    if (name === "audit") {
+      // inspect, vectors and verify read here, the proof record re-proved; the audit kept beside the holo by its label.
+      const { auditHolo } = await import("./prism-audit.mjs");
+      const { label: kept, audit } = await auditHolo(bytes, { open: prism.open, store: prism.store ?? null });
+      if (options.json) { say(`${JSON.stringify({ label: kept, ...audit }, null, 2)}
+`); return audit.clean ? 0 : 1; }
+      say(`/${target}: ${label}
+  verdict ${audit.verdict}, ${audit.proved ? `proved (${audit.theorems} theorems)` : "not proved"}, vectors ${audit.vectors ? `${audit.vectors.passed}/${audit.vectors.total}` : "none"}, ${audit.attestations.length} attestation${audit.attestations.length === 1 ? "" : "s"}
+`);
+      for (const f of audit.findings) say(`  ${f.code}: ${f.message}
+`);
+      say(`  ${audit.clean ? "clean" : `${audit.findings.length} finding${audit.findings.length === 1 ? "" : "s"}`}${kept ? `; the audit is ${kept}` : ""}
+`);
+      return audit.clean ? 0 : 1;
+    }
     // verify, when the shell has no toolchain: the holospace's judgement of the holo, the proof record re-proved here.
     const opened = await prism.open(bytes);
     const facts = opened.facts ?? {};
@@ -597,9 +692,14 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const version = prism.version ?? "latest";
     const page = prism.page ?? "https://hologram-technologies.github.io/holospace/space.html";
     const result = { schema: "prism/share-result/1", label, size: bytes.length, file, published: false, store: null, holo: null, link: `${page}#app=${label}`, run: null, downloaded: false, publish: `npx prism-code@${version} push ${file} github:<you>/<repo>` };
-    if (typeof prism.publish?.put === "function") {
-      const store = prism.publish.store;
-      const put = await prism.publish.put(bytes);
+    // A publisher is given as it is, or as a function asked now (prism-ipfs.mjs publisherOf: the person's settings).
+    const publisher = typeof prism.publish === "function" ? await prism.publish() : prism.publish;
+    if (typeof publisher?.put === "function") {
+      let put;
+      try { put = await publisher.put(bytes); } catch (error) { err(`share: not published: ${error?.message ?? error}${error?.code ? ` (${error.code})` : ""}
+`); return 2; }
+      // A store named by what was put in it (ipfs:<cid>, prism-ipfs.mjs) is known only once the put answers.
+      const store = put?.store ?? publisher.store;
       if (put?.label !== label) { err(`share: the store ${store} did not keep ${label}\n`); return 2; }
       Object.assign(result, { published: true, store, holo: `holo://${label}?from=${store}`, link: `${page}#app=${label}&from=${encodeURIComponent(store)}` });
       result.run = `npx prism-code@${version} run "${result.holo}"`;

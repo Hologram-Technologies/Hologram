@@ -1,0 +1,230 @@
+\begin{lexlean}{HolospaceEgress}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: egressHostGranted, parameters: [], result: Nat, body: 0}
+
+definition{name: egressHostUngranted, parameters: [], result: Nat, body: 1}
+
+definition{name: egressHostLoopback, parameters: [], result: Nat, body: 2}
+
+definition{name: egressSchemeHttps, parameters: [], result: Nat, body: 0}
+
+definition{name: egressSchemeHttp, parameters: [], result: Nat, body: 1}
+
+definition{name: egressCorsYes, parameters: [], result: Nat, body: 0}
+
+definition{name: egressCorsNo, parameters: [], result: Nat, body: 1}
+
+definition{name: egressRelayNone, parameters: [], result: Nat, body: 0}
+
+definition{name: egressRelayEnabled, parameters: [], result: Nat, body: 1}
+
+definition{name: egressPackNone, parameters: [], result: Nat, body: 0}
+
+definition{name: egressPackOpen, parameters: [], result: Nat, body: 1}
+
+definition{name: egressPackPrivate, parameters: [], result: Nat, body: 2}
+
+definition{name: egressPackLocal, parameters: [], result: Nat, body: 3}
+
+definition{name: egressAnswerDirect, parameters: [], result: Nat, body: 0}
+
+definition{name: egressAnswerRelay, parameters: [], result: Nat, body: 1}
+
+definition{name: egressAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: EgressRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: host, type: Nat},
+    {name: scheme, type: Nat},
+    {name: cors, type: Nat},
+    {name: relay, type: Nat},
+    {name: pack, type: Nat}
+  ]
+}
+
+definition{
+  name: egressByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressParseHost,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (egressHostGranted)) else (if (prim equal value 0x756e6772616e746564 : Bool) then (ctor Option.some [Nat] (egressHostUngranted)) else (if (prim equal value 0x6c6f6f706261636b : Bool) then (ctor Option.some [Nat] (egressHostLoopback)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: egressParseScheme,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6874747073 : Bool) then (ctor Option.some [Nat] (egressSchemeHttps)) else (if (prim equal value 0x68747470 : Bool) then (ctor Option.some [Nat] (egressSchemeHttp)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: egressParseCors,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (egressCorsYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (egressCorsNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: egressParseRelay,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (egressRelayNone)) else (if (prim equal value 0x656e61626c6564 : Bool) then (ctor Option.some [Nat] (egressRelayEnabled)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: egressParsePack,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (egressPackNone)) else (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (egressPackOpen)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (egressPackPrivate)) else (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (egressPackLocal)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: egressSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: egressFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (egressByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (egressFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: egressDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option EgressRequest),
+  body: (let e : Nat := (egressFieldEnd s start (Foundation.Bytes::byteLength s)); (match (egressParsePack (egressSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [EgressRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [EgressRequest] (record EgressRequest {host := v1, scheme := v2, cors := v3, relay := v4, pack := v5})) else (ctor Option.none [EgressRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option EgressRequest),
+  body: (let e : Nat := (egressFieldEnd s start (Foundation.Bytes::byteLength s)); (match (egressParseRelay (egressSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [EgressRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (egressDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [EgressRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option EgressRequest),
+  body: (let e : Nat := (egressFieldEnd s start (Foundation.Bytes::byteLength s)); (match (egressParseCors (egressSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [EgressRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (egressDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [EgressRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option EgressRequest),
+  body: (let e : Nat := (egressFieldEnd s start (Foundation.Bytes::byteLength s)); (match (egressParseScheme (egressSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [EgressRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (egressDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [EgressRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option EgressRequest),
+  body: (let e : Nat := (egressFieldEnd s start (Foundation.Bytes::byteLength s)); (match (egressParseHost (egressSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [EgressRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (egressDecodeField2 s (e + 1) v1) else (ctor Option.none [EgressRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressRule1,
+  parameters: [request : EgressRequest],
+  result: Bool,
+  body: ((project request host) =? (egressHostUngranted))
+}
+
+definition{
+  name: egressRule2,
+  parameters: [request : EgressRequest],
+  result: Bool,
+  body: (((project request pack) =? (egressPackLocal)) && ((project request host) =? (egressHostGranted)))
+}
+
+definition{
+  name: egressRule3,
+  parameters: [request : EgressRequest],
+  result: Bool,
+  body: (((project request scheme) =? (egressSchemeHttp)) && ((project request host) =? (egressHostGranted)))
+}
+
+definition{
+  name: egressRule4,
+  parameters: [request : EgressRequest],
+  result: Bool,
+  body: (((project request cors) =? (egressCorsNo)) && ((project request relay) =? (egressRelayEnabled)))
+}
+
+definition{
+  name: egressRule5,
+  parameters: [request : EgressRequest],
+  result: Bool,
+  body: ((project request cors) =? (egressCorsNo))
+}
+
+definition{
+  name: egressJudge,
+  parameters: [request : EgressRequest],
+  result: Nat,
+  body: (if (egressRule1 request) then (egressAnswerRefuse) else (if (egressRule2 request) then (egressAnswerRefuse) else (if (egressRule3 request) then (egressAnswerRefuse) else (if (egressRule4 request) then (egressAnswerRelay) else (if (egressRule5 request) then (egressAnswerRefuse) else (egressAnswerDirect))))))
+}
+
+definition{
+  name: egressEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (egressAnswerDirect)) then 0x646972656374 else (if (code =? (egressAnswerRelay)) then 0x72656c6179 else (if (code =? (egressAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: egressDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (egressDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (egressEncodeAnswer (egressJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

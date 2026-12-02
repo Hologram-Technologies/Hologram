@@ -1,0 +1,378 @@
+\begin{lexlean}{HolospaceEgressProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceEgress}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: egressBreaksInv001,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: ((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request host) =? (HolospaceEgress::egressHostUngranted))) && ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerDirect)))
+}
+
+theorem{
+  name: egressInv001Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressBreaksInv002,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: ((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request host) =? (HolospaceEgress::egressHostUngranted))) && ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerRelay)))
+}
+
+theorem{
+  name: egressInv002Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressBreaksInv003,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: (((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request pack) =? (HolospaceEgress::egressPackLocal))) && ((project request host) =? (HolospaceEgress::egressHostGranted))) && ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerDirect)))
+}
+
+theorem{
+  name: egressInv003Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressBreaksInv004,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: (((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request pack) =? (HolospaceEgress::egressPackLocal))) && ((project request host) =? (HolospaceEgress::egressHostGranted))) && ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerRelay)))
+}
+
+theorem{
+  name: egressInv004Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressBreaksInv005,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: (((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request scheme) =? (HolospaceEgress::egressSchemeHttp))) && ((project request host) =? (HolospaceEgress::egressHostGranted))) && ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerDirect)))
+}
+
+theorem{
+  name: egressInv005Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressBreaksInv006,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: (((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request scheme) =? (HolospaceEgress::egressSchemeHttp))) && ((project request host) =? (HolospaceEgress::egressHostGranted))) && ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerRelay)))
+}
+
+theorem{
+  name: egressInv006Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressBreaksInv007,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: ((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request relay) =? (HolospaceEgress::egressRelayNone))) && ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerRelay)))
+}
+
+theorem{
+  name: egressInv007Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressBreaksInv008,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: ((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request cors) =? (HolospaceEgress::egressCorsNo))) && ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerDirect)))
+}
+
+theorem{
+  name: egressInv008Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: egressBreaksInv009,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  result: Bool,
+  body: (((((((((((project request host) <? 3) && ((project request scheme) <? 2)) && ((project request cors) <? 2)) && ((project request relay) <? 2)) && ((project request pack) <? 4)) && ((project request host) =? (HolospaceEgress::egressHostGranted))) && ((project request scheme) =? (HolospaceEgress::egressSchemeHttps))) && ((project request cors) =? (HolospaceEgress::egressCorsYes))) && ((project request pack) =? (HolospaceEgress::egressPackPrivate))) && (not ((HolospaceEgress::egressJudge request) =? (HolospaceEgress::egressAnswerDirect))))
+}
+
+theorem{
+  name: egressInv009Holds,
+  parameters: [request : HolospaceEgress::EgressRequest],
+  statement: ((egressBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEgress::egressAnswerDirect,
+      HolospaceEgress::egressAnswerRefuse,
+      HolospaceEgress::egressAnswerRelay,
+      HolospaceEgress::egressCorsNo,
+      HolospaceEgress::egressCorsYes,
+      HolospaceEgress::egressHostGranted,
+      HolospaceEgress::egressHostLoopback,
+      HolospaceEgress::egressHostUngranted,
+      HolospaceEgress::egressJudge,
+      HolospaceEgress::egressPackLocal,
+      HolospaceEgress::egressPackNone,
+      HolospaceEgress::egressPackOpen,
+      HolospaceEgress::egressPackPrivate,
+      HolospaceEgress::egressRelayEnabled,
+      HolospaceEgress::egressRelayNone,
+      HolospaceEgress::egressRule1,
+      HolospaceEgress::egressRule2,
+      HolospaceEgress::egressRule3,
+      HolospaceEgress::egressRule4,
+      HolospaceEgress::egressRule5,
+      HolospaceEgress::egressSchemeHttp,
+      HolospaceEgress::egressSchemeHttps,
+      egressBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

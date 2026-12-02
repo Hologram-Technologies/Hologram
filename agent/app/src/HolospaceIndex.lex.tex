@@ -1,0 +1,266 @@
+\begin{lexlean}{HolospaceIndex}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: indexPlaceWorkspace, parameters: [], result: Nat, body: 0}
+
+definition{name: indexPlaceOutside, parameters: [], result: Nat, body: 1}
+
+definition{name: indexIgnoredNo, parameters: [], result: Nat, body: 0}
+
+definition{name: indexIgnoredYes, parameters: [], result: Nat, body: 1}
+
+definition{name: indexKindPlain, parameters: [], result: Nat, body: 0}
+
+definition{name: indexKindSecret, parameters: [], result: Nat, body: 1}
+
+definition{name: indexGrantNone, parameters: [], result: Nat, body: 0}
+
+definition{name: indexGrantGranted, parameters: [], result: Nat, body: 1}
+
+definition{name: indexTargetLocal, parameters: [], result: Nat, body: 0}
+
+definition{name: indexTargetDevices, parameters: [], result: Nat, body: 1}
+
+definition{name: indexTargetRemote, parameters: [], result: Nat, body: 2}
+
+definition{name: indexTargetProvider, parameters: [], result: Nat, body: 3}
+
+definition{name: indexPrivacyOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: indexPrivacyPrivate, parameters: [], result: Nat, body: 1}
+
+definition{name: indexPrivacyLocal, parameters: [], result: Nat, body: 2}
+
+definition{name: indexAnswerIndex, parameters: [], result: Nat, body: 0}
+
+definition{name: indexAnswerSkip, parameters: [], result: Nat, body: 1}
+
+definition{name: indexAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: IndexRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: place, type: Nat},
+    {name: ignored, type: Nat},
+    {name: kind, type: Nat},
+    {name: grant, type: Nat},
+    {name: target, type: Nat},
+    {name: privacy, type: Nat}
+  ]
+}
+
+definition{
+  name: indexByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexParsePlace,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x776f726b7370616365 : Bool) then (ctor Option.some [Nat] (indexPlaceWorkspace)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (indexPlaceOutside)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: indexParseIgnored,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (indexIgnoredNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (indexIgnoredYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: indexParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706c61696e : Bool) then (ctor Option.some [Nat] (indexKindPlain)) else (if (prim equal value 0x736563726574 : Bool) then (ctor Option.some [Nat] (indexKindSecret)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: indexParseGrant,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (indexGrantNone)) else (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (indexGrantGranted)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: indexParseTarget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (indexTargetLocal)) else (if (prim equal value 0x64657669636573 : Bool) then (ctor Option.some [Nat] (indexTargetDevices)) else (if (prim equal value 0x72656d6f7465 : Bool) then (ctor Option.some [Nat] (indexTargetRemote)) else (if (prim equal value 0x70726f7669646572 : Bool) then (ctor Option.some [Nat] (indexTargetProvider)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: indexParsePrivacy,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (indexPrivacyOpen)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (indexPrivacyPrivate)) else (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (indexPrivacyLocal)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: indexSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: indexFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (indexByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (indexFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: indexDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option IndexRequest),
+  body: (let e : Nat := (indexFieldEnd s start (Foundation.Bytes::byteLength s)); (match (indexParsePrivacy (indexSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IndexRequest])
+    | Option.some v6 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [IndexRequest] (record IndexRequest {place := v1, ignored := v2, kind := v3, grant := v4, target := v5, privacy := v6})) else (ctor Option.none [IndexRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option IndexRequest),
+  body: (let e : Nat := (indexFieldEnd s start (Foundation.Bytes::byteLength s)); (match (indexParseTarget (indexSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IndexRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (indexDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [IndexRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option IndexRequest),
+  body: (let e : Nat := (indexFieldEnd s start (Foundation.Bytes::byteLength s)); (match (indexParseGrant (indexSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IndexRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (indexDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [IndexRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option IndexRequest),
+  body: (let e : Nat := (indexFieldEnd s start (Foundation.Bytes::byteLength s)); (match (indexParseKind (indexSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IndexRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (indexDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [IndexRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option IndexRequest),
+  body: (let e : Nat := (indexFieldEnd s start (Foundation.Bytes::byteLength s)); (match (indexParseIgnored (indexSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IndexRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (indexDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [IndexRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option IndexRequest),
+  body: (let e : Nat := (indexFieldEnd s start (Foundation.Bytes::byteLength s)); (match (indexParsePlace (indexSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IndexRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (indexDecodeField2 s (e + 1) v1) else (ctor Option.none [IndexRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexRule1,
+  parameters: [request : IndexRequest],
+  result: Bool,
+  body: ((project request place) =? (indexPlaceOutside))
+}
+
+definition{
+  name: indexRule2,
+  parameters: [request : IndexRequest],
+  result: Bool,
+  body: ((project request target) =? (indexTargetProvider))
+}
+
+definition{
+  name: indexRule3,
+  parameters: [request : IndexRequest],
+  result: Bool,
+  body: ((project request ignored) =? (indexIgnoredYes))
+}
+
+definition{
+  name: indexRule4,
+  parameters: [request : IndexRequest],
+  result: Bool,
+  body: (((project request kind) =? (indexKindSecret)) && ((project request grant) =? (indexGrantNone)))
+}
+
+definition{
+  name: indexRule5,
+  parameters: [request : IndexRequest],
+  result: Bool,
+  body: (((project request target) =? (indexTargetRemote)) && ((project request kind) =? (indexKindSecret)))
+}
+
+definition{
+  name: indexRule6,
+  parameters: [request : IndexRequest],
+  result: Bool,
+  body: (((project request target) =? (indexTargetRemote)) && ((project request privacy) =? (indexPrivacyPrivate)))
+}
+
+definition{
+  name: indexRule7,
+  parameters: [request : IndexRequest],
+  result: Bool,
+  body: (((project request target) =? (indexTargetRemote)) && ((project request privacy) =? (indexPrivacyLocal)))
+}
+
+definition{
+  name: indexJudge,
+  parameters: [request : IndexRequest],
+  result: Nat,
+  body: (if (indexRule1 request) then (indexAnswerRefuse) else (if (indexRule2 request) then (indexAnswerRefuse) else (if (indexRule3 request) then (indexAnswerSkip) else (if (indexRule4 request) then (indexAnswerSkip) else (if (indexRule5 request) then (indexAnswerRefuse) else (if (indexRule6 request) then (indexAnswerRefuse) else (if (indexRule7 request) then (indexAnswerRefuse) else (indexAnswerIndex))))))))
+}
+
+definition{
+  name: indexEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (indexAnswerIndex)) then 0x696e646578 else (if (code =? (indexAnswerSkip)) then 0x736b6970 else (if (code =? (indexAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: indexDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (indexDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (indexEncodeAnswer (indexJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

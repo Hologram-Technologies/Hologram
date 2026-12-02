@@ -1,0 +1,310 @@
+\begin{lexlean}{HolospaceInstructProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceInstruct}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: instructBreaksInv001,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  result: Bool,
+  body: (((((((project request source) <? 4) && ((project request kind) <? 4)) && ((project request matched) <? 2)) && ((project request mention) <? 3)) && ((project request source) =? (HolospaceInstruct::instructSourceRemote))) && ((HolospaceInstruct::instructJudge request) =? (HolospaceInstruct::instructAnswerInclude)))
+}
+
+theorem{
+  name: instructInv001Holds,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  statement: ((instructBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstruct::instructAnswerInclude,
+      HolospaceInstruct::instructAnswerRefuse,
+      HolospaceInstruct::instructAnswerSkip,
+      HolospaceInstruct::instructJudge,
+      HolospaceInstruct::instructKindAlways,
+      HolospaceInstruct::instructKindGlob,
+      HolospaceInstruct::instructKindManual,
+      HolospaceInstruct::instructKindRequested,
+      HolospaceInstruct::instructMatchedNo,
+      HolospaceInstruct::instructMatchedYes,
+      HolospaceInstruct::instructMentionModel,
+      HolospaceInstruct::instructMentionNone,
+      HolospaceInstruct::instructMentionPerson,
+      HolospaceInstruct::instructRule1,
+      HolospaceInstruct::instructRule2,
+      HolospaceInstruct::instructRule3,
+      HolospaceInstruct::instructRule4,
+      HolospaceInstruct::instructRule5,
+      HolospaceInstruct::instructRule6,
+      HolospaceInstruct::instructRule7,
+      HolospaceInstruct::instructSourceModel,
+      HolospaceInstruct::instructSourcePerson,
+      HolospaceInstruct::instructSourceRemote,
+      HolospaceInstruct::instructSourceWorkspace,
+      instructBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructBreaksInv002,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  result: Bool,
+  body: (((((((project request source) <? 4) && ((project request kind) <? 4)) && ((project request matched) <? 2)) && ((project request mention) <? 3)) && ((project request source) =? (HolospaceInstruct::instructSourceModel))) && ((HolospaceInstruct::instructJudge request) =? (HolospaceInstruct::instructAnswerInclude)))
+}
+
+theorem{
+  name: instructInv002Holds,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  statement: ((instructBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstruct::instructAnswerInclude,
+      HolospaceInstruct::instructAnswerRefuse,
+      HolospaceInstruct::instructAnswerSkip,
+      HolospaceInstruct::instructJudge,
+      HolospaceInstruct::instructKindAlways,
+      HolospaceInstruct::instructKindGlob,
+      HolospaceInstruct::instructKindManual,
+      HolospaceInstruct::instructKindRequested,
+      HolospaceInstruct::instructMatchedNo,
+      HolospaceInstruct::instructMatchedYes,
+      HolospaceInstruct::instructMentionModel,
+      HolospaceInstruct::instructMentionNone,
+      HolospaceInstruct::instructMentionPerson,
+      HolospaceInstruct::instructRule1,
+      HolospaceInstruct::instructRule2,
+      HolospaceInstruct::instructRule3,
+      HolospaceInstruct::instructRule4,
+      HolospaceInstruct::instructRule5,
+      HolospaceInstruct::instructRule6,
+      HolospaceInstruct::instructRule7,
+      HolospaceInstruct::instructSourceModel,
+      HolospaceInstruct::instructSourcePerson,
+      HolospaceInstruct::instructSourceRemote,
+      HolospaceInstruct::instructSourceWorkspace,
+      instructBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructBreaksInv003,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  result: Bool,
+  body: ((((((((project request source) <? 4) && ((project request kind) <? 4)) && ((project request matched) <? 2)) && ((project request mention) <? 3)) && ((project request kind) =? (HolospaceInstruct::instructKindManual))) && ((project request mention) =? (HolospaceInstruct::instructMentionModel))) && ((HolospaceInstruct::instructJudge request) =? (HolospaceInstruct::instructAnswerInclude)))
+}
+
+theorem{
+  name: instructInv003Holds,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  statement: ((instructBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstruct::instructAnswerInclude,
+      HolospaceInstruct::instructAnswerRefuse,
+      HolospaceInstruct::instructAnswerSkip,
+      HolospaceInstruct::instructJudge,
+      HolospaceInstruct::instructKindAlways,
+      HolospaceInstruct::instructKindGlob,
+      HolospaceInstruct::instructKindManual,
+      HolospaceInstruct::instructKindRequested,
+      HolospaceInstruct::instructMatchedNo,
+      HolospaceInstruct::instructMatchedYes,
+      HolospaceInstruct::instructMentionModel,
+      HolospaceInstruct::instructMentionNone,
+      HolospaceInstruct::instructMentionPerson,
+      HolospaceInstruct::instructRule1,
+      HolospaceInstruct::instructRule2,
+      HolospaceInstruct::instructRule3,
+      HolospaceInstruct::instructRule4,
+      HolospaceInstruct::instructRule5,
+      HolospaceInstruct::instructRule6,
+      HolospaceInstruct::instructRule7,
+      HolospaceInstruct::instructSourceModel,
+      HolospaceInstruct::instructSourcePerson,
+      HolospaceInstruct::instructSourceRemote,
+      HolospaceInstruct::instructSourceWorkspace,
+      instructBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructBreaksInv004,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  result: Bool,
+  body: ((((((((project request source) <? 4) && ((project request kind) <? 4)) && ((project request matched) <? 2)) && ((project request mention) <? 3)) && ((project request kind) =? (HolospaceInstruct::instructKindManual))) && ((project request mention) =? (HolospaceInstruct::instructMentionNone))) && ((HolospaceInstruct::instructJudge request) =? (HolospaceInstruct::instructAnswerInclude)))
+}
+
+theorem{
+  name: instructInv004Holds,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  statement: ((instructBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstruct::instructAnswerInclude,
+      HolospaceInstruct::instructAnswerRefuse,
+      HolospaceInstruct::instructAnswerSkip,
+      HolospaceInstruct::instructJudge,
+      HolospaceInstruct::instructKindAlways,
+      HolospaceInstruct::instructKindGlob,
+      HolospaceInstruct::instructKindManual,
+      HolospaceInstruct::instructKindRequested,
+      HolospaceInstruct::instructMatchedNo,
+      HolospaceInstruct::instructMatchedYes,
+      HolospaceInstruct::instructMentionModel,
+      HolospaceInstruct::instructMentionNone,
+      HolospaceInstruct::instructMentionPerson,
+      HolospaceInstruct::instructRule1,
+      HolospaceInstruct::instructRule2,
+      HolospaceInstruct::instructRule3,
+      HolospaceInstruct::instructRule4,
+      HolospaceInstruct::instructRule5,
+      HolospaceInstruct::instructRule6,
+      HolospaceInstruct::instructRule7,
+      HolospaceInstruct::instructSourceModel,
+      HolospaceInstruct::instructSourcePerson,
+      HolospaceInstruct::instructSourceRemote,
+      HolospaceInstruct::instructSourceWorkspace,
+      instructBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructBreaksInv005,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  result: Bool,
+  body: (((((((((project request source) <? 4) && ((project request kind) <? 4)) && ((project request matched) <? 2)) && ((project request mention) <? 3)) && ((project request kind) =? (HolospaceInstruct::instructKindGlob))) && ((project request matched) =? (HolospaceInstruct::instructMatchedNo))) && ((project request mention) =? (HolospaceInstruct::instructMentionNone))) && ((HolospaceInstruct::instructJudge request) =? (HolospaceInstruct::instructAnswerInclude)))
+}
+
+theorem{
+  name: instructInv005Holds,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  statement: ((instructBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstruct::instructAnswerInclude,
+      HolospaceInstruct::instructAnswerRefuse,
+      HolospaceInstruct::instructAnswerSkip,
+      HolospaceInstruct::instructJudge,
+      HolospaceInstruct::instructKindAlways,
+      HolospaceInstruct::instructKindGlob,
+      HolospaceInstruct::instructKindManual,
+      HolospaceInstruct::instructKindRequested,
+      HolospaceInstruct::instructMatchedNo,
+      HolospaceInstruct::instructMatchedYes,
+      HolospaceInstruct::instructMentionModel,
+      HolospaceInstruct::instructMentionNone,
+      HolospaceInstruct::instructMentionPerson,
+      HolospaceInstruct::instructRule1,
+      HolospaceInstruct::instructRule2,
+      HolospaceInstruct::instructRule3,
+      HolospaceInstruct::instructRule4,
+      HolospaceInstruct::instructRule5,
+      HolospaceInstruct::instructRule6,
+      HolospaceInstruct::instructRule7,
+      HolospaceInstruct::instructSourceModel,
+      HolospaceInstruct::instructSourcePerson,
+      HolospaceInstruct::instructSourceRemote,
+      HolospaceInstruct::instructSourceWorkspace,
+      instructBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructBreaksInv006,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  result: Bool,
+  body: ((((((((project request source) <? 4) && ((project request kind) <? 4)) && ((project request matched) <? 2)) && ((project request mention) <? 3)) && ((project request source) =? (HolospaceInstruct::instructSourceWorkspace))) && ((project request kind) =? (HolospaceInstruct::instructKindAlways))) && (not ((HolospaceInstruct::instructJudge request) =? (HolospaceInstruct::instructAnswerInclude))))
+}
+
+theorem{
+  name: instructInv006Holds,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  statement: ((instructBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstruct::instructAnswerInclude,
+      HolospaceInstruct::instructAnswerRefuse,
+      HolospaceInstruct::instructAnswerSkip,
+      HolospaceInstruct::instructJudge,
+      HolospaceInstruct::instructKindAlways,
+      HolospaceInstruct::instructKindGlob,
+      HolospaceInstruct::instructKindManual,
+      HolospaceInstruct::instructKindRequested,
+      HolospaceInstruct::instructMatchedNo,
+      HolospaceInstruct::instructMatchedYes,
+      HolospaceInstruct::instructMentionModel,
+      HolospaceInstruct::instructMentionNone,
+      HolospaceInstruct::instructMentionPerson,
+      HolospaceInstruct::instructRule1,
+      HolospaceInstruct::instructRule2,
+      HolospaceInstruct::instructRule3,
+      HolospaceInstruct::instructRule4,
+      HolospaceInstruct::instructRule5,
+      HolospaceInstruct::instructRule6,
+      HolospaceInstruct::instructRule7,
+      HolospaceInstruct::instructSourceModel,
+      HolospaceInstruct::instructSourcePerson,
+      HolospaceInstruct::instructSourceRemote,
+      HolospaceInstruct::instructSourceWorkspace,
+      instructBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: instructBreaksInv007,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  result: Bool,
+  body: ((((((((project request source) <? 4) && ((project request kind) <? 4)) && ((project request matched) <? 2)) && ((project request mention) <? 3)) && ((project request source) =? (HolospaceInstruct::instructSourcePerson))) && ((project request kind) =? (HolospaceInstruct::instructKindAlways))) && (not ((HolospaceInstruct::instructJudge request) =? (HolospaceInstruct::instructAnswerInclude))))
+}
+
+theorem{
+  name: instructInv007Holds,
+  parameters: [request : HolospaceInstruct::InstructRequest],
+  statement: ((instructBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceInstruct::instructAnswerInclude,
+      HolospaceInstruct::instructAnswerRefuse,
+      HolospaceInstruct::instructAnswerSkip,
+      HolospaceInstruct::instructJudge,
+      HolospaceInstruct::instructKindAlways,
+      HolospaceInstruct::instructKindGlob,
+      HolospaceInstruct::instructKindManual,
+      HolospaceInstruct::instructKindRequested,
+      HolospaceInstruct::instructMatchedNo,
+      HolospaceInstruct::instructMatchedYes,
+      HolospaceInstruct::instructMentionModel,
+      HolospaceInstruct::instructMentionNone,
+      HolospaceInstruct::instructMentionPerson,
+      HolospaceInstruct::instructRule1,
+      HolospaceInstruct::instructRule2,
+      HolospaceInstruct::instructRule3,
+      HolospaceInstruct::instructRule4,
+      HolospaceInstruct::instructRule5,
+      HolospaceInstruct::instructRule6,
+      HolospaceInstruct::instructRule7,
+      HolospaceInstruct::instructSourceModel,
+      HolospaceInstruct::instructSourcePerson,
+      HolospaceInstruct::instructSourceRemote,
+      HolospaceInstruct::instructSourceWorkspace,
+      instructBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

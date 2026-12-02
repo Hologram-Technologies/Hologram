@@ -1,0 +1,369 @@
+\begin{lexlean}{HolospaceIndexProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceIndex}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: indexBreaksInv001,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  result: Bool,
+  body: (((((((((project request place) <? 2) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request grant) <? 2)) && ((project request target) <? 4)) && ((project request privacy) <? 3)) && ((project request ignored) =? (HolospaceIndex::indexIgnoredYes))) && ((HolospaceIndex::indexJudge request) =? (HolospaceIndex::indexAnswerIndex)))
+}
+
+theorem{
+  name: indexInv001Holds,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  statement: ((indexBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIndex::indexAnswerIndex,
+      HolospaceIndex::indexAnswerRefuse,
+      HolospaceIndex::indexAnswerSkip,
+      HolospaceIndex::indexGrantGranted,
+      HolospaceIndex::indexGrantNone,
+      HolospaceIndex::indexIgnoredNo,
+      HolospaceIndex::indexIgnoredYes,
+      HolospaceIndex::indexJudge,
+      HolospaceIndex::indexKindPlain,
+      HolospaceIndex::indexKindSecret,
+      HolospaceIndex::indexPlaceOutside,
+      HolospaceIndex::indexPlaceWorkspace,
+      HolospaceIndex::indexPrivacyLocal,
+      HolospaceIndex::indexPrivacyOpen,
+      HolospaceIndex::indexPrivacyPrivate,
+      HolospaceIndex::indexRule1,
+      HolospaceIndex::indexRule2,
+      HolospaceIndex::indexRule3,
+      HolospaceIndex::indexRule4,
+      HolospaceIndex::indexRule5,
+      HolospaceIndex::indexRule6,
+      HolospaceIndex::indexRule7,
+      HolospaceIndex::indexTargetDevices,
+      HolospaceIndex::indexTargetLocal,
+      HolospaceIndex::indexTargetProvider,
+      HolospaceIndex::indexTargetRemote,
+      indexBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexBreaksInv002,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  result: Bool,
+  body: (((((((((project request place) <? 2) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request grant) <? 2)) && ((project request target) <? 4)) && ((project request privacy) <? 3)) && ((project request place) =? (HolospaceIndex::indexPlaceOutside))) && ((HolospaceIndex::indexJudge request) =? (HolospaceIndex::indexAnswerIndex)))
+}
+
+theorem{
+  name: indexInv002Holds,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  statement: ((indexBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIndex::indexAnswerIndex,
+      HolospaceIndex::indexAnswerRefuse,
+      HolospaceIndex::indexAnswerSkip,
+      HolospaceIndex::indexGrantGranted,
+      HolospaceIndex::indexGrantNone,
+      HolospaceIndex::indexIgnoredNo,
+      HolospaceIndex::indexIgnoredYes,
+      HolospaceIndex::indexJudge,
+      HolospaceIndex::indexKindPlain,
+      HolospaceIndex::indexKindSecret,
+      HolospaceIndex::indexPlaceOutside,
+      HolospaceIndex::indexPlaceWorkspace,
+      HolospaceIndex::indexPrivacyLocal,
+      HolospaceIndex::indexPrivacyOpen,
+      HolospaceIndex::indexPrivacyPrivate,
+      HolospaceIndex::indexRule1,
+      HolospaceIndex::indexRule2,
+      HolospaceIndex::indexRule3,
+      HolospaceIndex::indexRule4,
+      HolospaceIndex::indexRule5,
+      HolospaceIndex::indexRule6,
+      HolospaceIndex::indexRule7,
+      HolospaceIndex::indexTargetDevices,
+      HolospaceIndex::indexTargetLocal,
+      HolospaceIndex::indexTargetProvider,
+      HolospaceIndex::indexTargetRemote,
+      indexBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexBreaksInv003,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  result: Bool,
+  body: (((((((((project request place) <? 2) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request grant) <? 2)) && ((project request target) <? 4)) && ((project request privacy) <? 3)) && ((project request target) =? (HolospaceIndex::indexTargetProvider))) && ((HolospaceIndex::indexJudge request) =? (HolospaceIndex::indexAnswerIndex)))
+}
+
+theorem{
+  name: indexInv003Holds,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  statement: ((indexBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIndex::indexAnswerIndex,
+      HolospaceIndex::indexAnswerRefuse,
+      HolospaceIndex::indexAnswerSkip,
+      HolospaceIndex::indexGrantGranted,
+      HolospaceIndex::indexGrantNone,
+      HolospaceIndex::indexIgnoredNo,
+      HolospaceIndex::indexIgnoredYes,
+      HolospaceIndex::indexJudge,
+      HolospaceIndex::indexKindPlain,
+      HolospaceIndex::indexKindSecret,
+      HolospaceIndex::indexPlaceOutside,
+      HolospaceIndex::indexPlaceWorkspace,
+      HolospaceIndex::indexPrivacyLocal,
+      HolospaceIndex::indexPrivacyOpen,
+      HolospaceIndex::indexPrivacyPrivate,
+      HolospaceIndex::indexRule1,
+      HolospaceIndex::indexRule2,
+      HolospaceIndex::indexRule3,
+      HolospaceIndex::indexRule4,
+      HolospaceIndex::indexRule5,
+      HolospaceIndex::indexRule6,
+      HolospaceIndex::indexRule7,
+      HolospaceIndex::indexTargetDevices,
+      HolospaceIndex::indexTargetLocal,
+      HolospaceIndex::indexTargetProvider,
+      HolospaceIndex::indexTargetRemote,
+      indexBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexBreaksInv004,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  result: Bool,
+  body: ((((((((((project request place) <? 2) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request grant) <? 2)) && ((project request target) <? 4)) && ((project request privacy) <? 3)) && ((project request kind) =? (HolospaceIndex::indexKindSecret))) && ((project request grant) =? (HolospaceIndex::indexGrantNone))) && ((HolospaceIndex::indexJudge request) =? (HolospaceIndex::indexAnswerIndex)))
+}
+
+theorem{
+  name: indexInv004Holds,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  statement: ((indexBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIndex::indexAnswerIndex,
+      HolospaceIndex::indexAnswerRefuse,
+      HolospaceIndex::indexAnswerSkip,
+      HolospaceIndex::indexGrantGranted,
+      HolospaceIndex::indexGrantNone,
+      HolospaceIndex::indexIgnoredNo,
+      HolospaceIndex::indexIgnoredYes,
+      HolospaceIndex::indexJudge,
+      HolospaceIndex::indexKindPlain,
+      HolospaceIndex::indexKindSecret,
+      HolospaceIndex::indexPlaceOutside,
+      HolospaceIndex::indexPlaceWorkspace,
+      HolospaceIndex::indexPrivacyLocal,
+      HolospaceIndex::indexPrivacyOpen,
+      HolospaceIndex::indexPrivacyPrivate,
+      HolospaceIndex::indexRule1,
+      HolospaceIndex::indexRule2,
+      HolospaceIndex::indexRule3,
+      HolospaceIndex::indexRule4,
+      HolospaceIndex::indexRule5,
+      HolospaceIndex::indexRule6,
+      HolospaceIndex::indexRule7,
+      HolospaceIndex::indexTargetDevices,
+      HolospaceIndex::indexTargetLocal,
+      HolospaceIndex::indexTargetProvider,
+      HolospaceIndex::indexTargetRemote,
+      indexBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexBreaksInv005,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  result: Bool,
+  body: ((((((((((project request place) <? 2) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request grant) <? 2)) && ((project request target) <? 4)) && ((project request privacy) <? 3)) && ((project request kind) =? (HolospaceIndex::indexKindSecret))) && ((project request target) =? (HolospaceIndex::indexTargetRemote))) && ((HolospaceIndex::indexJudge request) =? (HolospaceIndex::indexAnswerIndex)))
+}
+
+theorem{
+  name: indexInv005Holds,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  statement: ((indexBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIndex::indexAnswerIndex,
+      HolospaceIndex::indexAnswerRefuse,
+      HolospaceIndex::indexAnswerSkip,
+      HolospaceIndex::indexGrantGranted,
+      HolospaceIndex::indexGrantNone,
+      HolospaceIndex::indexIgnoredNo,
+      HolospaceIndex::indexIgnoredYes,
+      HolospaceIndex::indexJudge,
+      HolospaceIndex::indexKindPlain,
+      HolospaceIndex::indexKindSecret,
+      HolospaceIndex::indexPlaceOutside,
+      HolospaceIndex::indexPlaceWorkspace,
+      HolospaceIndex::indexPrivacyLocal,
+      HolospaceIndex::indexPrivacyOpen,
+      HolospaceIndex::indexPrivacyPrivate,
+      HolospaceIndex::indexRule1,
+      HolospaceIndex::indexRule2,
+      HolospaceIndex::indexRule3,
+      HolospaceIndex::indexRule4,
+      HolospaceIndex::indexRule5,
+      HolospaceIndex::indexRule6,
+      HolospaceIndex::indexRule7,
+      HolospaceIndex::indexTargetDevices,
+      HolospaceIndex::indexTargetLocal,
+      HolospaceIndex::indexTargetProvider,
+      HolospaceIndex::indexTargetRemote,
+      indexBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexBreaksInv006,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  result: Bool,
+  body: ((((((((((project request place) <? 2) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request grant) <? 2)) && ((project request target) <? 4)) && ((project request privacy) <? 3)) && ((project request target) =? (HolospaceIndex::indexTargetRemote))) && ((project request privacy) =? (HolospaceIndex::indexPrivacyLocal))) && ((HolospaceIndex::indexJudge request) =? (HolospaceIndex::indexAnswerIndex)))
+}
+
+theorem{
+  name: indexInv006Holds,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  statement: ((indexBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIndex::indexAnswerIndex,
+      HolospaceIndex::indexAnswerRefuse,
+      HolospaceIndex::indexAnswerSkip,
+      HolospaceIndex::indexGrantGranted,
+      HolospaceIndex::indexGrantNone,
+      HolospaceIndex::indexIgnoredNo,
+      HolospaceIndex::indexIgnoredYes,
+      HolospaceIndex::indexJudge,
+      HolospaceIndex::indexKindPlain,
+      HolospaceIndex::indexKindSecret,
+      HolospaceIndex::indexPlaceOutside,
+      HolospaceIndex::indexPlaceWorkspace,
+      HolospaceIndex::indexPrivacyLocal,
+      HolospaceIndex::indexPrivacyOpen,
+      HolospaceIndex::indexPrivacyPrivate,
+      HolospaceIndex::indexRule1,
+      HolospaceIndex::indexRule2,
+      HolospaceIndex::indexRule3,
+      HolospaceIndex::indexRule4,
+      HolospaceIndex::indexRule5,
+      HolospaceIndex::indexRule6,
+      HolospaceIndex::indexRule7,
+      HolospaceIndex::indexTargetDevices,
+      HolospaceIndex::indexTargetLocal,
+      HolospaceIndex::indexTargetProvider,
+      HolospaceIndex::indexTargetRemote,
+      indexBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexBreaksInv007,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  result: Bool,
+  body: ((((((((((project request place) <? 2) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request grant) <? 2)) && ((project request target) <? 4)) && ((project request privacy) <? 3)) && ((project request target) =? (HolospaceIndex::indexTargetRemote))) && ((project request privacy) =? (HolospaceIndex::indexPrivacyPrivate))) && ((HolospaceIndex::indexJudge request) =? (HolospaceIndex::indexAnswerIndex)))
+}
+
+theorem{
+  name: indexInv007Holds,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  statement: ((indexBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIndex::indexAnswerIndex,
+      HolospaceIndex::indexAnswerRefuse,
+      HolospaceIndex::indexAnswerSkip,
+      HolospaceIndex::indexGrantGranted,
+      HolospaceIndex::indexGrantNone,
+      HolospaceIndex::indexIgnoredNo,
+      HolospaceIndex::indexIgnoredYes,
+      HolospaceIndex::indexJudge,
+      HolospaceIndex::indexKindPlain,
+      HolospaceIndex::indexKindSecret,
+      HolospaceIndex::indexPlaceOutside,
+      HolospaceIndex::indexPlaceWorkspace,
+      HolospaceIndex::indexPrivacyLocal,
+      HolospaceIndex::indexPrivacyOpen,
+      HolospaceIndex::indexPrivacyPrivate,
+      HolospaceIndex::indexRule1,
+      HolospaceIndex::indexRule2,
+      HolospaceIndex::indexRule3,
+      HolospaceIndex::indexRule4,
+      HolospaceIndex::indexRule5,
+      HolospaceIndex::indexRule6,
+      HolospaceIndex::indexRule7,
+      HolospaceIndex::indexTargetDevices,
+      HolospaceIndex::indexTargetLocal,
+      HolospaceIndex::indexTargetProvider,
+      HolospaceIndex::indexTargetRemote,
+      indexBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: indexBreaksInv008,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  result: Bool,
+  body: ((((((((((((project request place) <? 2) && ((project request ignored) <? 2)) && ((project request kind) <? 2)) && ((project request grant) <? 2)) && ((project request target) <? 4)) && ((project request privacy) <? 3)) && ((project request place) =? (HolospaceIndex::indexPlaceWorkspace))) && ((project request ignored) =? (HolospaceIndex::indexIgnoredNo))) && ((project request kind) =? (HolospaceIndex::indexKindPlain))) && ((project request target) =? (HolospaceIndex::indexTargetLocal))) && (not ((HolospaceIndex::indexJudge request) =? (HolospaceIndex::indexAnswerIndex))))
+}
+
+theorem{
+  name: indexInv008Holds,
+  parameters: [request : HolospaceIndex::IndexRequest],
+  statement: ((indexBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceIndex::indexAnswerIndex,
+      HolospaceIndex::indexAnswerRefuse,
+      HolospaceIndex::indexAnswerSkip,
+      HolospaceIndex::indexGrantGranted,
+      HolospaceIndex::indexGrantNone,
+      HolospaceIndex::indexIgnoredNo,
+      HolospaceIndex::indexIgnoredYes,
+      HolospaceIndex::indexJudge,
+      HolospaceIndex::indexKindPlain,
+      HolospaceIndex::indexKindSecret,
+      HolospaceIndex::indexPlaceOutside,
+      HolospaceIndex::indexPlaceWorkspace,
+      HolospaceIndex::indexPrivacyLocal,
+      HolospaceIndex::indexPrivacyOpen,
+      HolospaceIndex::indexPrivacyPrivate,
+      HolospaceIndex::indexRule1,
+      HolospaceIndex::indexRule2,
+      HolospaceIndex::indexRule3,
+      HolospaceIndex::indexRule4,
+      HolospaceIndex::indexRule5,
+      HolospaceIndex::indexRule6,
+      HolospaceIndex::indexRule7,
+      HolospaceIndex::indexTargetDevices,
+      HolospaceIndex::indexTargetLocal,
+      HolospaceIndex::indexTargetProvider,
+      HolospaceIndex::indexTargetRemote,
+      indexBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

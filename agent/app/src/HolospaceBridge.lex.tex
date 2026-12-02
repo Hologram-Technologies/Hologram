@@ -1,0 +1,249 @@
+\begin{lexlean}{HolospaceBridge}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: bridgeKeyPaired, parameters: [], result: Nat, body: 0}
+
+definition{name: bridgeKeyUnknown, parameters: [], result: Nat, body: 1}
+
+definition{name: bridgeSignatureValid, parameters: [], result: Nat, body: 0}
+
+definition{name: bridgeSignatureInvalid, parameters: [], result: Nat, body: 1}
+
+definition{name: bridgeNonceFresh, parameters: [], result: Nat, body: 0}
+
+definition{name: bridgeNonceSeen, parameters: [], result: Nat, body: 1}
+
+definition{name: bridgeNonceMalformed, parameters: [], result: Nat, body: 2}
+
+definition{name: bridgeTimeWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: bridgeTimeStale, parameters: [], result: Nat, body: 1}
+
+definition{name: bridgeSessionLive, parameters: [], result: Nat, body: 0}
+
+definition{name: bridgeSessionRevoked, parameters: [], result: Nat, body: 1}
+
+definition{name: bridgeChannelLoopback, parameters: [], result: Nat, body: 0}
+
+definition{name: bridgeChannelPeer, parameters: [], result: Nat, body: 1}
+
+definition{name: bridgeChannelOther, parameters: [], result: Nat, body: 2}
+
+definition{name: bridgeFrameAdmitted, parameters: [], result: Nat, body: 0}
+
+definition{name: bridgeFrameRefused, parameters: [], result: Nat, body: 1}
+
+definition{name: bridgeAnswerAdmit, parameters: [], result: Nat, body: 0}
+
+definition{name: bridgeAnswerRefuse, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: BridgeRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: key, type: Nat},
+    {name: signature, type: Nat},
+    {name: nonce, type: Nat},
+    {name: time, type: Nat},
+    {name: session, type: Nat},
+    {name: channel, type: Nat},
+    {name: frame, type: Nat}
+  ]
+}
+
+definition{
+  name: bridgeByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeParseKey,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706169726564 : Bool) then (ctor Option.some [Nat] (bridgeKeyPaired)) else (if (prim equal value 0x756e6b6e6f776e : Bool) then (ctor Option.some [Nat] (bridgeKeyUnknown)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: bridgeParseSignature,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x76616c6964 : Bool) then (ctor Option.some [Nat] (bridgeSignatureValid)) else (if (prim equal value 0x696e76616c6964 : Bool) then (ctor Option.some [Nat] (bridgeSignatureInvalid)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: bridgeParseNonce,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (bridgeNonceFresh)) else (if (prim equal value 0x7365656e : Bool) then (ctor Option.some [Nat] (bridgeNonceSeen)) else (if (prim equal value 0x6d616c666f726d6564 : Bool) then (ctor Option.some [Nat] (bridgeNonceMalformed)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: bridgeParseTime,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (bridgeTimeWithin)) else (if (prim equal value 0x7374616c65 : Bool) then (ctor Option.some [Nat] (bridgeTimeStale)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: bridgeParseSession,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c697665 : Bool) then (ctor Option.some [Nat] (bridgeSessionLive)) else (if (prim equal value 0x7265766f6b6564 : Bool) then (ctor Option.some [Nat] (bridgeSessionRevoked)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: bridgeParseChannel,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c6f6f706261636b : Bool) then (ctor Option.some [Nat] (bridgeChannelLoopback)) else (if (prim equal value 0x70656572 : Bool) then (ctor Option.some [Nat] (bridgeChannelPeer)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (bridgeChannelOther)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: bridgeParseFrame,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x61646d6974746564 : Bool) then (ctor Option.some [Nat] (bridgeFrameAdmitted)) else (if (prim equal value 0x72656675736564 : Bool) then (ctor Option.some [Nat] (bridgeFrameRefused)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: bridgeSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: bridgeFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (bridgeByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (bridgeFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: bridgeDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option BridgeRequest),
+  body: (let e : Nat := (bridgeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (bridgeParseFrame (bridgeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BridgeRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [BridgeRequest] (record BridgeRequest {key := v1, signature := v2, nonce := v3, time := v4, session := v5, channel := v6, frame := v7})) else (ctor Option.none [BridgeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option BridgeRequest),
+  body: (let e : Nat := (bridgeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (bridgeParseChannel (bridgeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BridgeRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (bridgeDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [BridgeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option BridgeRequest),
+  body: (let e : Nat := (bridgeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (bridgeParseSession (bridgeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BridgeRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (bridgeDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [BridgeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option BridgeRequest),
+  body: (let e : Nat := (bridgeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (bridgeParseTime (bridgeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BridgeRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (bridgeDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [BridgeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option BridgeRequest),
+  body: (let e : Nat := (bridgeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (bridgeParseNonce (bridgeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BridgeRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (bridgeDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [BridgeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option BridgeRequest),
+  body: (let e : Nat := (bridgeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (bridgeParseSignature (bridgeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BridgeRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (bridgeDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [BridgeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option BridgeRequest),
+  body: (let e : Nat := (bridgeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (bridgeParseKey (bridgeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BridgeRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (bridgeDecodeField2 s (e + 1) v1) else (ctor Option.none [BridgeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bridgeRule1,
+  parameters: [request : BridgeRequest],
+  result: Bool,
+  body: ((((((((project request key) =? (bridgeKeyPaired)) && ((project request signature) =? (bridgeSignatureValid))) && ((project request nonce) =? (bridgeNonceFresh))) && ((project request time) =? (bridgeTimeWithin))) && ((project request session) =? (bridgeSessionLive))) && ((project request channel) =? (bridgeChannelLoopback))) && ((project request frame) =? (bridgeFrameAdmitted)))
+}
+
+definition{
+  name: bridgeRule2,
+  parameters: [request : BridgeRequest],
+  result: Bool,
+  body: ((((((((project request key) =? (bridgeKeyPaired)) && ((project request signature) =? (bridgeSignatureValid))) && ((project request nonce) =? (bridgeNonceFresh))) && ((project request time) =? (bridgeTimeWithin))) && ((project request session) =? (bridgeSessionLive))) && ((project request channel) =? (bridgeChannelPeer))) && ((project request frame) =? (bridgeFrameAdmitted)))
+}
+
+definition{
+  name: bridgeJudge,
+  parameters: [request : BridgeRequest],
+  result: Nat,
+  body: (if (bridgeRule1 request) then (bridgeAnswerAdmit) else (if (bridgeRule2 request) then (bridgeAnswerAdmit) else (bridgeAnswerRefuse)))
+}
+
+definition{
+  name: bridgeEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (bridgeAnswerAdmit)) then 0x61646d6974 else (if (code =? (bridgeAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))
+}
+
+definition{
+  name: bridgeDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (bridgeDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (bridgeEncodeAnswer (bridgeJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

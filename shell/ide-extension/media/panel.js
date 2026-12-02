@@ -1,0 +1,334 @@
+// The Agent panel (Holospace Agent): Cursor's agent pane, drawn here, decided in the holospace. Every node is made with
+// createElement and textContent; nothing is written as markup. It talks only to its extension (acquireVsCodeApi).
+(() => {
+  const vscode = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : { postMessage: () => {}, getState: () => null, setState: () => {} };
+  const NS = "http://www.w3.org/2000/svg";
+  const ICONS = {
+    plus: ["M12 5v14M5 12h14"], clock: ["M12 7v5l3 2", "circle:12,12,8.5"], more: ["circle:5,12,1.2", "circle:12,12,1.2", "circle:19,12,1.2"],
+    agent: ["M8.5 12c-1.4-1.9-2.6-3-4.1-3a3 3 0 0 0 0 6c1.5 0 2.7-1.1 4.1-3zm0 0c1.4 1.9 2.6 3 4.1 3a3 3 0 0 0 0-6c-1.5 0-2.7 1.1-4.1 3z"],
+    plan: ["M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11"], debug: ["M9 8a3 3 0 0 1 6 0v1H9z", "M7 10h10v4a5 5 0 0 1-10 0z", "M3 13h4M17 13h4M5 7l2 2M19 7l-2 2M5 19l2-2M19 19l-2-2"],
+    ask: ["M5 5h14v10H9l-4 4z"], chev: ["M7 10l5 5 5-5"], at: ["circle:12,12,3.5", "M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7"],
+    folder: ["M3.5 6.5a1 1 0 0 1 1-1h4.5l2 2h8.5a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"],
+    branch: ["circle:6.5,5.5,2", "circle:6.5,18.5,2", "circle:17.5,8.5,2", "M6.5 7.5v9M17.5 10.5c0 4-5 3-9.5 6.5"],
+    warn: ["M12 4l9 16H3z", "M12 10v4.5M12 17.5v.5"], code: ["M9 7l-5 5 5 5M15 7l5 5-5 5"],
+    globe: ["circle:12,12,8.5", "M3.5 12h17M12 3.5c2.5 2.7 2.5 14.3 0 17M12 3.5c-2.5 2.7-2.5 14.3 0 17"], image: ["M4 5h16v14H4z", "M4 16l5-5 4 4 3-3 4 4", "circle:15.5,9,1.3"],
+    up: ["M12 19V5M6 11l6-6 6 6"], stop: ["M8 8h8v8H8z"], file: ["M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z", "M14 3v4h4"],
+    eye: ["M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z", "circle:12,12,2.5"], edit: ["M4 20h4L19 9l-4-4L4 16z"], term: ["M4 6l5 6-5 6M11 18h9"],
+    check: ["M5 12.5l4.5 4.5L19 7.5"], search: ["circle:10.5,10.5,6", "M15 15l5 5"], shield: ["M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"],
+    restore: ["M4 12a8 8 0 1 0 2.4-5.7", "M4 4v4h4"], x: ["M6 6l12 12M18 6L6 18"], copy: ["M8 8h11v11H8z", "M5 16V5h11"], cube: ["M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z", "M12 12 20 7.4M12 12v9.2M12 12 4 7.4"],
+  };
+  function icon(name) {
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.6"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round"); svg.setAttribute("aria-hidden", "true");
+    for (const d of ICONS[name] ?? []) {
+      if (d.startsWith("circle:")) { const [cx, cy, r] = d.slice(7).split(","); const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", r); svg.append(c); }
+      else { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); svg.append(p); }
+    }
+    return svg;
+  }
+  function el(tag, props = {}, ...children) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "on") for (const [t, f] of Object.entries(v)) n.addEventListener(t, f);
+      else if (k === "text") n.textContent = v;
+      else if (k === "class") n.className = v;
+      else if (v === true) n.setAttribute(k, "");
+      else if (v !== false && v != null) n.setAttribute(k, v);
+    }
+    for (const c of children.flat()) if (c != null && c !== false) n.append(c);
+    return n;
+  }
+
+  const MODES = [
+    { id: "agent", name: "Agent", icon: "agent", hint: "Ctrl+I", placeholder: "Plan, @ for context, / for commands" },
+    { id: "plan", name: "Plan", icon: "plan", hint: "", placeholder: "Describe what to plan. Nothing is changed until you build it." },
+    { id: "debug", name: "Debug", icon: "debug", hint: "", placeholder: "Describe the bug. The agent reads, runs and checks." },
+    { id: "ask", name: "Ask", icon: "ask", hint: "", placeholder: "Ask about your code. Nothing is changed." },
+  ];
+  const COMMANDS = [
+    { name: "/check", text: "Run prism.check on the app and fix what it reports until every theorem is proved." },
+    { name: "/build", text: "Run prism.build on the app and report the holo it writes." },
+    { name: "/verify", text: "Run prism.verify on the app: prove it again with Lean's kernel and report the verdict." },
+    { name: "/vectors", text: "Replay the app's acceptance vectors with prism.vectors and report any that fail." },
+    { name: "/init", text: "Start a Prism app with prism.init in app/, then run prism.check." },
+    { name: "/review", text: null },
+  ];
+  const saved = vscode.getState() ?? {};
+  const state = { mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], thread: [], pills: [], running: null, files: null, review: [], chats: [], title: "New Chat", menu: null, next: 1 };
+  const persist = () => vscode.setState({ mode: state.mode, model: state.model });
+
+  // ---- layout -----------------------------------------------------------------------------------------------------
+  const app = document.getElementById("app");
+  const title = el("div", { class: "title", text: state.title });
+  const head = el("div", { class: "head" }, title, el("span", { class: "spacer" }),
+    el("button", { class: "icon", title: "New Chat (Ctrl+Shift+L)", "aria-label": "New Chat", on: { click: () => reset() } }, icon("plus")),
+    el("button", { class: "icon", title: "Past Chats", "aria-label": "Past Chats", on: { click: () => { state.thread.length ? reset() : null; paint(); } } }, icon("clock")),
+    el("button", { class: "icon", title: "More", "aria-label": "More", on: { click: (e) => openMenu(e.currentTarget, moreMenu()) } }, icon("more")));
+  const thread = el("div", { class: "thread", role: "log", "aria-live": "polite" });
+  const empty = el("div", { class: "empty" });
+  const chips = el("div", { class: "chips" });
+  const input = el("textarea", { rows: "3", "aria-label": "Message the agent", spellcheck: "true" });
+  const modeBtn = el("button", { class: "pick mode", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modeMenu()) } });
+  const modelBtn = el("button", { class: "pick", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modelMenu()) } });
+  const send = el("button", { class: "send", "aria-label": "Send", title: "Send (Enter)", on: { click: () => (state.running ? stop() : submit()) } });
+  const controls = el("div", { class: "controls" }, modeBtn, modelBtn, el("span", { class: "spacer" }),
+    el("button", { class: "icon", title: "Add context (@)", "aria-label": "Add context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at")),
+    el("button", { class: "icon", title: "Search the web", "aria-label": "Search the web", on: { click: () => addPill({ web: true }) } }, icon("globe")),
+    el("button", { class: "icon", title: "Add an image (paste or drop)", "aria-label": "Add an image", on: { click: () => notice("Paste or drop an image into the message.") } }, icon("image")),
+    send);
+  const composer = el("div", { class: "composer" }, chips, input, controls);
+  app.append(head, thread, empty, composer);
+
+  // ---- painting ---------------------------------------------------------------------------------------------------
+  const ages = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${Math.max(m, 1)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+  function paint() {
+    const mode = MODES.find((m) => m.id === state.mode);
+    modeBtn.replaceChildren(icon(mode.icon), el("span", { text: mode.name }), mode.hint ? el("span", { class: "kbd", text: mode.hint }) : null, icon("chev"));
+    modelBtn.replaceChildren(el("span", { text: state.model }), icon("chev"));
+    input.placeholder = state.thread.length ? "Add a follow-up" : mode.placeholder;
+    send.replaceChildren(icon(state.running ? "stop" : "up"));
+    send.classList.toggle("stop", Boolean(state.running));
+    send.disabled = !state.running && !input.value.trim();
+    send.setAttribute("aria-label", state.running ? "Stop" : "Send");
+    title.textContent = state.title;
+    chips.replaceChildren(el("button", { class: "chip add-context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at"), "Add Context"),
+      ...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
+    app.classList.toggle("fresh", state.thread.length === 0);
+    thread.hidden = state.thread.length === 0;
+    empty.hidden = state.thread.length > 0;
+    if (!state.thread.length) {
+      empty.replaceChildren(
+        el("div", { class: "past-head" }, el("span", { text: "Past Chats" }), icon("chev")),
+        ...(state.chats.length ? state.chats.slice(0, 8).map((c) => el("div", { class: "past" }, el("span", { text: c.title }), el("span", { class: "age", text: c.age }))) : [el("div", { class: "past" }, el("span", { text: "No chats yet." }))]),
+      );
+    }
+  }
+  // A pill is what the person pointed at with @: a file (or lines of it), a folder, a symbol, the terminal's last
+  // output, the IDE's problems, or the agent's changes. It is sent as a mention; the holospace decides what enters.
+  const KIND = { search: ["search", () => "Web search"], web: ["globe", (p) => { try { return new URL(p.web).host; } catch { return "Web"; } }], docs: ["globe", (p) => `Docs: ${p.docs}`], folder: ["folder", (p) => `${p.folder.split("/").pop() || "Workspace"}/`], code: ["code", (p) => p.code], terminal: ["term", () => "Terminal"], problems: ["warn", () => "Problems"], git: ["branch", () => "Git changes"] };
+  const kindOf = (p) => Object.keys(KIND).find((k) => p[k] !== undefined) ?? "file";
+  const pillIcon = (p) => KIND[kindOf(p)]?.[0] ?? "file";
+  const pillName = (p) => (KIND[kindOf(p)] ? KIND[kindOf(p)][1](p) : p.lines ? `${p.path.split("/").pop()} (${p.lines[0]}–${p.lines[1]})` : p.path.split("/").pop());
+  const pillKey = (p) => JSON.stringify([kindOf(p), p.path ?? p.folder ?? p.code ?? p.web ?? p.docs ?? null, p.lines ?? null]);
+  const mentionOf = (p, text) => ({ search: { search: text }, web: { web: p.web }, docs: { docs: p.docs }, folder: { folder: p.folder }, code: { code: p.code }, terminal: { terminal: true }, problems: { problems: true }, git: { git: true } })[kindOf(p)] ?? (p.lines ? { file: p.path, lines: p.lines } : p.path);
+  function addPill(p) { if (!state.pills.some((x) => pillKey(x) === pillKey(p))) state.pills.push(p); paint(); input.focus(); }
+  function notice(text) { thread.hidden = false; thread.append(el("div", { class: "notice", text })); }
+
+  function renderMarkdown(text) {
+    const out = [];
+    const lines = String(text ?? "").split("\n");
+    let i = 0;
+    const inline = (s) => {
+      const span = el("span");
+      for (const part of s.split(/(`[^`]+`|\*\*[^*]+\*\*)/g)) {
+        if (!part) continue;
+        if (part.startsWith("`")) span.append(el("code", { text: part.slice(1, -1) }));
+        else if (part.startsWith("**")) span.append(el("strong", { text: part.slice(2, -2) }));
+        else span.append(document.createTextNode(part));
+      }
+      return span;
+    };
+    while (i < lines.length) {
+      const line = lines[i];
+      const fence = /^```(\w*)/.exec(line);
+      if (fence) {
+        const body = []; i += 1;
+        while (i < lines.length && !lines[i].startsWith("```")) body.push(lines[i++]);
+        i += 1;
+        const code = body.join("\n");
+        out.push(el("div", { class: "code" }, el("div", { class: "code-head" }, el("span", { text: fence[1] || "text" }), el("span", { class: "spacer" }), el("button", { title: "Copy", on: { click: () => navigator.clipboard?.writeText(code) } }, "Copy")), el("pre", {}, el("code", { text: code }))));
+        continue;
+      }
+      if (/^\s*[-*] /.test(line)) { const ul = el("ul"); while (i < lines.length && /^\s*[-*] /.test(lines[i])) ul.append(el("li", {}, inline(lines[i++].replace(/^\s*[-*] /, "")))); out.push(ul); continue; }
+      if (/^\s*\d+\. /.test(line)) { const ol = el("ol"); while (i < lines.length && /^\s*\d+\. /.test(lines[i])) ol.append(el("li", {}, inline(lines[i++].replace(/^\s*\d+\. /, "")))); out.push(ol); continue; }
+      const h = /^(#{1,3}) (.*)/.exec(line);
+      if (h) { out.push(el(`h${h[1].length + 2}`, {}, inline(h[2]))); i += 1; continue; }
+      if (line.trim()) { const para = []; while (i < lines.length && lines[i].trim() && !/^(```|\s*[-*] |\s*\d+\. |#)/.test(lines[i])) para.push(lines[i++]); out.push(el("p", {}, inline(para.join(" ")))); continue; }
+      i += 1;
+    }
+    return out;
+  }
+
+  const TOOL = { read_file: ["eye", "Read"], list_files: ["search", "Listed"], search: ["search", "Searched"], write_file: ["edit", "Edited"], delete_file: ["edit", "Deleted"], diff: ["eye", "Diffed"], checkpoint: ["restore", "Checkpoint"], restore: ["restore", "Restored"], run_command: ["term", "Run"], read_rule: ["eye", "Read rule"] };
+  function toolCard(c) {
+    const [ic, verb] = TOOL[c.name] ?? (c.name?.startsWith("prism.") ? ["shield", `Ran ${c.name}`] : c.name?.startsWith("mcp.") ? ["cube", c.name] : ["term", c.name]);
+    const what = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.name ?? "";
+    if (c.answer === "running") return [el("div", { class: "tool" }, icon(ic), el("span", { class: "name shimmer", text: `${verb}${what ? ` ${what}` : ""}` }))];
+    const ok = c.answer === "ok";
+    const target = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.pattern ?? c.input?.name ?? "";
+    const detail = ok ? (c.result?.report ? (c.result.report.ok ? "passed" : `failed · ${c.result.report.diagnostics?.length ?? 0} diagnostics`) : "") : (c.answer === "ask" ? "waiting for you" : `refused by the kernel: ${c.answer}`);
+    const body = el("div", { class: "tool-body", hidden: true, text: JSON.stringify(c.result ?? c.answer, null, 2).slice(0, 4000) });
+    const row = el("button", { class: `tool${ok ? "" : " refused"}`, "aria-expanded": "false", on: { click: () => { body.hidden = !body.hidden; row.setAttribute("aria-expanded", String(!body.hidden)); } } }, icon(ic), el("span", { class: "name", text: `${verb}${target ? ` ${target}` : ""}` }), el("span", { class: "detail", text: detail }));
+    return [row, body];
+  }
+  /** A call the kernel answered ask: Cursor's approval card, Run or Skip, for the person. */
+  function approval(live, c) {
+    const decide = (yes) => {
+      const ids = yes ? [c.id] : [];
+      live.asking = live.asking.filter((x) => x.id !== c.id);
+      if (!live.asking.length) vscode.postMessage({ type: "consent", stream: live.id, ids: [...(live.approved ?? []), ...ids] });
+      else if (yes) (live.approved ??= []).push(c.id);
+      drawThread();
+    };
+    const what = c.input?.command ?? c.name;
+    return el("div", { class: "approve", role: "group", "aria-label": "Approve" },
+      el("div", { class: "approve-head" }, icon(c.name === "run_command" ? "term" : "globe"), el("span", { text: c.name === "run_command" ? "Run this command?" : `Allow ${c.name}?` })),
+      el("pre", { class: "approve-cmd", text: what }),
+      el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => decide(false) } }, "Skip"), el("button", { class: "btn primary", on: { click: () => decide(true) } }, "Run")));
+  }
+  function changesCard() {
+    if (!state.review.length) return null;
+    const added = state.review.reduce((s, f) => s + f.added, 0), removed = state.review.reduce((s, f) => s + f.removed, 0);
+    return el("div", { class: "changes" },
+      el("div", { class: "changes-head" }, el("span", { class: "count", text: `${state.review.length} file${state.review.length === 1 ? "" : "s"}` }), el("span", { class: "add", text: `+${added}` }), el("span", { class: "del", text: `−${removed}` }), el("span", { class: "spacer" }),
+        el("button", { class: "btn", on: { click: () => vscode.postMessage({ type: "undoAll" }) } }, "Undo all"),
+        el("button", { class: "btn primary", title: "Keep every change (Ctrl+Enter in a file)", on: { click: () => vscode.postMessage({ type: "keepAll" }) } }, "Keep all")),
+      ...state.review.map((f) => el("div", { class: "file", role: "button", tabindex: "0", on: { click: () => vscode.postMessage({ type: "review", path: f.path }) } }, icon("file"), el("span", { class: "path", text: f.path }), el("span", { class: "add", text: `+${f.added}` }), el("span", { class: "del", text: `−${f.removed}` }))));
+  }
+
+  function drawThread() {
+    thread.replaceChildren();
+    for (const m of state.thread) {
+      if (m.role === "user") {
+        thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(pillIcon(p)), pillName(p)))) : null,
+          el("div", { class: "text", text: m.text }),
+          m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
+      } else if (m.role === "assistant") {
+        thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text)));
+      } else if (m.role === "thinking") {
+        // Live progress: tool cards as they happen and the answer as it streams, until the final answer replaces it.
+        const live = el("div", { class: "msg assistant" }, ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []), ...(m.asking ?? []).map((c) => approval(m, c)));
+        if (!m.streamed) live.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
+        thread.append(live);
+      }
+      else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert", text: m.text }));
+    }
+    const changes = changesCard();
+    if (changes) thread.append(changes);
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  // ---- menus ------------------------------------------------------------------------------------------------------
+  function closeMenu() { state.menu?.node.remove(); state.menu = null; }
+  function openMenu(anchor, items, { above = true } = {}) {
+    closeMenu();
+    const node = el("div", { class: "menu", role: "menu" });
+    let active = items.findIndex((x) => !x.label);
+    const draw = () => node.replaceChildren(...items.map((it, i) => (it.label ? el("div", { class: "label", text: it.label }) : el("button", { class: `item${i === active ? " active" : ""}`, role: "menuitem", on: { click: () => { closeMenu(); it.run(); }, mouseenter: () => { active = i; draw(); } } }, it.icon ? icon(it.icon) : null, el("span", { text: it.name }), it.hint ? el("span", { class: "hint", text: it.hint }) : null, it.checked ? el("span", { class: "check" }, icon("check")) : null))));
+    draw();
+    document.body.append(node);
+    const r = anchor.getBoundingClientRect(), h = node.getBoundingClientRect().height;
+    node.style.left = `${Math.max(6, Math.min(r.left, innerWidth - node.offsetWidth - 6))}px`;
+    node.style.top = `${above && r.top - h - 6 > 0 ? r.top - h - 6 : r.bottom + 6}px`;
+    state.menu = { node, items, move: (d) => { const n = items.length; for (let k = 0; k < n; k += 1) { active = (active + d + n) % n; if (!items[active].label) break; } draw(); }, pick: () => { const it = items[active]; if (it && !it.label) { closeMenu(); it.run(); } } };
+  }
+  const modeMenu = () => MODES.map((m) => ({ name: m.name, icon: m.icon, hint: m.hint, checked: m.id === state.mode, run: () => { state.mode = m.id; persist(); paint(); input.focus(); } }));
+  const modelMenu = () => state.models.map((name) => ({ name, checked: name === state.model, run: () => { state.model = name; persist(); paint(); } }));
+  const moreMenu = () => [
+    { name: "Review changes", icon: "eye", run: () => vscode.postMessage({ type: "review" }) },
+    { name: "New chat", icon: "plus", hint: "Ctrl+Shift+L", run: reset },
+  ];
+  function contextMenu(query) {
+    if (state.files === null) { vscode.postMessage({ type: "files" }); state.files = []; }
+    const q = query.toLowerCase();
+    const files = state.files.filter((f) => f.toLowerCase().includes(q)).slice(0, 8);
+    const folders = [...new Set(state.files.flatMap((f) => f.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"))))].filter((d) => d.toLowerCase().includes(q)).sort().slice(0, q ? 4 : 3);
+    const take = (p) => () => { stripTrigger("@"); addPill(p); };
+    const more = [
+      { name: "Terminal", icon: "term", hint: "last output", run: take({ terminal: true }) },
+      { name: "Problems", icon: "warn", hint: "diagnostics", run: take({ problems: true }) },
+      { name: "Git changes", icon: "branch", hint: "the agent's branch", run: take({ git: true }) },
+      { name: "Web search", icon: "search", hint: "this message, searched", run: take({ search: true }) },
+    ].filter((m) => !q || m.name.toLowerCase().includes(q));
+    // @https://… is a Web page; the docs pages named in the AI settings come by name. Each is fetched by the holospace
+    // only from a host the person granted, and enters as untrusted content.
+    if (/^https:\/\/\S+$/.test(query)) more.unshift({ name: query, icon: "globe", hint: "Web page", run: take({ web: query }) });
+    for (const d of (state.docs ?? []).filter((d) => !q || d.toLowerCase().includes(q)).slice(0, 4)) more.push({ name: d, icon: "globe", hint: "Docs", run: take({ docs: d }) });
+    const code = /^[A-Za-z_$][\w$]*$/.test(query) ? [{ name: query, icon: "code", hint: "where it is defined", run: take({ code: query }) }] : [];
+    const found = [...folders.map((d) => ({ name: `${d}/`, icon: "folder", run: take({ folder: d }) })), ...files.map((f) => ({ name: f, icon: "file", run: take({ path: f }) }))];
+    return [
+      ...(found.length ? [{ label: "Files & Folders" }, ...found] : []),
+      ...(more.length ? [{ label: "More" }, ...more] : []),
+      ...(code.length ? [{ label: "Code" }, ...code] : []),
+      ...(found.length || code.length || more.length ? [] : [{ label: "Files & Folders" }, { name: state.files.length ? "No file matches" : "Reading the workspace…", run: () => {} }]),
+    ];
+  }
+  const commandMenu = (query) => COMMANDS.filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.text ? "Prism" : "", run: () => {
+    stripTrigger("/");
+    if (!c.text) return vscode.postMessage({ type: "review" });
+    input.value = c.text; paint(); input.focus();
+  } }));
+  function stripTrigger(ch) { const v = input.value, at = v.lastIndexOf(ch, input.selectionStart); if (at >= 0) input.value = v.slice(0, at) + v.slice(input.selectionStart); }
+
+  // ---- sending ----------------------------------------------------------------------------------------------------
+  function reset() { state.thread = []; state.title = "New Chat"; state.pills = []; closeMenu(); paint(); drawThread(); input.focus(); }
+  function submit() {
+    const text = input.value.trim();
+    if (!text || state.running) return;
+    const id = state.next++;
+    const pills = state.pills.slice();
+    state.thread.push({ role: "user", text, pills, id }, { role: "thinking", id, text: state.mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
+    if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
+    state.running = id; state.pills = []; input.value = "";
+    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.map((p) => mentionOf(p, text)) });
+    paint(); drawThread();
+  }
+  function stop() { state.running = null; state.thread = state.thread.filter((m) => m.role !== "thinking"); state.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
+
+  window.addEventListener("message", ({ data: m }) => {
+    if (m.type === "answer" || m.type === "error") {
+      if (state.running !== m.id) return; // a stopped request's late answer is not shown
+      state.running = null;
+      state.thread = state.thread.filter((x) => x.role !== "thinking");
+      const user = [...state.thread].reverse().find((x) => x.role === "user" && x.id === m.id);
+      if (user && m.checkpoint != null) user.checkpoint = m.checkpoint;
+      if (m.type === "error") state.thread.push({ role: "error", text: m.message });
+      else state.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [] });
+      paint(); drawThread();
+    } else if (m.type === "stream") {
+      const live = state.thread.find((x) => x.role === "thinking" && x.id === m.stream);
+      if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
+      if (m.kind === "text") live.streamed += m.text;
+      else if (m.kind === "tool") live.calls.push({ id: m.id, name: m.name, input: m.input, answer: "running" });
+      else if (m.kind === "calls") for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); }
+      else if (m.kind === "ask") live.asking = (m.calls ?? []).map((c) => ({ ...c, input: live.calls.find((x) => x.id === c.id)?.input ?? {} }));
+      if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
+      schedule();
+    } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }
+    else if (m.type === "docs") { state.docs = Array.isArray(m.docs) ? m.docs.map(String) : []; }
+    else if (m.type === "files") { state.files = m.files ?? []; if (state.menu && input.value.includes("@")) openMenu(input, contextMenu(input.value.slice(input.value.lastIndexOf("@") + 1, input.selectionStart))); }
+    else if (m.type === "pills") { for (const p of m.pills ?? []) addPill(p); }
+    else if (m.type === "history") { state.chats = (m.chats ?? []).slice(0, 8).map((t) => ({ title: t.note, age: t.at ? ages(Date.now() - t.at) : "" })); paint(); }
+    else if (m.type === "models") { state.models = ["Auto", ...(m.models ?? [])]; paint(); }
+    else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
+  });
+
+  // ---- keys -------------------------------------------------------------------------------------------------------
+  input.addEventListener("input", () => {
+    paint();
+    const before = input.value.slice(0, input.selectionStart);
+    const at = /(?:^|\s)@([^\s@]*)$/.exec(before), slash = /^\/([a-z]*)$/.exec(before);
+    if (at) openMenu(input, contextMenu(at[1])); else if (slash) openMenu(input, commandMenu(slash[1])); else if (state.menu) closeMenu();
+  });
+  input.addEventListener("keydown", (e) => {
+    if (state.menu) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); state.menu.move(e.key === "ArrowDown" ? 1 : -1); return; }
+      if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); state.menu.pick(); return; }
+      if (e.key === "Escape") { e.preventDefault(); closeMenu(); return; }
+    }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
+    else if (e.key === "Tab" && e.shiftKey) { e.preventDefault(); const i = MODES.findIndex((m) => m.id === state.mode); state.mode = MODES[(i + 1) % MODES.length].id; persist(); paint(); }
+    else if (e.key === "/" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const i = state.models.indexOf(state.model); state.model = state.models[(i + 1) % state.models.length]; persist(); paint(); }
+    else if (e.key === "Escape" && state.running) stop();
+  });
+  document.addEventListener("click", (e) => { if (state.menu && !state.menu.node.contains(e.target) && !e.target.closest?.(".pick,.icon,.add-context")) closeMenu(); });
+
+  // Streamed text is drawn once a frame, however many pieces arrive in it.
+  let frame = 0;
+  function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawThread(); }); }
+
+  paint(); drawThread();
+  vscode.postMessage({ type: "ready" });
+  input.focus();
+})();

@@ -6,9 +6,8 @@
 // label), and the starter page its templates/view/; the toolchain admits each by label before anything is written.
 // A test runs `npx prism-code@<version> init` and holds every file written here to the bytes it writes.
 //
-// Two things differ, both said when init runs: the Prism skill (.claude/skills/prism, .agents/skills/prism) is for an
-// agent working on disk and is not written here, as with --no-skill; and prism.project's ID is 32 random bytes, as it
-// is on every init.
+// One thing differs: prism.project's ID is 32 random bytes, as it is on every init. The Prism skill
+// (.claude/skills/prism, .agents/skills/prism) is written from the pinned release's own files, as npx writes it (D25).
 
 export const PROJECT_FILE = "prism.project";
 export const APP_FOLDER = "app";
@@ -180,9 +179,17 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     }
     say(1, `  ${PROJECT_FILE.padEnd(22)} ${what}\n`);
   };
-  const skill = () => {
+  // The Prism skill, for the agent that works here, as npx init writes it (D25): from the pinned release only.
+  const skill = async () => {
     if (options["no-skill"]) return;
-    say(1, `  ${SKILL_FOLDERS.join(", ")}: not written here, as with --no-skill: the Prism skill is for an agent on disk (npx prism-code@${version} skill --out <dir>)\n`);
+    const files = await template.skill?.();
+    if (!files) { say(1, `  ${SKILL_FOLDERS.join(", ")}: not written here: this toolchain's pin carries no skill
+`); return; }
+    for (const folder of SKILL_FOLDERS) {
+      for (const [path, bytes] of files) await workspace.writeFile(at(`${folder}/${path}`), bytes);
+      say(1, `  ${folder.padEnd(22)} the Prism skill, for the agent that works here
+`);
+    }
   };
   const lexTex = async (folder) => {
     const entries = await walkFiles(workspace, folder === "" ? "src" : `${folder}/src`);
@@ -194,7 +201,7 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
   if (held && !options.force) {
     say(1, `${name} in ${where}\n  a LexLean model is here already; left as it is\n`);
     await identity();
-    skill();
+    await skill();
     say(1, nextSteps(shown));
     return 0;
   }
@@ -208,19 +215,25 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     const clash = [];
     for (const path of files.keys()) if ((await stat(at(path))) && !(await same(path))) clash.push(path);
     if (clash.length > 0 && !options.force) throw initError("template.exists", `${clash.slice(0, 5).join(", ")}${clash.length > 5 ? ` and ${clash.length - 5} more` : ""} already exist in ${where} with other bytes; pass --force to overwrite`);
+    // Every file is written in one change where the workspace takes many at once (a stored workspace's writeFiles:
+    // one manifest, all of the files or none), rather than one change per file.
+    const batch = new Map();
     let written = 0;
     let kept = 0;
     for (const [path, bytes] of files) {
       if (await same(path)) { kept += 1; continue; }
-      await workspace.writeFile(at(path), bytes);
+      batch.set(at(path), bytes);
       written += 1;
     }
-    await workspace.writeFile(at("prism.toml"), enc.encode(templateManifest(name)));
+    batch.set(at("prism.toml"), enc.encode(templateManifest(name)));
     let page = false;
-    if (!(await stat(at(`${APP_FOLDER}/${PAGE_FOLDER}`)))) {
-      for (const [file, bytes] of [...template.page].sort(([a], [b]) => (a < b ? -1 : 1))) await workspace.writeFile(at(`${APP_FOLDER}/${PAGE_FOLDER}/${file}`), enc.encode(dec.decode(bytes).replaceAll("\r\n", "\n")));
+    const pageFolder = at(`${APP_FOLDER}/${PAGE_FOLDER}`);
+    if (!(await stat(pageFolder)) && ![...batch.keys()].some((path) => path.startsWith(`${pageFolder}/`))) {
+      for (const [file, bytes] of [...template.page].sort(([a], [b]) => (a < b ? -1 : 1))) batch.set(`${pageFolder}/${file}`, enc.encode(dec.decode(bytes).replaceAll("\r\n", "\n")));
       page = true;
     }
+    if (typeof workspace.writeFiles === "function") await workspace.writeFiles([...batch]);
+    else for (const [path, bytes] of batch) await workspace.writeFile(path, bytes);
     say(1, `Creating ${name} in ${where}\n`);
     say(1, `  prism.toml             application ${name} 0.1.0, no capabilities granted\n`);
     say(1, `  the canonical template ${written + kept} files of ${index.repository}, ${index.label}\n`);
@@ -233,7 +246,7 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     return 2;
   }
   await identity();
-  skill();
+  await skill();
   say(1, nextSteps(shown));
   return 0;
 }

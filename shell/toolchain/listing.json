@@ -1,9 +1,9 @@
 {
  "schema": "holospace/toolchain/2",
  "prismCode": {
-  "version": "0.11.9",
-  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.9.tgz",
-  "integrity": "sha512-bceYyizV7k3vld0IxpOI6PKqs4HMro8ZkzMjM+lerxOAxxk14z4AP+UWSHbl65+9CpEDbBrduzm3Rr5F9QIpJA=="
+  "version": "0.11.14",
+  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.14.tgz",
+  "integrity": "sha512-m5lDKgOtfNY87eweKxReZWE4XT71+X6mfsqGw3miG83bw+anAlC2jSwUBjoch85j9G8MJSQmknT41bxDFV1LXQ=="
  },
  "source": "https://uor-foundation.github.io/prismpm/",
  "store": "kappa/",
@@ -20,11 +20,13 @@
   "contract-rules.mjs",
   "design/gate.mjs",
   "inspect.mjs",
-  "version.mjs"
+  "version.mjs",
+  "brief.mjs"
  ],
  "evaluator": "src/journey/guest/evaluator.wasm",
  "template": "templates/canonical/index.json",
  "starterPage": "templates/view/",
+ "skill": "skill/",
  "lexlean": {
   "file": "lexlean.wasm.gz",
   "kappa": "blake3:4f302c18e02a46b0d015c57bd389a0754b301ec876aa7a637f786c4562274ecb",
@@ -34,6 +36,61 @@
   "lexlean.wasm.gz": {
    "kappa": "blake3:7bbfb9fe81bba238b4a1d5559caca067afd38b2e2fb27cd0a98a95f8028f658c",
    "bytes": 4184824
+  },
+  "skill/SKILL.md": {
+   "kappa": "blake3:922d693ed8a95406a2842fde68c0eba2deda1ae4d3d8d7f6e59ba612e3638dee",
+   "bytes": 42450,
+   "own": true
+  },
+  "skill/references/apps/booking.md": {
+   "kappa": "blake3:c7608180eb598b587026d64df17404619ecb56f4bd2c7060c4136090e4ad79ea",
+   "bytes": 154774,
+   "own": true
+  },
+  "skill/references/apps/budget.md": {
+   "kappa": "blake3:324af9f38043bb0accbbcb150f20763c92b3f118890a59cac5b9b96e6a03b66e",
+   "bytes": 102835,
+   "own": true
+  },
+  "skill/references/apps/chess.md": {
+   "kappa": "blake3:80b5d959840a356cf8f71f1a65f2ee8148584eddfa8402cb6f9134913282d908",
+   "bytes": 93782,
+   "own": true
+  },
+  "skill/references/apps/dashboard.md": {
+   "kappa": "blake3:24c87e283d051ab9f93526752c54dbc934215bc202985d21e3477900c11b3275",
+   "bytes": 185904,
+   "own": true
+  },
+  "skill/references/apps/klondike.md": {
+   "kappa": "blake3:7e6c960611e7d75da2f68c4e4d601796ef77701b549bbc2f37389f073878ee5c",
+   "bytes": 67832,
+   "own": true
+  },
+  "skill/references/apps/messenger.md": {
+   "kappa": "blake3:17c9d24fac575d153a3580edf67ed6239f7549ce27c7f86dec54282562a2b665",
+   "bytes": 53555,
+   "own": true
+  },
+  "skill/references/design.md": {
+   "kappa": "blake3:46291ee931de84fc46f85a3086c6548a45c3936fef458003772257e3a5f619a5",
+   "bytes": 41517,
+   "own": true
+  },
+  "skill/references/lexlean-1.2.md": {
+   "kappa": "blake3:cc3ee98f00e7b290754f6c99dfc182ca677192cb05c55187254add759cfc0954",
+   "bytes": 4828,
+   "own": true
+  },
+  "skill/references/template-contract.md": {
+   "kappa": "blake3:84529c258df8d7b98b623a451c6f3dd8f80b7bbbaf86fdeab528559b3e0fa58d",
+   "bytes": 5424,
+   "own": true
+  },
+  "skill/skills.json": {
+   "kappa": "blake3:938727d0212064296be2c66a8e807586a98b761b4e5a875f8c7793033a1a2cbd",
+   "bytes": 254,
+   "own": true
   },
   "src/archive.mjs": {
    "kappa": "blake3:3bdd4eec14e23bb493f63b2fb68c9c225e19dc3a0804ed47e4d23b6c4ecfb458",
@@ -46,6 +103,10 @@
   "src/blake3.mjs": {
    "kappa": "blake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb",
    "bytes": 10488
+  },
+  "src/brief.mjs": {
+   "kappa": "blake3:c38064603551fd25670a7247bcb60d461e2b34da1c69a657c056888bb642bbc7",
+   "bytes": 10277
   },
   "src/canonical/index.js": {
    "kappa": "blake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8",
@@ -66,6 +127,10 @@
   "src/contract-rules.mjs": {
    "kappa": "blake3:019f2e3c2e9670effecfec95b99c9bc8bbb81f3c7eba0e387a854826743f5411",
    "bytes": 29107
+  },
+  "src/contract.mjs": {
+   "kappa": "blake3:3b0bedc90a143b16fc5d5603b9c6d9ffbaa687ea0341321982d027bdb2a94489",
+   "bytes": 11615
   },
   "src/core.mjs": {
    "kappa": "blake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82",
@@ -152,8 +217,8 @@
    "bytes": 6671
   },
   "src/journey/model-eval.mjs": {
-   "kappa": "blake3:e2c7cb564b1c3fa3eeb5cb08436cec8ab5c6dd2a4a09af0943184681d754e8e1",
-   "bytes": 26704
+   "kappa": "blake3:b5301031a718728769794d041b6a95a986b0329f9c13bd68767f471ed8d2259e",
+   "bytes": 26711
   },
   "src/journey/model-guest.mjs": {
    "kappa": "blake3:e93617a5d14d4bf605504f04eb84738dafef16119335062a23df0b5231dd5230",
@@ -180,7 +245,7 @@
    "bytes": 16049
   },
   "src/journey/prove-core.mjs": {
-   "kappa": "blake3:923e8841126c599c213901bc6cd9bd82252ad529b51a1ed6445c75d9fc52fa96",
+   "kappa": "blake3:07cf69821babd3d2d345f789ff7c22ba05f19b1b318451dd6a6410b862a8fb06",
    "bytes": 28253
   },
   "src/journey/relock.mjs": {
@@ -260,8 +325,8 @@
    "bytes": 115836
   },
   "src/vendor/kernel-path/lower.mjs": {
-   "kappa": "blake3:76dce8de7cabe60f66e48b989f41991b678ac61b53f76d4b487998ca277e9e54",
-   "bytes": 26662
+   "kappa": "blake3:41722d15c19fb50085772bb9887c1de6c3c0548d1f90e07f52ddba1bacdeee51",
+   "bytes": 28878
   },
   "src/vendor/kernel-path/plan.mjs": {
    "kappa": "blake3:e419da669107b2276bfc93b1e1d83fe2e0b813dcd2fbba595bdc86497f09e4e4",
@@ -288,8 +353,8 @@
    "bytes": 8564
   },
   "src/version.mjs": {
-   "kappa": "blake3:b98a17bf5b454089f6a513bcd28bbaed960acc962dc267e30bf697aabc5b9e17",
-   "bytes": 341
+   "kappa": "blake3:3de8b505db7c069439fc673a8a9d7f4f50f3a0100bfb1885dedd0b86dc0e33c6",
+   "bytes": 342
   },
   "src/view.mjs": {
    "kappa": "blake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6",

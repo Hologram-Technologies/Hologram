@@ -1,0 +1,207 @@
+\begin{lexlean}{HolospaceGhostProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceGhost}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: ghostBreaksInv001,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  result: Bool,
+  body: ((((((((project request version) <? 2) && ((project request cursor) <? 2)) && ((project request cancelled) <? 2)) && ((project request pack) <? 2)) && ((project request model) <? 2)) && ((project request version) =? (HolospaceGhost::ghostVersionMoved))) && ((HolospaceGhost::ghostJudge request) =? (HolospaceGhost::ghostAnswerShow)))
+}
+
+theorem{
+  name: ghostInv001Holds,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  statement: ((ghostBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGhost::ghostAnswerDrop,
+      HolospaceGhost::ghostAnswerShow,
+      HolospaceGhost::ghostCancelledNo,
+      HolospaceGhost::ghostCancelledYes,
+      HolospaceGhost::ghostCursorMoved,
+      HolospaceGhost::ghostCursorSame,
+      HolospaceGhost::ghostJudge,
+      HolospaceGhost::ghostModelCall,
+      HolospaceGhost::ghostModelRefuse,
+      HolospaceGhost::ghostPackAdmitted,
+      HolospaceGhost::ghostPackRefused,
+      HolospaceGhost::ghostRule1,
+      HolospaceGhost::ghostVersionMoved,
+      HolospaceGhost::ghostVersionSame,
+      ghostBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ghostBreaksInv002,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  result: Bool,
+  body: ((((((((project request version) <? 2) && ((project request cursor) <? 2)) && ((project request cancelled) <? 2)) && ((project request pack) <? 2)) && ((project request model) <? 2)) && ((project request cursor) =? (HolospaceGhost::ghostCursorMoved))) && ((HolospaceGhost::ghostJudge request) =? (HolospaceGhost::ghostAnswerShow)))
+}
+
+theorem{
+  name: ghostInv002Holds,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  statement: ((ghostBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGhost::ghostAnswerDrop,
+      HolospaceGhost::ghostAnswerShow,
+      HolospaceGhost::ghostCancelledNo,
+      HolospaceGhost::ghostCancelledYes,
+      HolospaceGhost::ghostCursorMoved,
+      HolospaceGhost::ghostCursorSame,
+      HolospaceGhost::ghostJudge,
+      HolospaceGhost::ghostModelCall,
+      HolospaceGhost::ghostModelRefuse,
+      HolospaceGhost::ghostPackAdmitted,
+      HolospaceGhost::ghostPackRefused,
+      HolospaceGhost::ghostRule1,
+      HolospaceGhost::ghostVersionMoved,
+      HolospaceGhost::ghostVersionSame,
+      ghostBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ghostBreaksInv003,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  result: Bool,
+  body: ((((((((project request version) <? 2) && ((project request cursor) <? 2)) && ((project request cancelled) <? 2)) && ((project request pack) <? 2)) && ((project request model) <? 2)) && ((project request cancelled) =? (HolospaceGhost::ghostCancelledYes))) && ((HolospaceGhost::ghostJudge request) =? (HolospaceGhost::ghostAnswerShow)))
+}
+
+theorem{
+  name: ghostInv003Holds,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  statement: ((ghostBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGhost::ghostAnswerDrop,
+      HolospaceGhost::ghostAnswerShow,
+      HolospaceGhost::ghostCancelledNo,
+      HolospaceGhost::ghostCancelledYes,
+      HolospaceGhost::ghostCursorMoved,
+      HolospaceGhost::ghostCursorSame,
+      HolospaceGhost::ghostJudge,
+      HolospaceGhost::ghostModelCall,
+      HolospaceGhost::ghostModelRefuse,
+      HolospaceGhost::ghostPackAdmitted,
+      HolospaceGhost::ghostPackRefused,
+      HolospaceGhost::ghostRule1,
+      HolospaceGhost::ghostVersionMoved,
+      HolospaceGhost::ghostVersionSame,
+      ghostBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ghostBreaksInv004,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  result: Bool,
+  body: ((((((((project request version) <? 2) && ((project request cursor) <? 2)) && ((project request cancelled) <? 2)) && ((project request pack) <? 2)) && ((project request model) <? 2)) && ((project request pack) =? (HolospaceGhost::ghostPackRefused))) && ((HolospaceGhost::ghostJudge request) =? (HolospaceGhost::ghostAnswerShow)))
+}
+
+theorem{
+  name: ghostInv004Holds,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  statement: ((ghostBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGhost::ghostAnswerDrop,
+      HolospaceGhost::ghostAnswerShow,
+      HolospaceGhost::ghostCancelledNo,
+      HolospaceGhost::ghostCancelledYes,
+      HolospaceGhost::ghostCursorMoved,
+      HolospaceGhost::ghostCursorSame,
+      HolospaceGhost::ghostJudge,
+      HolospaceGhost::ghostModelCall,
+      HolospaceGhost::ghostModelRefuse,
+      HolospaceGhost::ghostPackAdmitted,
+      HolospaceGhost::ghostPackRefused,
+      HolospaceGhost::ghostRule1,
+      HolospaceGhost::ghostVersionMoved,
+      HolospaceGhost::ghostVersionSame,
+      ghostBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ghostBreaksInv005,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  result: Bool,
+  body: ((((((((project request version) <? 2) && ((project request cursor) <? 2)) && ((project request cancelled) <? 2)) && ((project request pack) <? 2)) && ((project request model) <? 2)) && ((project request model) =? (HolospaceGhost::ghostModelRefuse))) && ((HolospaceGhost::ghostJudge request) =? (HolospaceGhost::ghostAnswerShow)))
+}
+
+theorem{
+  name: ghostInv005Holds,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  statement: ((ghostBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGhost::ghostAnswerDrop,
+      HolospaceGhost::ghostAnswerShow,
+      HolospaceGhost::ghostCancelledNo,
+      HolospaceGhost::ghostCancelledYes,
+      HolospaceGhost::ghostCursorMoved,
+      HolospaceGhost::ghostCursorSame,
+      HolospaceGhost::ghostJudge,
+      HolospaceGhost::ghostModelCall,
+      HolospaceGhost::ghostModelRefuse,
+      HolospaceGhost::ghostPackAdmitted,
+      HolospaceGhost::ghostPackRefused,
+      HolospaceGhost::ghostRule1,
+      HolospaceGhost::ghostVersionMoved,
+      HolospaceGhost::ghostVersionSame,
+      ghostBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ghostBreaksInv006,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  result: Bool,
+  body: ((((((((((((project request version) <? 2) && ((project request cursor) <? 2)) && ((project request cancelled) <? 2)) && ((project request pack) <? 2)) && ((project request model) <? 2)) && ((project request version) =? (HolospaceGhost::ghostVersionSame))) && ((project request cursor) =? (HolospaceGhost::ghostCursorSame))) && ((project request cancelled) =? (HolospaceGhost::ghostCancelledNo))) && ((project request pack) =? (HolospaceGhost::ghostPackAdmitted))) && ((project request model) =? (HolospaceGhost::ghostModelCall))) && (not ((HolospaceGhost::ghostJudge request) =? (HolospaceGhost::ghostAnswerShow))))
+}
+
+theorem{
+  name: ghostInv006Holds,
+  parameters: [request : HolospaceGhost::GhostRequest],
+  statement: ((ghostBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceGhost::ghostAnswerDrop,
+      HolospaceGhost::ghostAnswerShow,
+      HolospaceGhost::ghostCancelledNo,
+      HolospaceGhost::ghostCancelledYes,
+      HolospaceGhost::ghostCursorMoved,
+      HolospaceGhost::ghostCursorSame,
+      HolospaceGhost::ghostJudge,
+      HolospaceGhost::ghostModelCall,
+      HolospaceGhost::ghostModelRefuse,
+      HolospaceGhost::ghostPackAdmitted,
+      HolospaceGhost::ghostPackRefused,
+      HolospaceGhost::ghostRule1,
+      HolospaceGhost::ghostVersionMoved,
+      HolospaceGhost::ghostVersionSame,
+      ghostBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,204 @@
+\begin{lexlean}{HolospaceClaim}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: claimVerdictNone, parameters: [], result: Nat, body: 0}
+
+definition{name: claimVerdictPassed, parameters: [], result: Nat, body: 1}
+
+definition{name: claimVerdictFailed, parameters: [], result: Nat, body: 2}
+
+definition{name: claimTreeSame, parameters: [], result: Nat, body: 0}
+
+definition{name: claimTreeOther, parameters: [], result: Nat, body: 1}
+
+definition{name: claimToolchainPinned, parameters: [], result: Nat, body: 0}
+
+definition{name: claimToolchainOther, parameters: [], result: Nat, body: 1}
+
+definition{name: claimScopeWhole, parameters: [], result: Nat, body: 0}
+
+definition{name: claimScopePartial, parameters: [], result: Nat, body: 1}
+
+definition{name: claimAnswerVerified, parameters: [], result: Nat, body: 0}
+
+definition{name: claimAnswerUnverified, parameters: [], result: Nat, body: 1}
+
+definition{name: claimAnswerFailed, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: ClaimRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: verdict, type: Nat},
+    {name: tree, type: Nat},
+    {name: toolchain, type: Nat},
+    {name: scope, type: Nat}
+  ]
+}
+
+definition{
+  name: claimByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimParseVerdict,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (claimVerdictNone)) else (if (prim equal value 0x706173736564 : Bool) then (ctor Option.some [Nat] (claimVerdictPassed)) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] (claimVerdictFailed)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: claimParseTree,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x73616d65 : Bool) then (ctor Option.some [Nat] (claimTreeSame)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (claimTreeOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: claimParseToolchain,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (claimToolchainPinned)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (claimToolchainOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: claimParseScope,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77686f6c65 : Bool) then (ctor Option.some [Nat] (claimScopeWhole)) else (if (prim equal value 0x7061727469616c : Bool) then (ctor Option.some [Nat] (claimScopePartial)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: claimSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: claimFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (claimByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (claimFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: claimDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ClaimRequest),
+  body: (let e : Nat := (claimFieldEnd s start (Foundation.Bytes::byteLength s)); (match (claimParseScope (claimSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ClaimRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ClaimRequest] (record ClaimRequest {verdict := v1, tree := v2, toolchain := v3, scope := v4})) else (ctor Option.none [ClaimRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ClaimRequest),
+  body: (let e : Nat := (claimFieldEnd s start (Foundation.Bytes::byteLength s)); (match (claimParseToolchain (claimSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ClaimRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (claimDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ClaimRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ClaimRequest),
+  body: (let e : Nat := (claimFieldEnd s start (Foundation.Bytes::byteLength s)); (match (claimParseTree (claimSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ClaimRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (claimDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ClaimRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ClaimRequest),
+  body: (let e : Nat := (claimFieldEnd s start (Foundation.Bytes::byteLength s)); (match (claimParseVerdict (claimSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ClaimRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (claimDecodeField2 s (e + 1) v1) else (ctor Option.none [ClaimRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: claimRule1,
+  parameters: [request : ClaimRequest],
+  result: Bool,
+  body: ((project request verdict) =? (claimVerdictNone))
+}
+
+definition{
+  name: claimRule2,
+  parameters: [request : ClaimRequest],
+  result: Bool,
+  body: ((project request tree) =? (claimTreeOther))
+}
+
+definition{
+  name: claimRule3,
+  parameters: [request : ClaimRequest],
+  result: Bool,
+  body: ((project request toolchain) =? (claimToolchainOther))
+}
+
+definition{
+  name: claimRule4,
+  parameters: [request : ClaimRequest],
+  result: Bool,
+  body: ((project request scope) =? (claimScopePartial))
+}
+
+definition{
+  name: claimRule5,
+  parameters: [request : ClaimRequest],
+  result: Bool,
+  body: ((project request verdict) =? (claimVerdictFailed))
+}
+
+definition{
+  name: claimJudge,
+  parameters: [request : ClaimRequest],
+  result: Nat,
+  body: (if (claimRule1 request) then (claimAnswerUnverified) else (if (claimRule2 request) then (claimAnswerUnverified) else (if (claimRule3 request) then (claimAnswerUnverified) else (if (claimRule4 request) then (claimAnswerUnverified) else (if (claimRule5 request) then (claimAnswerFailed) else (claimAnswerVerified))))))
+}
+
+definition{
+  name: claimEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (claimAnswerVerified)) then 0x7665726966696564 else (if (code =? (claimAnswerUnverified)) then 0x756e7665726966696564 else (if (code =? (claimAnswerFailed)) then 0x6661696c6564 else 0x696e76616c6964)))
+}
+
+definition{
+  name: claimDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (claimDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (claimEncodeAnswer (claimJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,6 @@
+name = "PrismHolospaceagent"
+version = "0.1.0"
+defaultTargets = ["PrismHolospaceagent"]
+
+[[lean_lib]]
+name = "PrismHolospaceagent"

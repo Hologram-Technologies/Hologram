@@ -1,0 +1,184 @@
+\begin{lexlean}{HolospacePolicyProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospacePolicy}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: policyBreaksInv001,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  result: Bool,
+  body: ((((((project request signer) <? 3) && ((project request signature) <? 2)) && ((project request change) <? 3)) && ((project request change) =? (HolospacePolicy::policyChangeWidens))) && ((HolospacePolicy::policyJudge request) =? (HolospacePolicy::policyAnswerApply)))
+}
+
+theorem{
+  name: policyInv001Holds,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  statement: ((policyBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePolicy::policyAnswerApply,
+      HolospacePolicy::policyAnswerIgnore,
+      HolospacePolicy::policyAnswerRefuse,
+      HolospacePolicy::policyChangeNarrows,
+      HolospacePolicy::policyChangeSame,
+      HolospacePolicy::policyChangeWidens,
+      HolospacePolicy::policyJudge,
+      HolospacePolicy::policyRule1,
+      HolospacePolicy::policyRule2,
+      HolospacePolicy::policyRule3,
+      HolospacePolicy::policyRule4,
+      HolospacePolicy::policySignatureInvalid,
+      HolospacePolicy::policySignatureValid,
+      HolospacePolicy::policySignerAccepted,
+      HolospacePolicy::policySignerRevoked,
+      HolospacePolicy::policySignerUnknown,
+      policyBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: policyBreaksInv002,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  result: Bool,
+  body: ((((((project request signer) <? 3) && ((project request signature) <? 2)) && ((project request change) <? 3)) && ((project request signer) =? (HolospacePolicy::policySignerRevoked))) && ((HolospacePolicy::policyJudge request) =? (HolospacePolicy::policyAnswerApply)))
+}
+
+theorem{
+  name: policyInv002Holds,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  statement: ((policyBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePolicy::policyAnswerApply,
+      HolospacePolicy::policyAnswerIgnore,
+      HolospacePolicy::policyAnswerRefuse,
+      HolospacePolicy::policyChangeNarrows,
+      HolospacePolicy::policyChangeSame,
+      HolospacePolicy::policyChangeWidens,
+      HolospacePolicy::policyJudge,
+      HolospacePolicy::policyRule1,
+      HolospacePolicy::policyRule2,
+      HolospacePolicy::policyRule3,
+      HolospacePolicy::policyRule4,
+      HolospacePolicy::policySignatureInvalid,
+      HolospacePolicy::policySignatureValid,
+      HolospacePolicy::policySignerAccepted,
+      HolospacePolicy::policySignerRevoked,
+      HolospacePolicy::policySignerUnknown,
+      policyBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: policyBreaksInv003,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  result: Bool,
+  body: ((((((project request signer) <? 3) && ((project request signature) <? 2)) && ((project request change) <? 3)) && ((project request signer) =? (HolospacePolicy::policySignerUnknown))) && ((HolospacePolicy::policyJudge request) =? (HolospacePolicy::policyAnswerApply)))
+}
+
+theorem{
+  name: policyInv003Holds,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  statement: ((policyBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePolicy::policyAnswerApply,
+      HolospacePolicy::policyAnswerIgnore,
+      HolospacePolicy::policyAnswerRefuse,
+      HolospacePolicy::policyChangeNarrows,
+      HolospacePolicy::policyChangeSame,
+      HolospacePolicy::policyChangeWidens,
+      HolospacePolicy::policyJudge,
+      HolospacePolicy::policyRule1,
+      HolospacePolicy::policyRule2,
+      HolospacePolicy::policyRule3,
+      HolospacePolicy::policyRule4,
+      HolospacePolicy::policySignatureInvalid,
+      HolospacePolicy::policySignatureValid,
+      HolospacePolicy::policySignerAccepted,
+      HolospacePolicy::policySignerRevoked,
+      HolospacePolicy::policySignerUnknown,
+      policyBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: policyBreaksInv004,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  result: Bool,
+  body: ((((((project request signer) <? 3) && ((project request signature) <? 2)) && ((project request change) <? 3)) && ((project request signature) =? (HolospacePolicy::policySignatureInvalid))) && ((HolospacePolicy::policyJudge request) =? (HolospacePolicy::policyAnswerApply)))
+}
+
+theorem{
+  name: policyInv004Holds,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  statement: ((policyBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePolicy::policyAnswerApply,
+      HolospacePolicy::policyAnswerIgnore,
+      HolospacePolicy::policyAnswerRefuse,
+      HolospacePolicy::policyChangeNarrows,
+      HolospacePolicy::policyChangeSame,
+      HolospacePolicy::policyChangeWidens,
+      HolospacePolicy::policyJudge,
+      HolospacePolicy::policyRule1,
+      HolospacePolicy::policyRule2,
+      HolospacePolicy::policyRule3,
+      HolospacePolicy::policyRule4,
+      HolospacePolicy::policySignatureInvalid,
+      HolospacePolicy::policySignatureValid,
+      HolospacePolicy::policySignerAccepted,
+      HolospacePolicy::policySignerRevoked,
+      HolospacePolicy::policySignerUnknown,
+      policyBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: policyBreaksInv005,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  result: Bool,
+  body: ((((((((project request signer) <? 3) && ((project request signature) <? 2)) && ((project request change) <? 3)) && ((project request signer) =? (HolospacePolicy::policySignerAccepted))) && ((project request signature) =? (HolospacePolicy::policySignatureValid))) && ((project request change) =? (HolospacePolicy::policyChangeNarrows))) && (not ((HolospacePolicy::policyJudge request) =? (HolospacePolicy::policyAnswerApply))))
+}
+
+theorem{
+  name: policyInv005Holds,
+  parameters: [request : HolospacePolicy::PolicyRequest],
+  statement: ((policyBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePolicy::policyAnswerApply,
+      HolospacePolicy::policyAnswerIgnore,
+      HolospacePolicy::policyAnswerRefuse,
+      HolospacePolicy::policyChangeNarrows,
+      HolospacePolicy::policyChangeSame,
+      HolospacePolicy::policyChangeWidens,
+      HolospacePolicy::policyJudge,
+      HolospacePolicy::policyRule1,
+      HolospacePolicy::policyRule2,
+      HolospacePolicy::policyRule3,
+      HolospacePolicy::policyRule4,
+      HolospacePolicy::policySignatureInvalid,
+      HolospacePolicy::policySignatureValid,
+      HolospacePolicy::policySignerAccepted,
+      HolospacePolicy::policySignerRevoked,
+      HolospacePolicy::policySignerUnknown,
+      policyBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

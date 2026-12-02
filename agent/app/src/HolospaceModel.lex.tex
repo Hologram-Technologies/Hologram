@@ -1,0 +1,299 @@
+\begin{lexlean}{HolospaceModel}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: modelGrantGranted, parameters: [], result: Nat, body: 0}
+
+definition{name: modelGrantNone, parameters: [], result: Nat, body: 1}
+
+definition{name: modelPackAdmitted, parameters: [], result: Nat, body: 0}
+
+definition{name: modelPackRefused, parameters: [], result: Nat, body: 1}
+
+definition{name: modelPrivacyOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: modelPrivacyPrivate, parameters: [], result: Nat, body: 1}
+
+definition{name: modelPrivacyLocal, parameters: [], result: Nat, body: 2}
+
+definition{name: modelProviderLocal, parameters: [], result: Nat, body: 0}
+
+definition{name: modelProviderNoretention, parameters: [], result: Nat, body: 1}
+
+definition{name: modelProviderStandard, parameters: [], result: Nat, body: 2}
+
+definition{name: modelWeightsRemote, parameters: [], result: Nat, body: 0}
+
+definition{name: modelWeightsPinned, parameters: [], result: Nat, body: 1}
+
+definition{name: modelWeightsUnpinned, parameters: [], result: Nat, body: 2}
+
+definition{name: modelBudgetWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: modelBudgetOver, parameters: [], result: Nat, body: 1}
+
+definition{name: modelAnswerCall, parameters: [], result: Nat, body: 0}
+
+definition{name: modelAnswerRefuse, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: ModelRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: grant, type: Nat},
+    {name: pack, type: Nat},
+    {name: privacy, type: Nat},
+    {name: provider, type: Nat},
+    {name: weights, type: Nat},
+    {name: budget, type: Nat}
+  ]
+}
+
+definition{
+  name: modelByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelParseGrant,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (modelGrantGranted)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (modelGrantNone)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: modelParsePack,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x61646d6974746564 : Bool) then (ctor Option.some [Nat] (modelPackAdmitted)) else (if (prim equal value 0x72656675736564 : Bool) then (ctor Option.some [Nat] (modelPackRefused)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: modelParsePrivacy,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (modelPrivacyOpen)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (modelPrivacyPrivate)) else (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (modelPrivacyLocal)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: modelParseProvider,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (modelProviderLocal)) else (if (prim equal value 0x6e6f726574656e74696f6e : Bool) then (ctor Option.some [Nat] (modelProviderNoretention)) else (if (prim equal value 0x7374616e64617264 : Bool) then (ctor Option.some [Nat] (modelProviderStandard)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: modelParseWeights,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72656d6f7465 : Bool) then (ctor Option.some [Nat] (modelWeightsRemote)) else (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (modelWeightsPinned)) else (if (prim equal value 0x756e70696e6e6564 : Bool) then (ctor Option.some [Nat] (modelWeightsUnpinned)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: modelParseBudget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (modelBudgetWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (modelBudgetOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: modelSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: modelFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (modelByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (modelFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: modelDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option ModelRequest),
+  body: (let e : Nat := (modelFieldEnd s start (Foundation.Bytes::byteLength s)); (match (modelParseBudget (modelSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ModelRequest])
+    | Option.some v6 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ModelRequest] (record ModelRequest {grant := v1, pack := v2, privacy := v3, provider := v4, weights := v5, budget := v6})) else (ctor Option.none [ModelRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option ModelRequest),
+  body: (let e : Nat := (modelFieldEnd s start (Foundation.Bytes::byteLength s)); (match (modelParseWeights (modelSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ModelRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (modelDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [ModelRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ModelRequest),
+  body: (let e : Nat := (modelFieldEnd s start (Foundation.Bytes::byteLength s)); (match (modelParseProvider (modelSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ModelRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (modelDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [ModelRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ModelRequest),
+  body: (let e : Nat := (modelFieldEnd s start (Foundation.Bytes::byteLength s)); (match (modelParsePrivacy (modelSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ModelRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (modelDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ModelRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ModelRequest),
+  body: (let e : Nat := (modelFieldEnd s start (Foundation.Bytes::byteLength s)); (match (modelParsePack (modelSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ModelRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (modelDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ModelRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ModelRequest),
+  body: (let e : Nat := (modelFieldEnd s start (Foundation.Bytes::byteLength s)); (match (modelParseGrant (modelSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ModelRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (modelDecodeField2 s (e + 1) v1) else (ctor Option.none [ModelRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: modelRule1,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: ((project request grant) =? (modelGrantNone))
+}
+
+definition{
+  name: modelRule2,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: ((project request pack) =? (modelPackRefused))
+}
+
+definition{
+  name: modelRule3,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: ((project request budget) =? (modelBudgetOver))
+}
+
+definition{
+  name: modelRule4,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request privacy) =? (modelPrivacyLocal)) && ((project request provider) =? (modelProviderNoretention)))
+}
+
+definition{
+  name: modelRule5,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request privacy) =? (modelPrivacyLocal)) && ((project request provider) =? (modelProviderStandard)))
+}
+
+definition{
+  name: modelRule6,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request privacy) =? (modelPrivacyPrivate)) && ((project request provider) =? (modelProviderStandard)))
+}
+
+definition{
+  name: modelRule7,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request provider) =? (modelProviderLocal)) && ((project request weights) =? (modelWeightsUnpinned)))
+}
+
+definition{
+  name: modelRule8,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request provider) =? (modelProviderLocal)) && ((project request weights) =? (modelWeightsRemote)))
+}
+
+definition{
+  name: modelRule9,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request provider) =? (modelProviderNoretention)) && ((project request weights) =? (modelWeightsPinned)))
+}
+
+definition{
+  name: modelRule10,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request provider) =? (modelProviderNoretention)) && ((project request weights) =? (modelWeightsUnpinned)))
+}
+
+definition{
+  name: modelRule11,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request provider) =? (modelProviderStandard)) && ((project request weights) =? (modelWeightsPinned)))
+}
+
+definition{
+  name: modelRule12,
+  parameters: [request : ModelRequest],
+  result: Bool,
+  body: (((project request provider) =? (modelProviderStandard)) && ((project request weights) =? (modelWeightsUnpinned)))
+}
+
+definition{
+  name: modelJudge,
+  parameters: [request : ModelRequest],
+  result: Nat,
+  body: (if (modelRule1 request) then (modelAnswerRefuse) else (if (modelRule2 request) then (modelAnswerRefuse) else (if (modelRule3 request) then (modelAnswerRefuse) else (if (modelRule4 request) then (modelAnswerRefuse) else (if (modelRule5 request) then (modelAnswerRefuse) else (if (modelRule6 request) then (modelAnswerRefuse) else (if (modelRule7 request) then (modelAnswerRefuse) else (if (modelRule8 request) then (modelAnswerRefuse) else (if (modelRule9 request) then (modelAnswerRefuse) else (if (modelRule10 request) then (modelAnswerRefuse) else (if (modelRule11 request) then (modelAnswerRefuse) else (if (modelRule12 request) then (modelAnswerRefuse) else (modelAnswerCall)))))))))))))
+}
+
+definition{
+  name: modelEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (modelAnswerCall)) then 0x63616c6c else (if (code =? (modelAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))
+}
+
+definition{
+  name: modelDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (modelDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (modelEncodeAnswer (modelJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

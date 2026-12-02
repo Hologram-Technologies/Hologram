@@ -1,0 +1,828 @@
+\begin{lexlean}{HolospaceToolProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceTool}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: toolBreaksInv001,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv001Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv002,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request live) =? (HolospaceTool::toolLiveNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv002Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv003,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request signed) =? (HolospaceTool::toolSignedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv003Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv004,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request bound) =? (HolospaceTool::toolBoundNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv004Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv005,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request scoped) =? (HolospaceTool::toolScopedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv005Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv006,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectOther))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv006Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv007,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectWrite))) && ((project request allowed) =? (HolospaceTool::toolAllowedRead))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv007Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv008,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request allowed) =? (HolospaceTool::toolAllowedRead))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv008Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv009,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request allowed) =? (HolospaceTool::toolAllowedWrite))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv009Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv010,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request offline) =? (HolospaceTool::toolOfflineYes))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv010Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv011,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request tainted) =? (HolospaceTool::toolTaintedYes))) && ((project request consent) =? (HolospaceTool::toolConsentNone))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+}
+
+theorem{
+  name: toolInv011Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv012,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerAsk)))
+}
+
+theorem{
+  name: toolInv012Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv013,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: ((((((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedYes))) && ((project request live) =? (HolospaceTool::toolLiveYes))) && ((project request signed) =? (HolospaceTool::toolSignedYes))) && ((project request bound) =? (HolospaceTool::toolBoundYes))) && ((project request scoped) =? (HolospaceTool::toolScopedYes))) && ((project request effect) =? (HolospaceTool::toolEffectRead))) && (not ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk))))
+}
+
+theorem{
+  name: toolInv013Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

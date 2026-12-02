@@ -1,0 +1,108 @@
+// The AI settings panel in Chromium, Firefox and WebKit, under the shell page's own policy (Trusted Types required):
+// a key typed into it is sealed in the secret worker and the field is emptied at once; no key is ever in the page's
+// markup again; a model is granted through that key and kept as settings; a remote MCP server is refused unless HTTPS;
+// removing the key removes every model that used it. Settings survive a reload of the page.
+import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+
+const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
+const playwright = await import(pathToFileURL(moduleAt).href);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const KEY = "sk-panel-test-not-real-0123456789";
+// space.html's own directives for scripts, workers and Trusted Types (the store starts its worker from a blob: it made).
+const POLICY = "default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:; require-trusted-types-for 'script'; trusted-types holospace";
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = new URL(request.url, "http://localhost").pathname;
+    if (pathname === "/panel-test.html") { response.setHeader("content-type", "text/html"); response.setHeader("content-security-policy", POLICY); return response.end("<!doctype html><meta charset=\"utf-8\"><title>panel</title><div id=\"root\"></div>"); }
+    const path = resolve(root, "." + pathname);
+    assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
+    response.setHeader("content-type", { ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" }[extname(path)] ?? "application/octet-stream");
+    response.end(await readFile(path));
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const url = `http://127.0.0.1:${server.address().port}/panel-test.html`;
+test.after(() => server.close());
+
+const open = (page) => page.evaluate(async () => {
+  const { onDemandOf, openKernels } = await import("./kernel.mjs");
+  const { bestBacking, openStore } = await import("./store.mjs");
+  const { scriptURL } = await import("./trusted-types.mjs");
+  const { agentPanel, secretsOf } = await import("./agent-panel.mjs");
+  const bytes = async (p) => new Uint8Array(await (await fetch(p)).arrayBuffer());
+  const pinned = await (await fetch("kernels/kernel.json")).json();
+  const kernels = await openKernels({ holoBytes: await bytes(pinned.holo), pin: pinned.blake3, sha256: pinned.sha256, vectors: pinned.vectors, onDemand: onDemandOf(pinned, bytes) });
+  const store = openStore(await bestBacking(), kernels);
+  const secrets = secretsOf(new Worker(scriptURL("./secret-worker.mjs"), { type: "module" }));
+  globalThis.panel = await agentPanel({ root: document.getElementById("root"), secrets, store, space: `blake3:${"cd".repeat(32)}` });
+});
+const settled = (page) => page.waitForFunction(() => document.getElementById("agent-status")?.textContent !== "" || document.querySelectorAll("#agent-keys li").length > 0, null, { timeout: 30_000 });
+
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: the panel seals a key, grants a model through it, and never shows the key again`, { timeout: 180_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const violations = [];
+      // Firefox has no Trusted Types and warns that it does not know their directives: a warning, not a violation.
+      page.on("console", (m) => { if (/trusted|content security policy|refused/i.test(m.text()) && !/unknown directive/i.test(m.text())) violations.push(m.text()); });
+      await page.goto(url);
+      await open(page);
+      await page.fill("#agent-key-name", "anthropic");
+      await page.fill("#agent-key-value", KEY);
+      await page.click("#agent-key-form button[type=submit]");
+      await page.waitForFunction(() => /Kept sealed/.test(document.getElementById("agent-status").textContent), null, { timeout: 30_000 });
+      assert.equal(await page.inputValue("#agent-key-value"), "", "the field is emptied");
+      await page.waitForSelector("#agent-model-key option[value=anthropic]", { state: "attached" });
+      await page.fill("#agent-model-id", "claude-opus-5-5");
+      await page.click("#agent-model-form button[type=submit]");
+      await page.waitForFunction(() => /may be called/.test(document.getElementById("agent-status").textContent));
+      await page.fill("#agent-mcp-url", "http://mcp.example.com/mcp");
+      await page.click("#agent-mcp-form button[type=submit]");
+      await page.waitForFunction(() => /only over HTTPS/.test(document.getElementById("agent-status").textContent));
+      const html = await page.content();
+      assert.ok(!html.includes(KEY), "the key is nowhere in the page's markup");
+      const settings = await page.evaluate(() => globalThis.panel.settings());
+      assert.deepEqual(settings.models, [{ model: "claude-opus-5-5", provider: "anthropic", secret: "anthropic", providerClass: "standard" }]);
+      assert.deepEqual(settings.secrets, ["anthropic"]);
+      assert.ok(!JSON.stringify(settings).includes(KEY));
+      // A reload: the settings and the key's name come back; the key itself never does. Playwright's WebKit on Windows
+      // keeps nothing in the Cache API across a reload (shell README, Known limits), so there the panel starts empty.
+      await page.reload();
+      await open(page);
+      if (name !== "webkit") {
+        await page.waitForSelector("#agent-keys li", { state: "attached" });
+        assert.match(await page.textContent("#agent-models"), /claude-opus-5-5/);
+      } else {
+        await page.fill("#agent-key-name", "anthropic"); await page.fill("#agent-key-value", KEY);
+        await page.click("#agent-key-form button[type=submit]");
+        await page.waitForSelector("#agent-keys li", { state: "attached" });
+      }
+      assert.ok(!(await page.content()).includes(KEY));
+      // Removing the key removes the model that used it.
+      await page.click("#agent-keys button[data-key=anthropic]");
+      await page.waitForFunction(() => /removed/.test(document.getElementById("agent-status").textContent));
+      assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, []);
+      // Publishing: an IPFS node that is not loopback over plain HTTP is refused; a loopback one is kept, then dropped.
+      await page.fill("#agent-ipfs-api", "http://ipfs.example:5001");
+      await page.click("#agent-ipfs-form button[type=submit]");
+      await page.waitForFunction(() => /Not kept/.test(document.getElementById("agent-status").textContent));
+      await page.fill("#agent-ipfs-api", "http://127.0.0.1:5001");
+      await page.click("#agent-ipfs-form button[type=submit]");
+      await page.waitForFunction(() => /publishes to the IPFS node/.test(document.getElementById("agent-status").textContent));
+      assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).publish, { ipfs: "http://127.0.0.1:5001" });
+      assert.match(await page.textContent("#agent-ipfs-now"), /publishes to the IPFS node at http:\/\/127.0.0.1:5001/);
+      await page.click("#agent-ipfs-clear");
+      await page.waitForFunction(() => /nothing is published/.test(document.getElementById("agent-status").textContent));
+      assert.equal((await page.evaluate(() => globalThis.panel.settings())).publish, undefined);
+      assert.deepEqual(violations, []);
+    } finally { await browser.close(); }
+  });
+}

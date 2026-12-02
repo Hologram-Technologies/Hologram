@@ -419,6 +419,18 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
             version: toolchain?.version ?? TOOLCHAIN.prismCode,
             ...(publish ? { publish } : {}),
             ...(download ? { download } : {}),
+            // Where audit keeps an audit beside the holo it judged (prism-audit.mjs): this holospace's store, when it writes.
+            ...(store.writable === false ? {} : { store }),
+            // The app of a holo judged here, as prism-code's replay.mjs takes it (record, replay): only a verified one,
+            // with its archive parsed for the digests a recording states.
+            app: async (holoBytes) => {
+              const bytes = new Uint8Array(holoBytes);
+              const opened = await open(bytes, { prove: false });
+              if (opened.verdict !== "verified") return { verdict: opened.verdict, app: null };
+              const { parseArchiveAsync } = await import("./vendor/prism-code/src/index.mjs");
+              const archive = await parseArchiveAsync(bytes);
+              return { verdict: opened.verdict, app: Object.freeze({ kind: "holo", archive, name: opened.name, vectors: opened.vectors, sessions: opened.sessions, world: { session: opened.stateful, contract: opened.world }, identities: { verified: true }, dispatch: opened.dispatch, open: opened.open }) };
+            },
             // One request to a holo judged here first: prism-code's `run <app.holo> <input>`.
             answer: async (holoBytes, input) => {
               const opened = await open(new Uint8Array(holoBytes), { prove: false });
@@ -837,6 +849,15 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
       return Object.freeze({ ...held, ...built });
     },
     /**
+     * A new project's holospace, empty: named by an ID made for it, 32 random bytes as `prism-code init` makes one
+     * (64 lowercase hex), and nothing is written into it. It is the holospace project() gives for a prism.project with
+     * that ID, so it is the same one whatever is put there later. Gives what app() gives.
+     */
+    async blank({ id, arch = ARCHITECTURES[0], capabilities = ["read", "write"], trusted = false } = {}) {
+      if (typeof id !== "string" || !/^[0-9a-f]{64}$/.test(id)) refuse("project.id", `${JSON.stringify(id)} is not a project ID: 64 lowercase hex, from 32 random bytes`);
+      return holospaceOf({ project: id }, "proj", { project: id }, { arch, capabilities, trusted });
+    },
+    /**
      * A holospace's own storage: a folder kept in the store under its identity, behind the gate. The
      * kernel allows a holospace to read and write there with no grant, when it declares read and write
      * and the user has not refused it; nothing else of the store is reached through it.
@@ -872,13 +893,26 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
      * its files admitted by label into this store, Lean's kernel the one at kernelBase. Nothing of it is loaded until
      * a command needs it. `fetchBytes` is how its source is asked, `host` what runs a job (a worker per job here).
      */
-    toolchain({ pin = TOOLCHAIN, fetchBytes: fetchToolchain, kernelFetch, host, timeoutMs } = {}) {
+    toolchain({ pin = TOOLCHAIN, fetchBytes: fetchToolchain, kernelFetch, host, timeoutMs, chooser = "shell", approval = "none" } = {}) {
       let opened = null;
-      const load = () => (opened ??= import(/* @vite-ignore */ new URL("./toolchain.mjs", import.meta.url).href).then(async (module) => module.openToolchain({
+      // Which toolchain may run is the agent kernel's toolchain word (HK-39): this release's own pin runs for anyone;
+      // another needs the pin workflow's or the person's yes, and is never one an agent, a model or an MCP client
+      // chose. Each file is then held to its label as it is taken (openToolchain), so "files match" is enforced there.
+      const allowed = async () => {
+        const own = pin === TOOLCHAIN || pin?.label === TOOLCHAIN.label;
+        const answer = await kernels.toolchain.decide([
+          "match", own || pin?.integrity ? "match" : "none", own ? "pinned" : "other",
+          ["none", "workflow", "person"].includes(approval) ? approval : "?",
+          ["shell", "agent", "model", "mcp"].includes(chooser) ? chooser : "?",
+          own || pin?.prismCode === TOOLCHAIN.prismCode ? "same" : "differ",
+        ].join(" "));
+        if (answer !== "run") refuse("toolchain.refused", `the toolchain word answered ${answer} for prism-code ${pin?.prismCode ?? "?"} chosen by ${chooser}`);
+      };
+      const load = () => (opened ??= allowed().then(() => import(/* @vite-ignore */ new URL("./toolchain.mjs", import.meta.url).href).then(async (module) => module.openToolchain({
         pin, base, store, fetchBytes: fetchToolchain, host: (await host) ?? module.workerHost(),
         kernel: kernelPins(kernelBase ?? new URL("./lean-kernel/", base)),
         ...(kernelFetch ? { kernelFetch } : fetchBytes ? { kernelFetch: async (url) => new Response(await get(url)) } : {}),
-      })).catch((error) => { opened = null; throw error; }));
+      }))).catch((error) => { opened = null; throw error; }));
       return Object.freeze({
         label: pin.label,
         version: pin.prismCode,
@@ -887,6 +921,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
         runner: async (name, options) => (await load()).runner(name, options),
         /** Fetch and keep what a first check or build needs, ahead of it (toolchain.mjs warm). */
         warm: async () => (await load()).warm(),
+        /** Build the project at `dir` of `workspace` ahead of being asked, writing nothing (toolchain.mjs prepare). */
+        prepare: async ({ workspace, dir = "" }) => (await load()).prepare({ workspace, dir, decide: kernels.programImports.decide }),
         opened: load,
       });
     },

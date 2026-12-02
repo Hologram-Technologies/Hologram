@@ -1,0 +1,226 @@
+\begin{lexlean}{HolospaceWeights}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: weightsTablePinned, parameters: [], result: Nat, body: 0}
+
+definition{name: weightsTableOther, parameters: [], result: Nat, body: 1}
+
+definition{name: weightsPiecesAll, parameters: [], result: Nat, body: 0}
+
+definition{name: weightsPiecesMissing, parameters: [], result: Nat, body: 1}
+
+definition{name: weightsEnginePinned, parameters: [], result: Nat, body: 0}
+
+definition{name: weightsEngineOther, parameters: [], result: Nat, body: 1}
+
+definition{name: weightsLicenceChecked, parameters: [], result: Nat, body: 0}
+
+definition{name: weightsLicenceUnknown, parameters: [], result: Nat, body: 1}
+
+definition{name: weightsApprovalNone, parameters: [], result: Nat, body: 0}
+
+definition{name: weightsApprovalPerson, parameters: [], result: Nat, body: 1}
+
+definition{name: weightsAnswerRun, parameters: [], result: Nat, body: 0}
+
+definition{name: weightsAnswerFetch, parameters: [], result: Nat, body: 1}
+
+definition{name: weightsAnswerAsk, parameters: [], result: Nat, body: 2}
+
+definition{name: weightsAnswerRefuse, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: WeightsRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: table, type: Nat},
+    {name: pieces, type: Nat},
+    {name: engine, type: Nat},
+    {name: licence, type: Nat},
+    {name: approval, type: Nat}
+  ]
+}
+
+definition{
+  name: weightsByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsParseTable,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (weightsTablePinned)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (weightsTableOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: weightsParsePieces,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x616c6c : Bool) then (ctor Option.some [Nat] (weightsPiecesAll)) else (if (prim equal value 0x6d697373696e67 : Bool) then (ctor Option.some [Nat] (weightsPiecesMissing)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: weightsParseEngine,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (weightsEnginePinned)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (weightsEngineOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: weightsParseLicence,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636865636b6564 : Bool) then (ctor Option.some [Nat] (weightsLicenceChecked)) else (if (prim equal value 0x756e6b6e6f776e : Bool) then (ctor Option.some [Nat] (weightsLicenceUnknown)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: weightsParseApproval,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (weightsApprovalNone)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (weightsApprovalPerson)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: weightsSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: weightsFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (weightsByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (weightsFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: weightsDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option WeightsRequest),
+  body: (let e : Nat := (weightsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (weightsParseApproval (weightsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WeightsRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [WeightsRequest] (record WeightsRequest {table := v1, pieces := v2, engine := v3, licence := v4, approval := v5})) else (ctor Option.none [WeightsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option WeightsRequest),
+  body: (let e : Nat := (weightsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (weightsParseLicence (weightsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WeightsRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (weightsDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [WeightsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option WeightsRequest),
+  body: (let e : Nat := (weightsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (weightsParseEngine (weightsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WeightsRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (weightsDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [WeightsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option WeightsRequest),
+  body: (let e : Nat := (weightsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (weightsParsePieces (weightsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WeightsRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (weightsDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [WeightsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option WeightsRequest),
+  body: (let e : Nat := (weightsFieldEnd s start (Foundation.Bytes::byteLength s)); (match (weightsParseTable (weightsSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [WeightsRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (weightsDecodeField2 s (e + 1) v1) else (ctor Option.none [WeightsRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsRule1,
+  parameters: [request : WeightsRequest],
+  result: Bool,
+  body: ((project request table) =? (weightsTableOther))
+}
+
+definition{
+  name: weightsRule2,
+  parameters: [request : WeightsRequest],
+  result: Bool,
+  body: ((project request engine) =? (weightsEngineOther))
+}
+
+definition{
+  name: weightsRule3,
+  parameters: [request : WeightsRequest],
+  result: Bool,
+  body: ((project request licence) =? (weightsLicenceUnknown))
+}
+
+definition{
+  name: weightsRule4,
+  parameters: [request : WeightsRequest],
+  result: Bool,
+  body: (((project request pieces) =? (weightsPiecesMissing)) && ((project request approval) =? (weightsApprovalPerson)))
+}
+
+definition{
+  name: weightsRule5,
+  parameters: [request : WeightsRequest],
+  result: Bool,
+  body: ((project request pieces) =? (weightsPiecesMissing))
+}
+
+definition{
+  name: weightsJudge,
+  parameters: [request : WeightsRequest],
+  result: Nat,
+  body: (if (weightsRule1 request) then (weightsAnswerRefuse) else (if (weightsRule2 request) then (weightsAnswerRefuse) else (if (weightsRule3 request) then (weightsAnswerRefuse) else (if (weightsRule4 request) then (weightsAnswerFetch) else (if (weightsRule5 request) then (weightsAnswerAsk) else (weightsAnswerRun))))))
+}
+
+definition{
+  name: weightsEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (weightsAnswerRun)) then 0x72756e else (if (code =? (weightsAnswerFetch)) then 0x6665746368 else (if (code =? (weightsAnswerAsk)) then 0x61736b else (if (code =? (weightsAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))))
+}
+
+definition{
+  name: weightsDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (weightsDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (weightsEncodeAnswer (weightsJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
