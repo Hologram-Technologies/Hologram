@@ -363,7 +363,7 @@ Feature: holospace
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
 
   @RA-1 @open
-  Scenario: Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument and PDF (pdf.js pinned); a failed parse named, never decoded as text
+  Scenario: Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument, subtitles and PDF (pdf.js pinned, its figures kept as PNG named by label); a failed parse named, never decoded as text
     Given the Holospace shell's tests knowledge.test.mjs, knowledge.browser.test.mjs
     When they are run in the engines they name
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
@@ -411,7 +411,7 @@ Feature: holospace
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
 
   @RA-9 @open
-  Scenario: The cited figures handed to a vision model with their bytes by label (aquery_vlm_enhanced); sending them through each provider's image parts is open
+  Scenario: The cited figures handed to a vision model as image parts, in Anthropic's, OpenAI-compatible and Gemini's own form (aquery_vlm_enhanced)
     Given the Holospace shell's tests knowledge.test.mjs
     When they are run in the engines they name
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
@@ -453,19 +453,25 @@ Feature: holospace
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
 
   @RA-16 @open
-  Scenario: Reranking by a remote model: open, not built
-    Given the Holospace shell's tests none
+  Scenario: Reranking by a granted provider (Cohere, Jina or Voyage) through the vault, only on the extract word's yes, never from a private holospace
+    Given the Holospace shell's tests knowledge.test.mjs
     When they are run in the engines they name
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
 
   @RA-17 @open
-  Scenario: Audio and video items: open, not built
-    Given the Holospace shell's tests none
+  Scenario: Audio and video: their subtitles and transcripts (SRT, WebVTT) as time-coded chunks; speech to text is open
+    Given the Holospace shell's tests knowledge.test.mjs
+    When they are run in the engines they name
+    Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
+
+  @RA-19 @open
+  Scenario: A reload reopens the base from its snapshot with no parse and no embedding; shared to the person's other devices signed and sealed by device sync, its vectors adopted only as the memo word allows
+    Given the Holospace shell's tests knowledge.test.mjs
     When they are run in the engines they name
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted
 
   @RA-18 @open
-  Scenario: OCR of scanned pages (D27): open, not built
-    Given the Holospace shell's tests none
+  Scenario: OCR of figures and scanned pages in the tab: tesseract.js and its English data pinned by piece table, run only on the weights word (D27); Chromium, Firefox and WebKit
+    Given the Holospace shell's tests knowledge-ocr.browser.test.mjs
     When they are run in the engines they name
     Then what they measure is reported in docs/CURSOR-PARITY.md, and nothing more is asserted

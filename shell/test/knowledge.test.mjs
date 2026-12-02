@@ -298,3 +298,118 @@ test("RA-9: the cited figures come back with their bytes by label, for a vision 
   assert.ok(figs.length >= 1);
   assert.equal(figs[0].figure, (await import("../store.mjs")).labelOf(figs[0].bytes));
 });
+
+test("a reload reopens the base from its snapshot: no parse, no embedding, the same graph, the person's edits kept", async () => {
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const embedder = { model: "blake3:" + "2".repeat(64), dim: 8, batch: 4, calls: 0, async embed(texts) { this.calls += 1; return texts.map((t) => { const v = new Float32Array(8); for (const ch of t) v[ch.charCodeAt(0) % 8] += 1; const n = Math.hypot(...v) || 1; return v.map((x) => x / n); }); } };
+  const kb = openKnowledge({ kernels, store });
+  for (const [p, t] of [["a.md", "# Orion\nThe Orion service keeps its sessions in Redwood."], ["b.md", "Every night Redwood is copied to the Glacier vault in Oslo."]]) await kb.add({ path: p, bytes: enc.encode(t) });
+  await kb.warm({ embedder });
+  await kb.curate({ action: "merge", from: "Glacier", into: "Redwood" });
+  await kb.snapshot();
+  const calls = embedder.calls;
+  const again = openKnowledge({ kernels, store });
+  const r = await again.reopen();
+  assert.equal(r.documents, 2);
+  assert.ok(r.vectors > 0, "the vectors came back with it");
+  assert.equal(again.label, kb.label, "the same graph address");
+  await again.warm({ embedder });
+  assert.equal(embedder.calls, calls, "nothing embedded again");
+  assert.ok((await again.search("Where is Redwood?", { mode: "local", k: 3 })).some((h) => h.path === "b.md"), "the merge came back too");
+});
+
+test("shared to the person's other device: signed, adopted with its vectors; from anyone else, marked and re-embedded", async () => {
+  const { ORIGIN, linkedPair, sessionOf, stranger } = await import("./devices-kit.mjs");
+  const [laptop, desktop] = await linkedPair();
+  const laptopId = await sessionOf(laptop);
+  const me = laptop.prism, verify = laptopId.verify;
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const embedder = { model: "blake3:" + "3".repeat(64), dim: 8, batch: 4, calls: 0, async embed(texts) { this.calls += 1; return texts.map((t) => { const v = new Float32Array(8); for (const ch of t) v[ch.charCodeAt(0) % 8] += 1; const n = Math.hypot(...v) || 1; return v.map((x) => x / n); }); } };
+  const kb = openKnowledge({ kernels, store });
+  await kb.add({ path: "a.md", bytes: enc.encode("# Orion\nThe Orion service keeps its sessions in Redwood.") });
+  await kb.warm({ embedder });
+  const shared = await kb.share({ identity: laptopId });
+  assert.equal(shared.answer, "index");
+  assert.ok(shared.blobs.length >= 3, "the manifest, its config and its layers, for device sync to send");
+  const calls = embedder.calls;
+  const other = openKnowledge({ kernels, store });
+  const took = await other.adopt({ label: shared.label, verify, origin: ORIGIN, me });
+  assert.ok(took.vectors > 0, "the person's own device's vectors are reused");
+  assert.equal(other.label, kb.label);
+  await other.warm({ embedder });
+  assert.equal(embedder.calls, calls, "nothing embedded on the second device");
+  const peerId = await sessionOf(await stranger());
+  const fromPeer = await kb.share({ identity: peerId });
+  const third = openKnowledge({ kernels, store });
+  const theirs = await third.adopt({ label: fromPeer.label, verify: peerId.verify, origin: ORIGIN, me });
+  assert.equal(theirs.vectors, 0, "a peer's vectors are not taken");
+  assert.ok((await third.search("Orion", { mode: "local", k: 2 })).every((h) => h.marked === "untrusted"), "a peer's chunks are another party's");
+});
+
+test("RA-9: the cited figures reach the model as image parts in each provider's own form", async () => {
+  const { anthropic, openaiMessages, geminiContents } = await import("../agent-providers.mjs");
+  const kb = fresh();
+  await kb.add({ path: "r.docx", bytes: await fx.docx() });
+  const hits = await kb.search("the session path figure", { k: 4 });
+  const images = await kb.imageBlocks(hits);
+  assert.equal(images.length, 1);
+  assert.equal(images[0].media, "image/png");
+  const messages = [{ role: "user", content: [{ type: "text", text: "What does the figure show?" }, ...images] }];
+  const a = anthropic.request({ model: "m", messages }).body.messages[0].content;
+  assert.deepEqual([a[1].type, a[1].source], ["image", { type: "base64", media_type: "image/png", data: images[0].data }]); // the newest turn also carries a cache mark
+  const o = openaiMessages("", messages)[0].content;
+  assert.equal(o[1].type, "image_url");
+  assert.ok(o[1].image_url.url.startsWith("data:image/png;base64,"));
+  assert.deepEqual(geminiContents(messages)[0].parts[1], { inlineData: { mimeType: "image/png", data: images[0].data } });
+  // An image block whose type is not an image the providers take is dropped, never sent as something else.
+  const odd = anthropic.request({ model: "m", messages: [{ role: "user", content: [{ type: "text", text: "x" }, { type: "image", media: "text/html", data: "PGgxPg==" }] }] }).body.messages[0].content;
+  assert.equal(odd.length, 1);
+});
+
+test("RA-17, in part: subtitles and transcripts (SRT, WebVTT) as time-coded chunks; a citation points to the moment", async () => {
+  const kb = fresh();
+  const srt = "1\n00:00:01,000 --> 00:00:04,000\nWelcome to the Orion briefing.\n\n2\n00:00:05,000 --> 00:00:08,000\nSessions live in Redwood.\n\n3\n00:01:30,500 --> 00:01:34,000\nEvery night Redwood is copied to the Glacier vault.\n";
+  const vtt = "WEBVTT\n\nNOTE a note\n\n00:00:02.000 --> 00:00:05.000\n<v Speaker>The billing run starts at nine.</v>\n";
+  assert.equal((await kb.add({ path: "talk.srt", bytes: enc.encode(srt) })).answer, "ingest");
+  assert.equal((await kb.add({ path: "call.vtt", bytes: enc.encode(vtt) })).answer, "ingest");
+  const hits = await kb.search("When is Redwood copied to Glacier?", { k: 3 });
+  const h = hits.find((x) => x.path === "talk.srt" && /Glacier/.test(x.text));
+  assert.equal(h.time, 90, "the window that starts at 00:01:30");
+  assert.match(h.text, /^\[00:01:30\]/);
+  const v = (await kb.search("billing run", { k: 2 })).find((x) => x.path === "call.vtt");
+  assert.ok(v && !/<v/.test(v.text) && v.time === 2);
+});
+
+test("RA-16: a granted reranker reorders the candidates, through the vault, only on the extract word's yes; a private holospace never sends", async () => {
+  const { openReranker, RERANK } = await import("../agent-rerank.mjs");
+  const sent = [];
+  const vault = { async send(secret, url, init, opts) { sent.push({ secret, url, opts, body: JSON.parse(new TextDecoder().decode(init.body)) }); const docs = JSON.parse(new TextDecoder().decode(init.body)).documents; return { response: new Response(JSON.stringify({ results: docs.map((d, i) => ({ index: i, relevance_score: /Glacier/.test(d) ? 1 : 0 })).sort((x, y) => y.relevance_score - x.relevance_score) })) }; } };
+  const reorder = openReranker({ vault, provider: "cohere", secret: "s1" });
+  const kb = await ops();
+  const none = await kb.search("Orion sessions", { k: 3, rerank: { reorder } });
+  assert.equal(sent.length, 0, "no yes, nothing sent");
+  const hits = await kb.search("Orion sessions", { k: 3, rerank: { reorder, consent: true } });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].url, RERANK.cohere.url);
+  assert.equal(sent[0].opts.pack, "open", "the vault is told the holospace's class");
+  assert.equal(hits[0].path, "ops/redwood.md", "the reranker's order");
+  assert.ok(hits[0].why.includes("reranked"));
+  assert.notDeepEqual(none.map((h) => h.path), hits.map((h) => h.path));
+  const priv = fresh({ privacy: "private" });
+  await priv.add({ path: "a.md", bytes: enc.encode("# A\nGlacier and Orion.") });
+  await priv.add({ path: "b.md", bytes: enc.encode("# B\nOrion alone.") });
+  await priv.search("Orion", { rerank: { reorder, consent: true } });
+  assert.equal(sent.length, 1, "a private holospace never sends a chunk to a remote reranker");
+});
+
+test("RA-1: a PDF's figures are kept: each painted image a PNG named by its label, with the page's figure caption", { skip: pdf ? false : "no pdf.js in test/.models" }, async () => {
+  const kb = fresh();
+  assert.equal((await kb.add({ path: "ops.pdf", bytes: fx.pdf() })).answer, "ingest");
+  const fig = [...kb.graph().chunks.values()].find((c) => c.figure);
+  assert.ok(fig, "a figure chunk");
+  assert.equal(fig.page, 2);
+  assert.match(fig.text, /Figure 1: the Glacier vault/);
+  const [f] = await kb.figuresOf([{ n: 1, figure: fig.figure }]);
+  assert.equal(f.media, "image/png");
+  assert.deepEqual([...f.bytes.subarray(16, 24)], [0, 0, 0, 64, 0, 0, 0, 64], "64 by 64");
+});

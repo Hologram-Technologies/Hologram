@@ -16,6 +16,32 @@ export const PDF_READER = Object.freeze({
   },
 });
 export const PDF_PARSER = PINS.module.label; // the parser's κ, part of every content list a PDF gives
+export const FIGURE_MIN = 32; // an image smaller than this on either side (a rule, a bullet, an icon) is not a figure
+
+const crcTable = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = (b) => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+/** RGBA pixels as a PNG (8-bit RGBA, no filter), compressed by the engine's own CompressionStream ("deflate" is zlib). */
+export async function pngOf(width, height, rgba) {
+  const raw = new Uint8Array(height * (width * 4 + 1));
+  for (let y = 0; y < height; y += 1) { raw[y * (width * 4 + 1)] = 0; raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1); }
+  const idat = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  const chunk = (type, data) => { const out = new Uint8Array(12 + data.length), v = new DataView(out.buffer); v.setUint32(0, data.length); out.set(new TextEncoder().encode(type), 4); out.set(data, 8); v.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length))); return out; };
+  const ihdr = new Uint8Array(13), hv = new DataView(ihdr.buffer); hv.setUint32(0, width); hv.setUint32(4, height); ihdr.set([8, 6, 0, 0, 0], 8);
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", idat), chunk("IEND", new Uint8Array())];
+  const png = new Uint8Array(parts.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of parts) { png.set(x, at); at += x.length; }
+  return png;
+}
+/** pdf.js's decoded image (kind 1: 1-bit grey, 2: RGB, 3: RGBA) as RGBA pixels, or null. */
+function rgbaOf(img) {
+  const { width: w, height: h, data, kind } = img ?? {};
+  if (!w || !h || !data) return null;
+  const out = new Uint8Array(w * h * 4);
+  if (kind === 3) out.set(data.subarray(0, w * h * 4));
+  else if (kind === 2) for (let i = 0; i < w * h; i += 1) { out[i * 4] = data[i * 3]; out[i * 4 + 1] = data[i * 3 + 1]; out[i * 4 + 2] = data[i * 3 + 2]; out[i * 4 + 3] = 255; }
+  else if (kind === 1) { const row = (w + 7) >> 3; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const v = data[y * row + (x >> 3)] & (128 >> (x & 7)) ? 255 : 0; const o = (y * w + x) * 4; out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = 255; } }
+  else return null;
+  return out;
+}
 
 async function importBytes(bytes) {
   const browser = typeof document !== "undefined" || typeof WorkerGlobalScope !== "undefined";
@@ -39,11 +65,12 @@ export async function openPdfReader({ store, fetch = globalThis.fetch, files = n
   globalThis.pdfjsWorker ??= await importBytes(bytes.worker); // pdf.js runs its worker's code in this thread
   const pdfjs = await importBytes(bytes.module);
   return async function read(data, b) {
-    const task = pdfjs.getDocument({ data: data.slice(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, useWorkerFetch: false, stopAtErrors: false, verbosity: 0 });
+    const task = pdfjs.getDocument({ data: data.slice(), isOffscreenCanvasSupported: false, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, useWorkerFetch: false, stopAtErrors: false, verbosity: 0 });
     const doc = await task.promise;
     try {
       // Body size: the most common line height across the document, so headings are what stands above it.
       const pages = [];
+      const figures = {};
       b.pagesTotal = doc.numPages;
       for (let p = 1; p <= doc.numPages; p += 1) {
         const page = await doc.getPage(p);
@@ -60,6 +87,22 @@ export async function openPdfReader({ store, fetch = globalThis.fetch, files = n
           if (it.hasEOL) cur = null;
         }
         pages.push(lines.filter((l) => l.text.trim()));
+        // Figures: each image the page paints, decoded by pdf.js, kept as a PNG named by its BLAKE3 label, with the
+        // page's line that names a figure (Figure, Fig., Table) as its caption when there is one.
+        const ops = await page.getOperatorList();
+        const caption = lines.map((l) => l.text.trim()).find((t) => /^(fig(ure)?\.?|table)\s*\d/i.test(t)) ?? "";
+        const seen = new Set();
+        for (let i = 0; i < ops.fnArray.length; i += 1) {
+          if (ops.fnArray[i] !== pdfjs.OPS.paintImageXObject) continue;
+          const name = ops.argsArray[i][0];
+          if (seen.has(name)) continue;
+          seen.add(name);
+          const img = await new Promise((done) => { const from = String(name).startsWith("g_") ? page.commonObjs : page.objs; try { from.get(name, done); } catch { done(null); } setTimeout(() => done(null), 5000); });
+          if (!img || img.width < FIGURE_MIN || img.height < FIGURE_MIN) continue;
+          const rgba = rgbaOf(img);
+          if (!rgba) continue;
+          (figures[p] ??= []).push({ bytes: await pngOf(img.width, img.height, rgba), caption });
+        }
         page.cleanup();
       }
       const sizes = new Map();
@@ -75,6 +118,7 @@ export async function openPdfReader({ store, fetch = globalThis.fetch, files = n
           para.push(l.text.trim()); last = l;
         }
         flush();
+        for (const f of figures[page] ?? []) b.figure(f.bytes, "figure.png", f.caption, { page });
       });
     } finally { await task.destroy(); }
   };

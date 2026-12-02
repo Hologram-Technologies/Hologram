@@ -7,8 +7,9 @@
 // κ shown to the person is the prompt sent.
 //
 // Messages are one neutral shape: { role: "user" | "assistant", content: string | blocks }, blocks being
-// { type: "text", text }, { type: "tool_use", id, name, input } and { type: "tool_result", tool_use_id, content,
-// is_error }. Each adapter writes them in its provider's own form. Tool names are the holospace's (prism.check); the
+// { type: "text", text }, { type: "image", media, data } (base64 bytes of an image the context word admitted, such as a
+// figure a knowledge search cited), { type: "tool_use", id, name, input } and { type: "tool_result", tool_use_id,
+// content, is_error }. Each adapter writes them in its provider's own form. Tool names are the holospace's (prism.check); the
 // providers allow only [A-Za-z0-9_-] in a name, so a dot travels as "__" and is read back as a dot.
 //
 // Browser access, checked 2026-12-01 by a preflight from https://hologram-technologies.github.io and a keyless POST:
@@ -49,6 +50,8 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return null; 
 const blocksOf = (content) => (typeof content === "string" ? [{ type: "text", text: content }] : Array.isArray(content) ? content : []);
 const textOfBlocks = (blocks) => blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
 const resultText = (content) => (typeof content === "string" ? content : JSON.stringify(content));
+const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+const isImage = (b) => b.type === "image" && IMAGE_TYPES.has(b.media) && typeof b.data === "string";
 
 export const anthropic = Object.freeze({
   name: "anthropic",
@@ -56,7 +59,7 @@ export const anthropic = Object.freeze({
   header: "x-api-key",
   prefix: "",
   request({ model, system = "", messages, tools = [], maxTokens = 16000 }) {
-    const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content.map((b) => (b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b)) }));
+    const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content.filter((b) => b.type !== "image" || isImage(b)).map((b) => (b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b.type === "image" ? { type: "image", source: { type: "base64", media_type: b.media, data: b.data } } : b)) }));
     // Prompt caching (docs/CURSOR-PARITY.md 2.9): the prefix is always tools, then the system text (rules and pack),
     // then the turns, in that order; a cache breakpoint closes each, and one the newest turn, so a loop's next turn
     // reads only what is new.
@@ -101,7 +104,9 @@ export function openaiMessages(system, messages) {
     } else {
       for (const b of blocks.filter((x) => x.type === "tool_result")) out.push({ role: "tool", tool_call_id: b.tool_use_id, content: resultText(b.content) });
       const text = textOfBlocks(blocks);
-      if (text) out.push({ role: "user", content: text });
+      const images = blocks.filter(isImage);
+      if (images.length) out.push({ role: "user", content: [...(text ? [{ type: "text", text }] : []), ...images.map((b) => ({ type: "image_url", image_url: { url: `data:${b.media};base64,${b.data}` } }))] });
+      else if (text) out.push({ role: "user", content: text });
     }
   }
   return out;
@@ -150,6 +155,7 @@ export function geminiContents(messages) {
     const parts = [];
     for (const b of blocksOf(m.content)) {
       if (b.type === "text" && b.text) parts.push({ text: b.text });
+      else if (isImage(b)) parts.push({ inlineData: { mimeType: b.media, data: b.data } });
       else if (b.type === "tool_use") { names.set(b.id, wireName(b.name)); parts.push({ functionCall: { name: wireName(b.name), args: b.input ?? {} } }); }
       else if (b.type === "tool_result") parts.push({ functionResponse: { name: names.get(b.tool_use_id) ?? String(b.tool_use_id), response: { content: resultText(b.content), error: Boolean(b.is_error) } } });
     }

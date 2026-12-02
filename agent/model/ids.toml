@@ -393,7 +393,7 @@ statement = "A Prism app shared by its link alone is re-proved in a fresh browse
 id = "RA-1"
 level = "open"
 suite = "holospace"
-statement = "Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument and PDF (pdf.js pinned); a failed parse named, never decoded as text"
+statement = "Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument, subtitles and PDF (pdf.js pinned, its figures kept as PNG named by label); a failed parse named, never decoded as text"
 
 [[id]]
 id = "RA-2"
@@ -441,7 +441,7 @@ statement = "A question with an image, table or equation (aquery_with_multimodal
 id = "RA-9"
 level = "open"
 suite = "holospace"
-statement = "The cited figures handed to a vision model with their bytes by label (aquery_vlm_enhanced); sending them through each provider's image parts is open"
+statement = "The cited figures handed to a vision model as image parts, in Anthropic's, OpenAI-compatible and Gemini's own form (aquery_vlm_enhanced)"
 
 [[id]]
 id = "RA-10"
@@ -483,16 +483,22 @@ statement = "Storage and sharing: the base as one OCI object of BLAKE3 labels, p
 id = "RA-16"
 level = "open"
 suite = "holospace"
-statement = "Reranking by a remote model: open, not built"
+statement = "Reranking by a granted provider (Cohere, Jina or Voyage) through the vault, only on the extract word's yes, never from a private holospace"
 
 [[id]]
 id = "RA-17"
 level = "open"
 suite = "holospace"
-statement = "Audio and video items: open, not built"
+statement = "Audio and video: their subtitles and transcripts (SRT, WebVTT) as time-coded chunks; speech to text is open"
+
+[[id]]
+id = "RA-19"
+level = "open"
+suite = "holospace"
+statement = "A reload reopens the base from its snapshot with no parse and no embedding; shared to the person's other devices signed and sealed by device sync, its vectors adopted only as the memo word allows"
 
 [[id]]
 id = "RA-18"
 level = "open"
 suite = "holospace"
-statement = "OCR of scanned pages (D27): open, not built"
+statement = "OCR of figures and scanned pages in the tab: tesseract.js and its English data pinned by piece table, run only on the weights word (D27); Chromium, Firefox and WebKit"

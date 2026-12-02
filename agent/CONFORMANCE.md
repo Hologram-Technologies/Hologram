@@ -75,7 +75,7 @@ The three honesty levels (R2):
 | `CP-C26` | `open` | Compliance certificates: not applicable to a serverless library; the evidence is proofs and tests |  |
 | `CP-C27` | `open` | Voice: out of scope |  |
 | `CP-P11` | `open` | A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub |  |
-| `RA-1` | `open` | Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument and PDF (pdf.js pinned); a failed parse named, never decoded as text |  |
+| `RA-1` | `open` | Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument, subtitles and PDF (pdf.js pinned, its figures kept as PNG named by label); a failed parse named, never decoded as text |  |
 | `RA-2` | `open` | A ready content list in RAG-Anything's own format (insert_content_list) taken as a document |  |
 | `RA-3` | `open` | Multimodal items: tables as schema, statistics and rows; equations; figures as chunks named by their image's BLAKE3 label, linked by caption and context |  |
 | `RA-4` | `open` | A knowledge graph of entities and relations, built without a model, every node and edge in the chunk it came from; a change costs the change |  |
@@ -83,16 +83,17 @@ The three honesty levels (R2):
 | `RA-6` | `open` | Figure descriptions by a granted vision model on a yes, kept marked as the model's words |  |
 | `RA-7` | `open` | LightRAG's query modes local, global, hybrid, naive, mix and bypass |  |
 | `RA-8` | `open` | A question with an image, table or equation (aquery_with_multimodal) |  |
-| `RA-9` | `open` | The cited figures handed to a vision model with their bytes by label (aquery_vlm_enhanced); sending them through each provider's image parts is open |  |
+| `RA-9` | `open` | The cited figures handed to a vision model as image parts, in Anthropic's, OpenAI-compatible and Gemini's own form (aquery_vlm_enhanced) |  |
 | `RA-10` | `open` | Vectors in the tab: bge-small on WebGPU where it holds, else WebAssembly, in the background; int8 search by Hologram's kernel, 100,000 rows in 2 to 17 ms |  |
 | `RA-11` | `open` | Answers grounded: every citation and quote checked against the chunks the model was given |  |
 | `RA-12` | `open` | Incremental insert and delete, nothing parsed or embedded twice, by attribute address |  |
 | `RA-13` | `open` | Entity merge, hide and restore (amerge_entities, adelete_by_entity) on the person's word |  |
 | `RA-14` | `open` | A pack budget (max_total_tokens) for what a search hands the model |  |
 | `RA-15` | `open` | Storage and sharing: the base as one OCI object of BLAKE3 labels, pushed to and pulled from a kappa-registry, re-derived on pull |  |
-| `RA-16` | `open` | Reranking by a remote model: open, not built |  |
-| `RA-17` | `open` | Audio and video items: open, not built |  |
-| `RA-18` | `open` | OCR of scanned pages (D27): open, not built |  |
+| `RA-16` | `open` | Reranking by a granted provider (Cohere, Jina or Voyage) through the vault, only on the extract word's yes, never from a private holospace |  |
+| `RA-17` | `open` | Audio and video: their subtitles and transcripts (SRT, WebVTT) as time-coded chunks; speech to text is open |  |
+| `RA-19` | `open` | A reload reopens the base from its snapshot with no parse and no embedding; shared to the person's other devices signed and sealed by device sync, its vectors adopted only as the memo word allows |  |
+| `RA-18` | `open` | OCR of figures and scanned pages in the tab: tesseract.js and its English data pinned by piece table, run only on the weights word (D27); Chromium, Firefox and WebKit |  |
 
 ## Cited authorities
 

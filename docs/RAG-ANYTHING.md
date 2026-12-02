@@ -1,6 +1,6 @@
 # RAG-Anything in a holospace
 
-2026-12-01. Status: built in the tab and tested in Chromium, Firefox and WebKit. The five kernel words are proved by Lean's kernel in the agent kernel and pinned. D26 to D32 are choices made under the person's delegation and wait for the owner (section 10). Not built: OCR, figure descriptions by a local model, embedding on WebGPU, sealed pushes for private holospaces, and the retrieval benchmark (section 11).
+2026-12-01. Status: built in the tab and tested in Chromium, Firefox and WebKit. The five kernel words are proved by Lean's kernel in the agent kernel and pinned. D26 to D32 are choices made under the person's delegation and wait for the owner (section 10). Not built: figure descriptions by a local model, speech to text, sealed pushes to a registry for private holospaces, and the retrieval benchmark (section 11).
 
 ## 1. Answer
 
@@ -186,7 +186,7 @@ Each RAG-Anything and LightRAG capability is a row of the agent kernel's `model/
 
 | ID | RAG-Anything / LightRAG | Here | Tests |
 |---|---|---|---|
-| RA-1 | `parse_document` (MinerU, Docling, PaddleOCR, LibreOffice) | Every format read in the tab; PDF by pinned pdf.js; a failed parse named | knowledge, knowledge.browser |
+| RA-1 | `parse_document` (MinerU, Docling, PaddleOCR, LibreOffice) | Every format read in the tab, subtitles included; PDF by pinned pdf.js, its painted images kept as PNG figures by label with their caption; a failed parse named | knowledge, knowledge.browser |
 | RA-2 | `insert_content_list` | `addContentList`: RAG-Anything's own list format, pages 1-based, figures by label, decided by HK-64 | knowledge |
 | RA-3 | modal processors (image, table, equation) | Tables as schema, statistics and rows; equations; figures as chunks by their image's label | knowledge |
 | RA-4 | `extract_entities`, `merge_nodes_and_edges` | A live graph without a model, every node in its chunk; a change costs the change | agent-graph, knowledge |
@@ -194,16 +194,17 @@ Each RAG-Anything and LightRAG capability is a row of the agent kernel's `model/
 | RA-6 | `ImageModalProcessor` descriptions | By a granted vision model on a yes, marked as its words | knowledge |
 | RA-7 | `QueryParam.mode` local, global, hybrid, naive, mix, bypass | All six; the agent's `knowledge_search` takes the first five | knowledge |
 | RA-8 | `aquery_with_multimodal` | A question with a table, equation or image; the image described only on a yes, never from a private holospace | knowledge |
-| RA-9 | `aquery_vlm_enhanced` | `figuresOf`: the cited figures with their bytes by label; sending them in each provider's image parts is open | knowledge |
+| RA-9 | `aquery_vlm_enhanced` | `imageBlocks`: the cited figures as image parts in Anthropic's, OpenAI-compatible and Gemini's own form; a session's `chat` sends them with the question | knowledge |
 | RA-10 | embeddings, NanoVectorDB | bge-small on WebGPU or WebAssembly in the background; int8 on Hologram's kernel | vectors, knowledge-meaning.browser |
 | RA-11 | the answer prompt's references | Every citation and quote checked (HK-67), a badge | knowledge |
 | RA-12 | `ainsert`, `adelete_by_doc_id` | By attribute address: nothing parsed or embedded twice | knowledge, agent-graph |
 | RA-13 | `amerge_entities`, `adelete_by_entity` | `curate` merge, hide, restore on the person's word (HK-69) | knowledge |
 | RA-14 | `max_total_tokens` | A pack budget; the agent's tool hands at most 12,000 characters | knowledge |
 | RA-15 | JSON, NetworkX and vector files | One OCI object of BLAKE3 labels, kappa-registry push and pull, re-derived on pull | knowledge-kappa |
-| RA-16 | remote rerankers | Open | none |
-| RA-17 | audio and video items | Open | none |
-| RA-18 | OCR of scanned pages | Open (D27) | none |
+| RA-16 | remote rerankers | `agent-rerank.mjs`: Cohere, Jina or Voyage (each answers a page's preflight), through the vault, only on the extract word's yes, never from a private holospace | knowledge |
+| RA-17 | audio and video items | Their subtitles and transcripts (SRT, WebVTT) as time-coded chunks, a citation naming the second; speech to text is open | knowledge |
+| RA-18 | OCR (PaddleOCR, MinerU) | `knowledge-ocr.mjs`: tesseract.js 7.0.0 with English LSTM int8 data, 7.1 MB, pinned by piece table, run on the weights word; figures and scanned pages read in the tab (a line in 100 / 484 / 116 ms, Chromium / Firefox / WebKit) | knowledge-ocr.browser |
+| RA-19 | the working directory's files | A reload reopens the base from its snapshot, no parse and no embedding; shared to the person's other devices signed and sealed by device sync, vectors adopted only as the memo word allows | knowledge |
 
 ## 6. What runs where
 
@@ -272,10 +273,8 @@ What the numbers say:
 | # | Item | Acceptance test, and planted defect |
 |---|---|---|
 | K2.4 | A retrieval benchmark: 100 questions over this repository's docs with known answer chunks, written by a person, some needing one hop | recall@5 for each channel and for `mix`, published either way. The graph channel stays only if it helps the hop questions. |
-| K3.3 | OCR on a yes (D27), tesseract.js pinned under HK-63 | A scanned page becomes searchable; nothing fetched before the yes. |
 | K3.4 | A local vision model for figures, once measured in three engines (D28) | Descriptions marked; size shown before the yes. |
-| K4.2 | Sealed pushes for private holospaces (HK-68's `sealed`), to the person's own devices' keys | A private base pushes only sealed; a registry holds nothing readable. |
-| K4.3 | The knowledge base in its own worker, persisted to OPFS by its snapshot, reopened by the tag `knowledge/<name>:head` | A reload reopens without parsing; the worker never blocks the page. |
+| K4.2 | A private holospace's knowledge to a kappa-registry sealed (HK-68's `sealed`); to the person's own devices it already goes sealed by device sync (RA-19) | A private base pushes only sealed; a registry holds nothing readable. |
 
 ## 10. Owner decisions
 
@@ -303,8 +302,8 @@ Still open: the owner's confirmation of each; kappa-registry's browser writes (t
   - The same runs showed that an entity's meaning (an identifier like `loggedIn` for "logins") flooded the results through the graph. That channel now counts half, and its seeds are kept apart from names the question itself writes.
 - Firefox embeds on WebAssembly about twenty times slower than Chromium and WebKit here (0.5 to 0.8 rows a second; a question with meaning 264 ms, over its 100 ms budget). Words and names still answer at once there; meaning takes minutes to fill in. Firefox's WebGPU was not tried for embeddings (Playwright's Firefox gives no adapter headless).
 - WebGPU was measured in Chrome on this machine only (GPU=1); Playwright's own builds give no adapter here, so their figures are WebAssembly.
-- PDF: text only. Tables come back as lines, figures in PDFs are not extracted, and scanned pages give nothing until OCR (D27).
-- The knowledge base runs wherever the agent's tools run, not in a worker of its own, and is held in memory between syncs: digests persist in the store, but the graph and vectors are rebuilt from them on a new page (K4.3).
-- Sealing for private pushes is not built, so private and local knowledge never leaves.
+- PDF: figures come back as images and scanned pages through OCR, but tables in a PDF still come back as lines of text, and OCR reads English only (one language pinned).
+- The knowledge base runs wherever the agent's tools run, not in a worker of its own; a reload reopens it from its snapshot (RA-19).
+- A private holospace's knowledge goes to the person's own devices sealed by device sync; to a kappa-registry it still never goes, since sealing for a registry is not built.
 - The model-extraction and figure-description paths were tested with recorded replies, not a live provider.
 - A chunk held by two documents keeps the place (path, page) of the first that added it.
