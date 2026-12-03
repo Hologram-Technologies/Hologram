@@ -35,6 +35,7 @@ import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
+import { storedAuthority } from "./machine-ca.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
 import { readSettings } from "./agent-grants.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
@@ -514,7 +515,10 @@ async function begin() {
     // What the machine fetches as it runs comes from the place that served its record, and from the others
     // in turn when that one refuses or lacks a part (a public gateway limits how often it answers).
     parts.places = [from, ...places.filter((place) => place !== from)];
-    machine = await startMachine(parts, { fetchOut: router ? (url) => routerFetch(router, url) : null, blocks, compiled: asked.get("compiled") !== "0" });
+    // With a way out, the guest's HTTPS is ended in the page with certificates from this holospace's own authority
+    // (machine-ca.mjs), which only its guest trusts; the authority is kept under the holospace, its key never exported.
+    const authority = router ? await storedAuthority(state.app.id).catch(() => null) : null;
+    machine = await startMachine(parts, { fetchOut: router ? (url, init) => routerFetch(router, url, init) : null, authority, blocks, compiled: asked.get("compiled") !== "0" });
     state.machine = { name: named, arch: parts.record.arch, fetchMs: parts.fetchMs, checkMs: parts.checkMs, loadMs: machine.loadMs, resumeMs: machine.resumeMs, byName: Boolean(parts.manifest), hotBytes: machine.hotBytes, totalMs: Math.round(performance.now() - started) };
     say("run-state", `It runs ${state.os ? `${state.os.name}, one of the machines its code names,` : `the ${parts.record.arch} machine its code names,`} resumed in ${state.machine.totalMs} ms; every part was the bytes its label names.`);
     addEventListener("pagehide", () => machine.stop());

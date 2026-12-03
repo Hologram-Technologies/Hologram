@@ -7,6 +7,8 @@
 import { checkPath } from "./workspace.mjs";
 import { machinePieces } from "./machine-pieces.mjs";
 import { machineNet } from "./machine-net.mjs";
+import { guestTls } from "./machine-tls.mjs";
+import { pemOf } from "./machine-ca.mjs";
 import { labelOf } from "./store.mjs";
 import { nextBand } from "./display-rows.mjs";
 
@@ -50,17 +52,38 @@ async function byLabelFrom(from, label) {
   }
   throw new Error(`${label}: ${last}`);
 }
-function connectNet(mirror, from) {
+// Whether the page ends the guest's HTTPS (an authority came with the machine and the TLS module loaded): then, at
+// resume, the guest is told to trust that authority as its clock is set.
+let https = false;
+/**
+ * The guest's network. `authority`: the holospace's certificate authority (machine-ca.mjs storedAuthority), its key a
+ * CryptoKey that signs here and cannot be exported; with it the guest's HTTPS is ended here (machine-tls.mjs), and
+ * without it port 443 is refused as before.
+ */
+async function connectNet(mirror, from, authority = null) {
   if (typeof machine?.egress_outbound !== "function") return;
   const object = (label) => byLabelFrom(from, label);
-  // The page fetches out (the router extension lives on the page's thread, not a worker's).
-  const fetchOut = (url) => new Promise((resolve) => {
+  // The page fetches out (the router extension lives on the page's thread, not a worker's): the whole request, and
+  // the whole answer back; a refusal comes back as why.
+  const fetchOut = (url, { method = "GET", headers = [], body } = {}) => new Promise((resolve, reject) => {
     const fid = ++nextOut;
-    outbound.set(fid, resolve);
-    self.postMessage({ kind: "fetch-out", fid, url });
+    outbound.set(fid, { resolve, reject });
+    const sent = body?.length ? new Uint8Array(body).slice().buffer : null;
+    self.postMessage({ kind: "fetch-out", fid, url, method, headers, body: sent }, sent ? [sent] : []);
   });
-  net = machineNet({ send: (frame) => { machine?.egress_inbound(frame); busyUntil = performance.now() + QUIET_MS; soon(); }, mirror, object, fetchOut });
+  let tls = null;
+  if (authority) {
+    try {
+      const module = await WebAssembly.compileStreaming(fetch(new URL("./machine-tls.wasm", import.meta.url)));
+      tls = await guestTls(module, authority);
+    } catch (error) {
+      tlsError = String(error?.message ?? error);
+    }
+  }
+  https = tls !== null;
+  net = machineNet({ send: (frame) => { machine?.egress_inbound(frame); busyUntil = performance.now() + QUIET_MS; soon(); }, mirror, object, fetchOut, tls, authority: tls ? pemOf(authority.cert) : null });
 }
+let tlsError = null;
 /**
  * The machine's published compiled code (holospace/machine/2 `compiled`, machine/build-x64.mjs): the
  * module gzipped and its index, each fetched by its BLAKE3 label and taken only if it is that label, the
@@ -152,7 +175,10 @@ function setDate() {
   if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") return;
   // A long limit, for a guest that is slow to answer (an interpreter in a loaded browser): until then, input waits.
   hiding = { text: "", until: performance.now() + 120_000 };
-  machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; echo hs-clock-""set\n`));
+  // With HTTPS ended here, the guest trusts the holospace's authority in the same breath (machine/debian/net/
+  // holospace-trust; a root without it skips it), so nothing typed after can reach a site before it does.
+  const trust = https ? "command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; " : "";
+  machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; ${trust}echo hs-clock-""set\n`));
 }
 const SLICE_MS = 8;
 const QUIET_MS = 400;
@@ -255,7 +281,7 @@ const handlers = {
    * the hot pack before it runs; the rest of its RAM is pushed in as it arrives, and anything reached
    * before then is fetched on the spot. Every piece is checked against its name by the emulator.
    */
-  async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true }) {
+  async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true, authority = null }) {
     if (machine) refuse("machine.running", "the machine is already running");
     const started = performance.now();
     const pieces = machinePieces(named, from, packs);
@@ -265,7 +291,7 @@ const handlers = {
     const loaded = performance.now();
     machine = emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), (label) => pieces.piece(label), (_index, label) => pieces.piece(label));
     pieces.learn(machine.names());
-    connectNet(mirror, from);
+    await connectNet(mirror, from, authority);
     // Compiled code by page (#167), when asked: a page of guest code run `blocks` times becomes WebAssembly.
     if (blocks) machine.enableCompiledBlocks?.(blocks);
     // The machine's own compiled code, published with it: installed once it is here, the machine running meanwhile.
@@ -293,13 +319,15 @@ const handlers = {
   /** How a machine resumed by name is getting on: what arrived, how, and what is still absent. */
   lazyStatus() {
     const blocks = machine?.blockStats ? JSON.parse(machine.blockStats()) : null;
-    return { ...(lazyStats ?? {}), ...compiledStats, absent: machine?.absentPages?.() ?? null, net: net?.stats ?? null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
+    return { ...(lazyStats ?? {}), ...compiledStats, absent: machine?.absentPages?.() ?? null, net: net ? { ...net.stats, https, ...(tlsError ? { tlsError } : {}) } : null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
   },
-  /** The page's answer to a fetch out: { status, body } or null. */
+  /** The page's answer to a fetch out: { status, statusText, headers, body, url, redirected }, or null, or { error }. */
   fetchedOut({ fid, answer }) {
     const done = outbound.get(fid);
     outbound.delete(fid);
-    done?.(answer ? { status: answer.status, body: new Uint8Array(answer.body) } : null);
+    if (!done) return true;
+    if (answer?.error) done.reject(new Error(answer.error));
+    else done.resolve(answer ? { ...answer, body: new Uint8Array(answer.body ?? new ArrayBuffer(0)) } : null);
     return true;
   },
   /** Load the emulator from bytes the shell checked, if it is not loaded yet, and resume a snapshot the shell checked. */
