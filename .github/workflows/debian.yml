@@ -1,0 +1,49 @@
+name: debian probe
+# Debian 13 on Hologram's x86-64 core, step one: Debian's own kernel, initrd and systemd booted to a root shell on
+# the serial console, and what the machine answers (shell/machine/debian/). Run by hand or by a push to debian/**;
+# the boot's console and the three files' SHA-256 are kept as the run's artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      ram_mib:
+        description: "The machine's RAM, MiB"
+        default: "1024"
+      cmdline:
+        description: "The kernel's command line, when not the probe's own"
+        default: ""
+  push:
+    branches: ["debian/**"]
+    paths: ["shell/machine/debian/**", ".github/workflows/debian.yml"]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: shell
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The tools that make a Debian root
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap debian-archive-keyring e2fsprogs zstd xz-utils
+      - name: Debian 13's root, kernel and initrd
+        run: sudo sh machine/debian/root.sh "$RUNNER_TEMP/debian" && sudo chown -R "$USER" "$RUNNER_TEMP/debian"
+      - name: Boot it on Hologram's x86-64 core
+        env:
+          RAM_MIB: ${{ inputs.ram_mib || '1024' }}
+          CMDLINE: ${{ inputs.cmdline }}
+        run: |
+          [ -n "$CMDLINE" ] || unset CMDLINE
+          node --max-old-space-size=8192 machine/debian/probe.mjs "$RUNNER_TEMP/debian"
+      - name: Keep the console and the files' SHA-256
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-probe
+          path: |
+            ${{ runner.temp }}/debian/console.log
+            ${{ runner.temp }}/debian/SHA256SUMS
