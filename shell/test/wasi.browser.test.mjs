@@ -14,11 +14,11 @@ const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", {
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
-const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "index.html"), "utf8"))[0];
+const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "console.html"), "utf8"))[0];
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
-    // Under the shell page's own policy (index.html's, the strictest the site has): the host starts its workers by
+    // Under the shell page's own policy (console.html's, the strictest the site has): the host starts its workers by
     // address, and jco's generated code is imported from blob: inside them, where the page's policy does not reach.
     if (pathname === "/wasi-test.html") { response.setHeader("content-type", types[".html"]); return response.end(`<!doctype html>${policy}<meta charset="utf-8"><title>WASI host</title>`); }
     const path = resolve(root, "." + pathname);

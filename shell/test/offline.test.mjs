@@ -12,7 +12,7 @@ const text = (path) => readFile(new URL(path, root), "utf8");
 test("the release kept at install holds both pages and every module the host page can reach", async () => {
   // The list alone: the version is a hash over the files and needs the bundles, which a test run may not have built.
   const files = ["./", ...(await listed()).filter((name) => name !== "index.html").map((name) => `./${name}`)];
-  for (const needed of ["./", "./space.html", "./space.mjs", "./ide.mjs", "./holospace.mjs", "./store.mjs", "./store-worker.bundle.mjs", "./kernels/kernel.json", "./kernels/holospace-kernel.holo", "./vendor/prism-code/src/index.mjs", "./vendor/prism-code/src/browser.mjs", "./vendor/prism-code/src/blake3.mjs"]) assert.ok(files.includes(needed), `${needed} is not kept`);
+  for (const needed of ["./", "./home.mjs", "./console.html", "./space.html", "./space.mjs", "./ide.mjs", "./holospace.mjs", "./store.mjs", "./store-worker.bundle.mjs", "./kernels/kernel.json", "./kernels/holospace-kernel.holo", "./vendor/prism-code/src/index.mjs", "./vendor/prism-code/src/browser.mjs", "./vendor/prism-code/src/blake3.mjs"]) assert.ok(files.includes(needed), `${needed} is not kept`);
   // Every relative import written in a kept module is itself kept, or is a file the site does not have.
   for (const file of files.filter((name) => name.endsWith(".mjs") && !name.includes(".bundle."))) {
     const source = await text(file);
