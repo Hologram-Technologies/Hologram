@@ -16,6 +16,7 @@ import test from "node:test";
 import { TOOLCHAIN, labelOf, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -52,7 +53,7 @@ for (const name of BROWSERS) {
     try {
       const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       // The page's policy is its own; what it refuses is recorded.
       await page.addInitScript(() => { window.violations = []; document.addEventListener("securitypolicyviolation", (event) => window.violations.push(`${event.violatedDirective} ${event.blockedURI}`)); });
       // The IDE's κ folder, answered from the mirror by label; anything else there is not found.
@@ -97,7 +98,7 @@ for (const name of BROWSERS) {
       assert.equal(shared.status, 0, shared.screen);
       assert.equal(download.suggestedFilename(), "app.holo");
       assert.equal(labelOf(new Uint8Array(await readFile(await download.path()))), TEMPLATE_HOLO);
-      assert.match(shared.screen.replace(/\s+/g, ""), new RegExp(`open:https://hologram-technologies\\.github\\.io/holospace/space\\.html#app=${TEMPLATE_HOLO}`));
+      assert.match(shared.screen.replace(/\s+/g, ""), new RegExp(`open:https://uor\\.foundation/prism/holospace/space\\.html#app=${TEMPLATE_HOLO}`));
       const dev = await run("dev");
       assert.equal(dev.status, 69, dev.screen);
       assert.match(dev.screen, new RegExp(`npx prism-code@${TOOLCHAIN.prismCode.replaceAll(".", "\\.")} dev`));

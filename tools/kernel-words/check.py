@@ -7,7 +7,7 @@ here = pathlib.Path(__file__).resolve().parent
 kernel = sys.argv[sys.argv.index("--kernel") + 1] if "--kernel" in sys.argv else "runtime"
 src = here.parent.parent / kernel / "app" / "src"
 specs = here.parent.parent / "shell" / "test" / "specs"
-WORDS = {"runtime": ["blocking", "builtin", "resolve", "tree", "install"],
+WORDS = {"runtime": ["blocking", "builtin", "resolve", "tree", "install", "substitute"],
          "agent": ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint"]}[kernel]
 bad = 0
 for word in WORDS:

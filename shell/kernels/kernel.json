@@ -1,7 +1,7 @@
 {
  "holo": "kernels/holospace-kernel.holo",
- "blake3": "blake3:abeea4e224def1a57bd1e178d5826da2f2c130299a71249a96b488d3c2a98da1",
- "sha256": "sha256:2854d24d5973449933a8845e5a33f054906428b8d1dcd168156902d15d5d0f86",
+ "blake3": "blake3:7a0fd9a8df6732dd84fde0a69b9b49e4f3a453e56bad0f031b7556a4af676358",
+ "sha256": "sha256:0d8605c18aa8f53e86f20358de9154f9e846bdb6bce4a06a441e5ff644ce8c4a",
  "vectors": 93,
  "source": "https://hologram-technologies.github.io/holospace/app.holo",
  "repository": "https://github.com/Hologram-Technologies/holospace",
@@ -20,8 +20,8 @@
     "line",
     "route"
    ],
-   "blake3": "blake3:ab9e76986f6579c6f8bd371d2a7aaee8d5d591ef172bb0acd258ef6c6163b66f",
-   "sha256": "sha256:9ae88832b219c84639ae048f665e9f4fcc449957e24dc31ea0b7d3ed767a2bd5",
+   "blake3": "blake3:a9d43959a53e2aa07f5c602ffcac01553478843792cbb20ba591badab4bd7549",
+   "sha256": "sha256:01cfd25f43e785b2f5f9ee3283a8a7476a6df804713752c77cff3694abe4d6fa",
    "vectors": 144,
    "source": "https://hologram-technologies.github.io/holospace/work/app.holo"
   },
@@ -34,11 +34,12 @@
     "resolve",
     "semver",
     "tree",
-    "install"
+    "install",
+    "substitute"
    ],
-   "blake3": "blake3:2b9e554ba00fee02b199d65690470e15b65f396e4f8bfb2f8fa4db2cd88c21ed",
-   "sha256": "sha256:e5187fe7d21ddcbe0887fa94f85cff0f4f8e1c2cffec8fafaf4309b44820ccb4",
-   "vectors": 902,
+   "blake3": "blake3:f667663056ccfd4cf220b48a4896bbe503b8fc1fc15237a434678f41996c220e",
+   "sha256": "sha256:57a6aa9f0330e9733d8d8236790624589e71d71104057e14fa66ac7e9a923a21",
+   "vectors": 910,
    "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
   },
   {
@@ -70,12 +71,29 @@
     "extract",
     "ground",
     "cite",
-    "publish"
+    "publish",
+    "curate",
+    "source"
    ],
-   "blake3": "blake3:4dd7952b79dc56bbb05f3c27537d247c00a07d1f1c60c9d295858a529209901f",
-   "sha256": "sha256:c0889e9811ee42b6fcfb9c7a8ceb93d2ea374bb1cc694d5c2f53b39bfe2cec91",
-   "vectors": 340,
+   "blake3": "blake3:d45c36867cc9f1e8bc61ea7df61aa1024c60768f718158e8e499191c5636decf",
+   "sha256": "sha256:37afffe2ea89bc8c8d365305926acc0aa2ab3ac9c2e8138f4f674e16bf683a04",
+   "vectors": 361,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
+  },
+  {
+   "name": "net",
+   "holo": "kernels/holospace-net-kernel.holo",
+   "words": [
+    "peer",
+    "carry",
+    "serve",
+    "flow",
+    "reach"
+   ],
+   "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
+   "sha256": "sha256:85ddb01c13a88b1d312a8a8bbbdbe36ecade829a767506d0c1135d0eb99432c1",
+   "vectors": 81,
+   "source": "https://hologram-technologies.github.io/holospace/net/app.holo"
   }
  ]
 }

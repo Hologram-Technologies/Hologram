@@ -9,16 +9,17 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { CASES } from "./wasi-cases.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
-const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "index.html"), "utf8"))[0];
+const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "console.html"), "utf8"))[0];
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
-    // Under the shell page's own policy (index.html's, the strictest the site has): the host starts its workers by
+    // Under the shell page's own policy (console.html's, the strictest the site has): the host starts its workers by
     // address, and jco's generated code is imported from blob: inside them, where the page's policy does not reach.
     if (pathname === "/wasi-test.html") { response.setHeader("content-type", types[".html"]); return response.end(`<!doctype html>${policy}<meta charset="utf-8"><title>WASI host</title>`); }
     const path = resolve(root, "." + pathname);
@@ -37,7 +38,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(url);
       const outcome = await page.evaluate(async () => {
         const wasi = await import("./wasi.mjs");

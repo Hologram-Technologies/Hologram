@@ -1,0 +1,293 @@
+\begin{lexlean}{HolospacePeer}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: peerPartyDevice, parameters: [], result: Nat, body: 0}
+
+definition{name: peerPartyGuest, parameters: [], result: Nat, body: 1}
+
+definition{name: peerPartyGranted, parameters: [], result: Nat, body: 2}
+
+definition{name: peerPartyStranger, parameters: [], result: Nat, body: 3}
+
+definition{name: peerProofValid, parameters: [], result: Nat, body: 0}
+
+definition{name: peerProofInvalid, parameters: [], result: Nat, body: 1}
+
+definition{name: peerProofNone, parameters: [], result: Nat, body: 2}
+
+definition{name: peerInviteNone, parameters: [], result: Nat, body: 0}
+
+definition{name: peerInviteLive, parameters: [], result: Nat, body: 1}
+
+definition{name: peerInviteSpent, parameters: [], result: Nat, body: 2}
+
+definition{name: peerInviteExpired, parameters: [], result: Nat, body: 3}
+
+definition{name: peerFreshYes, parameters: [], result: Nat, body: 0}
+
+definition{name: peerFreshNo, parameters: [], result: Nat, body: 1}
+
+definition{name: peerPrivacyOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: peerPrivacyPrivate, parameters: [], result: Nat, body: 1}
+
+definition{name: peerPrivacyLocal, parameters: [], result: Nat, body: 2}
+
+definition{name: peerAskerPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: peerAskerAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: peerAnswerOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: peerAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: peerAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: PeerRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: party, type: Nat},
+    {name: proof, type: Nat},
+    {name: invite, type: Nat},
+    {name: fresh, type: Nat},
+    {name: privacy, type: Nat},
+    {name: asker, type: Nat}
+  ]
+}
+
+definition{
+  name: peerByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerParseParty,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x646576696365 : Bool) then (ctor Option.some [Nat] (peerPartyDevice)) else (if (prim equal value 0x6775657374 : Bool) then (ctor Option.some [Nat] (peerPartyGuest)) else (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (peerPartyGranted)) else (if (prim equal value 0x737472616e676572 : Bool) then (ctor Option.some [Nat] (peerPartyStranger)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: peerParseProof,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x76616c6964 : Bool) then (ctor Option.some [Nat] (peerProofValid)) else (if (prim equal value 0x696e76616c6964 : Bool) then (ctor Option.some [Nat] (peerProofInvalid)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (peerProofNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: peerParseInvite,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (peerInviteNone)) else (if (prim equal value 0x6c697665 : Bool) then (ctor Option.some [Nat] (peerInviteLive)) else (if (prim equal value 0x7370656e74 : Bool) then (ctor Option.some [Nat] (peerInviteSpent)) else (if (prim equal value 0x65787069726564 : Bool) then (ctor Option.some [Nat] (peerInviteExpired)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: peerParseFresh,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (peerFreshYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (peerFreshNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: peerParsePrivacy,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (peerPrivacyOpen)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (peerPrivacyPrivate)) else (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (peerPrivacyLocal)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: peerParseAsker,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (peerAskerPerson)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (peerAskerAgent)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: peerSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: peerFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (peerByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (peerFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: peerDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option PeerRequest),
+  body: (let e : Nat := (peerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (peerParseAsker (peerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PeerRequest])
+    | Option.some v6 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [PeerRequest] (record PeerRequest {party := v1, proof := v2, invite := v3, fresh := v4, privacy := v5, asker := v6})) else (ctor Option.none [PeerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option PeerRequest),
+  body: (let e : Nat := (peerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (peerParsePrivacy (peerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PeerRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (peerDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [PeerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option PeerRequest),
+  body: (let e : Nat := (peerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (peerParseFresh (peerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PeerRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (peerDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [PeerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option PeerRequest),
+  body: (let e : Nat := (peerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (peerParseInvite (peerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PeerRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (peerDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [PeerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option PeerRequest),
+  body: (let e : Nat := (peerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (peerParseProof (peerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PeerRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (peerDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [PeerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option PeerRequest),
+  body: (let e : Nat := (peerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (peerParseParty (peerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PeerRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (peerDecodeField2 s (e + 1) v1) else (ctor Option.none [PeerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerRule1,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: ((project request party) =? (peerPartyStranger))
+}
+
+definition{
+  name: peerRule2,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: ((project request proof) =? (peerProofInvalid))
+}
+
+definition{
+  name: peerRule3,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: ((project request proof) =? (peerProofNone))
+}
+
+definition{
+  name: peerRule4,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: ((project request fresh) =? (peerFreshNo))
+}
+
+definition{
+  name: peerRule5,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: ((project request privacy) =? (peerPrivacyLocal))
+}
+
+definition{
+  name: peerRule6,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: (((project request party) =? (peerPartyGuest)) && ((project request invite) =? (peerInviteSpent)))
+}
+
+definition{
+  name: peerRule7,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: (((project request party) =? (peerPartyGuest)) && ((project request invite) =? (peerInviteExpired)))
+}
+
+definition{
+  name: peerRule8,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: (((project request party) =? (peerPartyGuest)) && ((project request invite) =? (peerInviteNone)))
+}
+
+definition{
+  name: peerRule9,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: (((project request party) =? (peerPartyGuest)) && ((project request privacy) =? (peerPrivacyPrivate)))
+}
+
+definition{
+  name: peerRule10,
+  parameters: [request : PeerRequest],
+  result: Bool,
+  body: ((project request asker) =? (peerAskerAgent))
+}
+
+definition{
+  name: peerJudge,
+  parameters: [request : PeerRequest],
+  result: Nat,
+  body: (if (peerRule1 request) then (peerAnswerRefuse) else (if (peerRule2 request) then (peerAnswerRefuse) else (if (peerRule3 request) then (peerAnswerRefuse) else (if (peerRule4 request) then (peerAnswerRefuse) else (if (peerRule5 request) then (peerAnswerRefuse) else (if (peerRule6 request) then (peerAnswerRefuse) else (if (peerRule7 request) then (peerAnswerRefuse) else (if (peerRule8 request) then (peerAnswerRefuse) else (if (peerRule9 request) then (peerAnswerRefuse) else (if (peerRule10 request) then (peerAnswerAsk) else (peerAnswerOpen)))))))))))
+}
+
+definition{
+  name: peerEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (peerAnswerOpen)) then 0x6f70656e else (if (code =? (peerAnswerAsk)) then 0x61736b else (if (code =? (peerAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: peerDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (peerDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (peerEncodeAnswer (peerJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

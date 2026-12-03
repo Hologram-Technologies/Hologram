@@ -15,7 +15,7 @@ import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const text = (path) => readFile(join(root, path), "utf8");
-const SHELL_PAGES = ["index.html", "space.html"];
+const SHELL_PAGES = ["console.html", "space.html", "project.html"];
 
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
@@ -54,7 +54,7 @@ function policyOf(html) {
 
 test("every page the site publishes opens its head with its policy", async () => {
   const pages = await publishedPages();
-  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["index.html", "space.html", "view.html"]);
+  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["console.html", "index.html", "project.html", "space.html", "view.html"]);
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);
@@ -96,8 +96,22 @@ for (const page of SHELL_PAGES) {
   });
 }
 
-test("index.html: the shell page fetches, frames and starts workers from its own origin only, and runs no WebAssembly itself", async () => {
-  const { directives: d } = policyOf(await text("index.html"));
+test("project.html: the page @holospace/sdk runs a project in reaches HTTPS and the loopback's preview zones, and nothing else outside", async () => {
+  const { directives: d } = policyOf(await text("project.html"));
+  // A project installs from the npm registry and imports from GitHub's API and raw content, which may be any HTTPS host
+  // a registry or a mirror names; previews are framed from whichever preview zones the page is given (any host
+  // serving the pinned preview site, held to its hashes first, or one on this machine). Its scripts, workers and
+  // images are still the site's own files.
+  assert.deepEqual(d["connect-src"], ["'self'", "https:", "http://*.localhost:*"]);
+  assert.deepEqual(d["frame-src"], ["'self'", "https:", "http://*.localhost:*"]);
+  assert.deepEqual(d["script-src"], ["'self'", "blob:"]);
+  for (const name of ["worker-src", "img-src"]) assert.deepEqual(d[name], ["'self'"], name);
+  assert.deepEqual(d["trusted-types"], ["holospace"]);
+  assert.doesNotMatch(await text("project.mjs"), /\.innerHTML\s*=|insertAdjacentHTML|document\.write/, "its DOM is built by DOM calls, never from markup");
+});
+
+test("console.html: the shell page fetches, frames and starts workers from its own origin only, and runs no WebAssembly itself", async () => {
+  const { directives: d } = policyOf(await text("console.html"));
   // The shell's worker (worker.bundle.mjs) and the machine's (machine-worker.mjs) are files of the site: started by
   // address, each is under its own response's policy (GitHub Pages sends none), not this page's. They fetch the
   // registry and the snapshot, and run the guests and the emulator's WebAssembly; the page itself does none of it.
@@ -129,7 +143,9 @@ test("space.html: the frame, the containers, the IDE and the players, and nothin
   // a store on GitHub), so https: as a scheme; and the origins the frame checks for by name before it uses them.
   const connect = d["connect-src"];
   assert.deepEqual(connect.slice(0, 2), ["'self'", "https:"]);
-  for (const origin of ["https://registry.uor.foundation", "https://prism-unsplash.trinity-03d.workers.dev", "https://ntfy.sh", "wss://ntfy.sh"]) assert.ok(connect.includes(origin), origin);
+  for (const origin of ["https://registry.uor.foundation", "https://prism-unsplash.trinity-03d.workers.dev"]) assert.ok(connect.includes(origin), origin);
+  // The relay is listened to by server-sent events over https: no wss: source is in the policy, for any host.
+  assert.ok(!connect.some((source) => source.startsWith("wss:")), "no secure socket source");
   for (const host of CATALOGUE_HOSTS) assert.ok(connect.includes("https:") || connect.includes(`https://${host}`), `the catalogue ${host}`);
   const frame = await text("frame/source/frame/frame.mjs");
   for (const [, origin] of frame.matchAll(/^(?:export )?const (?:REGISTRY|UNSPLASH_PROXY|PRISM_RELAY) = "([^"]+)"/gm)) assert.ok(connect.includes(new URL(origin).origin), `the frame's ${origin}`);

@@ -11,6 +11,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { labelOf } from "../store.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -52,7 +53,9 @@ const fitted = () => {
 };
 
 // A page opened anew at an address: a link that differs only after the # does not load the page again by itself.
-const fresh = async (page, address) => { await page.goto("about:blank"); await page.goto(address); };
+// 90 s for the load, not the default 30: WebKit on a runner under load has timed out here on three runs of three
+// different pull requests, and passed when run again.
+const fresh = async (page, address) => { await page.goto("about:blank"); await page.goto(address, { timeout: 90_000 }); };
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: a holospace with no app named opens on an editor's start page that fits the window and is never scrolled`, async () => {
@@ -60,7 +63,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(`${url}space.html`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
       assert.deepEqual(await page.evaluate(() => [window.holospace.welcome, window.holospace.error, document.getElementById("welcome").hidden]), [true, null, false]);
@@ -86,6 +89,31 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.match(await page.locator("#welcome-name").getAttribute("placeholder"), /Paste a link/);
       await page.keyboard.press("Enter");
       assert.match(await page.locator("#welcome-said").textContent(), /Paste a link/);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
+  test(`${name}: the site's root opens a new, empty project, as the kernel answers New Project, and each visit to it is another`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      const errors = [];
+      page.on("pageerror", noting(errors));
+      const visit = async () => {
+        await page.goto("about:blank");
+        await page.goto(url);
+        await page.waitForFunction(() => globalThis.holospace && (window.holospace.verdict != null || window.holospace.error != null), null, { timeout: 120_000 });
+        assert.equal(new URL(page.url()).pathname, "/space.html", "index.html sent the visit to space.html");
+        assert.deepEqual(await page.evaluate(() => [window.holospace.verdict, window.holospace.error, window.holospace.welcome ?? false]), ["verified", null, false]);
+        assert.deepEqual(await page.evaluate(() => window.holospace.start), { asked: "nothing", setting: "shown", choice: "new", answer: "project" }, "the kernel said what a new project asked for by its link does");
+        const asked = new URLSearchParams(new URL(page.url()).hash.slice(1));
+        assert.deepEqual([[...asked.keys()], asked.get("app"), asked.get("holo"), /^[0-9a-f]{64}$/.test(asked.get("new"))], [["app", "holo", "edit", "new"], starter, "./starter/app.holo", true]);
+        await page.waitForFunction(() => window.holospace.terminal?.workspace != null, null, { timeout: 120_000 });
+        assert.deepEqual(await page.evaluate(async () => (await window.holospace.terminal.workspace.readDirectory("")).map((entry) => entry.name)), [], "its workspace is empty: the editor opens on its start view");
+        return asked.get("new");
+      };
+      const first = await visit();
+      assert.notEqual(await visit(), first);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

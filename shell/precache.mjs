@@ -9,8 +9,9 @@ import { dirname, join, relative, resolve } from "node:path";
 const root = fileURLToPath(new URL("./", import.meta.url));
 // What the page loads. The worker and everything it imports are one file, worker.bundle.mjs (bundle.mjs);
 // the page's own modules and the machine's worker are few and stay as they are.
+// index.html is the root, which opens the start page (home.mjs); console.html is the kernel console, the shell page.
 // view.html is the page a View is mounted in (view.mjs, mountView); trusted-types.mjs the pages' Trusted Types policy.
-const ROOT_FILES = ["index.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "display-rows.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-tls.mjs", "machine-tls.wasm", "machine-ca.mjs", "machine-v64-worker.mjs"];
+const ROOT_FILES = ["index.html", "home.mjs", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-ca.mjs", "machine-tls.wasm", "machine-tls.mjs", "display-rows.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs"];
 const TREES = ["kernels", "vendor/xterm"];
 // The page that opens one app in its own holospace (space.html). It imports the library as its own
 // modules, not as the bundle, so every module it can reach is listed: a module the page loads before
@@ -22,7 +23,9 @@ const HOST_ENTRIES = ["space.mjs"];
 // first used, so a first visit keeps none of it. They are listed apart, under `later`, with their sums: a release does
 // not fetch them, keeps each as it is first asked, and takes from a held release each whose bytes it already has, so a
 // browser that has run a program can run it offline after a deploy too.
-const LATER = ["wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm"];
+// The link between a person's devices (link.mjs, its streams and the net kernel's asker) is loaded when device sync
+// starts, so it is listed here too.
+const LATER = ["wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";

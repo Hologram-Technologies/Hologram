@@ -215,6 +215,20 @@ statement = "A knowledge object goes to a kappa-registry only on the person's ye
 theorems = ["HolospacePublishProofs.publishInv001Holds", "HolospacePublishProofs.publishInv002Holds", "HolospacePublishProofs.publishInv003Holds", "HolospacePublishProofs.publishInv004Holds", "HolospacePublishProofs.publishInv005Holds"]
 
 [[id]]
+id = "HK-69"
+level = "build"
+suite = "holospace"
+statement = "A correction of the knowledge graph (a merge, a hidden name, a restored one) applies when the person makes it or says yes to it; an agent's or a model's waits for that yes, and another party's never applies"
+theorems = ["HolospaceCurateProofs.curateInv001Holds", "HolospaceCurateProofs.curateInv002Holds", "HolospaceCurateProofs.curateInv003Holds", "HolospaceCurateProofs.curateInv004Holds", "HolospaceCurateProofs.curateInv005Holds"]
+
+[[id]]
+id = "HK-71"
+level = "build"
+suite = "holospace"
+statement = "Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent"
+theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds"]
+
+[[id]]
 id = "CP-C1"
 level = "open"
 suite = "holospace"

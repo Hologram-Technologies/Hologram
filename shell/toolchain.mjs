@@ -74,9 +74,34 @@ async function rootEntries(workspace, dir, { limit = 20000, skip = true } = {}) 
 }
 
 /** Every file of the project at `dir`, as [[path relative to dir, bytes]], leaving out the folders no gate reads. */
-async function rootFiles(workspace, dir, options = {}) {
+async function rootFiles(workspace, dir, options = {}, held = null) {
   const entries = await rootEntries(workspace, dir, options);
-  return Promise.all(entries.map(async (entry) => [entry.rel, await workspace.readFile(entry.path)]));
+  return Promise.all(entries.map(async (entry) => [entry.rel, held ? await held.read(entry.label, () => workspace.readFile(entry.path)) : await workspace.readFile(entry.path)]));
+}
+
+/**
+ * Files' bytes held in memory by their BLAKE3 label, for the files a workspace's listing names by label: after an
+ * edit, a job reads only the files that changed. Bytes are held only once they hash to the label they were listed
+ * under, so a file that changed between the listing and the read is never held under the wrong name. What is held is
+ * this map's own copy, and what is given is a copy of it. At most `limit` bytes; when over, the oldest go.
+ */
+export function heldFiles(limit = 32 * 1024 * 1024) {
+  const kept = new Map();
+  let size = 0;
+  return {
+    async read(label, read) {
+      if (!/^blake3:[0-9a-f]{64}$/.test(label ?? "")) return read();
+      const hit = kept.get(label);
+      // A copy out and a copy in: a caller may hand its bytes to a worker, which empties them here.
+      if (hit) { kept.delete(label); kept.set(label, hit); return hit.slice(); }
+      const bytes = await read();
+      if (labelOf(bytes) !== label || bytes.length > limit) return bytes;
+      kept.set(label, bytes.slice());
+      size += bytes.length;
+      for (const [old, value] of kept) { if (size <= limit) break; kept.delete(old); size -= value.length; }
+      return bytes;
+    },
+  };
 }
 
 /**
@@ -142,11 +167,16 @@ const webKitOnly = () => {
  */
 export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.url), keep = !webKitOnly() } = {}) {
   let live = 0;
+  // What each kept worker holds, by label (see the hand-off below); a worker that ends takes its set with it.
+  const heldBy = new WeakMap();
   let idle = null;
+  let current = null;
   let queue = Promise.resolve();
   return Object.freeze({
     get live() { return live; },
     keeps: keep,
+    /** Whether the worker kept open holds `label` (a part it was sent, or `kernel open <pins>`): it is not sent again. */
+    holds: (label) => keep && current !== null && (heldBy.get(current)?.has(label) ?? false),
     start(job, options = {}) {
       // One job at a time: the next waits for the one before it to settle.
       // A job killed while it waits never starts.
@@ -177,18 +207,40 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
         clearTimeout(timer);
         worker.onmessage = null;
         worker.onerror = null;
-        if (keep && ok) idle = worker; else { worker.terminate(); live -= 1; }
+        if (keep && ok) idle = current = worker; else { worker.terminate(); live -= 1; if (current === worker) current = null; }
         fn();
       };
       const timer = setTimeout(() => end(() => settle.reject(Object.assign(new Error(`the job did not end within ${timeoutMs} ms`), { code: "engine.time" }))), timeoutMs);
       worker.onmessage = ({ data }) => {
         if (data?.say) return say(data.say.fd, data.say.text);
-        if (data?.done) return end(() => settle.resolve(data.done), { ok: true });
+        if (data?.done) {
+          if (keep && data.done.kernelOpen) holds.add(`kernel open ${data.done.kernelOpen}`);
+          return end(() => settle.resolve(data.done), { ok: true });
+        }
         if (data?.failed) end(() => settle.reject(Object.assign(new Error(data.failed.message), { code: data.failed.code })));
       };
       worker.onerror = (event) => { event.preventDefault?.(); end(() => settle.reject(Object.assign(new Error(event.message || "the toolchain's worker failed"), { code: "engine.trap" }))); };
-      const transfer = [job.lexlean?.bytes.buffer, job.evaluator?.buffer, job.kernelImage?.buffer, job.built?.holo?.buffer, ...(job.kernel?.files ?? []).map((bytes) => bytes.buffer)].filter(Boolean);
-      worker.postMessage({ job }, transfer);
+      // Content-addressed hand-off (as Hologram moves a κ once): the parts a job needs that never change between jobs
+      // (LexLean, the evaluator guest, Lean's kernel's files) are sent to a worker once, and after that by their label
+      // alone; the worker keeps what it was given by label. They are copied, never transferred, so what the page
+      // holds is never emptied. Only a job's own bytes (a kernel image, a kept build) are transferred.
+      const holds = heldBy.get(worker) ?? new Set();
+      heldBy.set(worker, holds);
+      const sent = { ...job };
+      if (job.lexlean && holds.has(job.lexlean.kappa)) sent.lexlean = { ...job.lexlean, bytes: null };
+      const kernelKey = job.kernel ? ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ") : null;
+      if (kernelKey && holds.has(kernelKey)) sent.kernel = { ...job.kernel, files: null };
+      if (job.evaluator && job.evaluatorKappa && holds.has(job.evaluatorKappa)) sent.evaluator = null;
+      // prism-code's modules, mounted in the worker by the toolchain's label: named, not sent, once it has them.
+      const modulesKey = job.modules && job.toolchain ? `modules ${job.toolchain}` : null;
+      if (modulesKey && holds.has(modulesKey)) sent.modules = null;
+      worker.postMessage({ job: sent }, [job.kernelImage?.buffer, job.built?.holo?.buffer].filter(Boolean));
+      if (keep) {
+        if (job.lexlean) holds.add(job.lexlean.kappa);
+        if (kernelKey) holds.add(kernelKey);
+        if (job.evaluator && job.evaluatorKappa) holds.add(job.evaluatorKappa);
+        if (modulesKey) holds.add(modulesKey);
+      }
       return { done, kill: () => end(() => settle.reject(Object.assign(new Error("killed"), { code: "engine.killed" }))) };
   }
 }
@@ -270,6 +322,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   if (!LABEL.test(pin?.label ?? "")) refuse("toolchain.pin", `${JSON.stringify(pin?.label)} is not the BLAKE3 label of a toolchain`);
   if (!kernel?.loader || !kernel?.kernel || !kernel?.library) refuse("toolchain.kernel", "the toolchain proves with Lean's kernel, and was given no pins for it");
   const source = pin.source.endsWith("/") ? pin.source : `${pin.source}/`;
+  // A project's files as they were last read, by label: a job after an edit reads only what changed (heldFiles).
+  const fileBytes = heldFiles();
   const hexOf = (kappa) => kappa.slice("blake3:".length);
   const addressOf = (kappa, own) => (own ? new URL(`${pin.kept}${hexOf(kappa)}`, base).href : `${source}${pin.store}${hexOf(kappa)}`);
   const get = fetchBytes ?? (async (url) => { const response = await globalThis.fetch(url); if (!response.ok) refuse("toolchain.fetch", `${url} answered ${response.status}`); return new Uint8Array(await response.arrayBuffer()); });
@@ -350,7 +404,9 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   };
   /** Lean's kernel's three files, decoded and held to their pins, kept in the store by label as reprove keeps them. */
   const kernelStore = store ? { get: (label) => store.getBlob(label).catch(() => null), put: (bytes) => (store.writable === false ? null : store.putBlob(bytes)) } : null;
-  const kernelFiles = () => Promise.all(["loader", "kernel", "library"].map((name) => admitBytes(kernel[name], { store: kernelStore, fetch: kernelFetch, what: `Lean's kernel's ${name}`, refuse: (message) => Object.assign(new Error(message), { code: "toolchain.kernel" }) })));
+  // Lean's kernel's files, read and held to their pins once: each job is given the same bytes, never read again.
+  let kernelHeld = null;
+  const kernelFiles = () => (kernelHeld ??= Promise.all(["loader", "kernel", "library"].map((name) => admitBytes(kernel[name], { store: kernelStore, fetch: kernelFetch, what: `Lean's kernel's ${name}`, refuse: (message) => Object.assign(new Error(message), { code: "toolchain.kernel" }) }))).catch((error) => { kernelHeld = null; throw error; }));
 
   // ── what is kept between jobs: each a blob by its label, found by a tag named by its key ─────────────────────────
   const VERDICTS = "kappa/verdicts";
@@ -408,6 +464,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   };
   /** The kernel's memory with its library loaded, kept gzipped; null when none is kept or it does not read. */
   const recallImage = async () => {
+    if (host.holds?.(`kernel open ${["loader", "kernel", "library"].map((name) => kernel[name].kappa).join(" ")}`)) return null;
     const gz = await tagBlob(IMAGES, imageKey(hashing, kernelLabels));
     return gz ? through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
   };
@@ -431,15 +488,16 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
 
   /** Everything a job is given, each part held to its label. */
   async function job(command, extra = {}) {
-    const { prismCode, lexlean, evaluator } = await read();
-    if (command === "inspect") return { command, version: prismCode.version, modules: await modules(), ...extra };
+    const { prismCode, lexlean, evaluator, files: listed } = await read();
+    if (command === "inspect" || command === "generate") return { command, version: prismCode.version, modules: await modules(), ...extra };
     const [mods, gz, guest, kernelBytes] = await Promise.all([modules(), admit(lexlean.file), admit(evaluator), kernelFiles()]);
     const plain = (p) => ({ kappa: p.kappa, url: p.url, encoding: p.encoding });
+    // The page's own held bytes, not copies: no host transfers them (a worker is sent a copy, once, by label).
     return {
       command, version: prismCode.version, modules: mods, toolchain: pin.label, ...extra,
-      lexlean: { bytes: gz.slice(), kappa: lexlean.kappa, encoding: lexlean.encoding },
-      evaluator: guest.slice(),
-      kernel: { pins: { loader: plain(kernel.loader), kernel: plain(kernel.kernel), library: plain(kernel.library) }, files: kernelBytes.map((bytes) => bytes.slice()) },
+      lexlean: { bytes: gz, kappa: lexlean.kappa, encoding: lexlean.encoding },
+      evaluator: guest, evaluatorKappa: listed[evaluator]?.kappa ?? null,
+      kernel: { pins: { loader: plain(kernel.loader), kernel: plain(kernel.kernel), library: plain(kernel.library) }, files: kernelBytes },
     };
   }
 
@@ -533,6 +591,34 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         say(1, typeof parsed.options.format === "string" ? result.text : parsed.options.json ? result.json : result.text);
         return { code: result.code };
       }
+      // generate: the typed client of a verified app in a language (prism-code generate), derived from its model and
+      // never edited by hand: written under the project's .prism/generate/<language>/ with prism-generate.json beside it.
+      if (command === "generate") {
+        const form = "generate <app.holo> [--lang js|rust|python] [--out <dir>] [--json]";
+        const parsed = parseArgs(args, { values: ["lang", "out"], flags: ["json"] });
+        if (parsed.error) return usage(parsed.error, form);
+        if (parsed.positional.length !== 1) return usage("generate takes one app: its .holo", form);
+        const path = resolvePath(`/${cwd}`, parsed.positional[0]);
+        const holo = path === null ? null : await workspace.readFile(path).catch(() => null);
+        if (holo === null) { say(2, `load.path: /${path ?? parsed.positional[0]} does not exist\n`); return { code: EXIT.REFUSED }; }
+        const language = parsed.options.lang ?? "js";
+        // Derived only from a verified app: the holospace judges it first (sealed, identities, every vector, the proof
+        // record re-proved), as verify does; a holo it does not verify is generated from by nothing.
+        const judged = await judge(path, holo);
+        if (judged.code !== EXIT.OK) {
+          say(2, `generate: /${path} is not generated from: ${judged.diagnostics.map((d) => d.code).join(", ") || "not verified"}
+`);
+          return { code: EXIT.REFUSED };
+        }
+        const result = await run(await job("generate", { holo: holo.slice(), language }));
+        if (result.error) { say(2, `${result.error}\n`); return { code: result.code }; }
+        const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+        const out = parsed.options.out ? resolvePath(`/${cwd}`, parsed.options.out) : `${folder.replace(/\.prism\/build\/$/, "")}.prism/generate/${language}`;
+        for (const [name, text] of result.files) await workspace.writeFile(`${out}/${name}`, new TextEncoder().encode(text));
+        if (parsed.options.json) say(1, `${JSON.stringify({ language, out: `/${out}`, files: Object.fromEntries(result.files.map(([name, , label]) => [name, label])) }, null, 2)}\n`);
+        else say(1, `generate: ${result.files.length - 1} ${language} files and prism-generate.json in /${out}, derived from the app's model; edit the model, never these\n`);
+        return { code: EXIT.OK };
+      }
       // lock and eval: prism-code's own (model-cli.mjs modelLock, modelEval), run as jobs on the model's files.
       if (command === "lock" || command === "eval" || command === "defects" || command === "brief") {
         const form = command === "lock" ? "lock [<dir>] [--project <dir>] [--check] [--json]" : command === "defects" ? "defects [<dir>] [--json]" : command === "brief" ? "brief [<dir>] [--print] [--json]" : "eval [<request>...] [--project <dir>] [--vectors] [--as-vector] [--json]";
@@ -582,7 +668,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       const model = project.model;
       const shownAs = shownFrom(target);
       const sources = options["no-sources"] !== true;
-      const result = await compute(command, { labels, readFiles: () => rootFiles(workspace, target), model, shownAs, sources, run, say });
+      const result = await compute(command, { labels, readFiles: () => rootFiles(workspace, target, {}, fileBytes), model, shownAs, sources, run, say });
       const modelAt = joined(target, model);
       for (const [path, bytes] of result.writes ?? []) await workspace.writeFile(joined(target, path), new Uint8Array(bytes));
       if (command === "check") return answer(result.code, result.summary, result.diagnostics, options.json);
@@ -663,7 +749,9 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
    * these inputs, or a job's, with what the job made kept for next time. `run(job)` runs a job; `say` is told when a
    * kept result answered.
    */
+  let keeping = Promise.resolve();
   async function compute(command, { labels = null, readFiles, model, shownAs, sources, run, say = () => {} }) {
+    await keeping;
     // The key is found from the workspace's own labels where it names them, so a kept result is answered without
     // reading a file; otherwise from the files' bytes.
     let files = null;
@@ -689,21 +777,25 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     ]);
     const given = { project: { files, model, shownAs: shownAs === "" ? "" : `${shownAs}/` }, sources, remembered: kept.verdicts, known: command === "verify" ? [] : known, ...(command === "build" && kept.built ? { built: kept.built } : {}), kernelImage };
     const result = await run(await job(command, given));
-    // Kept for the next job; a store that cannot keep them costs only the time they would have saved.
-    if (result.remember) await keepVerdict(result.remember).catch(() => {});
-    if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
-    // A copy: the store may hand its bytes to a worker, and the build's own are written to the workspace after.
-    if (result.builtNow && result.holo) await keepBuild(result.builtNow, new Uint8Array(result.holo.bytes).slice()).catch(() => {});
-    if (result.keptImage) keepImage(new Uint8Array(result.keptImage)).catch(() => {});
-    if (key && result.code === EXIT.OK) {
-      // Kept under the files as they were and as they are once the build's own writes (CONFORMANCE.md, a lock) land,
-      // so the next build of an unchanged project is answered too.
-      const after = new Map(inputs.labels);
-      for (const [path, bytes] of result.writes ?? []) after.set(path, labelOf(new Uint8Array(bytes)));
-      const judged = inputs.labels === labels ? key : await resultKey(command, inputs).catch(() => null);
-      const keys = [judged, ...(result.writes?.length ? [await resultKey(command, { ...inputs, labels: [...after] }).catch(() => null)] : [])].filter(Boolean);
-      await keepResult(keys, result).catch(() => {});
-    }
+    // Kept for the next job, after the answer: the person is not made to wait on the store. The next job waits for
+    // it (keeping, below), so it is given all this one learned; a store that cannot keep costs only the time saved.
+    // A copy of the build: the store may hand its bytes to a worker, and the build's own are written to the workspace.
+    const holoCopy = result.builtNow && result.holo ? new Uint8Array(result.holo.bytes).slice() : null;
+    keeping = keeping.then(async () => {
+      if (result.remember) await keepVerdict(result.remember).catch(() => {});
+      if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
+      if (result.builtNow && holoCopy) await keepBuild(result.builtNow, holoCopy).catch(() => {});
+      if (result.keptImage) keepImage(new Uint8Array(result.keptImage)).catch(() => {});
+      if (key && result.code === EXIT.OK) {
+        // Kept under the files as they were and as they are once the build's own writes (CONFORMANCE.md, a lock) land,
+        // so the next build of an unchanged project is answered too.
+        const after = new Map(inputs.labels);
+        for (const [path, bytes] of result.writes ?? []) after.set(path, labelOf(new Uint8Array(bytes)));
+        const judged = inputs.labels === labels ? key : await resultKey(command, inputs).catch(() => null);
+        const keys = [judged, ...(result.writes?.length ? [await resultKey(command, { ...inputs, labels: [...after] }).catch(() => null)] : [])].filter(Boolean);
+        await keepResult(keys, result).catch(() => {});
+      }
+    }).catch(() => {});
     return result;
   }
 
@@ -736,7 +828,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     const project = await projectIn(workspace, dir);
     if (project.error) return null;
     const labels = await rootLabels(workspace, dir);
-    const inputs = { labels, readFiles: () => rootFiles(workspace, dir), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
+    const inputs = { labels, readFiles: () => rootFiles(workspace, dir, {}, fileBytes), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
     const result = await compute("build", inputs);
     // And the check of the same files, which the build's kept verdict answers but for LexLean: a check asked for next
     // is answered whole.
@@ -744,7 +836,42 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     return result.code;
   };
 
+  /**
+   * What is derived from the model of the project at `dir`, kept beside it (Phase 4: the model is the one source): its
+   * build (remembered, as prepare makes it) and, from that build's own holo, the typed client in each of `languages`
+   * (generate), written under the model's .prism/generate/<language>/ by the toolchain alone (HK-71). Only files whose
+   * bytes changed are written. A holo from the build was proved by the build's own gate (Lean's kernel, every vector),
+   * so it is not judged again. Resolves { code, written: [path], ms }, or null when `dir` holds no project.
+   */
+  const deriveViews = async ({ workspace, dir = "", languages = ["js", "rust", "python"], decide = null }) => {
+    const started = performance.now();
+    if (decide) await link(TOOLCHAIN_IMPORTS, { decide });
+    const project = await projectIn(workspace, dir);
+    if (project.error) return null;
+    const labels = await rootLabels(workspace, dir);
+    const inputs = { labels, readFiles: () => rootFiles(workspace, dir, {}, fileBytes), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
+    const built = await compute("build", inputs);
+    if (built.code !== EXIT.OK || !built.holo?.bytes) return { code: built.code, written: [], ms: Math.round(performance.now() - started) };
+    const holo = new Uint8Array(built.holo.bytes);
+    const modelAt = joined(dir, project.model);
+    const written = [];
+    for (const language of languages) {
+      const result = await host.start(await job("generate", { holo: holo.slice(), language })).done;
+      if (result.error) continue;
+      for (const [name, text] of result.files) {
+        const path = joined(modelAt, `.prism/generate/${language}/${name}`);
+        const bytes = enc.encode(text);
+        const there = await workspace.readFile(path).catch(() => null);
+        if (there && labelOf(there) === labelOf(bytes)) continue;
+        await workspace.writeFile(path, bytes);
+        written.push(path);
+      }
+    }
+    return { code: EXIT.OK, holo: built.holo.label, written, ms: Math.round(performance.now() - started) };
+  };
+
   return Object.freeze({
+    derive: deriveViews,
     label: pin.label,
     version: async () => (await read()).prismCode.version,
     listing: async () => (await read()).files,

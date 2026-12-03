@@ -1,0 +1,11 @@
+# The preview host as a Cloudflare Worker (preview/worker/worker.mjs). Copy to wrangler.toml, set the zone, and run
+# `npx wrangler deploy` from this folder. The zone's DNS needs a proxied wildcard record (*.<zone>), which Cloudflare
+# then covers with its certificate; the Worker answers every address of it with the pinned preview files.
+name = "holospace-preview"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[[routes]]
+pattern = "*.preview.example.dev/*"
+zone_name = "preview.example.dev"

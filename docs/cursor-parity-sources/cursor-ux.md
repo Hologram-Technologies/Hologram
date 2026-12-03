@@ -191,3 +191,107 @@ Note the overloads: Cmd+Enter means force-send in the input and accept-all in a 
 - Any color, radius, spacing or animation values.
 - The precise version that retired inline edit (user says 3.28; forum dates it to about Oct 26 2026).
 - Older docs.cursor.com pages (review, checkpoints, planning, terminal Cmd+K) now redirect and the Wayback Machine was unreachable.
+
+
+---
+
+## 9. Recorded from the installed app (2026-12-03)
+
+Seen on the owner's own installed copy (it calls itself Grok Build), on Windows, on a free plan, with no project open. Looked at and clicked only: nothing was typed, so no prompt was sent, no project opened and no command palette shown. [APP] marks a fact read off the screen that day. No screenshot is kept in this repository: each shows the account it was taken on.
+
+Not seen, because each needs a project or typed input: tool cards, the approval card, the review controls on a changed file, the `@` and `/` menus, a running agent, the queue, the context ring, Tab's ghost text.
+
+### Start view, with nothing open
+- A mark and the name, a plan line with an upgrade link, and four cards in two rows: Open project, Clone repo, Connect via SSH, Connect GitHub (the last filled white, with an arrow for a link that leaves the app). With the agent panel open and the view narrower, three cards in one row. [APP]
+- Title bar: menu (File, Edit, Selection, View, Go, Run, Terminal, Help); a sidebar toggle; back and forward; a search field in the middle showing the app's name; then an Upgrade link, a plus, a panel toggle, the agents toggle and a gear. [APP]
+- Status bar, left: remote indicator, errors and warnings. Right: a Tab item, "Tab Stats: 0/0 (0%)", "Agent Stats: 0/0 (0%)", "No commit scored", a bell. [APP]
+
+### The agent panel
+- It opens on the right as a tab of an editor group, titled "New Agent" with a close cross. The header's right end has a plus (new agent tab), a clock (history), a "..." menu and a panel toggle. The title bar's toggle is labelled "Toggle Agents (Ctrl+Alt+J)". [APP]
+- In a new agent the composer is at the top of the panel, not docked to its foot: a rounded box with the placeholder "Plan, Build, / for skills, @ for context". Along its foot: a mode pill at the left (an infinity sign, "Agent", a chevron), the model beside it, and at the right a paperclip and a filled round microphone button. No send button is shown while the box is empty. Where the box sits once a thread exists was not seen. [APP]
+- Mode menu, in this order: Agent (shown with "Ctrl+I", ticked), Plan, Debug, Multitask, Ask. Each has its own icon. "Multitask" is not on any docs page read. [APP]
+- Model: on a free plan the pill shows one model with a lock, and opening it shows an upgrade card. Its tooltip: "Switch Model (Ctrl+/) · Cycle Effort (Ctrl+Alt+/)". [APP]
+- History (the clock): a "Search Agents..." field, "No matching agents", and an "Archived" row that expands. [APP]
+- The "..." menu: Open Browser; Export Transcript, Copy Request ID, Give Feedback; Agent Settings; Show Opened Editors; Close All (Ctrl+M W), Close Saved (Ctrl+M U); Enable Preview Editors (ticked); Lock Group; Configure Editors; Configure Icon Visibility. The second half is the workbench's own editor-group menu: the agent is an editor tab. [APP]
+
+### Settings ("Grok Build Settings", a tab in the editor area; the gear, or Ctrl+Shift+J)
+- Left column: the account, a search field ("Search settings Ctrl+F"), then General, VS Code Settings (a link out); Plan & Usage, Agents, Cloud Agents, Models, Voice, Source Control; Customize (a link out), Browser & Network, Code Intelligence, Beta; Docs (a link out). A banner says plugins, MCPs, skills and rules have moved to Customize. [APP]
+- General: Account, an upgrade row; Preferences (Editor Settings, Keyboard Shortcuts, Import Settings from VS Code, Reset "Don't Ask Again" Dialogs); Layout (Window Layout: switch between Agent and Editor default layouts). The rest of General was not scrolled. [APP]
+- Agents, by group:
+  - Conversation: Text Size; Submit with Ctrl + Enter (off: Enter submits); Default Model; New Messages (what a message sent while the agent works does: "Steer" by default); Manually Sent Messages from Queue ("Steer"); Code Block Word Wrap; Agent Autocomplete (on); Auto-Approve Mode Transitions (off: it asks first, and goes ahead if unanswered in 15 seconds).
+  - Third-Party Imports: Include Third-Party Plugins, Skills, and Other Configs (on).
+  - Context and Tools: Web Search Tool (on); Auto-Accept Web Search (off); Web Fetch Tool (on); Wait for MCP Authentication (on).
+  - Execution and Approvals: Run Mode ("Auto-Review" by default: a classifier decides each action, allowlists still respected); Read Access ("System"); File-Deletion Protection (off); External-File Protection (on); Allowlist Options (Shell, MCP, Fetch and Read allowlists).
+  - Applying Changes: Inline Diffs (on); Jump to Next Diff on Accept (on; it names Ctrl+Y as the accept key); Auto Format on Agent Finish (off).
+  - Terminal and Editing: Legacy Terminal Tool (off); Toolbar on Selection (on: an Add to Chat button when code is selected); Themed Diff Backgrounds (on); Terminal Hint (off). The rest was not scrolled. [APP]
+- Models: "Choose which models appear in the model picker"; Task Models (Explore Subagent Model); Projects (Coordinator effort); then a searchable list of models, each with a switch. [APP]
+- Source Control: Pull Requests (Review Provider, PR Link Destination, Manage Origin Settings); Agent Review (Start Agent Review on Commit, off; Include Submodules; Include Untracked Files; Default Approach, "Quick"); Attribution (Commit Attribution, on). [APP]
+- Code Intelligence: Tab (the Tab switch, on; Partial Accepts, off, "Accept the next word of a suggestion via Ctrl+RightArrow"; Suggestions While Commenting, on; Whitespace-Only Suggestions, off; Imports, off; Ignored Files, glob patterns); Codebase (Ignore Files in .cursorignore, with an Edit button; Index Repositories for Instant Grep, on, "All data is stored locally"). [APP]
+- Browser & Network: Browser Automation ("Browser Tab"); Browser Protection (off); Open Local Links in the app's browser (on); Network (HTTP Compatibility Mode, Required Domains, Network Diagnostics). [APP]
+
+### Where Holo Build differs from what was seen (to decide or to fix)
+
+| Seen in the app | Holo Build today | What to do |
+|---|---|---|
+| New agent: the composer at the top of the panel | docked to the panel's foot, and a browser test holds it there "as Cursor lays it out" | see where the box sits once a thread exists (needs a prompt typed), then match both states |
+| Placeholder "Plan, Build, / for skills, @ for context" | "Plan, @ for context, / for commands" | own words are right (D17); the order of the hints can follow |
+| Modes: Agent, Plan, Debug, Multitask, Ask | Agent, Plan, Debug, Ask | Multitask is parallel agents, which Holo Build has as a tool and not as a mode: an owner's call |
+| The agent is an editor tab titled "New Agent", with plus, history and "..." | a view in the secondary side bar, with past chats listed in it | chat tabs (plan step 1.14) should be this: a tab per agent, a plus, a history popup with search and Archived |
+| Toggle Agents is Ctrl+Alt+J; Ctrl+I is shown against Agent mode | Ctrl+I toggles the panel | bind both; the docs' table says Ctrl+I, the app's own tooltip says Ctrl+Alt+J |
+| Model pill tooltip: Switch Model (Ctrl+/), Cycle Effort (Ctrl+Alt+/) | Ctrl+/ in the panel; no effort | effort is a provider setting Holo Build does not carry |
+| Settings: General, Plan & Usage, Agents, Cloud Agents, Models, Voice, Source Control, Customize, Browser & Network, Code Intelligence, Beta | Models, Agents, Customize, Publishing (pull request #50) | #50 has Agents after Models; the app has Agents first. Reorder. Plan & Usage, Cloud Agents and Voice have nothing here |
+| Run Mode default "Auto-Review", by a classifier | "ask" by default; no classifier, by design | keep: a proved word decides. Say so beside the control |
+| New Messages default "Steer" | Enter sends; no queue | plan step 1.11, after the `steer` word |
+| Jump to Next Diff on Accept; accept is Ctrl+Y | Keep is Ctrl+Shift+Y on Windows (the browser keeps Ctrl+Y for redo), Cmd+Y on a Mac | Q6 |
+| Tab: Partial Accepts off by default (Ctrl+RightArrow); Ignored Files by glob | not built | map rows 13 and 15 |
+| Start view: Open project, Clone repo, Connect via SSH, Connect GitHub | Open folder, New app, Terminal, Ask the agent | keep: New app is the point of Holo Build, and SSH is not a browser's to offer |
+| Status bar: Tab, Tab Stats, Agent Stats, a commit score | Holo Tab, and now LexLean (#42) | stats are the vendor's telemetry (none here, D16); the LexLean verdict takes that place |
+
+
+---
+
+## 10. The Agents Window, recorded from the installed app (2026-12-03)
+
+The app has two windows. Section 9 is the editor. This is the other one, which the owner showed as what they see and asked to have matched: an agent-first window, with a link at its top right ("IDE", with an arrow) that brings the editor forward. Looked at and clicked only; nothing was typed and no question in a chat was answered. [APP] as in section 9. No screenshot is kept.
+
+### Home ("New Chat")
+- Menu: File, Edit, View, Help. No Selection, Go, Run or Terminal menus: this window is not an editor. [APP]
+- Left sidebar, top: a sidebar toggle and a search; back and forward. Then three rows: New Chat (Ctrl+N on hover), Automations, Customize. [APP]
+- Then "Repositories", with a filter and a new-folder button, and under it the places chats belong to: "No Repo" (a house icon) holding chats that belong to no project. Each chat is a row with a state dot, its title and its age ("1d"); on hover, a pin and an archive button. [APP]
+- Sidebar foot: a "Getting Started" card with a count and one next step; then the person's name, an update button and a gear. [APP]
+- Centre, in the middle of the window: two small pickers on one line, then the composer, then one suggestion chip.
+  - Picker 1, "Start from scratch": a search ("Search repos, cloud environments..."), Recents (Start from scratch, ticked), Workspaces (This PC, Remote, each opening further), and "Use Existing...". [APP]
+  - Picker 2, "This PC": "Run on": This PC (ticked), Remote Machine. [APP]
+  - Composer: placeholder "Plan, Build, / for skills, @ for context"; at its foot a round plus at the left, and at the right the model (locked on a free plan), a microphone, and a round voice button. No mode pill here: the mode is chosen from the plus. [APP]
+  - The plus opens a list with a search ("Search skills, context, chats..."): Plan (Generate an implementation plan), Debug (Pinpoint the root cause of an issue), Multitask (Orchestrate multiple subagents in parallel), Ask (Answer questions without making edits); then Attach, and MCP (opening further). Each mode has its own coloured icon. [APP]
+  - Chip under the composer: "Plan New Idea" with Shift+Tab beside it. [APP]
+- Foot of the centre: an offer to import conversations from another agent tool. [APP]
+- Top right: "IDE" with an arrow, a "..." menu, a panel toggle. The IDE link brought the editor window forward; with no project it showed the editor's start view. [APP]
+
+### A chat
+- The chat's title sits at the top left as a tab, with an icon for where it runs. [APP]
+- The person's message is a bubble at the right. The agent's reply is plain text at the left, under a dim line "Thought 8s". Work it did shows as dim one-line summaries that expand: "Explored 3 searches", "Asking questions". Under a reply: thumbs up, thumbs down, copy, fork, and its age. [APP]
+- A question from the agent is a card above the composer, titled "Questions", with a minimise button: the question, lettered choices (A, B, C; one marked "(Recommended)", the last "Other..."), a pager ("1 of 2"), and Skip and Next. While it is up, the composer's placeholder reads "Add more optional details...". [APP]
+- In a chat the composer is at the foot, with the run-on picker under it. [APP]
+- Right column, "On Home": Files, Terminal, Browser, Canvas, Side Chat. Clicking Files opened a right-hand pane with tabs (Files, and a plus that added a Browser tab), an expand button and a panel toggle. Files: a search ("Files, Folders..."), Browse Files, New File, Recents. Browser: back, forward, reload, an address field, Recents. [APP]
+- The chat's "..." menu: Split Down (Ctrl+Shift+D), Split Right (Ctrl+D); Pin, Rename, Mark as Unread; Fork, Move to; Copy; Archive (Ctrl+Shift+E). [APP]
+
+### Automations and Customize
+- Automations: on a free plan, an upgrade card (always-on cloud agents; run on a schedule or from chat tools and pull requests). [APP]
+- Customize: a search ("Search Plugins, Skills, MCPs..."), "Browse Marketplace", a scope picker (the person), and tabs: Plugins, MCPs, Skills, Subagents, Rules, Commands, Hooks. Empty Plugins says what a plugin bundles and offers Add and Documentation. [APP]
+
+### What this is in Holospace
+
+| The Agents Window | In Holospace | State |
+|---|---|---|
+| The window itself: sidebar of chats by project, composer in the middle, IDE link at the top right | the shell's own page (`space.html`) is the home, and Holo Build, the editor, is what "IDE" opens. The agent's session already lives in the shell's page; only its drawing lives in the editor's extension today | not built: decision D12 put the agent's interface in the editor's extension, so this needs the owner's word (Q22) |
+| "Start from scratch" | a new Prism app: `prism-code init`'s template, byte for byte, then the agent edits its LexLean model. This is where "start with one sentence" and the Prism SDK meet | init in the tab is built; the picker is not |
+| "Use Existing..." | Open folder: a project already in this browser, or a folder the person opens. In a project whose files are code the agent only reads (Q1) | opening is built |
+| "Run on: This PC / Remote Machine" | this tab, or one of the person's other devices (a signed capsule, HK-34) | both built; the picker is not |
+| Repositories and their chats | projects (holospaces) and each one's agent sessions, which are already kept by label | sessions are kept; no list across projects |
+| Modes from the plus: Plan, Debug, Multitask, Ask | the same four modes as effect classes, with Multitask as parallel agents on branches of their own | modes and parallel agents are built; Multitask is not a mode yet |
+| The Questions card | what an agent needs the person to decide: a guarantee's wording, a register row to accept (Q19b), a run to approve. Lettered choices, one recommended, Skip and Next | approvals are built as a card; questions are not |
+| "Thought", "Explored 3 searches" | tool calls as collapsed one-line summaries | built as tool cards; the summaries' wording differs |
+| Files, Terminal, Browser, Canvas, Side Chat | the workspace's files, the holospace's terminal, the app's own View, a Prism app's page, a side session | files, terminal and View exist in the page; the tabbed pane and side chat do not |
+| Customize: Plugins, MCPs, Skills, Subagents, Rules, Commands, Hooks | plan step 2.1 and 2.2 (the `extend` word); MCP servers are in the AI settings today | MCP servers built; the rest Phase 2 |
+| Automations | out of scope: a closed tab does nothing | by decision |

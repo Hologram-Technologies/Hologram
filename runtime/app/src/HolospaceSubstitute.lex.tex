@@ -1,0 +1,144 @@
+\begin{lexlean}{HolospaceSubstitute}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: substitutePackageEsbuild, parameters: [], result: Nat, body: 0}
+
+definition{name: substitutePackageRollup, parameters: [], result: Nat, body: 1}
+
+definition{name: substitutePackageOther, parameters: [], result: Nat, body: 2}
+
+definition{name: substituteSpecRange, parameters: [], result: Nat, body: 0}
+
+definition{name: substituteSpecOther, parameters: [], result: Nat, body: 1}
+
+definition{name: substituteAnswerKeep, parameters: [], result: Nat, body: 0}
+
+definition{name: substituteAnswerWasm, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: SubstituteRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: package, type: Nat},
+    {name: spec, type: Nat}
+  ]
+}
+
+definition{
+  name: substituteByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: substituteParsePackage,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x65736275696c64 : Bool) then (ctor Option.some [Nat] (substitutePackageEsbuild)) else (if (prim equal value 0x726f6c6c7570 : Bool) then (ctor Option.some [Nat] (substitutePackageRollup)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (substitutePackageOther)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: substituteParseSpec,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72616e6765 : Bool) then (ctor Option.some [Nat] (substituteSpecRange)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (substituteSpecOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: substituteSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: substituteFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (substituteByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (substituteFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: substituteDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option SubstituteRequest),
+  body: (let e : Nat := (substituteFieldEnd s start (Foundation.Bytes::byteLength s)); (match (substituteParseSpec (substituteSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SubstituteRequest])
+    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [SubstituteRequest] (record SubstituteRequest {package := v1, spec := v2})) else (ctor Option.none [SubstituteRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: substituteDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option SubstituteRequest),
+  body: (let e : Nat := (substituteFieldEnd s start (Foundation.Bytes::byteLength s)); (match (substituteParsePackage (substituteSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SubstituteRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (substituteDecodeField2 s (e + 1) v1) else (ctor Option.none [SubstituteRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: substituteRule1,
+  parameters: [request : SubstituteRequest],
+  result: Bool,
+  body: ((project request spec) =? (substituteSpecOther))
+}
+
+definition{
+  name: substituteRule2,
+  parameters: [request : SubstituteRequest],
+  result: Bool,
+  body: ((project request package) =? (substitutePackageEsbuild))
+}
+
+definition{
+  name: substituteRule3,
+  parameters: [request : SubstituteRequest],
+  result: Bool,
+  body: ((project request package) =? (substitutePackageRollup))
+}
+
+definition{
+  name: substituteJudge,
+  parameters: [request : SubstituteRequest],
+  result: Nat,
+  body: (if (substituteRule1 request) then (substituteAnswerKeep) else (if (substituteRule2 request) then (substituteAnswerWasm) else (if (substituteRule3 request) then (substituteAnswerWasm) else (substituteAnswerKeep))))
+}
+
+definition{
+  name: substituteEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (substituteAnswerKeep)) then 0x6b656570 else (if (code =? (substituteAnswerWasm)) then 0x7761736d else 0x696e76616c6964))
+}
+
+definition{
+  name: substituteDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (substituteDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (substituteEncodeAnswer (substituteJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

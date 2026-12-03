@@ -1,6 +1,6 @@
 # RAG-Anything in a holospace
 
-2026-12-01. Status: built in the tab and tested in Chromium, Firefox and WebKit. The five kernel words are proved by Lean's kernel in the agent kernel and pinned. D26 to D32 are choices made under the person's delegation and wait for the owner (section 10). Not built: OCR, figure descriptions by a local model, embedding on WebGPU, sealed pushes for private holospaces, and the retrieval benchmark (section 11).
+2026-12-01. Status: built in the tab and tested in Chromium, Firefox and WebKit. The five kernel words are proved by Lean's kernel in the agent kernel and pinned. D26 to D32 are choices made under the person's delegation and wait for the owner (section 10). Not built: figure descriptions by a local model, speech to text, sealed pushes to a registry for private holospaces, and the retrieval benchmark (section 11).
 
 ## 1. Answer
 
@@ -167,7 +167,7 @@ The largest gain came from removing work, not from Hologram: a vector key was de
 
 ## 5. Kernel words
 
-Built into the agent kernel with the existing pipeline: `agent_specs.py`, `agent_kernel.py`, `check.py --kernel agent`, `npx prism-code@0.11.13 build` and `verify` in `agent/`. Results for these five alone: 175 of 175 theorems, 299 of 299 vectors. Merged with the base branch's HK-34 `delegate`, HK-35 `policy` and HK-36 `review`, the kernel has 26 words: 194 of 194 theorems proved by Lean's kernel, 340 of 340 vectors, `verify` passing. The pin in `shell/kernels/kernel.json` is `blake3:4dd7952b…`, and `test/kernels.test.mjs` holds the pinned holo to each table on every request. The longest request is 49 bytes, inside the kernel's 112-byte cap.
+Built into the agent kernel with the existing pipeline: `agent_specs.py`, `agent_kernel.py`, `check.py --kernel agent`, `npx prism-code@0.11.13 build` and `verify` in `agent/`. Results for these five alone: 175 of 175 theorems, 299 of 299 vectors. With the base's HK-34 `delegate`, HK-35 `policy` and HK-36 `review`, and HK-69 `curate` below, the kernel has 27 words: 199 of 199 theorems proved by Lean's kernel, 351 of 351 vectors, `verify` passing, built with prism-code 0.11.14. The pin in `shell/kernels/kernel.json` is `blake3:24269497…`, and `test/kernels.test.mjs` holds the pinned holo to each table on every request. The longest request is 49 bytes, inside the kernel's 112-byte cap.
 
 | ID | Word | Fields | Answers | Guarantees (each a theorem) | Planted defect |
 |---|---|---|---|---|---|
@@ -176,8 +176,35 @@ Built into the agent kernel with the existing pipeline: `agent_specs.py`, `agent
 | HK-66 | `ground`: an extracted entity, relation or figure description enters the graph | cites, held, found (yes, no, figure), by (lexical, model), origin (own, untrusted) | admit, mark, refuse | never without its held chunk; never a name its chunk does not contain, admitted or marked; outside content only marked; a model's figure description never taken as the document's own | **planted in the rendered LexLean (the name-must-occur rule answering admit): Lean's kernel refused `groundInv004Holds` and `groundInv006Holds`**, restored by rendering again |
 | HK-67 | `cite`: an answer is shown grounded | refs (all, some, none), held, quote (match, none, differ), base (same, stale) | grounded, partial, ungrounded | never grounded, or even partial, by a chunk the model was not given; never grounded with a misquote, without citations, with an uncited sentence, or by a stale source | invented-citation rule dropped: INV-001 |
 | HK-68 | `publish`: a knowledge object goes to a kappa-registry | host (granted, ungranted), privacy, sealed, consent | push, ask, refuse | never to an ungranted registry; never a local holospace's knowledge; never a private one's unsealed; never without the person's yes | private-unsealed rule dropped: INV-003 |
+| HK-69 | `curate`: a correction of the knowledge graph applies (LightRAG's `amerge_entities`, `adelete_by_entity`) | principal (person, agent, model, peer), consent, action (merge, hide, restore) | apply, ask, refuse | a pulled base's edits never apply here; an agent or a model never corrects the graph without the person's yes; the person's own correction always applies | peer rule answering apply: refused by Lean's kernel |
 
-`tools/kernel-words/knowledge_defects.py` plants the table defects again on demand. The words decide from facts the body supplies: that a name occurs in a chunk, a quote matches, or a parser is pinned is computed by the body and held by the tests. That a model's description of a figure is true is not claimed.
+**Defects, by the SDK.** `agent/model/brief.toml` (`prism/brief/1`) names one defect per knowledge word, each the exact edit of its rendered LexLean that would break its guarantee. `npx prism-code defects` plants each in a copy of the workspace, checks and replays it there, and requires it refused: all six caught, each by Lean's kernel (the guarantee's theorem no longer proves) and by one or two stated vectors (94 s). `npx prism-code brief` writes `agent/BRIEF.md` from the registers and the last defects run: 73 guarantees, 27 words proved, 6 of 6 defects caught. `tools/kernel-words/knowledge_defects.py` still checks the tables before rendering. The words decide from facts the body supplies: that a name occurs in a chunk, a quote matches, or a parser is pinned is computed by the body and held by the tests. That a model's description of a figure is true is not claimed.
+
+### 5.1 RAG-Anything parity, registered
+
+Each RAG-Anything and LightRAG capability is a row of the agent kernel's `model/ids.toml` (written by `agent_kernel.py`, RA-1 to RA-18). Every row has its scenario in `features/suites/holospace.feature` and is listed in the `CONFORMANCE.md` prism-code writes. A row is open, measured and reported, never asserted: it names the tests that measure it. The words that decide each capability are their own build rows, proved.
+
+| ID | RAG-Anything / LightRAG | Here | Tests |
+|---|---|---|---|
+| RA-1 | `parse_document` (MinerU, Docling, PaddleOCR, LibreOffice) | Every format read in the tab, subtitles included; PDF by pinned pdf.js, its painted images kept as PNG figures by label with their caption; a failed parse named | knowledge, knowledge.browser |
+| RA-2 | `insert_content_list` | `addContentList`: RAG-Anything's own list format, pages 1-based, figures by label, decided by HK-64 | knowledge |
+| RA-3 | modal processors (image, table, equation) | Tables as schema, statistics and rows; equations; figures as chunks by their image's label | knowledge |
+| RA-4 | `extract_entities`, `merge_nodes_and_edges` | A live graph without a model, every node in its chunk; a change costs the change | agent-graph, knowledge |
+| RA-5 | model extraction with gleaning | On a yes (HK-65), row by row grounded (HK-66), fenced; no gleaning | knowledge |
+| RA-6 | `ImageModalProcessor` descriptions | By a granted vision model on a yes, marked as its words | knowledge |
+| RA-7 | `QueryParam.mode` local, global, hybrid, naive, mix, bypass | All six; the agent's `knowledge_search` takes the first five | knowledge |
+| RA-8 | `aquery_with_multimodal` | A question with a table, equation or image; the image described only on a yes, never from a private holospace | knowledge |
+| RA-9 | `aquery_vlm_enhanced` | `imageBlocks`: the cited figures as image parts in Anthropic's, OpenAI-compatible and Gemini's own form; a session's `chat` sends them with the question | knowledge |
+| RA-10 | embeddings, NanoVectorDB | bge-small on WebGPU or WebAssembly in the background; int8 on Hologram's kernel | vectors, knowledge-meaning.browser |
+| RA-11 | the answer prompt's references | Every citation and quote checked (HK-67), a badge | knowledge |
+| RA-12 | `ainsert`, `adelete_by_doc_id` | By attribute address: nothing parsed or embedded twice | knowledge, agent-graph |
+| RA-13 | `amerge_entities`, `adelete_by_entity` | `curate` merge, hide, restore on the person's word (HK-69) | knowledge |
+| RA-14 | `max_total_tokens` | A pack budget; the agent's tool hands at most 12,000 characters | knowledge |
+| RA-15 | JSON, NetworkX and vector files | One OCI object of BLAKE3 labels, kappa-registry push and pull, re-derived on pull | knowledge-kappa |
+| RA-16 | remote rerankers | `agent-rerank.mjs`: Cohere, Jina or Voyage (each answers a page's preflight), through the vault, only on the extract word's yes, never from a private holospace | knowledge |
+| RA-17 | audio and video items | Their subtitles and transcripts (SRT, WebVTT) as time-coded chunks, a citation naming the second; speech to text is open | knowledge |
+| RA-18 | OCR (PaddleOCR, MinerU) | `knowledge-ocr.mjs`: tesseract.js 7.0.0 with English LSTM int8 data, 7.1 MB, pinned by piece table, run on the weights word; figures and scanned pages read in the tab (a line in 100 / 484 / 116 ms, Chromium / Firefox / WebKit) | knowledge-ocr.browser |
+| RA-19 | the working directory's files | A reload reopens the base from its snapshot, no parse and no embedding; shared to the person's other devices signed and sealed by device sync, vectors adopted only as the memo word allows | knowledge |
 
 ## 6. What runs where
 
@@ -246,10 +273,8 @@ What the numbers say:
 | # | Item | Acceptance test, and planted defect |
 |---|---|---|
 | K2.4 | A retrieval benchmark: 100 questions over this repository's docs with known answer chunks, written by a person, some needing one hop | recall@5 for each channel and for `mix`, published either way. The graph channel stays only if it helps the hop questions. |
-| K3.3 | OCR on a yes (D27), tesseract.js pinned under HK-63 | A scanned page becomes searchable; nothing fetched before the yes. |
 | K3.4 | A local vision model for figures, once measured in three engines (D28) | Descriptions marked; size shown before the yes. |
-| K4.2 | Sealed pushes for private holospaces (HK-68's `sealed`), to the person's own devices' keys | A private base pushes only sealed; a registry holds nothing readable. |
-| K4.3 | The knowledge base in its own worker, persisted to OPFS by its snapshot, reopened by the tag `knowledge/<name>:head` | A reload reopens without parsing; the worker never blocks the page. |
+| K4.2 | A private holospace's knowledge to a kappa-registry sealed (HK-68's `sealed`); to the person's own devices it already goes sealed by device sync (RA-19) | A private base pushes only sealed; a registry holds nothing readable. |
 
 ## 10. Owner decisions
 
@@ -277,8 +302,8 @@ Still open: the owner's confirmation of each; kappa-registry's browser writes (t
   - The same runs showed that an entity's meaning (an identifier like `loggedIn` for "logins") flooded the results through the graph. That channel now counts half, and its seeds are kept apart from names the question itself writes.
 - Firefox embeds on WebAssembly about twenty times slower than Chromium and WebKit here (0.5 to 0.8 rows a second; a question with meaning 264 ms, over its 100 ms budget). Words and names still answer at once there; meaning takes minutes to fill in. Firefox's WebGPU was not tried for embeddings (Playwright's Firefox gives no adapter headless).
 - WebGPU was measured in Chrome on this machine only (GPU=1); Playwright's own builds give no adapter here, so their figures are WebAssembly.
-- PDF: text only. Tables come back as lines, figures in PDFs are not extracted, and scanned pages give nothing until OCR (D27).
-- The knowledge base runs wherever the agent's tools run, not in a worker of its own, and is held in memory between syncs: digests persist in the store, but the graph and vectors are rebuilt from them on a new page (K4.3).
-- Sealing for private pushes is not built, so private and local knowledge never leaves.
+- PDF: figures come back as images and scanned pages through OCR, but tables in a PDF still come back as lines of text, and OCR reads English only (one language pinned).
+- The knowledge base runs wherever the agent's tools run, not in a worker of its own; a reload reopens it from its snapshot (RA-19).
+- A private holospace's knowledge goes to the person's own devices sealed by device sync; to a kappa-registry it still never goes, since sealing for a registry is not built.
 - The model-extraction and figure-description paths were tested with recorded replies, not a live provider.
 - A chunk held by two documents keeps the place (path, page) of the first that added it.

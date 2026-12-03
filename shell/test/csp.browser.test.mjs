@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { reloadOffline, restore } from "./offline-reload.mjs";
 import { labelOf } from "../store.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -69,7 +70,7 @@ async function browse(name) {
   await context.addInitScript(RECORD);
   const page = await context.newPage();
   const errors = [];
-  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("pageerror", noting(errors));
   return { browser, context, page, errors };
 }
 // A View's own frame: the sandboxed one view.html makes inside the page's #view (view.mjs, mountView).
@@ -83,7 +84,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   test(`${name}: an inline script injected into the shell page never runs, the browser reports it, and the page works`, async () => {
     const { browser, page, errors } = await browse(name);
     try {
-      await page.goto(`${url}?inject`);
+      await page.goto(`${url}console.html?inject`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
       assert.notEqual(await page.evaluate(() => window.holospace.kernels), null, "the page's own scripts and worker run: the kernels open");
       await page.waitForTimeout(500);
@@ -140,7 +141,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   test(`${name}: a plain string at a script sink is refused by Trusted Types where the browser has them, and the shell's policy makes only its own script addresses`, async (t) => {
     const { browser, page, errors } = await browse(name);
     try {
-      await page.goto(url);
+      await page.goto(`${url}console.html`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
       const tried = await page.evaluate(async () => {
         const attempt = (run) => { try { run(); return "accepted"; } catch (error) { return error.name; } };

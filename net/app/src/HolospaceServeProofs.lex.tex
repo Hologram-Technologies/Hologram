@@ -1,0 +1,303 @@
+\begin{lexlean}{HolospaceServeProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceServe}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: serveBreaksInv001,
+  parameters: [request : HolospaceServe::ServeRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 3) && ((project request kind) <? 2)) && ((project request within) <? 2)) && ((project request mode) <? 2)) && ((project request privacy) <? 3)) && ((project request secret) <? 2)) && ((project request secret) =? (HolospaceServe::serveSecretYes))) && ((HolospaceServe::serveJudge request) =? (HolospaceServe::serveAnswerGive)))
+}
+
+theorem{
+  name: serveInv001Holds,
+  parameters: [request : HolospaceServe::ServeRequest],
+  statement: ((serveBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceServe::serveAnswerGive,
+      HolospaceServe::serveAnswerRefuse,
+      HolospaceServe::serveJudge,
+      HolospaceServe::serveKindObject,
+      HolospaceServe::serveKindStream,
+      HolospaceServe::serveModeRead,
+      HolospaceServe::serveModeWrite,
+      HolospaceServe::servePartyDevice,
+      HolospaceServe::servePartyGranted,
+      HolospaceServe::servePartyGuest,
+      HolospaceServe::servePrivacyLocal,
+      HolospaceServe::servePrivacyOpen,
+      HolospaceServe::servePrivacyPrivate,
+      HolospaceServe::serveRule1,
+      HolospaceServe::serveRule2,
+      HolospaceServe::serveRule3,
+      HolospaceServe::serveRule4,
+      HolospaceServe::serveRule5,
+      HolospaceServe::serveRule6,
+      HolospaceServe::serveSecretNo,
+      HolospaceServe::serveSecretYes,
+      HolospaceServe::serveWithinNo,
+      HolospaceServe::serveWithinYes,
+      serveBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveBreaksInv002,
+  parameters: [request : HolospaceServe::ServeRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 3) && ((project request kind) <? 2)) && ((project request within) <? 2)) && ((project request mode) <? 2)) && ((project request privacy) <? 3)) && ((project request secret) <? 2)) && ((project request privacy) =? (HolospaceServe::servePrivacyLocal))) && ((HolospaceServe::serveJudge request) =? (HolospaceServe::serveAnswerGive)))
+}
+
+theorem{
+  name: serveInv002Holds,
+  parameters: [request : HolospaceServe::ServeRequest],
+  statement: ((serveBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceServe::serveAnswerGive,
+      HolospaceServe::serveAnswerRefuse,
+      HolospaceServe::serveJudge,
+      HolospaceServe::serveKindObject,
+      HolospaceServe::serveKindStream,
+      HolospaceServe::serveModeRead,
+      HolospaceServe::serveModeWrite,
+      HolospaceServe::servePartyDevice,
+      HolospaceServe::servePartyGranted,
+      HolospaceServe::servePartyGuest,
+      HolospaceServe::servePrivacyLocal,
+      HolospaceServe::servePrivacyOpen,
+      HolospaceServe::servePrivacyPrivate,
+      HolospaceServe::serveRule1,
+      HolospaceServe::serveRule2,
+      HolospaceServe::serveRule3,
+      HolospaceServe::serveRule4,
+      HolospaceServe::serveRule5,
+      HolospaceServe::serveRule6,
+      HolospaceServe::serveSecretNo,
+      HolospaceServe::serveSecretYes,
+      HolospaceServe::serveWithinNo,
+      HolospaceServe::serveWithinYes,
+      serveBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveBreaksInv003,
+  parameters: [request : HolospaceServe::ServeRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 3) && ((project request kind) <? 2)) && ((project request within) <? 2)) && ((project request mode) <? 2)) && ((project request privacy) <? 3)) && ((project request secret) <? 2)) && ((project request within) =? (HolospaceServe::serveWithinNo))) && ((HolospaceServe::serveJudge request) =? (HolospaceServe::serveAnswerGive)))
+}
+
+theorem{
+  name: serveInv003Holds,
+  parameters: [request : HolospaceServe::ServeRequest],
+  statement: ((serveBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceServe::serveAnswerGive,
+      HolospaceServe::serveAnswerRefuse,
+      HolospaceServe::serveJudge,
+      HolospaceServe::serveKindObject,
+      HolospaceServe::serveKindStream,
+      HolospaceServe::serveModeRead,
+      HolospaceServe::serveModeWrite,
+      HolospaceServe::servePartyDevice,
+      HolospaceServe::servePartyGranted,
+      HolospaceServe::servePartyGuest,
+      HolospaceServe::servePrivacyLocal,
+      HolospaceServe::servePrivacyOpen,
+      HolospaceServe::servePrivacyPrivate,
+      HolospaceServe::serveRule1,
+      HolospaceServe::serveRule2,
+      HolospaceServe::serveRule3,
+      HolospaceServe::serveRule4,
+      HolospaceServe::serveRule5,
+      HolospaceServe::serveRule6,
+      HolospaceServe::serveSecretNo,
+      HolospaceServe::serveSecretYes,
+      HolospaceServe::serveWithinNo,
+      HolospaceServe::serveWithinYes,
+      serveBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveBreaksInv004,
+  parameters: [request : HolospaceServe::ServeRequest],
+  result: Bool,
+  body: ((((((((((project request party) <? 3) && ((project request kind) <? 2)) && ((project request within) <? 2)) && ((project request mode) <? 2)) && ((project request privacy) <? 3)) && ((project request secret) <? 2)) && ((project request party) =? (HolospaceServe::servePartyGuest))) && ((project request mode) =? (HolospaceServe::serveModeWrite))) && ((HolospaceServe::serveJudge request) =? (HolospaceServe::serveAnswerGive)))
+}
+
+theorem{
+  name: serveInv004Holds,
+  parameters: [request : HolospaceServe::ServeRequest],
+  statement: ((serveBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceServe::serveAnswerGive,
+      HolospaceServe::serveAnswerRefuse,
+      HolospaceServe::serveJudge,
+      HolospaceServe::serveKindObject,
+      HolospaceServe::serveKindStream,
+      HolospaceServe::serveModeRead,
+      HolospaceServe::serveModeWrite,
+      HolospaceServe::servePartyDevice,
+      HolospaceServe::servePartyGranted,
+      HolospaceServe::servePartyGuest,
+      HolospaceServe::servePrivacyLocal,
+      HolospaceServe::servePrivacyOpen,
+      HolospaceServe::servePrivacyPrivate,
+      HolospaceServe::serveRule1,
+      HolospaceServe::serveRule2,
+      HolospaceServe::serveRule3,
+      HolospaceServe::serveRule4,
+      HolospaceServe::serveRule5,
+      HolospaceServe::serveRule6,
+      HolospaceServe::serveSecretNo,
+      HolospaceServe::serveSecretYes,
+      HolospaceServe::serveWithinNo,
+      HolospaceServe::serveWithinYes,
+      serveBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveBreaksInv005,
+  parameters: [request : HolospaceServe::ServeRequest],
+  result: Bool,
+  body: ((((((((((project request party) <? 3) && ((project request kind) <? 2)) && ((project request within) <? 2)) && ((project request mode) <? 2)) && ((project request privacy) <? 3)) && ((project request secret) <? 2)) && ((project request party) =? (HolospaceServe::servePartyGuest))) && ((project request privacy) =? (HolospaceServe::servePrivacyPrivate))) && ((HolospaceServe::serveJudge request) =? (HolospaceServe::serveAnswerGive)))
+}
+
+theorem{
+  name: serveInv005Holds,
+  parameters: [request : HolospaceServe::ServeRequest],
+  statement: ((serveBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceServe::serveAnswerGive,
+      HolospaceServe::serveAnswerRefuse,
+      HolospaceServe::serveJudge,
+      HolospaceServe::serveKindObject,
+      HolospaceServe::serveKindStream,
+      HolospaceServe::serveModeRead,
+      HolospaceServe::serveModeWrite,
+      HolospaceServe::servePartyDevice,
+      HolospaceServe::servePartyGranted,
+      HolospaceServe::servePartyGuest,
+      HolospaceServe::servePrivacyLocal,
+      HolospaceServe::servePrivacyOpen,
+      HolospaceServe::servePrivacyPrivate,
+      HolospaceServe::serveRule1,
+      HolospaceServe::serveRule2,
+      HolospaceServe::serveRule3,
+      HolospaceServe::serveRule4,
+      HolospaceServe::serveRule5,
+      HolospaceServe::serveRule6,
+      HolospaceServe::serveSecretNo,
+      HolospaceServe::serveSecretYes,
+      HolospaceServe::serveWithinNo,
+      HolospaceServe::serveWithinYes,
+      serveBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveBreaksInv006,
+  parameters: [request : HolospaceServe::ServeRequest],
+  result: Bool,
+  body: ((((((((((project request party) <? 3) && ((project request kind) <? 2)) && ((project request within) <? 2)) && ((project request mode) <? 2)) && ((project request privacy) <? 3)) && ((project request secret) <? 2)) && ((project request party) =? (HolospaceServe::servePartyGranted))) && ((project request mode) =? (HolospaceServe::serveModeWrite))) && ((HolospaceServe::serveJudge request) =? (HolospaceServe::serveAnswerGive)))
+}
+
+theorem{
+  name: serveInv006Holds,
+  parameters: [request : HolospaceServe::ServeRequest],
+  statement: ((serveBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceServe::serveAnswerGive,
+      HolospaceServe::serveAnswerRefuse,
+      HolospaceServe::serveJudge,
+      HolospaceServe::serveKindObject,
+      HolospaceServe::serveKindStream,
+      HolospaceServe::serveModeRead,
+      HolospaceServe::serveModeWrite,
+      HolospaceServe::servePartyDevice,
+      HolospaceServe::servePartyGranted,
+      HolospaceServe::servePartyGuest,
+      HolospaceServe::servePrivacyLocal,
+      HolospaceServe::servePrivacyOpen,
+      HolospaceServe::servePrivacyPrivate,
+      HolospaceServe::serveRule1,
+      HolospaceServe::serveRule2,
+      HolospaceServe::serveRule3,
+      HolospaceServe::serveRule4,
+      HolospaceServe::serveRule5,
+      HolospaceServe::serveRule6,
+      HolospaceServe::serveSecretNo,
+      HolospaceServe::serveSecretYes,
+      HolospaceServe::serveWithinNo,
+      HolospaceServe::serveWithinYes,
+      serveBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveBreaksInv007,
+  parameters: [request : HolospaceServe::ServeRequest],
+  result: Bool,
+  body: ((((((((((((project request party) <? 3) && ((project request kind) <? 2)) && ((project request within) <? 2)) && ((project request mode) <? 2)) && ((project request privacy) <? 3)) && ((project request secret) <? 2)) && ((project request party) =? (HolospaceServe::servePartyDevice))) && ((project request within) =? (HolospaceServe::serveWithinYes))) && ((project request privacy) =? (HolospaceServe::servePrivacyOpen))) && ((project request secret) =? (HolospaceServe::serveSecretNo))) && (not ((HolospaceServe::serveJudge request) =? (HolospaceServe::serveAnswerGive))))
+}
+
+theorem{
+  name: serveInv007Holds,
+  parameters: [request : HolospaceServe::ServeRequest],
+  statement: ((serveBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceServe::serveAnswerGive,
+      HolospaceServe::serveAnswerRefuse,
+      HolospaceServe::serveJudge,
+      HolospaceServe::serveKindObject,
+      HolospaceServe::serveKindStream,
+      HolospaceServe::serveModeRead,
+      HolospaceServe::serveModeWrite,
+      HolospaceServe::servePartyDevice,
+      HolospaceServe::servePartyGranted,
+      HolospaceServe::servePartyGuest,
+      HolospaceServe::servePrivacyLocal,
+      HolospaceServe::servePrivacyOpen,
+      HolospaceServe::servePrivacyPrivate,
+      HolospaceServe::serveRule1,
+      HolospaceServe::serveRule2,
+      HolospaceServe::serveRule3,
+      HolospaceServe::serveRule4,
+      HolospaceServe::serveRule5,
+      HolospaceServe::serveRule6,
+      HolospaceServe::serveSecretNo,
+      HolospaceServe::serveSecretYes,
+      HolospaceServe::serveWithinNo,
+      HolospaceServe::serveWithinYes,
+      serveBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

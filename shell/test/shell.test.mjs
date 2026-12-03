@@ -50,7 +50,12 @@ test("a line is read into words by the kernel: quotes, escapes and variables", a
   assert.deepEqual(await words(`a|b>>c>d<e&&f||g;h # a comment`), ["a", "|", "b", ">>", "c", ">", "d", "<", "e", "&&", "f", "||", "g", ";", "h"]);
   assert.deepEqual(await words(`echo "" $NONE ''`), ["echo", "", ""], "a quoted empty word is a word; an unquoted empty one is not");
   assert.deepEqual(await words("echo $constructor ${toString}"), ["echo"], "a variable is one that was set, never something every object has");
-  for (const [bad, reason] of [[`echo 'open`, "quote"], [`echo "open`, "quote"], [`a &`, "background"], [`echo \${1x}`, "variable"], ["echo \\", "escape"], ["echo a\u0001b", "control"], ["x".repeat(513), "long"]]) {
+  // A lone & is an operator (HK-14): it ends a command that runs in the background, as ; ends one; && is still and.
+  assert.deepEqual(await words(`a & b&&c &`), ["a", "&", "b", "&&", "c", "&"]);
+  assert.deepEqual((await parseCommandLine("a | b & c", { read })).map((item) => [item.op, item.pipeline.length, item.background]), [[null, 2, true], [";", 1, false]]);
+  await assert.rejects(parseCommandLine("& a", { read }), { code: "shell.syntax", reason: "empty" });
+  await assert.rejects(parseCommandLine("a & & b", { read }), { code: "shell.syntax", reason: "empty" });
+  for (const [bad, reason] of [[`echo 'open`, "quote"], [`echo "open`, "quote"], [`echo \${1x}`, "variable"], ["echo \\", "escape"], ["echo a\u0001b", "control"], ["x".repeat(513), "long"]]) {
     await assert.rejects(readLine(bad, { read }), { code: "shell.syntax", reason }, bad);
   }
   await assert.rejects(readLine("echo", {}), { code: "shell.read" });
@@ -91,6 +96,8 @@ test("the pinned kernel reads and groups every line as its tables say, and as th
     if (text.includes("=")) continue;
     const before = await Promise.resolve().then(() => parseBefore(text, context)).catch((error) => { assert.equal(error.code, "shell.syntax"); return null; });
     const now = await parseCommandLine(text, { read, ...context }).catch((error) => { assert.equal(error.code, "shell.syntax", String(error)); return error; });
+    // A lone & was refused before and is read now (HK-14 changed on purpose): such lines are held to the tables alone.
+    if (before === null && !(now instanceof Error) && now.some((item) => item.background)) continue;
     if (before === null) { assert.ok(now instanceof Error, `${JSON.stringify(text)} was refused before and is taken now`); refusedBoth += 1; continue; }
     if (now instanceof Error) {
       // Taken before and refused now only where a word came to nothing: the shell used to drop it before grouping,
@@ -99,7 +106,7 @@ test("the pinned kernel reads and groups every line as its tables say, and as th
       gone += 1;
       continue;
     }
-    assert.deepEqual(now, before, JSON.stringify(text));
+    assert.deepEqual(now.map(({ background, ...item }) => item), before, JSON.stringify(text));
     same += 1;
   }
   assert.ok(same > 300 && refusedBoth > 300, `${same} grouped alike, ${refusedBoth} refused alike, ${gone} refused now for a word that came to nothing`);
