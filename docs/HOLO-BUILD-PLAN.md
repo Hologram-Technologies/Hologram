@@ -38,8 +38,8 @@ Gate 1: a recorded session in each engine (open, New app, ask the agent for a ru
 
 | # | Step | Where | Waits on | Size |
 |---|---|---|---|---|
-| 1.0 | Inventory of the pinned LexLean | `shell/measure-lexlean.mjs`, section 2 | done | S |
-| 1.1 | (touches `toolchain-job.mjs`, which #32 is reworking: start after #32 lands or agree the edit with that session) Refusals that explain themselves: a failed check's result carries each code's `explain` entry, prism-code's remediation, and Lean's message at its line | `agent-prism.mjs`, `toolchain-job.mjs` (one more LexLean run per distinct code, remembered by code); `test/agent-prism.test.mjs` | nothing | S |
+| 1.0 | Inventory of the pinned LexLean | `shell/measure-lexlean.mjs`, section 2 | in pull request #35 | S |
+| 1.1 | Refusals that explain themselves: a failed check's result carries each of LexLean's codes' `explain` entry. Built: an `explain` line in the shell, a toolchain job that needs LexLean alone, the tool `lexlean_explain`, and `explanations` beside the report; additive, as agreed with #32's session | `agent-tools.mjs`, `toolchain-job.mjs`, `toolchain.mjs`, `prism-shell.mjs`; `test/agent-explain.test.mjs` | in pull request #36 (Node tests pass; no browser test yet). Lean's message at its line, and remembering an entry by its code, are not built | S |
 | 1.2 | lexlean-mcp's names for what works: `lexlean_check`, `lexlean_snapshot`, `lexlean_explain`, `lexlean_format` (check only), each a tool the tool word classes as read; the draft and lexicon tools answer `notsupported` with the upstream issue named | `agent-tools.mjs`; a parity test against lexlean-mcp's recorded vectors | nothing (D24 is decided) | M |
 | 1.3 | The skill reaches an outside agent: the pinned skill as the bridge's server instructions and as an MCP prompt | `agent-mcp.mjs`, `mcp-bridge/` | nothing | S |
 | 1.4 | The cold-agent test: one sentence in, a verified build out, with recorded turns that use only what the tab hands over; reports turns and seconds | `test/agent-cold.test.mjs`, then a browser test | 1.1, 1.2 | M |
