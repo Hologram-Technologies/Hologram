@@ -235,3 +235,38 @@ AS=space GPU=1 PINNED=1 BROWSERS=chromium OUT=out node --test test/voice-e2e.bro
 ```
 
 The raw results of the runs above are in `docs/speech-to-speech-test/`.
+
+## 9. Why it hears wrong words (explored after a live trial)
+
+A live trial on the test page gave wrong transcripts ("Don't we don't need to really don't honey"). Every wrong one followed an "interrupted": it was heard while the assistant was speaking.
+
+An experiment, in Chromium: 13 utterances with known words (12 in the loop's voice, of the kind said to an assistant, and the Kennedy recording; 114 words), each degraded one way, through four variants of the recognizer. Word error rate:
+
+| What was done to the speech | Tiny int8 (used now, 28 MB) | Tiny fp32 (109 MB) | Base int8 (63 MB) | Base fp32 (247 MB) |
+|---|---|---|---|---|
+| Nothing | 0% | 3% | 0% | 1% |
+| Room noise, 20 dB below the speech | 2% | 2% | 0% | 1% |
+| Room noise, 10 dB below | 4% | 4% | 0% | 0% |
+| Room noise, 5 dB below | 11% | 8% | 4% | 4% |
+| The assistant's voice under it, 20 dB below | 14% | 10% | 7% | 6% |
+| The assistant's voice, 10 dB below | 46% | 45% | 34% | 30% |
+| The assistant's voice, 5 dB below | 80% | 72% | 70% | 67% |
+| The assistant's voice, as loud | 143% | 128% | 116% | 112% |
+| Half a second of the assistant's voice before it | 2% | 8% | 1% | 1% |
+| 30 dB quieter | 4% | 4% | 0% | 1% |
+
+What it says:
+
+* A second voice under the person's is what breaks recognition. Noise and level barely matter. A second voice only 10 dB quieter makes nearly half the words wrong, in every variant.
+* The larger model (Moonshine Base, int8) is better everywhere and removes the errors in noise, for 35 MB more. It does not fix the second voice.
+* The unquantized models are no better than the int8 ones.
+
+What it does not say: the speech is synthetic apart from one recording, and none of it is the person's own voice, accent or microphone. The cause in the live trial is therefore likely, not proved.
+
+What follows, in order:
+
+1. Keep the assistant's own voice out of the recognizer. The page knows exactly what it is speaking. What is heard while it speaks can be compared with those words, and dropped as echo when it matches. After a real interruption, only what the person says once the speaker is silent should be transcribed.
+2. Use Moonshine Base where the machine affords it.
+3. Keep the person's own recordings, on their yes (the voice word already has a `keep` action), each by its BLAKE3 label. Then every change is measured on the real failures, replayed exactly.
+
+The experiment's script is not in the repository. https://sound-ultimate.com/ was named as a possible help and could not be read: the network's provider blocks it as unsafe.
