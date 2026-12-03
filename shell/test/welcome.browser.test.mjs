@@ -53,7 +53,9 @@ const fitted = () => {
 };
 
 // A page opened anew at an address: a link that differs only after the # does not load the page again by itself.
-const fresh = async (page, address) => { await page.goto("about:blank"); await page.goto(address); };
+// 90 s for the load, not the default 30: WebKit on a runner under load has timed out here on three runs of three
+// different pull requests, and passed when run again.
+const fresh = async (page, address) => { await page.goto("about:blank"); await page.goto(address, { timeout: 90_000 }); };
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: a holospace with no app named opens on an editor's start page that fits the window and is never scrolled`, async () => {

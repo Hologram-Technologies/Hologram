@@ -304,7 +304,9 @@ async function open(page, source) {
   await page.fill("#source", source);
   await page.evaluate(() => { window.holospace.opened = null; });
   await page.click("#open button");
-  await page.waitForFunction(() => window.holospace.opened !== null);
+  // 90 s, not the default 30: on a runner under load WebKit has taken longer than 30 s to open one app of 27, and the
+  // test then failed on the wait and not on anything the page said. A page that never answers still fails.
+  await page.waitForFunction(() => window.holospace.opened !== null, null, { timeout: 90_000 });
   return page.evaluate(() => window.holospace.opened);
 }
 
