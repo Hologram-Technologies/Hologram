@@ -83,7 +83,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   test(`${name}: an inline script injected into the shell page never runs, the browser reports it, and the page works`, async () => {
     const { browser, page, errors } = await browse(name);
     try {
-      await page.goto(`${url}?inject`);
+      await page.goto(`${url}console.html?inject`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
       assert.notEqual(await page.evaluate(() => window.holospace.kernels), null, "the page's own scripts and worker run: the kernels open");
       await page.waitForTimeout(500);
@@ -140,7 +140,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   test(`${name}: a plain string at a script sink is refused by Trusted Types where the browser has them, and the shell's policy makes only its own script addresses`, async (t) => {
     const { browser, page, errors } = await browse(name);
     try {
-      await page.goto(url);
+      await page.goto(`${url}console.html`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
       const tried = await page.evaluate(async () => {
         const attempt = (run) => { try { run(); return "accepted"; } catch (error) { return error.name; } };

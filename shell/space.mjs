@@ -184,6 +184,9 @@ const asked = holoLink?.label ? new URLSearchParams({ app: holoLink.label }) : n
 // project it was built in beside it as workspace.json, as `prism-code run` writes one: the editor shows that project.
 const launcher = !embedded && holoLink === null && [...asked.keys()].join() === "welcome";
 const blank = !embedded && holoLink === null && ([...asked.keys()].length === 0 || launcher);
+// A link that asks for a new project and names no app (#new): where the site's root sends a visit (home.mjs). It is the
+// start page's New Project, chosen by the link, so the editor opens on an empty project: Holo Build's start view.
+const fresh = !embedded && holoLink === null && [...asked.keys()].join() === "new";
 const STARTER = "./starter/app.holo";
 // Each new project is a holospace of its own, empty, as an editor opens a new window: named by an ID made for it here,
 // 32 random bytes as `prism-code init` makes one, kept in the link (#new=<id>) so the link opens that project again.
@@ -1207,8 +1210,28 @@ async function welcome() {
   }).catch(() => {});
 }
 
-async function start() {
-  try { await begin(); } catch (error) {
+/**
+ * A new project asked for by its link alone (fresh, above). The choice is put to the kernel as the start page puts it
+ * (HK-16), and only its answer is carried out: the starter is named in the link, as New Project names it, and opened.
+ */
+async function beginFresh() {
+  let setting = "shown";
+  try { if (localStorage.getItem("holospace-welcome") === "off") setting = "hidden"; } catch { /* shown */ }
+  const answer = await startWord("nothing", setting, "new");
+  if (answer !== "project") throw Object.assign(new Error(`a new project was asked for, and the kernel answered ${answer}`), { code: "space.start" });
+  const response = await fetch(STARTER);
+  if (!response.ok) throw Object.assign(new Error(`${STARTER} answered ${response.status}`), { code: "space.starter" });
+  handed = new Uint8Array(await response.arrayBuffer());
+  const id = asked.get("new");
+  asked.delete("new");
+  for (const [key, value] of Object.entries({ app: labelOf(handed), holo: STARTER, edit: "", new: id })) asked.set(key, value);
+  history.replaceState(null, "", linkOf(asked));
+  // Remembered as the start page remembers one: Recent, there, opens it again.
+  try { localStorage.setItem("holospace-recent", linkOf(asked)); } catch { /* not remembered */ }
+}
+
+async function start(before) {
+  try { if (before) await before(); await begin(); } catch (error) {
   state.error = error?.code ?? "space.failed";
   lift({ always: true });
   tell("error", { code: state.error, message: String(error?.message ?? error) });
@@ -1217,7 +1240,7 @@ async function start() {
   frame.setAttribute("verdict", "bad");
 }
 }
-if (blank) await welcome(); else await start();
+if (blank) await welcome(); else await start(fresh ? beginFresh : undefined);
 if (document.documentElement.classList.contains("studio")) studio();
 // A page that stopped before it read this browser's relay setting uses no relay: the choice is not guessed.
 relayRead({ relay: null, ice: [], kept: "unreadable" });

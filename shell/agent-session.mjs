@@ -48,10 +48,12 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   }
 
   /** Ask mode: a question about the code, with the files named. Nothing is written. */
-  async function chat(question, { files = [], context = [], onEvent } = {}) {
+  async function chat(question, { files = [], context = [], onEvent, images = [] } = {}) {
     const m = await mentioned(files, context);
     const p = await pack(m.items);
-    const out = await call(p, [{ role: "user", content: question }], { system: "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
+    // Images (a knowledge search's cited figures, knowledge.mjs imageBlocks) go with the question as image blocks.
+    const content = images.length ? [{ type: "text", text: question }, ...images] : question;
+    const out = await call(p, [{ role: "user", content }], { system: "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
     const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
     return { answer: textOf(out.events), turn: label, pack: p.label, refused: p.pack.refused };
   }
