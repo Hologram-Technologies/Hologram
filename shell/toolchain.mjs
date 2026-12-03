@@ -73,6 +73,27 @@ async function rootEntries(workspace, dir, { limit = 20000, skip = true } = {}) 
   return out.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
 }
 
+/**
+ * The model's files of the project at `dir` alone (the folder LexLean reads), as [[path relative to dir, bytes]]:
+ * what `lexlean` needs, without listing or reading the rest of the project. A file the workspace names by its label
+ * is read once and held by that label, so a check after a keystroke reads nothing that has not changed.
+ */
+const HELD_MODEL_MOST = 4096;
+const heldModel = new Map();
+async function modelBytes(workspace, dir, model) {
+  const at = joined(dir, model);
+  const entries = await rootEntries(workspace, at);
+  return Promise.all(entries.map(async (entry) => {
+    const rel = model === "" ? entry.rel : `${model}/${entry.rel}`;
+    const label = /^blake3:[0-9a-f]{64}$/.test(entry.label ?? "") ? entry.label : null;
+    const held = label ? heldModel.get(label) : null;
+    if (held) return [rel, held];
+    const bytes = await workspace.readFile(entry.path);
+    if (label) { if (heldModel.size >= HELD_MODEL_MOST) heldModel.clear(); heldModel.set(label, bytes); }
+    return [rel, bytes];
+  }));
+}
+
 /** Every file of the project at `dir`, as [[path relative to dir, bytes]], leaving out the folders no gate reads. */
 async function rootFiles(workspace, dir, options = {}) {
   const entries = await rootEntries(workspace, dir, options);
@@ -609,7 +630,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (command === "lexlean") {
         const target = resolvePath("/" + cwd, ".");
         const project = target === null ? { error: "outside" } : await projectAt(target, undefined);
-        const given = project.error ? null : { files: await rootFiles(workspace, target), model: project.model };
+        const given = project.error ? null : { files: await modelBytes(workspace, target, project.model), model: project.model };
         const result = await run(await job("lexlean", { args, project: given }));
         if (result.stdout) say(1, result.stdout);
         if (result.stderr) say(2, result.stderr);
@@ -842,7 +863,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (decide) await link(TOOLCHAIN_IMPORTS, { decide });
     const project = await projectIn(workspace, dir);
     if (project.error) return null;
-    const files = new Map(await rootFiles(workspace, dir));
+    const files = new Map(await modelBytes(workspace, dir, project.model));
     for (const [path, bytes] of overlay) files.set(String(path).replace(/^\/+/, ""), bytes);
     const result = await host.start(await job("lexlean", { args: args.map(String), project: { files: [...files], model: project.model } })).done;
     return { code: result.code, stdout: result.stdout ?? "", stderr: result.stderr ?? "", model: project.model };
