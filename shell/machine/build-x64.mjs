@@ -14,6 +14,11 @@
 //                                       the desktop machine (base.json's x64desktop): the same Alpine with
 //                                       a display, a keyboard and a tablet, Xfce installed from the mirror,
 //                                       and the snapshot taken once Xfce has drawn its desktop
+//   DEBIAN_ROOT=<folder> node machine/build-x64.mjs --debian [--pin]
+//                                       Debian 13 (base.json's debian): its own kernel, initrd and root disk,
+//                                       as machine/debian/root.sh makes them into <folder>, each used only
+//                                       with its pinned SHA-256; systemd boots it to a login prompt, and the
+//                                       snapshot is taken at root's shell as Alpine's is
 //
 // machine/build.mjs runs this as its last step. Run on its own, it adds its part to the manifest
 // machine/dist/machine.json already holds and leaves the rest as it is.
@@ -25,7 +30,9 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import * as zlib from "node:zlib";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { spawnSync } from "node:child_process";
 import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -80,14 +87,31 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   // A variant (x64desktop) is the x64 machine with its own differences: its RAM, its packages (added to the
   // mirror), the X server's configuration, and its own pinned snapshot.
   const own = base[variant];
-  const desktop = variant !== "x64" ? own : null;
+  // A distribution booted from a root disk of its own (debian: `root` names its kernel, initrd and disk),
+  // not from Alpine's ISO. It shares x64's emulator and arch; it has no apk mirror.
+  const rooted = Boolean(own.root);
+  const desktop = variant !== "x64" && !rooted ? own : null;
   // Its mirror is x64's with its packages added, so it is pinned by a list of its own (`mirrorList`).
-  const x64 = desktop ? { ...base.x64, ...own, mirror: { ...base.x64.mirror, list: own.mirrorList, packages: [...base.x64.mirror.packages, ...own.packages] } } : own;
+  const x64 = desktop
+    ? { ...base.x64, ...own, mirror: { ...base.x64.mirror, list: own.mirrorList, packages: [...base.x64.mirror.packages, ...own.packages] } }
+    : rooted
+      ? { ...base.x64, ...own, snapshot: own.snapshot ?? null, mirror: null, files: { ...(own.files ?? { "emulator.mjs": base.x64.files["emulator.mjs"], "emulator.wasm": base.x64.files["emulator.wasm"] }), ...own.root } }
+      : own;
   await mkdir(at("./cache"), { recursive: true });
   await mkdir(at("./dist"), { recursive: true });
+  // An emulator pinned apart from x64's (own.files) is cached under the variant's name, so neither overwrites the other.
+  const prefix = rooted && own.files ? variant : "x64";
   const files = {};
   for (const [name, { path, url, sha256: want }] of Object.entries(x64.files)) {
-    const cached = at(`./cache/x64-${name}`);
+    // The root's files are read from the folder root.sh made (DEBIAN_ROOT), never copied into the cache.
+    if (rooted && own.root[name]) {
+      const bytes = await readFile(join(process.env.DEBIAN_ROOT ?? at("./debian/out"), name));
+      if (pinning) own.root[name].sha256 = sha256(bytes);
+      else if (sha256(bytes) !== want) throw new Error(`${name} is ${sha256(bytes)}, not the pinned ${want}: machine/debian/root.sh made other bytes`);
+      files[name] = bytes;
+      continue;
+    }
+    const cached = at(`./cache/${prefix}-${name}`);
     let bytes = await readFile(cached).catch(() => null);
     if (!bytes || sha256(bytes) !== want) {
       let local = process.env.HOLOGRAM_PKG && name.startsWith("emulator.")
@@ -115,7 +139,7 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
     if (pinning) base.x64.mirror.index = mirror.index;
   }
 
-  const emulator = await import(pathToFileURL(at("./cache/x64-emulator.mjs")).href);
+  const emulator = await import(pathToFileURL(at(`./cache/${prefix}-emulator.mjs`)).href);
   await emulator.default({ module_or_path: files["emulator.wasm"] });
   // REUSE_SNAPSHOT: the snapshot this build pinned, resumed instead of booted again, when only what is
   // made from it (the named form) has changed. It is taken only if it is the pinned one.
@@ -125,6 +149,12 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   let machine;
   if (reuse) {
     machine = emulator.X64Workspace.resume(reuse);
+  } else if (rooted) {
+    const kernel = vmlinuxOf(new Uint8Array(files.vmlinuz));
+    machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, new Uint8Array(files["initrd.img"]), new Uint8Array(files["disk.img"]), x64.cmdline, x64.ram);
+    // Debian's kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every flavour), so
+    // the machine describes its devices in ACPI, as firmware does, before its first instruction.
+    machine.describeDevicesInAcpi();
   } else {
     const iso = new Uint8Array(files["alpine.iso"]);
     const kernel = vmlinuxOf(isoFile(iso, "boot/vmlinuz-virt"));
@@ -246,7 +276,7 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   // The screen's place in RAM: the display's framebuffer is the top 8 MiB, its first line at `first`.
   const mode = desktop ? machine.displayMode() : null;
   const screen = mode ? { from: desktop.ram - 8 * 1024 * 1024 + mode[4] * mode[3] * 4, bytes: mode[1] * mode[3] * 4 } : null;
-  const named = await namedForm(emulator, machine, dec, enc, mirror, screen);
+  const named = await namedForm(emulator, machine, dec, enc, mirror, screen, x64.warm);
   const display = desktop ? { width: desktop.width, height: desktop.height } : null;
   const record = await writeMachineRecord({ arch: x64.arch, module: files["emulator.mjs"], wasm: files["emulator.wasm"], packed, sha256: found.sha256, bytes: found.bytes, prompt, named, mirror: mirror?.label ?? null, display });
   console.log(`machine/dist/kappa: the machine is ${record}`);
@@ -360,7 +390,20 @@ export function vmlinuxOf(bz) {
   const b = Buffer.from(bz.buffer, bz.byteOffset, bz.byteLength);
   const setup = (Math.max(b[0x1f1], 4) + 1) * 512;
   const off = b.readUInt32LE(0x248), len = b.readUInt32LE(0x24c);
-  return new Uint8Array(gunzipSync(b.subarray(setup + off, setup + off + len)));
+  const payload = b.subarray(setup + off, setup + off + len);
+  // Alpine packs its kernel with gzip; Debian's may be zstd or xz.
+  const tool = (cmd) => {
+    const r = spawnSync(cmd, ["-dc"], { input: payload, maxBuffer: 1 << 30 });
+    if (!r.stdout?.length) throw new Error(`${cmd} could not unpack the kernel: ${r.stderr}`);
+    return r.stdout;
+  };
+  let elf;
+  if (payload[0] === 0x1f && payload[1] === 0x8b) elf = gunzipSync(payload);
+  else if (payload.readUInt32LE(0) === 0xfd2fb528) { try { elf = zlib.zstdDecompressSync(payload.subarray(0, len - 4)); } catch { elf = tool("zstd"); } }
+  else if (payload.subarray(0, 6).equals(Buffer.from([0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00]))) elf = tool("xz");
+  else throw new Error(`the kernel's payload is packed with an unknown method (${payload.subarray(0, 6).toString("hex")})`);
+  if (elf.readUInt32BE(0) !== 0x7f454c46) throw new Error("the kernel's payload is not an ELF");
+  return new Uint8Array(elf);
 }
 
 // The machine as content: every part in machine/dist/kappa/ under the 64 hex of its own BLAKE3 label,
@@ -382,7 +425,7 @@ const TRAIN_HEAT = Number(process.env.TRAIN_HEAT ?? 64);
  * piece, in the order the emulator lists names, PACK_PIECES to a pack). The page derives which pack holds
  * a piece from that same order, so no index is published.
  */
-async function namedForm(emulator, machine, dec, enc, mirror, screen = null) {
+async function namedForm(emulator, machine, dec, enc, mirror, screen = null, warmLines = null) {
   const [manifest, labels, pieces] = machine.suspendNamed();
   const byLabel = new Map(labels.map((l, i) => [l, pieces[i]]));
   const order = [];
@@ -427,7 +470,8 @@ async function namedForm(emulator, machine, dec, enc, mirror, screen = null) {
     }
   }
   const idle = order.length;
-  for (const line of ["ls", "cat /etc/alpine-release; uname -m", "apk --version"]) {
+  // The first commands a visitor types, the system's own (base.json's `warm`), else Alpine's.
+  for (const line of warmLines ?? ["ls", "cat /etc/alpine-release; uname -m", "apk --version"]) {
     probe.feed_input(enc.encode(line + "\n"));
     await run(150);
   }
@@ -502,7 +546,7 @@ export async function writeMachineRecord({ arch, module, wasm, packed, sha256: w
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const pinning = process.argv.includes("--pin");
-  const variant = process.argv.includes("--desktop") ? "x64desktop" : "x64";
+  const variant = process.argv.includes("--desktop") ? "x64desktop" : process.argv.includes("--debian") ? "debian" : "x64";
   const base = JSON.parse(await readFile(at("./base.json"), "utf8"));
   const part = await buildX64(base, { pinning, variant });
   if (pinning) {

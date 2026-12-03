@@ -202,7 +202,9 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     const snapshot = machine.snapshot.slice().buffer;
     started = await call("start", { module: moduleUrl, wasm, snapshot, arch: machine.record.arch }, [wasm, snapshot]);
   }
-  const prompt = machine.record.prompt;
+  // The prompt as the screen shows it, as what was printed is compared: Debian's bash puts a control sequence
+  // (bracketed paste on, ESC [?2004h) before each prompt, which Alpine's shell does not.
+  const prompt = typeof machine.record.prompt === "string" ? plain(machine.record.prompt) : null;
   let queue = Promise.resolve();
 
   async function answer(command) {
