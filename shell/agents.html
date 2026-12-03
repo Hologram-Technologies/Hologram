@@ -22,7 +22,8 @@
   #projects .chat { padding-left: 1.5rem; color: var(--muted); }
   #projects .age { margin-left: auto; color: var(--muted); font-size: 0.75rem; }
   #projects .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #main { display: grid; grid-template-rows: auto auto 1fr; min-width: 0; min-height: 0; }
+  /* A column: the bar, where the chat starts, a link's card when there is one, and the chat taking what is left. */
+  #main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
   #top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; min-height: 2.5rem; }
   #title { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #ide { color: var(--text-2); text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 6px; white-space: nowrap; }
@@ -30,7 +31,7 @@
   #where { display: flex; align-items: center; gap: 0.75rem; width: min(47.5rem, 100% - 2rem); margin: 0 auto; padding: 0.25rem 0; color: var(--text-2); }
   #where select { font: inherit; color: var(--text-2); background: var(--bg); border: 1px solid transparent; border-radius: 6px; padding: 0.2rem 0.3rem; max-width: 16rem; }
   #where select:hover, #where select:focus { border-color: var(--line-strong); color: var(--text); }
-  #link { width: min(47.5rem, 100% - 2rem); margin: 0.5rem auto; padding: 0.75rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-sizing: border-box; }
+  #link { flex: 0 0 auto; width: min(47.5rem, 100% - 2rem); margin: 0.5rem auto; padding: 0.75rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-sizing: border-box; }
   #link[hidden] { display: none; }
   #link h3 { margin: 0 0 0.4rem; font-size: 0.9375rem; font-weight: 600; }
   #link pre { margin: 0; max-height: 12rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--text-2); border-left: 2px solid var(--line-strong); padding-left: 0.6rem; }
@@ -38,7 +39,7 @@
   #link button { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.3rem 0.7rem; margin-right: 0.4rem; cursor: pointer; }
   #link button#link-yes { background: var(--text); color: var(--bg); }
   #status { margin-left: auto; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #chat { width: min(47.5rem, 100% - 2rem); height: 100%; margin: 0 auto; border: 0; background: var(--bg); }
+  #chat { width: min(47.5rem, 100% - 2rem); flex: 1 1 0; min-height: 0; margin: 0 auto; border: 0; background: var(--bg); }
   #settings { position: fixed; inset: 0 0 0 17rem; overflow: auto; padding: 1rem 1.5rem 3rem; background: var(--bg); }
   #settings[hidden] { display: none; }
   #settings h2 { margin: 1.25rem 0 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--line); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }

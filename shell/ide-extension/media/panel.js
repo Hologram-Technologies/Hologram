@@ -299,7 +299,10 @@
       ...(found.length || code.length || more.length ? [] : [{ label: "Files & Folders" }, { name: state.files.length ? "No file matches" : "Reading the workspace…", run: () => {} }]),
     ];
   }
-  const commandMenu = (query) => COMMANDS.filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.text ? "Prism" : "", run: () => {
+  // The project's own commands (.cursor/commands), told by the host; a built-in command of the same name stays.
+  let projectCommands = [];
+  const allCommands = () => [...COMMANDS, ...projectCommands.filter((c) => !COMMANDS.some((b) => b.name === c.name))];
+  const commandMenu = (query) => allCommands().filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.project ? "Project" : c.text ? "Prism" : "", run: () => {
     stripTrigger("/");
     if (!c.text) return vscode.postMessage({ type: "review" });
     input.value = c.text; paint(); input.focus();
@@ -401,6 +404,7 @@
     else if (m.type === "history") { state.chats = (m.chats ?? []).slice(0, 8).map((t) => ({ title: t.note, age: t.at ? ages(Date.now() - t.at) : "" })); paint(); }
     else if (m.type === "models") { state.models = ["Auto", ...(m.models ?? [])]; paint(); }
     // A prompt handed over to be read before it is sent (a deeplink): it fills the box, and nothing is sent.
+    else if (m.type === "commands") { projectCommands = (Array.isArray(m.commands) ? m.commands : []).filter((c) => /^\/[a-z0-9][a-z0-9._-]{0,47}$/.test(c?.name ?? "") && typeof c.text === "string" && c.text).slice(0, 50).map((c) => ({ name: c.name, text: c.text.slice(0, 10000), project: true })); }
     else if (m.type === "fill") { if (typeof m.text === "string") { input.value = m.text.slice(0, 10000); paint(); input.focus(); } }
     else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.

@@ -367,3 +367,35 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// A project's own commands (docs/HOLO-BUILD-PLAN.md, steps 2.1 and 2.3): the host tells the panel what
+// .cursor/commands holds, and they are in the / menu beside the built-in ones; picking one fills the box, unsent.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a project's commands are in the / menu, and a prompt handed over fills the box without sending`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      await p.evaluate(() => window.postMessage({ type: "commands", commands: [{ name: "/tidy", text: "Format the model and run check." }, { name: "/check", text: "A project may not replace a built-in command." }, { name: "not a command", text: "x" }, { name: "/empty", text: "" }] }, "*"));
+      await p.click("textarea");
+      await p.keyboard.type("/");
+      await p.waitForSelector(".menu >> text=/tidy");
+      const items = await p.$$eval(".menu .item", (all) => all.map((x) => x.textContent));
+      assert.equal(items.filter((x) => x.includes("/check")).length, 1, "the built-in /check, once");
+      assert.ok(items.some((x) => x.includes("/tidy") && x.includes("Project")), JSON.stringify(items));
+      assert.ok(!items.some((x) => x.includes("/empty") || x.includes("not a command")));
+      await p.keyboard.type("ti");
+      await p.keyboard.press("Enter");
+      assert.equal(await p.inputValue("textarea"), "Format the model and run check.");
+      assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "send").length), 0);
+      await p.evaluate(() => window.postMessage({ type: "fill", text: "Prove moves are legal." }, "*"));
+      await p.waitForFunction(() => document.querySelector("textarea").value === "Prove moves are legal.");
+      await p.waitForTimeout(150);
+      assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "send").length), 0, "nothing is sent");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}

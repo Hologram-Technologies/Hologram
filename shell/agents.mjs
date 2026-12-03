@@ -20,7 +20,7 @@ import { effectiveSettings } from "./agent-policy.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
-import { followLink, parseLink } from "./agent-link.mjs";
+import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
@@ -124,6 +124,7 @@ function shown() {
       return chat;
     })];
   }));
+  commands();
   if (state.ready) post({ type: "history", chats: (list.find((p) => p.id === project?.id)?.chats ?? []).map((c) => ({ note: c.title, at: c.at })) });
 }
 async function choose(id) {
@@ -135,6 +136,12 @@ async function choose(id) {
   } else say("");
   post({ type: "new" });
   shown();
+}
+
+/** The open project's own commands (.cursor/commands), told to the panel for its / menu. */
+async function commands() {
+  const list = state.open ? await projectCommands(state.open.space.workspace).catch(() => []) : [];
+  if (state.ready) post({ type: "commands", commands: list });
 }
 
 async function fromPanel(m) {
@@ -221,12 +228,25 @@ if (linked) {
     $("link-no").focus();
   });
   const whenReady = () => new Promise((go) => { const look = () => (state.ready ? go() : setTimeout(look, 50)); look(); });
-  state.link = followLink({ link: linked, source: "address", consent, add: { prompt: async (link) => { await whenReady(); post({ type: "fill", text: link.text }); } } }).then((done) => {
-    if (done.outcome === "refused") say(`This link was not followed: ${done.why}.`);
+  const add = linkAdders({
+    fill: async (text) => { await whenReady(); post({ type: "fill", text }); },
+    // A rule or a command is the open project's own file, written as the person.
+    workspace: () => state.open?.space.workspace ?? null,
+    // A server goes to the open project's settings, or to the person's own when no project is open.
+    settings: {
+      read: async () => readSettings((await library()).store, state.open?.id ?? HOME),
+      write: async (next) => writeSettings((await library()).store, state.open?.id ?? HOME, next),
+      empty: { schema: "holospace/agent-settings/1", models: [], privacy: "private", allowed: "write", budget: { perDay: 200000 }, mcp: [], secrets: [] },
+    },
+    changed: async (kind) => { if (kind === "command") await commands(); },
+  });
+  state.link = followLink({ link: linked, source: "address", consent, add }).then((done) => {
+    if (done.outcome === "added" && done.kind !== "prompt") say(done.kind === "server" ? "The server was added with no permission. Open Customize to give it a key and class its tools." : `The ${done.kind} was added to this project.`);
+    else if (done.outcome === "refused") say(`This link was not followed: ${done.why}.`);
     else if (done.outcome === "invalid") say(`This link could not be read: ${done.why}.`);
     else if (done.outcome === "unsupported") say(`A link that adds a ${done.kind} is not followed here yet.`);
     return done;
-  }, (error) => { say(`This link was not followed: ${error?.message ?? error}`); return { outcome: "failed" }; });
+  }, (error) => { say(`Not added: ${error?.message ?? error}.`); return { outcome: "failed", code: error?.code ?? null }; });
 }
 shown();
 // The library is opened ahead, so the first message does not wait for it.

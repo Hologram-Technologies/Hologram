@@ -88,3 +88,96 @@ test("the root carries a deeplink to the home, whole; anything else named still 
   assert.equal(home({ search: "", hash: "#link=" }), "./space.html#link=");
   assert.equal(home({ search: "", hash: "#new" }), "./space.html#new");
 });
+
+// What each kind adds (linkAdders), over a project's files in memory and the agent's real settings store.
+import { createVfs } from "../vfs.mjs";
+import { memoryBacking, openStore } from "../store.mjs";
+import { rulesOf } from "../agent-rules.mjs";
+import { checkSettings, readSettings, writeSettings } from "../agent-grants.mjs";
+import { COMMANDS_DIR, RULES_DIR, linkAdders, projectCommands, slugOf } from "../agent-link.mjs";
+import { labelOf } from "../store.mjs";
+import { kernels } from "./helpers.mjs";
+
+const bytes = new TextEncoder(), words = new TextDecoder();
+/** A project's files as the person writes them: the workspace's own methods, over a map. */
+function project(files = new Map()) {
+  const absent = () => { throw Object.assign(new Error("absent"), { code: "fs.absent" }); };
+  return {
+    files,
+    stat: async (path) => (files.has(path) ? { dir: false, size: files.get(path).length } : absent()),
+    readFile: async (path) => files.get(path) ?? absent(),
+    writeFile: async (path, data, { overwrite = true } = {}) => { if (files.has(path) && !overwrite) throw Object.assign(new Error("exists"), { code: "fs.exists" }); files.set(path, data); },
+    readDirectory: async (dir) => { const names = [...files.keys()].filter((p) => p.startsWith(`${dir}/`) && !p.slice(dir.length + 1).includes("/")).map((p) => ({ name: p.slice(dir.length + 1), dir: false, size: files.get(p).length })); return names.length ? names : absent(); },
+  };
+}
+const EMPTY = { schema: "holospace/agent-settings/1", models: [], privacy: "private", allowed: "write", budget: { perDay: 200000 }, mcp: [], secrets: [] };
+const yes = async () => true;
+
+test("a rule link writes the project's own rule file, which the agent's rules then hold; one that exists is never overwritten", async () => {
+  const ws = project(), told = [];
+  const add = linkAdders({ fill: async () => {}, workspace: () => ws, changed: (k) => told.push(k) });
+  const link = parseLink("#link=rule&name=Plain%20Words&text=Use%20plain%20words.%20No%20jargon.");
+  assert.deepEqual(await followLink({ link, add, consent: yes }), { outcome: "added", kind: "rule" });
+  assert.deepEqual([...ws.files.keys()], [`${RULES_DIR}/plain-words.mdc`]);
+  // Read back as the session reads a project's rules.
+  const vfs = createVfs();
+  vfs.fs.mkdir("/workspace/.cursor/rules", { recursive: true });
+  vfs.fs.writeFile(`/workspace/${RULES_DIR}/plain-words.mdc`, words.decode(ws.files.get(`${RULES_DIR}/plain-words.mdc`)));
+  const rule = rulesOf(vfs, { root: "/workspace" }).find((r) => r.name === "plain-words");
+  assert.deepEqual([rule.kind, rule.source, rule.text], ["always", "workspace", "Use plain words. No jargon."]);
+  assert.deepEqual(told, ["rule"]);
+  await assert.rejects(() => followLink({ link, add, consent: yes }), { code: "link.exists" });
+  assert.equal(ws.files.size, 1);
+  // No project open: nothing is written, and the reason is said.
+  await assert.rejects(() => followLink({ link, add: linkAdders({ fill: async () => {} }), consent: yes }), { code: "link.project" });
+});
+
+test("a command link writes the project's own command file, and the project's commands are read back for the / menu", async () => {
+  const ws = project();
+  const add = linkAdders({ fill: async () => {}, workspace: () => ws });
+  assert.equal((await followLink({ link: parseLink("#link=command&name=tidy&text=Format%20the%20model%20and%20run%20check."), add, consent: yes })).outcome, "added");
+  assert.equal(words.decode(ws.files.get(`${COMMANDS_DIR}/tidy.md`)), "Format the model and run check.\n");
+  ws.files.set(`${COMMANDS_DIR}/Not A Command.md`, bytes.encode("skipped: not a plain name"));
+  ws.files.set(`${COMMANDS_DIR}/empty.md`, bytes.encode("  \n"));
+  assert.deepEqual(await projectCommands(ws), [{ name: "/tidy", text: "Format the model and run check." }]);
+  assert.deepEqual(await projectCommands(project()), [], "a project with none has none");
+  assert.deepEqual([slugOf("Plain Words"), slugOf("../../etc/passwd"), slugOf("...")], ["plain-words", "etc-passwd", ""]);
+});
+
+test("a server link adds a remote server with no grant and no tool classed; a header it carries is not kept", async () => {
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const space = labelOf(bytes.encode("a project"));
+  const settings = { read: () => readSettings(store, space), write: (next) => writeSettings(store, space, next), empty: EMPTY };
+  const add = linkAdders({ fill: async () => {}, settings });
+  const config = { url: "https://mcp.example.org/sse", headers: { Authorization: "Bearer someone-elses-token" } };
+  const link = parseLink(`#link=server&name=Docs%20Search&config=${encodeURIComponent(JSON.stringify(config))}`);
+  assert.equal((await followLink({ link, add, consent: yes })).outcome, "added");
+  const kept = await readSettings(store, space);
+  assert.deepEqual(kept.mcp, [{ name: "docs-search", url: "https://mcp.example.org/sse", grant: "", classes: {}, tools: [] }]);
+  assert.ok(!JSON.stringify(kept).includes("someone-elses-token"));
+  assert.doesNotThrow(() => checkSettings(kept));
+  assert.deepEqual(kept.models, [], "nothing else of the settings is made up");
+  await assert.rejects(() => followLink({ link, add, consent: yes }), { code: "link.exists" });
+  // What a browser cannot reach, or may not: said, and nothing is added.
+  const of = (c) => parseLink(`#link=server&name=other&config=${encodeURIComponent(JSON.stringify(c))}`);
+  await assert.rejects(() => followLink({ link: of({ command: "npx", args: ["-y", "some-server"] }), add, consent: yes }), { code: "link.local" });
+  await assert.rejects(() => followLink({ link: of({ url: "http://mcp.example.org/" }), add, consent: yes }), { code: "link.server" });
+  await assert.rejects(() => followLink({ link: of({}), add, consent: yes }), { code: "link.server" });
+  assert.equal((await readSettings(store, space)).mcp.length, 1);
+  // The person's other settings are kept as they were.
+  await writeSettings(store, space, { ...kept, privacy: "open", mcp: [] });
+  await followLink({ link, add, consent: yes });
+  assert.equal((await readSettings(store, space)).privacy, "open");
+});
+
+test("nothing of any kind is added when the person says no, and a plugin link is not followed yet", async () => {
+  const ws = project();
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const space = labelOf(bytes.encode("another"));
+  const add = linkAdders({ fill: async () => { throw new Error("filled"); }, workspace: () => ws, settings: { read: () => readSettings(store, space), write: (n) => writeSettings(store, space, n), empty: EMPTY } });
+  for (const address of ["#link=prompt&text=x", "#link=rule&name=a&text=x", "#link=command&name=a&text=x", `#link=server&name=a&config=${encodeURIComponent('{"url":"https://example.org/"}')}`]) {
+    assert.equal((await followLink({ link: parseLink(address), add, consent: async () => false })).outcome, "declined", address);
+  }
+  assert.deepEqual([ws.files.size, await readSettings(store, space)], [0, null]);
+  assert.deepEqual(await followLink({ link: parseLink("#link=plugin&name=pack&text=x"), add, consent: yes }), { outcome: "unsupported", kind: "plugin" });
+});
