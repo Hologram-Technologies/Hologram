@@ -70,26 +70,51 @@ Guest-visible times are on the guest's own clock, about 19 million emulated inst
 - **Page side**, measured in Node: a handshake costs 1.6 ms (TLS 1.3) or 1.3 ms (TLS 1.2). A new name's certificate, minted and loaded, adds about 4 ms. Each fetch out took 30 to 250 ms.
 - **A possible follow-up:** every HTTPS connection the guest can make ends at the page, so the guest needs no authority but the holospace's. A bundle holding only it (for example `SSL_CERT_FILE` and `CURL_CA_BUNDLE`) would make every handshake about 4 times faster. It is not done yet.
 
-## Done (prototype, Node)
+## Done
 
-- `machine-ca.mjs`: the authority and site certificates, verified with OpenSSL `-x509_strict` and Node's `X509Certificate`.
+- `machine-ca.mjs`: the authority and site certificates, verified with OpenSSL `-x509_strict` and Node's `X509Certificate`. `storedAuthority(name)` keeps one per holospace in IndexedDB (`holospace-machine-ca`). The key stays a non-extractable `CryptoKey`, and the authority is made again 30 days before it ends.
 - `machine-tls.mjs` and `machine-tls.wasm`: the TLS server.
-- `machine-net.mjs`: port 443, the proxy on `10.0.2.2:3128`, the authority at the gateway, full requests and answers, and refusal of private hosts.
-- `test/machine-tls.test.mjs`: Node's TLS client against the page, covering TLS 1.3 and 1.2, CONNECT, chunked bodies and header handling.
+- `machine-net.mjs`:
+  - port 443, the proxy on `10.0.2.2:3128`, and the authority served at the gateway;
+  - whole requests and answers, and refusal of private hosts;
+  - a redirect the way out followed itself is handed to the guest as its own 302 (303 after another method), and the guest's next request is answered from what was fetched;
+  - a redirect into a private host is refused.
+- The browser page:
+  - `space.mjs` gets the holospace's authority when the link names a router.
+  - The machine worker loads `machine-tls.wasm`, wires TLS into `machineNet`, and passes whole requests and answers (or the reason for a refusal) to and from the page.
+  - At resume, the worker types `holospace-trust` inside the clock's own command, so it runs in the held-input window.
+  - The three files are in `precache.mjs` and the Pages copy list.
+- `router-extension.mjs` asks for the extension's second protocol, below. With an extension of the first protocol it sends GETs and HEADs only.
+- Tests:
+  - `test/machine-tls.test.mjs`: Node's TLS client against the page.
+  - `test/machine-tls.browser.test.mjs`: the same in Chromium, Firefox and WebKit, under `space.html`'s policy. machine-net and the TLS module run in the page, and Node's TLS client stands in for the guest. It also checks that the machine worker loads with the TLS module among its imports.
 - `https-check.mjs`: resumes a snapshot on this network and runs the acceptance from the guest.
 - `probe.mjs`: `NET=1 HTTPS=1` does the same after a boot. It has not been run, because no root built yet holds `holospace-trust`.
 - `root.sh`: installs `holospace-trust`, plus Firefox's policies in the desktop variant.
 
-## Left for the browser
+## What the extension must add
 
-- **The extension's fetch:** today `routerFetch(id, url, headers)` gives only status and body. It needs method and body, response headers and status text, `redirect: "manual"`, and `credentials: "omit"` (required, so the visitor's cookies never ride along). It should also refuse private addresses after resolution.
-  - The browser hides `Set-Cookie` from fetch, so sites that log in through cookies will not keep a session in the guest.
-  - Large answers should stream instead of being buffered.
-- **The worker:** the machine worker's `fetch-out` message carries only a URL. It needs to carry `{ method, headers, body }` and return headers.
-- **The worker's network wiring:** the worker loads `machine-tls.wasm` and passes `tls` and `authority` to `machineNet`. `machine-ca.mjs`, `machine-tls.mjs` and `machine-tls.wasm` must join `precache.mjs`'s files.
-- **The authority per holospace:** call `makeAuthority()` once per holospace. Keep `{ privateKey, cert, subject, keyId, notAfter }` in IndexedDB under the holospace; it is structured-clonable, and the key stays non-extractable. Make a new one when `notAfter` is near.
-- **At resume:** the worker types `holospace-trust` with its `date -s`.
+The extension is Hologram's `spaces/holospaces-browser/extension`, in `background.js`, `serveContent`. Today it takes `method` and `headers`, sends no body, follows redirects, and answers `head { status, contentType, total }`. It then sends the whole body as JSON arrays of numbers.
+
+1. For a message with `v: 2`, call `fetch(url, { method, headers, body, credentials: "omit", cache: "no-store", redirect: "follow", signal })`:
+   - `headers` is `[name, value]` pairs;
+   - `body` is base64, decoded to bytes;
+   - `credentials: "omit"` is the one that keeps the visitor's cookies and HTTP authentication out of what the guest fetches.
+2. Answer `head { status, statusText, headers: [...response.headers], url: response.url, redirected: response.redirected }`. The `headers` array is how the page recognises the second protocol. A service worker's fetch with `redirect: "manual"` gets only an opaque answer, so following and reporting `url` is the way. The page turns it back into a redirect for the guest.
+3. Stream the body: read `response.body` and send each piece as `chunk { b64 }` as it arrives, then `end`. The page accepts `b64` and the old `bytes`.
+4. Take `abort { id }`, through an `AbortController`. The page does not send it yet; machine-net would send it when the guest closes a connection.
+5. Refuse private hosts itself, by name and literal address (the page's `reachable()`). Any page the extension lists can ask it to fetch.
+   - After name resolution the address can only be seen in `chrome.webRequest.onResponseStarted` (`details.ip`, which needs the `webRequest` permission). There, abort the fetch and answer `error` when the address is private.
+   - That keeps a private host's answer from the guest, but the request has already been sent.
+   - There is no way to see the address before connecting: `chrome.dns` is ChromeOS-only.
+
+The browser hides `Set-Cookie` from every fetch, and does not let a request set `Cookie`, so sites that keep a session by cookie will not in the guest.
+
+## Left
+
+- **The extension's second protocol** (above), in Hologram's repository.
 - **The published root and snapshot:** rebuild them with `holospace-trust` and the policies. The current Debian snapshot also resumes with `eth0` down and networkd not managing it; it has no `10-holospace.network`, so the acceptance run configured the address by hand.
+- **A whole machine in the browser over HTTPS:** a guest with `holospace-trust` and an installed extension of the second protocol, run end to end. Not tried.
 - **Not yet supported or checked:**
   - Firefox ESR in the guest has not been tried; its startup alone is tens of billions of emulated instructions.
   - HTTP/2, WebSockets (`Upgrade`) and QUIC are not offered.
