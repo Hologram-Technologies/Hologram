@@ -22,7 +22,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.check": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
@@ -108,6 +108,9 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
+    // LexLean's word on a module as the editor has it (agent-lexlean.mjs): the person's own file, checked where it
+    // is; no model is called and nothing is written. A session with no checker says so.
+    if (call === "ai.check") return typeof ai.check === "function" ? ai.check({ path: String(o.path ?? ""), text: typeof o.text === "string" ? o.text.slice(0, 1 << 20) : null }) : { checked: false, reason: "this holospace gave the editor no LexLean" };
     if (call === "ai.docs") return typeof ai.docs === "function" ? ai.docs() : [];
     if (call === "ai.review") return ai.review.files();
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.

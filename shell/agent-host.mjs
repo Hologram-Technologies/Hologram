@@ -50,7 +50,7 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
  * The page's agent for the IDE: { ai, live }. `workspace` is the holospace's gated workspace; `settings()` gives the
  * effective settings or null. `ai.branch.promote` also writes each accepted change to `workspace`. `execFor` as sessionOn takes it.
  */
-export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null }) {
+export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null }) {
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
   const s = sessionOn({ kernels, vault, store, live, branch, settings: await settings(), session, root, execFor });
@@ -62,5 +62,6 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
     }
     return out;
   };
-  return { ai: Object.freeze({ ...s, branch: Object.freeze({ ...s.branch, promote }) }), live };
+  // `check` is the editor's LexLean (agent-lexlean.mjs editorCheck), over the person's own workspace, not the branch.
+  return { ai: Object.freeze({ ...s, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote }) }), live };
 }

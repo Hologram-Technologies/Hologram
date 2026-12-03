@@ -925,6 +925,10 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
         warm: async () => (await load()).warm(),
         /** Build the project at `dir` of `workspace` ahead of being asked, writing nothing (toolchain.mjs prepare). */
         prepare: async ({ workspace, dir = "" }) => (await load()).prepare({ workspace, dir, decide: kernels.programImports.decide }),
+        /** LexLean itself over the project at `dir`, an editor's unsaved text laid over it; reads only (toolchain.mjs lexlean). */
+        lexlean: async ({ workspace, dir = "", args = [], overlay = [] }) => (await load()).lexlean({ workspace, dir, args, overlay, decide: kernels.programImports.decide }),
+        /** What each of LexLean's diagnostic codes means (toolchain.mjs explain). */
+        explain: async (codes) => (await load()).explain(codes, { decide: kernels.programImports.decide }),
         /** What is derived from the model at `dir`, written beside it under .prism/ by the toolchain alone (toolchain.mjs derive). */
         derive: async ({ workspace, dir = "", languages }) => (await load()).derive({ workspace, dir, languages, decide: kernels.programImports.decide }),
         opened: load,

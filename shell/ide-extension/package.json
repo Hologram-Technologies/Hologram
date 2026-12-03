@@ -65,7 +65,8 @@
       "properties": {
         "holospace.tab.enabled": { "type": "boolean", "default": true, "description": "Show Tab's ghost text." },
         "holospace.tab.debounceMs": { "type": "number", "default": 90, "minimum": 0, "description": "How long to wait after a keystroke before asking for a completion." },
-        "holospace.tab.nextEditMs": { "type": "number", "default": 300, "minimum": 0, "description": "How long to wait after an edit before asking where the next one is." }
+        "holospace.tab.nextEditMs": { "type": "number", "default": 300, "minimum": 0, "description": "How long to wait after an edit before asking where the next one is." },
+        "holospace.lexlean.checkMs": { "type": "number", "default": 150, "minimum": 0, "description": "How long to wait after a keystroke in a LexLean module before LexLean reads it." }
       }
     }
   }

@@ -429,7 +429,7 @@ async function begin() {
   // The agent the IDE is given (agent-host.mjs), with the inbox of the person's other devices when a Prism ID is here.
   const ideAgent = async (workspace) => {
     const vault = { send };
-    const { pageAgent, sessionOn, agentInbox, prismExec } = await agentPage();
+    const { pageAgent, sessionOn, agentInbox, prismExec, editorCheck } = await agentPage();
     // The agent's own project holospace, where prism-code's and LexLean's verbs run on its branch's files: the
     // person's workspace is never the one a verb writes in. One per holospace, named from its ID, made at the
     // first verb. (A bundle built before prismExec was exported gives none, and the verbs say no shell is attached.)
@@ -438,7 +438,9 @@ async function begin() {
       const project = await h.project({ files: { "prism.project": new TextEncoder().encode(`id = "${id}"\n`) } });
       return prismExec({ project, shell: project.shell({ toolchain }), branch });
     } : null;
-    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, execFor });
+    // LexLean for the editor: the person's own files as the editor has them, checked where they are (no branch).
+    const check = editorCheck ? editorCheck({ lexlean: (o) => toolchain.lexlean({ workspace, ...o }), explain: (codes) => toolchain.explain(codes), projectOf: (path) => projectFolderOf(workspace, path) }) : null;
+    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, execFor, check });
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
     if (!sync || !identity?.account?.()) return ai;
