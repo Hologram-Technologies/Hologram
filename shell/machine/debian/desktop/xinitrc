@@ -1,0 +1,5 @@
+#!/bin/sh
+# The desktop the Grok box runs, and no more: Xfce's panel and terminal, under its window manager.
+xfce4-panel &
+xfce4-terminal &
+exec xfwm4

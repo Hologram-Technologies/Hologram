@@ -8,6 +8,12 @@
 # dpkg's backup) are masked: an idle guest then runs nothing, so a visitor's CPU and the hot pack stay small.
 #
 #   sudo sh machine/debian/root.sh <out-folder>
+#   sudo VARIANT=desktop sh machine/debian/root.sh <out-folder>
+#
+# The desktop variant adds what the Grok box's desktop runs, and no more: Xorg on the machine's bochs display
+# (modesetting, no acceleration, no GLX) with libinput for its keyboard and tablet as udev finds them, Xfce's
+# window manager, panel and terminal (not its session), and Firefox ESR. root's ~/.xinitrc starts those three, so
+# `startx` from root's shell draws the desktop.
 #
 # writes <out-folder>/vmlinuz, initrd.img and disk.img, and SHA256SUMS for the three.
 #
@@ -19,14 +25,21 @@ out=${1:?out folder}
 snapshot=${SNAPSHOT:-20261201T000000Z}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1796083200}
 export E2FSPROGS_FAKE_TIME=$SOURCE_DATE_EPOCH
-size=${DISK_SIZE:-1536M}
+variant=${VARIANT:-base}
+case "$variant" in
+  base) size=${DISK_SIZE:-1536M}; extra= ;;
+  desktop) size=${DISK_SIZE:-3072M}
+    extra=,xserver-xorg-core,xserver-xorg-input-libinput,xinit,x11-xserver-utils,xfwm4,xfce4-panel,xfce4-terminal,dbus-x11,fonts-dejavu-core,adwaita-icon-theme,firefox-esr ;;
+  *) echo "VARIANT is base or desktop"; exit 64 ;;
+esac
+here=$(cd "$(dirname "$0")" && pwd)
 uuid=0f0e0d0c-0b0a-4908-8706-050403020100
 root=$(mktemp -d)
 mkdir -p "$out"
 
 mmdebstrap --variant=minbase --architectures=amd64 \
   --aptopt='Acquire::Check-Valid-Until "false"' \
-  --include=systemd-sysv,udev,lz4,e2fsprogs,libarchive13t64,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion \
+  --include=systemd-sysv,udev,lz4,e2fsprogs,libarchive13t64,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion$extra \
   --customize-hook='echo holo-debian > "$1/etc/hostname"' \
   --customize-hook='printf "127.0.0.1 localhost\n127.0.1.1 holo-debian\n" > "$1/etc/hosts"' \
   --customize-hook='printf "UUID='"$uuid"' / ext4 rw,relatime,errors=remount-ro 0 1\n" > "$1/etc/fstab"' \
@@ -34,6 +47,7 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   --customize-hook='sed -i -e "s/^MODULES=.*/MODULES=list/" -e "s/^COMPRESS=.*/COMPRESS=lz4/" "$1/etc/initramfs-tools/initramfs.conf"' \
   --customize-hook='chroot "$1" systemctl mask apt-daily.timer apt-daily-upgrade.timer fstrim.timer e2scrub_all.timer dpkg-db-backup.timer' \
   --customize-hook='printf "# The machine'"'"'s network writes its name servers here.\n" > "$1/etc/resolv.conf"' \
+  --customize-hook='[ "'"$variant"'" != desktop ] || { install -D -m 644 "'"$here"'/desktop/10-holospace.conf" "$1/etc/X11/xorg.conf.d/10-holospace.conf" && install -m 644 "'"$here"'/desktop/xinitrc" "$1/root/.xinitrc"; }' \
   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
   --customize-hook='chroot "$1" update-initramfs -u -k all' \

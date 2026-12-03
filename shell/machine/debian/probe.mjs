@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import * as zlib from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { fetchPinned, inlineSnippets, vmlinuxOf } from "../build-x64.mjs";
 
@@ -93,4 +94,57 @@ await ask("systemctl is-system-running --wait", "verdict");
 await ask("systemctl --failed --no-pager --plain; for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do journalctl -b -u $u --no-pager | tail -15; done", "failed");
 await ask("systemd-analyze --no-pager; free -m; df -h /; cat /proc/cpuinfo | grep -m1 flags", "analyze");
 await save();
+
+// DESKTOP=1: the desktop root's Xorg, panel and terminal started from root's shell as a person would, then Firefox
+// ESR opened on it; how many instructions each took, and the screen as it stood, as PNGs beside the console.
+if (process.env.DESKTOP) {
+  const covered = () => {
+    const mode = machine.displayMode();
+    if (!mode) return 0;
+    const [w, h, , line, first] = mode;
+    const fb = new Uint32Array(machine.framebuffer().slice().buffer);
+    let lit = 0;
+    for (let y = first; y < first + h; y += 4) for (let x = 0; x < w; x += 4) if (fb[y * line + x] & 0xffffff) lit++;
+    return lit / ((w / 4) * (h / 4));
+  };
+  const shot = async (name) => {
+    const [w, h, , line, first] = machine.displayMode();
+    const fb = new Uint32Array(machine.framebuffer().slice().buffer);
+    const raw = Buffer.alloc((w * 3 + 1) * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = fb[(first + y) * line + x], o = y * (w * 3 + 1) + 1 + x * 3;
+      raw[o] = (p >> 16) & 255; raw[o + 1] = (p >> 8) & 255; raw[o + 2] = p & 255;
+    }
+    const chunk = (type, data) => {
+      const head = Buffer.alloc(8); head.writeUInt32BE(data.length, 0); head.write(type, 4, "latin1");
+      const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(Buffer.concat([head.subarray(4), data])) >>> 0, 0);
+      return Buffer.concat([head, data, crc]);
+    };
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+    await writeFile(join(folder, `${name}.png`), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]));
+    console.log(`\n[probe: ${name}.png, ${w}x${h}]`);
+  };
+  // Run until the screen is drawn (`share` of it not black) and stays drawn for `settle` more instructions.
+  const draw = async (what, share, settle) => {
+    const from = chunks;
+    for (let i = 1; ; i++) {
+      await until(what, out.length, () => true);
+      if (i % 50 === 0 && covered() >= share) break;
+      if (performance.now() - started > LIMIT) throw new Error(`no ${what} after ${LIMIT / 60_000} minutes`);
+    }
+    const drawn = (chunks - from) * CHUNK;
+    for (let i = 0; i < settle / CHUNK; i++) await until(what, out.length, () => true);
+    console.log(`\n[probe: ${what} drawn after ${(drawn / 1e9).toFixed(1)} billion instructions, ${Math.round((performance.now() - started) / 1000)} s since boot]`);
+  };
+  await ask("(startx >/tmp/x.log 2>&1 &); echo started", "x");
+  await draw("the desktop", 0.99, 2e9);
+  await shot("desktop");
+  await ask("firefox-esr --version; (DISPLAY=:0 firefox-esr about:blank >/tmp/firefox.log 2>&1 &); echo opened", "firefox");
+  const before = chunks;
+  for (let i = 0; i < Number(process.env.FIREFOX_BILLIONS ?? 40) * 1e9 / CHUNK; i++) await until("Firefox", out.length, () => true);
+  console.log(`\n[probe: Firefox given ${((chunks - before) * CHUNK / 1e9).toFixed(0)} billion instructions]`);
+  await shot("firefox");
+  await ask("pgrep -a firefox | head -3; tail -5 /tmp/firefox.log; free -m; tail -3 /tmp/x.log", "after");
+  await save();
+}
 console.log(`\n[probe: done in ${Math.round((performance.now() - started) / 1000)} s, ${(chunks * CHUNK / 1e9).toFixed(1)} billion instructions]`);
