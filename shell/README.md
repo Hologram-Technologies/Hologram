@@ -205,6 +205,21 @@ End to end in three browsers: the same steps a person types, in the holospace te
 
 The build made ahead took 2.8 s in Chromium, 6.6 s in Firefox and 9.1 s in WebKit, out of sight. The first check and build vary from run to run with whether the kernel had finished opening ahead (in an earlier run, 0.87 s and 0.91 s in Chromium). In Firefox and WebKit even a remembered result takes 0.6 to 0.9 s, which is most likely store round trips while the project's folders are listed. Not measured: a returning visit, a model larger than the template (where the build ahead is prism-code's interpreter replaying the vectors), and Safari itself.
 
+## A first visit, held lean
+
+On a first visit the service worker's install keeps the whole release for offline use: every kernel, Lean's kernel and its library, the toolchain. That used to start as the page did, so about 26 MB travelled beside the few megabytes the first screen needs. Now (`space.mjs`, `firstScreen`):
+
+- **The worker is registered once the first screen is drawn**: the start page, the app's View, or the editor when it says it has drawn; after 20 s if none says so. A page a worker already controls (any later visit) registers at once, which only looks for a new release. An editor served from this origin is served by the worker, so there it is registered before the editor's frame loads.
+- **The toolchain's warm-up waits for the same moment.** Lean's kernel and library, LexLean and prism-code's modules are fetched once the editor is drawn; the first command still waits on none of them.
+
+`test/open.browser.test.mjs` holds it in three browsers: before the first screen, at most 5,000 KB from this site and no file of the kernels held back, Lean, the toolchain, the machine, WASI or the terminal; after it, the worker is registered, keeps the release and comes to control the page. Planted defect: `OPEN_PLANT=1` registers the worker as the page starts, as before, and the test fails naming the files (seen 2026-12-03).
+
+Measured 2026-12-03, one Windows desktop, Playwright's engines headless. Not benchmarks.
+
+- With no editor pinned (the test): 18 requests and 4,356 KB before the first screen in each engine; the first screen 0.4 s after the root was asked for in Chromium, 2.3 s in Firefox, 1.2 s in WebKit; 18.2 MB kept after it.
+- With the pinned editor, Chromium, the root to Holo Build's start view drawn, this site served at 20 Mbit/s shared between the page and the worker, the editor's own site at the machine's real connection, three runs each: before this change 11.7, 11.8 and 12.8 s with 29 to 33 MB from this site before the editor was drawn; after it 5.6, 6.8 and 9.1 s with 6.7 MB. A return visit is about 2 s either way.
+
+What is left before the editor is drawn, and not changed here: the agent kernel (6.3 MB) and the work kernel (1.9 MB) are asked for as the editor connects, and the editor's own files (12 MB and more) come from its own site. Firefox took 4.4 s to open the Holospace kernel in one of two runs and 0.5 s in the other; not looked into.
 ## Edit to verdict, measured and held
 
 How long a person, or an agent, waits between a change to a LexLean model and Lean's kernel's verdict on it, in the page's own toolchain. `test/latency.browser.test.mjs` makes edits the store has never seen in the terminal of a new project, in three browsers, and times each step in the page. It holds two things apart:
