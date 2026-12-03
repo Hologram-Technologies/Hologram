@@ -9,6 +9,7 @@
 import { askAll } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
+import { registered } from "./agent-register.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { openIndex } from "./agent-index.mjs";
 
@@ -35,6 +36,7 @@ export const TOOLS = Object.freeze({
   remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj({ text: str("the memory, one or two sentences") }) },
   run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj({ command: str("the command line") }) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
+  "prism.register": { effect: "write", description: "Register a capability the model proves: its ID, one line that states it, and the theorems of the model that prove it (Module.name). The toolchain writes the row in model/ids.toml and its scenario in features/suites/, in the template's form; an ID already registered is written again. An agent cannot write those files itself. Run prism.build after: it writes CONFORMANCE.md from the register and refuses the row unless Lean's kernel proves every theorem named.", schema: { type: "object", properties: { dir: str("the project folder, relative to the workspace (\".\" for the workspace itself)"), id: str("the ID, as APP-02"), statement: str("what is claimed, one line"), theorems: { type: "array", items: { type: "string" }, description: "the theorems that prove it, each Module.name" }, then: str("the scenario's outcome, one line; the statement when left out") }, required: ["id", "statement", "theorems"], additionalProperties: false } },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
   "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
@@ -134,6 +136,14 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     if (name === "remember") {
       if (!memories) return { error: "this session keeps no memories" };
       return memories.propose({ text: input.text, principal: "agent", consent: true, tainted: session.tainted });
+    }
+    if (name === "prism.register") {
+      // The registers are written by the toolchain from what the agent says the model proves (agent-register.mjs):
+      // the same rows for the same claim, and check is still what holds the claim to Lean's kernel.
+      const files = new Map([...filesOf(branch.vfs, root)].map(([path, bytes]) => [path, dec.decode(bytes)]));
+      const made = registered(files, { dir: rel(input.dir ?? ""), id: input.id, statement: input.statement, theorems: input.theorems, then: input.then });
+      for (const [path, text] of made.writes) await branch.write(path, text, { principal: "toolchain" });
+      return { registered: made.id, suite: made.suite, replaced: made.replaced, written: made.writes.map(([path]) => path) };
     }
     if (name === "diff") return branch.diff();
     if (name === "checkpoint") return branch.checkpoint(input.note ?? "");
