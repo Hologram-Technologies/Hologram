@@ -270,7 +270,7 @@ export function terminals({ shell, session, out, most = 4 }) {
       open.set(id, held);
       held.session = await session(term, made);
       held.session.ended.then(() => { if (open.delete(id)) out(id, null); });
-      return { id, name: "holospace" };
+      return { id, name: made?.name ?? "holospace" };
     },
     input: async (id, text) => { const held = of(id); if (typeof text !== "string" || text.length > 65536) refuse("ide.refused", "what is typed is text, 65536 characters at most"); for (const listener of [...held.typed]) listener(text); return null; },
     resize: async (id, cols, rows) => { const held = of(id); held.term.cols = size(cols, held.term.cols, 1000); held.term.rows = size(rows, held.term.rows, 1000); for (const listener of [...held.sized]) listener({ cols: held.term.cols, rows: held.term.rows }); return null; },

@@ -483,7 +483,14 @@ async function begin() {
     return Object.freeze({ ...ai, inbox, projects, shares, devices: () => sync.peers() });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
-  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
+  // An app that runs a machine: its console, once it runs (below), is what a terminal opens on, as a computer's would.
+  const linux = { console: null, screen: false, shows: [], inIde: false };
+  // What the IDE says it draws itself. A machine with a screen is previewed by its screen, here beside the IDE, not by a View.
+  const ideShows = () => {
+    document.documentElement.classList.toggle("ide-previews", linux.shows.includes("preview") && !linux.screen);
+    document.documentElement.classList.toggle("ide-terminals", linux.shows.includes("terminal"));
+  };
+  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish, consoleOf: () => linux.console });
     // Each project's build, made as its files change, so the one asked for is ready (ahead, below). The last few are told
   // in state.prepared; window.holospace.prepare(dir) makes one now.
   state.prepared = [];
@@ -568,9 +575,12 @@ async function begin() {
     window.holospace.machineStatus = () => machine.lazyStatus();
     // The machine's console, for a page or a test that types at it: `listener(text)` is given what it prints.
     window.holospace.terminal = (listener) => machine.terminal(listener);
+    linux.console = (listener) => machine.terminal(listener);
     // A machine with a display (its record says so, or #display): its screen drawn here once it shows
     // something, its keyboard and tablet the canvas's own.
     if (parts.record.display || asked.has("display")) {
+      linux.screen = true;
+      ideShows();
       const screen = attachDisplay($("screen"), machine.display, { onFrame: (frame) => {
         // A mode of 800 pixels or fewer across is enlarged pixel for pixel (space.html); it changes with the guest's mode.
         $("screen").toggleAttribute("data-small", frame.width <= 800);
@@ -806,7 +816,7 @@ async function begin() {
       const frame = $("ide");
       // A build the IDE opens to try is run here, for the IDE, under the holospace's own judgement; the IDE holds only a number.
       // The app this holospace runs is not started again for the IDE: asked for by its own bytes, it is the one the IDE is given (ide-bridge.mjs).
-      const build = builds({ replace: (holoBytes) => replace(holoBytes), open: (holoBytes) => h.open(holoBytes), run: (judged) => h.run(judged), labelOf, view: viewFiles, running: () => running, ask: (request) => answer(request) });
+      const build = builds({ replace: (holoBytes) => replace(holoBytes), open: (holoBytes) => h.open(holoBytes), run: (judged) => h.run(judged), labelOf, view: (files) => (linux.screen ? null : viewFiles(files)), running: () => running, ask: (request) => answer(request) });
       state.ideBuilds = () => build.tried();
       stopIde?.();
       const ideWorkspace = live(dev ? mirroredWorkspace(space.workspace) : space.workspace, { saved: (paths) => building.changed(paths) });
@@ -822,11 +832,11 @@ async function begin() {
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
         // terminal, drawn by the editor (ide-bridge.mjs). The session's code is loaded when a terminal is first opened.
         terminal: (out) => (state.ideTerminals = terminals({
-          shell: () => space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish }),
-          session: async (term, shell) => (await import(/* @vite-ignore */ new URL("./terminal-session.mjs", import.meta.url).href)).shellSession(term, shell),
+          shell: () => (linux.console && !linux.inIde ? consoleShell(linux) : space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish })),
+          session: async (term, shell) => (shell.console ? shell.session(term) : (await import(/* @vite-ignore */ new URL("./terminal-session.mjs", import.meta.url).href)).shellSession(term, shell)),
           out,
         })),
-        onShows: (shows) => { document.documentElement.classList.toggle("ide-previews", shows.includes("preview")); document.documentElement.classList.toggle("ide-terminals", shows.includes("terminal")); },
+        onShows: (shows) => { linux.shows = shows; ideShows(); },
         // An editor that says when it has drawn is believed; one that does not is taken to have drawn a little after
         // its Explorer first lists a folder (live, below).
         onDrawn: () => { state.ideDrawn = Math.round(performance.now() - opening); document.documentElement.classList.add("ide-live", "ide-said-drawn"); firstScreen(); },
@@ -903,7 +913,27 @@ function saveFile(name, bytes) {
   return true;
 }
 
-function terminalFor(space, { toolchain = null, replace = null, download = null, publish = null } = {}) {
+/**
+ * A machine's console as a terminal's "shell" (ide-bridge.mjs terminals): what is typed goes to the guest as keys, what
+ * it prints comes back, and the prompt it last printed shows at once. Closing it (interrupt) detaches the terminal;
+ * the machine runs on. While it is open, `linux.inIde` holds, so another terminal is the holospace's shell.
+ */
+function consoleShell(linux) {
+  linux.inIde = true;
+  let finish, attached = null, typed = null;
+  const ended = new Promise((resolve) => { finish = resolve; });
+  const close = async () => { typed?.dispose(); attached?.close(); linux.inIde = false; finish(0); };
+  return {
+    console: true, name: "linux", interrupt: close,
+    session: (term) => {
+      attached = linux.console((text) => term.write(text));
+      typed = term.onData((data) => attached.write(data));
+      return { ended };
+    },
+  };
+}
+
+function terminalFor(space, { toolchain = null, replace = null, download = null, publish = null, consoleOf = () => null } = {}) {
   const control = $("terminal-open");
   const panel = $("terminal");
   control.hidden = false;
@@ -928,6 +958,13 @@ function terminalFor(space, { toolchain = null, replace = null, download = null,
         $("terminal-screen").textContent = `The terminal did not open: ${status.message}`;
         return status;
       }
+    }
+    // A machine's console, once it runs: the terminal is the computer's own, its shell the guest's.
+    if (session === null && consoleOf()) {
+      const attached = consoleOf()((text) => made.term.write(text));
+      made.term.onData((data) => attached.write(data));
+      session = { ended: new Promise(() => {}), type: (text) => attached.write(text), idle: async () => {} };
+      status.console = true;
     }
     if (session === null) {
       const shell = space.shell({ toolchain, replace, download, publish });

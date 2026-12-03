@@ -217,6 +217,8 @@
   @media (min-width: 900px) {
     html.framed.ide-open #ide-mount:not([hidden]) { right: var(--preview, 42%); }
     html.framed.ide-open #mount:not([hidden]) { left: calc(100% - var(--preview, 42%)); border-radius: 0; z-index: 4; }
+    /* A machine's screen is its app's preview: beside the IDE, where the View would be. */
+    html.framed.ide-open.display #display-mount:not([hidden]) { left: calc(100% - var(--preview, 42%)); border-radius: 0; z-index: 4; }
     html.framed.ide-open #split { display: block; position: fixed; top: var(--prism-window-top, 3.5rem); bottom: 0; right: calc(var(--preview, 42%) - 3px); width: 6px; z-index: 6; cursor: col-resize; touch-action: none; }
     html.framed.embedded.ide-open #split { top: 0; }
     html.framed.ide-open #split::after { content: ""; position: absolute; inset: 0 2px; background: color-mix(in srgb, var(--foreground) 12%, transparent); transition: background-color 0.15s; }

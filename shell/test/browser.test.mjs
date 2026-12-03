@@ -2111,6 +2111,30 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
+
+  // The holospace's Terminal on a machine is the machine's own console, as a computer's terminal is: what is typed
+  // there is typed to Debian's shell, and what it prints is drawn there (Hologram IDE's terminal panel is given the same).
+  test(`${name}: holo-linux's Terminal opens on Debian's own console, and a command typed there runs in Debian`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian`);
+      await page.waitForFunction(() => window.holospace?.ready === true || window.holospace?.error, null, { timeout: 300_000 });
+      assert.equal(await page.evaluate(() => window.holospace.error), null);
+      // The first answer, so the clock is set and the shell is at its prompt.
+      assert.equal(await page.evaluate(() => window.holospace.ask("echo ready")), "ready");
+      await page.click("#terminal-open");
+      await page.waitForFunction(() => document.querySelector("#terminal-screen .xterm-rows")?.textContent.includes("#"), null, { timeout: 60_000 });
+      await page.click("#terminal-screen");
+      await page.keyboard.type("echo console-$((6*7)) $(uname -r | cut -d. -f1,2)");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => /console-42 6.12/.test(document.querySelector("#terminal-screen .xterm-rows")?.textContent ?? ""), null, { timeout: 120_000 });
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
 }
 
 // replace(): a build is proved again here, by Lean's kernel from the package's pins, before it replaces what runs.
