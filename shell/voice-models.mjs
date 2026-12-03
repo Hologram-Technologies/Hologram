@@ -4,7 +4,7 @@
 // onnxruntime-web is the embedder's own pinned build (agent-models.mjs): fetched and kept once for both.
 import { EMBEDDER, EMBEDDER_GPU, hasGpu } from "./agent-models.mjs";
 import { openPinned } from "./agent-local.mjs";
-import { largeHearingHere } from "./voice-local.mjs";
+import { largeHearingHere, streamingVoiceHere } from "./voice-local.mjs";
 
 const HF = "https://huggingface.co/";
 const KOKORO = `${HF}onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/`;
@@ -47,6 +47,22 @@ export const HEAR_SMALL = Object.freeze({ ...VOICE, name: "Moonshine Base", lice
 /** The CPU voice (Kokoro q8f16, 86 MB). */
 export const VOICE_CPU = Object.freeze({ ...VOICE, files: { ttsCpu: { label: "blake3:c96db36bfbf0dc397b2b2fc57ecf1c0d41a6ccbfeb4bdaa57ba47dfc41204a17", sources: [`${KOKORO}onnx/model_q8f16.onnx`] } } });
 /** The GPU voice: Kokoro fp32 (326 MB, made right for WebGPU in the browser) and onnxruntime-web's WebGPU build. */
+/**
+ * The voice that gives its sound as it is made: Kyutai's Pocket TTS (CC-BY-4.0), int8, from its ONNX export
+ * (KevinAHM/pocket-tts-onnx at 58a6d00c; the description and the voices as that export's browser demo publishes
+ * them, at d0c0c79b). 178 MB, of which the eight voices are 52 MB. For a page with four threads (voice-local.mjs).
+ */
+const POCKET = `${HF}KevinAHM/pocket-tts-onnx/resolve/58a6d00cf13d239b6748cb0769f35c580a8f606c/onnx/english_2026-04/`;
+const POCKET_DEMO = `${HF}spaces/KevinAHM/pocket-tts-web/resolve/d0c0c79b7712256a32d691c67f20b8ae2e020d00/onnx/english_2026-04/`;
+export const VOICE_STREAM = Object.freeze({ ...VOICE, name: "Pocket TTS (english_2026-04, int8)", licence: "CC-BY-4.0", files: {
+  streamConditioner: { label: "blake3:e7717bef96269807640c4d38d8bb89557915f24bc96901c48c779e0fb2dd9868", sources: [`${POCKET}text_conditioner_int8.onnx`] },
+  streamMain: { label: "blake3:d15eac3c31d8f26d56c5d7ae4b77399e39b1d7691f552c1ab340248d59f5d5a6", sources: [`${POCKET}flow_lm_main_int8.onnx`] },
+  streamFlow: { label: "blake3:e7fbd134714ed95516e4108de2b717384607329457a295ba532c90fa5fc92896", sources: [`${POCKET}flow_lm_flow_int8.onnx`] },
+  streamDecoder: { label: "blake3:dec7919420bf39e1968468cdaffed5cd45fbb8201fd58678bcf731ef79f1feee", sources: [`${POCKET}mimi_decoder_int8.onnx`] },
+  streamTokenizer: { label: "blake3:4258812f968aedbfc2a5c6f84b0da6f507eea1beeebdfb7bf05fff2c90dbb99e", sources: [`${POCKET}tokenizer.model`] },
+  streamMeta: { label: "blake3:f8b67c051008c2ff6fe409d73e29a764f8fe857fb140c530962591c8db22496e", sources: [`${POCKET_DEMO}bundle.json`] },
+  streamVoices: { label: "blake3:6b9ac1e01ddd339f593b76e1c4a82501146025b461fe71cc92db94485f8866d5", sources: [`${POCKET_DEMO}voices.bin`] },
+} });
 export const VOICE_GPU = Object.freeze({
   ...VOICE, engine: "onnxruntime-web@1.31.1 WebGPU (MIT)",
   files: {
@@ -61,9 +77,10 @@ export const VOICE_GPU = Object.freeze({
  * files where there is a GPU, the CPU voice's elsewhere; should the GPU voice fail its canary, the CPU voice is
  * fetched then, under the same yes.
  */
-export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch, approval = false, gpu = null, large = largeHearingHere(), tables = "models/" }) {
+export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch, approval = false, gpu = null, large = largeHearingHere(), stream = streamingVoiceHere(), tables = "models/" }) {
   gpu ??= await hasGpu();
-  const sets = [VOICE, large ? HEAR_LARGE : HEAR_SMALL, gpu ? VOICE_GPU : VOICE_CPU];
+  // A page given the streaming voice fetches that one; the other is fetched later only if it does not speak rightly.
+  const sets = [VOICE, large ? HEAR_LARGE : HEAR_SMALL, stream ? VOICE_STREAM : gpu ? VOICE_GPU : VOICE_CPU];
   const model = { ...VOICE, files: Object.assign({}, ...sets.map((s) => s.files)) };
   const got = await openPinned({ kernels, store, fetch, approval, model, tables });
   if (got.answer !== "run") return { answer: got.answer, size: got.size };
@@ -72,7 +89,7 @@ export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch
     if (held[key]) return held[key];
     // What this machine was not given at first is fetched when it is asked for, under the same yes: the CPU voice
     // where the GPU's failed its canary, the smaller transcriber where the larger did not open.
-    const later = [VOICE_CPU, HEAR_SMALL].find((set) => Object.hasOwn(set.files, key));
+    const later = [VOICE_CPU, HEAR_SMALL, VOICE_GPU].find((set) => Object.hasOwn(set.files, key));
     if (!later) throw new Error(`no voice file ${key}`);
     const more = await openPinned({ kernels, store, fetch, approval, model: later, tables });
     if (more.answer !== "run") throw new Error(`the weights word answered ${more.answer} for ${later.name}`);

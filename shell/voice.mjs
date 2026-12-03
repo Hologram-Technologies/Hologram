@@ -15,6 +15,8 @@ export const PREROLL_MS = 500; // audio kept from before speech was detected, so
 // whole of that piece is heard (with 1,000 ms its first sound was lost and it was transcribed as "The cowr", measured).
 export const PREROLL_OVER_ANSWER_MS = 1500;
 export const MAX_QUESTION_S = 30;
+export const KEPT_AT_ANSWER_MS = 200;
+export const ENDED_WITH_ANSWER_MS = 300; // sound over the answer that stops this soon after the answer was stopped stopped with it // what is kept of the sound before the answer's first, when the answer begins
 
 /**
  * Pieces to speak, from a stream of text, each returned as soon as it may be said. The voice makes a piece whole, so
@@ -93,7 +95,8 @@ export function trimmed(sound, { head = null, tail = null, floor = 0.01 } = {}) 
  */
 // `keep`, if given, is { consent() → whether the person said yes to keeping recordings, save(samples, text) }: what
 // was heard is kept only when the voice word allows it.
-export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio, remote = { stt: false, tts: false }, keep = null, onEvent = () => {}, now = () => performance.now() }) {
+export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio, remote = { stt: false, tts: false }, keep = null, onEvent = () => {}, now = () => performance.now(), endMs = 500 }) {
+  // `endMs`: the silence the detector waits for before it says a turn has ended (voice-engines.mjs openVad).
   let state = "idle";
   let consent = false;
   let heard = [], preroll = [], prerollSamples = 0, heardSamples = 0;
@@ -116,13 +119,15 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     state = next;
     emit("state", { from, event });
     if (next === "idle") { generation += 1; stopAnswer(); heard = []; preroll = []; heardSamples = prerollSamples = 0; consent = false; }
-    if (next === "hearing" && (from === "speaking" || from === "thinking")) { generation += 1; stopAnswer(); emit("barge-in", { from }); }
+    if (next === "hearing" && (from === "speaking" || from === "thinking")) { generation += 1; stopAnswer(); marks.cut = now(); emit("barge-in", { from }); }
     if (next === "hearing") { heard = [...preroll]; heardSamples = prerollSamples; marks.speech = now(); overAnswer = from === "speaking"; ahead = null; }
     if (next === "idle") ahead = null;
     // What was heard before the answer's first sound is the turn that is over: with the answer now beginning within
     // a second, the end of the person's own question was still held, and was transcribed again as if said over the
     // answer ("What is the capital of", measured).
-    if (next === "speaking") { preroll = []; prerollSamples = 0; }
+    // The last 200 ms is kept: a person who began to speak just as the answer did is still heard from their first
+    // word ("Country can do for you" for "What your country can do for you", measured, with none kept).
+    if (next === "speaking") { const most = (KEPT_AT_ANSWER_MS * RATE) / 1000; while (preroll.length && prerollSamples - preroll[0].length >= most) prerollSamples -= preroll.shift().length; }
     if (next === "transcribing") transcribe(generation);
     return state;
   }
@@ -143,7 +148,10 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     // What was transcribed ahead is the whole of it: nothing but silence was heard since.
     if (early) text = await early.text.catch(() => null);
     // The transcriber is told when this began over the answer: what it hears then may be the answer's own echo.
-    try { text = String(text ?? (await transcribeOnce(samples, { overAnswer }))).trim(); } catch (e) { emit("error", { stage: "stt", message: String(e?.message ?? e) }); return step("error"); }
+    // And when what it hears stopped as the answer's sound was stopped (silence from within ENDED_WITH_ANSWER_MS of
+    // the cut): a person goes on speaking past it, the answer's own echo cannot.
+    const endedWithAnswer = overAnswer && marks.silence - endMs - (marks.cut ?? -Infinity) <= ENDED_WITH_ANSWER_MS;
+    try { text = String(text ?? (await transcribeOnce(samples, { overAnswer, endedWithAnswer }))).trim(); } catch (e) { emit("error", { stage: "stt", message: String(e?.message ?? e) }); return step("error"); }
     if (turn !== generation || state !== "transcribing") return;
     marks.text = now();
     emit("transcript", { text, ms: marks.text - marks.silence, ahead: early !== null });
@@ -160,7 +168,39 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     const speakAllowed = await engineAllowed("speak", remote.tts);
     // Each sentence is made as soon as it is written, one after another, while the one before it plays: no sentence
     // waits for the last one's sound to end before its own is made.
+    // A voice that gives its sound as it is made (tts.stream): each part is played as it comes, the next asked of the
+    // speaker while the one before it plays, so the first sound waits for the first 240 ms of it and not for the piece.
+    let tail = null; // the last sound given to the speaker
+    const sayAsMade = (sentence) => {
+      const box = { parts: [], over: false, wake: null };
+      const off = () => cancelled || turn !== generation;
+      const made = (making = making.then(async () => {
+        try { if (!off() && speakAllowed) for await (const part of tts.stream(sentence, { stopped: off })) { if (off()) break; box.parts.push(part); box.wake?.(); } }
+        finally { box.over = true; box.wake?.(); }
+      }));
+      made.catch((e) => { if (!off()) emit("error", { stage: "tts", message: String(e?.message ?? e) }); });
+      pending = pending.then(async () => {
+        if (off()) return;
+        if (!speakAllowed) { emit("refused", { action: "speak" }); return; }
+        let counted = false;
+        for (;;) {
+          if (off()) return;
+          if (!box.parts.length) { if (box.over) break; await new Promise((r) => { box.wake = r; }); box.wake = null; continue; }
+          const sound = box.parts.shift();
+          if (!sound?.samples?.length) continue;
+          if (first) { first = false; marks.firstAudio = now(); emit("first-audio", { ms: marks.firstAudio - marks.silence, sentence }); await step("first"); }
+          if (state !== "speaking") return;
+          if (!counted) { counted = true; spoken += 1; }
+          // Not waited for: the next part, and the next piece's first, are given to the speaker while this one
+          // plays, so each begins on the sample where the one before it ends.
+          tail = audio.play(sound);
+          tail?.catch?.(() => {});
+        }
+      });
+      return pending;
+    };
     const say = (sentence) => {
+      if (typeof tts.stream === "function") return sayAsMade(sentence);
       // A piece that does not end its sentence runs into the next: the quiet the voice leaves at that join is cut
       // (a short breath is left after a comma), so the two are heard as one.
       const after = open; open = !ENDS.test(sentence);
@@ -188,6 +228,7 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
       }
       if (!cancelled && turn === generation) for (const s of split.flush()) { emit("sentence", { text: s }); say(s); }
       await pending;
+      await tail;
     } catch (e) {
       if (!cancelled) { emit("error", { stage: "llm", message: String(e?.message ?? e) }); return step("error"); }
     }

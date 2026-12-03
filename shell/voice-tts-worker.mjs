@@ -7,12 +7,25 @@
 // the dictionaries); the place word, asked by the page, decided whether this is the GPU's voice or the CPU's.
 import * as E from "./voice-engines.mjs";
 import { kokoroForGpu } from "./voice-kokoro-gpu.mjs";
+import { openPocket, parseVoices, sentencePiece } from "./voice-pocket.mjs";
 
 const blobUrl = (b, type = "text/javascript") => URL.createObjectURL(new Blob([b], { type }));
 let tts = null;
 
-async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads }) {
+async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads, pocket = null }) {
   const ort = await import(blobUrl(bundle));
+  if (pocket) {
+    // The voice that streams (voice-pocket.mjs), on the CPU's threads: { conditioner, main, flow, decoder, meta, tokenizer, voices, voice }.
+    ort.env.wasm.wasmBinary = wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength);
+    ort.env.wasm.numThreads = threads;
+    if (threads > 1) ort.env.wasm.wasmPaths = { mjs: blobUrl(glue), wasm: blobUrl(wasm, "application/wasm") };
+    const session = (bytes) => ort.InferenceSession.create(bytes, { graphOptimizationLevel: "all" });
+    const sessions = { conditioner: await session(pocket.conditioner), main: await session(pocket.main), flow: await session(pocket.flow), decoder: await session(pocket.decoder) };
+    const record = parseVoices(pocket.voices)[pocket.voice];
+    if (!record) throw new Error(`no voice named ${pocket.voice}`);
+    tts = openPocket(ort, sessions, JSON.parse(new TextDecoder().decode(pocket.meta)), sentencePiece(pocket.tokenizer), record);
+    return;
+  }
   ort.env.wasm.wasmBinary = wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength);
   ort.env.wasm.numThreads = gpu ? 1 : threads;
   if (gpu) ort.env.wasm.wasmPaths = { mjs: blobUrl(glue) };
@@ -24,7 +37,9 @@ async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads
 // One at a time, in the order asked. After an interruption the page may ask for the next answer's first sentence while
 // the old answer's last is still being made, and two runs at once on the GPU never came back (measured: the loop hung).
 let last = Promise.resolve();
-self.onmessage = ({ data }) => { last = last.then(() => answer(data)); };
+// A request to stop is heard at once, not in its turn: it ends the sound being made.
+const stopped = new Set();
+self.onmessage = ({ data }) => { if (data.cancel) { stopped.add(data.cancel); return; } last = last.then(() => answer(data)); };
 
 async function answer(data) {
   const { id } = data;
@@ -38,6 +53,14 @@ async function answer(data) {
         return;
       }
       self.postMessage({ id, ok: true });
+      return;
+    }
+    if (data.stream) {
+      // As it is made: { id, chunk, rate } for each part, then { id, done }.
+      try {
+        if (!stopped.has(id)) for await (const part of tts.stream(data.say, { ...(data.opts ?? {}), stopped: () => stopped.has(id) })) self.postMessage({ id, chunk: part.samples, rate: part.rate }, [part.samples.buffer]);
+      } finally { stopped.delete(id); }
+      self.postMessage({ id, done: true });
       return;
     }
     const made = await tts(data.say, data.opts ?? {});

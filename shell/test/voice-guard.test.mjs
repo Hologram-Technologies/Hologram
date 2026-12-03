@@ -4,7 +4,7 @@
 // yes (the voice word's keep). Measured grounds: docs/SPEECH-TO-SPEECH-TEST.md, section 9.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { echoGuard, isEcho, withoutEchoAtStart } from "../voice-echo.mjs";
+import { echoGuard, isEcho, stoppedWithAnswer, withoutEchoAtStart } from "../voice-echo.mjs";
 import { PREROLL_MS, PREROLL_OVER_ANSWER_MS, openVoice } from "../voice.mjs";
 import { MICROPHONE } from "../voice-audio.mjs";
 import { kernels } from "./helpers.mjs";
@@ -23,7 +23,13 @@ test("the answer's own words are echo; a person's are not, and one or two words 
   assert.equal(isEcho("No, not that", SAID), false);
   assert.equal(isEcho("The cap", SAID), true, "a last word cut short is sound that was stopped: the answer's own");
   assert.equal(isEcho("The cowr", SAID), true);
+  assert.equal(isEcho("What the cap", SAID), true);
+  assert.equal(isEcho("What if the cap", SAID), true);
+  assert.equal(isEcho("Wait, what cap", SAID), false, "a word cut short alone is not enough");
+  assert.equal(isEcho("The captain.", SAID), true, "another word that begins as the answer's does");
   assert.equal(isEcho("Stop the", SAID), false);
+  assert.equal(isEcho("What is the capital of France?", SAID), true, "the answer's echo as it is transcribed: four of six words the answer's, in order");
+  assert.equal(isEcho("What is the weather in Oslo today?", SAID), false);
   assert.equal(isEcho("No, wait", SAID), false);
   assert.equal(isEcho("is it the one", SAID), false, "short words the answer also has are not enough");
   assert.equal(isEcho("the capital of France is Paris", ""), false, "nothing was spoken: nothing is echo");
@@ -133,4 +139,40 @@ test("at a pause the words so far are transcribed ahead; if the silence holds th
   await until(() => went.voice.state === "speaking" || went.voice.state === "listening");
   assert.deepEqual(went.sttCalls.map((c) => c.samples), [6 * 512, 13 * 512], "the one made ahead was dropped, and the whole of it transcribed at the end");
   await went.voice.release();
+});
+
+test("a few words that stopped as the answer was stopped are its echo if one of them is the answer's; a person's are kept", async () => {
+  for (const echo of ["What the", "What the cow", "The cap", "What if the cap"]) assert.equal(stoppedWithAnswer(echo, SAID), true, echo);
+  for (const said of ["Stop.", "No, wait.", "Hold up", "What did you say about the river and the city?"]) assert.equal(stoppedWithAnswer(said, SAID), false, said);
+  // The cost, stated: a person's two words that share one with the answer and stop with it are taken for its echo.
+  // The answer has stopped by then and the loop is listening; the words are not sent as a question.
+  assert.equal(stoppedWithAnswer("Hold on", SAID), true);
+  const dropped = [];
+  const guard = echoGuard({ tts: async () => null, stt: async () => "What the", onEcho: (t) => dropped.push(t) });
+  await guard.tts(SAID);
+  assert.equal(await guard.stt(new Float32Array(1), { overAnswer: true, endedWithAnswer: true }), "", "stopped with the answer: dropped");
+  assert.equal(await guard.stt(new Float32Array(1), { overAnswer: true, endedWithAnswer: false }), "What the", "went on past the answer's end: a person's, kept");
+  assert.deepEqual(dropped, ["What the"]);
+});
+
+test("the loop tells the transcriber when what it heard over the answer stopped as the answer was stopped", async () => {
+  let t = 0;
+  const calls = [];
+  const script = { 2: "speech", 8: "silence", 12: "speech", 14: "silence" };
+  let n = 0;
+  const voice = openVoice({
+    kernels, privacy: "local", now: () => t,
+    vad: async () => { t += 100; return script[n++] ?? null; },
+    stt: async (samples, opts) => { calls.push(opts); return calls.length === 1 ? "Where is Redwood copied?" : ""; },
+    llm: () => ({ cancel() {}, async *[Symbol.asyncIterator]() { yield "Redwood is copied every night. "; } }),
+    tts: async (s) => ({ s }),
+    audio: { play: () => new Promise(() => {}), stop() {} },
+  });
+  await voice.press();
+  for (let i = 0; i < 9; i += 1) await voice.feed(frame());
+  await until(() => voice.state === "speaking");
+  for (let i = 0; i < 6; i += 1) await voice.feed(frame());
+  await until(() => calls.length === 2);
+  assert.deepEqual([calls[1].overAnswer, calls[1].endedWithAnswer], [true, true], "cut at the 13th frame, silence told at the 15th: 200 ms later, less the 500 ms the detector waits");
+  await voice.release();
 });

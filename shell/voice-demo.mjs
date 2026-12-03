@@ -5,6 +5,8 @@
 import { onDemandOf, openKernels } from "./kernel.mjs";
 import { openVoice } from "./voice.mjs";
 import { FILES, openLocalVoice } from "./voice-local.mjs";
+// ?voice=kokoro compares the voice that makes a piece whole; ?voice=<one of these> picks the streaming voice's own.
+const STREAM_VOICES = ["alba", "azelma", "cosette", "eponine", "fantine", "javert", "jean", "marius"];
 import { openAudio, openMicrophone, openSpeaker } from "./voice-audio.mjs";
 import { echoGuard } from "./voice-echo.mjs";
 import { labelOf } from "./store.mjs";
@@ -25,9 +27,9 @@ async function main() {
     const have = Number((await fetch(M + f, { method: "HEAD" })).headers.get("content-length") ?? 0);
     if (have !== size && f === FILES.llm) throw new Error(`the language model is still downloading (${(have / 1e6).toFixed(0)} of ${(size / 1e6).toFixed(0)} MB); reload when it is done`);
   }
-  const engines = await openLocalVoice({ kernels, bytes: (k) => fetchBytes(M + FILES[k]), status, prefer: new URLSearchParams(location.search).has("cpu") ? "cpu" : "best" });
+  const engines = await openLocalVoice({ kernels, bytes: (k) => fetchBytes(M + FILES[k]), status, prefer: new URLSearchParams(location.search).has("cpu") ? "cpu" : "best", stream: new URLSearchParams(location.search).get("voice") === "kokoro" ? false : "auto", ...(STREAM_VOICES.includes(new URLSearchParams(location.search).get("voice")) ? { streamVoice: new URLSearchParams(location.search).get("voice") } : {}) });
   const { plan } = engines;
-  $("engines").textContent = `Hearing: ${plan.hears}, ${plan.stt}, ${plan.threads} thread${plan.threads > 1 ? "s" : ""}. Voice: ${plan.tts}, in ${plan.ttsIn}. Answer: ${plan.llm}. Loaded in ${(plan.loadMs / 1000).toFixed(1)} s.`;
+  $("engines").textContent = `Hearing: ${plan.hears}, ${plan.stt}, ${plan.threads} thread${plan.threads > 1 ? "s" : ""}. Voice: ${plan.voice}, ${plan.tts}, in ${plan.ttsIn}. Answer: ${plan.llm}. Loaded in ${(plan.loadMs / 1000).toFixed(1)} s.`;
   for (const n of plan.notes) line("note", n);
 
   // The speaker and the microphone (voice-audio.mjs, as the IDE's voice uses them).

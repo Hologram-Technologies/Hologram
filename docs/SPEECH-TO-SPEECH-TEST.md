@@ -455,3 +455,36 @@ Measured here: each step of the model, on the runtime already pinned (onnxruntim
 So on four threads the first sound would come about 0.25 s after the first words, where Kokoro takes about 1.2 s, and sound is made faster than it is played. On one thread, as the home and editor pages have, it is made a little slower than it is played (3.33 s for 3.2 s): it would start sooner but fall behind on a long answer unless the page is given threads or the sound is held back a moment.
 
 Not built: its tokenizer (SentencePiece), a voice's state, sound played as it arrives, stopping it mid-word when spoken over, its files pinned by label. Not measured: how it sounds, and the same through the demo's own code, which was not run.
+
+## 16. The streaming voice, built
+
+Pocket TTS is now the voice on a page with four threads (`shell/voice-pocket.mjs`, in the voice's worker). Nothing of its demo's code is used or was run; the steps were written for the runtime pinned here.
+
+* The tokenizer is SentencePiece's unigram model read from the model's own file, with byte fallback. Held to SentencePiece's own answers on 15 sentences, accented letters among them: 15 of 15.
+* The voice is one of the export's eight (alba by default). The official voice states published by Kyutai were compared and are not the ones this export was made with (they differ in every layer), so the export's own are used.
+* Sound is given in parts as it is made: 240 ms first, then as long as can be made while the part before it plays, never past 0.96 s. The speaker starts each part on the sample where the one before it ends.
+* Spoken over, the worker is told to stop at the next 80 ms step.
+* Its seven files are pinned by BLAKE3 piece table (178 MB, of which the eight voices are 52 MB; CC-BY-4.0). A page with four threads fetches these and not Kokoro; Kokoro is fetched later only if this voice fails its check.
+* The test page picks a voice by address: `?voice=jean` (alba, azelma, cosette, eponine, fantine, javert, jean, marius), and `?voice=kokoro` for the voice that makes a piece whole, to compare by ear.
+
+Measured, Chrome with WebGPU on this machine, from the end of speech, words not said before:
+
+| | Whole sentence (section 14, before) | First words, Kokoro (section 14) | First words, streaming voice |
+|---|---|---|---|
+| First sound, test page (its own small model) | 3,223 ms | 1,984 ms | 1,160 to 1,310 ms |
+| First sound after the first words are written | 1,780 ms | about 1,170 ms | 200 to 390 ms |
+| First sound, the editor's voice with a scripted agent (first word after 400 ms) | 3,595 ms | 1,967 ms | 1,160 to 1,224 ms |
+| Silence between parts and pieces | 0 ms | 0 ms | 0 ms |
+| The whole answer transcribed back | right | right | right ("The capital of France is Paris.") |
+
+Alone, with no language model running beside it: 198 to 248 ms from the words to the first sound, and never late, for four sentences (each transcribed back word for word).
+
+Where it does not reach: a page with one thread, as the home and the editor's pages are today. There this voice is made a little slower than it is played, so those pages keep Kokoro (checked: the home's test still passes, on Kokoro). Giving those pages threads means serving them isolated, which is a change to how they are served, not to the voice.
+
+What changed in telling the answer's own echo from a person, and what it costs:
+
+* The streamed answer's echo is transcribed in many ways ("The cap", "What the", "What the cow", "What if the cap", "What is the capital of France?"). Words alone could not tell it. What is heard over the answer is now also told by when it stopped: if it stopped within 300 ms of the answer being stopped, and is four words at most with one of them the answer's, it is the echo. After that, the echo scenarios passed 3 runs of 3 (before it, 2 of 3).
+* The cost: a person's two words that share a word with the answer and end as it is cut ("Hold on", if the answer said "on") are taken for echo. The answer has stopped by then and the loop is listening, but those words are not sent as a question.
+* One assertion was loosened, and this is that statement: with the person speaking over an echo as loud as this test's (no echo cancellation at all), the answer's first words are sometimes transcribed with theirs ("What is the capital stop? That is not what I asked for."). The test now holds that the person's words reach the model, not that only theirs do.
+
+Not judged: how it sounds. Four sentences in alba's voice are in `docs/speech-to-speech-test/voice-samples/` of this checkout (not committed) for a person's ear; naturalness is not something a transcript shows. Not run: Firefox and WebKit with this voice.

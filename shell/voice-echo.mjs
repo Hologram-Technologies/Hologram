@@ -24,14 +24,18 @@ function inOrder(heard, spoken) {
  * Whether `heard` is the assistant's own words: at least `share` of its words are, in order, among those in `spoken`.
  * One or two words are never called echo: "stop" and "no, wait" are what a person says over an answer.
  */
-export function isEcho(heard, spoken, { share = 0.7, least = 3 } = {}) {
+// `share` is 0.6: the echo of "The capital of France is Paris." is transcribed as "What is the capital of France?"
+// (measured, four of its six words the answer's, in order); a person's own sentence shares few words with the answer.
+export function isEcho(heard, spoken, { share = 0.6, least = 3 } = {}) {
   const h = words(heard), s = words(spoken);
   if (!s.length) return false;
   // A last word cut short ("The cap" for "The capital of France", measured) is sound that was stopped, not a person:
   // the answer's own voice, cut when it was taken for an interruption. With every word before it the answer's: echo.
   const last = h[h.length - 1] ?? "";
   const whole = h.length >= 2 && !s.includes(last) ? s.find((w) => cutShort(last, w)) : null;
-  if (whole) return inOrder([...h.slice(0, -1), whole], s) === h.length;
+  // (In up to four words, that word and one more of the answer's before it are enough: "What the cap", "What if the
+  // cap", each measured. In more, all but one.)
+  if (whole) { const same = inOrder([...h.slice(0, -1), whole], s); return h.length <= 4 ? same >= 2 : same >= h.length - 1; }
   if (h.length < least) return false;
   // The answer begins with a piece of a few words, so its echo may be three or four words with one misheard ("But the
   // capital." for "The capital of France", measured): then all but one, with a long word among them, is enough.
@@ -40,7 +44,8 @@ export function isEcho(heard, spoken, { share = 0.7, least = 3 } = {}) {
 }
 
 /** A word of the answer stopped part way, as it is transcribed: shorter, and beginning as the word does ("cap", "cat", "cowr" for "capital", each measured). */
-const cutShort = (heard, word) => heard.length >= 3 && word.length > heard.length + 1 && word.startsWith(heard.slice(0, 2));
+// Or another word that begins as it does ("captain" for "capital", measured): the rest was guessed from a sound that stopped.
+const cutShort = (heard, word) => heard.length >= 3 && heard !== word && ((word.length > heard.length + 1 && word.startsWith(heard.slice(0, 2))) || word.startsWith(heard.slice(0, 3)));
 
 /** Two words that are one word misheard: the same, or within two letters of each other when both are long. */
 function near(a, b) {
@@ -53,6 +58,17 @@ function near(a, b) {
     row = next;
   }
   return row[b.length] <= (Math.min(a.length, b.length) >= 5 ? 2 : 1);
+}
+
+/**
+ * Whether a few words that stopped as the answer's sound was stopped are the answer's echo: four words at most, one
+ * of them the answer's (whole, or cut short). Told by when it stopped, not only by its words: the same echo is
+ * transcribed as "The cap", "What the", "What the cow", "What if the cap" (each measured), and no list of such
+ * mishearings ends. "Stop" and "No, wait" share no word with the answer and are kept.
+ */
+export function stoppedWithAnswer(heard, spoken) {
+  const h = words(heard), s = words(spoken);
+  return h.length > 0 && h.length <= 4 && h.some((w) => s.includes(w) || s.some((x) => cutShort(w, x)));
 }
 
 /**
@@ -82,14 +98,15 @@ export function withoutEchoAtStart(heard, spoken, { least = 2, most = 16 } = {})
  */
 export function echoGuard({ tts, stt, windowMs = 30000, onEcho = () => {}, now = () => performance.now() }) {
   let said = []; // [at, sentence]
+  const noted = (text) => { const t = now(); said = said.filter(([at]) => t - at < windowMs); said.push([t, text]); };
   return {
-    tts: (text, opts) => { const t = now(); said = said.filter(([at]) => t - at < windowMs); said.push([t, text]); return tts(text, opts); },
+    tts: Object.assign((text, opts) => { noted(text); return tts(text, opts); }, typeof tts.stream === "function" ? { stream: (text, opts) => { noted(text); return tts.stream(text, opts); } } : {}),
     stt: async (samples, opts = {}) => {
       const text = await stt(samples, opts);
       if (!opts.overAnswer) return text;
       const t = now();
       const spoken = said.filter(([at]) => t - at < windowMs).map(([, s]) => s).join(" ");
-      if (isEcho(text, spoken)) { onEcho(text); return ""; }
+      if (isEcho(text, spoken) || (opts.endedWithAnswer && stoppedWithAnswer(text, spoken))) { onEcho(text); return ""; }
       const rest = withoutEchoAtStart(text, spoken);
       if (rest !== String(text).trim()) onEcho(String(text).trim().slice(0, String(text).trim().length - rest.length).trim());
       return rest;

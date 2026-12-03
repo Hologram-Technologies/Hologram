@@ -15,6 +15,8 @@ const KOKORO = `${HF}onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0
 const MOONSHINE = `${HF}onnx-community/moonshine-base-ONNX/resolve/b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad/`;
 const MOONSHINE_TOKENS = `${HF}onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95/`;
 const PARAKEET = `${HF}istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce/`;
+const POCKET = `${HF}KevinAHM/pocket-tts-onnx/resolve/58a6d00cf13d239b6748cb0769f35c580a8f606c/onnx/english_2026-04/`;
+const POCKET_DEMO = `${HF}spaces/KevinAHM/pocket-tts-web/resolve/d0c0c79b7712256a32d691c67f20b8ae2e020d00/onnx/english_2026-04/`;
 const MISAKI = "https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data/";
 
 /** [file, source, size, sha256]: Apache-2.0 (Silero VAD is MIT, onnxruntime-web MIT, wllama MIT). */
@@ -27,6 +29,13 @@ export const VOICE_FILES = [
   ["parakeet_decoder.onnx", `${PARAKEET}decoder_joint-model.int8.onnx`, 18202004, "eea7483ee3d1a30375daedc8ed83e3960c91b098812127a0d99d1c8977667a70"],
   ["parakeet_features.onnx", `${PARAKEET}nemo128.onnx`, 139764, "a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f"],
   ["parakeet_vocab.txt", `${PARAKEET}vocab.txt`, 93939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"],
+  ["pocket_conditioner.onnx", `${POCKET}text_conditioner_int8.onnx`, 16388384, "24c0642bff11a4e1435c004d0c2aa6c68e093fadfa35f0f0dba849ac67f25ac3"],
+  ["pocket_main.onnx", `${POCKET}flow_lm_main_int8.onnx`, 76341079, "f9bd8106b79a0192c1c43399ab938fb24900a95c1c599870d75a884e99000116"],
+  ["pocket_flow.onnx", `${POCKET}flow_lm_flow_int8.onnx`, 9962530, "3dd781ee5abee9e195320bf0106bebd6372a852b3b36352524ee78b40554635d"],
+  ["pocket_decoder.onnx", `${POCKET}mimi_decoder_int8.onnx`, 22684077, "3630450a3297a101792a6ac66619ebc70ab916b265e6220c2afaef8b1673f925"],
+  ["pocket_tokenizer.model", `${POCKET}tokenizer.model`, 59339, "d461765ae179566678c93091c5fa6f2984c31bbe990bf1aa62d92c64d91bc3f6"],
+  ["pocket_bundle.json", `${POCKET_DEMO}bundle.json`, 24381, "bab643150f437f37df080a710520ff39ed9ebd9a339f8ebdc739f7eddfc28b3f"],
+  ["pocket_voices.bin", `${POCKET_DEMO}voices.bin`, 52401928, "044364b05514d99f72c63830b0675951137c36f836e1e71bb2546e59b8c6d625"],
   ["kokoro_q8f16.onnx", `${KOKORO}onnx/model_q8f16.onnx`, 86033585, "04c658aec1b6008857c2ad10f8c589d4180d0ec427e7e6118ceb487e215c3cd0"],
   ["kokoro_fp32.onnx", `${KOKORO}onnx/model.onnx`, 325532232, "8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb"],
   ["kokoro_tokenizer.json", `${KOKORO}tokenizer.json`, 3497, "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34"],

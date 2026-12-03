@@ -64,8 +64,11 @@ export async function openMicrophone(ctx, onFrame) {
 }
 
 /** The speaker: { play(sound) → Promise once it has played, stop() at once }. A sound is { samples, rate }. */
+// A sound asked for while another plays begins on the sample where that one ends: a voice that gives its sound in
+// pieces as it is made (voice-pocket.mjs) is then heard whole, with no break at a join.
 export function openSpeaker(ctx) {
-  let current = null;
+  const playing = new Set();
+  let endsAt = 0;
   return {
     play: (sound) => new Promise((resolve) => {
       if (!sound?.samples?.length) return resolve();
@@ -73,10 +76,13 @@ export function openSpeaker(ctx) {
       buffer.copyToChannel(sound.samples, 0);
       const src = ctx.createBufferSource();
       src.buffer = buffer; src.connect(ctx.destination);
-      src.onended = () => { if (current?.src === src) current = null; resolve(); };
-      current = { src, resolve };
-      src.start();
+      const one = { src, resolve };
+      src.onended = () => { playing.delete(one); resolve(); };
+      playing.add(one);
+      const at = Math.max(ctx.currentTime, endsAt);
+      endsAt = at + buffer.duration;
+      src.start(at);
     }),
-    stop: () => { if (current) { try { current.src.stop(); } catch { /* it had ended */ } current.resolve(); current = null; } },
+    stop: () => { for (const one of playing) { try { one.src.stop(); } catch { /* it had ended */ } one.resolve(); } playing.clear(); endsAt = 0; },
   };
 }
