@@ -12,15 +12,16 @@ const HF = "https://huggingface.co/";
 const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
 const WLLAMA = "https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/";
 const KOKORO = `${HF}onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/`;
-const MOONSHINE = `${HF}onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95/`;
+const MOONSHINE = `${HF}onnx-community/moonshine-base-ONNX/resolve/b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad/`;
+const MOONSHINE_TOKENS = `${HF}onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95/`;
 const MISAKI = "https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data/";
 
 /** [file, source, size, sha256]: Apache-2.0 (Silero VAD is MIT, onnxruntime-web MIT, wllama MIT). */
 export const VOICE_FILES = [
   ["silero_vad.onnx", `${HF}onnx-community/silero-vad/resolve/e71cae966052b992a7eca6b17738916ce0eca4ec/onnx/model.onnx`, 2243022, "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808"],
-  ["moonshine_encoder.onnx", `${MOONSHINE}onnx/encoder_model_quantized.onnx`, 7937661, "c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a"],
-  ["moonshine_decoder.onnx", `${MOONSHINE}onnx/decoder_model_merged_quantized.onnx`, 20243286, "eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367"],
-  ["moonshine_tokenizer.json", `${MOONSHINE}tokenizer.json`, 3761754, "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f"],
+  ["moonshine_base_encoder.onnx", `${MOONSHINE}onnx/encoder_model_quantized.onnx`, 20513063, "1dd9ab0a7f987113d30affcba5a068d11c8f90fa0223caa3e491ade431ad9751"],
+  ["moonshine_base_decoder.onnx", `${MOONSHINE}onnx/decoder_model_merged_quantized.onnx`, 42498870, "cc9f3cd6698a369c6008b41aa60aa3fb3322e7f03c9bdf19d8e6b7200afca4f3"],
+  ["moonshine_tokenizer.json", `${MOONSHINE_TOKENS}tokenizer.json`, 3761754, "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f"],
   ["kokoro_q8f16.onnx", `${KOKORO}onnx/model_q8f16.onnx`, 86033585, "04c658aec1b6008857c2ad10f8c589d4180d0ec427e7e6118ceb487e215c3cd0"],
   ["kokoro_fp32.onnx", `${KOKORO}onnx/model.onnx`, 325532232, "8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb"],
   ["kokoro_tokenizer.json", `${KOKORO}tokenizer.json`, 3497, "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34"],

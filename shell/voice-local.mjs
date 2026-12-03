@@ -3,7 +3,7 @@
 // canary as the CPU does; WebAssembly with threads everywhere else, and whenever a GPU path fails or computes wrong
 // (measured: Firefox's WebGPU gave the Tab engine wrong answers, 2026-12-01). Its rules, by measurement (2026-12-02):
 //   voice activity (Silero, 2 MB): WebAssembly, one frame of 32 ms in 0.5 ms; a GPU round trip costs more than that.
-//   speech to text (Moonshine Tiny): WebAssembly with threads; its decoder is one token at a time, small matrices.
+//   speech to text (Moonshine Base): WebAssembly with threads; its decoder is one token at a time, small matrices.
 //   the voice (Kokoro 82M): WebGPU by default, the fp32 model made right for the GPU in the browser
 //   (voice-kokoro-gpu.mjs): real-time factor 0.22 there, against 0.42 on four CPU threads and 1.5 on one.
 //   the answer (Qwen2.5 0.5B Instruct, wllama), where the loop has its own: WebGPU, its layers offloaded; else CPU
@@ -18,7 +18,7 @@ const blobUrl = (b, type = "text/javascript") => URL.createObjectURL(new Blob([b
 export const FILES = Object.freeze({
   ort: "ort.wasm.bundle.min.mjs", ortWasm: "ort-wasm-simd-threaded.wasm", ortGlue: "ort-wasm-simd-threaded.mjs",
   ortGpu: "ort.webgpu.bundle.min.mjs", ortGpuWasm: "ort-wasm-simd-threaded.asyncify.wasm", ortGpuGlue: "ort-wasm-simd-threaded.asyncify.mjs",
-  vad: "silero_vad.onnx", sttEncoder: "moonshine_encoder.onnx", sttDecoder: "moonshine_decoder.onnx", sttTokenizer: "moonshine_tokenizer.json",
+  vad: "silero_vad.onnx", sttEncoder: "moonshine_base_encoder.onnx", sttDecoder: "moonshine_base_decoder.onnx", sttTokenizer: "moonshine_tokenizer.json",
   gold: "misaki_us_gold.json", silver: "misaki_us_silver.json", ttsVocab: "kokoro_tokenizer.json", ttsVoice: "kokoro_af_heart.bin",
   ttsFp32: "kokoro_fp32.onnx", ttsCpu: "kokoro_q8f16.onnx",
   llm: "qwen2.5-0.5b-instruct-q4_0.gguf", llmWasm: "wllama.wasm", llmCompat: "wllama-compat.wasm", llmModule: "wllama.index.js",
@@ -80,7 +80,8 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
   const stt = E.openMoonshine(ort, enc, dec, await text("sttTokenizer"));
   const vad = E.openVad(ort, vadS);
   // While the answer is spoken, barge-in needs clearer, longer speech: the answer's own echo should not interrupt it.
-  const bargeVad = E.openVad(ort, vadS, { threshold: 0.8, low: 0.5, minSpeechMs: 320 });
+  // The same detector, asked strictly: what it finds then is ended by the silence it hears after.
+  const bargeVad = (frame) => vad(frame, true);
 
   status("Loading the voice…");
   const phonemize = E.openPhonemizer(JSON.parse(await text("gold")), JSON.parse(await text("silver")));

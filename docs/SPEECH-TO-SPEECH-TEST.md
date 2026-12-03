@@ -270,3 +270,47 @@ What follows, in order:
 3. Keep the person's own recordings, on their yes (the voice word already has a `keep` action), each by its BLAKE3 label. Then every change is measured on the real failures, replayed exactly.
 
 The experiment's script is not in the repository. https://sound-ultimate.com/ was named as a possible help and could not be read: the network's provider blocks it as unsafe.
+
+## 10. What was built from section 9, and what it measured
+
+Built, each with tests (`shell/test/voice-guard.test.mjs`, `shell/test/voice-vad.test.mjs`, and echo scenarios in the end-to-end test):
+
+| Change | Why | Measured |
+|---|---|---|
+| Moonshine Base in place of Tiny (63 MB against 28 MB) | Half the wrong words in noise (section 9) | 176 ms for a 3.5 s question on four threads (Tiny 109 ms), 290 ms on one (Tiny 143 ms) |
+| One detector, asked strictly while the answer is spoken | Two detectors left a short interruption never ended: the loop went on "hearing" for 30 s and then transcribed all of it. This is the likeliest source of the garbled lines in the live trial. | Before: 29 s in "hearing" after the echo interrupted. After: the turn ends 0.5 s after the sound does. |
+| The answer's own words dropped from what is heard over it (`shell/voice-echo.mjs`) | The assistant must not answer its own voice | Echo alone, 10 dB under and as loud as played: before, "It lies on the road" was sent to the model as the person's question. After, nothing is sent. |
+| 1 s of audio kept from before an interruption | Over the answer, speech is detected after 640 to 930 ms | "Stop, that is not what I asked for." spoken over the answer: before, heard as "That is not what I asked for." After, word for word, with and without echo. |
+| Each sentence made while the one before it plays | Silence between sentences | Before: 0.7 to 4.8 s. After: 0 ms, in every run. |
+| The microphone captured at 16 kHz in its own audio context | The browser's resampler in place of averaging every three samples | Not measurable without a live microphone |
+| Recordings kept on the person's yes, by BLAKE3 label, and a replay mode | To measure on the person's real voice | Not yet used |
+
+One turn after these, medians of 3, milliseconds from the end of speech to the first sound: Chromium CPU 1,764 (was 1,997), Chrome WebGPU 1,613 (was 2,149), WebKit 5,503 (was 5,639). The machine was shared with other work on both days, so the differences are indicative.
+
+What got worse, and why:
+
+* Interrupting is slower. Stopping the answer took 710 ms before; now 1,250 ms in Chrome with WebGPU and 3,745 ms in Chromium on the CPU. Making the next sentence while one plays keeps the page's thread busy, and the microphone's frames wait behind it.
+* On a page with one thread that is not isolated, as the IDE's page is, speech over the answer was once not noticed at all, and what was heard was wrong ("The cabble").
+* Where the echo is loud enough to interrupt the answer, the answer is still cut. Nothing is sent to the model, but the assistant has stopped mid-sentence.
+* WebKit heard the person's phrase wrong in 1 turn of 3 ("Three can do for you."). Cause not established.
+
+The cause of the first two is one thing: the voice is made on the page's own thread. Moving it to a worker of its own, as Q does, is the next step.
+
+### What Q does (hologram-os, hologram-apps), and what was taken
+
+Read 2026-12-03. Q's loop is Silero v5, Moonshine Base (Tiny on small devices), Qwen2.5 0.5B, and Kyutai pocket-tts in a worker.
+
+| Q's idea | Here |
+|---|---|
+| Moonshine Base as the recognizer | Taken |
+| The microphone in a 16 kHz audio context, resampled by the browser | Taken |
+| The next clause made while the last plays, with a count of audible gaps | Taken (gaps measured: 0 ms) |
+| The voice in a worker of its own | Not yet: the next step, see above |
+| The microphone closed while Q speaks; interrupting only as an option | Not taken: here the person can always interrupt, which the kernel proves. The echo check does the same job for what is transcribed. |
+| 64 short phrases made in advance, each a file named by its hash, played before any model loads | Not yet. The clearest use of content addressing for latency: an acknowledgement in the first 100 ms. |
+| A model that judges whether the sentence is finished, to end the turn sooner or wait | Not taken. Q marks it unverified. |
+| 700 ms of silence ends the turn | Here 500 ms |
+
+Q's own stated figures are in code comments, not measurements: 280 ms to transcribe warm, first audio 240 to 900 ms from pocket-tts.
+
+The first runs' results are in `docs/speech-to-speech-test/`; the runs after section 10's changes are in `docs/speech-to-speech-test/after/`.

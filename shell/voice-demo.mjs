@@ -6,6 +6,8 @@ import { onDemandOf, openKernels } from "./kernel.mjs";
 import { openVoice } from "./voice.mjs";
 import { FILES, openLocalVoice } from "./voice-local.mjs";
 import { openAudio, openMicrophone, openSpeaker } from "./voice-audio.mjs";
+import { echoGuard } from "./voice-echo.mjs";
+import { labelOf } from "./store.mjs";
 
 const $ = (id) => document.getElementById(id);
 const M = "test/.models/";
@@ -33,10 +35,30 @@ async function main() {
   const audio = openSpeaker(ctx);
 
   let answerLine = null;
+  // The answer's own voice kept out of what is heard (voice-echo.mjs), as the IDE's voice does.
+  const guard = echoGuard({ tts: engines.tts, stt: engines.stt, onEcho: (t) => line("note", `my own voice, not answered: ${t}`) });
+  // Recordings kept on the person's yes (the voice word's keep), each by the BLAKE3 label of its samples, in this page's
+  // memory until saved as one file: what was really heard, to replay through any transcriber (REPLAY in the e2e test).
+  const kept = [];
+  const keep = {
+    consent: () => $("keep").checked,
+    save: (samples, text) => {
+      const pcm = Int16Array.from(samples, (x) => Math.max(-1, Math.min(1, x)) * 32767);
+      const bytes = new Uint8Array(pcm.buffer);
+      let bin = ""; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      kept.push({ label: labelOf(bytes), heard: text, seconds: samples.length / 16000, rate: 16000, pcm16: btoa(bin) });
+      $("save").disabled = false; $("save").textContent = `Save ${kept.length} recording${kept.length > 1 ? "s" : ""}`;
+    },
+  };
+  $("save").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ schema: "holospace/voice-recordings/1", recordings: kept })], { type: "application/json" }));
+    a.download = "holospace-voice-recordings.json"; a.click(); URL.revokeObjectURL(a.href);
+  };
   const v = openVoice({
     kernels, privacy: "local",
     vad: (frame) => (v?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
-    stt: engines.stt, tts: engines.tts, audio,
+    stt: guard.stt, tts: guard.tts, audio, keep,
     llm: (q) => engines.llm(q, { first: (ms) => { $("t-token").textContent = `${ms.toFixed(0)} ms`; } }),
     onEvent: (e) => {
       if (e.type === "state") { $("state").textContent = e.state; document.body.dataset.state = e.state; if (e.state === "thinking") { answerLine = line("answer", ""); $("t-token").textContent = "…"; } }

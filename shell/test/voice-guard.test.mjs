@@ -1,0 +1,106 @@
+// What keeps the answer's own voice out of what the person is heard to say (voice-echo.mjs), and what the loop does
+// around it (voice.mjs): the transcriber is told when a question began over the answer, more audio is kept from before
+// an interruption, each sentence is made while the one before it plays, and a recording is kept only on the person's
+// yes (the voice word's keep). Measured grounds: docs/SPEECH-TO-SPEECH-TEST.md, section 9.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { echoGuard, isEcho, withoutEchoAtStart } from "../voice-echo.mjs";
+import { PREROLL_MS, PREROLL_OVER_ANSWER_MS, openVoice } from "../voice.mjs";
+import { kernels } from "./helpers.mjs";
+
+const SAID = "The capital of France is Paris. It lies on the river Seine, in the north of the country.";
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const until = async (f, ms = 3000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error("timed out"); await wait(2); } };
+
+test("the answer's own words are echo; a person's are not, and one or two words never are", () => {
+  assert.equal(isEcho("the capital of France is Paris", SAID), true);
+  assert.equal(isEcho("It lies on the river sane in the north", SAID), true, "a word misheard does not hide it");
+  assert.equal(isEcho("Stop, that is not what I asked for.", SAID), false);
+  assert.equal(isEcho("Paris", SAID), false, "a word the person repeats is theirs");
+  assert.equal(isEcho("the capital", SAID), false);
+  assert.equal(isEcho("the capital of France is Paris", ""), false, "nothing was spoken: nothing is echo");
+});
+
+test("the answer's words at the beginning of what was heard are taken off, and nothing else", () => {
+  assert.equal(withoutEchoAtStart("capital of Frank. Stop. That is not what I asked for.", SAID), "Stop. That is not what I asked for.");
+  assert.equal(withoutEchoAtStart("Stop, that is not what I asked for.", SAID), "Stop, that is not what I asked for.");
+  assert.equal(withoutEchoAtStart("In the north of the country? Which country?", SAID), "Which country?");
+  assert.equal(withoutEchoAtStart("of what?", SAID), "of what?", "one word is not a run");
+  assert.equal(withoutEchoAtStart("Is Paris", SAID), "Is Paris", "it never takes everything: that is isEcho's to say");
+});
+
+test("the guard answers nothing for the answer's echo over the answer, and never touches what was not over it", async () => {
+  const echoes = [];
+  let heard = "the capital of France is Paris";
+  const g = echoGuard({ tts: async (s) => ({ said: s }), stt: async () => heard, onEcho: (t) => echoes.push(t) });
+  assert.equal(await g.stt(new Float32Array(1), { overAnswer: true }), heard, "nothing spoken yet: it is the person's");
+  await g.tts("The capital of France is Paris.");
+  assert.equal(await g.stt(new Float32Array(1), { overAnswer: true }), "");
+  assert.equal(await g.stt(new Float32Array(1), { overAnswer: false }), heard, "said after the answer ended, it is the person's own");
+  heard = "capital of Frank. Stop. That is not what I asked for.";
+  assert.equal(await g.stt(new Float32Array(1), { overAnswer: true }), "Stop. That is not what I asked for.");
+  assert.deepEqual(echoes, ["the capital of France is Paris", "capital of Frank."]);
+});
+
+test("what was spoken long ago is forgotten", async () => {
+  let t = 0;
+  const g = echoGuard({ tts: async () => ({}), stt: async () => "the capital of France is Paris", windowMs: 1000, now: () => t });
+  await g.tts("The capital of France is Paris.");
+  t = 5000;
+  assert.equal(await g.stt(new Float32Array(1), { overAnswer: true }), "the capital of France is Paris");
+});
+
+/** The loop with stand-ins: the detector follows a script of frames, the answer is three sentences. */
+function rig({ script, playMs = 0, ttsMs = 0, keep = null }) {
+  let n = 0;
+  const log = [], sttCalls = [];
+  const voice = openVoice({
+    kernels, privacy: "open", keep,
+    vad: async () => script[n++] ?? null,
+    stt: async (samples, opts) => { sttCalls.push({ samples: samples.length, ...opts }); return "Where is Redwood copied?"; },
+    llm: () => ({ cancel() {}, async *[Symbol.asyncIterator]() { yield "Redwood is copied every night. It goes to the Glacier vault in Oslo. That is all."; } }),
+    tts: async (s) => { log.push(`make ${s[0]}`); if (ttsMs) await wait(ttsMs); return { s }; },
+    audio: { play: async (a) => { log.push(`play ${a.s[0]}`); if (playMs) await wait(playMs); log.push(`end ${a.s[0]}`); }, stop() {} },
+  });
+  return { voice, log, sttCalls };
+}
+const frame = () => new Float32Array(512);
+
+test("each sentence is made while the one before it plays", async () => {
+  const { voice, log } = rig({ script: { 2: "speech", 8: "silence" }, playMs: 60, ttsMs: 10 });
+  await voice.press();
+  for (let i = 0; i < 10; i += 1) await voice.feed(frame());
+  await until(() => log.includes("end T"));
+  assert.ok(log.indexOf("make I") < log.indexOf("end R"), `the second sentence was made before the first ended: ${log.join(", ")}`);
+  assert.ok(log.indexOf("make T") < log.indexOf("end I"), "and the third before the second ended");
+  assert.deepEqual(log.filter((l) => l.startsWith("play")), ["play R", "play I", "play T"], "played in order");
+  await voice.release();
+});
+
+test("the transcriber is told when the question began over the answer, and more is kept from before it", async () => {
+  const { voice, sttCalls } = rig({ script: { 2: "speech", 8: "silence", 60: "speech", 70: "silence" }, playMs: 4000 });
+  await voice.press();
+  for (let i = 0; i < 10; i += 1) await voice.feed(frame());
+  await until(() => voice.state === "speaking");
+  for (let i = 10; i < 72; i += 1) await voice.feed(frame());
+  await until(() => sttCalls.length === 2);
+  assert.equal(sttCalls[0].overAnswer, false);
+  assert.equal(sttCalls[1].overAnswer, true);
+  assert.ok(PREROLL_OVER_ANSWER_MS >= 800 && PREROLL_OVER_ANSWER_MS > PREROLL_MS, "over the answer speech is detected after 640 to 770 ms");
+  assert.ok(sttCalls[1].samples > sttCalls[0].samples + 4000, `more audio from before the interruption (${sttCalls[1].samples} against ${sttCalls[0].samples} samples)`);
+  await voice.release();
+});
+
+test("a recording is kept only on the person's yes: the voice word's keep", async () => {
+  for (const [yes, kept] of [[false, 0], [true, 1]]) {
+    const saved = [];
+    const { voice } = rig({ script: { 2: "speech", 8: "silence" }, keep: { consent: () => yes, save: (samples, text) => saved.push([samples.length, text]) } });
+    await voice.press();
+    for (let i = 0; i < 10; i += 1) await voice.feed(frame());
+    await until(() => voice.state === "listening" || voice.state === "speaking");
+    await wait(30);
+    assert.equal(saved.length, kept, yes ? "kept on a yes" : "not kept without one");
+    if (yes) assert.equal(saved[0][1], "Where is Redwood copied?");
+    await voice.release();
+  }
+});

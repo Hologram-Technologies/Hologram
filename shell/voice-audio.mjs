@@ -21,21 +21,37 @@ registerProcessor("holospace-capture", Capture);`;
 /** The audio context the voice runs in, its capture worklet added once. */
 export async function openAudio() {
   const ctx = new AudioContext();
-  const url = URL.createObjectURL(new Blob([CAPTURE], { type: "text/javascript" }));
-  try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+  await addCapture(ctx);
   return ctx;
 }
+async function addCapture(ctx) {
+  const url = URL.createObjectURL(new Blob([CAPTURE], { type: "text/javascript" }));
+  try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+}
 
-/** The microphone, frames to `onFrame` in order (each awaited before the next): { close() }. */
+/**
+ * The microphone, frames to `onFrame` in order (each awaited before the next): { close(), rate }.
+ * It is captured in an audio context of its own at 16 kHz, so the browser's own resampler makes the 16 kHz the
+ * engines take (band-limited, as the worklet's averaging of every three samples is not). Where a browser will not
+ * join a microphone to a context at another rate (Firefox), it is captured in `ctx` and averaged down as before.
+ */
 export async function openMicrophone(ctx, onFrame) {
   await ctx.resume();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-  const source = ctx.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(ctx, "holospace-capture");
+  let own = null, source = null;
+  try {
+    own = new AudioContext({ sampleRate: 16000 });
+    await addCapture(own);
+    await own.resume();
+    source = own.createMediaStreamSource(stream);
+  } catch { await own?.close?.().catch(() => {}); own = null; }
+  const at = own ?? ctx;
+  source ??= ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(at, "holospace-capture");
   let chain = Promise.resolve();
   node.port.onmessage = (m) => { chain = chain.then(() => onFrame(m.data)).catch(() => {}); };
   source.connect(node);
-  return { close() { source.disconnect(); node.disconnect(); node.port.onmessage = null; for (const t of stream.getTracks()) t.stop(); } };
+  return { rate: at.sampleRate, close() { source.disconnect(); node.disconnect(); node.port.onmessage = null; for (const t of stream.getTracks()) t.stop(); own?.close?.().catch(() => {}); } };
 }
 
 /** The speaker: { play(sound) → Promise once it has played, stop() at once }. A sound is { samples, rate }. */

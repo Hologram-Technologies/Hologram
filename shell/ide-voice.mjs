@@ -16,6 +16,7 @@ import { openVoice } from "./voice.mjs";
 import { openLocalVoice, textStream } from "./voice-local.mjs";
 import { openPinnedVoice } from "./voice-models.mjs";
 import { openAudio, openMicrophone, openSpeaker } from "./voice-audio.mjs";
+import { echoGuard } from "./voice-echo.mjs";
 
 export const VOICE_STREAM = 0;
 
@@ -38,10 +39,13 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
     engines = await use.local({ kernels, bytes: files.bytes, answer: false, status: (text) => say({ event: "loading", text }) });
     ctx = await use.audio();
     speaker = use.speaker(ctx);
+    // The answer's own voice is kept out of what the person is heard to say (voice-echo.mjs): what is heard over the
+    // answer and is the answer's own words is dropped.
+    const guard = echoGuard({ tts: engines.tts, stt: engines.stt, onEcho: () => say({ event: "state", state: "listening", note: "its own voice, not sent" }) });
     loop = openVoice({
       kernels, privacy,
       vad: (frame) => (loop?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
-      stt: engines.stt, tts: engines.tts, audio: speaker,
+      stt: guard.stt, tts: guard.tts, audio: speaker,
       // What was heard goes to the IDE, which sends it to the agent as the person's own message; the agent's answer
       // comes back through speak(), into this stream.
       llm: (question) => {

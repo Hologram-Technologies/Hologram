@@ -1,6 +1,6 @@
 // The voice loop's engines in the tab (docs/SPEECH-TO-SPEECH.md): voice activity by Silero VAD and speech to text by
-// Moonshine Tiny, each an ONNX model run by the pinned onnxruntime-web, with no other dependency. Both MIT: Silero VAD
-// (onnx-community/silero-vad at e71cae96, model.onnx 2.2 MB) and Moonshine Tiny (onnx-community/moonshine-tiny-ONNX at
+// Moonshine Base, each an ONNX model run by the pinned onnxruntime-web, with no other dependency. Both MIT: Silero VAD
+// (onnx-community/silero-vad at e71cae96, model.onnx 2.2 MB) and Moonshine Base (onnx-community/moonshine-base-ONNX at b1e9b6aa; Tiny before it,
 // a6da1241, int8 encoder 7.9 MB and merged decoder 20.2 MB, its tokenizer.json). huggingface/speech-to-speech runs the
 // same stages in Python (Silero, then Whisper or another recogniser); here they run in a worker of the page.
 //
@@ -50,12 +50,16 @@ export function wav16k(bytes) {
  * Answers "speech" when speech has lasted `minSpeechMs`, "silence" when silence after it has lasted `minSilenceMs`,
  * else null. (speech-to-speech's defaults: threshold 0.3, min speech 500 ms, min silence 1,000 ms; here quicker turns.)
  */
-export function openVad(ort, session, { threshold = 0.5, low = 0.35, minSpeechMs = 160, minSilenceMs = 500 } = {}) {
+// `vad(frame, true)` asks strictly, as while the answer is spoken (`strict`: clearer, longer speech, so the answer's own
+// echo does not interrupt it). It is one detector either way: speech found strictly is ended by the same silence. Two
+// detectors, one for each, left a short interruption never ended: the other one had not heard it begin, so it never
+// said it stopped, and the loop went on hearing for 30 s (docs/SPEECH-TO-SPEECH-TEST.md, section 9).
+export function openVad(ort, session, { threshold = 0.5, low = 0.35, minSpeechMs = 160, minSilenceMs = 500, strict = { threshold: 0.8, minSpeechMs: 320 } } = {}) {
   let state = new ort.Tensor("float32", new Float32Array(2 * 128), [2, 1, 128]);
   const sr = new ort.Tensor("int64", BigInt64Array.from([BigInt(RATE)]), []);
   let talking = false, run = 0, context = new Float32Array(CONTEXT);
   const frameMs = (FRAME / RATE) * 1000;
-  return async function vad(frame) {
+  return async function vad(frame, strictly = false) {
     // Silero v5 reads each frame after the 64 samples that came before it (its own wrapper prepends them). Without
     // them its probabilities stay low, and speech is detected late or not at all.
     const x = new Float32Array(CONTEXT + FRAME);
@@ -66,8 +70,8 @@ export function openVad(ort, session, { threshold = 0.5, low = 0.35, minSpeechMs
     state = out.stateN;
     const p = out.output.data[0];
     if (!talking) {
-      run = p >= threshold ? run + frameMs : 0;
-      if (run >= minSpeechMs) { talking = true; run = 0; return "speech"; }
+      run = p >= (strictly ? strict.threshold : threshold) ? run + frameMs : 0;
+      if (run >= (strictly ? strict.minSpeechMs : minSpeechMs)) { talking = true; run = 0; return "speech"; }
     } else {
       run = p < low ? run + frameMs : 0;
       if (run >= minSilenceMs) { talking = false; run = 0; return "silence"; }
@@ -95,11 +99,11 @@ export function moonshineTokens(tokenizerJson) {
 }
 
 /**
- * Speech to text by Moonshine Tiny: the encoder over the samples, then greedy decoding with the decoder's cache of past
- * keys and values (6 layers, 8 heads of 36), from the start token (1) to the end token (2), at most about 6.5 tokens a
+ * Speech to text by Moonshine Base: the encoder over the samples, then greedy decoding with the decoder's cache of past
+ * keys and values (8 layers, 8 heads of 52; Tiny is 6 layers, 8 heads of 36), from the start token (1) to the end token (2), at most about 6.5 tokens a
  * second of audio. Gives stt(samples) → text, as the voice loop asks it.
  */
-export function openMoonshine(ort, encoder, decoder, tokenizerJson, { layers = 6, heads = 8, dim = 36 } = {}) {
+export function openMoonshine(ort, encoder, decoder, tokenizerJson, { layers = 8, heads = 8, dim = 52 } = {}) {
   const decode = moonshineTokens(tokenizerJson);
   const empty = () => new ort.Tensor("float32", new Float32Array(0), [1, heads, 0, dim]);
   return async function stt(samples) {

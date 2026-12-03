@@ -1,0 +1,327 @@
+{
+ "browser": "chromium",
+ "version": "158.0.8127.89",
+ "as": "space.html's policy, not isolated",
+ "prefer": "best",
+ "gpuAsked": true,
+ "runs": 5,
+ "load": {
+  "kernelMs": 77.59999999403954,
+  "totalMs": 10479.5,
+  "hw": {
+   "threads": 1,
+   "gpu": true,
+   "f16": true,
+   "cores": 24
+  },
+  "plan": {
+   "threads": 1,
+   "gpu": true,
+   "f16": true,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebGPU",
+   "llm": null,
+   "notes": [],
+   "loadMs": 9989.20000000298
+  },
+  "stages": [
+   [
+    "Loading speech recognition (1 thread)…",
+    490.29999999701977
+   ],
+   [
+    "Loading the voice…",
+    2590.699999988079
+   ]
+  ],
+  "files": {
+   "kernels/holospace-kernel.holo": 1932141,
+   "kernels/holospace-voice-kernel.holo": 1049455,
+   "test/.models/ort.wasm.bundle.min.mjs": 77024,
+   "test/.models/ort-wasm-simd-threaded.wasm": 14848852,
+   "test/.models/silero_vad.onnx": 2243022,
+   "test/.models/moonshine_base_encoder.onnx": 20513063,
+   "test/.models/moonshine_base_decoder.onnx": 42498870,
+   "test/.models/moonshine_tokenizer.json": 3761754,
+   "test/.models/misaki_us_gold.json": 3000469,
+   "test/.models/misaki_us_silver.json": 3099517,
+   "test/.models/kokoro_tokenizer.json": 3497,
+   "test/.models/kokoro_af_heart.bin": 522240,
+   "test/.models/ort.webgpu.bundle.min.mjs": 122491,
+   "test/.models/ort-wasm-simd-threaded.asyncify.wasm": 28747738,
+   "test/.models/ort-wasm-simd-threaded.asyncify.mjs": 53457,
+   "test/.models/kokoro_fp32.onnx": 325532232
+  },
+  "isolated": false,
+  "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+ },
+ "stages": {
+  "jfk": {
+   "vadMsPerFrame": 0.46880466471434334,
+   "text": "And so my fellow Americans ask not what your country can do for you ask what you can do for your country",
+   "sttMs": 1216.800000011921,
+   "audioS": 11,
+   "ttsMs": 1741.8999999910593,
+   "ttsAudioS": 3.9,
+   "ttsRtf": 0.4466410256387332
+  },
+  "question": {
+   "vadMsPerFrame": 0.4701492537313433,
+   "text": "What is the capital of France?",
+   "sttMs": 289.79999999701977,
+   "audioS": 2.175,
+   "ttsMs": 1581.2000000029802,
+   "ttsAudioS": 3.9,
+   "ttsRtf": 0.4054358974366616
+  }
+ },
+ "onset": {
+  "question": {
+   "vad": 480,
+   "bargeVad": 672
+  },
+  "jfk": {
+   "vad": 576,
+   "bargeVad": 928
+  }
+ },
+ "turns": {},
+ "echo": {
+  "echo alone, unguarded": {
+   "states": [
+    "idle>listening:press@-1",
+    "listening>hearing:speech@454",
+    "hearing>transcribing:silence@2276",
+    "transcribing>thinking:text@2580",
+    "thinking>speaking:first@3837",
+    "speaking>hearing:speech@4548",
+    "hearing>transcribing:silence@5057",
+    "transcribing>listening:error@5242"
+   ],
+   "plays": [
+    [
+     3837,
+     4548,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    ""
+   ],
+   "asked": [
+    "What is the capital of France?"
+   ],
+   "echoes": [],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "echo alone, guarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@490",
+    "hearing>transcribing:silence@2283",
+    "transcribing>thinking:text@2575",
+    "thinking>speaking:first@3899",
+    "speaking>hearing:speech@5013",
+    "hearing>transcribing:silence@5509",
+    "transcribing>listening:error@5741"
+   ],
+   "plays": [
+    [
+     3899,
+     5013,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    ""
+   ],
+   "asked": [
+    "What is the capital of France?"
+   ],
+   "echoes": [
+    "The capital of France."
+   ],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "loud echo alone (as loud as played), unguarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@490",
+    "hearing>transcribing:silence@2278",
+    "transcribing>thinking:text@2601",
+    "thinking>speaking:first@3888",
+    "speaking>hearing:speech@4838",
+    "hearing>transcribing:silence@5346",
+    "transcribing>thinking:text@5570",
+    "thinking>listening:error@5570"
+   ],
+   "plays": [
+    [
+     3888,
+     4838,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    "The capital of freaking"
+   ],
+   "asked": [
+    "What is the capital of France?",
+    "The capital of freaking"
+   ],
+   "echoes": [],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "loud echo alone, guarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@513",
+    "hearing>transcribing:silence@2273",
+    "transcribing>thinking:text@2568",
+    "thinking>speaking:first@3830",
+    "speaking>hearing:speech@4770",
+    "hearing>transcribing:silence@5281",
+    "transcribing>listening:error@5498"
+   ],
+   "plays": [
+    [
+     3830,
+     4770,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    ""
+   ],
+   "asked": [
+    "What is the capital of France?"
+   ],
+   "echoes": [
+    "The capital of France."
+   ],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "the person over the echo, unguarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@514",
+    "hearing>transcribing:silence@2273",
+    "transcribing>thinking:text@2474",
+    "thinking>speaking:first@3424",
+    "speaking>hearing:speech@4354",
+    "hearing>transcribing:silence@6849",
+    "transcribing>thinking:text@7226",
+    "thinking>listening:error@7226"
+   ],
+   "plays": [
+    [
+     3424,
+     4354,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    "The caval of f-stop, that is not what I asked for."
+   ],
+   "asked": [
+    "What is the capital of France?",
+    "The caval of f-stop, that is not what I asked for."
+   ],
+   "echoes": [],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "the person over the echo, guarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@482",
+    "hearing>transcribing:silence@2273",
+    "transcribing>thinking:text@2472",
+    "thinking>speaking:first@3398",
+    "speaking>hearing:speech@4138",
+    "hearing>transcribing:silence@4642",
+    "transcribing>thinking:text@4773",
+    "thinking>listening:error@4773",
+    "listening>hearing:speech@4834"
+   ],
+   "plays": [
+    [
+     3398,
+     4138,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    "The cabble"
+   ],
+   "asked": [
+    "What is the capital of France?",
+    "The cabble"
+   ],
+   "echoes": [],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "the person, no echo, guarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@61442",
+    "hearing>transcribing:silence@63424",
+    "transcribing>thinking:text@63690",
+    "thinking>speaking:first@64611",
+    "speaking>listening:done@73666"
+   ],
+   "plays": [
+    [
+     64611,
+     66888,
+     false
+    ],
+    [
+     66888,
+     70473,
+     false
+    ],
+    [
+     70473,
+     73665,
+     false
+    ]
+   ],
+   "bargeIns": 0,
+   "heard": [
+    "Stop, that is not what I asked for."
+   ],
+   "asked": [
+    "Stop, that is not what I asked for."
+   ],
+   "echoes": [],
+   "cut": false,
+   "sounds": 3,
+   "spokenToTheEnd": true
+  }
+ }
+}

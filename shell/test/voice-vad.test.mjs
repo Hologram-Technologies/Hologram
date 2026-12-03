@@ -46,3 +46,24 @@ test("speech after 160 ms of it, silence after 500 ms without it; a short frame 
 test("the audio kept from before speech was detected covers the detector's delay", () => {
   assert.ok(PREROLL_MS >= 480, `PREROLL_MS is ${PREROLL_MS}`);
 });
+
+// Found with the answer's echo in the microphone: a detector of its own for speech over the answer said "speech", the
+// loop began hearing, and the ordinary detector, which had not heard it begin, never said "silence".
+test("speech found strictly, over the answer, is ended by the same detector's silence", async () => {
+  const seen = [];
+  // loud for 12 frames (384 ms), then quiet
+  const vad = openVad(ort, session(seen, (n) => (n < 12 ? 0.9 : 0.1)));
+  const said = [];
+  for (let i = 0; i < 12; i += 1) said.push(await vad(new Float32Array(FRAME), true));
+  assert.equal(said.indexOf("speech"), 9, "strictly: after 320 ms, the tenth frame");
+  for (let i = 0; i < 20; i += 1) said.push(await vad(new Float32Array(FRAME)));
+  assert.equal(said.indexOf("silence"), 12 + 15, "and the ordinary asking hears it end, 512 ms later");
+});
+
+test("asked strictly, speech must be clearer and last longer", async () => {
+  const quiet = openVad(ort, session([], () => 0.6));
+  const out = [];
+  for (let i = 0; i < 20; i += 1) out.push(await quiet(new Float32Array(FRAME), true));
+  assert.ok(!out.includes("speech"), "0.6 is speech when listening, not over the answer");
+  assert.equal(await quiet(new Float32Array(FRAME)), null);
+});

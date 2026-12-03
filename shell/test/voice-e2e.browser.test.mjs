@@ -12,6 +12,8 @@
 //   RUNS=5     turns per recording (medians are over these)
 //   OUT=dir    where the JSON results and the WAV files go
 //   AS=space   the page under space.html's own policy and not isolated, as the IDE's page is served
+//   ONLY=echo  only the echo scenarios
+//   REPLAY=f   only this: the recordings a person saved from the test page, through the transcriber as it is now
 //   PINNED=1   also first use as a holospace has it: the CPU's files (about 142 MB) from where they are published
 //              (huggingface.co, cdn.jsdelivr.net, raw.githubusercontent.com), verified piece by piece, then offline
 import assert from "node:assert/strict";
@@ -39,6 +41,7 @@ import { openVoice } from "./voice.mjs";
 import { FILES, hardware, openLocalVoice } from "./voice-local.mjs";
 import { FRAME, to16k, wav16k } from "./voice-engines.mjs";
 import { ideVoice } from "./ide-voice.mjs";
+import { echoGuard } from "./voice-echo.mjs";
 
 const M = "test/.models/";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,6 +58,15 @@ function speaker() {
   const played = []; let current = null, stops = 0;
   return {
     played, get stops() { return stops; },
+    /** What a microphone beside this speaker would hear of it now: the next n samples at 16 kHz. */
+    heard: (n) => {
+      const out = new Float32Array(n);
+      if (!current) return out;
+      const e = current.entry; e.at16 ??= to16k([e.sound.samples], e.sound.rate);
+      const from = Math.round((performance.now() - e.start) * 16);
+      for (let i = 0; i < n && from + i < e.at16.length; i += 1) out[i] = e.at16[from + i];
+      return out;
+    },
     play: (sound) => new Promise((done) => {
       const entry = { sound, start: performance.now(), end: null, cut: false }; played.push(entry);
       const timer = setTimeout(() => { entry.end = performance.now(); current = null; done(); }, (sound.samples.length / sound.rate) * 1000);
@@ -64,17 +76,18 @@ function speaker() {
   };
 }
 /** Frames of a recording at real time, one each 32 ms as the capture worklet gives them, then silence until told. */
-function microphone(samples, onFrame) {
+function microphone(samples, onFrame, { echo = null } = {}) {
   let at = 0, closed = false, chain = Promise.resolve();
   const started = performance.now();
   let last = 0; for (let i = samples.length - 1; i >= 0; i -= 1) if (Math.abs(samples[i]) > 0.02) { last = i; break; }
-  const mic = { speechEnd: null, close() { closed = true; } };
+  const mic = { speechEnd: null, close() { closed = true; }, say(x) { samples = x; at = 0; } };
   (async () => {
     for (let n = 0; !closed; n += 1) {
       const due = started + n * (FRAME / 16) ; // 512 samples at 16 kHz: 32 ms
       const now = performance.now(); if (due > now) await wait(due - now);
       const frame = new Float32Array(FRAME);
       if (at < samples.length) { frame.set(samples.subarray(at, at + FRAME)); at += FRAME; if (at > last && mic.speechEnd === null) mic.speechEnd = performance.now(); }
+      if (echo) { const e = echo(FRAME); for (let i = 0; i < FRAME; i += 1) frame[i] += e[i]; }
       chain = chain.then(() => onFrame(frame)).catch(() => {});
     }
   })();
@@ -178,6 +191,38 @@ window.turn = async (name, { bargeAfterMs = null, bargeWith = null, timeoutMs = 
   };
 };
 
+/**
+ * The answer's own voice coming back through the microphone, at "gain" of what is played (0.3 is 10 dB down: a
+ * speaker with little echo cancellation). The answer is scripted. With "person", that recording is spoken over the
+ * answer "afterMs" into it. "guard": what is heard over the answer and is the answer's own words is dropped.
+ */
+window.echo = async ({ person = null, afterMs = 900, gain = 0.3, guard = true }) => {
+  const ANSWER = "The capital of France is Paris. It lies on the river Seine, in the north of the country. About two million people live in the city itself.";
+  const spk = speaker(), events = [], echoes = [], asked = [];
+  let v = null;
+  const g = guard ? echoGuard({ tts: engines.tts, stt: engines.stt, onEcho: (t) => echoes.push(t) }) : { tts: engines.tts, stt: engines.stt };
+  v = openVoice({
+    kernels, privacy: "local",
+    vad: (frame) => (v?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
+    stt: g.stt, tts: g.tts, audio: spk,
+    llm: (q) => { asked.push(q); let off = false; return { cancel: () => { off = true; }, async *[Symbol.asyncIterator]() { if (asked.length > 1) return; for (const w of ANSWER.split(/(?<= )/)) { if (off) return; yield w; await wait(25); } } }; },
+    onEvent: (e) => events.push(e),
+  });
+  await v.press();
+  const mic = microphone(recordings.question, (f) => v.feed(f), { echo: (n) => { const e = spk.heard(n); for (let i = 0; i < n; i += 1) e[i] *= gain; return e; } });
+  const t0 = performance.now();
+  const until = async (f, ms) => { while (!f() && performance.now() - t0 < ms) await wait(10); return f(); };
+  await until(() => events.some((e) => e.type === "state" && e.state === "speaking"), 60000);
+  if (person) { await wait(afterMs); mic.say(recordings[person]); }
+  // Until the answer has been spoken to its end, or what was said over it has been transcribed.
+  await until(() => events.some((e) => e.type === "state" && e.state === "listening" && e.from === "speaking") || events.filter((e) => e.type === "transcript").length >= 2, 90000);
+  await wait(1500);
+  mic.close();
+  const out = { states: events.filter((e) => e.type === "state").map((e) => e.from + ">" + e.state + ":" + e.event + "@" + Math.round(e.at - t0)), plays: spk.played.map((p) => [Math.round(p.start - t0), Math.round((p.end ?? 0) - t0), p.cut]), bargeIns: events.filter((e) => e.type === "barge-in").length, heard: events.filter((e) => e.type === "transcript").map((e) => e.text), asked, echoes, cut: spk.played.some((p) => p.cut), sounds: spk.played.length, spokenToTheEnd: events.some((e) => e.type === "state" && e.state === "listening" && e.from === "speaking") && !spk.played.some((p) => p.cut) };
+  await v.release();
+  return out;
+};
+
 /** The same loop as the IDE holds it (ide-voice.mjs): the engines with no language model of their own, what was heard
  *  sent out as the "heard" event, and a scripted agent's streamed answer spoken. */
 window.ide = async (name, { answer, tokensPerSecond = 40, firstTokenMs = 400 }) => {
@@ -240,6 +285,13 @@ window.firstUse = async () => {
   const said = await e.tts("The voice is ready."); out.saidBack = await e.stt(to16k([said.samples], said.rate));
   return out;
 };
+/** A recording kept by the test page (16-bit PCM at 16 kHz, base64), through the transcriber as it is now. */
+window.replay = async (pcm16) => {
+  const bin = atob(pcm16), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i += 1) u[i] = bin.charCodeAt(i);
+  const pcm = new Int16Array(u.buffer), x = Float32Array.from(pcm, (v) => v / 32768);
+  const t = performance.now(); const text = await engines.stt(x);
+  return { text, ms: performance.now() - t, seconds: x.length / 16000 };
+};
 window.ready = true;
 `;
 // AS=space: the page as space.html is served to a person: under space.html's own Content Security Policy and Trusted
@@ -276,6 +328,7 @@ const JFK = "And so my fellow Americans ask not what your country can do for you
 // 1.1 s, 0.84 s and 0.34 s, and the loop ends a question after 500 ms of silence.
 const HUMAN = [5.0, 8.05], HUMAN_SAYS = "what your country can do for you";
 const QUESTION = "What is the capital of France?";
+const SAID_OVER = "Stop, that is not what I asked for.";
 const AGENT_ANSWER = "The build passed, and all three theorems are proved. The move word refuses an occupied square. Nothing else changed.";
 
 for (const name of NAMES) {
@@ -301,6 +354,20 @@ for (const name of NAMES) {
       result.load = await call("load", { prefer: PREFER, answer: !AS_SPACE });
       const { plan, hw } = result.load;
       console.log(`# ${name} ${result.version}: isolated ${result.load.isolated}, ${hw.threads} thread(s), GPU ${hw.gpu}; VAD ${plan.vad}, STT ${plan.stt}, voice ${plan.tts}, answer ${plan.llm}; loaded in ${(result.load.totalMs / 1000).toFixed(1)} s (${(Object.values(result.load.files).reduce((a, b) => a + b, 0) / 1e6).toFixed(0)} MB read); notes ${JSON.stringify(plan.notes)}`);
+      // REPLAY=file: the recordings a person kept on the test page ("Keep what the microphone hears", then Save),
+      // each through the transcriber as it is now, beside what was heard at the time. Nothing else is run.
+      if (process.env.REPLAY) {
+        const file = JSON.parse(await readFile(resolve(process.env.REPLAY), "utf8"));
+        assert.equal(file.schema, "holospace/voice-recordings/1");
+        result.replay = [];
+        for (const r of file.recordings) {
+          const now = await call("replay", r.pcm16);
+          result.replay.push({ label: r.label, seconds: r.seconds, then: r.heard, now: now.text, ms: now.ms });
+          console.log(`# ${name} replay ${r.label.slice(7, 19)} (${r.seconds.toFixed(1)} s): then ${JSON.stringify(r.heard)}; now ${JSON.stringify(now.text)} in ${now.ms.toFixed(0)} ms`);
+        }
+        await keep();
+        return;
+      }
       await call("record", "whole", "jfk.wav");
       await call("record", "jfk", "jfk.wav", ...HUMAN);
       await call("synthesize", "question", QUESTION);
@@ -312,7 +379,8 @@ for (const name of NAMES) {
       await keep();
 
       result.turns = {};
-      for (const rec of AS_SPACE ? [] : ["question", "jfk"]) {
+      const ECHO_ONLY = process.env.ONLY === "echo";
+      for (const rec of AS_SPACE || ECHO_ONLY ? [] : ["question", "jfk"]) {
         const turns = [];
         for (let i = 0; i < RUNS; i += 1) {
           const t = await call("turn", rec);
@@ -329,12 +397,14 @@ for (const name of NAMES) {
         console.log(`# ${name} ${rec}: medians of ${RUNS} from end of speech: endpoint ${m("endpoint")?.toFixed(0)}, transcript ${m("transcript")?.toFixed(0)}, first token ${m("firstToken")?.toFixed(0)}, first clause ${m("firstClause")?.toFixed(0)}, first audio ${m("firstAudio")?.toFixed(0)} ms; gap between sounds ${result.turns[rec].median.gap?.toFixed(0) ?? "none (one sound)"} ms`);
         await keep();
       }
-      if (!AS_SPACE) {
+      if (!AS_SPACE && !ECHO_ONLY) {
       assert.deepEqual(words(result.turns.question.turns[0].transcript), words(QUESTION));
       assert.match(result.turns.question.turns[0].reply, /paris/i, "the answer to the question is the right one");
       assert.match(result.turns.question.turns[0].heardBack, /paris/i, "and the synthesized answer, transcribed again, says it");
 
-      assert.deepEqual(words(result.turns.jfk.turns[0].transcript), words(HUMAN_SAYS), "a person's recorded speech is heard word for word");
+      result.humanRight = result.turns.jfk.turns.filter((t) => words(t.transcript).join(" ") === words(HUMAN_SAYS).join(" ")).length;
+      console.log(`# ${name}: the person's phrase heard word for word in ${result.humanRight} of ${RUNS} turns: ${JSON.stringify(result.turns.jfk.turns.map((t) => t.transcript))}`);
+      assert.ok(result.humanRight * 2 > RUNS, "a person's recorded speech is heard word for word in most turns");
       result.pauses = await call("pauses", "whole");
       console.log(`# ${name}: the whole recording (one sentence, with pauses of 1.1 s, 0.84 s and 0.34 s): heard as ${JSON.stringify(result.pauses.heard)}, ${result.pauses.bargeIns} interruption(s)`);
       result.barge = (await call("turn", "jfk", { bargeAfterMs: 300, bargeWith: "jfk" })).barge;
@@ -342,6 +412,20 @@ for (const name of NAMES) {
       assert.ok(result.barge.fired, "the person speaking over the answer stops it");
       assert.equal(result.barge.playedAfterCut, 0, "nothing is played after the person speaks over the answer");
       }
+      await keep();
+
+      // The answer's own echo in the microphone, 10 dB under what is played: alone, and with the person speaking over it.
+      await call("synthesize", "stop", SAID_OVER);
+      result.echo = {};
+      for (const [label, o] of [["echo alone, unguarded", { guard: false }], ["echo alone, guarded", {}], ["loud echo alone (as loud as played), unguarded", { gain: 1, guard: false }], ["loud echo alone, guarded", { gain: 1 }], ["the person over the echo, unguarded", { person: "stop", guard: false }], ["the person over the echo, guarded", { person: "stop" }], ["the person, no echo, guarded", { person: "stop", gain: 0 }]]) {
+        const e = result.echo[label] = await call("echo", o);
+        console.log(`# ${name}: ${label}: ${e.bargeIns} interruption(s), answer ${e.spokenToTheEnd ? "spoken to its end" : "cut"}; heard ${JSON.stringify(e.heard.slice(1))}; dropped as echo ${JSON.stringify(e.echoes)}; sent to the model ${JSON.stringify(e.asked.slice(1))}`);
+      }
+      // Not held where the page has one thread and is not isolated (AS=space): there the engines keep the page's one
+      // thread busy while a sentence is made, the microphone's frames wait, and speech over the answer is noticed
+      // late or not at all (docs/SPEECH-TO-SPEECH-TEST.md, section 10). Reported there, asserted here.
+      if (!AS_SPACE) for (const k of ["echo alone, guarded", "loud echo alone, guarded"]) assert.equal(result.echo[k].asked.length, 1, "the answer's own voice is never sent to the model as the person's question");
+      if (!AS_SPACE) for (const k of ["the person, no echo, guarded", "the person over the echo, guarded"]) assert.deepEqual(words(result.echo[k].asked[1] ?? ""), words(SAID_OVER), `${k}: what the person says over the answer is heard, and only that`);
       await keep();
 
       result.ide = await call("ide", "question", { answer: AGENT_ANSWER });

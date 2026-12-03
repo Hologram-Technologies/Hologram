@@ -17,7 +17,7 @@ In the IDE's Agent panel there is one microphone button (or Ctrl/Cmd+Shift+Space
 | Stage | Engine | Where (the place word) | Measured, one machine (AMD RDNA 3, Chromium) |
 |---|---|---|---|
 | Voice activity | Silero VAD (MIT, 2 MB) | CPU, WebAssembly | 0.5 ms per 32 ms frame |
-| Speech to text | Moonshine Tiny (MIT, 28 MB, int8) | CPU, WebAssembly threads | 94 ms for a 2.7 s question |
+| Speech to text | Moonshine Base (MIT, 63 MB, int8) | CPU, WebAssembly threads | 176 ms for a 3.5 s question on four threads, 290 ms on one |
 | Phonemes | misaki dictionaries (Apache-2.0) and our own rules | JavaScript | under 1 ms per sentence |
 | Voice | Kokoro 82M (Apache-2.0), voice af_heart | WebGPU (fp32, made right in the tab); else CPU (q8f16) | real-time factor 0.22 on the GPU; 0.42 on four CPU threads; 1.5 on one |
 | Answer | the IDE's agent, or on the test page Qwen2.5 0.5B Instruct (wllama) | WebGPU; else CPU threads | the IDE's agent streams; Qwen first token about 0.3 s, 46 tokens/s |
@@ -47,6 +47,16 @@ On onnxruntime-web's WebGPU path, the published Kokoro model speaks noise. Its f
 2. **The harmonic source's sine.** It takes the sine of a phase that reaches thousands of radians, and the GPU's sine instruction is approximate (6.8e-3 relative error). The phase is rebuilt in cycles. Its exact fractional part is taken, and the sine is computed as an odd polynomial of multiplies and adds, with error below 4e-7.
 
 `shell/voice-kokoro-gpu.mjs` makes this rewrite from the pinned fp32 bytes in 0.5 s, the same bytes every time. The rewritten model speaks every test sentence back to the transcriber word for word. On each machine a canary still checks it: a fixed phrase must be heard back by the transcriber, or the place word puts the voice on the CPU.
+
+## 4a. Hearing the person, not itself
+
+Measured in `docs/SPEECH-TO-SPEECH-TEST.md` (sections 9 and 10): a second voice under the person's is what makes the transcriber hear wrong words, and the commonest second voice is the answer's own, from the speaker.
+
+* One detector hears speech begin and end. While the answer is spoken it is asked strictly (clearer and longer speech), so the answer's echo rarely interrupts it.
+* The transcriber is told when a question began over the answer. What it hears then is compared with the words being spoken (`shell/voice-echo.mjs`): if it is those words it is dropped, and if it begins with them that beginning is taken off.
+* Over the answer, 1 s of audio from before speech was detected is kept (500 ms otherwise), because detection takes longer there.
+* The microphone is captured at 16 kHz in an audio context of its own, so the browser's resampler makes the engines' audio.
+* On the test page, "Keep what the microphone hears" keeps each question's audio on the person's yes (the voice word's `keep`), by its BLAKE3 label, to save as one file and replay through the transcriber (`REPLAY=file` in `shell/test/voice-e2e.browser.test.mjs`).
 
 ## 5. Latency
 

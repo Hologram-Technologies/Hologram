@@ -24,6 +24,7 @@
   .you { color: var(--you); } .you::before { content: "You: "; color: var(--muted); }
   .answer::before { content: "Holospace: "; color: var(--muted); }
   .note { color: var(--warn); font-size: 13px; }
+  .keep { color: var(--muted); font-size: 13px; } .keep button { margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -37,6 +38,7 @@
     <tr><td>Silence to first sound of the answer</td><td id="t-audio">–</td></tr>
   </table>
   <p id="engines"></p>
+  <p class="keep"><label><input type="checkbox" id="keep"> Keep what the microphone hears, on this device, to check what was heard</label> <button id="save" disabled>Save recordings</button></p>
   <div id="log"></div>
 </main>
 <script type="module" src="./voice-demo.mjs"></script>
