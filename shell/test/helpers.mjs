@@ -49,6 +49,7 @@ export const SPECS = {
   ground: "./specs/ground.json",
   cite: "./specs/cite.json",
   publish: "./specs/publish.json",
+  curate: "./specs/curate.json",
   source: "./specs/source.json",
 };
 
