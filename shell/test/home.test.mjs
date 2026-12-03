@@ -1,4 +1,5 @@
-// The site's root (index.html, home.mjs): it opens Holospace on its start page, and carries a link as it was written.
+// The site's root (index.html, home.mjs): it opens Holospace on a new project, where the editor shows Holo Build's start
+// view, and carries a link as it was written.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -6,9 +7,11 @@ import { home } from "../home.mjs";
 
 const text = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("the root with nothing named opens the start page: space.html with no app", () => {
-  assert.equal(home({ search: "", hash: "" }), "./space.html");
-  assert.equal(home(), "./space.html");
+test("the root with nothing named asks space.html for a new project", () => {
+  assert.equal(home({ search: "", hash: "" }), "./space.html#new");
+  assert.equal(home({ search: "", hash: "#" }), "./space.html#new");
+  assert.equal(home({ search: "?theme=dark", hash: "" }), "./space.html?theme=dark#new");
+  assert.equal(home(), "./space.html#new");
 });
 
 test("a link to an app is carried whole, query and fragment, to the page that reads it", () => {
@@ -36,6 +39,8 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["'none'"] });
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
   assert.match(html, /<a href="\.\/space\.html">/);
-  // The start page it opens is the one space.html shows when no app is named.
-  assert.match(await text("space.mjs"), /if \(blank\) await welcome\(\); else await start\(\);/);
+  // What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
+  const space = await text("space.mjs");
+  assert.match(space, /if \(blank\) await welcome\(\); else await start\(fresh \? beginFresh : undefined\);/);
+  assert.match(space, /await startWord\("nothing", setting, "new"\);\s+if \(answer !== "project"\) throw/);
 });

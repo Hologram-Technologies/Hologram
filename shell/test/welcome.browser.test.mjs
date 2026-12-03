@@ -90,6 +90,31 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 
+  test(`${name}: the site's root opens a new, empty project, as the kernel answers New Project, and each visit to it is another`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const visit = async () => {
+        await page.goto("about:blank");
+        await page.goto(url);
+        await page.waitForFunction(() => globalThis.holospace && (window.holospace.verdict != null || window.holospace.error != null), null, { timeout: 120_000 });
+        assert.equal(new URL(page.url()).pathname, "/space.html", "index.html sent the visit to space.html");
+        assert.deepEqual(await page.evaluate(() => [window.holospace.verdict, window.holospace.error, window.holospace.welcome ?? false]), ["verified", null, false]);
+        assert.deepEqual(await page.evaluate(() => window.holospace.start), { asked: "nothing", setting: "shown", choice: "new", answer: "project" }, "the kernel said what a new project asked for by its link does");
+        const asked = new URLSearchParams(new URL(page.url()).hash.slice(1));
+        assert.deepEqual([[...asked.keys()], asked.get("app"), asked.get("holo"), /^[0-9a-f]{64}$/.test(asked.get("new"))], [["app", "holo", "edit", "new"], starter, "./starter/app.holo", true]);
+        await page.waitForFunction(() => window.holospace.terminal?.workspace != null, null, { timeout: 120_000 });
+        assert.deepEqual(await page.evaluate(async () => (await window.holospace.terminal.workspace.readDirectory("")).map((entry) => entry.name)), [], "its workspace is empty: the editor opens on its start view");
+        return asked.get("new");
+      };
+      const first = await visit();
+      assert.notEqual(await visit(), first);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
   test(`${name}: New Project opens the starter app, verified, with no bar; the link opens it again; the start page can be turned off`, async () => {
     const browser = await playwright[name].launch();
     try {
