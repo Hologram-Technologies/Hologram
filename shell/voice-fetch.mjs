@@ -31,6 +31,8 @@ export const VOICE_FILES = [
   ["wllama.index.js", `${WLLAMA}index.js`, 196172, "062c3fbaa266dea3ee991c699c176c21cf22e7199b0cac6481182b8708fc703b"],
   ["wllama.wasm", "https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/wasm/wllama.wasm", 10838652, "b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6"],
   ["wllama-compat.wasm", "https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm", 17641894, "6c5445f579a152c19ccad65aacebb57084d1db2f1b87ad473fa3acc0051ac72f"],
+  // A person speaking, for the end-to-end test (test/voice-e2e.browser.test.mjs): John F. Kennedy, 1961, public domain.
+  ["jfk.wav", "https://raw.githubusercontent.com/ggerganov/whisper.cpp/v1.7.4/samples/jfk.wav", 352078, "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e"],
   ["ort.wasm.bundle.min.mjs", `${ORT}ort.wasm.bundle.min.mjs`, 77024, "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd"],
   ["ort-wasm-simd-threaded.wasm", `${ORT}ort-wasm-simd-threaded.wasm`, 14848852, "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"],
   ["ort-wasm-simd-threaded.mjs", `${ORT}ort-wasm-simd-threaded.mjs`, 24738, "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3"],

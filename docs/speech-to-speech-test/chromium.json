@@ -1,0 +1,505 @@
+{
+ "browser": "chromium",
+ "version": "141.0.7390.37",
+ "prefer": "best",
+ "gpuAsked": false,
+ "runs": 5,
+ "load": {
+  "kernelMs": 110.39499999582767,
+  "totalMs": 8815.364999994636,
+  "hw": {
+   "threads": 4,
+   "gpu": false,
+   "f16": false,
+   "cores": 24
+  },
+  "plan": {
+   "threads": 4,
+   "gpu": false,
+   "f16": false,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebAssembly",
+   "llm": "WebAssembly",
+   "notes": [],
+   "loadMs": 8646.405000001192
+  },
+  "stages": [
+   [
+    "Loading speech recognition (4 threads)…",
+    168.95499999821186
+   ],
+   [
+    "Loading the voice…",
+    1590.155000001192
+   ],
+   [
+    "Loading the language model…",
+    4881.629999995232
+   ]
+  ],
+  "files": {
+   "kernels/holospace-kernel.holo": 1932141,
+   "kernels/holospace-voice-kernel.holo": 1049455,
+   "test/.models/ort.wasm.bundle.min.mjs": 77024,
+   "test/.models/ort-wasm-simd-threaded.wasm": 14848852,
+   "test/.models/ort-wasm-simd-threaded.mjs": 24738,
+   "test/.models/silero_vad.onnx": 2243022,
+   "test/.models/moonshine_encoder.onnx": 7937661,
+   "test/.models/moonshine_decoder.onnx": 20243286,
+   "test/.models/moonshine_tokenizer.json": 3761754,
+   "test/.models/misaki_us_gold.json": 3000469,
+   "test/.models/misaki_us_silver.json": 3099517,
+   "test/.models/kokoro_tokenizer.json": 3497,
+   "test/.models/kokoro_af_heart.bin": 522240,
+   "test/.models/kokoro_q8f16.onnx": 86033585,
+   "test/.models/wllama.index.js": 196172,
+   "test/.models/wllama.wasm": 10838652,
+   "test/.models/qwen2.5-0.5b-instruct-q4_0.gguf": 428730208
+  },
+  "isolated": true,
+  "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.7390.37 Safari/537.36"
+ },
+ "stages": {
+  "jfk": {
+   "vadMsPerFrame": 0.4261078717235921,
+   "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+   "sttMs": 394.92499999701977,
+   "audioS": 11,
+   "ttsMs": 1728.2750000059605,
+   "ttsAudioS": 4,
+   "ttsRtf": 0.43206875000149014
+  },
+  "question": {
+   "vadMsPerFrame": 0.2397761193674002,
+   "text": "What is the capital of France?",
+   "sttMs": 81.84000000357628,
+   "audioS": 2.175,
+   "ttsMs": 1762.7400000095367,
+   "ttsAudioS": 4,
+   "ttsRtf": 0.4406850000023842
+  }
+ },
+ "onset": {
+  "question": {
+   "vad": 480,
+   "bargeVad": 640
+  },
+  "jfk": {
+   "vad": 576,
+   "bargeVad": 768
+  }
+ },
+ "turns": {
+  "question": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 542.2399999946356,
+      "transcript": 611.4249999970198,
+      "sttAlone": 68.94499999284744,
+      "firstToken": 1059.4249999970198,
+      "firstClause": 1183.7449999898672,
+      "firstAudio": 2231.905000001192
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 537.3499999940395,
+      "transcript": 606.5400000065565,
+      "sttAlone": 69.17000000178814,
+      "firstToken": 787.0699999928474,
+      "firstClause": 912.2150000035763,
+      "firstAudio": 1967.8149999976158
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 545.4350000023842,
+      "transcript": 610.4699999988079,
+      "sttAlone": 65.01999999582767,
+      "firstToken": 803.5099999904633,
+      "firstClause": 931.0949999988079,
+      "firstAudio": 1997.4350000023842
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 542.8349999934435,
+      "transcript": 613.1550000011921,
+      "sttAlone": 70.3049999922514,
+      "firstToken": 815.4899999946356,
+      "firstClause": 965.4249999970198,
+      "firstAudio": 1998.780000001192
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 543.3449999988079,
+      "transcript": 621.4050000011921,
+      "sttAlone": 78.04500000178814,
+      "firstToken": 805.9749999940395,
+      "firstClause": 940.2099999934435,
+      "firstAudio": 1997.1449999958277
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 542.8349999934435,
+    "transcript": 611.4249999970198,
+    "sttAlone": 69.17000000178814,
+    "firstToken": 805.9749999940395,
+    "firstClause": 940.2099999934435,
+    "firstAudio": 1997.4350000023842,
+    "gap": null,
+    "audioS": 2.3
+   }
+  },
+  "jfk": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "As an AI language model, I can perform a wide range of tasks, including answering questions, generating text, providing information, and performing tasks related to language and natural language processing.",
+     "firstClause": "As an AI language model,",
+     "ms": {
+      "endpoint": 129.55999998748302,
+      "transcript": 231.21499998867512,
+      "sttAlone": 101.65000000596046,
+      "firstToken": 532.7049999982119,
+      "firstClause": 695.3299999982119,
+      "firstAudio": 1907.9599999934435
+     },
+     "audioS": 15.049999999999999,
+     "sounds": 3,
+     "gapsMs": [
+      3448.329999998212,
+      2253.8250000029802
+     ],
+     "heardBack": "As an AI language model. I can perform a wide range of tasks, including answering questions, generating text, providing information. And performing tasks related to language and natural language processing.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "As an AI language model, I can perform a wide range of tasks, including answering questions, generating text, providing information, and performing tasks related to language and natural language processing.",
+     "firstClause": "As an AI language model,",
+     "ms": {
+      "endpoint": 128.45499999821186,
+      "transcript": 211.62999999523163,
+      "sttAlone": 83.15999999642372,
+      "firstToken": 473.4450000077486,
+      "firstClause": 601.2000000029802,
+      "firstAudio": 1576.7999999970198
+     },
+     "audioS": 15.049999999999999,
+     "sounds": 3,
+     "gapsMs": [
+      4182.135000005364,
+      2882.7250000089407
+     ],
+     "heardBack": "As an AI language model. I can perform a wide range of tasks, including answering questions, generating text, providing information. And performing tasks related to language and natural language processing.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "As an AI language model, I can perform a wide range of tasks, including answering questions, generating text, providing information, and performing tasks related to language and natural language processing.",
+     "firstClause": "As an AI language model,",
+     "ms": {
+      "endpoint": 94.66000001132488,
+      "transcript": 198.81500001251698,
+      "sttAlone": 104.13500000536442,
+      "firstToken": 1700.2150000035763,
+      "firstClause": 1871.7600000053644,
+      "firstAudio": 3181.280000001192
+     },
+     "audioS": 15.049999999999999,
+     "sounds": 3,
+     "gapsMs": [
+      3330.8850000053644,
+      2641.8199999928474
+     ],
+     "heardBack": "As an AI language model. I can perform a wide range of tasks, including answering questions, generating text, providing information. And performing tasks related to language and natural language processing.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "As an AI language model, I can perform a wide range of tasks, including answering questions, generating text, providing information, and performing tasks related to language and natural language processing.",
+     "firstClause": "As an AI language model,",
+     "ms": {
+      "endpoint": 100.87000000476837,
+      "transcript": 208.4350000023842,
+      "sttAlone": 107.55500000715256,
+      "firstToken": 2123.5250000059605,
+      "firstClause": 2307.3799999952316,
+      "firstAudio": 3622.3649999946356
+     },
+     "audioS": 15.049999999999999,
+     "sounds": 3,
+     "gapsMs": [
+      3560.7749999910593,
+      2673.8349999934435
+     ],
+     "heardBack": "As an AI language model. I can perform a wide range of tasks, including answering questions, generating text, providing information. And performing tasks related to language and natural language processing.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "As an AI language model, I can perform a wide range of tasks, including answering questions, generating text, providing information, and performing tasks related to language and natural language processing.",
+     "firstClause": "As an AI language model,",
+     "ms": {
+      "endpoint": 94.96000000834465,
+      "transcript": 189.7900000065565,
+      "sttAlone": 94.8200000077486,
+      "firstToken": 2603.255000010133,
+      "firstClause": 2768.3400000035763,
+      "firstAudio": 4083.1050000041723
+     },
+     "audioS": 15.049999999999999,
+     "sounds": 3,
+     "gapsMs": [
+      4125.129999995232,
+      2896.4099999964237
+     ],
+     "heardBack": "As an AI language model. I can perform a wide range of tasks, including answering questions, generating text, providing information. And performing tasks related to language and natural language processing.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 100.87000000476837,
+    "transcript": 208.4350000023842,
+    "sttAlone": 101.65000000596046,
+    "firstToken": 1700.2150000035763,
+    "firstClause": 1871.7600000053644,
+    "firstAudio": 3181.280000001192,
+    "gap": 3113.647500000894,
+    "audioS": 15.049999999999999
+   }
+  }
+ },
+ "pauses": {
+  "heard": [
+   "And so my fellow Americans.",
+   "As not.",
+   "What your country can do for you",
+   "What ask what you can do for your country?"
+  ],
+  "bargeIns": 3,
+  "states": [
+   "listening",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "speaking",
+   "idle"
+  ]
+ },
+ "barge": {
+  "fired": true,
+  "msFromSecondSpeechStart": 718.984999999404,
+  "answerHadLeftMs": 718.9200000017881,
+  "stops": 1,
+  "cutSound": true,
+  "playedAfterCut": 0,
+  "stateAfter": "hearing"
+ },
+ "ide": {
+  "asked": {
+   "answer": "ask",
+   "size": 135000000
+  },
+  "started": "listening",
+  "stopped": "stopped",
+  "heard": "What is the capital of France?",
+  "typedSpoken": false,
+  "plan": {
+   "threads": 4,
+   "gpu": false,
+   "f16": false,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebAssembly",
+   "llm": null,
+   "notes": [],
+   "loadMs": 5239.20000000298
+  },
+  "ms": {
+   "heard": 635.9600000083447,
+   "firstToken": 1048.6500000059605,
+   "firstAudio": 3455.410000011325
+  },
+  "sounds": 3,
+  "gapsMs": [
+   1929.6949999928474,
+   1082.5100000053644
+  ],
+  "heardBack": "The build passed and all three theorems approved. The Move Word refuses an occupied square. Nothing else changed.",
+  "states": [
+   "listening",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "speaking",
+   "listening",
+   "idle"
+  ]
+ },
+ "errors": []
+}

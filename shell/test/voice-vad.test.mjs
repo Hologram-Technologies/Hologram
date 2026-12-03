@@ -1,0 +1,48 @@
+// Voice activity (voice-engines.mjs openVad): Silero v5 reads each 512-sample frame after the 64 samples that came
+// before it. Without them its probabilities stay low: measured in Chromium, speech was detected 544 to 896 ms after it
+// began, and the stricter detector used while the answer is spoken never fired on a 1.9 s question
+// (docs/SPEECH-TO-SPEECH-TEST.md). The model is stood in for; what it is given is what is held here.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CONTEXT, FRAME, openVad } from "../voice-engines.mjs";
+import { PREROLL_MS } from "../voice.mjs";
+
+const ort = { Tensor: class { constructor(type, data, dims) { Object.assign(this, { type, data, dims }); } } };
+const session = (seen, p) => ({ run: async ({ input, state }) => { seen.push(input); return { stateN: state, output: { data: [p(seen.length - 1)] } }; } });
+const ramp = (from) => Float32Array.from({ length: FRAME }, (_, i) => from + i);
+
+test("each frame is given to the model after the 64 samples before it; the first after silence", async () => {
+  const seen = [];
+  const vad = openVad(ort, session(seen, () => 0));
+  await vad(ramp(0)); await vad(ramp(1000)); await vad(ramp(5000));
+  assert.deepEqual(seen.map((t) => t.dims), [[1, CONTEXT + FRAME], [1, CONTEXT + FRAME], [1, CONTEXT + FRAME]]);
+  assert.deepEqual([...seen[0].data.subarray(0, CONTEXT)], new Array(CONTEXT).fill(0));
+  assert.deepEqual([...seen[0].data.subarray(CONTEXT)], [...ramp(0)]);
+  assert.deepEqual([...seen[1].data.subarray(0, CONTEXT)], [...ramp(0).subarray(FRAME - CONTEXT)], "the context is the end of the frame before");
+  assert.deepEqual([...seen[2].data.subarray(0, CONTEXT)], [...ramp(1000).subarray(FRAME - CONTEXT)]);
+  assert.deepEqual([...seen[2].data.subarray(CONTEXT)], [...ramp(5000)]);
+});
+
+test("two detectors on one model keep their own context", async () => {
+  const seen = [];
+  const s = session(seen, () => 0);
+  const a = openVad(ort, s), b = openVad(ort, s);
+  await a(ramp(0)); await b(ramp(9000)); await a(ramp(100));
+  assert.deepEqual([...seen[2].data.subarray(0, CONTEXT)], [...ramp(0).subarray(FRAME - CONTEXT)]);
+});
+
+test("speech after 160 ms of it, silence after 500 ms without it; a short frame is padded", async () => {
+  const seen = [];
+  const vad = openVad(ort, session(seen, (n) => (n < 5 ? 0.9 : 0.1)));
+  const said = [];
+  for (let i = 0; i < 22; i += 1) said.push(await vad(i === 0 ? new Float32Array(100) : new Float32Array(FRAME)));
+  assert.equal(said.indexOf("speech"), 4, "the fifth frame: 160 ms");
+  assert.equal(said.indexOf("silence"), 20, "sixteen frames later: 512 ms");
+  assert.equal(seen[0].data.length, CONTEXT + FRAME);
+});
+
+// Measured (test/voice-e2e.browser.test.mjs): the detector says "speech" 320 ms after a person begins, so with 300 ms
+// kept from before it the first word was cut ("what your country can do" heard as "we can do", Firefox).
+test("the audio kept from before speech was detected covers the detector's delay", () => {
+  assert.ok(PREROLL_MS >= 480, `PREROLL_MS is ${PREROLL_MS}`);
+});

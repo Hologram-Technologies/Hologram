@@ -37,4 +37,8 @@ test("every module the published pages and public modules reach is published", (
   for (const entry of ENTRIES) walk(entry);
   assert.deepEqual(missing.sort(), [], `left off pages.yml's list: ${missing.join(", ")}`);
   assert.ok(seen.has("node-host.mjs") && seen.has("jsh.mjs") && seen.has("network.mjs"), "the walk reaches the Node runtime's modules");
+  // The voice (ide-voice.mjs) is reached from space.html, and its pinned files are fetched by the piece tables in
+  // models/, which no import names: without the folder the weights word never answers run on the published site.
+  assert.ok(seen.has("ide-voice.mjs") && seen.has("voice-models.mjs"), "the walk reaches the voice's modules");
+  assert.ok(published("models/x.json"), "models/ (the piece tables of every pinned model) is published");
 });

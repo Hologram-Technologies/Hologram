@@ -8,6 +8,7 @@
 // embedder does (agent-models.mjs); the session is given its verified bytes and fetches nothing.
 export const RATE = 16000;
 export const FRAME = 512; // Silero's frame at 16 kHz: 32 ms
+export const CONTEXT = 64; // and the samples before each frame that Silero v5 reads with it
 
 /** Audio at any rate and channel count as 16 kHz mono: channels averaged, then each output sample the mean of its span. */
 export function to16k(channels, rate) {
@@ -52,10 +53,15 @@ export function wav16k(bytes) {
 export function openVad(ort, session, { threshold = 0.5, low = 0.35, minSpeechMs = 160, minSilenceMs = 500 } = {}) {
   let state = new ort.Tensor("float32", new Float32Array(2 * 128), [2, 1, 128]);
   const sr = new ort.Tensor("int64", BigInt64Array.from([BigInt(RATE)]), []);
-  let talking = false, run = 0;
+  let talking = false, run = 0, context = new Float32Array(CONTEXT);
   const frameMs = (FRAME / RATE) * 1000;
   return async function vad(frame) {
-    const input = new ort.Tensor("float32", frame.length === FRAME ? frame : Float32Array.from({ length: FRAME }, (_, i) => frame[i] ?? 0), [1, FRAME]);
+    // Silero v5 reads each frame after the 64 samples that came before it (its own wrapper prepends them). Without
+    // them its probabilities stay low, and speech is detected late or not at all.
+    const x = new Float32Array(CONTEXT + FRAME);
+    x.set(context); x.set(frame.length === FRAME ? frame : frame.subarray(0, FRAME), CONTEXT);
+    context = x.slice(FRAME);
+    const input = new ort.Tensor("float32", x, [1, x.length]);
     const out = await session.run({ input, state, sr });
     state = out.stateN;
     const p = out.output.data[0];

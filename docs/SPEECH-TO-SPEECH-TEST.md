@@ -1,0 +1,231 @@
+# Speech to speech: test report
+
+Tested 2026-12-03 on one machine. The numbers are measurements, not benchmarks.
+
+## Verdict
+
+| Claim | Verdict | Why, in one line |
+|---|---|---|
+| Fast | Partly met | Chrome: first sound 2.0 to 2.2 s after the person stops. WebKit 5.6 s. Firefox 7 s or more. A conversation needs about 1 s. |
+| 100% browser native | Partly met | Hearing, transcribing and speaking run in the tab. In the IDE the answer comes from the model provider the person granted, over HTTPS. First use downloads from three outside hosts. |
+| Seamlessly integrated in the IDE | Partly met | The holospace side is wired, proved and tested. The pinned Prism IDE does not ship the panel with the microphone button, so a person cannot start it today. |
+
+The reference is [huggingface/speech-to-speech](https://github.com/huggingface/speech-to-speech): voice activity detection, speech to text, a language model and text to speech, as one loop that can be interrupted.
+
+## What was run
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Read the code and say what exists | Run |
+| 2 | Existing tests | Run: 195 of 195 passed for the voice, kernel, bridge and policy tests. Whole unit suite: see section 2. |
+| 3 | End to end in a real page, recorded speech in | Run in Chromium, Chrome with WebGPU and WebKit: passed. Firefox: partly (see section 3). |
+| 4 | Speed in the page | Run, medians of 5 turns (3 where said) |
+| 5 | Integration in the IDE | Partly run: the IDE's voice module with the real engines under `space.html`'s own policy. Not run in the real IDE (it has no microphone button yet). |
+| 6 | Gaps | Written, section 6 |
+
+Not run, stated plainly:
+
+* A live microphone, the browser's permission prompt, and echo cancellation (headless browsers have none).
+* The real Prism IDE with the panel, and a real model provider answering.
+* The first-use download of the GPU's files (410 MB). The CPU's files (142 MB) were downloaded for real.
+* Stock Firefox and Safari. Firefox and WebKit here are Playwright's builds.
+* The whole `npm run test:browser` suite.
+* The uncommitted work in the other worktree (`.claude/worktrees/eager-murdock-da86e2`, 7 files). Nothing there was run. Read without changing it, it already holds a fix for one defect below (the silence between sentences).
+
+The branch was first brought up to `origin/main` by merging `origin/claude/rag-anything-parity`, which already holds all of `main`. Seven small conflicts, each resolved by keeping both sides' words.
+
+Machine: AMD Ryzen AI Max 390 (24 threads), Radeon 8050S, Windows 11. Browsers: Chromium 141 (headless, no GPU), Chrome 158 (WebGPU), Firefox 142 and WebKit 26 (Playwright's builds).
+
+## 1. What exists
+
+| Stage | Model | Where it runs | Size |
+|---|---|---|---|
+| Voice activity | Silero VAD v5 | The tab, WebAssembly (onnxruntime-web 1.31.1) | 2.2 MB |
+| Speech to text | Moonshine Tiny, int8 | The tab, WebAssembly, up to 4 threads | 32 MB |
+| Language model, test page | Qwen2.5 0.5B Instruct, q4 (wllama) | The tab, WebGPU or WebAssembly | 429 MB, plus 11 to 29 MB of runtime |
+| Language model, IDE | The IDE's agent | The provider the person granted: Anthropic, an OpenAI-compatible endpoint, or Gemini | Leaves the tab |
+| Text to speech | Kokoro 82M, voice af_heart | The tab: WebGPU (fp32, rewritten in the tab), else WebAssembly (q8f16) | 326 MB or 86 MB |
+
+Everything runs on the page's main thread plus onnxruntime's own worker threads. There is no server of ours.
+
+What leaves the tab or comes from outside:
+
+* First use downloads the files from `huggingface.co`, `cdn.jsdelivr.net` and `raw.githubusercontent.com`, after the person's yes. Each 1 MiB piece is checked against its BLAKE3 label and kept. Measured: 141.8 MB (the CPU's set) in 18.9 s, in 143 requests. With the network then cut, the files opened again in 370 ms and the engines heard and spoke correctly.
+* In the IDE, what the person said is sent as text to the agent's model provider. No in-tab model answers there.
+* The panel's download card says everything is "heard and spoken here, offline". That is true of the audio and not of the answer.
+
+Sizes for a first use in the IDE: 142 MB on a machine without WebGPU, 410 MB with it. The test page needs 955 MB.
+
+## 2. The existing tests
+
+`node --test test/voice.test.mjs test/ide-voice.test.mjs test/kernels.test.mjs test/host.test.mjs test/ide-bridge.test.mjs test/csp.test.mjs test/ide-extension.test.mjs`: 195 passed, 0 failed, after the merge.
+
+These use stand-in engines. No test on the branch ran a real model in a real browser. `test/ide-panel.browser.test.mjs` runs the panel against a scripted stand-in for the holospace.
+
+`test/site.test.mjs` (from `main`) failed after the merge: 11 modules the page imports, the voice's among them, were not on the list of files the site publishes, and neither was `models/`. On the published site the page would not have loaded. Fixed (section 7).
+
+The whole unit suite (`npm test`) and the voice kernel's `prism-code check`: results are in the pull request's description, since they finished after this was written.
+
+## 3. End to end in a real page
+
+`shell/test/voice-e2e.browser.test.mjs` (new) feeds a recording at real time, one 32 ms frame at a time, as the microphone would. The real engines run. Every state change is asked of the voice kernel. The speaker is replaced by one that keeps the audio and takes as long as the sound lasts.
+
+Two recordings:
+
+* A question in the loop's own voice: "What is the capital of France?" (2.2 s, with a clean end).
+* A person: John F. Kennedy, 1961, from whisper.cpp's samples (public domain). One phrase with no pause, and the whole 11 s sentence with its pauses.
+
+| | Chromium 141, CPU | Chrome 158, WebGPU | WebKit 26 | Firefox 142 |
+|---|---|---|---|---|
+| Heard "What is the capital of France?" | Yes, 5 of 5 | Yes, 5 of 5 | Yes, 5 of 5 | Yes, 5 of 5 |
+| Answer | "The capital of France is Paris." | Same | Same | Same |
+| The answer's audio, transcribed again | Same words | Same words | Same words | Same words |
+| The person's phrase heard word for word | Yes | Yes | Yes | 3 of 5; one turn heard nothing |
+| Speaking over the answer stops it | After 719 ms | After 710 ms | After 712 ms | Not reached |
+| Result | Passed | Passed | Passed | Failed |
+
+The synthesized answers are kept as WAV files when `OUT` is set. One is in `docs/speech-to-speech-test/`.
+
+Firefox: the question turns pass on both the CPU and the GPU path. With the person's phrase it misheard the first words twice and once heard nothing. The cause is not established. The same audio is heard correctly in the other browsers, and the whole 11 s file is transcribed correctly in Firefox too.
+
+Where each engine ran, chosen by the kernel's place word:
+
+| Browser | Threads | Voice | Answer |
+|---|---|---|---|
+| Chromium 141 headless | 4 | WebAssembly (no GPU offered) | WebAssembly |
+| Chrome 158 | 4 | WebGPU | WebGPU |
+| Firefox 142, headed | 4 | WebGPU | WebAssembly: the GPU model failed its canary and was dropped, as designed |
+| WebKit 26 | 1 | WebAssembly | WebAssembly |
+
+A sentence with pauses is cut apart. The loop ends a question after 500 ms of silence. The whole Kennedy sentence has pauses of 1.1 s and 0.84 s. It was heard as four separate questions ("And so my fellow Americans." / "As not." / "What your country can do for you" / "What ask what you can do for your country?"), with three interruptions of answers that had barely begun.
+
+## 4. Speed
+
+### Time to first use
+
+| | Chromium CPU | Chrome WebGPU | WebKit | Firefox CPU |
+|---|---|---|---|---|
+| Test page: load all engines, files local | 8.8 s (585 MB) | 12.1 s (853 MB) | 15.1 s | 43.1 s |
+| As the IDE has it (no language model) | 5.1 s (145 MB) | 8.0 s (413 MB) | 5.9 s | Not run |
+| Download, CPU's set, this connection | 18.9 s (142 MB) | Not run (410 MB) | Not run | Not run |
+
+The kernels open in 0.1 s.
+
+### One turn, on the test page
+
+Milliseconds from the end of speech, medians of 5 turns, the synthesized question.
+
+| | Chromium CPU | Chrome WebGPU | WebKit | Firefox CPU | Firefox WebGPU voice |
+|---|---|---|---|---|---|
+| Question ended (500 ms of silence) | 543 | 545 | 551 | 513 | 514 |
+| Transcript | 611 | 653 | 712 | 1,158 | 1,155 |
+| First token of the answer | 806 | 919 | 1,693 | 4,029 | 4,125 |
+| First clause ready to speak | 940 | 1,065 | 2,159 | 5,386 | 5,422 |
+| First sound | 1,997 | 2,149 | 5,639 | 20,775 | 7,518 |
+
+Where the 2.0 s goes in Chromium: 0.54 s waiting to be sure the person stopped, 0.07 s transcribing, 0.2 s to the first token, 0.13 s to the end of the first clause, 1.06 s synthesizing that clause before any of it plays.
+
+WebGPU did not make the turn faster on the test page. The voice and the language model share the GPU, and the voice's real-time factor rose from 0.32 alone to about 0.47.
+
+With the person's phrase the end of speech is not sharp, so these are from the moment the question ended: first sound after 3,080 ms (Chromium CPU), 2,183 ms (Chrome WebGPU), 12,447 ms (WebKit). They are later than the first row's because the earlier turns are in the prompt, and the model reads the whole prompt again each turn.
+
+### Each engine alone
+
+| | Chromium CPU | Chrome WebGPU | WebKit | Firefox CPU | Firefox WebGPU |
+|---|---|---|---|---|---|
+| Voice activity, per 32 ms frame | 0.43 ms | 0.29 ms | 0.48 ms | 4.94 ms | 2.74 ms |
+| Transcribing 11 s of speech | 395 ms | 294 ms | 768 ms | 3,961 ms | 2,879 ms |
+| Voice, real-time factor (below 1 is faster than speech) | 0.43 | 0.32 | 1.52 | 8.08 | 0.74 |
+
+Playwright's Firefox ran the same WebAssembly about ten times slower than Chromium. Whether stock Firefox does is not known.
+
+### One turn, as the IDE has it
+
+The page under `space.html`'s own policy and not cross-origin isolated, as the published site serves it, so WebAssembly has one thread. The IDE's agent is replaced by a script: first token 400 ms after the transcript, then 40 words a second, three sentences. One run each.
+
+| | Heard | First sound | Silence between sentences |
+|---|---|---|---|
+| Chromium, CPU, 1 thread | 644 ms | 4,365 ms | 3.1 s, 1.7 s |
+| Chrome with a GPU, as committed | 652 ms | 4,273 ms | 3.3 s, 2.2 s |
+| Chrome with a GPU, after the fix in section 7 | 651 ms | 2,230 ms | 0.9 s, 0.7 s |
+| WebKit, 1 thread | 758 ms | 7,048 ms | 4.8 s, 2.6 s |
+
+As committed, the GPU voice never opened on the IDE's page. See section 7.
+
+### Against the reference
+
+The reference's README states no measured latency. Its `docs/response-latency.md` defines what its server logs ("e2e" runs "from estimated speech end to the first audio block yielded by TTS") and shows one example log line with `e2e=2.01s`, not labelled as a measurement and with no hardware named. So there is no published figure to beat or miss. By that definition this loop's first sound is at 2.0 to 2.2 s in Chrome.
+
+The reference's defaults are far larger models (Parakeet TDT 0.6B, Qwen3.5 4B, Qwen3-TTS 1.7B) on a GPU with 24 GB or a Mac with 16 GB. This loop runs models of 28 MB, 0.5B and 82M in a tab.
+
+## 5. Integration in the IDE
+
+How a person starts and stops it, as designed: one microphone button in the Agent panel, or Ctrl/Cmd+Shift+Space. The first press shows a card with the download size and "Download and talk". Then the browser asks once for the microphone, for the holospace's origin. A second press stops everything. What is heard appears as the person's own message, and the answer to a spoken message is spoken. A typed message is never spoken.
+
+What holds:
+
+* `shell/space.html` is byte for byte the same as on `main`. Its Content Security Policy and Trusted Types are unchanged. The voice's engines load and run under that policy (measured, section 4).
+* Every new capability is a kernel word with a scenario and theorems, as `AGENTS.md` R3 requires: HK-70 voice (11 theorems), HK-72 turn (8), HK-73 relay (8), HK-74 place (7), in `voice/model/ids.toml` and `voice/features/suites/holospace.feature`. The built kernel is pinned in `shell/kernels/kernel.json` and held to each word's table by `test/kernels.test.mjs`.
+* The IDE's voice module, with the real engines, asked before fetching, listened, sent what it heard, spoke the scripted agent's answer and stopped, in Chromium and WebKit.
+
+What does not:
+
+* The pinned Prism IDE (`shell/ide.json`, label `blake3:56753c66…`) ships the agent panel without the microphone. Its `panel.js` and `extension.js` contain no voice code. The panel's files come from the IDE's own release, not from this repository, so merging this branch gives a person no button. Prism IDE has to be released with this branch's `shell/ide-extension/` and pinned again.
+* Nothing was tested in the real IDE, with a real microphone, or with a real provider answering.
+* The site sends no cross-origin isolation headers, so in the IDE WebAssembly has one thread. Without WebGPU the voice then runs at 0.85 of real time and every sentence is late.
+
+## 6. Gaps
+
+What the reference does that this does not:
+
+* It decides when a turn has ended with a model (Smart Turn), and waits longer when the sentence sounds unfinished. Here a fixed 500 ms of silence ends the question, which cuts a person who pauses.
+* It streams audio out of the voice as it is made, for the engines that can. Here a whole clause is synthesized before any of it plays.
+* Many languages, with detection. Here English only, one voice.
+* Tool calling from the voice loop, voice choice and cloning, noise suppression of its own.
+* A choice of larger, more accurate models. Here the small ones a tab can hold.
+
+What would make it feel seamless, in order of effect:
+
+1. Ship the panel in Prism IDE. Until then there is nothing to use.
+2. Remove the silence between sentences. Each sentence is synthesized only after the one before has finished playing, which leaves 0.7 to 4.8 s of silence. Synthesizing ahead removes it. The other worktree holds this change, uncommitted and untested here.
+3. Cut the first sound. Speak the first few words, not the first clause: 1 s of audio takes about 0.3 s on the GPU against 1.06 s for a clause.
+4. Cut the wait for the end of a question. Begin transcribing at a 200 ms pause and keep the result if nothing more is said, and wait longer when the sentence is unfinished.
+5. Give the IDE's page threads (cross-origin isolation), or the CPU voice stays slower than speech there.
+6. Keep the model's state between turns, so the prompt is not read again each time.
+7. Say in the download card that the answer comes from the person's model provider.
+
+## 7. Defects found and fixed here
+
+Each is small, and each has a test that fails without it.
+
+| Defect | Effect, measured | Fix | Test |
+|---|---|---|---|
+| Silero v5 was given each frame without the 64 samples before it, which the model expects | Speech detected 544 to 896 ms after it began. Speaking over the answer was not noticed at all for a 1.9 s question, and after 1,472 ms for the person's phrase. After: 480 to 576 ms, and 640 to 768 ms. | `shell/voice-engines.mjs` | `shell/test/voice-vad.test.mjs` |
+| 300 ms of audio kept from before speech is detected, against a detection delay of 320 ms | The first word of a question could be cut | `PREROLL_MS = 500` in `shell/voice.mjs` | `shell/test/voice-vad.test.mjs` |
+| The site build did not publish the voice's modules or `models/` | `space.html` would not load on the published site | `.github/workflows/pages.yml` | `shell/test/site.test.mjs` |
+| The GPU runtime fetched its WebAssembly from a `blob:` URL, which `space.html`'s policy does not allow | On the IDE's page the GPU voice never opened and fell back to one CPU thread: first sound 4.3 s instead of 2.2 s | The bytes are handed over directly. The policy is unchanged. `shell/voice-local.mjs` | `AS=space GPU=1` in `shell/test/voice-e2e.browser.test.mjs` |
+
+Found and not fixed: the items in section 6, Firefox's mishearing, and that the test page's own language model (wllama) cannot load under `space.html`'s policy for the same `blob:` reason. The last does not matter in the IDE, where the agent answers, but it would for any in-tab model on that page.
+
+## 8. Toward real time
+
+Asked for during the test: use BLAKE3 content addressing and [Hologram](https://github.com/Hologram-Technologies/hologram) to cut latency, use the best hardware on each machine, load fast in any browser, and stay lean. What the measurements say about each:
+
+* **Best hardware, automatically.** This exists and works: the place word tries WebGPU, checks it with a canary, and falls back. Chrome took the GPU for both engines. Firefox took it for the voice and correctly refused it for the language model. The one place it failed silently is fixed in section 7.
+* **Content addressing.** It already makes loading repeatable and offline: every piece is fetched and kept by its BLAKE3 label, and a second open took 370 ms. It can remove repeated work: a sentence already spoken, by the label of its phonemes and voice; the GPU's rewritten Kokoro model, by the label of its source, instead of rewriting it each load; a transcript, by the label of its audio. It cannot shorten work done for the first time, and the first sound of a new answer is new work.
+* **Hologram.** Read today, its compiler takes its own graph format, not ONNX. Its operator list has no LSTM, no one-dimensional convolution and no Fourier transform, which Silero and Kokoro need. Its documents show no WebGPU path in a browser. Its published speed figures are native or under wasmtime. Running these three models on it means porting them and extending Hologram first. That is a project of its own, and nothing here measures what it would gain.
+* **Lean.** The GPU voice costs 326 MB to download against 86 MB for the CPU voice, for a real-time factor of 0.27 against 0.43 with four threads. A half-precision model made right for the GPU would halve the download; the published one gives only NaN on this path (docs/SPEECH-TO-SPEECH.md).
+
+The shortest path to a turn that feels live, from the time budget in section 4: items 2, 3 and 4 of section 6. Together they would bring the first sound from about 2.0 s to about 1 s in Chrome, by arithmetic on the measured parts. That figure is an estimate and has not been measured.
+
+## Run it again
+
+```
+cd shell
+node voice-fetch.mjs                                  # the pinned files, 955 MB, each checked by SHA-256
+OUT=out node --test test/voice-e2e.browser.test.mjs    # Chromium, Firefox, WebKit
+GPU=1 BROWSERS=chromium OUT=out node --test test/voice-e2e.browser.test.mjs
+AS=space GPU=1 PINNED=1 BROWSERS=chromium OUT=out node --test test/voice-e2e.browser.test.mjs
+```
+
+The raw results of the runs above are in `docs/speech-to-speech-test/`.

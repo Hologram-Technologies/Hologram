@@ -9,7 +9,7 @@
 import { ask } from "./agent-kernel.mjs";
 
 export const RATE = 16000;
-export const PREROLL_MS = 300; // audio kept from before speech was detected, so the first syllable is not lost
+export const PREROLL_MS = 500; // audio kept from before speech was detected, so the first words are not lost
 export const MAX_QUESTION_S = 30;
 
 /** Sentences from a stream of text: each returned as soon as it ends (. ! ? or a line break), the rest kept. */

@@ -93,7 +93,10 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
     try {
       const ortGpu = await import(blobUrl(await bytes("ortGpu")));
       const gw = await bytes("ortGpuWasm");
-      ortGpu.env.wasm.wasmPaths = { mjs: blobUrl(await bytes("ortGpuGlue")), wasm: blobUrl(gw, "application/wasm") };
+      // The WebAssembly is handed over as bytes, not as a blob: URL to fetch: space.html's policy lets a page connect
+      // to its own origin and HTTPS, not to blob:, and there the GPU voice never opened (docs/SPEECH-TO-SPEECH-TEST.md).
+      ortGpu.env.wasm.wasmBinary = gw.buffer.slice(gw.byteOffset, gw.byteOffset + gw.byteLength);
+      ortGpu.env.wasm.wasmPaths = { mjs: blobUrl(await bytes("ortGpuGlue")) };
       ortGpu.env.wasm.numThreads = 1;
       const s = await ortGpu.InferenceSession.create(kokoroForGpu(await bytes("ttsFp32")), { executionProviders: ["webgpu"], graphOptimizationLevel: "all" });
       const candidate = E.openKokoro(ortGpu, s, { vocab, voice, phonemize });
