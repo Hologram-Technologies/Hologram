@@ -133,6 +133,55 @@ export function openMoonshine(ort, encoder, decoder, tokenizerJson, { layers = 8
   };
 }
 
+// ---- Speech to text, where the machine can hold it: Parakeet TDT 0.6B v3 -----------------------------------------------
+//
+// NVIDIA's Parakeet TDT 0.6B v3 (CC-BY-4.0; istupakov/parakeet-tdt-0.6b-v3-onnx at 8f23f0c0: the int8 encoder 652 MB,
+// the decoder and joint network 18 MB, NeMo's own feature extractor as a third model, 8,193 word pieces). Measured on
+// 67 accented conversational utterances (EdAcc; docs/SPEECH-TO-SPEECH-TEST.md, section 13): 20.8% of words wrong where
+// Moonshine Base has 33.5%, in 0.59 s for a 5 s utterance on four CPU threads (1.13 s on one). No GPU is needed.
+//
+// It is a transducer with durations (TDT): the encoder gives one frame for each 80 ms; at each frame the decoder and
+// joint network give a word piece or blank, and how many frames to move on.
+
+/** Parakeet's word pieces by number, from vocab.txt ("piece number" a line), and the number of blank. */
+export function parakeetTokens(vocabText) {
+  const pieces = [];
+  for (const line of String(vocabText).split(String.fromCharCode(10))) { const at = line.lastIndexOf(" "); if (at > 0) pieces[Number(line.slice(at + 1))] = line.slice(0, at); }
+  return { pieces, blank: pieces.indexOf("<blk>") };
+}
+
+/**
+ * Speech to text by Parakeet TDT: `features` (waveform to 128 log-mel bins), `encoder`, and `decoder` (the prediction
+ * and joint networks in one), greedy. Gives stt(samples) → text, as the voice loop asks it. `maxSymbols` bounds the
+ * pieces written at one frame, so a decoder that never moves on cannot loop.
+ */
+export function openParakeet(ort, features, encoder, decoder, vocabText, { layers = 2, hidden = 640, maxSymbols = 10 } = {}) {
+  const { pieces, blank } = parakeetTokens(vocabText);
+  const one = new ort.Tensor("int32", Int32Array.from([1]), [1]);
+  return async function stt(samples) {
+    if (samples.length < RATE / 10) return "";
+    const f = await features.run({ waveforms: new ort.Tensor("float32", samples, [1, samples.length]), waveforms_lens: new ort.Tensor("int64", BigInt64Array.from([BigInt(samples.length)]), [1]) });
+    const e = await encoder.run({ audio_signal: f.features, length: f.features_lens });
+    const [, width, frames] = e.outputs.dims, heard = e.outputs.data;
+    const most = Math.min(frames, Number(e.encoded_lengths.data[0]));
+    let s1 = new ort.Tensor("float32", new Float32Array(layers * hidden), [layers, 1, hidden]);
+    let s2 = new ort.Tensor("float32", new Float32Array(layers * hidden), [layers, 1, hidden]);
+    const ids = [];
+    let last = blank, here = 0;
+    for (let t = 0; t < most;) {
+      const frame = new Float32Array(width);
+      for (let d = 0; d < width; d += 1) frame[d] = heard[d * frames + t];
+      const out = await decoder.run({ encoder_outputs: new ort.Tensor("float32", frame, [1, width, 1]), targets: new ort.Tensor("int32", Int32Array.from([last]), [1, 1]), target_length: one, input_states_1: s1, input_states_2: s2 });
+      const logits = out.outputs.data;
+      let best = 0; for (let i = 1; i < pieces.length; i += 1) if (logits[i] > logits[best]) best = i;
+      let move = 0; for (let i = 1; pieces.length + i < logits.length; i += 1) if (logits[pieces.length + i] > logits[pieces.length + move]) move = i;
+      if (best !== blank) { ids.push(best); last = best; s1 = out.output_states_1; s2 = out.output_states_2; here += 1; }
+      if (move > 0) { t += move; here = 0; } else if (best === blank || here >= maxSymbols) { t += 1; here = 0; }
+    }
+    return ids.map((i) => pieces[i]).join("").replaceAll(String.fromCharCode(0x2581), " ").replace(/ +/g, " ").trim();
+  };
+}
+
 // ---- Text to speech: Kokoro-82M with a licence-clean phonemizer ----------------------------------------------------
 //
 // Kokoro-82M v1.0 (Apache-2.0; onnx-community/Kokoro-82M-v1.0-ONNX at 1939ad2a, model_q8f16.onnx 86 MB, one 510 x 256

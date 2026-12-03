@@ -20,10 +20,22 @@ export const FILES = Object.freeze({
   ort: "ort.wasm.bundle.min.mjs", ortWasm: "ort-wasm-simd-threaded.wasm", ortGlue: "ort-wasm-simd-threaded.mjs",
   ortGpu: "ort.webgpu.bundle.min.mjs", ortGpuWasm: "ort-wasm-simd-threaded.asyncify.wasm", ortGpuGlue: "ort-wasm-simd-threaded.asyncify.mjs",
   vad: "silero_vad.onnx", sttEncoder: "moonshine_base_encoder.onnx", sttDecoder: "moonshine_base_decoder.onnx", sttTokenizer: "moonshine_tokenizer.json",
+  sttFeatures: "parakeet_features.onnx", sttLargeEncoder: "parakeet_encoder.onnx", sttLargeDecoder: "parakeet_decoder.onnx", sttLargeVocab: "parakeet_vocab.txt",
   gold: "misaki_us_gold.json", silver: "misaki_us_silver.json", ttsVocab: "kokoro_tokenizer.json", ttsVoice: "kokoro_af_heart.bin",
   ttsFp32: "kokoro_fp32.onnx", ttsCpu: "kokoro_q8f16.onnx",
   llm: "qwen2.5-0.5b-instruct-q4_0.gguf", llmWasm: "wllama.wasm", llmCompat: "wllama-compat.wasm", llmModule: "wllama.index.js",
 });
+
+/**
+ * Whether this machine is given the larger transcriber (Parakeet, 670 MB): any that is not a phone or a tablet. Cores
+ * and memory are not asked: some browsers answer them at random, for privacy. Where it then does not open (too little
+ * memory), the smaller one is fetched and used, so this decides only what is tried first.
+ */
+export const largeHearingHere = () => {
+  const n = globalThis.navigator;
+  if (!n) return false;
+  return !(n.userAgentData?.mobile ?? /Mobi|Android|iPhone|iPad|iPod/.test(n.userAgent ?? ""));
+};
 
 /** What this machine offers: threads (D22: several only where the page is isolated), and the GPU with its features. */
 export async function hardware() {
@@ -89,13 +101,13 @@ export function textStream({ onCancel = () => {} } = {}) {
  * whether to load the loop's own language model (false where something else answers, as the IDE's agent does).
  * `kernels` holds the voice kernel: the place word decides where each engine runs.
  */
-export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer = "best", hw = null, answer = true, worker = true }) {
+export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer = "best", hw = null, answer = true, worker = true, large = largeHearingHere() }) {
   hw ??= await hardware();
   const gpu = hw.gpu && prefer !== "cpu";
   const place = (engine, canary = "untried") => ask(kernels, "place", { engine, gpu: gpu ? "yes" : "no", canary });
   for (const engine of ["vad", "stt"]) if ((await place(engine)) !== "cpu") throw new Error(`the place word put ${engine} on a GPU this loop has no path for`);
   const text = async (f) => new TextDecoder().decode(await bytes(f));
-  const plan = { threads: hw.threads, gpu: hw.gpu, f16: hw.f16, vad: "WebAssembly", stt: "WebAssembly", tts: "WebAssembly", ttsIn: "the page", llm: "WebAssembly", notes: [] };
+  const plan = { threads: hw.threads, gpu: hw.gpu, f16: hw.f16, vad: "WebAssembly", stt: "WebAssembly", hears: "Moonshine Base", tts: "WebAssembly", ttsIn: "the page", llm: "WebAssembly", notes: [] };
   const t0 = performance.now();
 
   status(`Loading speech recognition (${hw.threads} thread${hw.threads > 1 ? "s" : ""})…`);
@@ -105,8 +117,18 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
   ort.env.wasm.wasmBinary = wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength);
   if (hw.threads > 1) ort.env.wasm.wasmPaths = { mjs: blobUrl(await bytes("ortGlue")), wasm: blobUrl(wasm, "application/wasm") };
   const cpuSession = async (f) => ort.InferenceSession.create(await bytes(f), { graphOptimizationLevel: "all" });
-  const [vadS, enc, dec] = await Promise.all([cpuSession("vad"), cpuSession("sttEncoder"), cpuSession("sttDecoder")]);
-  const stt = E.openMoonshine(ort, enc, dec, await text("sttTokenizer"));
+  const vadS = await cpuSession("vad");
+  // The larger transcriber where this machine is given it and it opens; the smaller everywhere else.
+  let stt = null;
+  if (large) {
+    try {
+      const [f, e, d] = [await cpuSession("sttFeatures"), await cpuSession("sttLargeEncoder"), await cpuSession("sttLargeDecoder")];
+      bytes.forget?.("sttLargeEncoder");
+      stt = E.openParakeet(ort, f, e, d, await text("sttLargeVocab"));
+      plan.hears = "Parakeet 0.6B";
+    } catch (why) { plan.notes.push(`the larger transcriber did not open (${String(why?.message ?? why).slice(0, 80)}); the smaller one instead`); }
+  }
+  if (!stt) { const [enc, dec] = [await cpuSession("sttEncoder"), await cpuSession("sttDecoder")]; stt = E.openMoonshine(ort, enc, dec, await text("sttTokenizer")); }
   const vad = E.openVad(ort, vadS);
   // While the answer is spoken, barge-in needs clearer, longer speech: the answer's own echo should not interrupt it.
   // The same detector, asked strictly: what it finds then is ended by the silence it hears after.

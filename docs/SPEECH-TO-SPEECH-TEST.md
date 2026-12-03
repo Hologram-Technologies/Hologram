@@ -370,3 +370,38 @@ The same recording transcribes word for word when given to the transcriber as a 
 The microphone is now asked for echo cancellation and noise suppression, and not for automatic gain (`shell/voice-audio.mjs`, held by a test). The transcriber does not need the level raised: 30 dB quieter cost it no words (section 9).
 
 This is the first measured cause of wrong words that involves the real capture path. It was measured in Chromium with one recording, so it is strong for that case and unproved for a person's own microphone.
+
+## 13. A more accurate recognizer: Parakeet
+
+A second live trial still heard wrong words. Q in Hologram OS was checked again: it uses Moonshine Base, the model already here, so it offered nothing more accurate.
+
+Measured, in Chrome on this machine: 67 utterances of accented conversational English with known words, from the EdAcc test set (15 accents, 958 words, 5.1 s on average), each through seven recognizers. The speech is spontaneous, with repeated and filler words that some models leave out, so every figure is higher than on read speech; the order is what matters.
+
+| Recognizer | Runs on | Words wrong | Median time for one utterance | Download |
+|---|---|---|---|---|
+| Moonshine Base, int8 (was in use; also Q's) | CPU | 33.5% | 0.28 s | 63 MB |
+| Whisper base.en | WebGPU | 30.8% | 0.50 s | 205 MB |
+| Whisper small.en | WebGPU | 27.8% | 1.17 s | 585 MB |
+| Distilled Whisper small.en | WebGPU | 26.1% | 2.48 s | 665 MB |
+| Whisper large-v3-turbo | WebGPU | 20.7% | 2.11 s | 1,470 MB |
+| Parakeet TDT 0.6B v3, int8, through parakeet.js | CPU, 4 threads | 20.8% | 0.59 s | 670 MB |
+| **Parakeet TDT 0.6B v3, int8, as built here** | CPU, 4 threads | **20.6%** | **0.42 s** | 670 MB |
+| The same on one thread (parakeet.js) | CPU, 1 thread | 20.8% | 1.13 s | 670 MB |
+
+Parakeet is as accurate as the largest Whisper in a fifth of the time, with no GPU, so it runs in any browser that runs WebAssembly. It was more accurate than Moonshine Base for 14 of the 15 accents (Bulgarian 14% against 21%, Romanian 24% against 43%, Lithuanian 16% against 30%, Indian English 14% against 31%). It is also the default recognizer of the reference project. The newer Moonshine streaming models are published as PyTorch weights only, so they could not be run in a browser.
+
+What was built:
+
+* `openParakeet` in `shell/voice-engines.mjs`: the transducer read greedily on the runtime already pinned (onnxruntime-web 1.31.1), with NeMo's own feature extractor as a third small model. No library was added. Tests: `shell/test/voice-hear.test.mjs`.
+* Its four files pinned by BLAKE3 piece table (`shell/voice-models.mjs`, `shell/models/`), licence CC-BY-4.0.
+* A machine that is not a phone or tablet is given Parakeet. If it does not open there (too little memory), Moonshine Base is fetched and used, and the page says so. A phone or tablet is given Moonshine Base. Cores and memory are not asked: some browsers answer them at random.
+
+Measured in the loop afterwards, Chromium on the CPU: the synthesized question, the Kennedy phrase (3 of 3 turns) and the interruption "Stop, that is not what I asked for." all heard word for word. Transcript 901 ms after the end of speech (was about 700 ms), first sound 2.4 s. On the home page, through the browser's microphone path: "And so my fellow Americans", exact where Moonshine heard "fellow-american".
+
+What it costs, stated plainly:
+
+* Size. A first use on a desktop now downloads 780 MB without WebGPU (was 177 MB) and about 1,050 MB with it.
+* Time. About 0.15 to 0.3 s more per turn on four threads. On a page with one thread, as the home and the editor pages are, about 0.8 s more.
+* The choice of recognizer is made by a rule in the page (`largeHearingHere`), not yet by a word of the voice kernel.
+
+Not measured: the person's own voice and microphone, which is still the only real proof. Firefox and WebKit with Parakeet were not run (drive C: fell to 1.9 GB).

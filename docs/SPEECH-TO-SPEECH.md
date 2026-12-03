@@ -17,7 +17,7 @@ In the IDE's Agent panel there is one microphone button (or Ctrl/Cmd+Shift+Space
 | Stage | Engine | Where (the place word) | Measured, one machine (AMD RDNA 3, Chromium) |
 |---|---|---|---|
 | Voice activity | Silero VAD (MIT, 2 MB) | CPU, WebAssembly | 0.5 ms per 32 ms frame |
-| Speech to text | Moonshine Base (MIT, 63 MB, int8) | CPU, WebAssembly threads | 176 ms for a 3.5 s question on four threads, 290 ms on one |
+| Speech to text | Parakeet TDT 0.6B v3 (CC-BY-4.0, 670 MB, int8); on a phone, or where it does not open, Moonshine Base (MIT, 63 MB) | CPU, WebAssembly threads | Parakeet: 0.42 s for a 5 s utterance on four threads, about 1.1 s on one; 20.6% of words wrong on accented conversation where Moonshine Base has 33.5% |
 | Phonemes | misaki dictionaries (Apache-2.0) and our own rules | JavaScript | under 1 ms per sentence |
 | Voice | Kokoro 82M (Apache-2.0), voice af_heart | WebGPU (fp32, made right in the tab); else CPU (q8f16) | real-time factor 0.22 on the GPU; 0.42 on four CPU threads; 1.5 on one |
 | Answer | the IDE's agent, or on the test page Qwen2.5 0.5B Instruct (wllama) | WebGPU; else CPU threads | the IDE's agent streams; Qwen first token about 0.3 s, 46 tokens/s |
