@@ -49,8 +49,8 @@ Of 78 Cursor capabilities read on 2026-12-03: 22 are on `main`, 2 in open pull r
    | Tab | Completes LexLean in a model file. A suggestion LexLean's own check refuses is never shown (HK-61's `check` field). In a derived file Tab offers nothing: the file is read-only. |
    | Inline edit | Rewrites the selected definition, rule or theorem of the model on the agent's branch; the hunks carry the verdict of the tree they would make. |
    | Chat (Ask) | Reads anything the context word admits, models and derived code alike, and explains it. It writes nothing. |
-   | Agent mode | Edits the model, runs `check`, reads Lean's refusal, fixes the model, runs `build`, replays the vectors. Derived code changes only because the toolchain derived it again. |
-   | Plan mode | The plan is the list of guarantees to add or change, written before any rule: the statement first, then the model. |
+   | Agent mode | Edits the model's LexLean, runs `check`, reads Lean's refusal, fixes the model, runs `build`, replays the vectors. Derived code changes only because the toolchain derived it again. |
+   | Plan mode | The plan is the list of guarantees to add or change, written before any rule: the statement first, then the model. The register rows it implies are for the person to write or accept (Q19b). |
    | Debug mode | Finds the acceptance vector or theorem that fails and the rule that fails it; it does not add logging to code. |
    | Background agents | A signed capsule on the person's other device edits the model there; the result returns as a branch and is checked here before it is kept. |
    | Review | Reviews the model's diff and its verdict: which guarantees changed, which vectors, which theorems are new or gone. Reviewing derived code is reviewing the wrong thing, and the interface says so. |
@@ -60,7 +60,7 @@ Of 78 Cursor capabilities read on 2026-12-03: 22 are on `main`, 2 in open pull r
 
    The kernel enforces it: the `source` word (HK-71) is asked before every write to an agent's branch.
 
-   In a project whose files are code (an ordinary Node project, a Cursor user's existing repository), an agent only reads: it searches, explains and reviews, and writes nothing; Tab and Edit Selection are off there. The owner decided this on 2026-12-03 (Q1). Inside a Prism project the same line holds: an agent never writes the app's page (`app/view/`: HTML, JavaScript, styles), decided by the owner on 2026-12-03 (Q19). The page is the person's, by hand or with `prism-code edit`; an agent changes what a page shows only by changing the model. An agent's writes are the LexLean modules and the registers the Prism contract requires beside them (`model/*.toml`, `features/suites/*.feature`, `prism.toml`, `lexlean.toml`); that the registers are allowed is this prompt's reading, and Q19a asks it.
+   In a project whose files are code (an ordinary Node project, a Cursor user's existing repository), an agent only reads: it searches, explains and reviews, and writes nothing; Tab and Edit Selection are off there. The owner decided this on 2026-12-03 (Q1). Inside a Prism project the same line holds: an agent never writes the app's page (`app/view/`: HTML, JavaScript, styles), decided by the owner on 2026-12-03 (Q19). The page is the person's, by hand or with `prism-code edit`; an agent changes what a page shows only by changing the model. And the rule is strict (Q19a, the owner's words: "AI agent should never write code, only lexlean"): an agent writes a project's `.lex.tex` modules and no other file. Not the registers the Prism contract requires beside them (`model/*.toml`, `features/suites/*.feature`), not `prism.toml` or `lexlean.toml`. Since R3 asks for a registered ID and a scenario before the model, an agent cannot add a capability on its own; who writes the registers is Q19b, and until it is answered the person does.
 
    So "drop-in" for an existing repository means the same window, reading and review, with edits made by the person; an agent writes only once the person has started a Prism project. Say this in the product where a Cursor user would expect the agent to edit, in one plain line, with the way forward (New app).
 
@@ -144,7 +144,7 @@ Each phase has one gate. A phase is not done until: every row named is at its ta
 
 **Goal.** A Cursor user opens Holo Build, recognises it, and makes a proved change to a model with Tab, edit, chat and the agent, seeing a verdict inside a second.
 
-**Before anything.** #28, #32 and #30 on `main`, or the owner's word to build on their branches. Q1's and Q19's answers recorded under `docs/qortara/governance-actions/`. Q1a, Q4, Q5, Q6 and Q9 answered, or their work left out and named.
+**Before anything.** #28, #32 and #30 on `main`, or the owner's word to build on their branches. Q1's, Q19's and Q19a's answers recorded under `docs/qortara/governance-actions/`. Q1a, Q4, Q5, Q6 and Q9 answered, or their work left out and named.
 
 **Capabilities** (map rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7):
 - The model as the source in the interface: derived files read-only with their banner; the verdict badge; the guarantees view; Tab, edit, chat and agent behaving as non-negotiable 2 says.
@@ -152,9 +152,9 @@ Each phase has one gate. A phase is not done until: every row named is at its ta
 - The window: agents layout and chat tabs; the settings window with Cursor's sections; the key table at parity; the IDE's file providers mounted (a known limit today).
 - Conversation: queue, send now, steer and stop (HK-73 `turn`); the context ring and compaction (HK-74 `compact`); the plan as an editable file of guarantees; past chats searchable.
 
-**Specs.** HK-73 and HK-74 as the map's section 5 gives them; the amendments to HK-61 and to HK-71 (an agent's write in an open project, or to an app's page, is refused). Gap rows CP-C28, C29, C30, C37, C38, CP-M1, CP-M3 registered at `open`.
+**Specs.** HK-73 and HK-74 as the map's section 5 gives them; the amendments to HK-61 and to HK-71 (an agent's write in an open project, to an app's page, or to any file that is not a LexLean module, is refused). Gap rows CP-C28, C29, C30, C37, C38, CP-M1, CP-M3 registered at `open`.
 
-**Tests, each in three engines.** A model edit by Tab, by edit and by the agent, each ending in a verdict badge that names the tree shown. An agent's attempt to write a derived file refused, with the kernel's answer in the transcript. An agent's write to `app/view/` refused. In a Node project fixture, every agent write refused, Tab and Edit Selection offering nothing, and Ask and review working. A Tab suggestion LexLean refuses never shown. A message from a tool's output never starting or steering a run. A rule never summarised away; a compacted session's originals read back by label. The key table replayed row by row. The panel, the layout and the settings window under their own policy, with screenshots beside `docs/cursor-parity-screens/`.
+**Tests, each in three engines.** A model edit by Tab, by edit and by the agent, each ending in a verdict badge that names the tree shown. An agent's attempt to write a derived file refused, with the kernel's answer in the transcript. An agent's write to `app/view/` refused, and one to `model/ids.toml` refused. In a Node project fixture, every agent write refused, Tab and Edit Selection offering nothing, and Ask and review working. A Tab suggestion LexLean refuses never shown. A message from a tool's output never starting or steering a run. A rule never summarised away; a compacted session's originals read back by label. The key table replayed row by row. The panel, the layout and the settings window under their own policy, with screenshots beside `docs/cursor-parity-screens/`.
 
 **Budgets, measured by `test/latency.browser.test.mjs` and a new one for keystrokes.** An edit to a verdict: 1,000 ms median on the template app in each engine (measured before: Chromium 250 ms, Firefox 903 ms, WebKit 3,702 ms with #32's unmerged speed-up; WebKit keeps a fresh worker per job, which is the thing to fix or to report). LexLean's check of a keystroke's change: 100 ms as a target only, with no measurement behind it (LexLean reads every module again per job and has no per-file incremental check its session knows of); measure first, and report the figure if the target cannot be met. A kernel decision never asked before: 1 ms. Tab, a memo hit: 16 ms; a local 8-token completion: 150 ms where the engine has WebGPU or threads, and the measured figure where it does not. The agents layout or settings window opening: 300 ms. First-visit bytes added: 0.
 
@@ -226,7 +226,7 @@ Each needs a server of ours or of a vendor, which non-negotiable 1 rules out. Sa
 
 ## Decisions that are the owner's
 
-Listed as questions. Q1 and Q19 are answered; none of the others is assumed, and each blocks only the work named. The accountable owner is the one `GOVERNANCE.md` names.
+Listed as questions. Q1, Q19 and Q19a are answered; none of the others is assumed, and each blocks only the work named. The accountable owner is the one `GOVERNANCE.md` names.
 
 1. **Q1. Answered 2026-12-03: an agent only reads a project whose files are code.** Given by the owner in the session that wrote this prompt; recorded as stated, not through the Qortara runtime. It is designed in above. It opens **Q1a**: may an agent run commands in such a project, given that a command can write files the `source` word does not see: none, only those the person runs, or as today under HK-30?
 2. **Q2.** Before LexLean's Rust validation has a result, may anything be labelled "projected"? Is Rust accepted as the only target for Phase 3?
@@ -246,7 +246,7 @@ Listed as questions. Q1 and Q19 are answered; none of the others is assumed, and
 16. **Q16.** Does the new interface live in the Holospace extension or upstream in Prism IDE?
 17. **Q17.** The product's name in the interface: Holo Build, Hologram IDE or Holospace Agent?
 18. **Q18.** Is a kernel word's `refuse` answer a public failure under R5, to be registered with `failure`, `negative` and a `@rejects` scenario? The agent kernel's rows on `main` register none.
-19. **Q19. Answered 2026-12-03: no, LexLean only.** An agent never writes an app's page (`app/view/`); it is designed in above. Given by the owner in the session that wrote this prompt; recorded as stated, not through the Qortara runtime. It opens **Q19a**: may an agent write the registers the Prism contract requires (`model/*.toml`, scenarios, `prism.toml`), which are neither LexLean nor code? This prompt assumes yes, because without them an agent cannot follow R3.
+19. **Q19. Answered 2026-12-03: no, LexLean only.** An agent never writes an app's page (`app/view/`); it is designed in above. Given by the owner in the session that wrote this prompt; recorded as stated, not through the Qortara runtime. **Q19a, answered the same day:** an agent never writes code, only LexLean, read strictly: `.lex.tex` modules and no other file, the registers included. It opens **Q19b**: who writes the registers R3 requires before the model: the person by hand; the agent proposing a row and scenario that the person's yes writes (as a memory is saved under HK-62); or the toolchain deriving them from the model, which no prism-code verb does today?
 
 ## Done means
 
