@@ -36,11 +36,29 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   const html = await text("index.html");
   const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)[1];
   const directives = Object.fromEntries(policy.split(";").map((part) => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
-  assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["'none'"] });
+  assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'"], "img-src": ["'self'"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["'none'"] });
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
   assert.match(html, /<a href="\.\/space\.html">/);
   // What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
   const space = await text("space.mjs");
   assert.match(space, /if \(blank\) await welcome\(\); else await start\(fresh \? beginFresh : undefined\);/);
   assert.match(space, /await startWord\("nothing", setting, "new"\);\s+if \(answer !== "project"\) throw/);
+});
+
+test("the pages carry Hologram's mark as their icon and its name as their title; a new project's tab keeps the name", async () => {
+  const icon = '<link rel="icon" href="./favicon.svg" type="image/svg+xml">';
+  for (const page of ["index.html", "space.html", "console.html", "project.html"]) {
+    const html = await text(page);
+    assert.ok(html.includes(icon), `${page} names the icon`);
+    assert.match(html, /<title>Hologram( project)?<\/title>/, `${page}'s title`);
+  }
+  // The icon is the loading screen's mark, the same dots, and is a file of the site: published and kept for offline.
+  const mark = /<div id="holo-loading"[^>]*><svg[^>]*><g>(.*?)<\/g>/s.exec(await text("space.html"))[1];
+  const favicon = await text("favicon.svg");
+  assert.ok(favicon.includes(`<g>${mark}</g>`), "the icon is the loading screen's mark");
+  assert.ok(!/<script|href=|url\(/i.test(favicon), "the icon loads nothing and runs nothing");
+  assert.ok((await text("precache.mjs")).includes('"favicon.svg"'), "kept for offline");
+  assert.match(await text("../.github/workflows/pages.yml"), /cp -r index\.html home\.mjs favicon\.svg /, "published");
+  // A new project opens the starter, whose own name is "app": the tab is not renamed for it.
+  assert.match(await text("space.mjs"), /if \(!asked\.has\("new"\)\) document\.title = opened\.name;/);
 });
