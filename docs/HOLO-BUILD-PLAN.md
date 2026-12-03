@@ -16,7 +16,7 @@ Called on 2026-12-03 in Node 22 on one Windows desktop, through prism-code 0.11.
 
 | Asked | Answer | Consequence |
 |---|---|---|
-| `--version` | lexlean 0.4.3, language 1.0, lean-toolchain v4.32.2, variant check-only | the Prism skill calls the language 1.2; the compiler reports 1.0. Not resolved here |
+| `--version` | lexlean 0.4.3, then one block per language the compiler supports, 1.0 first (1.0, 1.1, 1.2, as the LexLean session reports); lean-toolchain v4.32.2, variant check-only | "language 1.0" at the top is the first of three, not the compiler's language. A project names its own in `lexlean.toml` (`language = "1.2"`), and that is what the editor should show |
 | The module's exports | `memory`, `_start`, `__main_void`, and nothing else; imports only `wasi_snapshot_preview1` | it is the command-line program. The SDK's `assemble`, `read_module`, `write_module`, `declaration_spans` are unreachable. "A module handed over as data" needs upstream (lexlean#666) |
 | `check --diagnostic-format json` | works. Median 48 ms over 7 runs (41 to 69); 37 ms (33 to 41) in a second run | checking as a person types is within reach for a small project; the 100 ms target stands, to be measured in three browsers |
 | A diagnostic | code, message, severity, path, line and column start and end, byte start and end | squiggles and the Problems panel need nothing new |
@@ -65,6 +65,10 @@ Gate 1: a recorded session in each engine (open, New app, ask the agent for a ru
 | 1.16 | Register CP-C28 to C30, C37, C38, CP-M1, M3, M4 at `open`; the planted defects in `agent/model/brief.toml`; `prism-code defects`, `brief`, `build`, `verify` | `agent/` | 1.6 | S |
 
 State on 2026-12-03, end of day: the stack #36 to #50 and #52 hold `main` at #26; #57, #58 and #61 are stacked on #52. What is left of Phase 1 and what each waits on: 1.6, 1.7, 1.11, 1.16 on #38 landing and one writer for `agent/`; 1.8a on #38 and #39; 1.10's body on nothing; 1.15 and 1.15a on #32 (asked of the Holospace session: build on its branch, or after it lands); the rest of 1.9 and 1.18b on nothing; the screens of 1.17 that need typing on the owner. This machine's disk had 1.1 GB free, which limits full test runs here.
+
+From the LexLean sessions on 2026-12-03, as reported, none of it built or measured here. `check` takes named modules as well as `--all`, so a job can name the edited module and what it reaches; whether that shortens the in-page check is not measured. `snapshot` and `lean-modules` print and write nothing. There is no `check` from stdin and no kept process; the fixed cost of a check is start-up and reading the language data, not the model's size. A second LexLean session has begun, on the owner's word, a `serve` command (one compiler process answering many requests, in the check-only WASI build), then lexlean#669, #665 and #667 as separate pull requests against release/v0.5, each output carrying BLAKE3 labels a host can cache by; #666 stays open; #668 gets a design comment. Nothing of it reaches the tab until a prism-code release pins a 0.5-line LexLean. `production project` (lexlean#674) includes the check, so on a save one job can serve both.
+
+Also on 2026-12-03: `main` took #32 and #54; the stack and #52, #57, #58, #61 hold it. The rule tables for `steer`, `compact` and the amended `ghost` are written and held to their guarantees (24, 40 and 96 requests), handed to the Holospace session as files to place after #38; nothing under `agent/` is changed by this work. Voice is being wired into the home by the Voice session (branch `voice/home`), on the owner's choice.
 
 ## 4. Phase 2. Feature complete
 
