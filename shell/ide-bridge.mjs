@@ -29,6 +29,11 @@ export const RESOURCE = Object.freeze({
   // Talking to the agent (ide-voice.mjs): the person's press starts and stops listening; this page holds the
   // microphone and the engines, and the voice word opens the microphone only on that press.
   "ai.voice": "ai",
+  // Open on another device (open-elsewhere.mjs): offer the project as it stands, see what the other devices offered,
+  // open one here. The net kernel decides the session, the path and what is given; the IDE only asks.
+  "ai.devices": "ai", "ai.openElsewhere": "ai", "ai.projects": "ai", "ai.openProject": "ai",
+  // Share (share-link.mjs): a link for someone else, read only and live, until it is stopped. One at a time.
+  "ai.share": "ai", "ai.shareState": "ai", "ai.shareUpdate": "ai", "ai.shareStop": "ai", "ai.network": "ai",
 });
 
 /**
@@ -46,6 +51,27 @@ const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETT
  * the holospace the IDE was opened on, `{ workspace, storage }`; `build` is `{ replace, open, dispatch, close }`.
  * Gives the call's value, or throws its typed error.
  */
+/**
+ * Tab in a LexLean module (docs/HOLO-BUILD-PLAN.md, step 1.10): whether a suggestion may be shown, by LexLean's own
+ * word on the file with the suggestion laid over it. A person's half-typed module is often already refused, so the
+ * measure is not "LexLean accepts it" but "the suggestion adds nothing LexLean refuses": shown when the file with it
+ * is accepted, or has no more errors than the file without it. A file that is not a LexLean module, a holospace that
+ * gave the editor no LexLean, or a check that could not be made is not judged here (the ghost word's `check: skipped`).
+ * Nothing is written and no model is called.
+ */
+async function lexleanKeeps(ai, path, before, after) {
+  if (typeof ai?.check !== "function" || !path.endsWith(".lex.tex")) return true;
+  const errorsIn = (result) => result.diagnostics.filter((d) => d.severity === "error").length;
+  try {
+    const now = await ai.check({ path, text: after });
+    if (!now?.checked) return true;
+    if (now.ok) return true;
+    const was = await ai.check({ path, text: before });
+    if (!was?.checked) return true;
+    return errorsIn(now) <= errorsIn(was);
+  } catch { return true; }
+}
+
 export async function answer({ kernels, walled, space, build, terminal = null, ai = null, voice = null, notify = null, showSettings = null }, call, args = []) {
   // A secret is never the IDE's or an extension's (3.6; HK-24 secret): a call that asks for one (ai.secret.*, secret.*)
   // is put to the secret word as the principal it comes from, which holds no secret, and refused with its answer. Keys
@@ -111,9 +137,25 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       const c = o.cursor ?? {};
       const recent = Array.isArray(o.recent) ? o.recent.slice(-5).map((e) => ({ path: String(e?.path ?? ""), line: Number(e?.line) || 0, before: String(e?.before ?? "").slice(0, 400), after: String(e?.after ?? "").slice(0, 400) })) : [];
       const diagnostics = Array.isArray(o.diagnostics) ? o.diagnostics.slice(0, 20).map((d) => ({ line: Number(d?.line) || 0, message: String(d?.message ?? "").slice(0, 200) })) : [];
-      return ai.next({ path: String(o.path ?? ""), text: String(o.text ?? "").slice(0, 262144), cursor: { line: Math.max(1, Number(c.line) | 0), character: Math.max(0, Number(c.character) | 0) }, recent, diagnostics });
+      const text = String(o.text ?? "").slice(0, 262144);
+      const nextOf = () => ai.next({ path: String(o.path ?? ""), text, cursor: { line: Math.max(1, Number(c.line) | 0), character: Math.max(0, Number(c.character) | 0) }, recent, diagnostics });
+      const edit = await nextOf();
+      if (!edit || typeof edit.old !== "string" || typeof edit.new !== "string") return edit;
+      // The edit laid over the text where it says it goes; an edit that cannot be placed is left to the editor's own check.
+      let from = 0;
+      for (let line = 1; line < (edit.line | 0) && from >= 0; line += 1) from = text.indexOf("\n", from) < 0 ? -1 : text.indexOf("\n", from) + 1;
+      const at = from < 0 ? -1 : text.indexOf(edit.old, from);
+      if (at < 0) return edit;
+      return (await lexleanKeeps(ai, String(o.path ?? ""), text, text.slice(0, at) + edit.new + text.slice(at + edit.old.length))) ? edit : null;
     }
-    if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
+    if (call === "ai.complete") {
+      const suggestion = await ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
+      // In a LexLean module the editor also hands over the whole text and where the cursor is, so the suggestion can
+      // be put to LexLean before it is shown.
+      if (typeof suggestion !== "string" || suggestion === "" || typeof o.text !== "string" || !Number.isInteger(o.offset) || o.offset < 0 || o.offset > o.text.length) return suggestion;
+      const text = o.text.slice(0, 1 << 20);
+      return (await lexleanKeeps(ai, String(o.path ?? ""), text, text.slice(0, o.offset) + suggestion + text.slice(o.offset))) ? suggestion : "";
+    }
     // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
     // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).
     const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); });
@@ -138,6 +180,45 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.diff") return ai.branch.diff();
     if (call === "ai.checkpoints") return ai.branch.checkpoints();
     if (call === "ai.restore") return ai.branch.restore(o.n | 0);
+    if (call === "ai.share" || call === "ai.shareState" || call === "ai.shareUpdate" || call === "ai.shareStop") {
+      if (!ai.shares) refuse("ide.refused", "this holospace cannot share a project");
+      if (call === "ai.share") return ai.shares.start(String(o.name ?? ""));
+      if (call === "ai.shareState") return ai.shares.state();
+      if (call === "ai.shareUpdate") { const head = await ai.shares.update(); return head ? { tree: head.tree, files: head.files } : null; }
+      return { stopped: ai.shares.stop() };
+    }
+    // What the status bar's remote item says: each device and each guest as "direct" or "relayed", and nothing else.
+    if (call === "ai.network") {
+      const word = (path) => (path === "direct" ? "direct" : path === "relay" ? "relayed" : path === "off" ? "off" : "connecting");
+      return { devices: (ai.devices?.() ?? []).map((p) => ({ name: p.device.slice(7, 13), path: word(p.path) })), share: ai.shares?.state() ?? null };
+    }
+    if (call === "ai.devices" || call === "ai.openElsewhere" || call === "ai.projects" || call === "ai.openProject") {
+      if (!ai.projects) refuse("ide.refused", "this holospace has no Prism ID to reach the person's other devices with yet");
+      // Each device by a short name and whether it is reached "direct" or "relayed": the two words the interface uses.
+      if (call === "ai.devices") return (ai.devices?.() ?? []).map((p) => ({ device: p.device, name: p.device.slice(7, 13), path: p.path === "direct" ? "direct" : p.path === "relay" ? "relayed" : p.path === "off" ? "off" : "connecting" }));
+      if (call === "ai.projects") return ai.projects.list().map(({ label, name, files, bytes, from, at }) => ({ label, name, files, bytes, from: from.slice(7, 13), at }));
+      if (call === "ai.openElsewhere") {
+        const out = await ai.projects.offer({ live: ai.branch.vfs, name: String(o.name ?? "").slice(0, 200) || "project" });
+        return { label: out.label, files: out.files, bytes: out.bytes, relayed: out.shared.relay, direct: out.shared.direct.length };
+      }
+      // Opened into a folder of its own on the agent's branch, never over one that is there: the person reviews it as any change.
+      const project = await ai.projects.open(String(o.label ?? ""));
+      const folder = (project.name.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[.-]+/, "") || "project").slice(0, 80);
+      if (ai.branch.vfs.fs.exists(`/workspace/${folder}`)) refuse("ide.refused", `a folder named ${folder} is already here: rename it, then open the project again`);
+      // The person's own act, and still a write on the agent's branch: put to the source word (HK-71) as theirs, so
+      // no write there goes unseen by the kernel. A derived path (under .prism/) is refused, whoever asks.
+      const projects = new Set(project.paths.filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
+      const kinds = new Set(project.paths.map((p) => (p.split("/").includes(".prism") ? "derived" : [...projects].some((dir) => dir === "" || p.startsWith(`${dir}/`)) ? "model" : "other")));
+      for (const kind of kinds) {
+        const word = await kernels.source.decide(`${kind} person ${projects.size > 0 ? "modelfirst" : "open"}`);
+        if (word !== "write") refuse("ide.refused", `the source word answered ${word} for a ${kind} file of this project: what is derived is written only by the toolchain`);
+      }
+      const began = Date.now();
+      const first = project.paths.length > 0 ? (await project.read(project.paths[0])).length : 0;
+      const firstMs = Date.now() - began;
+      const files = await project.into(ai.branch.vfs, `/workspace/${folder}`);
+      return { folder, files, tree: project.tree, fetched: project.fetched(), first, firstMs, ms: Date.now() - began };
+    }
     if (call.startsWith("ai.inbox") || call === "ai.delegate") {
       if (!ai.inbox) refuse("ide.refused", "this holospace has no Prism ID to reach the person's other devices with yet");
       if (call === "ai.inbox") return ai.inbox.list();

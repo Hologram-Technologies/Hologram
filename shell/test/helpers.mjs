@@ -59,6 +59,11 @@ export const SPECS = {
   speak: "./specs/speak.json",
   end: "./specs/end.json",
   manner: "./specs/manner.json",
+  peer: "./specs/peer.json",
+  carry: "./specs/carry.json",
+  serve: "./specs/serve.json",
+  flow: "./specs/flow.json",
+  reach: "./specs/reach.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

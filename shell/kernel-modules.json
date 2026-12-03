@@ -691,6 +691,79 @@
      "linked": "blake3:0e90ad1e8d2d0af240896a0fcc1a0da35a0bb012d7629ad2634bda5086b60f51"
     }
    ]
+  },
+  {
+   "name": "net",
+   "holo": "kernels/holospace-net-kernel.holo",
+   "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
+   "spec": "lexlean/semantic-module/2",
+   "modules": [
+    {
+     "name": "Foundation.Bytes",
+     "kappa": "blake3:037bbb217b486072e2229e06de30da497b976ee8ac6405d64346667905510912",
+     "linked": "blake3:7884e4230eefce319c6724efa2208439bb9de0b62a5ad756d20b04396bc12131"
+    },
+    {
+     "name": "Foundation.View.Text.V1.Model",
+     "kappa": "blake3:a870f56453e1f7c8d8906586bc5ab41e8a571f837ec1c3ebf05827e42c19b23b",
+     "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
+    },
+    {
+     "name": "HolospaceCarry",
+     "kappa": "blake3:90dd53a7c6192587918eda3630a9899434b53338da4a0d95c7860621e0ca44cf",
+     "linked": "blake3:f3993317aa224824713f2d2ce50bdaf992e3c9b751d936c9a8bfe62a3abd3450"
+    },
+    {
+     "name": "HolospaceCarryProofs",
+     "kappa": "blake3:3757a0ceb48b92ca731a966f472a1120ad5ccffaae371acda371e3e2f2137081",
+     "linked": "blake3:4caa8bc19a9fd2bcddb13c8c72f3dcc8ecaefc1d0ffebd3eaafd145b94e7638e"
+    },
+    {
+     "name": "HolospaceFlow",
+     "kappa": "blake3:68e9482d027a6a13d983cc4cbdb94d31ba3443d945c41486d08d5cf47cb2f27f",
+     "linked": "blake3:6cbb6beea34eb1ee13820b81726cffb213328a7504fab60fc83113739fe5be87"
+    },
+    {
+     "name": "HolospaceFlowProofs",
+     "kappa": "blake3:a2d8a6aed2b776ff2d9d3d773147c5f2f974fade873887dd3f8b5f2c95c6777a",
+     "linked": "blake3:801e7b0011393a2ae052eb32aad82d7434e6b23aa9e36443f6bc174ca505329f"
+    },
+    {
+     "name": "HolospaceNet",
+     "kappa": "blake3:ac1bc999f18083919cf8201247311bfb458f124098cfb0211ec33828d0833363",
+     "linked": "blake3:f857fdf51557a6f0517d29ead5a0b589ffe7e912289a15785234c4068c6542e5"
+    },
+    {
+     "name": "HolospacePeer",
+     "kappa": "blake3:c6b2cf36d211a37e58317f15008e17e564fb649aeca4931d0098acf04d0fc9ab",
+     "linked": "blake3:ec68a2a7a958410e5830f1cad5b614ede2cbc49909a8139680f2da912a11f594"
+    },
+    {
+     "name": "HolospacePeerProofs",
+     "kappa": "blake3:88c6ac93284dbf46100d640e3a981f52b0451430108ef83992e349f5d7748fb1",
+     "linked": "blake3:671aa00d67ed36456c15ae33df2352d6ab69306fd73cd4ed0f5993c92694b2ef"
+    },
+    {
+     "name": "HolospaceReach",
+     "kappa": "blake3:9466aa96f722cce3203a79c1c185157dece5945da7019ed9dc9f3f47cba5f755",
+     "linked": "blake3:eff2d1fd49e66a3af53b2ef7b2296ef09424d0c6710da21cc4e7ebedf9d026f5"
+    },
+    {
+     "name": "HolospaceReachProofs",
+     "kappa": "blake3:1aeca9d3817dfa86fc6ebaa5ef8643df34e361efc7bd4e12c6a6a063dd049d3c",
+     "linked": "blake3:8d92b99e1d4dfdec84f5e9ec3c57d522b17a524f213bd7e6f714c47f827e8714"
+    },
+    {
+     "name": "HolospaceServe",
+     "kappa": "blake3:e3c92599e02cc60e4d8d582f180d1eb0bf03c0f022c66e9cf6ef9f7de202f061",
+     "linked": "blake3:3f76c3a462c5244153805a5e731435e64b504be898b249078a4f8fab0d347d91"
+    },
+    {
+     "name": "HolospaceServeProofs",
+     "kappa": "blake3:1435114efd6d2f92b49503b14743a1bf83c51952d4a9630e61189081883fa33f",
+     "linked": "blake3:ffb40d5f4f89953449eacf42d1b3f6220b77995247a451c8ce803bb45ab00052"
+    }
+   ]
   }
  ]
 }

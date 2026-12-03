@@ -2,6 +2,7 @@
 // through ide-bridge.mjs (holospace-ide/1, a walled frame): Tab shows ghost text only when the ghost word says so; the
 // review opens a diff with Keep / Undo on every hunk; Keep writes the live tree, Undo the branch; the panel's send
 // runs the agent with a checkpoint first.
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
@@ -55,6 +56,7 @@ function fakeVscode(channel) {
       getDiagnostics: (uri) => { const d = { range: { start: { line: 1 } }, severity: 0, message: "b is never read" }; return uri ? [d] : [[{ scheme: "file", path: "/workspace/app/main.js" }, [d]]]; } },
     window: {
       activeTextEditor: editor, registerWebviewViewProvider: (id, p) => { providers.view = p; return {}; },
+      onDidChangeActiveTextEditor: (f) => { (providers.active ??= []).push(f); return {}; },
       createStatusBarItem: () => { const item = { text: "", shown: false, show() { item.shown = true; }, hide() { item.shown = false; } }; (providers.status ??= []).push(item); return item; }, createTextEditorDecorationType: () => ({}), showWarningMessage: (m) => shown.push({ warning: m }), showErrorMessage: (m) => shown.push({ error: m }),
       showInputBox: async () => "say hello", withProgress: (_o, f) => f(), showTextDocument: async () => {},
     },
@@ -397,4 +399,26 @@ test("Cursor's keys: every key the manifest binds runs a command the extension r
   assert.match(when("holospace.toggleAgent", "ctrl+l"), /!editorHasSelection/);
   assert.match(when("holospace.stop", "ctrl+shift+backspace"), /!holospace\.reviewing/);
   assert.match(when("holospace.undoFile", "ctrl+shift+backspace"), /holospace\.reviewing/);
+});
+
+test("a file derived from the model opens read only, and the editor says why (step 1.9)", async () => {
+  // The editor's own read-only state, for every file under a .prism/ folder: the lock, and its refusal to type.
+  const manifest = JSON.parse(await readFile(new URL("../ide-extension/package.json", import.meta.url), "utf8"));
+  assert.deepEqual(manifest.contributes.configurationDefaults["files.readonlyInclude"], { "**/.prism/**": true });
+  // And beside the lock, why: shown for a derived file, hidden for the model and for any other file.
+  const w = await world([]);
+  const item = () => w.providers.status.find((x) => /Derived/.test(x.text ?? ""));
+  const open = (path) => { for (const f of w.providers.active) f({ document: { uri: { scheme: "file", path } } }); };
+  assert.equal(item(), undefined, "nothing is said before a derived file is opened");
+  open("/workspace/app/.prism/generated/rust/lib.rs");
+  assert.equal(item().shown, true);
+  assert.match(item().tooltip, /written only by the toolchain[\s\S]*change the model/);
+  open("/workspace/app/src/App.lex.tex");
+  assert.equal(item().shown, false, "the model is the person's and the agent's to change");
+  open("/workspace/app/.prism/site/app.holo.json");
+  assert.equal(item().shown, true);
+  for (const f of w.providers.active) f(undefined);
+  assert.equal(item().shown, false, "no editor, nothing said");
+  // The write itself is refused by the holospace, whatever the editor shows (ide-bridge.mjs, the source word).
+  assert.match(await readFile(new URL("../ide-bridge.mjs", import.meta.url), "utf8"), /ask\(kernels, "source", \{ path: "derived", principal: "person", mode: "modelfirst" \}\)/);
 });

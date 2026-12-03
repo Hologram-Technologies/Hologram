@@ -36,6 +36,16 @@ button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 /* Header: the chat's title as a pill, then New, History, More. */
 .head { display: flex; align-items: center; gap: 6px; padding: 8px 10px 6px; }
 .title { padding: 3px 9px; border-radius: var(--radius-sm); background: var(--surface-2); font-weight: 600; font-size: 12.5px; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Chat tabs: the open chat is the pill; the others are quiet labels beside it. A working chat shows a dot. */
+.tabs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
+.tab { display: flex; align-items: center; min-width: 0; border-radius: var(--radius-sm); }
+.tab .title, .tab .label { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab .label { padding: 3px 9px; color: var(--muted); font-size: 12.5px; }
+.tab .label:hover { color: var(--text-2); }
+.tab .close { width: 18px; height: 18px; border-radius: var(--radius-sm); color: var(--muted); line-height: 1; visibility: hidden; }
+.tab:hover .close, .tab.active .close { visibility: visible; }
+.tab .close:hover { color: var(--text); background: var(--surface-2); }
+.tab.working .title::before, .tab.working .label::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--accent, currentColor); vertical-align: middle; }
 .spacer { flex: 1; }
 .icon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-sm); color: var(--text-2); }
 .icon:hover { background: var(--surface-2); color: var(--text); }

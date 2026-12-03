@@ -20,6 +20,11 @@
       { "command": "holospace.newAgent", "title": "New Agent", "category": "Holospace" },
       { "command": "holospace.delegate", "title": "Run in the Background on Another Device", "category": "Holospace" },
       { "command": "holospace.inbox", "title": "Agent Inbox", "category": "Holospace" },
+      { "command": "holospace.openElsewhere", "title": "Open on Another Device", "category": "Holospace" },
+      { "command": "holospace.openFromDevice", "title": "Open from Another Device", "category": "Holospace" },
+      { "command": "holospace.share", "title": "Share Project", "category": "Holospace" },
+      { "command": "holospace.stopSharing", "title": "Stop Sharing", "category": "Holospace" },
+      { "command": "holospace.network", "title": "Devices and Sharing", "category": "Holospace" },
       { "command": "holospace.acceptNext", "title": "Jump to or Accept the Next Edit", "category": "Holospace" },
       { "command": "holospace.dismissNext", "title": "Dismiss the Next Edit", "category": "Holospace" },
       { "command": "holospace.toggleAgent", "title": "Toggle Agent", "category": "Holospace" },
@@ -70,6 +75,9 @@
         { "command": "holospace.addToChat", "when": "editorHasSelection", "group": "holospace@1" },
         { "command": "holospace.inlineEdit", "when": "editorHasSelection", "group": "holospace@2" }
       ]
+    },
+    "configurationDefaults": {
+      "files.readonlyInclude": { "**/.prism/**": true }
     },
     "configuration": {
       "title": "Holospace Agent",

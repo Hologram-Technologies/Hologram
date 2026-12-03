@@ -57,15 +57,21 @@
   ];
   const saved = vscode.getState() ?? {};
   // voice: the holospace listens while it is on; its phase is the voice loop's state (the turn word's).
-  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], thread: [], pills: [], running: null, files: null, review: [], chats: [], title: "New Chat", menu: null, next: 1 };
+  // Each open chat is a tab with its own thread and title (Cursor's chat tabs). state.thread and state.title are the
+  // open tab's; a request is found again by its id, so a chat that is not in front still takes its answer.
+  const newTab = () => ({ title: "New Chat", thread: [] });
+  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, files: null, review: [], chats: [], menu: null, next: 1 };
+  Object.defineProperty(state, "thread", { get: () => state.tabs[state.tab].thread, set: (v) => { state.tabs[state.tab].thread = v; } });
+  Object.defineProperty(state, "title", { get: () => state.tabs[state.tab].title, set: (v) => { state.tabs[state.tab].title = v; } });
+  const tabOf = (id) => state.tabs.find((x) => x.thread.some((m) => m.id === id)) ?? null;
   const persist = () => vscode.setState({ mode: state.mode, model: state.model });
 
   // ---- layout -----------------------------------------------------------------------------------------------------
   const app = document.getElementById("app");
-  const title = el("div", { class: "title", text: state.title });
-  const head = el("div", { class: "head" }, title, el("span", { class: "spacer" }),
+  const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "Open chats" });
+  const head = el("div", { class: "head" }, tabs, el("span", { class: "spacer" }),
     el("button", { class: "icon", title: "New Chat (Ctrl+Shift+L)", "aria-label": "New Chat", on: { click: () => reset() } }, icon("plus")),
-    el("button", { class: "icon", title: "Past Chats", "aria-label": "Past Chats", on: { click: () => { state.thread.length ? reset() : null; paint(); } } }, icon("clock")),
+    el("button", { class: "icon", title: "Chats", "aria-label": "Chats", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, chatsMenu(), { above: false }) } }, icon("clock")),
     el("button", { class: "icon", title: "More", "aria-label": "More", on: { click: (e) => openMenu(e.currentTarget, moreMenu()) } }, icon("more")));
   const thread = el("div", { class: "thread", role: "log", "aria-live": "polite" });
   const empty = el("div", { class: "empty" });
@@ -94,7 +100,10 @@
     send.classList.toggle("stop", Boolean(state.running));
     send.disabled = !state.running && !input.value.trim();
     send.setAttribute("aria-label", state.running ? "Stop" : "Send");
-    title.textContent = state.title;
+    // The open chat's label keeps the class "title"; the others are "label". A chat that is working says so.
+    tabs.replaceChildren(...state.tabs.map((x, i) => el("div", { class: `tab${i === state.tab ? " active" : ""}${state.running != null && tabOf(state.running) === x ? " working" : ""}` },
+      el("button", { class: i === state.tab ? "title" : "label", role: "tab", "aria-selected": String(i === state.tab), title: x.title, text: x.title, on: { click: () => show(i) } }),
+      state.tabs.length > 1 ? el("button", { class: "close", "aria-label": `Close ${x.title}`, title: "Close", on: { click: () => closeTab(i) } }, "×") : null)));
     const v = state.voice;
     const VOICE_SAYS = { off: "Talk to the agent (Ctrl+Shift+Space)", loading: "Getting the voice ready…", listening: "Listening: speak, then pause", hearing: "Hearing you", transcribing: "Writing down what you said", thinking: "The agent is answering", speaking: "Speaking: talk to interrupt" };
     mic.classList.toggle("on", v.on); mic.dataset.phase = v.phase;
@@ -227,7 +236,9 @@
     closeMenu();
     const node = el("div", { class: "menu", role: "menu" });
     let active = items.findIndex((x) => !x.label);
-    const draw = () => node.replaceChildren(...items.map((it, i) => (it.label ? el("div", { class: "label", text: it.label }) : el("button", { class: `item${i === active ? " active" : ""}`, role: "menuitem", on: { click: () => { closeMenu(); it.run(); }, mouseenter: () => { active = i; draw(); } } }, it.icon ? icon(it.icon) : null, el("span", { text: it.name }), it.hint ? el("span", { class: "hint", text: it.hint }) : null, it.checked ? el("span", { class: "check" }, icon("check")) : null))));
+    // Hovering marks the item; it does not draw the menu again, which would take the item from under a click.
+    const mark = () => [...node.children].forEach((c, k) => c.classList.toggle("active", k === active && !items[k].label));
+    const draw = () => node.replaceChildren(...items.map((it, i) => (it.label ? el("div", { class: "label", text: it.label }) : el("button", { class: `item${i === active ? " active" : ""}`, role: "menuitem", on: { click: () => { closeMenu(); it.run(); }, mouseenter: () => { active = i; mark(); } } }, it.icon ? icon(it.icon) : null, el("span", { text: it.name }), it.hint ? el("span", { class: "hint", text: it.hint }) : null, it.checked ? el("span", { class: "check" }, icon("check")) : null))));
     draw();
     document.body.append(node);
     const r = anchor.getBoundingClientRect(), h = node.getBoundingClientRect().height;
@@ -237,6 +248,11 @@
   }
   const modeMenu = () => MODES.map((m) => ({ name: m.name, icon: m.icon, hint: m.hint, checked: m.id === state.mode, run: () => { state.mode = m.id; persist(); paint(); input.focus(); } }));
   const modelMenu = () => state.models.map((name) => ({ name, checked: name === state.model, run: () => { state.model = name; persist(); paint(); } }));
+  // The clock: the chats that are open, to go to one, and the titles of past chats as the holospace remembers them.
+  const chatsMenu = () => [
+    { label: "Open" }, ...state.tabs.map((x, i) => ({ name: x.title, icon: "ask", checked: i === state.tab, run: () => show(i) })),
+    ...(state.chats.length ? [{ label: "Past Chats" }, ...state.chats.slice(0, 8).map((c) => ({ name: c.title, hint: c.age, run: () => {} }))] : []),
+  ];
   const moreMenu = () => [
     { name: "Review changes", icon: "eye", run: () => vscode.postMessage({ type: "review" }) },
     { name: "New chat", icon: "plus", hint: "Ctrl+Shift+L", run: reset },
@@ -274,7 +290,17 @@
   function stripTrigger(ch) { const v = input.value, at = v.lastIndexOf(ch, input.selectionStart); if (at >= 0) input.value = v.slice(0, at) + v.slice(input.selectionStart); }
 
   // ---- sending ----------------------------------------------------------------------------------------------------
-  function reset() { state.thread = []; state.title = "New Chat"; state.pills = []; closeMenu(); paint(); drawThread(); input.focus(); }
+  // New Chat: a tab of its own beside the others, unless the open one has nothing in it yet.
+  function reset() { if (state.thread.length) { state.tabs.push(newTab()); state.tab = state.tabs.length - 1; } state.pills = []; closeMenu(); paint(); drawThread(); input.focus(); }
+  function show(i) { if (i < 0 || i >= state.tabs.length || i === state.tab) return; state.tab = i; closeMenu(); paint(); drawThread(); input.focus(); }
+  // Closing a chat that is working stops it first: its answer would have nowhere to be shown.
+  function closeTab(i) {
+    if (state.tabs.length < 2) return;
+    if (state.running != null && tabOf(state.running) === state.tabs[i]) state.running = null;
+    state.tabs.splice(i, 1);
+    state.tab = Math.min(i < state.tab ? state.tab - 1 : state.tab, state.tabs.length - 1);
+    closeMenu(); paint(); drawThread(); input.focus();
+  }
   // Talking: the holospace holds the microphone and the speech models; this button only asks it to listen or stop.
   function talk({ approval = false } = {}) {
     if (state.voice.pending) return;
@@ -330,7 +356,7 @@
       ...sources.map((x) => el("button", { class: "source", title: x.marked ? (x.marked === "model" ? "Written by a model" : "From outside the workspace") : x.path, on: { click: () => vscode.postMessage({ type: "open", path: x.path }) } }, `[${x.n}] ${x.path.split("/").pop()}${x.page ? ` p. ${x.page}` : x.line ? `:${x.line}` : ""}${x.marked ? " ·" : ""}`)))];
   }
 
-  function stop() { state.running = null; state.thread = state.thread.filter((m) => m.role !== "thinking"); state.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
+  function stop() { const at = tabOf(state.running) ?? state.tabs[state.tab]; state.running = null; at.thread = at.thread.filter((m) => m.role !== "thinking"); at.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
 
   function nextMode() { const i = MODES.findIndex((m) => m.id === state.mode); state.mode = MODES[(i + 1) % MODES.length].id; persist(); paint(); }
 
@@ -338,17 +364,18 @@
     if (m.type === "answer" || m.type === "error") {
       if (state.running !== m.id) return; // a stopped request's late answer is not shown
       state.running = null;
-      state.thread = state.thread.filter((x) => x.role !== "thinking");
-      const user = [...state.thread].reverse().find((x) => x.role === "user" && x.id === m.id);
+      const at = tabOf(m.id) ?? state.tabs[state.tab]; // the chat that asked, in front or not
+      at.thread = at.thread.filter((x) => x.role !== "thinking");
+      const user = [...at.thread].reverse().find((x) => x.role === "user" && x.id === m.id);
       if (user && m.checkpoint != null) user.checkpoint = m.checkpoint;
-      if (m.type === "error") state.thread.push({ role: "error", text: m.message });
-      else state.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null });
+      if (m.type === "error") at.thread.push({ role: "error", text: m.message });
+      else at.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null });
       paint(); drawThread();
     } else if (m.type === "stream" && m.kind === "voice") { onVoice(m);
     } else if (m.type === "voice") { voiceAnswered(m.result);
     } else if (m.type === "talk") { talk();
     } else if (m.type === "stream") {
-      const live = state.thread.find((x) => x.role === "thinking" && x.id === m.stream);
+      const live = tabOf(m.stream)?.thread.find((x) => x.role === "thinking" && x.id === m.stream);
       if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
       if (m.kind === "text") live.streamed += m.text;
       else if (m.kind === "tool") live.calls.push({ id: m.id, name: m.name, input: m.input, answer: "running" });

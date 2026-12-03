@@ -88,8 +88,8 @@ async function projectFor(id, firstWords) {
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${own}"\n`) } });
     return prismExec({ project, shell: project.shell({ toolchain: state.toolchain }), branch });
   };
-  const { ai } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor });
-  return { id, name, space, ai };
+  const { ai, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor });
+  return { id, name, space, ai, live };
 }
 
 // ---- the panel, served as the editor's extension serves it ----------------------------------------------------------
@@ -185,9 +185,21 @@ async function fromPanel(m) {
       post({ type: "files", files: entries.filter((e) => !e.dir && !e.path.split("/").some((part) => skip.has(part))).map((e) => e.path) });
     } else if (m.type === "review") await review();
     else if (m.type === "keepAll" || m.type === "undoAll") {
-      for (const f of await door("ai.review", {})) await door("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" });
-      // What the person kept goes to their workspace, where the editor behind the IDE link shows it.
-      if (m.type === "keepAll") await door("ai.promote", { accept: true });
+      const files = await door("ai.review", {});
+      for (const f of files) await door("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" });
+      // What the person kept goes to their own stored project, where the editor behind the IDE link reads it. Keeping
+      // a file puts it in the session's live tree (agent-review.mjs); the stored project is the person's, so it is
+      // written here, as the person, file by file: what is there now, or its removal.
+      if (m.type === "keepAll") {
+        const project = state.open;
+        for (const f of files) {
+          let bytes = null;
+          try { bytes = project.live.fs.readFile(`/workspace/${f.path}`); } catch { bytes = null; }
+          if (bytes === null) await project.space.workspace.delete(f.path).catch(() => null);
+          else await project.space.workspace.writeFile(f.path, typeof bytes === "string" ? enc.encode(bytes) : bytes);
+        }
+        await door("ai.promote", { accept: true }).catch(() => null);
+      }
       await review();
     } else if (m.type === "consent") await door("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
     else if (m.type === "restore") { await door("ai.restore", { n: m.n }); await review(); }

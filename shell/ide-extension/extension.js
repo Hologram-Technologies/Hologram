@@ -133,7 +133,9 @@ function activate(context) {
       if (token.isCancellationRequested) return [];
       const version = doc.version, offset = doc.offsetAt(position);
       const text = doc.getText();
-      const suggestion = await call("ai.complete", { path: relOf(doc.uri), prefix: text.slice(Math.max(0, offset - 6000), offset), suffix: text.slice(offset, offset + 2000) }).catch(() => "");
+      // In a LexLean module the whole text goes too, so the holospace can put the suggestion to LexLean before it is shown.
+      const whole = doc.uri.path.endsWith(".lex.tex") ? { text, offset } : {};
+      const suggestion = await call("ai.complete", { path: relOf(doc.uri), prefix: text.slice(Math.max(0, offset - 6000), offset), suffix: text.slice(offset, offset + 2000), ...whole }).catch(() => "");
       if (!suggestion) return [];
       const editor = vscode.window.activeTextEditor;
       const now = editor?.document === doc ? doc.offsetAt(editor.selection.active) : offset;
@@ -210,6 +212,21 @@ function activate(context) {
   sub(vscode.workspace.onDidChangeTextDocument((ev) => { if (isLex(ev.document) && ev.contentChanges.length) lexSoon(ev.document); }));
   if (vscode.workspace.onDidOpenTextDocument) sub(vscode.workspace.onDidOpenTextDocument((doc) => { if (isLex(doc)) lexSoon(doc); }));
   if (vscode.window.onDidChangeActiveTextEditor) sub(vscode.window.onDidChangeActiveTextEditor((editor) => { if (editor && isLex(editor.document)) lexSoon(editor.document); else lexItem.hide(); }));
+
+  // A file derived from the model (under a .prism/ folder: builds, generated code, receipts) is written only by the
+  // toolchain (HK-71 source; the holospace refuses any other write, ide-bridge.mjs). The editor opens it read only
+  // (package.json's files.readonlyInclude) and says why here, so the lock is not a puzzle. Nothing is decided here.
+  const derivedItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 97);
+  sub(derivedItem);
+  const isDerived = (doc) => Boolean(doc?.uri) && (relOf(doc.uri) ?? "").split("/").includes(".prism");
+  const showDerived = (editor) => {
+    if (!editor || !isDerived(editor.document)) { derivedItem.hide(); return; }
+    derivedItem.text = "$(lock) Derived from the model";
+    derivedItem.tooltip = "This file is derived from the LexLean model and is written only by the toolchain. It is read only here: change the model, and it is derived again.";
+    derivedItem.show();
+  };
+  showDerived(vscode.window.activeTextEditor);
+  if (vscode.window.onDidChangeActiveTextEditor) sub(vscode.window.onDidChangeActiveTextEditor(showDerived));
 
   async function askNext(doc) {
     const editor = vscode.window.activeTextEditor;
@@ -358,6 +375,78 @@ function activate(context) {
     if (!allowed) return;
     try { await call("ai.delegate", { task, allowed }); vscode.window.showInformationMessage("Sent, signed, to your other devices. Its result appears in Holospace: Agent Inbox."); }
     catch (error) { vscode.window.showErrorMessage(`Not sent: ${error?.message ?? error}`); }
+  });
+  // Open on another device (the net kernel decides the session, its path and what is given; nothing here does). One
+  // act each side: offer here, pick there. Nothing names a port, an address or a protocol; a device is "direct" or "relayed".
+  reg("holospace.openElsewhere", async () => {
+    try {
+      const devices = await call("ai.devices", {});
+      const name = vscode.workspace.name ?? "project";
+      const out = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Offering this project to your other devices…" }, () => call("ai.openElsewhere", { name }));
+      const reached = devices.filter((d) => d.path === "direct" || d.path === "relayed");
+      vscode.window.showInformationMessage(reached.length
+        ? `Offered to ${reached.map((d) => `${d.name} (${d.path})`).join(", ")}: ${out.files} files. There, run Holospace: Open from Another Device.`
+        : `Offered: ${out.files} files. No other device of yours is here now; it appears on one when that device opens Holo Build. To add a device, use Your devices in the holospace's frame: it shows a link and a QR code.`);
+    } catch (error) { vscode.window.showErrorMessage(`Not offered: ${error?.message ?? error}`); }
+  });
+  reg("holospace.openFromDevice", async () => {
+    let offers;
+    try { offers = await call("ai.projects", {}); } catch (error) { return vscode.window.showErrorMessage(`Your devices could not be asked: ${error?.message ?? error}`); }
+    if (!offers.length) return vscode.window.showInformationMessage("No project offered by your other devices. On the device that has it, run Holospace: Open on Another Device.");
+    const picked = await vscode.window.showQuickPick(offers.slice().reverse().map((o) => ({ label: o.name, description: `${o.files} files, from ${o.from}`, detail: new Date(o.at).toLocaleString(), offer: o })), { title: "Open from another device" });
+    if (!picked) return;
+    try {
+      const out = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Opening ${picked.offer.name}…` }, () => call("ai.openProject", { label: picked.offer.label }));
+      vscode.window.showInformationMessage(`Opened in ${out.folder}: ${out.files} files, each checked against its label. Review it on the agent's branch before promoting.`);
+    } catch (error) { vscode.window.showErrorMessage(`Not opened: ${error?.message ?? error}`); }
+  });
+  // Share (the net kernel decides what a guest gets; nothing here does). The link is the whole of it: whoever opens it
+  // sees the project, read only, until Stop Sharing. Cursor has no counterpart, so these are commands with no key.
+  reg("holospace.share", async () => {
+    try {
+      const out = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Making a link…" }, () => call("ai.share", { name: vscode.workspace.name ?? "project" }));
+      await vscode.env.clipboard.writeText(out.link);
+      vscode.window.showInformationMessage(`${out.already ? "This project is already shared" : "Shared"}. The link is copied: whoever opens it sees the project, read only, until you stop sharing. It works once, and anyone you pass it to can use it.`);
+      paintNetwork();
+    } catch (error) { vscode.window.showErrorMessage(`Not shared: ${error?.message ?? error}`); }
+  });
+  reg("holospace.stopSharing", async () => {
+    try { const out = await call("ai.shareStop", {}); vscode.window.showInformationMessage(out.stopped ? "Sharing stopped. The link no longer opens anything." : "This project is not shared."); paintNetwork(); }
+    catch (error) { vscode.window.showErrorMessage(`Not stopped: ${error?.message ?? error}`); }
+  });
+  // The remote item, at the status bar's far left where an editor's remote indicator sits: your devices and a share,
+  // each "direct" or "relayed". Its menu holds the four acts.
+  const network = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1000);
+  network.command = "holospace.network";
+  network.name = "Holospace: Devices and Sharing";
+  async function paintNetwork() {
+    let told = null;
+    try { told = await call("ai.network", {}); } catch { told = null; }
+    const reached = (told?.devices ?? []).filter((d) => d.path === "direct" || d.path === "relayed");
+    const guests = told?.share?.guests ?? [];
+    const parts = [];
+    if (reached.length) parts.push(reached.length === 1 ? `${reached[0].name} ${reached[0].path}` : `${reached.length} devices`);
+    if (told?.share) parts.push(guests.length ? `shared, ${guests[0].path}` : "shared");
+    network.text = `$(remote) ${parts.join(" · ") || "This device"}`;
+    network.tooltip = [...reached.map((d) => `Your device ${d.name}: ${d.path}`), ...(told?.share ? [guests.length ? `A guest is viewing this project: ${guests[0].path}` : "Shared by link: no one has opened it yet"] : []), "Devices and Sharing"].join("\n");
+    network.show();
+  }
+  paintNetwork();
+  // Repainted now and then, since a device comes and goes by itself; the timer never keeps the extension's host alive.
+  const networkTimer = setInterval(paintNetwork, 5000);
+  networkTimer.unref?.();
+  sub(network);
+  sub({ dispose: () => clearInterval(networkTimer) });
+  reg("holospace.network", async () => {
+    let told = null;
+    try { told = await call("ai.network", {}); } catch { told = null; }
+    const picked = await vscode.window.showQuickPick([
+      { label: "Open on Another Device", run: "holospace.openElsewhere" },
+      { label: "Open from Another Device", run: "holospace.openFromDevice" },
+      told?.share ? { label: "Stop Sharing", description: "the link stops working", run: "holospace.stopSharing" } : { label: "Share Project", description: "a link for someone else, read only", run: "holospace.share" },
+      { label: "Run in the Background on Another Device", run: "holospace.delegate" },
+    ], { title: "Devices and Sharing" });
+    if (picked) await vscode.commands.executeCommand(picked.run);
   });
   reg("holospace.inbox", async () => {
     let items;

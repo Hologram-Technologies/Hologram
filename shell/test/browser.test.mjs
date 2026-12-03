@@ -318,9 +318,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.goto(shellUrl);
       await ready(page);
       const kernels = await page.evaluate(() => window.holospace.kernels);
-      // The Holospace, work and runtime kernels' words, and those of each kernel loaded when first asked (the agent's,
-      // the voice's), as kernel.json pins them.
-      const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.filter((k) => k.name === "agent" || k.name === "voice").flatMap((k) => k.words);
+      // The Holospace, work and runtime kernels' words, and those of each kernel loaded when first asked (the agent's, the net's, the voice's), as kernel.json pins them.
+      const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.filter((k) => k.name === "agent" || k.name === "net" || k.name === "voice").flatMap((k) => k.words);
       assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "substitute", "tree", ...agentWords].sort());
 
       const good = await open(page, "./fixtures/Calculator.holo");
@@ -1652,7 +1651,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const { labelOf } = await import("../store.mjs");
     const library = JSON.parse(await readFile(join(root, "library.json"), "utf8"));
     assert.equal(library.schema, "holospace/library/1");
-    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo"]);
+    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-voice-kernel.holo"]);
     for (const file of library.files) {
       const bytes = new Uint8Array(await readFile(join(root, file.path)));
       assert.deepEqual([labelOf(bytes), bytes.length], [file.blake3, file.size], file.path);
@@ -2003,6 +2002,45 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         try { await fetchMachine(name, { from, fetchBytes }); return null; } catch (error) { return error.code; }
       }, built);
       assert.equal(refused, "machine.altered");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+// Debian 13, as Debian ships it (its own 6.12 kernel, initrd and systemd), in the same catalog: #os=debian resumes it by
+// name at root's shell, and it answers as Debian does.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: holo-linux's Debian 13 resumes by name on its own 6.12 kernel, with systemd running`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      const opened = Date.now();
+      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian`);
+      await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 180_000 });
+      const state = await page.evaluate(() => ({ error: window.holospace.error, verdict: window.holospace.verdict, machine: window.holospace.machine, os: window.holospace.os }));
+      assert.equal(state.error, null);
+      assert.equal(state.verdict, "verified");
+      assert.equal(state.os?.id, "debian", "the link's #os picked the catalog's Debian");
+      assert.equal(state.machine?.name, state.os.machine, "the machine that runs is the one the catalog names");
+      assert.equal(state.machine.arch, "x86_64");
+      assert.equal(state.machine.byName, true, "the machine was resumed by name");
+      console.log(`# ${name}: holo-linux's Debian running ${Date.now() - opened} ms after the page was opened (machine: fetch ${state.machine.fetchMs}, emulator ${state.machine.loadMs}, hot pack and resume ${state.machine.resumeMs}; hot pack ${(state.machine.hotBytes / 1e6).toFixed(1)} MB)`);
+      const asked = Date.now();
+      // What the console showed meanwhile and how the machine stood, said if the answer is not Debian's.
+      await page.evaluate(() => { window.__seen = ""; window.holospace.terminal((text) => { window.__seen += text; }); });
+      const why = async () => JSON.stringify(await page.evaluate(async () => ({ seen: window.__seen.slice(-600), status: await window.holospace.machineStatus() })));
+      const facts = await page.evaluate(() => window.holospace.ask(". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m"));
+      assert.equal(facts, "trixie\n6.12\nx86_64", facts === "trixie\n6.12\nx86_64" ? "" : await why());
+      console.log(`# ${name}: Debian's first answer in ${Date.now() - asked} ms`);
+      // systemd's own verdict, asked as a visitor would after: it talks to PID 1 over D-Bus.
+      const verdict = await page.evaluate(() => window.holospace.ask("systemctl is-system-running"));
+      assert.equal(verdict, "running", verdict === "running" ? "" : await why());
+      console.log(`# ${name}: systemd's verdict ${Date.now() - asked} ms after the first question`);
+      const kept = await page.evaluate(async () => { await window.holospace.ask("echo kept-$((6*7)) > /root/kept.txt"); return window.holospace.ask("cat /root/kept.txt"); });
+      assert.equal(kept, "kept-42", "the machine keeps what an earlier command did");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
