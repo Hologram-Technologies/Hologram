@@ -3,5 +3,6 @@
 export { pageAgent, sessionOn } from "./agent-host.mjs";
 export { prismExec } from "./agent-prism.mjs";
 export { editorCheck } from "./agent-lexlean.mjs";
+export { withDriveTools } from "./agent-drive.mjs";
 export { agentInbox } from "./agent-inbox.mjs";
 export { effectiveSettings } from "./agent-policy.mjs";
