@@ -39,7 +39,7 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { h: null, toolchain: null, vault: null, open: null, sent: 0, ready: false };
+const state = { HOME, h: null, toolchain: null, vault: null, open: null, sent: 0, ready: false };
 globalThis.holospaceHome = state;
 
 async function library() {

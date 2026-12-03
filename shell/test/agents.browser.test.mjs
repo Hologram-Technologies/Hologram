@@ -100,8 +100,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // through Customize). The key is a test value and goes to the secret worker alone.
       await page.evaluate(async () => {
         const { writeSettings, SETTINGS_SCHEMA } = await import("./agent-grants.mjs");
-        const { HOME } = await import("./agents.mjs");
         const home = globalThis.holospaceHome;
+        const HOME = home.HOME;
         await home.vault.secrets.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test-not-real" });
         await writeSettings(home.h.store, HOME, { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [], secrets: ["anthropic"], models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] });
       });
