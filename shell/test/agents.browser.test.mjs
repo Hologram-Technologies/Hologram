@@ -143,7 +143,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const read = () => page.evaluate(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)), MODEL);
       assert.ok(!(await read()).includes("answers_twice"), "nothing reaches the person's workspace before they keep it");
       await chat.locator(".changes .btn.primary").click();
-      await page.waitForFunction(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)).includes("answers_twice"), MODEL, { timeout: 60_000 });
+      // (Polled from here: a page function that is async answers a promise, which a wait takes for a yes at once.)
+      let kept = false;
+      for (let i = 0; i < 120 && !kept; i += 1) { kept = (await read()).includes("answers_twice"); if (!kept) await page.waitForTimeout(500); }
+      assert.ok(kept, "Keep all wrote the theorem to the person's stored project");
+      assert.ok((await read()).includes(BEFORE), "and the rest of the model is as it was");
 
       // 100% browser native: no host of ours. The page asked its own origin, the toolchain's κ folder and the provider.
       const own = new URL(url).host;
