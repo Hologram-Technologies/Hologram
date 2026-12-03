@@ -1,7 +1,8 @@
 // What a command line answers, read from what Alpine's shell printed for it (machine-app.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { echoEnd, plain } from "../machine-app.mjs";
+import { echoEnd, fetchAcross, plain } from "../machine-app.mjs";
+import { labelOf } from "../store.mjs";
 
 // What the shell answered after a command: past its echo, up to the prompt.
 const answerOf = (printed, line, prompt = "localhost:/workspace# ") => {
@@ -58,4 +59,26 @@ test("a machine's gzipped parts are unpacked and held to their own labels, and a
 
   const catalog = put(enc.encode(JSON.stringify({ schema: "holospace/machines/1", machines: [{ id: "a", name: "A", line: "first", machine: name }] })));
   assert.deepEqual(await fetchMachine(catalog, { from: "https://example.invalid/kappa/", fetchBytes }), { catalog: [{ id: "a", name: "A", line: "first", machine: name }] });
+});
+
+test("a machine's part is asked of the next place when one throttles, lacks it or serves other bytes", async () => {
+  const bytes = new TextEncoder().encode("a machine's part");
+  const hex = labelOf(bytes).slice(7);
+  const asked = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    asked.push(url);
+    if (url.startsWith("https://busy.test/")) return new Response("slow down", { status: 429 });
+    if (url.startsWith("https://wrong.test/")) return new Response("other bytes");
+    if (url.startsWith("https://gone.test/")) throw new TypeError("Failed to fetch");
+    return new Response(bytes);
+  };
+  try {
+    const across = fetchAcross(["https://busy.test/x/", "https://wrong.test/x/", "https://gone.test/x/", "https://site.test/kappa/"], { rounds: 1 });
+    assert.deepEqual(await across(`https://busy.test/x/${hex}`), bytes);
+    assert.deepEqual(asked, ["busy", "wrong", "gone", "site"].map((h, i) => `https://${h}.test/${i === 3 ? "kappa" : "x"}/${hex}`));
+    // A refusal that is not for load (403) is the answer: the part is not taken from a place that forbids it.
+    globalThis.fetch = async () => new Response("no", { status: 403 });
+    await assert.rejects(fetchAcross(["https://busy.test/x/"], { rounds: 1 })(`https://busy.test/x/${hex}`), { code: "machine.fetch" });
+  } finally { globalThis.fetch = real; }
 });
