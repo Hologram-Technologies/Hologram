@@ -114,7 +114,8 @@
       ...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
     // A chat with nothing said may still hold a card or a notice (the voice's one download, asked before any message):
     // it is shown, not hidden with the empty thread.
-    const bare = state.thread.length === 0 && thread.childElementCount === 0;
+    // Only those: the changes card is drawn in every chat, and a tab left for another still has its own in the thread.
+    const bare = state.thread.length === 0 && ![...thread.children].some((c) => c.classList.contains("notice") || c.dataset.loose === "voice");
     app.classList.toggle("fresh", bare);
     thread.hidden = bare;
     empty.hidden = !bare;
@@ -315,7 +316,7 @@
     else if (r?.answer === "ask") {
       const mb = Math.max(1, Math.round((r.size ?? 0) / 1e6));
       thread.hidden = false;
-      const card = el("div", { class: "approve", role: "group", "aria-label": "Download the voice" },
+      const card = el("div", { class: "approve", role: "group", "aria-label": "Download the voice", "data-loose": "voice" },
         el("div", { class: "approve-head" }, icon("mic"), el("span", { text: "Talk to the agent" })),
         el("div", { class: "approve-text", text: `The speech models download once (${mb} MB) and stay on this device: everything you say is heard and spoken here, offline.` }),
         el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => card.remove() } }, "Not now"), el("button", { class: "btn primary", on: { click: () => { card.remove(); talk({ approval: true }); } } }, "Download and talk")));
