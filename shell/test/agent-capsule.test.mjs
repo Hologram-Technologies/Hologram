@@ -83,7 +83,9 @@ test("3.1: sent from the laptop, run on the desktop while the laptop is closed, 
   laptopStore = openStore(memoryBacking(laptopDisk), kernels);
   laptop = deviceSync({ net, identity: laptopId, channel: relay.channel, store: laptopStore, admit, RTC: null, origin: ORIGIN });
   await laptop.start();
-  assert.ok(await until(async () => (await laptopStore.getBlob(ran.label)) !== null), "the result reached the laptop on reopening");
+  // The result and every file it names: objects arrive each by itself, and the result's own record can be here
+  // before a file of it is. A result kept before then is refused (store.missing), never kept with a file missing.
+  assert.ok(await until(async () => (await Promise.all([...ran.blobs, ran.label].map((label) => laptopStore.getBlob(label)))).every((bytes) => bytes !== null)), "the result reached the laptop on reopening");
   await laptopStore.setTag(RESULT_TAG, sent.label.slice(7), ran.label);
   const [waiting] = await waitingResults(laptopStore, [sent.label]);
   const kept = await keepResult({ kernels, verify, origin: ORIGIN, me, store: laptopStore, capsuleLabel: waiting.capsule, resultLabel: waiting.result });
