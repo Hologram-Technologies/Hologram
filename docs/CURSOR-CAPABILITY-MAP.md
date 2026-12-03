@@ -6,7 +6,7 @@ It extends `docs/CURSOR-PARITY.md` (the plan for Phases 1 to 3, gap rows CP-C1 t
 
 ## 1. Answer
 
-Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 17 are absent, 9 are deliberately different and 6 are out of scope because they need a server. Beside them are 8 capabilities only Holospace has (section 4): 4 on `main`, 3 in open pull requests, and 1, projecting full programs from the model, not done.
+Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 17 are absent, 9 are deliberately different and 6 are out of scope because they need a server. Beside them are 9 capabilities only Holospace has (section 4): 4 on `main`, 3 in open pull requests, 1 partial (LexLean embedded in the editor), and 1, projecting full programs from the model, not done.
 
 The absent and partial ones need eight new kernel words (proposed HK-72 to HK-79) and two amended ones (HK-61 `ghost`, HK-71 `source`). Section 5 specifies each. Section 6 is the three-phase plan that closes them.
 
@@ -177,7 +177,9 @@ These are not Cursor capabilities. They are the edge, and each has its own evide
 | M7 | Edit to verdict in the page | `test/latency.browser.test.mjs`, #32 | measured, template app, medians: 1,673 / 5,232 / 5,445 ms (Chromium / Firefox / WebKit) before; 250 / 903 / 3,702 ms with labels standing for what the kept worker holds, unmerged. Target 1,000 ms; not met in WebKit | PR |
 | M8 | Full programs projected from the model to a target language | none here | not done. Reported by the LexLean session, not audited: Rust only, through LexLean's own compiler, with certificates Lean checks; no Java and none planned; "any target from the kernel" is planned, not built. A Rust-first validation was requested and has no result | absent |
 
-Counts: M3 to M6 on `main` (4); M1, M2 and M7 in open pull requests (3); M8 not done (1).
+| M9 | LexLean embedded in the editor: ready before the first keystroke, a verdict with no command, `.lex.tex` a first-class language (diagnostics as you type, hover with a theorem's state, definitions, format), one pinned LexLean everywhere | `toolchain.mjs` (`warm()`, the build made ahead on save, the kept worker), `diagnostics.mjs`, HK-39; language features in Prism IDE not checked | tested for warm, build ahead and the pin rule; measured: a remembered check 0.05 to 0.6 s in three engines (`shell/README.md`). Editor language features: not checked | partial |
+
+Counts: M3 to M6 on `main` (4); M1, M2 and M7 in open pull requests (3); M9 partial (1); M8 not done (1).
 
 What follows from M2 and M8, said plainly: today "all code is a projection of the model" is true of typed clients that call the verified guest, and of nothing else. A person who wants a React page or an Express server in Holo Build today gets it as hand-written code in an open project, not as a projection.
 
@@ -430,7 +432,7 @@ At level `open`, in the agent kernel's register, each with a scenario naming its
 
 Each phase ends at a gate: every row at its target, its tests passing in Chromium, Firefox and WebKit, its planted defects refused, its budget met or the miss explained by a measurement, and `prism-code check`, `build` and `verify` passing in every kernel.
 
-**Phase 1. Model first, and it feels like Cursor.** Land the base: #28 (HK-71), #32 with its speed-up, #30. Then: Q1 answered and HK-71 amended to match; HK-61's `check` field; derived files shown read-only with their label and the verdict that holds them; Tab, edit, chat and agent working on models. The window: agents layout, chat tabs, the settings window under Ctrl+Shift+J with Cursor's section names, the shortcut table, queue and steer (HK-73), the context ring and compaction (HK-74). Rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7. Budget: edit to verdict 1,000 ms median in each engine on the template app. A keystroke's check in 100 ms is a target only: LexLean has no per-file incremental check that its session knows of, and reads every module again per job.
+**Phase 1. Model first, and it feels like Cursor.** Land the base: #28 (HK-71), #32 with its speed-up, #30. Then: Q1 answered and HK-71 amended to match; HK-61's `check` field; derived files shown read-only with their label and the verdict that holds them; Tab, edit, chat and agent working on models. The window: agents layout, chat tabs, the settings window under Ctrl+Shift+J with Cursor's section names, the shortcut table, queue and steer (HK-73), the context ring and compaction (HK-74). LexLean embedded in the editor (M9). Rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7, M9. Budget: edit to verdict 1,000 ms median in each engine on the template app. A keystroke's check in 100 ms is a target only: LexLean has no per-file incremental check that its session knows of, and reads every module again per job.
 
 **Phase 2. Feature complete.** What a Cursor project carries and a Cursor user reaches for: skills, custom agents, commands and plugins (HK-76); deeplinks (HK-75); MCP OAuth, resources and prompts (HK-79); source control, pull requests and review of them (HK-78); the browser tool and Design Mode on the app's own View (HK-77); VS Code import; images in a prompt; side chats and forks; the remaining partial rows. Rows 7 to 10, 14, 18, 20, 24, 27, 31 to 34, 41 to 44, 48, 49, 53, 55, 59 to 61, 63, 65, 66, 71 to 73. Budget: no new first-visit bytes; each new surface opens in 300 ms.
 
@@ -459,6 +461,7 @@ None is assumed. Each blocks only the work named.
 - **Q14. Does "any browser" include Safari itself and phones in the gate?** Every WebKit number here is Playwright's build on Windows.
 - **Q15. Confirm out of scope:** cloud VMs, automations, chat-tool and tracker bots, hosted apps, SSO and SCIM, voice.
 - **Q16. Where the new interface lives.** In the Holospace extension, or upstream in Prism IDE (D12 chose the extension for the panel).
+- **Q20. Which kernel is "the LexLean kernel embedded in the IDE"?** The pinned LexLean and Lean's kernel as WebAssembly, which the tab already loads, or the reference kernel of LexLean PR 651, which `docs/KERNELS.md` says has no browser form.
 - **Q17. The name.** The pages say Holo Build; #28 says Hologram IDE; the extension says Holospace Agent.
 - **Q18. Is a word's `refuse` answer a public failure under R5?** If so each needs `failure`, `negative`, a `@rejects` scenario and a vector answered with its exact text. The agent kernel's 26 rows on `main` register none.
 - **Q19. May an agent write an app's page? Answered 2026-12-03: no, LexLean only.** The owner's answer, given in the session that wrote this map and recorded as stated, not through the Qortara runtime. `app/view/` is HTML and JavaScript inside a Prism project, and #28's `source` word lets an agent write it today; the amendment in section 5 refuses it. The page is the person's, by hand or with `prism-code edit`. What follows: Design Mode (row 73) and the browser tool can read and annotate a page for an agent, and the agent can change what the page shows only by changing the model; it cannot restyle or lay out the page.
