@@ -496,8 +496,9 @@ export const carryWorkspace = async (Prism, kept, from, to) =>
 
 // The bus to the id's other devices: stitch's relay, the one the page chose
 // for this browser (frame.relay) or else the frame's PRISM_RELAY, which the
-// page's connect-src must name with its WebSocket origin; the page build
-// reads PRISM_RELAY from the frame. A page that does not admit the relay, or
+// page's connect-src must admit. It is listened to by server-sent events over
+// its own https address (RelayEvents), never by a WebSocket, so a page needs
+// no socket source in its policy and a relay is any https address it admits. A page that does not admit the relay, or
 // chose none, keeps the id on this device: the id, its session and recovery
 // work, linking and syncing wait. The bus waits for the page's choice before
 // it says anything, and follows a new choice: what listens moves with it.
@@ -516,9 +517,20 @@ const relayAdmitted = (relay) => {
   const connect = /(?:^|;)\s*connect-src([^;]*)/.exec(policy)?.[1] ?? /(?:^|;)\s*default-src([^;]*)/.exec(policy)?.[1];
   if (connect === undefined) return true;
   const sources = connect.trim().split(/\s+/);
-  const socket = new URL(relay.replace(/^http/, "ws"));
-  return [url, socket].every((u) => sources.some((source) => sourceAdmits(source, u)));
+  return sources.some((source) => sourceAdmits(source, url));
 };
+// What stitch's bus takes as its WebSocket: the same topic's server-sent
+// events (ntfy's /sse beside its /ws, each event's data the same JSON), read
+// with EventSource, which a page's connect-src governs by the https address
+// and which connects again by itself when the stream drops.
+class RelayEvents {
+  constructor(address) {
+    this.onmessage = null;
+    this.source = new EventSource(address.replace(/^ws/, "http").replace(/\/ws$/, "/sse"));
+    this.source.onmessage = (event) => this.onmessage?.(event);
+  }
+  close() { this.source.close(); }
+}
 function bus(Prism) {
   if (relayBus) return relayBus;
   const listening = new Set();
@@ -526,7 +538,7 @@ function bus(Prism) {
   const open = () => (current = Promise.resolve()
     .then(() => relayOf?.() ?? null)
     .catch(() => null)
-    .then((relay) => Prism.createRelayBus({ relay: typeof relay === "string" && relayAdmitted(relay) ? relay.replace(/\/+$/, "") : null })));
+    .then((relay) => Prism.createRelayBus({ relay: typeof relay === "string" && relayAdmitted(relay) ? relay.replace(/\/+$/, "") : null, WebSocket: typeof EventSource === "function" ? RelayEvents : null })));
   open();
   const listen = (entry) => current.then((inner) => { if (entry.open) { entry.stop?.(); entry.stop = inner.subscribe(entry.topic, entry.fn); } }, () => {});
   relayBus = {

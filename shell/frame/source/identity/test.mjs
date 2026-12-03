@@ -100,11 +100,17 @@ describe("the frame's checks", () => {
 });
 
 // The relay in memory, as the browser sees ntfy: POST /<topic> keeps a
-// message, GET /<topic>/json?poll=1 lists them, a WebSocket on /<topic>/ws
-// hears new ones.
+// message, GET /<topic>/json?poll=1 lists them, and server-sent events on
+// /<topic>/sse hear new ones (the frame listens so: panels.mjs, RelayEvents).
+// A routed answer cannot be held open, so the stream is given as the browser
+// asks again: each answer ends, EventSource connects again at once with the
+// id of the last event it had, and is given what came after it. A first
+// connection hears only what comes after it, as with the relay itself. A
+// WebSocket on /<topic>/ws is answered too, for a frame that listens that way.
 function relayStandIn(origin) {
   const topics = new Map();
   const sockets = new Set();
+  const cursors = new WeakMap(); // page -> topic -> how many of the topic's messages that page has been given
   const nameOf = (url) => new URL(url).pathname.split("/")[1];
   const relay = {
     topics,
@@ -116,6 +122,30 @@ function relayStandIn(origin) {
         const name = nameOf(request.url());
         const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST" };
         if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+        if (request.method() === "GET" && new URL(request.url()).pathname.endsWith("/sse")) {
+          relay.requests -= 1; // listening is not a request of the relay's store, as a socket was not
+          const kept = topics.get(name) ?? [];
+          // Where this listener is: the id of the last event it had, as the browser says it; and, since not every
+          // browser build shows that header to a routed request, what this page was last given on this topic. A page
+          // that has navigated listens afresh.
+          const page = request.frame().page();
+          if (!cursors.has(page)) { cursors.set(page, new Map()); page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) cursors.get(page)?.clear(); }); }
+          const mine = cursors.get(page);
+          const said = (await request.allHeaders().catch(() => ({})))["last-event-id"];
+          const last = said !== undefined ? said : mine.has(name) ? String(mine.get(name)) : undefined;
+          const from = last === undefined ? kept.length : Math.min(kept.length, Number(last) || 0);
+          mine.set(name, kept.length);
+          const events = last === undefined ? [`id: ${from}
+data: ${JSON.stringify({ event: "open" })}
+
+`] : kept.slice(from).map((message, i) => `id: ${from + i + 1}
+data: ${JSON.stringify({ event: "message", message })}
+
+`);
+          return route.fulfill({ status: 200, headers: { ...headers, "cache-control": "no-cache" }, contentType: "text/event-stream", body: `retry: 50
+
+${events.join("")}` });
+        }
         if (request.method() === "POST") {
           const message = request.postData();
           topics.set(name, [...(topics.get(name) ?? []), message]);
@@ -351,8 +381,14 @@ describe("the flow in Chromium", () => {
   test("the visitor's details reach the id's other devices, and so does a change", async () => {
     await second.waitForFunction(async () => (await document.querySelector("prism-frame").details()).name === "Ada Lovelace", null, { timeout: 15000, polling: 500 });
     await first.evaluate(() => document.querySelector("prism-frame").setDetails({ address: "12 St James's Square, London" }));
-    await second.waitForFunction(async () => (await document.querySelector("prism-frame").details()).address === "12 St James's Square, London", null, { timeout: 15000, polling: 500 });
-    const there = await second.evaluate(() => document.querySelector("prism-frame").details());
+    // Asked again until it is there: the change crosses the relay, which is listened to as a stream and no longer
+    // answers within the same instant a socket in memory did.
+    let there = null;
+    for (let i = 0; i < 30; i++) {
+      there = await second.evaluate(() => document.querySelector("prism-frame").details());
+      if (there.address) break;
+      await second.waitForTimeout(500);
+    }
     assert.deepEqual(there, { name: "Ada Lovelace", birthDate: "1815-12-10", address: "12 St James's Square, London" });
   });
 

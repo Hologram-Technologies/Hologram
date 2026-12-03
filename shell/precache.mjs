@@ -26,7 +26,9 @@ const HOST_ENTRIES = ["space.mjs"];
 // first used, so a first visit keeps none of it. They are listed apart, under `later`, with their sums: a release does
 // not fetch them, keeps each as it is first asked, and takes from a held release each whose bytes it already has, so a
 // browser that has run a program can run it offline after a deploy too.
-const LATER = ["wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm"];
+// The link between a person's devices (link.mjs, its streams and the net kernel's asker) is loaded when device sync
+// starts, so it is listed here too.
+const LATER = ["wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";

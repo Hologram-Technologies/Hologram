@@ -51,6 +51,11 @@ export const SPECS = {
   publish: "./specs/publish.json",
   curate: "./specs/curate.json",
   source: "./specs/source.json",
+  peer: "./specs/peer.json",
+  carry: "./specs/carry.json",
+  serve: "./specs/serve.json",
+  flow: "./specs/flow.json",
+  reach: "./specs/reach.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

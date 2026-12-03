@@ -1,0 +1,621 @@
+\begin{lexlean}{HolospacePeerProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospacePeer}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: peerBreaksInv001,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request party) =? (HolospacePeer::peerPartyStranger))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv001Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv002,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request proof) =? (HolospacePeer::peerProofInvalid))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv002Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv003,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request proof) =? (HolospacePeer::peerProofNone))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv003Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv004,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request fresh) =? (HolospacePeer::peerFreshNo))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv004Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv005,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request privacy) =? (HolospacePeer::peerPrivacyLocal))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv005Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv006,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: ((((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request party) =? (HolospacePeer::peerPartyGuest))) && ((project request invite) =? (HolospacePeer::peerInviteSpent))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv006Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv007,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: ((((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request party) =? (HolospacePeer::peerPartyGuest))) && ((project request invite) =? (HolospacePeer::peerInviteExpired))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv007Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv008,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: ((((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request party) =? (HolospacePeer::peerPartyGuest))) && ((project request invite) =? (HolospacePeer::peerInviteNone))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv008Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv009,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: ((((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request party) =? (HolospacePeer::peerPartyGuest))) && ((project request privacy) =? (HolospacePeer::peerPrivacyPrivate))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv009Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv010,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request asker) =? (HolospacePeer::peerAskerAgent))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen)))
+}
+
+theorem{
+  name: peerInv010Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv011,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request party) =? (HolospacePeer::peerPartyStranger))) && ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerAsk)))
+}
+
+theorem{
+  name: peerInv011Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: peerBreaksInv012,
+  parameters: [request : HolospacePeer::PeerRequest],
+  result: Bool,
+  body: (((((((((((((project request party) <? 4) && ((project request proof) <? 3)) && ((project request invite) <? 4)) && ((project request fresh) <? 2)) && ((project request privacy) <? 3)) && ((project request asker) <? 2)) && ((project request party) =? (HolospacePeer::peerPartyDevice))) && ((project request proof) =? (HolospacePeer::peerProofValid))) && ((project request fresh) =? (HolospacePeer::peerFreshYes))) && ((project request privacy) =? (HolospacePeer::peerPrivacyOpen))) && ((project request asker) =? (HolospacePeer::peerAskerPerson))) && (not ((HolospacePeer::peerJudge request) =? (HolospacePeer::peerAnswerOpen))))
+}
+
+theorem{
+  name: peerInv012Holds,
+  parameters: [request : HolospacePeer::PeerRequest],
+  statement: ((peerBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePeer::peerAnswerAsk,
+      HolospacePeer::peerAnswerOpen,
+      HolospacePeer::peerAnswerRefuse,
+      HolospacePeer::peerAskerAgent,
+      HolospacePeer::peerAskerPerson,
+      HolospacePeer::peerFreshNo,
+      HolospacePeer::peerFreshYes,
+      HolospacePeer::peerInviteExpired,
+      HolospacePeer::peerInviteLive,
+      HolospacePeer::peerInviteNone,
+      HolospacePeer::peerInviteSpent,
+      HolospacePeer::peerJudge,
+      HolospacePeer::peerPartyDevice,
+      HolospacePeer::peerPartyGranted,
+      HolospacePeer::peerPartyGuest,
+      HolospacePeer::peerPartyStranger,
+      HolospacePeer::peerPrivacyLocal,
+      HolospacePeer::peerPrivacyOpen,
+      HolospacePeer::peerPrivacyPrivate,
+      HolospacePeer::peerProofInvalid,
+      HolospacePeer::peerProofNone,
+      HolospacePeer::peerProofValid,
+      HolospacePeer::peerRule1,
+      HolospacePeer::peerRule10,
+      HolospacePeer::peerRule2,
+      HolospacePeer::peerRule3,
+      HolospacePeer::peerRule4,
+      HolospacePeer::peerRule5,
+      HolospacePeer::peerRule6,
+      HolospacePeer::peerRule7,
+      HolospacePeer::peerRule8,
+      HolospacePeer::peerRule9,
+      peerBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

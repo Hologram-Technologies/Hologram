@@ -14,6 +14,9 @@ import { canonical } from "../agent-context.mjs";
 import { adoptIndex, shareIndex, shareMemo, takeMemo, MEMO_SHARE_SCHEMA } from "../agent-sync.mjs";
 import { ORIGIN, linkedPair, relayInMemory, sessionOf, stranger, until } from "./devices-kit.mjs";
 import { kernels } from "./helpers.mjs";
+import { netKernel } from "../net-kernel.mjs";
+
+const net = netKernel(kernels);
 
 const admit = async (bytes, label) => (await kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
 const [laptopDevice, desktopDevice] = await linkedPair();
@@ -41,7 +44,7 @@ function tree() {
 test("3.10: a second device searches a tree it knows with no chunk embedded, the same results as the first", async () => {
   const relay = relayInMemory();
   const stores = [openStore(memoryBacking(new Map()), kernels), openStore(memoryBacking(new Map()), kernels)];
-  const sync = [deviceSync({ identity: laptopId, channel: relay.channel, store: stores[0], admit, RTC: null, origin: ORIGIN }), deviceSync({ identity: desktopId, channel: relay.channel, store: stores[1], admit, RTC: null, origin: ORIGIN })];
+  const sync = [deviceSync({ net, identity: laptopId, channel: relay.channel, store: stores[0], admit, RTC: null, origin: ORIGIN }), deviceSync({ net, identity: desktopId, channel: relay.channel, store: stores[1], admit, RTC: null, origin: ORIGIN })];
   const heard = new Set();
   sync[1].on("received", (e) => heard.add(e.label));
   await sync[1].start(); await sync[0].start();
