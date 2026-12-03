@@ -205,6 +205,33 @@ End to end in three browsers: the same steps a person types, in the holospace te
 
 The build made ahead took 2.8 s in Chromium, 6.6 s in Firefox and 9.1 s in WebKit, out of sight. The first check and build vary from run to run with whether the kernel had finished opening ahead (in an earlier run, 0.87 s and 0.91 s in Chromium). In Firefox and WebKit even a remembered result takes 0.6 to 0.9 s, which is most likely store round trips while the project's folders are listed. Not measured: a returning visit, a model larger than the template (where the build ahead is prism-code's interpreter replaying the vectors), and Safari itself.
 
+## Edit to verdict, measured and held
+
+How long a person, or an agent, waits between a change to a LexLean model and Lean's kernel's verdict on it, in the page's own toolchain. `test/latency.browser.test.mjs` makes edits the store has never seen in the terminal of a new project, in three browsers, and times each step in the page. It holds two things apart:
+
+- **A gate.** The median of each step must stay under its budget (`BUDGET_MS`, by engine), set with room for a slower machine. Planted defect: `LATENCY_PLANT=1` makes each step wait 30 s inside its own timing, and the test fails naming every step and its budget (seen 2026-12-03, Chromium).
+- **A target.** 1,000 ms for every step in every engine (`TARGET_MS`): what an editor that answers as a person types needs. It is measured and reported, never asserted.
+
+The first measurement showed where a check's time went: not in proving (25 new theorems cost what one does) but in what every job did whatever had changed. The save path's hand-off (above: each part sent to the kept worker once, by its BLAKE3 label, and the kernel's image not read for a kernel that is open) took most of it. Two more things by label finish it (`toolchain.mjs`, `toolchain-job.mjs`):
+
+- **A project's files are held by label** (`heldFiles`). The workspace's listing names each file by its label, so a job after an edit reads only the files that changed. Bytes are held only once they hash to the label they were listed under, and what is held and what is given are separate copies. `test/speed.test.mjs` holds it, with its planted defects: bytes listed under a label they do not hash to are never held, and a caller that gives its bytes away does not empty what is held.
+- **prism-code's modules are named, not sent**, once the kept worker has mounted them under the toolchain's label; a worker that does not hold them refuses the job by name (`toolchain.unheld`).
+
+The template app, one Windows desktop, Playwright's engines headless, 2026-12-03, medians of five edits, with other work running on the machine. Measurements on one machine, not benchmarks. Milliseconds: before any hand-off by label, then with the save path's hand-off alone, then with these two as well:
+
+| Step | Chromium | Firefox | 1,000 ms target, now |
+|---|---|---|---|
+| an edit (a rule and its theorem), then check | 1,673, 581, 298 | 5,232, 2,733, 1,139 | met in Chromium |
+| an edit saved: what the save path makes ahead | 3,254, 1,794, 1,351 | 7,772, 9,192, 4,275 | not met |
+| check after that save (remembered) | 101, 104, 132 | 714, 473, 516 | met |
+| an edit that is not LexLean, then check (refused) | 1,194, 522, 213 | 3,371, 2,640, 956 | met |
+| an edit with a false theorem, then check (not proved) | 1,447, 669, 285 | 3,697, 3,014, 1,051 | met in Chromium |
+| 25 rules and their theorems added at once, then check | 1,309, 599, 473 | 3,443, 2,456, 1,051 | reported only |
+
+The save path now also writes each language's client beside the model, so "an edit saved" does more than it did at the first measurement; its numbers are not like for like across the three. Firefox varies by several hundred milliseconds between runs.
+
+WebKit was measured only before the hand-off (an edit then check: 5,445 ms) and with an earlier form of these changes (3,958 ms): there each job has a worker of its own (Known limits), so nothing is held between jobs but the files. On this Windows desktop Playwright's WebKit also failed about half the runs of this test, with and without these changes (3 of 3 without), on "Lean's kernel could not run here (Out of bounds memory access)" when a fresh worker opened the kernel; the test passed in WebKit on the CI runner (Linux). Not measured: a model with many modules or many acceptance vectors, the IDE's own editor (the edit is a write to the workspace, as its save is), and Safari itself.
+
 ## Content Security Policy and Trusted Types
 
 GitHub Pages sends no response header of ours, so each published page carries its policy as `<meta http-equiv="Content-Security-Policy">`, the first element of its head (a meta policy covers only what comes after it). `test/csp.test.mjs` reads them; `test/csp.browser.test.mjs` shows Chromium, Firefox and WebKit hold the pages to them.
