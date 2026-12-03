@@ -133,7 +133,9 @@ function activate(context) {
       if (token.isCancellationRequested) return [];
       const version = doc.version, offset = doc.offsetAt(position);
       const text = doc.getText();
-      const suggestion = await call("ai.complete", { path: relOf(doc.uri), prefix: text.slice(Math.max(0, offset - 6000), offset), suffix: text.slice(offset, offset + 2000) }).catch(() => "");
+      // In a LexLean module the whole text goes too, so the holospace can put the suggestion to LexLean before it is shown.
+      const whole = doc.uri.path.endsWith(".lex.tex") ? { text, offset } : {};
+      const suggestion = await call("ai.complete", { path: relOf(doc.uri), prefix: text.slice(Math.max(0, offset - 6000), offset), suffix: text.slice(offset, offset + 2000), ...whole }).catch(() => "");
       if (!suggestion) return [];
       const editor = vscode.window.activeTextEditor;
       const now = editor?.document === doc ? doc.offsetAt(editor.selection.active) : offset;

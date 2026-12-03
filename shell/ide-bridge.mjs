@@ -43,6 +43,27 @@ const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETT
  * the holospace the IDE was opened on, `{ workspace, storage }`; `build` is `{ replace, open, dispatch, close }`.
  * Gives the call's value, or throws its typed error.
  */
+/**
+ * Tab in a LexLean module (docs/HOLO-BUILD-PLAN.md, step 1.10): whether a suggestion may be shown, by LexLean's own
+ * word on the file with the suggestion laid over it. A person's half-typed module is often already refused, so the
+ * measure is not "LexLean accepts it" but "the suggestion adds nothing LexLean refuses": shown when the file with it
+ * is accepted, or has no more errors than the file without it. A file that is not a LexLean module, a holospace that
+ * gave the editor no LexLean, or a check that could not be made is not judged here (the ghost word's `check: skipped`).
+ * Nothing is written and no model is called.
+ */
+async function lexleanKeeps(ai, path, before, after) {
+  if (typeof ai?.check !== "function" || !path.endsWith(".lex.tex")) return true;
+  const errorsIn = (result) => result.diagnostics.filter((d) => d.severity === "error").length;
+  try {
+    const now = await ai.check({ path, text: after });
+    if (!now?.checked) return true;
+    if (now.ok) return true;
+    const was = await ai.check({ path, text: before });
+    if (!was?.checked) return true;
+    return errorsIn(now) <= errorsIn(was);
+  } catch { return true; }
+}
+
 export async function answer({ kernels, walled, space, build, terminal = null, ai = null, notify = null, showSettings = null }, call, args = []) {
   // A secret is never the IDE's or an extension's (3.6; HK-24 secret): a call that asks for one (ai.secret.*, secret.*)
   // is put to the secret word as the principal it comes from, which holds no secret, and refused with its answer. Keys
@@ -99,9 +120,25 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       const c = o.cursor ?? {};
       const recent = Array.isArray(o.recent) ? o.recent.slice(-5).map((e) => ({ path: String(e?.path ?? ""), line: Number(e?.line) || 0, before: String(e?.before ?? "").slice(0, 400), after: String(e?.after ?? "").slice(0, 400) })) : [];
       const diagnostics = Array.isArray(o.diagnostics) ? o.diagnostics.slice(0, 20).map((d) => ({ line: Number(d?.line) || 0, message: String(d?.message ?? "").slice(0, 200) })) : [];
-      return ai.next({ path: String(o.path ?? ""), text: String(o.text ?? "").slice(0, 262144), cursor: { line: Math.max(1, Number(c.line) | 0), character: Math.max(0, Number(c.character) | 0) }, recent, diagnostics });
+      const text = String(o.text ?? "").slice(0, 262144);
+      const nextOf = () => ai.next({ path: String(o.path ?? ""), text, cursor: { line: Math.max(1, Number(c.line) | 0), character: Math.max(0, Number(c.character) | 0) }, recent, diagnostics });
+      const edit = await nextOf();
+      if (!edit || typeof edit.old !== "string" || typeof edit.new !== "string") return edit;
+      // The edit laid over the text where it says it goes; an edit that cannot be placed is left to the editor's own check.
+      let from = 0;
+      for (let line = 1; line < (edit.line | 0) && from >= 0; line += 1) from = text.indexOf("\n", from) < 0 ? -1 : text.indexOf("\n", from) + 1;
+      const at = from < 0 ? -1 : text.indexOf(edit.old, from);
+      if (at < 0) return edit;
+      return (await lexleanKeeps(ai, String(o.path ?? ""), text, text.slice(0, at) + edit.new + text.slice(at + edit.old.length))) ? edit : null;
     }
-    if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
+    if (call === "ai.complete") {
+      const suggestion = await ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
+      // In a LexLean module the editor also hands over the whole text and where the cursor is, so the suggestion can
+      // be put to LexLean before it is shown.
+      if (typeof suggestion !== "string" || suggestion === "" || typeof o.text !== "string" || !Number.isInteger(o.offset) || o.offset < 0 || o.offset > o.text.length) return suggestion;
+      const text = o.text.slice(0, 1 << 20);
+      return (await lexleanKeeps(ai, String(o.path ?? ""), text, text.slice(0, o.offset) + suggestion + text.slice(o.offset))) ? suggestion : "";
+    }
     // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
     // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).
     const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); });
