@@ -46,7 +46,7 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   --customize-hook='printf "virtio_mmio\nvirtio_blk\nvirtio_net\next4\n9p\n9pnet_virtio\n" >> "$1/etc/initramfs-tools/modules"' \
   --customize-hook='sed -i -e "s/^MODULES=.*/MODULES=list/" -e "s/^COMPRESS=.*/COMPRESS=lz4/" "$1/etc/initramfs-tools/initramfs.conf"' \
   --customize-hook='chroot "$1" systemctl mask apt-daily.timer apt-daily-upgrade.timer fstrim.timer e2scrub_all.timer dpkg-db-backup.timer' \
-  --customize-hook='printf "# The machine'"'"'s network writes its name servers here.\n" > "$1/etc/resolv.conf"' \
+  --customize-hook='install -m 644 "'"$here"'/net/resolv.conf" "$1/etc/resolv.conf" && install -D -m 644 "'"$here"'/net/10-holospace.network" "$1/etc/systemd/network/10-holospace.network" && chroot "$1" systemctl enable systemd-networkd.service' \
   --customize-hook='[ "'"$variant"'" != desktop ] || { install -D -m 644 "'"$here"'/desktop/10-holospace.conf" "$1/etc/X11/xorg.conf.d/10-holospace.conf" && install -m 644 "'"$here"'/desktop/xinitrc" "$1/root/.xinitrc"; }' \
   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \

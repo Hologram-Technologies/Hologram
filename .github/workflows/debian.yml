@@ -67,6 +67,7 @@ jobs:
         env:
           RAM_MIB: ${{ inputs.ram_mib || '1024' }}
           CMDLINE: ${{ inputs.cmdline }}
+          NET: "1"
         run: |
           [ -n "$CMDLINE" ] || unset CMDLINE
           node --max-old-space-size=8192 machine/debian/probe.mjs "$RUNNER_TEMP/debian"
@@ -97,6 +98,7 @@ jobs:
         env:
           RAM_MIB: "2048"
           DESKTOP: "1"
+          NET: "1"
           LIMIT_MIN: "280"
         run: node --max-old-space-size=12288 machine/debian/probe.mjs "$RUNNER_TEMP/desktop"
       - name: Keep the console and the screens

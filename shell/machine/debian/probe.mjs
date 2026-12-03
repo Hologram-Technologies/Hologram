@@ -9,6 +9,7 @@ import { join } from "node:path";
 import * as zlib from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { fetchPinned, inlineSnippets, vmlinuxOf } from "../build-x64.mjs";
+import { machineNet } from "../../machine-net.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -59,6 +60,19 @@ if (process.env.JIT_HEAT) machine.enableCompiledBlocks(Number(process.env.JIT_HE
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
+// The machine's network as a page carries it (machine-net.mjs): HTTP on port 80, each request fetched over HTTPS
+// (Node minds no CORS, as the router extension does not). No mirror: Debian's archive is signed, apt checks it.
+const net = typeof machine.egress_outbound === "function" ? machineNet({
+  send: (frame) => machine.egress_inbound(frame),
+  object: async () => { throw new Error("no mirror"); },
+  fetchOut: async (url) => { const r = await fetch(url, { signal: AbortSignal.timeout(120_000) }); return { status: r.status, body: new Uint8Array(await r.arrayBuffer()) }; },
+}) : null;
+const pumpNet = async () => {
+  if (!net) return;
+  for (let f = machine.egress_outbound(); f !== undefined; f = machine.egress_outbound()) net.frame(f);
+  await new Promise((done) => setImmediate(done));
+  while (net.pending > 0) await new Promise((done) => setTimeout(done, 2));
+};
 const started = performance.now();
 let out = "";
 let chunks = 0;
@@ -67,6 +81,7 @@ const until = async (what, from, seen) => {
   for (;;) {
     if (machine.run(CHUNK)) { await save(); throw new Error(`the machine halted before ${what}:\n${out.slice(-2000)}`); }
     chunks++;
+    await pumpNet();
     let delta = dec.decode(machine.terminal_delta());
     if (delta.includes("\u001b[6n")) { machine.feed_input(enc.encode("\u001b[1;1R")); delta = delta.replaceAll("\u001b[6n", ""); }
     if (delta) process.stdout.write(delta);
@@ -94,6 +109,15 @@ await ask("systemctl is-system-running --wait", "verdict");
 await ask("systemctl --failed --no-pager --plain; for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do journalctl -b -u $u --no-pager | tail -15; done", "failed");
 await ask("systemd-analyze --no-pager; free -m; df -h /; cat /proc/cpuinfo | grep -m1 flags", "analyze");
 await save();
+
+// NET=1: Debian on the page's network: its address by DHCP, then apt from Debian's own archive over HTTP.
+if (process.env.NET) {
+  await ask("networkctl --no-pager status eth0 2>/dev/null | grep -E 'State|Address|Gateway' ; ip -br addr", "addr");
+  await ask("apt-get update -q 2>&1 | tail -3; echo apt-update-$?; apt-get install -y -q --no-install-recommends hello >/tmp/apt.log 2>&1; echo apt-install-$?; hello", "apt");
+  console.log(`
+[probe: network ${JSON.stringify(net?.stats)}]`);
+  await save();
+}
 
 // DESKTOP=1: the desktop root's Xorg, panel and terminal started from root's shell as a person would, then Firefox
 // ESR opened on it; how many instructions each took, and the screen as it stood, as PNGs beside the console.
