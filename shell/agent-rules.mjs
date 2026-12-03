@@ -11,6 +11,7 @@ import { ignoreMatcher } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { labelOf } from "./store.mjs";
 import { TOOLCHAIN } from "./toolchain-pin.mjs";
+import { extendTable, extensionsIn } from "./agent-extend.mjs";
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
@@ -49,6 +50,12 @@ export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOL
       add({ name: "prism", source: "workspace", kind: files.has("prism.toml") || [...files.keys()].some((p) => p.endsWith("/prism.toml")) ? "always" : "requested", description: "Prism apps: LexLean models, prism-code init, check, build, verify", globs: [], text: text.trim() });
     }
   }
+  // The project's own skills and custom agents (agent-extend.mjs), as rules: a skill is offered by its description
+  // and read when asked for or named; a custom agent enters only when the person names it. Each is marked with what
+  // it is, so rulesFor puts it to the extend word before the instruct word. A rule of the same name comes first.
+  const ext = extensionsIn(files);
+  for (const s of ext.skills) if (!out.some((r) => r.name === s.name)) add({ name: s.name, source: "workspace", kind: "requested", description: s.description, globs: [], text: s.text, extends: { kind: "skill" } });
+  for (const a of ext.agents) if (!out.some((r) => r.name === a.name)) add({ name: a.name, source: "workspace", kind: "manual", description: a.description, globs: [], text: a.text, extends: { kind: "agent", model: a.model, readonly: a.readonly } });
   for (const [i, text] of person.entries()) add({ name: `your rule ${i + 1}`, source: "person", kind: "always", description: "", globs: [], text: String(text).trim() });
   return out.sort((a, b) => (a.name < b.name ? -1 : 1));
 }
@@ -58,9 +65,12 @@ export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOL
  * who named it. `named` is { person: Set of names the person @-mentioned, model: Set of names the model asked for }.
  * Gives { included: [rule], offered: [requested rules not included, by name and description], text }.
  */
-export async function rulesFor(kernels, rules, { files = [], named = {} } = {}) {
+export async function rulesFor(kernels, rules, { files = [], named = {}, extend = extendTable, trust = "granted", granted = () => true } = {}) {
   const included = [], offered = [];
   for (const r of rules) {
+    // A skill or a custom agent loads only as the extend word answers (HK-79): in a project the person has not
+    // trusted it is left out, and one that asks for a model they did not grant is refused.
+    if (r.extends && (await extend({ kind: r.extends.kind, origin: "workspace", pin: "none", trust, reach: r.extends.kind === "agent" && r.extends.model && !granted(r.extends.model) ? "wider" : "within" })) !== "load") continue;
     const match = r.globs.length ? ignoreMatcher(r.globs.join("\n")) : null;
     const answer = await ask(kernels, "instruct", {
       source: r.source, kind: r.kind,

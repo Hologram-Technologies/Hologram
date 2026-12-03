@@ -165,6 +165,12 @@ async function choose(id, { visit = true } = {}) {
 async function commands() {
   const list = state.open ? await projectCommands(state.open.space.workspace).catch(() => []) : [];
   if (state.ready) post({ type: "commands", commands: list });
+  // Its skills and custom agents that the extend word let load (agent-extend.mjs), by name; and its hooks, said
+  // once: they are listed and never run.
+  const found = state.open ? await door("ai.extensions", {}).catch(() => null) : null;
+  const loaded = (list) => (list ?? []).filter((e) => e.state === "loaded").map(({ name, description }) => ({ name, description }));
+  if (state.ready) post({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents) });
+  if (found?.hooks?.length && state.hooksSaid !== state.open.id) { state.hooksSaid = state.open.id; say(`This project has ${found.hooks.length} hook${found.hooks.length === 1 ? "" : "s"}. Hooks are not run here: state one as a rule, or as a guarantee of the model.`); }
 }
 
 // Where the panel says an empty chat's composer is: the pickers are put just above it, and back in their row once
@@ -203,8 +209,8 @@ async function fromPanel(m) {
       if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); shown(); }
       state.working.add(project.id); shown();
       const result = await (m.mode === "ask"
-        ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) })
-        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) })).finally(() => { state.working.delete(project.id); shown(); });
+        ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
+        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })).finally(() => { state.working.delete(project.id); shown(); });
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });

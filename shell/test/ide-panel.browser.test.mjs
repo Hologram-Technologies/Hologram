@@ -470,3 +470,52 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// A project's skills and custom agents (docs/HOLO-BUILD-PLAN.md, step 2.1): the host tells the panel which the
+// holospace let load; they are in the / menu; one picked is a chip in the composer and is named with every message
+// of that chat until it is removed.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a skill or a custom agent picked from the / menu is used for the chat's messages until removed`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      await p.evaluate(() => window.postMessage({ type: "extensions", skills: [{ name: "release-notes", description: "Write release notes" }, { name: "Not A Name", description: "left out" }], agents: [{ name: "reader", description: "Reads and explains" }, { name: "check", description: "a built-in command keeps its name" }] }, "*"));
+      const sends = () => p.evaluate(() => window.posted.filter((m) => m.type === "send").map((m) => [m.text, m.use ?? null]));
+      assert.equal(await p.isHidden(".pick.use"), true);
+      await p.click("textarea");
+      await p.keyboard.type("/re");
+      await p.waitForSelector(".menu >> text=/release-notes");
+      const items = await p.$$eval(".menu .item", (all) => all.map((x) => x.textContent));
+      assert.ok(items.some((x) => x.includes("/release-notes") && x.includes("Skill")), JSON.stringify(items));
+      assert.ok(items.some((x) => x.includes("/reader") && x.includes("Custom agent")), JSON.stringify(items));
+      assert.ok(!items.some((x) => x.includes("Not A Name")));
+      await p.click(".menu >> text=/release-notes");
+      await p.waitForSelector(".pick.use:not([hidden])");
+      assert.ok((await p.textContent(".pick.use")).startsWith("release-notes"));
+      assert.equal(await p.inputValue("textarea"), "", "picking one sends nothing and leaves the box empty");
+      // Every message of the chat names it, until it is removed.
+      await p.fill("textarea", "what changed"); await p.keyboard.press("Enter");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 1, null, { polling: 100 });
+      await p.fill("textarea", "and before that"); await p.keyboard.press("Enter");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 2, null, { polling: 100 });
+      await p.click(".pick.use");
+      await p.waitForSelector(".pick.use", { state: "hidden" });
+      await p.fill("textarea", "without it"); await p.keyboard.press("Enter");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 3, null, { polling: 100 });
+      assert.deepEqual(await sends(), [["what changed", ["release-notes"]], ["and before that", ["release-notes"]], ["without it", null]]);
+      // A new chat starts with none; the custom agent can be picked there.
+      await p.click('[aria-label="New Chat"]');
+      assert.equal(await p.isHidden(".pick.use"), true);
+      await p.click("textarea");
+      await p.keyboard.type("/read");
+      await p.keyboard.press("Enter");
+      await p.waitForSelector(".pick.use:not([hidden])");
+      assert.ok((await p.textContent(".pick.use")).startsWith("reader"));
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}

@@ -135,7 +135,8 @@
     ring.setAttribute("aria-label", said);
     ring.dataset.percent = String(Math.round(share * 100));
   }
-  const controls = el("div", { class: "controls" }, plusBtn, modeBtn, el("span", { class: "spacer" }), ring, modelBtn, send);
+  const useBtn = el("button", { class: "pick use", hidden: true, title: "Used for every message of this chat", on: { click: () => { delete state.tabs[state.tab].use; paint(); input.focus(); } } });
+  const controls = el("div", { class: "controls" }, plusBtn, modeBtn, useBtn, el("span", { class: "spacer" }), ring, modelBtn, send);
   const composer = el("div", { class: "composer" }, chips, input, controls);
   app.append(head, thread, empty, composer, suggest);
 
@@ -145,6 +146,9 @@
     const mode = MODES.find((m) => m.id === state.mode);
     modeBtn.replaceChildren(icon(mode.icon), el("span", { text: mode.name }), el("span", { class: "drop", role: "button", "aria-label": `Leave ${mode.name} mode`, title: "Back to the default mode", text: "×" }));
     modeBtn.hidden = mode.id === "agent";
+    const used = state.tabs[state.tab].use ?? null;
+    useBtn.hidden = used === null;
+    if (used) useBtn.replaceChildren(icon(used.kind === "agent" ? "agent" : "file"), el("span", { text: used.name }), el("span", { class: "drop", "aria-label": `Stop using ${used.name}`, text: "×" }));
     modeBtn.dataset.mode = mode.id;
     composer.dataset.mode = mode.id;
     suggest.hidden = !(state.thread.length === 0 && mode.id === "agent" && !state.running);
@@ -336,10 +340,14 @@
   }
   // The project's own commands (.cursor/commands), told by the host; a built-in command of the same name stays.
   let projectCommands = [];
-  const allCommands = () => [...COMMANDS, ...projectCommands.filter((c) => !COMMANDS.some((b) => b.name === c.name))];
-  const commandMenu = (query) => allCommands().filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.side ? "Side chat" : c.project ? "Project" : c.text ? "Prism" : "", run: () => {
+  // The project's own skills and custom agents (agent-extend.mjs), by name: picked from the / menu, one is used for
+  // every message of the chat until it is removed ("use as a mode"). The holospace decides whether it loads.
+  let projectExtras = [];
+  const allCommands = () => { const taken = (list, c) => list.some((b) => b.name === c.name); const mine = projectCommands.filter((c) => !taken(COMMANDS, c)); return [...COMMANDS, ...mine, ...projectExtras.filter((c) => !taken(COMMANDS, c) && !taken(mine, c))]; };
+  const commandMenu = (query) => allCommands().filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.side ? "Side chat" : c.use ? (c.use.kind === "agent" ? "Custom agent" : "Skill") : c.project ? "Project" : c.text ? "Prism" : "", run: () => {
     stripTrigger("/");
     if (c.side) return sideChat();
+    if (c.use) { state.tabs[state.tab].use = c.use; paint(); input.focus(); return; }
     if (!c.text) return vscode.postMessage({ type: "review" });
     input.value = c.text; paint(); input.focus();
   } }));
@@ -409,7 +417,7 @@
       for (const first of state.queue.slice()) { if (begin(first)) break; state.queue = state.queue.filter((x) => x !== first); }
       for (const x of state.queue) { const u = tabOf(x)?.thread.find((m) => m.role === "user" && m.id === x); if (u) u.waits = "queue"; }
     } else if (steer === "queue") state.queue.push(id);
-    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, steer, chat: state.tabs[state.tab].id, context: pills.map((p) => mentionOf(p, text)) });
+    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, steer, chat: state.tabs[state.tab].id, ...(state.tabs[state.tab].use ? { use: [state.tabs[state.tab].use.name] } : {}), context: pills.map((p) => mentionOf(p, text)) });
     paint(); drawThread();
   }
   // The answer's sources from the knowledge base and the cite word's judgement (HK-67), as one quiet line: the badge,
@@ -468,6 +476,7 @@
     else if (m.type === "models") { state.models = ["Auto", ...(m.models ?? [])]; paint(); }
     // A prompt handed over to be read before it is sent (a deeplink): it fills the box, and nothing is sent.
     else if (m.type === "commands") { projectCommands = (Array.isArray(m.commands) ? m.commands : []).filter((c) => /^\/[a-z0-9][a-z0-9._-]{0,47}$/.test(c?.name ?? "") && typeof c.text === "string" && c.text).slice(0, 50).map((c) => ({ name: c.name, text: c.text.slice(0, 10000), project: true })); }
+    else if (m.type === "extensions") { const ok = (e) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(e?.name ?? ""); projectExtras = [...(Array.isArray(m.skills) ? m.skills : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "skill", name: e.name }, does: String(e.description ?? "").slice(0, 120) })), ...(Array.isArray(m.agents) ? m.agents : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "agent", name: e.name }, does: String(e.description ?? "").slice(0, 120) }))].slice(0, 60); }
     else if (m.type === "fill") { if (typeof m.text === "string") { input.value = m.text.slice(0, 10000); paint(); input.focus(); } }
     else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.

@@ -187,3 +187,8 @@ textarea::placeholder { color: var(--faint); }
 .suggest { align-self: flex-start; display: none; align-items: center; gap: 6px; margin: -2px 10px 10px; height: 26px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 13px; color: var(--text-2); font-size: 12px; }
 .suggest[hidden] { display: none; }
 .suggest:hover { color: var(--text); background: var(--surface); }
+
+.pick.use[hidden] { display: none; }
+.pick.use { border-radius: 12px; margin-left: 4px; background: var(--surface-2); color: var(--text); }
+.pick.use .drop { margin-left: 2px; color: var(--muted); padding: 0 2px; }
+.pick.use .drop:hover { color: var(--text); }

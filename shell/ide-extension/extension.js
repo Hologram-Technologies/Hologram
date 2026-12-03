@@ -286,8 +286,8 @@ function activate(context) {
             const chats = [{ note: String(m.text).slice(0, 80), at: Date.now() }, ...context.globalState.get("holospace.chats", [])].slice(0, 20);
             await context.globalState.update("holospace.chats", chats);
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) })
-              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) });
+              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
+              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) });
             // A message sent now was handed to the run under way: it has no answer of its own.
             if (result?.steered === true) { webview.postMessage({ type: "steered", id: m.id }); return; }
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -296,6 +296,10 @@ function activate(context) {
           else if (m.type === "files") {
             webview.postMessage({ type: "files", files: (await vscode.workspace.findFiles("**/*", "**/{node_modules,.git,.prism}/**", 2000)).map(relOf).filter(Boolean) });
             webview.postMessage({ type: "docs", docs: await call("ai.docs", {}).catch(() => []) });
+            // The project's skills and custom agents the holospace let load, for the / menu.
+            const found = await call("ai.extensions", {}).catch(() => null);
+            const loaded = (list) => (list ?? []).filter((e) => e.state === "loaded").map(({ name, description }) => ({ name, description }));
+            webview.postMessage({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents) });
           }
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });

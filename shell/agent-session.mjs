@@ -14,6 +14,8 @@ import { resolveMentions } from "./agent-mentions.mjs";
 import { webItems } from "./agent-web.mjs";
 import { compact, compactTable, partsOf } from "./agent-compact.mjs";
 import { AGENT_NAME } from "./agent-name.mjs";
+import { admitExtensions, extendTable, extensionsIn } from "./agent-extend.mjs";
+import { filesOf } from "./agent-branch.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
 export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
@@ -43,9 +45,17 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   };
 
   // The project's rules for a request (HK-33): Cursor's .cursor/rules, AGENTS.md, CLAUDE.md, the Prism skill, the person's.
-  const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [] }), ...(memories?.asRules() ?? [])], { files, named })).text;
-  async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [] } = {}) {
-    system = [system, await rules(files)].filter(Boolean).join("\n\n");
+  // What the project carries to extend the agent (agent-extend.mjs): its skills and custom agents, each loaded only
+  // as the extend word answers. `settings.trust` is the person's trust in this project ("not" until they give it:
+  // then nothing of it loads); a custom agent's model must be one they granted.
+  const extending = { extend: settings.extendDecide ?? extendTable, trust: settings.trust === "not" ? "not" : "granted", granted: (name) => (settings.models ?? []).some((m) => m.model === name) || model.grant?.model === name };
+  const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [] }), ...(memories?.asRules() ?? [])], { files, named, ...extending })).text;
+  /** The project's skills, custom agents and hooks, each with its state: loaded, asked or refused. A hook is never run. */
+  const extensions = () => admitExtensions(extensionsIn(filesOf(branch.vfs, root)), { decide: extending.extend, trust: extending.trust, granted: extending.granted });
+  /** The names the person gave for this request (a skill used as a mode, a custom agent), as the rules take them. */
+  const usedBy = (use) => ({ person: new Set((Array.isArray(use) ? use : []).map(String).filter((n) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(n)).slice(0, 8)) });
+  async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [], named = {} } = {}) {
+    system = [system, await rules(files, named)].filter(Boolean).join("\n\n");
     const out = await callModel({ kernels, vault, store, provider: model.provider, grant: model.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });
     budget.left -= out.usage.input + out.usage.output;
     if (p.pack.untrusted) await tools.taintBy?.("remote");
@@ -93,13 +103,13 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   const forget = (chat) => chats.delete(chatName(chat) ?? "");
 
   /** Ask mode: a question about the code, with the files named. Nothing is written. */
-  async function chat(question, { files = [], context = [], onEvent, images = [], chat: chatId = null } = {}) {
+  async function chat(question, { files = [], context = [], onEvent, images = [], chat: chatId = null, use = [] } = {}) {
     const m = await mentioned(files, context);
     const p = await pack(m.items);
     // Images (a knowledge search's cited figures, knowledge.mjs imageBlocks) go with the question as image blocks.
     const content = images.length ? [{ type: "text", text: question }, ...images] : question;
     const messages = withMessage(said(chatId), content);
-    const out = await call(p, messages, { system: `You are ${AGENT_NAME}, Hologram's own agent. ` + "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
+    const out = await call(p, messages, { system: `You are ${AGENT_NAME}, Hologram's own agent. ` + "Answer questions about the person's code. The items are their files.", onEvent, files: m.files, named: usedBy(use) });
     const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
     const answer = textOf(out.events);
     if (answer) keep(chatId, [...messages, { role: "assistant", content: [{ type: "text", text: answer }] }]);
@@ -178,9 +188,12 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    */
   // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
   // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null } = {}) {
+  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [] } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
-    const classOf = MODES[mode] ?? settings.allowed ?? "write";
+    // A custom agent the person named that is marked readonly reads and does not write, whatever the mode.
+    const named = usedBy(use);
+    const readonly = named.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named.person.has(a.name));
+    const classOf = readonly ? "read" : MODES[mode] ?? settings.allowed ?? "write";
     const messages = resume ? structuredClone(resume) : withMessage(said(chatId), goal);
     const calls = [];
     const compacted = [];
@@ -210,7 +223,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         }
         used = 0; // asked once per filling: the next request's own count says where the window stands
       }
-      const out = await call(p, messages, { system: `You are ${AGENT_NAME}, Hologram's own agent. ` + "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
+      const out = await call(p, messages, { system: `You are ${AGENT_NAME}, Hologram's own agent. ` + "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, named, maxTokens: 8192, files: m.files });
       used = out.context.used;
       onContext?.({ ...out.context, compacted: compacted.length });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
@@ -254,5 +267,5 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   /** The docs pages the person named in the AI settings, for the @ menu (agent-web.mjs). */
   const docs = () => (settings.web?.docs ?? []).map((d) => d.name);
 
-  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget });
+  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, extensions });
 }
