@@ -44,7 +44,7 @@ Gate 1: a recorded session in each engine (open, New app, ask the agent for a ru
 | 1.3 | The skill reaches an outside agent: the pinned skill as the bridge's server instructions and as an MCP prompt | `agent-mcp.mjs`, `mcp-bridge/` | nothing | S |
 | 1.4 | The cold-agent test: one sentence in, a verified build out, with recorded turns that use only what the tab hands over; reports turns and seconds | `test/agent-cold.test.mjs`, then a browser test | 1.1, 1.2 | M |
 | 1.5 | LexLean in the editor, the part that works today: diagnostics as you type (debounced `check` in the kept worker), the Problems panel, a verdict in the status bar, `fmt --check` shown as a hint | `ide-extension/extension.js`, `ide-bridge.mjs` (`ai.lexlean.check`), `diagnostics.mjs`; `test/ide-extension.test.mjs`, a browser test | nothing for the holospace's side; Prism IDE must forward document changes (its contract, Q16) | M |
-| 1.6 | The kernel change, as one: HK-71 amended (an agent refused in `open` mode; `path` gains `lexlean`, `register`, `page`), HK-61 gains `check`, new words `steer` and `compact` | `shell/test/specs/*.json`, `tools/kernel-words/`, `agent/`, the agent kernel's holo and the shell's pin together | #26 landed (it rebuilds the same kernel); Q9, Q10; the owner naming who makes it | L |
+| 1.6 | The kernel change, as one: HK-71 amended (an agent refused in `open` mode; `path` gains `lexlean`, `register`, `page`), HK-61 gains `check`, new words `steer` and `compact` | `shell/test/specs/*.json`, `tools/kernel-words/`, `agent/`, the agent kernel's holo and the shell's pin together | the HK-71 part is under way: the owner gave it to the Holospace session, which reports it written and proved on branch `agent/lexlean-only`, stacked on #26, not pushed, with 23 agent tests being reworked. The rest (HK-61's `check`, `steer`, `compact`) waits on that branch and #26 landing; Q9, Q10 | L |
 | 1.7 | The body of 1.6: the `source` word's facts from the path; Tab and Edit Selection off outside LexLean modules; an agent's branch refusing every other write | `agent-branch.mjs`, `agent-session.mjs`; `test/agent-source.test.mjs` | 1.6 | M |
 | 1.8 | Registers without an agent writing them: the agent proposes a row and a scenario, the person's yes writes them | `agent-session.mjs`, the panel | Q19b | M |
 | 1.9 | Derived files read-only with their banner; the verdict badge; the guarantees view | the extension; `agent-speculate.mjs` for the badge | nothing | M |
@@ -87,6 +87,8 @@ Gate 3: every row at its target or beside a recorded decision, and the README sa
 | 3.4 | The switch test on a second machine; offline; Safari itself if Q14 says so | Phases 1 and 2 | M |
 | 3.5 | Security review of all three phases; the comparison table | everything | M |
 
+Two consequences of the strict rule, reported by the Holospace session from the proved word, that later steps must design for: an agent cannot create a project or write its registers or page (a person, or the toolchain's `init`, does); and an agent cannot write a `.lex.tex` in a workspace that has no Prism project, since that is `open` mode. Steps 1.4 and 1.8 start from a project the person made.
+
 ## 6. What only the owner can unblock
 
-In the order they hold work up: who makes the HK-71 change and when #26 lands (1.6 and everything after it); Q19b (1.8, and the agent's loop for any new capability); Q4, Q5, Q6 (the window); Q9 and Q10 (how words are amended and numbered); Q1a (the agent's terminal in a code project).
+In the order they hold work up: #26 landing (1.6 and everything after it); Q19b (1.8, and the agent's loop for any new capability); Q4, Q5, Q6 (the window); Q9 and Q10 (how words are amended and numbered); Q1a (the agent's terminal in a code project).
