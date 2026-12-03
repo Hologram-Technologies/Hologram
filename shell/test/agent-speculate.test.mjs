@@ -16,7 +16,7 @@ import { openBranch } from "../agent-branch.mjs";
 import { agentTools } from "../agent-tools.mjs";
 import { prismExec } from "../agent-prism.mjs";
 import { speculate, claimOf } from "../agent-speculate.mjs";
-import { tictactoe } from "./tictactoe-fixture.mjs";
+import { REGISTERS, tictactoe } from "./tictactoe-fixture.mjs";
 import { kernels } from "./helpers.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
@@ -42,9 +42,13 @@ test("2.10: of three candidates, only the one whose own check passed is verified
     const [init] = await tools.call([{ id: "i", name: "prism.init", input: { dir: "app", name: "tictactoe" } }], { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "write", consent: new Set() });
     assert.equal(init.result.status, 0, init.result.output);
     const read = (p) => dec.decode(branch.vfs.fs.readFile(`/workspace/${p}`));
-    const good = tictactoe(read("app/app/src/App.lex.tex"), read("app/model/ids.toml"), false);
-    const broken = tictactoe(read("app/app/src/App.lex.tex"), read("app/model/ids.toml"), true);
-    const garbled = { ...good, "app/app/src/App.lex.tex": good["app/app/src/App.lex.tex"].replace("body: ((target <? 9) && (cell =? 46))", "body: ((target <? 9) && (cell =? ))") };
+    const whole = (wrong) => tictactoe(read("app/app/src/App.lex.tex"), read("app/model/ids.toml"), wrong);
+    // A candidate is an agent's edit, so it is LexLean and nothing else (HK-71); the registers every candidate is
+    // judged against (the ID, the theorem that proves it, its scenario) are the person's, put on the branch first.
+    const model = (files) => ({ "app/app/src/App.lex.tex": files["app/app/src/App.lex.tex"] });
+    const good = model(whole(false)), broken = model(whole(true));
+    for (const path of REGISTERS) branch.vfs.fs.writeFile(`/workspace/${path}`, whole(false)[path]);
+    const garbled = { "app/app/src/App.lex.tex": good["app/app/src/App.lex.tex"].replace("body: ((target <? 9) && (cell =? 46))", "body: ((target <? 9) && (cell =? ))") };
 
     // Each tree judged in a project of its own: prism-code build --json (check, Lean's kernel, the vectors), by the pinned toolchain.
     let checks = 0;

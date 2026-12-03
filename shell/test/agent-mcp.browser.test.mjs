@@ -52,7 +52,9 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
         const { agentTools } = await import("./agent-tools.mjs");
         const { mcpTab } = await import("./agent-mcp.mjs");
         const { newKeyPair } = await import("./mcp-frame.mjs");
-        const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true }); live.fs.writeFile("/workspace/hello.txt", "hi\n");
+        // A Prism project, the person's: an agent writes only its LexLean modules (HK-71).
+        const live = createVfs(); live.fs.mkdir("/workspace/app/src", { recursive: true }); live.fs.writeFile("/workspace/app/src/Hello.lex.tex", "hi\n");
+        live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"hello\"\n"); live.fs.writeFile("/workspace/hello.txt", "hi\n");
         const store = openStore(memoryBacking(new Map()), kernels);
         const branch = await openBranch({ kernels, store, live, session: "browser-1" });
         const m = new Map();
@@ -67,12 +69,15 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       child.stdout.on("data", (d) => { pending += d; let k; while ((k = pending.indexOf("\n")) >= 0) { out.push(JSON.parse(pending.slice(0, k))); pending = pending.slice(k + 1); } });
       const call = (msg) => { child.stdin.write(`${JSON.stringify(msg)}\n`); return new Promise((ok) => { const t = setInterval(() => { const a = out.find((x) => x.id === msg.id); if (a) { clearInterval(t); ok(a); } }, 10); }); };
       await call({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {} } });
-      const read = await call({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "read_file", arguments: { path: "hello.txt" } } });
+      const read = await call({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "read_file", arguments: { path: "app/src/Hello.lex.tex" } } });
       assert.equal(JSON.parse(read.result.content[0].text), "hi\n");
-      const write = await call({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "write_file", arguments: { path: "hello.txt", content: "changed\n" } } });
+      const write = await call({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "write_file", arguments: { path: "app/src/Hello.lex.tex", content: "changed\n" } } });
       assert.equal(write.result.isError, false);
-      const files = await page.evaluate(() => { const d = new TextDecoder(); return [d.decode(globalThis.branch.vfs.fs.readFile("/workspace/hello.txt")), d.decode(globalThis.live.fs.readFile("/workspace/hello.txt"))]; });
-      assert.deepEqual(files, ["changed\n", "hi\n"]);
+      // A file that is not a LexLean module: the tool ran, its answer is the source word's refusal, nothing is written.
+      const code = await call({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "write_file", arguments: { path: "hello.txt", content: "changed\n" } } });
+      assert.match(code.result.content[0].text, /agent\.source/);
+      const files = await page.evaluate(() => { const d = new TextDecoder(); const at = "/workspace/app/src/Hello.lex.tex"; return [d.decode(globalThis.branch.vfs.fs.readFile(at)), d.decode(globalThis.live.fs.readFile(at)), d.decode(globalThis.branch.vfs.fs.readFile("/workspace/hello.txt"))]; });
+      assert.deepEqual(files, ["changed\n", "hi\n", "hi\n"]);
     } finally { await browser.close(); child.kill(); }
   });
 }

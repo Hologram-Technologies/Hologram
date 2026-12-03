@@ -24,17 +24,21 @@ const FIXED = "export const legal = (board, at) => at >= 0 && at < 9 && board[at
 
 test("3.4: the review reads only, finds the planted bug as a κ comment, offers the fix as its own branch", async () => {
   const live = createVfs();
-  live.fs.mkdir("/workspace/src", { recursive: true });
-  live.fs.writeFile("/workspace/src/legal.js", "export const legal = () => true;\n");
+  // A Prism project, the person's: an agent writes only its LexLean modules (HK-71).
+  live.fs.mkdir("/workspace/app/src", { recursive: true });
+  live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"legal\"\n");
+  live.fs.writeFile("/workspace/app/src/Legal.lex.tex", "export const legal = () => true;\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   // The branch under review (a fixture PR): it brings the planted bug.
   const pr = await openBranch({ kernels, store, live, session: "pr-7" });
-  await pr.write("src/legal.js", BUGGY);
+  await pr.write("app/src/Legal.lex.tex", BUGGY);
   await pr.checkpoint("legal moves");
   const before = treeLabelOf(filesOf(pr.vfs, "/workspace")).label;
 
-  const finding = { path: "src/legal.js", line: 1, severity: "bug", message: "A move to a taken square is answered legal: board[at] is never checked.", fix: FIXED };
-  const replies = [call("r1", "read_file", { path: "src/legal.js" }), call("w1", "write_file", { path: "src/legal.js", content: FIXED }), text(JSON.stringify({ findings: [finding] }))];
+  const finding = { path: "app/src/Legal.lex.tex", line: 1, severity: "bug", message: "A move to a taken square is answered legal: board[at] is never checked.", fix: FIXED };
+  // A finding in code, with a fix: kept as a comment, but an agent's fix of a file that is not LexLean is no branch.
+  const code = { path: "scripts/run.js", line: 1, severity: "nit", message: "Unused import.", fix: "export {};\n" };
+  const replies = [call("r1", "read_file", { path: "app/src/Legal.lex.tex" }), call("w1", "write_file", { path: "app/src/Legal.lex.tex", content: FIXED }), text(JSON.stringify({ findings: [finding, code] }))];
   const vault = createVault({ kernels, storage: memoryStorage(), fetch: async () => new Response(replies.shift() ?? text("{\"findings\":[]}")) });
   await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
   const tools = agentTools({ kernels, branch: pr, store });
@@ -42,16 +46,16 @@ test("3.4: the review reads only, finds the planted bug as a κ comment, offers 
 
   const out = await reviewBranch({ kernels, store, branch: pr, session });
   assert.equal(out.tree, before);
-  assert.equal(out.comments.length, 1);
+  assert.deepEqual(out.comments.map((c) => c.finding.path), ["app/src/Legal.lex.tex", "scripts/run.js"]);
   const kept = JSON.parse(dec.decode(await store.getBlob(out.comments[0].label)));
-  assert.deepEqual([kept.schema, kept.tree, kept.path, kept.severity], [COMMENT_SCHEMA, before, "src/legal.js", "bug"]);
+  assert.deepEqual([kept.schema, kept.tree, kept.path, kept.severity], [COMMENT_SCHEMA, before, "app/src/Legal.lex.tex", "bug"]);
   assert.equal(treeLabelOf(filesOf(pr.vfs, "/workspace")).label, before, "the reviewed branch is unchanged");
-  assert.equal(dec.decode(pr.vfs.fs.readFile("/workspace/src/legal.js")), BUGGY);
-  assert.equal(out.fixes.length, 1);
-  assert.equal(dec.decode(out.fixes[0].branch.vfs.fs.readFile("/workspace/src/legal.js")), FIXED, "the fix is on a branch of its own");
-  assert.equal(dec.decode(live.fs.readFile("/workspace/src/legal.js")), "export const legal = () => true;\n", "the live tree is unchanged");
+  assert.equal(dec.decode(pr.vfs.fs.readFile("/workspace/app/src/Legal.lex.tex")), BUGGY);
+  assert.deepEqual(out.fixes.map((f) => f.finding.path), ["app/src/Legal.lex.tex"], "the fix of the code file was refused by the source word");
+  assert.equal(dec.decode(out.fixes[0].branch.vfs.fs.readFile("/workspace/app/src/Legal.lex.tex")), FIXED, "the fix is on a branch of its own");
+  assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Legal.lex.tex")), "export const legal = () => true;\n", "the live tree is unchanged");
   const index = JSON.parse(dec.decode(await store.getBlob(await store.getTag("holospace/review", before.slice(7)))));
-  assert.deepEqual(index.comments, [out.comments[0].label], "the review of this tree is found by the tree's κ");
+  assert.deepEqual(index.comments, out.comments.map((c) => c.label), "the review of this tree is found by the tree's κ");
 });
 
 test("findings are only what is shaped as findings", () => {

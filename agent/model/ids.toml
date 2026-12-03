@@ -225,8 +225,8 @@ theorems = ["HolospaceCurateProofs.curateInv001Holds", "HolospaceCurateProofs.cu
 id = "HK-71"
 level = "build"
 suite = "holospace"
-statement = "Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent"
-theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds"]
+statement = "An agent writes a project's LexLean modules and nothing else, and only where the model is the source: never a register or manifest, the app's page, a file of a project whose files are code, or anything else; what is derived from the model is written only by the pinned toolchain, never by hand or by an agent"
+theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds", "HolospaceSourceProofs.sourceInv006Holds", "HolospaceSourceProofs.sourceInv007Holds", "HolospaceSourceProofs.sourceInv008Holds"]
 
 [[id]]
 id = "CP-C1"

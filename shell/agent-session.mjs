@@ -140,7 +140,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     for (let turn = 0; turn < maxTurns; turn += 1) {
       if (turn >= stopAfter) return { answer: null, turns: turn, calls, suspended: { goal, messages: structuredClone(messages), mode } };
       const p = await pack(m.items);
-      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
+      const out = await call(p, messages, { system: "You work on the person's project with the tools given. You write LexLean modules (.lex.tex) and nothing else, and only where the workspace holds a Prism project; they land on your own branch and the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
       const text = textOf(out.events);
       if (!wanted.length) {

@@ -39,7 +39,7 @@ const verify = laptopId.verify;
 /** An agent session on `branch` whose model (a stand-in network) fixes the file and says so. */
 function sessionFor(store, live) {
   return async (branch, grants) => {
-    const replies = [call("w1", "write_file", { path: "src/legal.js", content: FIXED }), text("Fixed: a move to a taken square is no longer legal.")];
+    const replies = [call("w1", "write_file", { path: "app/src/Legal.lex.tex", content: FIXED }), text("Fixed: a move to a taken square is no longer legal.")];
     const vault = createVault({ kernels, storage: memoryStorage(), fetch: async () => new Response(replies.shift() ?? text("done")) });
     await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
     return agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), session: "capsule-run", model: { provider: anthropic, grant: { model: "m", secret: "anthropic", providerClass: "standard" } }, settings: { allowed: grants.allowed } });
@@ -47,8 +47,10 @@ function sessionFor(store, live) {
 }
 function workspace() {
   const live = createVfs();
-  live.fs.mkdir("/workspace/src", { recursive: true });
-  live.fs.writeFile("/workspace/src/legal.js", BUGGY);
+  // A Prism project, the person's: an agent writes only its LexLean modules (HK-71).
+  live.fs.mkdir("/workspace/app/src", { recursive: true });
+  live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"legal\"\n");
+  live.fs.writeFile("/workspace/app/src/Legal.lex.tex", BUGGY);
   return live;
 }
 
@@ -72,7 +74,7 @@ test("3.1: sent from the laptop, run on the desktop while the laptop is closed, 
 
   // The desktop: runs it on a branch of its own and keeps sending the result until the laptop is back.
   const ran = await runCapsule({ kernels, identity: desktopId, verify, origin: ORIGIN, me, held: HELD, store: desktopStore, label: sent.label, session: sessionFor(desktopStore, live) });
-  assert.equal(dec.decode(await desktopStore.getBlob(ran.result.files["src/legal.js"])), FIXED);
+  assert.equal(dec.decode(await desktopStore.getBlob(ran.result.files["app/src/Legal.lex.tex"])), FIXED);
   assert.ok(ran.result.head, "the transcript head comes back with the branch");
   keepSending(desktop, [...ran.blobs, ran.label]);
 
@@ -84,8 +86,8 @@ test("3.1: sent from the laptop, run on the desktop while the laptop is closed, 
   await laptopStore.setTag(RESULT_TAG, sent.label.slice(7), ran.label);
   const [waiting] = await waitingResults(laptopStore, [sent.label]);
   const kept = await keepResult({ kernels, verify, origin: ORIGIN, me, store: laptopStore, capsuleLabel: waiting.capsule, resultLabel: waiting.result });
-  assert.equal(dec.decode(kept.branch.vfs.fs.readFile("/workspace/src/legal.js")), FIXED, "the branch holds the desktop's fix");
-  assert.equal(dec.decode(live.fs.readFile("/workspace/src/legal.js")), BUGGY, "the live tree is unchanged: the branch is promoted only through apply");
+  assert.equal(dec.decode(kept.branch.vfs.fs.readFile("/workspace/app/src/Legal.lex.tex")), FIXED, "the branch holds the desktop's fix");
+  assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Legal.lex.tex")), BUGGY, "the live tree is unchanged: the branch is promoted only through apply");
   laptop.stop(); desktop.stop();
 });
 
@@ -118,8 +120,8 @@ test("3.2: a granted peer runs a task; its branch is kept only once checked here
   const peers = new Set([peerAccount]);
   await assert.rejects(keepResult({ kernels, verify, origin: ORIGIN, me, peers, store, capsuleLabel: sent.label, resultLabel: ran.label }), (e) => e.answer === "refuse", "unchecked");
   await assert.rejects(keepResult({ kernels, verify, origin: ORIGIN, me, peers, store, capsuleLabel: sent.label, resultLabel: ran.label, check: async () => false }), (e) => e.answer === "refuse", "checked and wrong");
-  const kept = await keepResult({ kernels, verify, origin: ORIGIN, me, peers, store, capsuleLabel: sent.label, resultLabel: ran.label, check: async (tree) => dec.decode(tree.get("src/legal.js")).includes("board[at] === null") });
-  assert.equal(dec.decode(kept.branch.vfs.fs.readFile("/workspace/src/legal.js")), FIXED);
+  const kept = await keepResult({ kernels, verify, origin: ORIGIN, me, peers, store, capsuleLabel: sent.label, resultLabel: ran.label, check: async (tree) => dec.decode(tree.get("app/src/Legal.lex.tex")).includes("board[at] === null") });
+  assert.equal(dec.decode(kept.branch.vfs.fs.readFile("/workspace/app/src/Legal.lex.tex")), FIXED);
   // A peer the person never granted: its result is not kept, and it does not run the person's capsule.
   await assert.rejects(keepResult({ kernels, verify, origin: ORIGIN, me, peers: new Set(), store, capsuleLabel: sent.label, resultLabel: ran.label, check: async () => true }), (e) => e.answer === "refuse");
   await assert.rejects(runCapsule({ kernels, identity: peerId, verify, origin: ORIGIN, me: peerAccount, peers: new Set(), held: HELD, store, label: sent.label, session: sessionFor(store, workspace()) }), (e) => e.answer === "refuse");

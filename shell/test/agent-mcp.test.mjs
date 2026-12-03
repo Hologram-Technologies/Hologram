@@ -25,6 +25,8 @@ async function world({ approve = async () => ({ allowed: "write" }), exec = null
   const live = createVfs();
   live.fs.mkdir("/workspace/app", { recursive: true });
   live.fs.writeFile("/workspace/app/model.lex.tex", "% a model\n");
+  // The person's manifest: a Prism project, where an agent writes LexLean modules and nothing else (HK-71).
+  live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"app\"\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "mcp-1" });
   const tools = agentTools({ kernels, branch, store, exec });

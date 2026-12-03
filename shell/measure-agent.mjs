@@ -43,7 +43,10 @@ out["20 tool calls decided at once, p50 (ms)"] = (await time(50, () => askAll(ke
 
 const live = createVfs();
 live.fs.mkdir("/workspace/src", { recursive: true });
-for (let i = 0; i < 200; i += 1) live.fs.writeFile(`/workspace/src/f${i}.js`, `export const v${i} = ${"x".repeat(2000)};\n`);
+for (let i = 0; i < 180; i += 1) live.fs.writeFile(`/workspace/src/f${i}.js`, `export const v${i} = ${"x".repeat(2000)};\n`);
+// A Prism project: an agent writes only its LexLean modules (HK-71), so the 20 files written below are modules.
+live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"measure\"\n");
+for (let i = 0; i < 20; i += 1) live.fs.writeFile(`/workspace/src/M${i}.lex.tex`, `definition v${i} = ${"x".repeat(2000)};\n`);
 const items = Array.from({ length: 50 }, (_, i) => ({ path: `src/f${i}.js` }));
 out["context pack of 50 files (100 KB), p50 (ms)"] = (await time(30, () => buildPack({ kernels, fs: live.fs, items }))).toFixed(1);
 
@@ -51,11 +54,11 @@ const store = openStore(memoryBacking(new Map()), kernels);
 let n = 0;
 out["20-file write on a branch plus its checkpoint, p50 (ms)"] = (await time(20, async () => {
   const b = await openBranch({ kernels, store, live, session: `m${n++}` });
-  for (let i = 0; i < 20; i += 1) await b.write(`src/f${i}.js`, `changed ${n} ${i}\n`);
+  for (let i = 0; i < 20; i += 1) await b.write(`src/M${i}.lex.tex`, `changed ${n} ${i}\n`);
   await b.checkpoint();
 })).toFixed(1);
 const b = await openBranch({ kernels, store, live, session: "restore" });
-for (let i = 0; i < 20; i += 1) await b.write(`src/f${i}.js`, `changed ${i}\n`);
+for (let i = 0; i < 20; i += 1) await b.write(`src/M${i}.lex.tex`, `changed ${i}\n`);
 await b.checkpoint();
 out["restore a checkpoint (200 files), p50 (ms)"] = (await time(20, () => b.restore(0))).toFixed(1);
 

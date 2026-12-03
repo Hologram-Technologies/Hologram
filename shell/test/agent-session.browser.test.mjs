@@ -63,8 +63,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const { agentSession } = await import("./agent-session.mjs");
         const { buildPack } = await import("./agent-context.mjs");
         const live = createVfs(); live.fs.mkdir("/workspace/src", { recursive: true });
-        for (let i = 0; i < 200; i += 1) live.fs.writeFile(`/workspace/src/f${i}.js`, `export const v${i} = ${"x".repeat(2000)};\n`);
-        live.fs.writeFile("/workspace/notes.md", "a\nb\nc\n");
+        for (let i = 0; i < 180; i += 1) live.fs.writeFile(`/workspace/src/f${i}.js`, `export const v${i} = ${"x".repeat(2000)};\n`);
+        // A Prism project, the person's: an agent writes only its LexLean modules (HK-71), so the edit and the 20-file
+        // write below are of modules. 200 files of the same size in all, as before.
+        live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"b1\"\n");
+        for (let i = 0; i < 20; i += 1) live.fs.writeFile(`/workspace/src/M${i}.lex.tex`, `definition v${i} = ${"x".repeat(2000)};\n`);
+        live.fs.writeFile("/workspace/src/Notes.lex.tex", "a\nb\nc\n");
         const store = openStore(memoryBacking(new Map()), kernels);
         const vault = createVault({ kernels, storage: memoryStorage(), fetch: (u, i) => fetch(u.replace("https://api.anthropic.com", `http://${host}`), i) });
         await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
@@ -72,8 +76,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const memo = createMemo({ kernels });
         const s = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo, session: "b1", model: { provider: anthropic, grant: { model: "m", secret: "anthropic", providerClass: "standard" } } });
         const chat = await s.chat("what is v1?", { files: ["src/f1.js"] });
-        const edit = await s.edit("notes.md", { from: 1, to: 2, instruction: "x" });
-        const edited = new TextDecoder().decode(branch.vfs.fs.readFile("/workspace/notes.md"));
+        const edit = await s.edit("src/Notes.lex.tex", { from: 1, to: 2, instruction: "x" });
+        const edited = new TextDecoder().decode(branch.vfs.fs.readFile("/workspace/src/Notes.lex.tex"));
         const tab = await s.complete({ path: "src/f1.js", prefix: "export const", suffix: "" });
         const tabHit = await time(() => s.complete({ path: "src/f1.js", prefix: "export const", suffix: "" }));
         // Every model request once: none was asked before, so none is answered from kernel.mjs's kept answers.
@@ -85,7 +89,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const items = Array.from({ length: 50 }, (_, i) => ({ path: `src/f${i}.js` }));
         const pack = await time(() => buildPack({ kernels, fs: live.fs, items }));
         let n = 0;
-        const write = await time(async () => { const b = await openBranch({ kernels, store, live, session: `w${n++}` }); for (let i = 0; i < 20; i += 1) await b.write(`src/f${i}.js`, `c ${n} ${i}\n`); await b.checkpoint(); });
+        const write = await time(async () => { const b = await openBranch({ kernels, store, live, session: `w${n++}` }); for (let i = 0; i < 20; i += 1) await b.write(`src/M${i}.lex.tex`, `c ${n} ${i}\n`); await b.checkpoint(); });
         const restore = await time(() => branch.restore(0));
         return { open, chat: chat.answer, edited, tab, tabHit, decision, pack, write, restore };
       }, { host });
