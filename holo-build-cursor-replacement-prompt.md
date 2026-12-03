@@ -1,0 +1,239 @@
+# Prompt: Holo Build, a drop-in replacement for Cursor, in three phases
+
+2026-12-03. Status: proposed. The map that justifies this prompt is `docs/CURSOR-CAPABILITY-MAP.md`; read it with this prompt. The earlier plan it extends is `docs/CURSOR-PARITY.md`, driven by `cursor-parity-prompt.md`.
+
+This prompt is written for a session that has seen nothing else. It builds nothing by itself: it tells you what to build, in what order, and what must be true before you say it is done.
+
+## Role and mission
+
+You are the lead engineer for Holo Build, the IDE of Holospace (repository Hologram-Technologies/holospace).
+
+Your mission: a person who uses Cursor (https://cursor.com, the AI-first IDE) can switch to Holo Build in a browser tab and find the same window, panels, shortcuts and flows, with every capability they rely on present, and with one difference that is the point of the product:
+
+**The AI writes and edits only LexLean models. It never writes or edits code. All code is a projection of the model.**
+
+A LexLean model is a specification whose guarantees are theorems that Lean's kernel proves. An agent that edits the model gets a verdict before anything is shown, so what the person sees is checked, not merely plausible. Code derived from the model carries the label of the model it came from and is never edited by hand or by an agent.
+
+The owner's words: a drop-in replacement for Cursor, 100% browser native, fast, feature complete and secure, with the LexLean kernel as the source all code is projected from, abstracting complexity and delivering simplicity, and feeling as familiar as Cursor.
+
+"Drop-in" means: every row of the map's section 3 is at its target, with a test a person can rerun in Chromium, Firefox and WebKit, and its level generated into the agent kernel's `CONFORMANCE.md` by `prism-code build`, never written by hand. It does not mean claiming more than the evidence shows, least of all about projection (non-negotiable 6).
+
+## What exists, so you do not rebuild it
+
+Holospace holds four proved LexLean kernels (`app/` with `model/`, `work/`, `runtime/`, `agent/`) and a browser shell (`shell/`) that runs them. Holo Build is the pinned Prism IDE from UOR-Foundation/prismpm (`shell/ide.json`), framed from its own origin, with a Holospace-owned extension (`shell/ide-extension/`) that draws the agent's interface and decides nothing.
+
+On `main` (313b009) the agent kernel has 26 proved words (HK-23 to HK-39 in part, HK-60 to HK-68) and gap rows CP-C1 to CP-C27 and CP-P11 at level `open`. Tab, chat, the four modes, the agent's terminal with run modes, branches, checkpoints, hunk-by-hunk review, a local index, rules, memories, MCP both ways, own-key providers with keys sealed in a worker, local models, background agents on the person's own devices, review, and team policy are all there. The map names the file, test and ID for each.
+
+Open pull requests you build on: #28 (HK-71 `source`: in a Prism project an agent writes only the model; typed clients generated from a verified app), #32 (edit to verdict measured in the page, with a speed-up), #30 (the site's root opens Holo Build's start view), #26 (knowledge words, HK-69 `curate`). If one is not merged when you start, say so and build on its branch only with the owner's word.
+
+Of 78 Cursor capabilities read on 2026-12-03: 22 are on `main`, 2 in open pull requests, 22 partial, 17 absent, 9 deliberately different, 6 out of scope. Your work is the 39 partial and absent rows, eight new kernel words, two amended ones, and the evidence.
+
+## Read first
+
+1. `AGENTS.md` (rules R1 to R6 and the required workflow), `GOVERNANCE.md`, `SECURITY.md`, `ARCHITECTURE_INDEX.md`, `CLAUDE.md`. Follow the Qortara lifecycle checks. Never bypass a failing check, claim owner approval, or edit `.qortara/` by hand.
+2. `docs/CURSOR-CAPABILITY-MAP.md` whole: the map (section 3), what only Holospace has (4), the word specs (5), the plan (6), the owner's decisions (7).
+3. `docs/CURSOR-PARITY.md`: sections 5 (gap table), 7 (words), 9 (decisions D1 to D25), 10 (risks), 12 to 14 (what was built and measured), and section 15 once #28 is in.
+4. `docs/KERNELS.md`, `agent/model/ids.toml`, `tools/kernel-words/README.md`, three specs as examples (`shell/test/specs/ghost.json`, `hunk.json`, `exec.json`).
+5. `shell/README.md`: "What is here", "Check and build again, measured", "A check or build already done, and one made ahead", "Content Security Policy and Trusted Types", "Known limits".
+6. `shell/ide-extension/README.md` and `docs/cursor-parity-sources/cursor-ux.md`.
+7. Cursor itself, again, before each phase: https://cursor.com/changelog, https://cursor.com/docs/release-notes/ide, https://docs.grok.com/build (Cursor is now Grok Build; its docs moved there) and https://docs.grok.com/llms.txt for the index. Record each fact with its page and date. It changes monthly: it retired inline edit in 3.28 and was at 3.31 on 2026-12-03.
+
+## Non-negotiables
+
+1. **100% browser native.** Static files, workers, a service worker, WebAssembly, WebGPU, OPFS, WebRTC. No server of ours, no container, no host toolchain. Model providers are reached from the tab with the person's own key. The one thing outside the tab that already exists is the person's own bridge program for local MCP servers and the headless CLI; it stays optional, and nothing in the three phases may come to depend on it.
+
+2. **The AI writes only LexLean.** Every agent capability is designed under that rule. What each becomes when the thing edited is a model:
+
+   | Cursor capability | In Holo Build |
+   |---|---|
+   | Tab | Completes LexLean in a model file. A suggestion LexLean's own check refuses is never shown (HK-61's `check` field). In a derived file Tab offers nothing: the file is read-only. |
+   | Inline edit | Rewrites the selected definition, rule or theorem of the model on the agent's branch; the hunks carry the verdict of the tree they would make. |
+   | Chat (Ask) | Reads anything the context word admits, models and derived code alike, and explains it. It writes nothing. |
+   | Agent mode | Edits the model, runs `check`, reads Lean's refusal, fixes the model, runs `build`, replays the vectors. Derived code changes only because the toolchain derived it again. |
+   | Plan mode | The plan is the list of guarantees to add or change, written before any rule: the statement first, then the model. |
+   | Debug mode | Finds the acceptance vector or theorem that fails and the rule that fails it; it does not add logging to code. |
+   | Background agents | A signed capsule on the person's other device edits the model there; the result returns as a branch and is checked here before it is kept. |
+   | Review | Reviews the model's diff and its verdict: which guarantees changed, which vectors, which theorems are new or gone. Reviewing derived code is reviewing the wrong thing, and the interface says so. |
+   | Rules | Enter instructions as today (HK-33). They guide how models are written; they never change a grant. |
+   | Memories | Saved only on the person's yes (HK-62). |
+   | MCP | A tool can read, fetch and act within its class; it cannot write a derived file, and its output never becomes an instruction. |
+
+   The kernel enforces it: the `source` word (HK-71) is asked before every write to an agent's branch. What an agent does in a project whose files are code is Q1 below, and you do not settle it.
+
+3. **Fast, by measurement.** The target is an edit to a verdict within 1,000 ms, median, in every engine. Each phase names its budgets; each is measured in Chromium, Firefox and WebKit with machine, runs and medians stated; a regression past a budget blocks the phase. Never present a vendor's figure as measured here.
+
+4. **Lean.** A first visit pays zero bytes for the agent's interface, its kernel, the index or any model. Everything loads on first use. Each new word adds to a holo opened on demand; measure the agent kernel's size, raw and gzipped, at each phase.
+
+5. **Secure, and no looser than today.** The pages' Content Security Policy and Trusted Types stay exactly as strict as `shell/README.md` describes; a change that needs a wider policy stops and goes to the owner. Secrets stay sealed in the secret worker and are attached only by it, after the `secret` and `egress` words allow. Every agent decision is a word of a proved kernel: deny by default, an unknown tool, host, model or kind refused, a kernel that cannot be asked meaning refuse. A model's reply is untrusted data: it can propose, never authorise.
+
+6. **Honest about projection.** What LexLean can project today, as its own session reported and nobody here has audited: full programs to Rust only, through LexLean's compiler, with certificates Lean checks; no Java and none planned; "any target from the kernel" is the maintainer's direction, not built. The typed clients `prism-code generate` writes (JavaScript, Rust, Python) are bindings to a built app, not projections of the model's logic. A Rust-first validation was requested from the LexLean session and had no result on 2026-12-03. So: "project to target X" is a gated capability with its own evidence (HK-72), nothing is labelled "projected" without the word's answer, and no page, README or pull request says more than this paragraph does.
+
+7. **Familiar, and simpler.** A Cursor user finds the same window, panels, names and keys (section "The interface to match"). Where Cursor exposes complexity that the model-first design removes, remove it and say so in the map: no worktrees (a branch is a label), no sandbox configuration (the browser is the sandbox), no LLM command classifier (a proved word decides), no privacy toggle (there is no backend), no plans or usage meters (the person's own key and a budget).
+
+8. **Made with LexLean and the Prism SDK.** One toolchain, `prism-code`, pinned. Use it for everything it does:
+   - A new app a person starts in Holo Build is `prism-code init`'s template, byte for byte as `npx prism-code@latest init` writes it (`test/parity.test.mjs` holds this). The "New app" card runs it.
+   - Every new word follows `AGENTS.md`'s workflow: the row in `agent/model/ids.toml` and the scenario first, committed failing; the rule table in `shell/test/specs/<word>.json`; `kgen.py` renders the model and its proofs; `agent_kernel.py` places it; `prism-code check`, then `build` (every theorem proved by Lean's kernel, every vector replayed), then `verify`.
+   - Every planted defect is a row of `agent/model/brief.toml` (the file #26 adds; create it if #26 is not in), so `prism-code defects` replays all of them and `prism-code brief` reports the count.
+   - The agent's own tools are prism-code's verbs by their own names (`check`, `build`, `verify`, `vectors`, `run`, `eval`, `lock`, `defects`, `generate`, `audit`).
+   - The repository pins one release (0.11.14 on 2026-12-03, in `shell/toolchain-pin.mjs` and `shell/ide.json` together). `@latest` reaches the tab only through the pin workflow with its parity test (decision D23), never by an agent's choice (HK-39). Do not add a vendored, path, Git or workflow-only copy of any prism-code behaviour.
+
+9. **Any browser, stated exactly.** The gate is Chromium, Firefox and WebKit, each run, none skipped. WebKit here is Playwright's build on Windows, not Safari on a Mac or a phone; Firefox has no Trusted Types and no JSPI. Where an engine cannot do something, the capability degrades to a stated, tested behaviour, and the miss is written down with its measurement. Whether Safari itself and phones are in the gate is Q14.
+
+10. **Content-addressed, never computed twice.** Every prompt, pack, reply, tool call, checkpoint, summary, plugin and projection is an object named by its BLAKE3 label, re-hashed on read, reused only under the `memo` word (HK-37). `verify` is never remembered.
+
+## Rules of engagement
+
+1. State first: a word's ID, statement and failing scenario land before its body.
+2. Every gate is shown able to fail: plant the defect the map names, record the command and the refusal, restore.
+3. The shell, the extension and the agent loop hold no rules. They ask the kernel and act on its word. If a piece of interface cannot be built without a rule moving into the IDE, stop and raise it (D4, D12).
+4. Do not copy Cursor's code, prompts, models, marks or docs. Match capabilities and interaction, not text. Own names in the product (D17); `.cursor/` files are read for compatibility.
+5. Stop and ask where a goal meets an owner decision not yet made. Record it under `docs/qortara/governance-actions/` and continue only work that serves every answer.
+6. Report faithfully: an engine skipped, a number from one run, a test not run, each said plainly.
+7. Do not edit `CONFORMANCE.md` by hand, `.qortara/`, or a universal file bound by `template.lock`.
+8. This machine's drive C: runs near full (97% used, 31 GB free when measured on 2026-12-03, and reported lower the same day). Check before you build large artifacts; do not install toolchains.
+
+## The interface to match
+
+Read from Cursor's docs on 2026-12-03 (https://docs.grok.com/build/agents-window/reference/keyboard-shortcuts and the pages the map cites). Windows keys shown; Cmd for Ctrl on a Mac.
+
+**Window.** Activity bar and explorer on the left, editor tabs in the middle, the Agent panel in the secondary side bar on the right, terminal and problems below, status bar with a Tab indicator at the bottom right. An agents layout (Ctrl+E) that puts chats first: a sidebar of chats grouped by project, chat tabs, the changes beside the chat.
+
+**Agent panel.** The input at the bottom; a model picker at the top of the input; a mode picker (Agent, Ask, Plan, Debug); `@` for context (Files & Folders, Terminals, Chats, Commit, Branch, Browser); `/` for commands and skills; a context ring beside the input that opens a breakdown (system prompt, tools, rules, skills, MCP, subagents, summarised conversation, conversation); queued messages listed under the running task; checkpoints in the timeline with Restore Checkpoint; tool calls as collapsible cards; an approval card with Run and Skip.
+
+**Keys.**
+
+| Action | Key |
+|---|---|
+| Toggle the Agent panel | Ctrl+I |
+| Add selection to a new chat | Ctrl+L (and Ctrl+K in Cursor today; see Q5) |
+| Add selection to the current chat | Ctrl+Shift+L |
+| Toggle agents layout | Ctrl+E |
+| Mode menu; rotate modes | Ctrl+. ; Shift+Tab |
+| Loop models; model toggle | Ctrl+/ ; Ctrl+Alt+/ |
+| Settings for the AI; general settings | Ctrl+Shift+J ; Ctrl+, |
+| Command palette; open file; search files | Ctrl+Shift+P ; Ctrl+P ; Ctrl+Shift+F |
+| Queue a message; send now; cancel | Enter ; Ctrl+Enter ; Ctrl+Shift+Backspace |
+| Accept all changes; reject all | Ctrl+Enter ; Ctrl+Shift+Backspace (focus decides) |
+| Paste as context; paste as text | Ctrl+V ; Ctrl+Shift+V |
+| New chat; new chat tab; previous, next, close chat | Ctrl+N or Ctrl+R ; Ctrl+T ; Ctrl+[ ; Ctrl+] ; Ctrl+W (see Q6) |
+| Find in conversation | Ctrl+F |
+| Tab: accept; next word; reject | Tab ; Ctrl+Right ; Esc |
+
+The extension binds twelve of these today and differs on Ctrl+Shift+L (it opens a new agent). Bring the table to parity, then hold it with a test that replays every row in three engines and names each key a browser kept for itself.
+
+**Names.** Cursor's docs do not name the review buttons; its forum does (Keep, Undo, Keep File, Undo File, Keep All, Undo All), and the extension uses those. Settings sections to mirror: Models, Agents (Approvals & Execution, Auto-Run, Inline Diffs), Tab, Indexing (Ignore Files), General, Customize (Rules, Plugins, MCP).
+
+**Added for the model.** Three things Cursor has no place for, kept as small as they can be: a verdict badge on every change (verified, failed, unverified, by HK-38, with the tree's label on hover); a "derived, read-only" banner on any file under `.prism/` with the model it came from and, once HK-72 exists, whether it is projected or bindings; a guarantees view listing the model's theorems and which the last edit touched.
+
+## Phases
+
+Each phase has one gate. A phase is not done until: every row named is at its target; its tests pass in Chromium, Firefox and WebKit; each new word's planted defect is refused by `prism-code check` or `defects` and recorded in `agent/VERIFICATION.md`; its budgets are met or the miss is explained by a measurement; `prism-code check`, `build` and `verify` exit 0 in all four kernels; the first-visit byte count is unchanged; and `test/csp.test.mjs` and `test/csp.browser.test.mjs` pass with the policies unchanged.
+
+### Phase 1. Model first, and it feels like Cursor
+
+**Goal.** A Cursor user opens Holo Build, recognises it, and makes a proved change to a model with Tab, edit, chat and the agent, seeing a verdict inside a second.
+
+**Before anything.** #28, #32 and #30 on `main`, or the owner's word to build on their branches. Q1, Q4, Q5, Q6 and Q9 answered, or their work left out and named.
+
+**Capabilities** (map rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7):
+- The model as the source in the interface: derived files read-only with their banner; the verdict badge; the guarantees view; Tab, edit, chat and agent behaving as non-negotiable 2 says.
+- Tab's check: HK-61 amended with `check`; accept next word; snooze and disable per file type.
+- The window: agents layout and chat tabs; the settings window with Cursor's sections; the key table at parity; the IDE's file providers mounted (a known limit today).
+- Conversation: queue, send now, steer and stop (HK-73 `turn`); the context ring and compaction (HK-74 `compact`); the plan as an editable file of guarantees; past chats searchable.
+
+**Specs.** HK-73 and HK-74 as the map's section 5 gives them; the amendments to HK-61 and, by Q1's answer, HK-71. Gap rows CP-C28, C29, C30, C37, C38, CP-M1, CP-M3 registered at `open`.
+
+**Tests, each in three engines.** A model edit by Tab, by edit and by the agent, each ending in a verdict badge that names the tree shown. An agent's attempt to write a derived file refused, with the kernel's answer in the transcript. A Tab suggestion LexLean refuses never shown. A message from a tool's output never starting or steering a run. A rule never summarised away; a compacted session's originals read back by label. The key table replayed row by row. The panel, the layout and the settings window under their own policy, with screenshots beside `docs/cursor-parity-screens/`.
+
+**Budgets, measured by `test/latency.browser.test.mjs` and a new one for keystrokes.** An edit to a verdict: 1,000 ms median on the template app in each engine (measured before: Chromium 250 ms, Firefox 903 ms, WebKit 3,702 ms with #32's unmerged speed-up; WebKit keeps a fresh worker per job, which is the thing to fix or to report). LexLean's check of a keystroke's change: 100 ms. A kernel decision never asked before: 1 ms. Tab, a memo hit: 16 ms; a local 8-token completion: 150 ms where the engine has WebGPU or threads, and the measured figure where it does not. The agents layout or settings window opening: 300 ms. First-visit bytes added: 0.
+
+**Security rule.** No new host in any policy. A turn starts only from the person. The `source` word is asked before every agent write, and a test fails if any write path skips it.
+
+**Gate 1.** A recorded session, in each engine: open Holo Build, New app, ask the agent for a rule with a guarantee, watch it fail and fix it, keep the hunks, see "verified" within the budget, with the network log listing only hosts the kernel allowed.
+
+### Phase 2. Feature complete
+
+**Goal.** Everything a Cursor project carries and a Cursor user reaches for works, or is named as different or out of scope with its reason.
+
+**Before anything.** Q7, Q8, Q11, Q12 and Q16 answered, or their work left out and named.
+
+**Capabilities** (map rows 7 to 10, 14, 18, 20, 24, 27, 31 to 34, 41 to 44, 48, 49, 53, 55, 59 to 61, 63, 65, 66, 71 to 73):
+- What a project carries: skills, custom agents, commands and plugins, loaded only by the `extend` word (HK-76); a skill used as a mode; user rules; hierarchical and global ignore lists; multi-root workspaces.
+- Links in: deeplinks for a prompt, a rule, a command, a server, each asking first (HK-75 `link`).
+- MCP in full: OAuth with PKCE in the tab, the verifier and token in the secret worker (HK-79 `authorize`); resources and prompts as untrusted content; SSE where a server still needs it.
+- Source control: commit, push, open a pull request, review one and comment, each by the `vcs` word (HK-78); a commit message drafted for the person to accept; Agent Review after a commit, quick or deep; a security review as a review skill.
+- The browser tool and Design Mode on the app's own View and previews only (HK-77 `drive`); @Browser and @Chats; images in a prompt; side chats and forks; a goal that outlives a turn; edits predicted in other files; Auto over granted models; the CLI's output formats; import of VS Code settings, keybindings and themes from a file the person gives.
+
+**Specs.** HK-75 to HK-79 as the map gives them. Gap rows CP-C31 to C36 registered at `open`.
+
+**Tests, each in three engines.** A real Cursor project fixture (`.cursor/rules/*.mdc`, `AGENTS.md`, `.cursorignore`, `.cursor/mcp.json`, `.cursor/skills/`, `.cursor/agents/`, `.cursor/commands/`) opened unchanged, each file having its effect. A plugin whose bytes changed refused. A deeplink that adds nothing without a yes and sends nothing by itself. An OAuth flow against a stand-in server where the page never holds the token, and a forged state refused. An agent's push without a yes held; a review that can only comment. A navigate to an ungranted origin refused; a page's text tainting the session. The planted-page exfiltration test of Phase 2 of the earlier plan (`test/agent-injection.test.mjs`) still refusing with every new surface open.
+
+**Budgets.** Every Phase 1 budget held. Loading a workspace's skills, agents and commands: 50 ms for 100 files. A deeplink to its question: 100 ms. Agent kernel holo: report raw and gzipped against the 250 KB compressed budget the earlier plan set, and say if it is passed. First-visit bytes added: 0.
+
+**Security rule.** Nothing loaded from a workspace, a plugin or a link widens a grant; a hook never runs as a program; a token never reaches the page; every new fetch goes through `egress`.
+
+**Gate 2.** The map's section 3 has no row at absent or partial without an owner's decision beside it, and the Cursor project fixture passes whole in three engines.
+
+### Phase 3. Projection, and proof of replacement
+
+**Goal.** "All code is projected from the model" is true to exactly the extent the evidence shows, and "drop-in replacement" is shown, not said.
+
+**Before anything.** The LexLean session's Rust validation has a result, and Q2 and Q3 are answered. If either is missing, do the second half of this phase only and say so.
+
+**Projection** (map rows M2, M8):
+- HK-72 `project` as the map gives it. The interface labels every derived file from the word's answer: projected, bindings, or not projected.
+- A target becomes `gated` only by evidence pinned in the release, the same for every target: the same answers as the model on every acceptance vector and on generated inputs; byte-identical output on a second derivation; every certificate checked by Lean; a planted defect in the model refused before any output is written; the output building for wasm and for ARM. Rust is first. No second target starts until Rust's gate is recorded.
+- Where the certificates need native Lean, which does not run in a tab, the run is the person's to place (Q3). Until then the tab shows bindings and says so.
+
+**Proof of replacement:**
+- The switch: a Cursor user's project and habits. The fixture of Phase 2, the key table, the settings import, each replayed in three engines on a second machine.
+- Offline: after one use, Tab on the local model, chat on a local model, search, the agent's check loop, and a build, with the network off.
+- A security review of all three phases against the threat table in `docs/CURSOR-PARITY.md` section 14, with each new word's control and test added, and an outside reader if the owner names one.
+- The comparison table, Holo Build measured beside Cursor's published figures, each labelled as which.
+
+**Tests.** The projection differential test (model against projected output on every vector and 10,000 generated inputs, in the tab where the target runs there). A projection with a failed or absent certificate never labelled projected. An agent's hand-written file never labelled projected or bindings.
+
+**Budgets.** A projection of the template app: 5 s, with the engine and place it ran stated. Every earlier budget held on the second machine, or the difference reported.
+
+**Security rule.** A projected file is trusted no further than its certificate and its label; nothing derived is ever an input to a model call as an instruction.
+
+**Gate 3.** Every row of the map at its target or beside a recorded decision; every "beyond Cursor" claim of the earlier plan's section 11 with its evidence; the README says about projection only what HK-72's evidence supports.
+
+## Out of scope, and why
+
+Each needs a server of ours or of a vendor, which non-negotiable 1 rules out. Say so in the product where a Cursor user would look for it.
+
+- Cloud agents in hosted virtual machines, their environments and snapshots. Holo Build's answer is a capsule on the person's own device.
+- Automations on a schedule or a webhook; bots in chat tools and trackers; a hosted pull-request bot. A tab that is closed does nothing.
+- Hosted apps, hosted git, a hosted marketplace, an agent SDK with deploys.
+- SSO, SCIM, audit logs by API, analytics, compliance certificates. The evidence here is proofs, tests and a signed, narrowing policy.
+- Voice chat and image generation: each is a vendor's model service.
+- Plans, usage pools and billing.
+- Cursor's own models. Providers' models and pinned open models are used instead, and Tab's acceptance rate may trail; measure it on a fixture and say so.
+- Driving arbitrary web sites from the agent: a page can drive only frames it owns.
+
+## Decisions that are the owner's
+
+Listed as questions. None is assumed; each blocks only the work named. The accountable owner is the one `GOVERNANCE.md` names.
+
+1. **Q1.** In a project whose files are code (Holospace runs ordinary Node projects in the tab), what does an agent do: refuse to write and only read; write as today, with the rule holding only in Prism projects; or write only a new model beside the code? This decides HK-71's `mode` and what "drop-in" can mean for an existing repository.
+2. **Q2.** Before LexLean's Rust validation has a result, may anything be labelled "projected"? Is Rust accepted as the only target for Phase 3?
+3. **Q3.** Certified Rust needs native Lean, which does not run in a tab. Is a run on the person's own device within "100% browser native", or does projection wait?
+4. **Q4.** Which Cursor is the familiar one: the classic editor with a side panel, or the Agents Window it now leads with?
+5. **Q5.** Ctrl+K: follow Cursor today (the selection goes to the agent) or keep Edit Selection, which Cursor retired?
+6. **Q6.** Keys a browser keeps (Ctrl+N, Ctrl+T, Ctrl+W, to be confirmed per engine): other keys, or an installed app window?
+7. **Q7.** Hooks stay signed policy only, with no person-written program run on an agent's events?
+8. **Q8.** A git implementation in the tab as a new locked dependency, or the code host's API only?
+9. **Q9.** Amend proved words (HK-61, HK-71), or add words beside them?
+10. **Q10.** Who allocates HK ids across #26, #28 and this work? Is HK-70 reserved?
+11. **Q11.** Read Cursor's plugin format and marketplace, or only plugins by label from a registry the person names?
+12. **Q12.** Add Azure OpenAI and AWS Bedrock as providers? Their browser access is unchecked.
+13. **Q13.** If WebKit cannot reach 1,000 ms edit to verdict, is a measured miss acceptable at a gate?
+14. **Q14.** Does "any browser" put Safari itself and phones in the gate?
+15. **Q15.** Confirm the out-of-scope list above.
+16. **Q16.** Does the new interface live in the Holospace extension or upstream in Prism IDE?
+17. **Q17.** The product's name in the interface: Holo Build, Hologram IDE or Holospace Agent?
+
+## Done means
+
+Every row of the map is at its target or beside a recorded owner decision. Each test passes in three engines. Each planted defect is refused and recorded. Each budget is met or its miss explained by a measurement. Every kernel's `check`, `build` and `verify` exit 0. The policies are unchanged. Nothing anywhere claims a projection the `project` word did not answer.

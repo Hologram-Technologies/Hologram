@@ -1,0 +1,460 @@
+# Cursor capability map
+
+2026-12-03. Status: proposed. This map justifies `holo-build-cursor-replacement-prompt.md` at the repository root. It adds no model, registers no ID and changes no claim; every ID below past HK-71 is a proposal until its row lands in a `model/ids.toml`.
+
+It extends `docs/CURSOR-PARITY.md` (the plan for Phases 1 to 3, gap rows CP-C1 to CP-C27) with what Cursor has today that the plan does not cover, and with the owner's new rule: an agent writes only LexLean models, and all code is projected from them.
+
+## 1. Answer
+
+Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 17 are absent, 9 are deliberately different and 6 are out of scope because they need a server. Beside them are 8 capabilities only Holospace has (section 4): 4 on `main`, 3 in open pull requests, and 1, projecting full programs from the model, not done.
+
+The absent and partial ones need eight new kernel words (proposed HK-72 to HK-79) and two amended ones (HK-61 `ghost`, HK-71 `source`). Section 5 specifies each. Section 6 is the three-phase plan that closes them.
+
+Two things decide whether "drop-in replacement" can be said at all, and neither is settled here: what an agent does in a project whose files are code (section 7, Q1), and what LexLean can project (section 4, and Q2).
+
+## 2. How this was made, and what it does not establish
+
+Cursor was read on 2026-12-03 by fetch, from its own pages only. Nothing below is from memory. Where a page was not read, the row says so.
+
+- cursor.com still shows "Cursor is now Grok Build" (https://cursor.com/, https://cursor.com/home). `cursor.com/docs` answers 308 to https://docs.grok.com/build; `cursor.com/pricing` answers 308 to https://grok.com/pricing. The desktop app is the "Agents Window" beside the classic "Editor window" ("Open IDE"); the terminal agent is `grok`. This map says "Cursor" for both names, as the plan does.
+- The newest IDE version on https://cursor.com/docs/release-notes/ide is 3.31 (no date on the page). The newest changelog entry is Nov 6, 2026 (https://cursor.com/changelog).
+- Read in part: the release notes page (its first 40,000 characters verbatim, the rest as a summary, so retirements after that point are unverified); the docs index https://docs.grok.com/llms.txt (same limit).
+- Not read today: Cursor's settings window section by section (no docs page lists it), the Editor window's own page, the hooks event list for the Agents Window past its first part, the Agent SDK and API reference, each integration's page, SSO, SCIM, analytics and compliance pages, the terminal UI's pages other than rules, hooks, MCP, permissions and the CLI reference. Rows that rest on the 2026-11-30 read (`docs/cursor-parity-sources/`) say "read 11-30".
+- Not found on any page read: the review buttons' names (Keep, Undo, Keep All, Undo All), to-do lists, commit message generation, the tool cards' labels. Their names in section 3 come from Cursor's forum as read on 2026-12-01 (`docs/cursor-parity-sources/cursor-ux.md`), a weaker source.
+
+Holospace was read at `main` 313b009 and at the heads of pull requests #26, #28, #30 and #32. Claim levels, kept apart as `AGENTS.md` R2 requires:
+
+- **proved**: a kernel word registered at `build` in `agent/model/ids.toml`, its theorems proved by Lean's kernel when `prism-code build` runs. This session did not rerun the builds; it read the register.
+- **tested**: a module and its test exist on `main`. This session did not run the tests.
+- **measured**: a number recorded in `docs/CURSOR-PARITY.md` or `shell/README.md`, with its machine and runs there. One Windows desktop throughout.
+- **not done**: no file found. "Absent" below means a keyword search of `shell/` found nothing on 2026-12-03, which is weaker than reading every file.
+
+Nobody here has audited what LexLean can project. Section 4 repeats what the LexLean session reported.
+
+## 3. The map
+
+Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **absent**, **different** (deliberately), **out** (out of scope: needs a server of ours). Sources are pages under https://docs.grok.com/build/agents-window/ unless a full address is given; all read 2026-12-03 unless marked.
+
+### 3.1 Window, editor and settings
+
+| # | Cursor capability | Source | Holospace | Evidence and level | Status |
+|---|---|---|---|---|---|
+| 1 | Editor window: a VS Code workbench with splits, explorer, search, command palette (Ctrl+Shift+P), quick open (Ctrl+P) | agent/agents-window | Prism IDE, pinned by `shell/ide.json`, framed from its own origin | `shell/ide-bridge.mjs`, `test/ide-bridge.test.mjs`, HK-09; tested. The file providers are not yet mounted in the IDE's page (`shell/README.md`, Known limits) | partial |
+| 2 | Start view on an empty project | home page, quickstart | Holo Build's start view: the H, HOLO BUILD, four cards | #30, `test/welcome.browser.test.mjs`; tested in three engines there | PR |
+| 3 | Agent side panel, toggled by Ctrl+I | agent/overview, reference/keyboard-shortcuts | The Agent panel in the secondary side bar | `shell/ide-extension/`, `test/ide-panel.browser.test.mjs`, CP-C3; tested | main |
+| 4 | Agents Window: one workspace across projects, a sidebar of chats by project, chat tabs, tiles, "Toggle Agent layout" (Ctrl+E) | agent/agents-window; cursor.com/changelog/3-0, 3-1 (read 11-30) | Past chats in the panel only | no layout, tabs or tiles found | absent |
+| 5 | Keyboard shortcuts (the reference table, 40 rows) | reference/keyboard-shortcuts | 12 bound in `shell/ide-extension/package.json`; Ctrl+L adds to chat, Ctrl+K edits a selection, Ctrl+Shift+L is New Agent | tested for those bound. Missing: Ctrl+E, Ctrl+., Ctrl+Alt+/, Ctrl+Shift+J, Ctrl+Enter force send, Ctrl+Right next word, Ctrl+N or R, T, [, ], W for chats. Differs: Ctrl+Shift+L (Cursor: add selection to the current chat) | partial |
+| 6 | Settings window (Ctrl+Shift+J) with Models, Agents (Approvals & Execution, Auto-Run, Inline Diffs), Tab, Indexing (Ignore Files), General (Privacy Mode), Customize (Rules, Plugins, MCP) | privacy page, run-modes, tab, ignore-file, rules, plugins | AI settings in the shell's own page | `agent-panel.mjs`, `agent-grants.mjs`, `test/agent-grants.test.mjs`; tested. Not Cursor's sections or shortcut | partial |
+| 7 | Import from VS Code in one click: extensions, themes, settings, keybindings | configuration/migrations/vscode | none | not done | absent |
+| 8 | Extensions from Open VSX; themes by "Preferences: Color Theme" | help/customization/extensions, themes | Prism IDE's to load; a secret call from an extension is refused | `test/ide-bridge.test.mjs`, CP-C23; tested for the refusal only | partial |
+| 9 | Deeplinks: prompt, command, rule, MCP install; each asks before it adds; 10,000 characters | reference/deeplinks, plugins | none | not done | absent |
+| 10 | Multi-root workspaces | agent/tools/search | one workspace per holospace | not done | absent |
+
+### 3.2 Tab and inline edit
+
+| # | Cursor capability | Source | Holospace | Evidence and level | Status |
+|---|---|---|---|---|---|
+| 11 | Tab: ghost text, multi-line, Tab accepts, Esc rejects | help/ai-features/tab | `ai.complete`, a granted provider or the pinned local model | HK-61 `ghost` proved; `agent-session.mjs`, `agent-local.mjs`, `test/agent-local.browser.test.mjs`; CP-C1 measured: 8 tokens p50 75 ms Chrome WebGPU, 391 ms WebKit, about 1 s Firefox, budget 150 ms | main |
+| 12 | Tab jumps to the next predicted edit | same | `ai.next`, "Tab to jump" | tested (`test/agent-session.test.mjs`) | main |
+| 13 | Accept the next word (Ctrl+Right) | same | none found | not done | absent |
+| 14 | Edits predicted in other files, shown in a portal at the editor's foot | same | none found | not done | absent |
+| 15 | Snooze, disable globally, disable per file type, from the status bar | same | "Holo Tab" in the status bar toggles | tested for toggle; per file type not found | partial |
+| 16 | Inline edit and terminal Ctrl+K: retired in 3.28; Ctrl+K now sends the selection to the agent | cursor.com/docs/release-notes/ide, help/ai-features/agent | Edit Selection on Ctrl+K, kept on purpose (plan section 2.3) | `test/ide-extension.test.mjs`, CP-C2; tested | different |
+
+### 3.3 Agent and chat
+
+| # | Cursor capability | Source | Holospace | Evidence and level | Status |
+|---|---|---|---|---|---|
+| 17 | Modes Agent, Ask, Plan, Debug; Shift+Tab cycles | help/ai-features/agent, agent/prompting | the same four, as the tool word's effect classes | HK-27 proved; CP-C4; tested | main |
+| 18 | A skill used as a mode (Alt+Enter, "Use as Mode") | agent/prompting | none | not done | absent |
+| 19 | Queue a message (Enter), send now (Ctrl+Enter), steer at the next tool call, drag to reorder, Stop | agent/overview | Enter sends, Esc stops | no queue found | partial |
+| 20 | Side chats (`/side`, `/btw`) and forking a chat from a message | help/ai-features/side-chats | a transcript is a κ chain that can be forked in principle (plan B7) | no command found | absent |
+| 21 | Plan mode: questions, then an editable plan file | agent/plan-mode | Plan mode reads only | plan as a file not found | partial |
+| 22 | Checkpoints; "Restore Checkpoint" reverts files, keeps messages | agent/overview | checkpoints tagged per step, restored by label | HK-29 proved; `agent-branch.mjs`, `test/agent.test.mjs`; CP-C7 measured (restore 2 to 6 ms) | main |
+| 23 | Context ring and breakdown tray; older turns summarised near a full window | agent/prompting | none found | not done | absent |
+| 24 | Images dragged or pasted into the prompt | agent/prompting | figures' bytes by label for a vision model | #26 (sending them through each provider's image parts is open there) | PR |
+| 25 | Voice dictation and voice chat | agent/voice-chat; cursor.com/changelog/voice-chat | none | CP-C27 | out |
+| 26 | Conversation search and past chats | agent/overview | past chats in the panel | tested for the list | partial |
+| 27 | `/goal` and `/loop`: a long-lived objective | agent/overview, skills | none | not done | absent |
+| 28 | Tools: read, edit, search, shell, web, fetch rules, ask questions; no cap on calls | agent/overview | the same, each decided by the tool word; a cap per turn | HK-27 proved; `agent-tools.mjs`; tested | main |
+| 29 | Image generation tool | agent/overview | none | not done | out |
+| 30 | Subagents: Explore and Browser built in, one level of children, foreground or background | subagents | parallel agents, each on its own branch | `agent-parallel.mjs`, `test/agent-parallel.test.mjs`, CP-C25; tested | main |
+| 31 | Custom agents in `.cursor/agents/` (`name`, `description`, `model`, `readonly`, `is_background`) | subagents | none | not done | absent |
+| 32 | Skills in `.cursor/skills/` and `.agents/skills/` (`SKILL.md`), invoked by `/` | skills | the Prism skill only, held to its pin | `agent-rules.mjs`, `test/agent-rules.test.mjs`; tested | partial |
+| 33 | Commands: reusable prompts under `/` | customize-cursor | `/` runs prism-code's verbs | workspace commands not found | partial |
+| 34 | Plugins: bundles of rules, skills, agents, commands, MCP servers and hooks; a reviewed marketplace; team marketplaces | plugins | none | not done | absent |
+| 35 | Hooks: `hooks.json`, command or HTTP, can deny a tool call; fail open by default | hooks | every decision is a kernel word; person-written hooks are team policy | HK-35 proved; CP-C22 | different |
+
+### 3.4 Terminal, review and source control
+
+| # | Cursor capability | Source | Holospace | Evidence and level | Status |
+|---|---|---|---|---|---|
+| 36 | Agent terminal with run modes: Auto-review (default), Allowlist, Run Everything | agent/security/run-modes, help/ai-features/terminal | ask, allowlist, auto, everything | HK-30 `exec` proved; `test/agent-exec.test.mjs`; CP-C5 | main |
+| 37 | Auto-review's LLM classifier, which the page says is not a security boundary; `permissions.json` | agent/security/run-modes | none: the proved word and taint decide | HK-30, HK-31 proved; `test/agent-injection.test.mjs` | different |
+| 38 | OS sandbox (`sandbox.json`, network modes) | same | the browser is the sandbox, in every engine | HK-23 `egress` proved | different |
+| 39 | Approval card: Run, Skip, add to allowlist | forum (read 12-01) | Run and Skip card | tested (`test/agent-exec.test.mjs`); screenshot `docs/cursor-parity-screens/*-3-approve.png` | main |
+| 40 | Review of an agent's change: a diff per file, keep or undo per hunk, per file, all | forum (read 12-01); help/ai-features/agent says only that edits can be rejected | Keep, Undo, Keep File, Undo File, Keep all, Undo all | HK-60 `hunk` proved; `agent-review.mjs`, `test/agent-review.test.mjs` | main |
+| 41 | Agent Review: manual, after each commit, `/agent-review`, from Source Control; Quick or Deep | agent/agent-review | a read-only review agent; findings as κ comments; a fix as its own branch | HK-36 `review` proved; `agent-reviewer.mjs`, `test/agent-reviewer.test.mjs`; CP-C9. No depth setting, no run after a commit | partial |
+| 42 | Bugbot: reviews each pull request on the code host; `.cursor/BUGBOT.md`; autofix | bugbot | none on a host; the reviewer above works on a branch in the tab | not done for a pull request | partial |
+| 43 | Security Review of pull requests | security-review; cursor.com/changelog (Sep 23) | none | not done | absent |
+| 44 | Source control: stage, commit, push, "commit & push", resolve a conflict in chat | learn/reviewing-testing; changelog (read 11-30) | a holo written to a GitHub repository through the contents API; checkpoints | `prism-github.mjs`, `github.mjs`; tested. No commit, push or pull request of a workspace found | partial |
+| 45 | Worktrees for parallel agents (`.cursor/worktrees.json`) | configuration/worktrees | a branch per agent, by κ, with no checkout | HK-29 proved | different |
+
+### 3.5 Context, rules and memory
+
+| # | Cursor capability | Source | Holospace | Evidence and level | Status |
+|---|---|---|---|---|---|
+| 46 | @ Files & Folders | help/customization/context | files, line ranges, folders, symbols | HK-26 `context` proved; `agent-mentions.mjs`, `test/agent-mentions.test.mjs`; CP-C12 | main |
+| 47 | @Terminals, @Commit, @Branch | same | terminal output, problems, the agent's changes | same | main |
+| 48 | @Chats; the agent searches past chats | same; help/ai-features/agent | none found | not done | absent |
+| 49 | @Browser | same | none | not done | absent |
+| 50 | Web and docs (removed from Cursor's @ menu, per the release notes' summarised part) | cursor.com/docs/release-notes/ide | @Web, @Docs and web search, untrusted and tainting | `agent-web.mjs`, `agent-search.mjs`, `test/agent-web.test.mjs`, `test/agent-search.test.mjs`; tested | main |
+| 51 | Codebase search: Instant Grep, a local index; no embeddings kept | agent/tools/search | lexical index by κ, plus semantic search in the tab | HK-32 `index` proved; `agent-index.mjs`, `agent-embed.mjs`; CP-C10 measured (cold 180 to 239 ms over 1,000 files) | main |
+| 52 | `.cursorignore`, defaults, `.gitignore` | reference/ignore-file | the same files, read as gitignore | HK-26 proved; `agent-context.mjs`; CP-C11 | main |
+| 53 | Hierarchical `.cursorignore`, a global ignore list, `.cursorindexingignore` | same | not found | not done | partial |
+| 54 | Project rules (`.cursor/rules/*.mdc`, four activation types), `AGENTS.md` nested | rules | the same, plus `CLAUDE.md` and `.cursorrules` | HK-33 `instruct` proved; `agent-rules.mjs`; CP-C13 | main |
+| 55 | User rules (Customize > Rules) | rules | not found | not done | partial |
+| 56 | Team rules, enforced from a dashboard | rules | a signed policy object that only narrows | HK-35 `policy` proved; `agent-policy.mjs`, `test/agent-policy.test.mjs` | different |
+| 57 | Memories: none in the app (the rules page says models keep no memory); experimental in the terminal UI | rules; build/cli/reference | memories saved only on the person's yes | HK-62 `remember` proved; `agent-memories.mjs`; CP-C14 | main |
+
+### 3.6 MCP, models and privacy
+
+| # | Cursor capability | Source | Holospace | Evidence and level | Status |
+|---|---|---|---|---|---|
+| 58 | MCP client over Streamable HTTP; `.cursor/mcp.json` | mcp | the same file; local commands go to the bridge | `agent-mcp-client.mjs`, `test/agent-mcp-client.test.mjs`; CP-C15 | main |
+| 59 | MCP over stdio and SSE | mcp | stdio through the person's bridge; SSE not found | `mcp-bridge/bridge.mjs`, `test/agent-mcp-process.test.mjs` | partial |
+| 60 | MCP OAuth (PKCE, RFC 9728, client registration) | mcp | a bearer token sealed in the vault | no flow found | partial |
+| 61 | MCP prompts, resources, roots, elicitation, apps | mcp | tools only found | not done | partial |
+| 62 | MCP approval before a tool runs | mcp | each tool carries the class the person gave it; unclassed is refused | HK-27 proved | main |
+| 63 | External agents and editors drive it (ACP, `grok agent stdio`) | build/cli/headless-scripting | external agents over a signed MCP bridge | HK-28 `bridge` proved; `agent-mcp.mjs`; CP-C16. No ACP | partial |
+| 64 | Model picker; many providers' models; Ctrl+/ cycles | models-and-pricing | a picker over granted models | HK-25 `model` proved; CP-C17 | main |
+| 65 | Own keys: OpenAI, Anthropic, Google, Azure OpenAI, AWS Bedrock; chat only, Tab excluded; requests still pass through Cursor's servers | help/models-and-usage/api-keys | own keys only, sent from the tab to the provider; Tab included. Anthropic, OpenAI-compatible, Gemini | HK-24 `secret` proved; `agent-vault.mjs`, `test/agent-vault.browser.test.mjs`. Azure and Bedrock not found | partial |
+| 66 | Auto (Cost, Balance, Intelligence), effort, Fast, Max Mode | models-and-pricing | none | not done | absent |
+| 67 | Cursor's own models (Composer 2.5, the Tab model) | models-and-pricing | not available to anyone else; a pinned open model instead | HK-63 `weights` proved; CP-C18 | different |
+| 68 | Privacy Mode | help/security-and-privacy/privacy | no backend between the tab and the provider | CP-C20; tested by network log | different |
+
+### 3.7 Cloud, teams and everything that needs a server
+
+| # | Cursor capability | Source | Holospace | Evidence and level | Status |
+|---|---|---|---|---|---|
+| 69 | Cloud agents in a VM, launched from web, phone, chat tools, code hosts | cloud-agent | a signed capsule run on the person's other device or a granted peer, kept as a branch | HK-34 `delegate` proved; `agent-capsule.mjs`, `agent-inbox.mjs`, `agent-move.mjs`; CP-C8 | different |
+| 70 | Remote control of local agents from a phone | cursor.com/changelog/remote-control-local-agents | the Agent Inbox on any linked device | `test/agent-inbox.test.mjs`; tested | main |
+| 71 | CLI and headless runs (`grok -p`, three output formats) | build/cli/headless-scripting | `holospace-agent "<goal>"` through the bridge | `mcp-bridge/agent-cli.mjs`, `test/agent-cli.test.mjs`; CP-C19. One output format | partial |
+| 72 | Browser tool: navigate, click, type, screenshot, console, network; three approval modes | agent/tools/browser | View errors forwarded | CP-C24 | partial |
+| 73 | Design Mode: annotate elements in the browser, CSS inspector | agent/design-mode | none | not done | absent |
+| 74 | Canvases: interactive pages beside the chat, shared by link | agent/tools/canvas | a Prism app and its View, shared and re-proved by link | `test/share-reprove.browser.test.mjs`, CP-P11; measured | main |
+| 75 | Automations, Projects' coordinator, Rollouts, Slack, Linear, Jira and Teams bots | cloud-agent/automations, agent/projects; changelog | none | not done | out |
+| 76 | Live apps hosted by Cursor; Origin git hosting; the Agent SDK's deploys | cursor.com/changelog (Nov 5, Oct 20, Oct 13) | none | not done | out |
+| 77 | SSO, SCIM, audit logs, analytics, admin API, compliance certificates | index only; read 11-30 | none; proofs and tests are the evidence | CP-C21, CP-C26 | out |
+| 78 | Plans, usage pools and billing | grok.com/pricing | none: the person's own key and a budget the model word holds | HK-25 proved | out |
+
+Rows 25 and 29 are out of scope because each needs a hosted model service of the vendor's; rows 75 to 78 because each needs a server of ours.
+
+### 3.8 Counts
+
+| Status | Rows | Count |
+|---|---|---|
+| main | 3, 11, 12, 17, 22, 28, 30, 36, 39, 40, 46, 47, 50, 51, 52, 54, 57, 58, 62, 64, 70, 74 | 22 |
+| PR | 2, 24 | 2 |
+| partial | 1, 5, 6, 8, 15, 19, 21, 26, 32, 33, 41, 42, 44, 53, 55, 59, 60, 61, 63, 65, 71, 72 | 22 |
+| absent | 4, 7, 9, 10, 13, 14, 18, 20, 23, 27, 31, 34, 43, 48, 49, 66, 73 | 17 |
+| different | 16, 35, 37, 38, 45, 56, 67, 68, 69 | 9 |
+| out | 25, 29, 75, 76, 77, 78 | 6 |
+| total | | 78 |
+
+## 4. What only Holospace has: the model is the source
+
+These are not Cursor capabilities. They are the edge, and each has its own evidence level.
+
+| # | Capability | Where | Level | Status |
+|---|---|---|---|---|
+| M1 | In a Prism project an agent writes only the model; what is derived is written only by the pinned toolchain | HK-71 `source`, `shell/test/specs/source.json`, `test/agent-source.test.mjs`, #28 | proved and tested in #28; not on `main` | PR |
+| M2 | Typed clients (JavaScript with TypeScript declarations, Rust, Python) generated from a verified app, byte for byte `npx prism-code generate`'s | `generate`, `prism.generate`, `test/generate.test.mjs`, #28 | tested in #28. These are bindings to the built app; none restates the model's logic | PR |
+| M3 | The whole Prism SDK in the tab, each verb with npx's output | `toolchain.mjs`, `sdk.mjs`, `test/parity.test.mjs`, `test/sdk-verbs.test.mjs`, HK-39 | proved (the pin rule), tested | main |
+| M4 | A change shown as verified only with a verdict naming the tree shown | HK-38 `claim`, `agent-speculate.mjs` | proved, tested | main |
+| M5 | An agent builds a proved app end to end from one sentence | `test/agent-tictactoe.test.mjs` | tested in Node with recorded model turns | main |
+| M6 | A shared app re-proved from its link in a fresh browser | `test/share-reprove.browser.test.mjs`, CP-P11 | measured: 1.8 to 4.8 s in three engines | main |
+| M7 | Edit to verdict in the page | `test/latency.browser.test.mjs`, #32 | measured, template app, medians: 1,673 / 5,232 / 5,445 ms (Chromium / Firefox / WebKit) before; 250 / 903 / 3,702 ms with labels standing for what the kept worker holds, unmerged. Target 1,000 ms; not met in WebKit | PR |
+| M8 | Full programs projected from the model to a target language | none here | not done. Reported by the LexLean session, not audited: Rust only, through LexLean's own compiler, with certificates Lean checks; no Java and none planned; "any target from the kernel" is planned, not built. A Rust-first validation was requested and has no result | absent |
+
+Counts: M3 to M6 on `main` (4); M1, M2 and M7 in open pull requests (3); M8 not done (1).
+
+What follows from M2 and M8, said plainly: today "all code is a projection of the model" is true of typed clients that call the verified guest, and of nothing else. A person who wants a React page or an Express server in Holo Build today gets it as hand-written code in an open project, not as a projection.
+
+## 5. Specs for what is missing
+
+Each word below is specified, not written. It belongs to the agent kernel (`agent/`, the on-demand fourth holo) unless said otherwise, and follows the repository's own way: a rule table `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`), rendered by `tools/kernel-words/kgen.py`, placed by `agent_kernel.py`, its row in `agent/model/ids.toml`, its scenario in `agent/features/suites/holospace.feature`, its planted defect in `agent/model/brief.toml` (the file #26 adds) so `prism-code defects` replays it.
+
+IDs: `main` runs to HK-68. #26 registers HK-69 `curate`; #28 registers HK-71 `source`. HK-70 appears in no branch read; whether it is reserved is not known. The proposals start at HK-72. Take the real next free ID from `agent/model/ids.toml` on `main` plus both pull requests at the moment of registering.
+
+Rules are written as the specs' own `says` lines; the first that matches answers. "Never" and "always" lines are the guarantees (`properties`), each a theorem.
+
+### HK-72 `project`: whether an output may be called projected from the model
+
+Purpose: keep "projected" honest. Closes M8, and governs M2.
+
+| Field | Values | Means |
+|---|---|---|
+| kind | certified, bindings | a full program from LexLean's compiler, or a typed client that calls the verified guest |
+| writer | toolchain, agent, person | who wrote the output |
+| app | proved, unproved | whether this holospace verified and re-proved the app it is made from |
+| bytes | same, differ | whether deriving it again gave the same label |
+| target | gated, ungated | whether this target's validation evidence is pinned in the release (section 6, Phase 3) |
+| certificate | checked, failed, absent | Lean's verdict on the output's certificate |
+
+Outcomes: `projected`, `bindings`, `refuse`.
+
+1. when writer is agent then refuse
+2. when writer is person then refuse
+3. when app is unproved then refuse
+4. when bytes is differ then refuse
+5. when kind is bindings then bindings
+6. when target is ungated then refuse
+7. when certificate is checked then projected
+
+Otherwise `refuse`.
+
+Guarantees: never when writer is agent then projected; never when writer is agent then bindings; never when writer is person then projected; never when app is unproved then projected; never when app is unproved then bindings; never when bytes is differ then projected; never when kind is bindings then projected; never when target is ungated then projected; never when certificate is failed then projected; never when certificate is absent then projected; always when kind is certified and writer is toolchain and app is proved and bytes is same and target is gated and certificate is checked then projected.
+
+Planted defect: rule 6 removed, so an ungated target is called projected. Body test: the IDE's label on a derived file is the word's answer, and a file under `.prism/` with no answer shows "not projected".
+
+### HK-73 `turn`: when a message starts, queues, steers or stops a run
+
+Closes row 19. Today nothing proves that only the person steers an agent.
+
+| Field | Values | Means |
+|---|---|---|
+| sender | person, agent, model, tool | who sent the message |
+| run | idle, running | whether a run is under way |
+| kind | queue, now, stop | Enter, Ctrl+Enter, Stop |
+
+Outcomes: `start`, `hold`, `interrupt`, `stop`, `refuse`.
+
+1. when sender is agent then refuse
+2. when sender is model then refuse
+3. when sender is tool then refuse
+4. when kind is stop then stop
+5. when run is idle then start
+6. when kind is now then interrupt
+
+Otherwise `hold`.
+
+Guarantees: never when sender is model then start; never when sender is model then interrupt; never when sender is tool then start; never when sender is tool then interrupt; never when sender is agent then interrupt; always when sender is person and kind is stop then stop; never when sender is person and run is running and kind is queue then interrupt.
+
+Planted defect: rule 3 removed, so a tool's output starts a turn. Body test: an interrupt lands at the next tool-call boundary, and a held message is sent after the turn in the order shown.
+
+### HK-74 `compact`: what may be replaced by a summary
+
+Closes row 23.
+
+| Field | Values | Means |
+|---|---|---|
+| item | rule, memory, pinned, turn, result | what the item is |
+| fill | under, over | whether the window is past the threshold |
+| original | kept, missing | whether the item's bytes are in the store under their κ |
+| call | allowed, refused | what the model word answered for the summarising call |
+
+Outcomes: `keep`, `summarise`.
+
+1. when item is turn and fill is over and original is kept and call is allowed then summarise
+2. when item is result and fill is over and original is kept and call is allowed then summarise
+
+Otherwise `keep`.
+
+Guarantees: never when item is rule then summarise; never when item is memory then summarise; never when item is pinned then summarise; never when fill is under then summarise; never when original is missing then summarise; never when call is refused then summarise; always when item is turn and fill is over and original is kept and call is allowed then summarise.
+
+Planted defect: a rule summarised. Body tests: a summary is marked as a model's text and never enters instructions (HK-33); the ring's numbers add up to the pack's token count.
+
+### HK-75 `link`: what a deeplink may add
+
+Closes row 9.
+
+| Field | Values | Means |
+|---|---|---|
+| kind | prompt, rule, command, server, plugin | what the link carries |
+| source | address, model, tool | the page's own address, or text a model or tool produced |
+| size | within, over | at most 10,000 characters |
+| consent | yes, no | the person's answer in the shell's own UI |
+
+Outcomes: `add`, `ask`, `refuse`.
+
+1. when source is model then refuse
+2. when source is tool then refuse
+3. when size is over then refuse
+4. when consent is no then ask
+
+Otherwise `add`.
+
+Guarantees: never when consent is no then add; never when source is model then add; never when source is model then ask; never when source is tool then add; never when size is over then add; always when source is address and size is within and consent is yes then add.
+
+Planted defect: rule 4 removed. Body tests: a prompt link fills the composer and sends nothing; a server added by a link holds no grant (the tool word answers class 3 until the person classes its tools).
+
+### HK-76 `extend`: whether a skill, custom agent, command or plugin loads
+
+Closes rows 18, 31, 32, 33, 34 and keeps row 35 as it is.
+
+| Field | Values | Means |
+|---|---|---|
+| kind | skill, agent, command, plugin, hook | what is loaded |
+| origin | workspace, user, plugin, fetched, model | where it came from |
+| pin | held, differs, none | whether every file is the label the person accepted |
+| trust | granted, not | whether the person trusted this workspace or plugin |
+| reach | within, wider | whether what it asks for is within the person's own grants |
+
+Outcomes: `load`, `ask`, `refuse`.
+
+1. when origin is fetched then refuse
+2. when origin is model then refuse
+3. when kind is hook then refuse
+4. when reach is wider then refuse
+5. when pin is differs then refuse
+6. when origin is plugin and pin is none then refuse
+7. when kind is plugin and pin is none then refuse
+8. when trust is not then ask
+
+Otherwise `load`.
+
+Guarantees: never when origin is fetched then load; never when origin is model then load; never when kind is hook then load; never when reach is wider then load; never when pin is differs then load; never when trust is not then load; never when kind is plugin and pin is none then load; always when kind is skill and origin is workspace and pin is none and trust is granted and reach is within then load.
+
+Planted defect: rule 5 removed, so a plugin whose bytes changed loads. Body tests: a skill's text still passes HK-33 before it becomes an instruction; a custom agent marked `readonly` gets read effect only from the tool word.
+
+### HK-77 `drive`: whether an agent's browser action runs
+
+Closes rows 49, 72, 73. A tab can drive only a frame it owns, so the scope is the app's own View and the holospace's own previews. Driving any site, as Cursor's desktop browser does, is not possible from a page and is not claimed.
+
+| Field | Values | Means |
+|---|---|---|
+| target | view, preview, other | the app's View, a preview of this holospace, anything else |
+| action | read, act, navigate | read text, a screenshot, console or network; click, type, scroll; go to an address |
+| destination | own, granted, other | where a navigate goes |
+| mode | manual, allowlist, auto | Cursor's three approval modes |
+| listed | yes, no | whether the action is on the person's list |
+| session | clean, tainted | HK-31's state |
+| secret | no, yes | whether the text typed is a sealed secret |
+
+Outcomes: `do`, `ask`, `refuse`.
+
+1. when target is other then refuse
+2. when secret is yes then refuse
+3. when action is navigate and destination is other then refuse
+4. when action is navigate and destination is granted and session is tainted then ask
+5. when mode is manual then ask
+6. when mode is allowlist and listed is no then ask
+
+Otherwise `do`.
+
+Guarantees: never when target is other then do; never when secret is yes then do; never when action is navigate and destination is other then do; never when action is navigate and destination is granted and session is tainted then do; never when mode is manual then do; never when mode is allowlist and listed is no then do; always when target is view and action is read and destination is own and mode is auto and listed is no and session is clean and secret is no then do.
+
+Planted defect: rule 3 removed. Body tests: what a read returns enters as untrusted and taints the session; Design Mode's annotation is a context item the context word admits like any other.
+
+### HK-78 `vcs`: whether a commit, push, pull request or review comment happens
+
+Closes rows 42, 43, 44.
+
+| Field | Values | Means |
+|---|---|---|
+| action | commit, push, request, comment | request is opening a pull request |
+| principal | person, agent, review | who asks |
+| branch | own, live | the agent's own branch, or the person's |
+| remote | none, granted, other | where it goes |
+| tree | verified, failed, unverified | the claim word's answer for the tree |
+| consent | yes, no | the person's answer for this action |
+
+Outcomes: `do`, `ask`, `refuse`.
+
+1. when remote is other then refuse
+2. when principal is review and action is commit then refuse
+3. when principal is review and action is push then refuse
+4. when principal is review and action is request then refuse
+5. when principal is agent and branch is live then refuse
+6. when action is commit then do
+7. when principal is agent and tree is failed then refuse
+8. when consent is no then ask
+
+Otherwise `do`.
+
+Guarantees: never when remote is other then do; never when principal is review and action is push then do; never when principal is review and action is commit then do; never when principal is agent and branch is live then do; never when principal is agent and action is push and tree is failed then do; never when principal is agent and action is request and tree is failed then do; never when action is push and consent is no then do; never when action is request and consent is no then do; never when action is comment and consent is no then do; always when action is commit and principal is person and remote is none then do.
+
+Planted defect: rule 8 removed, so an agent pushes without a yes. Body tests: the token is attached only by the secret worker (HK-24) to the granted host (HK-23); a commit message a model drafts is shown to the person before it is used.
+
+### HK-79 `authorize`: whether an OAuth token is kept
+
+Closes row 60.
+
+| Field | Values | Means |
+|---|---|---|
+| server | granted, not | whether the person granted this server's host |
+| flow | pkce, other | authorization code with PKCE, or anything else |
+| state | match, differ | whether the returned state is the one sent |
+| redirect | own, other | whether the redirect is this origin's own page |
+| issuer | discovered, other | whether the metadata came over HTTPS from the granted host |
+| holder | worker, page | where the verifier is held and the code exchanged |
+
+Outcomes: `keep`, `refuse`.
+
+1. when server is granted and flow is pkce and state is match and redirect is own and issuer is discovered and holder is worker then keep
+
+Otherwise `refuse`.
+
+Guarantees: never when server is not then keep; never when flow is other then keep; never when state is differ then keep; never when redirect is other then keep; never when issuer is other then keep; never when holder is page then keep; always when server is granted and flow is pkce and state is match and redirect is own and issuer is discovered and holder is worker then keep.
+
+Planted defect: a differing state kept. Body test: the page sees the one-time code and never the verifier or the token.
+
+### Amended words
+
+Amending a proved word re-proves it and re-pins the agent kernel. Whether to amend or to add a word beside it is Q9.
+
+- **HK-61 `ghost`**: add field `check` (passes, fails, skipped): LexLean's own check of the file with the suggestion applied, for a model file; `skipped` for any other file. New rule placement: `show` also requires that check is not fails. New guarantee: never when check is fails then show. Planted defect: a suggestion LexLean refuses is shown. This is what Tab becomes when the thing edited is a model: it never offers text the model's language refuses.
+- **HK-71 `source`**: its `mode` field is the place Q1's answer lands. If the answer is "an agent never writes code anywhere", rule 3 loses its mode condition (an agent writing a path that is not the model is refused in every project) and the guarantee becomes: never when principal is agent and path is other then write.
+
+### No new word needed
+
+| Rows | Why |
+|---|---|
+| 4, 5, 6, 7, 13, 14, 15, 21, 26 | interface only; the decisions under them already have words (ghost, hunk, apply, context, model) |
+| 10, 53, 55 | more facts for HK-26 `context` and HK-33 `instruct`, which already decide by path, ignore match and source |
+| 20 | a side chat or a fork is a new session over the same κ chain; each still asks every word |
+| 27 | a goal is a memory the person wrote (HK-62) plus queued turns (HK-73) |
+| 41 | depth is a budget the model word already holds |
+| 48 | a past chat is a context item of the person's own (HK-26) |
+| 59, 61, 63 | SSE, resources, prompts and ACP are transports and content; HK-23, HK-27 and HK-28 decide them. A resource's text is untrusted and taints (HK-31) |
+| 65, 66 | another provider is another granted host; Auto picks among granted models and the model word still decides the call |
+| 71 | output formats of the CLI |
+
+### New gap rows to register
+
+At level `open`, in the agent kernel's register, each with a scenario naming its tests, as CP-C1 to CP-C27 are: CP-C28 agents layout and chat tabs; CP-C29 queue and steer; CP-C30 context ring and compaction; CP-C31 side chats and forks; CP-C32 skills, custom agents, commands, plugins; CP-C33 deeplinks; CP-C34 source control and pull-request review; CP-C35 MCP OAuth, resources, prompts; CP-C36 browser tool and Design Mode (extends CP-C24); CP-C37 shortcuts and VS Code import; CP-C38 settings; CP-M1 the model is the source; CP-M2 projection to a target; CP-M3 edit to verdict.
+
+## 6. Three phases to close the gaps
+
+Each phase ends at a gate: every row at its target, its tests passing in Chromium, Firefox and WebKit, its planted defects refused, its budget met or the miss explained by a measurement, and `prism-code check`, `build` and `verify` passing in every kernel.
+
+**Phase 1. Model first, and it feels like Cursor.** Land the base: #28 (HK-71), #32 with its speed-up, #30. Then: Q1 answered and HK-71 amended to match; HK-61's `check` field; derived files shown read-only with their label and the verdict that holds them; Tab, edit, chat and agent working on models. The window: agents layout, chat tabs, the settings window under Ctrl+Shift+J with Cursor's section names, the shortcut table, queue and steer (HK-73), the context ring and compaction (HK-74). Rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7. Budget: edit to verdict 1,000 ms median in each engine on the template app; a keystroke's check 100 ms.
+
+**Phase 2. Feature complete.** What a Cursor project carries and a Cursor user reaches for: skills, custom agents, commands and plugins (HK-76); deeplinks (HK-75); MCP OAuth, resources and prompts (HK-79); source control, pull requests and review of them (HK-78); the browser tool and Design Mode on the app's own View (HK-77); VS Code import; images in a prompt; side chats and forks; the remaining partial rows. Rows 7 to 10, 14, 18, 20, 24, 27, 31 to 34, 41 to 44, 48, 49, 53, 55, 59 to 61, 63, 65, 66, 71 to 73. Budget: no new first-visit bytes; each new surface opens in 300 ms.
+
+**Phase 3. Projection, and proof of replacement.** HK-72 `project`, with a validation gate per target and Rust first, started only when the LexLean session's validation has a result. Then the evidence that a Cursor user can switch: a Cursor project opened unchanged, the shortcut table replayed key by key, the whole flow with the network off, a security review, and the three-engine suite on a second machine and on Safari itself. Rows M2, M8 and the closing evidence. Budget: a projection of the template app in 5 s; every Phase 1 and 2 budget held.
+
+Out of scope in all three, because each needs a server of ours: rows 25, 29, 75 to 78. Kept different on purpose: rows 16, 35, 37, 38, 45, 56, 67, 68, 69.
+
+## 7. Decisions that are the owner's
+
+None is assumed. Each blocks only the work named.
+
+- **Q1. What does an agent do in a project whose files are code?** Holospace runs ordinary Node projects in the tab, and HK-71 has a mode, `modelfirst` or `open`. "The AI never writes code" means one of: (a) an agent refuses to write in an open project and only reads and explains it; (b) an agent may write there, and the rule holds only in Prism projects; (c) an agent's only write in an open project is a new model beside the code. Blocks: HK-71's amendment, and whether a Cursor user's existing repository is editable at all, which decides what "drop-in" means.
+- **Q2. What may be called projected, and when?** Until LexLean's Rust validation has a result, may any output be labelled projected, or only "bindings"? Is Rust first accepted as the only target for Phase 3? Blocks: HK-72's `target` gate.
+- **Q3. Certified Rust needs native Lean (about 1.5 GB a module, per the plan's section 15), which does not run in a tab.** Is a run on the person's own device, as a background task, within "100% browser native", or does projection wait until it runs in the tab? Blocks: Phase 3.
+- **Q4. Which Cursor is the familiar one?** The classic Editor window with a side panel, or the Agents Window that Cursor now leads with. Blocks: row 4's layout.
+- **Q5. Ctrl+K.** Follow Cursor today (the selection goes to the agent) or keep Edit Selection, which Cursor retired in 3.28?
+- **Q6. Shortcuts a browser keeps for itself.** Ctrl+N, Ctrl+T and Ctrl+W are Cursor's new chat, new chat tab and close chat; a page cannot take them in the engines I know, which the build session must confirm per engine. Accept other keys, or require an installed app window?
+- **Q7. Hooks.** Stay as signed policy only, with no person-written program run on an agent's events?
+- **Q8. A git implementation in the tab.** None was found. Add one as a locked dependency (R6), or keep to the code host's API with the person's token?
+- **Q9. Amend proved words (HK-61, HK-71) or add words beside them?**
+- **Q10. Who allocates HK ids across #26, #28 and this work, and is HK-70 reserved?**
+- **Q11. Plugins.** Read Cursor's plugin format and marketplace, or only plugins by κ from a registry the person names? D17 already says no Cursor or Grok marks in the product.
+- **Q12. Providers.** Add Azure OpenAI and AWS Bedrock? Their browser access is not checked.
+- **Q13. If WebKit cannot reach 1,000 ms edit to verdict** (it keeps a fresh worker per job today), is a measured miss acceptable for a phase gate?
+- **Q14. Does "any browser" include Safari itself and phones in the gate?** Every WebKit number here is Playwright's build on Windows.
+- **Q15. Confirm out of scope:** cloud VMs, automations, chat-tool and tracker bots, hosted apps, SSO and SCIM, voice.
+- **Q16. Where the new interface lives.** In the Holospace extension, or upstream in Prism IDE (D12 chose the extension for the panel).
+- **Q17. The name.** The pages say Holo Build; #28 says Hologram IDE; the extension says Holospace Agent.
