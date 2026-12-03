@@ -71,25 +71,41 @@ const LOCAL_HEAT = 256;
 async function installCompiled(compiled, from, heat) {
   const started = performance.now();
   const fetchLabel = (label) => byLabelFrom(from, label);
-  const unpack = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  // Unpacked by promises alone: a source stream of ours, read in a loop. A Response's body is fed by tasks,
+  // one hop per chunk, and in Firefox each waited behind a slice of the running machine: 45 MB never got through.
+  const unpack = async (bytes) => {
+    const reader = new ReadableStream({ start(c) { c.enqueue(bytes); c.close(); } }).pipeThrough(new DecompressionStream("gzip")).getReader();
+    const parts = [];
+    let size = 0;
+    for (let read = await reader.read(); !read.done; read = await reader.read()) { parts.push(read.value); size += read.value.length; }
+    const whole = new Uint8Array(size);
+    for (let at = 0, i = 0; i < parts.length; at += parts[i++].length) whole.set(parts[i], at);
+    return whole;
+  };
+  // Each stage's time, in the machine's status, so a browser that is slow at one of them says which.
+  const stage = (name) => { compiledStats[`compiled${name}At`] = Math.round(performance.now() - started); };
   const [packed, packedIndex] = await Promise.all([fetchLabel(compiled.module), fetchLabel(compiled.index)]);
+  stage("Fetched");
   const [wasm, index] = await Promise.all([unpack(packed), unpack(packedIndex)]);
+  stage("Unpacked");
   if (labelOf(wasm) !== compiled.wasm || labelOf(index) !== compiled.indexRaw) throw new Error("the compiled code unpacked is not what its record names");
   const module = await WebAssembly.compile(wasm);
+  stage("Module");
   if (!machine) return;
   // What it does not hold (the build trained on one run; a visitor's differs in where it starts
   // pieces) is compiled here, once hot: published and local together ran apk add in half the time.
   if (!heat) machine.enableCompiledBlocks(LOCAL_HEAT);
   if (!machine.installCompiled(module, index)) throw new Error("the compiled code could not be installed");
-  lazyStats.compiledAt = Math.round(performance.now() - started);
-  lazyStats.compiledBytes = packed.length + packedIndex.length;
+  compiledStats.compiledAt = Math.round(performance.now() - started);
+  compiledStats.compiledBytes = packed.length + packedIndex.length;
 }
 function pumpNet() {
   if (!net) return;
   for (let frame = machine.egress_outbound(); frame !== undefined; frame = machine.egress_outbound()) net.frame(frame);
 }
-// A machine resumed by name: what its pieces cost (machine-pieces.mjs).
+// A machine resumed by name: what its pieces cost (machine-pieces.mjs), and how its compiled code came in.
 let lazyStats = null;
+let compiledStats = {};
 // How the machine has been run: milliseconds inside the emulator, slices, and slices that ended idle.
 const runStats = { ms: 0, slices: 0, idle: 0 };
 // The display's last frame handed to the page (RGBA), to hand over only what changed.
@@ -250,8 +266,7 @@ const handlers = {
     if (blocks) machine.enableCompiledBlocks?.(blocks);
     // The machine's own compiled code, published with it: installed once it is here, the machine running meanwhile.
     if (compiled && typeof machine.installCompiled === "function") {
-      lazyStats = lazyStats ?? {};
-      installCompiled(compiled, from, blocks).catch((error) => { (lazyStats ?? {}).compiledError = String(error?.message ?? error); });
+      installCompiled(compiled, from, blocks).catch((error) => { compiledStats.compiledError = String(error?.message ?? error); });
     }
     const hotPages = await pieces.hot();
     for (const label of hotPages) for (const index of pieces.pagesOf(label)) machine.providePage(index, pieces.haveOf(label));
@@ -274,7 +289,7 @@ const handlers = {
   /** How a machine resumed by name is getting on: what arrived, how, and what is still absent. */
   lazyStatus() {
     const blocks = machine?.blockStats ? JSON.parse(machine.blockStats()) : null;
-    return { ...(lazyStats ?? {}), absent: machine?.absentPages?.() ?? null, net: net?.stats ?? null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
+    return { ...(lazyStats ?? {}), ...compiledStats, absent: machine?.absentPages?.() ?? null, net: net?.stats ?? null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
   },
   /** The page's answer to a fetch out: { status, body } or null. */
   fetchedOut({ fid, answer }) {
