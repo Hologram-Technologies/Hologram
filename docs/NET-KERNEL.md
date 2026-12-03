@@ -123,4 +123,50 @@ The fallback figure is not the budget's measure: it starts when the first of two
 7. Safari, and any phone. Untested. Playwright's WebKit on Windows has no WebRTC, so no link figure exists for WebKit at all.
 8. The full browser suite was not run here, only `devices.browser.test.mjs` and `csp.browser.test.mjs`.
 
-Phases 2 and 3 are not started.
+Phase 3 is not started.
+
+## Phase 2: streams (2026-12-03)
+
+A server running in one tab is usable from the person's other device. No new word was needed: `serve` (HK-85) decides whether a stream to a port is answered, `flow` (HK-86) every frame of it, and `bridge` (HK-28) an outside agent's call, as before.
+
+Q5 (one click, or a yes per device) was not put to the owner. It is built as the act itself: a port is shared while it is in the page's map of shared ports and not a moment longer, with every device of the person's. A yes per device would be one more fact for `serve`'s `within`.
+
+| File | What it is |
+|---|---|
+| `shell/port-share.mjs` | `sharePort(ports, port, access)` puts a port's two faces among the streams a tab answers: `http.<port>`, one stream per request, and `tcp.<port>`, a connection (a page's WebSocket, so hot reload). `remotePorts(link)` gives another tab the same `fetchPort` and `connectPort` a preview host takes, each call a stream. `preview-host.mjs`, the preview site and its service worker are unchanged; only who answers changed. |
+| `shell/api.mjs` | `container.shareWith(ports)` shares every port the container listens on, now and as each opens, and stops when its server ends. `portAccess()` is what it shares. |
+| `shell/mcp-peer.mjs` | An outside agent beside one device drives the work held on another: the tab with the work shares the port `mcp`, the tab beside the bridge program passes its signed frames through. The bridge word is asked with `channel` peer, a value it has had since it was written and nothing used. |
+| `shell/agent-net.mjs` | The agent's network tools, three words it asks: `net.devices` (class read), `net.preview` and `net.share` (class network). The peer word is asked with `asker` agent and answers `ask`, so the last two leave a proposal and do nothing; only the person's accept runs the act. |
+| `shell/space.mjs` | The page keeps the map of shared ports and gives it to device sync; `window.holospace.devices.ports` and `linkTo(device)`. |
+
+Not the same origin on both devices, as the prompt had it: each device's preview host makes its own origin on the zone (`<its id>--<port>.<zone>`). The site and the service worker are the same pinned files.
+
+### Measured
+
+One Windows desktop, loopback, one run; medians are of five. The two pages are joined by a real WebRTC data channel in Chromium and Firefox, and by a BroadcastChannel in WebKit, since Playwright's WebKit on Windows has no WebRTC. So the WebKit column holds the streams, the preview and the kernel to their behaviour, not to a network path.
+
+| | Chromium | Firefox | WebKit | Target |
+|---|---|---|---|---|
+| First page of a preview on the second device (HTML, stylesheet, script), from the frame's address set to its load | 383 ms | 158 ms | 619 ms | 500 ms |
+| One request over the link alone | 2.4 ms | 5.0 ms | 47.0 ms | |
+| A later request from the preview's page, through its service worker, the tab and the link | 2.0 ms | 11.0 ms | 63.0 ms | 30 ms over the same request made locally |
+| A WebSocket message's round trip, page on the second device to the server on the first and back | 1 ms | 2 ms | 31 ms | 50 ms over local |
+
+The local figures to compare against were not taken in the same run, so "over local" is not shown; `test/preview.browser.test.mjs` measured a local round trip of 1 to 19 ms earlier. WebKit misses the first-page target by 119 ms.
+
+### Tests
+
+- `test/port-share.test.mjs`, 6: a page, a POST, a status with no body, a 500 KB body, a server that fails (502 with the reason); a response's first part before its end; a port reached only while shared (503 with `net.serve` before, after, and for another port); a guest refused a port that takes writes; a connection both ways that closes when the server does; a request altered on the way never reaching the server.
+- `test/preview-remote.browser.test.mjs`, 3 engines: the cases of `test/preview.browser.test.mjs` across two pages, plus a WebSocket, plus the share ending.
+- `test/mcp-peer.test.mjs`, 3: list, read and write on the branch from the other device with the live tree untouched and every call asked as `peer`; an endpoint not shared, ended, or unpaired; a channel the word does not know.
+- `test/agent-net.test.mjs`, 4: the tools listed; proposals left and nothing shared; accept runs the act and a dismissed proposal never runs; a grant short of network refused; a local holospace refused.
+- `test/agent-injection.test.mjs` still passes.
+
+### What Phase 2 still owes
+
+1. An IDE command for "Open preview on another device". The library does it; the IDE page does not run containers with preview zones, and the default zone is empty until D2's domain is named. Until then it is reached through `@holospace/api` and the page's `devices`.
+2. The two devices in the browser test are joined by the test, not by device sync: the kernel's `peer` and `carry` are not in that path. The stream, the preview and `serve` are. A test that pairs two Prism ID devices and previews across them is not written.
+3. The agent's tools are not yet given to the page's agent, and its proposals have no place in the interface; `withNetTools`, `proposals.list()` and `accept` are the calls it would use.
+4. The limits on streams per session and bytes per stream are the link's defaults (256 channels, no byte limit on a port's stream). A slow reader is held by the channel's own buffering; no test shows memory stays bounded.
+5. "Over local" budgets, measured in one run beside the local figure.
+6. Safari and phones.

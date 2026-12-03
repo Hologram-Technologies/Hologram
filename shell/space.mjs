@@ -1282,6 +1282,9 @@ function aiSettings(store, space) {
 function devices(h, store, initial) {
   let setting = initial;
   let sync = null;
+  // The ports this page shares with the person's other devices (port-share.mjs, mcp-peer.mjs): a stream to one is
+  // answered only while it is in this map, and only when the net kernel's serve word says give.
+  const ports = new Map();
   const received = [];
   const panel = $("devices");
   const now = () => (setting.relay === null
@@ -1315,7 +1318,7 @@ function devices(h, store, initial) {
     // Loaded here, when the person's devices are first looked for, so a first visit pays nothing for it.
     const netAt = "./net-kernel.mjs";
     const { netKernel } = await import(netAt);
-    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, net: netKernel(h.kernels), stun: stunOf(setting), relay: setting.relay !== null, skip: async (label) => label === (await relayLabel(store)) });
+    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, net: netKernel(h.kernels), stun: stunOf(setting), relay: setting.relay !== null, ports, skip: async (label) => label === (await relayLabel(store)) });
     sync = made;
     made.on("peer", paint);
     made.on("received", (event) => { received.push(event); paint(); });
@@ -1356,6 +1359,10 @@ function devices(h, store, initial) {
       return running.share(label);
     },
     has: (label) => store.hasBlob(label),
+    /** The ports shared with the person's other devices: what a container's `shareWith(ports)` and `shareMcp` fill. */
+    ports,
+    /** The link to a device a direct path reaches (link.mjs: `open(port)` for a stream), or null. */
+    linkTo: (device) => sync?.linkTo(device) ?? null,
     /** Keep bytes in this browser's store and send them nowhere: another device gets them when it asks. Answers the label. */
     keep: async (bytes) => (await store.putBlob(bytes)).label,
     /**
