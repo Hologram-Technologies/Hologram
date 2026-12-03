@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: ws://127.0.0.1:*; frame-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holo Build</title>
+<style>
+  /* The agent-first home (agents.mjs): a sidebar of projects and their chats, the agent in the middle, the editor
+     behind a link at the top right. The same quiet, dark surface as the Agent panel it holds. */
+  :root { --bg: #141414; --surface: #1b1b1b; --surface-2: #222222; --line: #2c2c2c; --line-strong: #3a3a3a; --text: #e8e8e8; --text-2: #b4b4b4; --muted: #7c7c7c; --accent: #8ab4ff; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-columns: 17rem 1fr; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  button:focus-visible, a:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  #side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); padding: 0.5rem; gap: 0.125rem; }
+  #side .row { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.4rem 0.5rem; border-radius: 6px; color: var(--text-2); }
+  #side .row:hover, #side .row[aria-current="true"] { background: var(--surface-2); color: var(--text); }
+  #side h2 { margin: 1rem 0.5rem 0.25rem; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+  #projects { flex: 1; min-height: 0; overflow: auto; }
+  #projects .chat { padding-left: 1.5rem; color: var(--muted); }
+  #projects .age { margin-left: auto; color: var(--muted); font-size: 0.75rem; }
+  #projects .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #main { display: grid; grid-template-rows: auto auto 1fr; min-width: 0; min-height: 0; }
+  #top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; min-height: 2.5rem; }
+  #title { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ide { color: var(--text-2); text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 6px; white-space: nowrap; }
+  #ide:hover { background: var(--surface-2); color: var(--text); }
+  #where { display: flex; align-items: center; gap: 0.75rem; width: min(47.5rem, 100% - 2rem); margin: 0 auto; padding: 0.25rem 0; color: var(--text-2); }
+  #where select { font: inherit; color: var(--text-2); background: var(--bg); border: 1px solid transparent; border-radius: 6px; padding: 0.2rem 0.3rem; max-width: 16rem; }
+  #where select:hover, #where select:focus { border-color: var(--line-strong); color: var(--text); }
+  #status { margin-left: auto; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #chat { width: min(47.5rem, 100% - 2rem); height: 100%; margin: 0 auto; border: 0; background: var(--bg); }
+  #settings { position: fixed; inset: 0 0 0 17rem; overflow: auto; padding: 1rem 1.5rem 3rem; background: var(--bg); }
+  #settings[hidden] { display: none; }
+  #settings h2 { margin: 1.25rem 0 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--line); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  #settings h3 { margin: 0.75rem 0 0.25rem; font-size: 0.875rem; }
+  #settings input, #settings select, #settings button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.3rem 0.5rem; }
+  #settings label { display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0; }
+  #settings form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.3rem 0; }
+  @media (max-width: 44rem) { body { grid-template-columns: 1fr; } #side { display: none; } #settings { inset: 0; } }
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Projects and chats">
+  <button class="row" id="new-chat" type="button" aria-current="true">New chat</button>
+  <button class="row" id="customize" type="button">Customize</button>
+  <h2>Projects</h2>
+  <div id="projects"></div>
+</nav>
+<main id="main">
+  <div id="top"><span id="title">New chat</span><a id="ide" href="./space.html#new" target="_blank" rel="noopener">IDE ↗</a></div>
+  <div id="where">
+    <label for="start" hidden>Where the chat starts</label>
+    <select id="start" aria-label="Where the chat starts"><option value="">Start from scratch</option></select>
+    <select id="run-on" aria-label="Run on"><option value="tab">This tab</option></select>
+    <span id="status" role="status"></span>
+  </div>
+  <iframe id="chat" title="Agent"></iframe>
+</main>
+<section id="settings" aria-label="Customize" hidden>
+  <button id="settings-close" type="button">Back to the chat</button>
+  <div id="settings-root"></div>
+</section>
+<script type="module" src="./agents.mjs"></script>
+</body>
+</html>

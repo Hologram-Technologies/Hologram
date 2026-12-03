@@ -1,0 +1,145 @@
+// The agent-first home (docs/HOLO-BUILD-PLAN.md, step 1.18), in Chromium, Firefox and WebKit, as a person meets it:
+// agents.html itself, under its own policy, with the pinned toolchain (served by label from the mirror, as the
+// toolchain's own browser test serves it) and a model whose turns are recorded behind the provider's address.
+// One sentence typed with "Start from scratch" begins a project of its own with prism-code's init, the agent adds a
+// guarantee to its LexLean model and Lean's kernel proves it, the change is the person's to keep, and the IDE link
+// names that project. The page asks nothing of any host but its own, the toolchain's κ folder and the provider.
+import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+import { TOOLCHAIN, memoryBacking, openHolospace } from "../holospace.mjs";
+import { inProcessHost } from "../toolchain.mjs";
+import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
+
+const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
+const playwright = await import(pathToFileURL(moduleAt).href);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml" };
+
+// Every file a job takes, in the mirror, from Node first (a page finds there only what was asked for here).
+const scratch = await mkdtemp(join(tmpdir(), "agents-home-"));
+test.after(() => rm(scratch, { recursive: true, force: true }));
+const h = await openHolospace({ base: new URL("../", import.meta.url), fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: memoryBacking(), locks: null });
+await fillMirror(await h.toolchain({ fetchBytes: mirrored, kernelFetch: async (url) => new Response(await readFile(fileURLToPath(url))), host: inProcessHost({ dir: scratch }) }).opened());
+
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = new URL(request.url, "http://localhost").pathname;
+    const path = resolve(root, "." + pathname);
+    assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
+    response.setHeader("content-type", types[extname(path)] ?? "application/octet-stream");
+    response.end(await readFile(path));
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const url = `http://127.0.0.1:${server.address().port}/`;
+test.after(() => server.close());
+const SOURCE = `${TOOLCHAIN.source}${TOOLCHAIN.store}`;
+
+// The model's turns, recorded, in the provider's own event stream.
+const sse = (events) => events.map((d) => `event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`).join("");
+const start = { type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } };
+const reply = (calls, text = "") => sse([start,
+  ...(text ? [{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }, { type: "content_block_stop", index: 0 }] : []),
+  ...calls.flatMap(([id, name, input], i) => [{ type: "content_block_start", index: i + 1, content_block: { type: "tool_use", id, name: name.replace(/\./g, "__") } }, { type: "content_block_delta", index: i + 1, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index: i + 1 }]),
+  { type: "message_delta", delta: { stop_reason: calls.length ? "tool_use" : "end_turn" }, usage: { output_tokens: 5 } }]);
+const THEOREM = ["theorem{", "  name: answers_twice,", "  parameters: [request : Bytes],", "  statement: ((dispatch (dispatch request)) = request),", "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
+const BEFORE = "definition{\n  name: application,";
+const MODEL = "app/src/App.lex.tex";
+const DONE = "Added and proved: answering twice gives the request back.";
+
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: one sentence from scratch begins a Prism app, the agent proves a guarantee, and the IDE link names the project`, { timeout: 600_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1200, height: 860 } });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      await page.addInitScript(() => { window.violations = []; document.addEventListener("securitypolicyviolation", (event) => window.violations.push(`${event.violatedDirective} ${event.blockedURI}`)); });
+      // Every host the page asks: its own, the toolchain's κ folder (answered from the mirror) and the provider.
+      const hosts = new Set();
+      // (A blob: or data: address is of this page's own making and names no host.)
+      context.on("request", (request) => { try { const at = new URL(request.url()); if (at.protocol === "http:" || at.protocol === "https:") hosts.add(at.host); } catch { /* not an address */ } });
+      await context.route(`${SOURCE}*`, async (route) => {
+        const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
+        try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
+        catch { await route.fulfill({ status: 404, body: "" }); }
+      });
+      const prompts = [];
+      let model = null;
+      await context.route("https://api.anthropic.com/**", async (route) => {
+        const request = route.request();
+        if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
+        const body = JSON.parse(request.postData() ?? "{}");
+        prompts.push(body);
+        // Each turn is written from what the agent has on its branch when it is asked.
+        for (const m of body.messages ?? []) for (const c of Array.isArray(m.content) ? m.content : []) {
+          if (c.type === "tool_result" && typeof c.content === "string" && c.content.includes("\\\\begin{lexlean}")) { try { model = JSON.parse(c.content); } catch { /* not the file */ } }
+        }
+        const turn = prompts.length;
+        const text = turn === 1 ? reply([["c1", "lexlean_check", { project: "." }], ["r1", "read_file", { path: MODEL }]], "I will check the model and read it.")
+          : turn === 2 ? reply([["w1", "write_file", { path: MODEL, content: String(model).replace(BEFORE, THEOREM + BEFORE) }], ["p1", "prism.check", { dir: "." }]], "I will state the guarantee as the file states its own.")
+          : reply([], DONE);
+        await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
+      });
+
+      await page.goto(`${url}agents.html`);
+      await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
+      // The home as it is met: nothing begun, the IDE link to a new project, "Start from scratch" chosen.
+      assert.equal(await page.textContent("#title"), "New chat");
+      assert.equal(await page.inputValue("#start"), "");
+      assert.match(await page.getAttribute("#ide", "href"), /space\.html#new$/);
+
+      // The person's own grants, given on this page (here through the page's own store and secret worker; in use,
+      // through Customize). The key is a test value and goes to the secret worker alone.
+      await page.evaluate(async () => {
+        const { writeSettings, SETTINGS_SCHEMA } = await import("./agent-grants.mjs");
+        const { HOME } = await import("./agents.mjs");
+        const home = globalThis.holospaceHome;
+        await home.vault.secrets.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test-not-real" });
+        await writeSettings(home.h.store, HOME, { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [], secrets: ["anthropic"], models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] });
+      });
+
+      // One sentence, typed where a person types it.
+      const chat = page.frameLocator("#chat");
+      await chat.locator("textarea").fill("Prove that answering a request twice gives the request back.");
+      await chat.locator("textarea").press("Enter");
+      await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 });
+
+      // A project of its own, begun by init and named from the person's words; the IDE link names it.
+      const made = await page.evaluate(() => ({ id: globalThis.holospaceHome.open.id, name: globalThis.holospaceHome.open.name }));
+      assert.match(made.id, /^[0-9a-f]{64}$/);
+      assert.equal(made.name, "prove-that-answering-a");
+      assert.equal(await page.textContent("#title"), made.name);
+      assert.equal(await page.getAttribute("#ide", "href"), `./space.html#new=${made.id}`);
+      assert.equal(await page.inputValue("#start"), made.id, "the chat now belongs to that project");
+      assert.match(await page.textContent("#projects"), /prove-that-answering-a/);
+      assert.match(await page.textContent("#projects"), /Prove that answering a request twice/);
+
+      // What the agent did, as the panel shows it, and what it was handed: the tools, and init's own files to work on.
+      const tools = await chat.locator(".tool .name").allTextContents();
+      assert.deepEqual(tools.map((t) => t.split(" ").slice(0, 2).join(" ").trim()), ["lexlean_check", "Read", "Edited", "Ran prism.check"], tools.join(" | "));
+      assert.ok(prompts[0].tools.some((t) => t.name === "lexlean_check"));
+      assert.ok(JSON.stringify(prompts[2]).includes("theoremsVerified"), "Lean's kernel's verdict reached the model");
+      assert.match(JSON.stringify(prompts[2]), /\\"theoremsVerified\\":\s*2/);
+
+      // The change is the person's to keep: before, their workspace has init's model; after Keep all, the theorem.
+      const read = () => page.evaluate(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)), MODEL);
+      assert.ok(!(await read()).includes("answers_twice"), "nothing reaches the person's workspace before they keep it");
+      await chat.locator(".changes .btn.primary").click();
+      await page.waitForFunction(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)).includes("answers_twice"), MODEL, { timeout: 60_000 });
+
+      // 100% browser native: no host of ours. The page asked its own origin, the toolchain's κ folder and the provider.
+      const own = new URL(url).host;
+      assert.deepEqual([...hosts].filter((host) => host !== own).sort(), ["api.anthropic.com", new URL(SOURCE).host].sort());
+      assert.deepEqual(await page.evaluate(() => window.violations), [], "nothing the page's policy refuses was asked for");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
