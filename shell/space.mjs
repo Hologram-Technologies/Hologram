@@ -426,6 +426,9 @@ async function begin() {
     const verify = state.devices?.identity?.verify ?? (async () => { throw new Error("no Prism ID"); });
     return (await effectiveSettings({ kernels: h.kernels, store: h.store, space: space.id, settings: own, verify, origin: location.origin })).settings;
   };
+  // What the AI settings need to join an outside agent's bridge to this page (agent-bridge.mjs): the agent's tools
+  // once the editor has opened (an outside agent works on the branch the person reviews there), and the pinned skill.
+  state.bridgeParts = { kernels: h.kernels, tools: () => state.ideTools ?? null, skill: () => toolchain.skill().catch(() => null) };
   // The agent the IDE is given (agent-host.mjs), with the inbox of the person's other devices when a Prism ID is here.
   const ideAgent = async (workspace) => {
     const vault = { send };
@@ -441,6 +444,7 @@ async function begin() {
     // LexLean for the editor: the person's own files as the editor has them, checked where they are (no branch).
     const check = editorCheck ? editorCheck({ lexlean: (o) => toolchain.lexlean({ workspace, ...o }), explain: (codes) => toolchain.explain(codes), projectOf: (path) => projectFolderOf(workspace, path) }) : null;
     const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, execFor, check });
+    state.ideTools = ai.tools;
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
     if (!sync || !identity?.account?.()) return ai;
@@ -1277,7 +1281,9 @@ function aiSettings(store, space) {
   panel.addEventListener("toggle", () => {
     if (!panel.open || opened) return;
     const at = "./agent-panel.bundle.mjs";
-    opened = import(at).then(({ agentPanel, secretsOf }) => agentPanel({ root: $("agent-panel"), secrets: secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" })), store, space }))
+    opened = import(at).then(({ agentPanel, secretsOf, bridgeLink }) => agentPanel({ root: $("agent-panel"), secrets: secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" })), store, space,
+      // An outside agent's bridge, where this page has an agent to offer it (a bundle built before the bridge has none).
+      bridge: bridgeLink && state.bridgeParts ? bridgeLink(state.bridgeParts) : null }))
       .then((made) => { state.agent = made; return made; })
       .catch((error) => { opened = null; say("agent-panel", `The AI settings could not open: ${error?.message ?? error}`); });
   });

@@ -12,7 +12,9 @@ import { SEARCH } from "./agent-search.mjs";
 import { remoteMcp } from "./agent-mcp-client.mjs";
 import { ipfsApi } from "./prism-ipfs.mjs";
 import { githubTarget } from "./prism-github.mjs";
+import { BRIDGE_PORT } from "./agent-bridge.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
+export { bridgeLink } from "./agent-bridge.mjs";
 
 /** Where each provider's key goes (its host, header and prefix). */
 export const PROVIDERS = Object.freeze({
@@ -43,7 +45,7 @@ const nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g
  * holospace's κ the settings are for. `fetchTools(server)` is how a remote server is reached (remoteMcp over the
  * vault by default). Gives { settings(), refresh() }.
  */
-export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }) }) {
+export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null }) {
   let settings = (await readSettings(store, space)) ?? structuredClone(EMPTY);
   const status = el("p", { id: "agent-status", role: "status" });
   const tell = (text) => { status.textContent = text; };
@@ -204,12 +206,59 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       el("button", { type: "button", text: "Remove server", on: { click: async () => { await secrets.revoke(m.grant).catch(() => {}); save({ ...settings, mcp: settings.mcp.filter((x) => x.name !== m.name), secrets: (settings.secrets ?? []).filter((n) => n !== m.grant) }, `${m.name} removed.`); } } }))));
   }
 
+  // Outside agents (agent-bridge.mjs): an agent on this machine, through the bridge program the person runs. This
+  // page connects to that program on this machine alone, shows its fingerprint in full, and pairs only on the
+  // person's own press, with the class they choose. Shown only where the page offers a bridge.
+  const bridgePort = el("input", { id: "agent-bridge-port", type: "number", min: "1024", max: "65535", value: String(BRIDGE_PORT) });
+  const bridgeStatus = el("p", { id: "agent-bridge-status", role: "status" });
+  const bridgePair = el("div", { id: "agent-bridge-pair", hidden: true });
+  const bridgeOff = el("button", { id: "agent-bridge-disconnect", type: "button", text: "Disconnect", hidden: true, on: { click: () => bridge.close() } });
+  let bridgeAnswer = null;
+  const answerBridge = (value) => { const settle = bridgeAnswer; bridgeAnswer = null; bridgePair.hidden = true; bridgePair.replaceChildren(); settle?.(value); };
+  const askBridge = (fp) => new Promise((resolve) => {
+    bridgeAnswer = resolve;
+    bridgePair.replaceChildren(
+      el("p", { text: "A bridge on this machine asks to pair. Compare this with the fingerprint it printed when it started:" }),
+      el("code", { id: "agent-bridge-fingerprint", text: fp.match(/.{1,8}/g).join(" ") }),
+      el("p", {},
+        el("button", { id: "agent-bridge-read", type: "button", text: "Allow, read only", on: { click: () => answerBridge({ allowed: "read" }) } }),
+        el("button", { id: "agent-bridge-write", type: "button", text: "Allow to edit its branch", on: { click: () => answerBridge({ allowed: "write" }) } }),
+        el("button", { id: "agent-bridge-refuse", type: "button", text: "Refuse", on: { click: () => answerBridge(null) } })),
+    );
+    bridgePair.hidden = false;
+  });
+  const BRIDGE_SAYS = {
+    off: () => "Not connected.",
+    connecting: (s) => `Connecting to this machine's port ${s.port}…`,
+    unreachable: (s) => `Nothing answers on this machine's port ${s.port}. Start holospace-mcp-bridge, then connect.`,
+    pairing: () => "Waiting for your answer.",
+    paired: (s) => `Paired with ${s.bridge.slice(0, 16)}…: it may ${s.allowed === "write" ? "read, and edit its own branch for you to review" : "read only"}.`,
+    refused: (s) => `Not paired${s.reason ? `: ${s.reason}` : ""}.`,
+  };
+  const paintBridge = (s) => {
+    bridgeStatus.textContent = (BRIDGE_SAYS[s.at] ?? BRIDGE_SAYS.off)(s);
+    bridgeOff.hidden = !(s.at === "paired" || s.at === "pairing" || s.at === "connecting");
+    if (s.at !== "pairing" && bridgeAnswer) answerBridge(null); // the connection went away while the person was asked
+  };
+  const bridgeForm = el("form", { id: "agent-bridge-form", on: { submit: async (event) => {
+    event.preventDefault();
+    try { await bridge.connect(bridgePort.value, { approve: askBridge }); }
+    catch (error) { if (bridge.state().at === "off" || bridge.state().at === "connecting") bridgeStatus.textContent = `Not connected: ${error?.message ?? error}.`; }
+  } } }, field("agent-bridge-port", "Port on this machine", bridgePort), el("button", { id: "agent-bridge-connect", type: "submit", text: "Connect" }));
+  if (bridge) { bridge.onState(paintBridge); paintBridge(bridge.state()); }
+  const bridgeSection = bridge ? [
+    el("h3", { text: "Outside agents" }),
+    el("p", { text: "An agent on this machine, such as Claude Code or any MCP client, can work in this holospace through holospace-mcp-bridge, a program you run. This page connects to it on this machine only. Every call it makes is decided here, and what it writes lands on the agent's branch for you to review." }),
+    bridgeForm, bridgePair, bridgeStatus, bridgeOff,
+  ] : [];
+
   root.replaceChildren(
     el("p", { text: "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again." }),
     el("h3", { text: "Keys" }), keyForm, keyList,
     el("h3", { text: "Models" }), modelForm, modelList,
     el("h3", { text: "Limits" }), limits,
     el("h3", { text: "MCP servers" }), mcpForm, mcpList,
+    ...bridgeSection,
     el("h3", { text: "Web pages" }), webForm, webList,
     el("h3", { text: "Web search" }), searchForm,
     el("h3", { text: "Publishing" }), ipfsNow, ipfsForm, githubForm,
