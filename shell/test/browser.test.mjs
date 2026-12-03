@@ -318,7 +318,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const kernels = await page.evaluate(() => window.holospace.kernels);
       // The Holospace, work and runtime kernels' words, and the agent kernel's (loaded when first asked), as kernel.json pins them.
       const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.find((k) => k.name === "agent").words;
-      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "tree", ...agentWords].sort());
+      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "substitute", "tree", ...agentWords].sort());
 
       const good = await open(page, "./fixtures/Calculator.holo");
       assert.equal(good.verdict, "verified");
@@ -1780,7 +1780,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         slowest = Math.max(slowest, opened.ms);
         // Its own View mounts, and what it would ask the app comes back through the shell with the stated answer.
         await page.waitForFunction(() => window.holospace.mounted === true, null, { timeout: 30_000 });
-        const frame = viewFrame(page);
+        // The View's own frame is made by view.html once it has loaded, which Firefox can do a moment after the
+        // shell says the View is mounted: it is waited for, not taken to be there.
+        // The frame is looked for inside the View element as it is now: a frame of an earlier app's View, gone or going,
+        // is no answer.
+        const current = async () => (await (await page.$("#view"))?.contentFrame())?.childFrames().find((f) => !f.isDetached()) ?? null;
+        let frame = await current();
+        for (const started = Date.now(); !frame && Date.now() - started < 30_000; frame = await current()) await page.waitForTimeout(100);
+        assert.ok(frame, `${app.name}: its View's frame appears within 30 s of the View being mounted`);
         const viaView = await frame.evaluate(async (payload) => {
           const response = await fetch("/_hologram/intent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ version: 1, name: "application.invoke", payload }) });
           return (await response.json()).outputs?.[0];

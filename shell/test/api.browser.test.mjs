@@ -68,15 +68,22 @@ const quickstart = async () => {
   const made = await webcontainerInstance.fs.readFile("out/made.txt", "utf-8");
   await new Promise((done) => setTimeout(done, 0));
   watcher.close();
-  const node = await webcontainerInstance.spawn("node", ["-v"]);
+  // node and npm run in the tab (Phase 2).
+  const node = await webcontainerInstance.spawn("node", ["-e", "console.log(require('path').posix.join('in', 'tab'))"]);
+  let nodeOut = "";
+  await node.output.pipeTo(new WritableStream({ write(data) { nodeOut += data; } }));
   const nodeCode = await node.exit;
+  const npm = await webcontainerInstance.spawn("npm", ["-v"]);
+  let npmOut = "";
+  await npm.output.pipeTo(new WritableStream({ write(data) { npmOut += data; } }));
+  const npmCode = [await npm.exit, npmOut.trim()];
   // A snapshot @webcontainer/snapshot wrote, mounted as WebContainers' docs show it.
   await webcontainerInstance.fs.mkdir("snap");
   await webcontainerInstance.mount(await (await fetch("./fixtures/webcontainer-snapshot/tree.bin")).arrayBuffer(), { mountPoint: "snap" });
   const snapped = await webcontainerInstance.fs.readFile("snap/many/f20.txt", "utf-8");
   const exported = await webcontainerInstance.export(".", { format: "zip" });
   webcontainerInstance.teardown();
-  return { boot, spawnToExit, packageJSON, installed, installCode, edited, writeCode, made, heard, nodeCode, snapped, zip: exported.length, isolated: globalThis.crossOriginIsolated };
+  return { boot, spawnToExit, packageJSON, installed, installCode, edited, writeCode, made, heard, nodeCode, nodeOut, npmCode, snapped, zip: exported.length, isolated: globalThis.crossOriginIsolated };
 };
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
@@ -98,7 +105,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(run.writeCode, 0);
       assert.equal(run.made, "written by a program", "a file a program wrote, read by the API");
       assert.ok(run.heard.includes("rename out/made.txt"), `the watcher heard the program's write: ${JSON.stringify(run.heard)}`);
-      assert.equal(run.nodeCode, 127, "node is a command not found until Phase 2, never a fake");
+      assert.equal(run.nodeCode, 0, run.nodeOut);
+      assert.equal(run.nodeOut, "in/tab\r\n", "node ran in the tab");
+      assert.equal(run.npmCode[0], 0, "npm runs in the tab");
+      assert.match(run.npmCode[1], /^\d+\.\d+\.\d+$/, "npm -v prints its version");
       assert.equal(run.snapped, "file 20");
       assert.ok(headers.every((names) => !names.includes("cross-origin-opener-policy") && !names.includes("cross-origin-embedder-policy")));
 
@@ -108,14 +118,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 }
 
 // Not part of the gate: a tree kept by `persist` is there again after a reload, from the browser's own durable store.
-// Open in WebKit as Playwright builds it: it has no OPFS on a page, and what a page puts in its Cache API is gone after
-// a reload, on Windows (seen 2026-11-30 with a bare cache.put, no Holospace code in the way) and on Linux (CI,
-// 2026-12-01), with or without a service worker (2026-12-01), though the store calls that backing durable. The shell's
-// own durability test, whose store is also the Cache API, survives a reload in Linux WebKit; why the API's does not is
-// not established. Safari's own storage is not tested here.
+// Playwright's WebKit has no OPFS on a page and loses what a page put in its Cache API across a reload (Windows and
+// Linux, measured 2026-12-02), but keeps IndexedDB; the store now takes IndexedDB before the Cache API
+// (backing.mjs's idbBacking), so the tree is kept there too. Safari's own storage is not tested here.
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
-  const todo = name === "webkit" ? "Playwright's WebKit keeps no Cache API entry a page wrote across a reload (Windows, and Linux in CI; a service worker does not change it)" : false;
-  test(`${name}: a tree kept by persist is there again after a reload`, { todo }, async () => {
+  test(`${name}: a tree kept by persist is there again after a reload`, async () => {
     const browser = await playwright[name].launch();
     try {
       const page = await (await browser.newContext()).newPage();

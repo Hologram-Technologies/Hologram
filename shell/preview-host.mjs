@@ -1,0 +1,180 @@
+// Previews, the tab's side (holospace-preview/1). Each port a container's server listens on gets an origin of its own,
+// <id>--<port>.<zone>, on a preview zone: any host serving the preview site (preview/site, pinned in
+// preview/manifest.mjs) at every address of a wildcard name. A zone is used only once the files it serves hash to the
+// pins (SHA-256), and zones are tried in order, so a host that is down or serves other bytes is passed over for the
+// next: no one host is needed, and none is trusted for what it was not checked to serve. (A host still controls its
+// own origin: the check catches a host that changed or broke, not one that serves the check one thing and the frame
+// another.)
+//
+// For each port the tab frames the zone's relay page for that origin, unseen, and gives it a port; the origin's
+// service worker sends every request of the preview's pages through the relay with a reply port, and the tab answers
+// on it directly: the head, then the body as the server writes it. An HTML page gets the preview script
+// (preview/site/__holospace/preview.mjs: errors to preview-message, reloadPreview) and any script the app set.
+import { MANIFEST, PROTOCOL } from "./preview/manifest.mjs";
+import { openWebSocket } from "./ws-client.mjs";
+
+const failure = (code, message) => Object.assign(new Error(message), { code });
+const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const random = () => hex(crypto.getRandomValues(new Uint8Array(10)).buffer);
+const HOP = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade", "proxy-connection"]);
+
+/**
+ * `zones`: [{ zone, scheme? }] or zone names ("preview.example.dev", or "localhost:8788" for a host on this machine,
+ * scheme http). `fetchPort(port, path, init)` answers a request to a port (@holospace/api's holospace.fetch);
+ * `connectPort(port, handlers)` opens a connection to it (handlers { data, end, close }; gives { write, end, destroy }
+ * or null), for a page's WebSocket.
+ * `script()` gives { scriptSrc, type, defer, async } or null; `errors()` "none" | "exceptions" | "all".
+ * `onPassedOver(zone, error)` hears each zone passed over, and why. Gives { open(port) -> url, close(port), urlOf(port), previewIdOf(port), isPreviewOrigin(origin) }.
+ */
+export function createPreviewHost({ zones, fetchPort, connectPort = null, script = () => null, errors = () => "none", onPassedOver = () => {}, id = random(), document: doc = globalThis.document, timeout = 10000 }) {
+  const list = (zones ?? []).map((z) => (typeof z === "string" ? { zone: z, scheme: /^localhost(:\d+)?$/.test(z) ? "http" : "https" } : { scheme: "https", ...z }));
+  if (list.length === 0) throw failure("preview.zone", "no preview zone is given");
+  const checked = new Map(); // zone -> Promise<true> once its files hash to the pins
+  const relays = new Map(); // port -> { frame, url, zone }
+  const originOf = ({ zone, scheme }, name) => `${scheme}://${name}.${zone}`;
+
+  // A zone's files, held to the pins: fetched from one of its addresses, each hashed.
+  const check = (z) => {
+    const key = `${z.scheme}://${z.zone}`;
+    if (!checked.has(key)) {
+      checked.set(key, (async () => {
+        const base = originOf(z, `${id}--check`);
+        await Promise.all(Object.entries(MANIFEST).filter(([path]) => path !== "/index.html").map(async ([path, pin]) => {
+          const response = await fetch(`${base}${path}`, { cache: "no-cache", signal: AbortSignal.timeout(timeout) });
+          if (!response.ok) throw failure("preview.zone", `${key}${path} answered ${response.status}`);
+          const got = hex(await crypto.subtle.digest("SHA-256", await response.arrayBuffer()));
+          if (got !== pin.sha256) throw failure("preview.integrity", `${key}${path} is not the pinned file (sha256 ${got}, pinned ${pin.sha256})`);
+        }));
+        return true;
+      })());
+      checked.get(key).catch(() => {});
+    }
+    return checked.get(key);
+  };
+
+  // Frames the relay of `origin` and connects it; resolves once it is ready to carry requests.
+  const connect = (origin, port) => new Promise((resolve, reject) => {
+    const frame = doc.createElement("iframe");
+    frame.hidden = true;
+    frame.title = `preview relay for port ${port}`;
+    frame.src = `${origin}/__holospace/relay.html`;
+    let done = false, tries = 0;
+    const finish = (error) => { if (done) return; done = true; clearInterval(timer); if (error) { frame.remove(); reject(error); } else resolve(frame); };
+    const offer = () => {
+      if (done) return;
+      if ((tries += 1) > timeout / 250) { finish(failure("preview.relay", `the relay at ${origin} did not answer`)); return; }
+      const channel = new MessageChannel();
+      channel.port1.onmessage = ({ data }) => {
+        if (data?.type === "failed") { finish(failure("preview.relay", `the relay at ${origin} could not start its service worker: ${data.message}`)); return; }
+        if (data?.type !== "ready" || done) return;
+        channel.port1.onmessage = ({ data: request, ports }) => {
+          if (request?.protocol !== PROTOCOL || !ports[0]) return;
+          if (request.type === "request") answer(port, origin, request, ports[0]);
+          else if (request.type === "ws-open") socket(port, request, ports[0]);
+        };
+        finish();
+      };
+      try { frame.contentWindow?.postMessage({ protocol: PROTOCOL, type: "connect" }, origin, [channel.port2]); } catch { /* not loaded */ }
+    };
+    const timer = setInterval(offer, 250);
+    frame.addEventListener("load", offer);
+    (doc.body ?? doc.documentElement).append(frame);
+  });
+
+  // One request from a preview: answered by the port's server, streamed back to the service worker.
+  async function answer(port, origin, request, reply) {
+    let cancelled = false;
+    reply.onmessage = ({ data }) => { if (data?.type === "cancel") cancelled = true; };
+    try {
+      const headers = new Headers();
+      for (const [name, value] of request.headers) { try { headers.append(name, value); } catch { /* not sendable */ } }
+      const response = await fetchPort(port, request.path, { method: request.method, headers, body: request.body ?? undefined });
+      const out = [...response.headers].filter(([name]) => !HOP.has(name));
+      const type = response.headers.get("content-type") ?? "";
+      if (/^text\/html\b/i.test(type) && !response.headers.get("content-encoding") && response.body) {
+        // An HTML page: whole, with the preview script put first in its head.
+        const html = inject(await response.text(), port);
+        const bytes = new TextEncoder().encode(html);
+        reply.postMessage({ type: "head", status: response.status, statusText: response.statusText, headers: out.filter(([name]) => name !== "content-length") });
+        reply.postMessage({ type: "chunk", bytes: bytes.buffer }, [bytes.buffer]);
+        reply.postMessage({ type: "end" });
+        return;
+      }
+      reply.postMessage({ type: "head", status: response.status, statusText: response.statusText, headers: out });
+      if (response.body) {
+        const reader = response.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (cancelled) { reader.cancel().catch(() => {}); break; }
+          const bytes = value.byteOffset === 0 && value.byteLength === value.buffer.byteLength ? value.buffer : value.slice().buffer;
+          reply.postMessage({ type: "chunk", bytes }, [bytes]);
+        }
+      }
+      reply.postMessage({ type: "end" });
+    } catch (error) {
+      reply.postMessage({ type: "error", message: `${request.method} ${request.path} on port ${port}: ${error?.message ?? error}` });
+    }
+  }
+
+  // A page's WebSocket to its own origin: a WebSocket to the port's server, its messages passed both ways.
+  function socket(port, request, page) {
+    if (!connectPort) { page.postMessage({ type: "close", code: 1006, reason: "this tab gives previews no sockets", wasClean: false }); return; }
+    const ws = openWebSocket({
+      connect: (h) => connectPort(port, { data: h.data, end: h.end, close: h.close }) ?? (queueMicrotask(() => h.refused("ECONNREFUSED")), { write() {}, end() {}, destroy() {} }),
+      // No Origin: the tunnel reaches the server only from its own preview's page, and a dev server checks a browser's
+      // Origin against localhost, which a preview zone is not; its token (in the path) still holds.
+      host: `localhost:${port}`, path: request.path, protocols: request.protocols ?? [],
+      on: {
+        open: (protocol) => page.postMessage({ type: "open", protocol }),
+        message: (data) => { if (typeof data === "string") page.postMessage({ type: "message", data }); else { const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength); page.postMessage({ type: "message", data: buffer }, [buffer]); } },
+        error: () => page.postMessage({ type: "error" }),
+        close: (code, reason, wasClean) => { page.postMessage({ type: "close", code, reason, wasClean }); page.close(); },
+      },
+    });
+    page.onmessage = ({ data }) => {
+      if (data?.type === "send") ws.send(typeof data.data === "string" ? data.data : new Uint8Array(data.data));
+      else if (data?.type === "close") ws.close(data.code, data.reason);
+    };
+  }
+
+  const previewIdOf = (port) => `${id}--${port}`;
+  function inject(html, port) {
+    const tags = [`<script type="module" src="/__holospace/preview.mjs?id=${encodeURIComponent(previewIdOf(port))}&port=${port}&errors=${encodeURIComponent(errors())}"></script>`];
+    const own = script();
+    if (own?.scriptSrc) {
+      const attributes = [own.type ? ` type="${own.type === "importmap" ? "importmap" : "module"}"` : "", own.defer ? " defer" : "", own.async ? " async" : ""].join("");
+      tags.push(`<script${attributes}>${String(own.scriptSrc).replace(/<\/script/gi, "<\\/script")}</script>`);
+    }
+    const at = html.search(/<head\b[^>]*>/i);
+    if (at >= 0) { const end = html.indexOf(">", at) + 1; return html.slice(0, end) + tags.join("") + html.slice(end); }
+    const doctype = /^\s*<!doctype[^>]*>/i.exec(html);
+    return doctype ? doctype[0] + tags.join("") + html.slice(doctype[0].length) : tags.join("") + html;
+  }
+
+  return {
+    id,
+    previewIdOf,
+    /** Opens the preview of `port`: the first zone whose files hold to the pins and whose relay answers. Gives its URL. */
+    async open(port) {
+      if (relays.has(port)) return relays.get(port).url;
+      const reasons = [];
+      for (const z of list) {
+        try {
+          await check(z);
+          const origin = originOf(z, previewIdOf(port));
+          const frame = await connect(origin, port);
+          const url = `${origin}/`;
+          relays.set(port, { frame, url, zone: z });
+          return url;
+        } catch (error) { reasons.push(error.message); onPassedOver(z, error); }
+      }
+      throw failure("preview.unavailable", `no preview zone could serve port ${port}: ${reasons.join("; ")}`);
+    },
+    close(port) { const relay = relays.get(port); relays.delete(port); relay?.frame.remove(); },
+    urlOf: (port) => relays.get(port)?.url ?? null,
+    /** Whether a message's origin is one of this container's previews. */
+    isPreviewOrigin(origin) { return [...relays.values()].some((r) => r.url.startsWith(`${origin}/`)); },
+    closeAll() { for (const port of [...relays.keys()]) this.close(port); },
+  };
+}

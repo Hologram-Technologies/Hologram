@@ -1,0 +1,129 @@
+\begin{lexlean}{HolospaceSubstituteProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSubstitute}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: substituteBreaksInv001,
+  parameters: [request : HolospaceSubstitute::SubstituteRequest],
+  result: Bool,
+  body: (((((project request package) <? 3) && ((project request spec) <? 2)) && ((project request package) =? (HolospaceSubstitute::substitutePackageOther))) && ((HolospaceSubstitute::substituteJudge request) =? (HolospaceSubstitute::substituteAnswerWasm)))
+}
+
+theorem{
+  name: substituteInv001Holds,
+  parameters: [request : HolospaceSubstitute::SubstituteRequest],
+  statement: ((substituteBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSubstitute::substituteAnswerKeep,
+      HolospaceSubstitute::substituteAnswerWasm,
+      HolospaceSubstitute::substituteJudge,
+      HolospaceSubstitute::substitutePackageEsbuild,
+      HolospaceSubstitute::substitutePackageOther,
+      HolospaceSubstitute::substitutePackageRollup,
+      HolospaceSubstitute::substituteRule1,
+      HolospaceSubstitute::substituteRule2,
+      HolospaceSubstitute::substituteRule3,
+      HolospaceSubstitute::substituteSpecOther,
+      HolospaceSubstitute::substituteSpecRange,
+      substituteBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: substituteBreaksInv002,
+  parameters: [request : HolospaceSubstitute::SubstituteRequest],
+  result: Bool,
+  body: (((((project request package) <? 3) && ((project request spec) <? 2)) && ((project request spec) =? (HolospaceSubstitute::substituteSpecOther))) && ((HolospaceSubstitute::substituteJudge request) =? (HolospaceSubstitute::substituteAnswerWasm)))
+}
+
+theorem{
+  name: substituteInv002Holds,
+  parameters: [request : HolospaceSubstitute::SubstituteRequest],
+  statement: ((substituteBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSubstitute::substituteAnswerKeep,
+      HolospaceSubstitute::substituteAnswerWasm,
+      HolospaceSubstitute::substituteJudge,
+      HolospaceSubstitute::substitutePackageEsbuild,
+      HolospaceSubstitute::substitutePackageOther,
+      HolospaceSubstitute::substitutePackageRollup,
+      HolospaceSubstitute::substituteRule1,
+      HolospaceSubstitute::substituteRule2,
+      HolospaceSubstitute::substituteRule3,
+      HolospaceSubstitute::substituteSpecOther,
+      HolospaceSubstitute::substituteSpecRange,
+      substituteBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: substituteBreaksInv003,
+  parameters: [request : HolospaceSubstitute::SubstituteRequest],
+  result: Bool,
+  body: ((((((project request package) <? 3) && ((project request spec) <? 2)) && ((project request package) =? (HolospaceSubstitute::substitutePackageEsbuild))) && ((project request spec) =? (HolospaceSubstitute::substituteSpecRange))) && (not ((HolospaceSubstitute::substituteJudge request) =? (HolospaceSubstitute::substituteAnswerWasm))))
+}
+
+theorem{
+  name: substituteInv003Holds,
+  parameters: [request : HolospaceSubstitute::SubstituteRequest],
+  statement: ((substituteBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSubstitute::substituteAnswerKeep,
+      HolospaceSubstitute::substituteAnswerWasm,
+      HolospaceSubstitute::substituteJudge,
+      HolospaceSubstitute::substitutePackageEsbuild,
+      HolospaceSubstitute::substitutePackageOther,
+      HolospaceSubstitute::substitutePackageRollup,
+      HolospaceSubstitute::substituteRule1,
+      HolospaceSubstitute::substituteRule2,
+      HolospaceSubstitute::substituteRule3,
+      HolospaceSubstitute::substituteSpecOther,
+      HolospaceSubstitute::substituteSpecRange,
+      substituteBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: substituteBreaksInv004,
+  parameters: [request : HolospaceSubstitute::SubstituteRequest],
+  result: Bool,
+  body: ((((((project request package) <? 3) && ((project request spec) <? 2)) && ((project request package) =? (HolospaceSubstitute::substitutePackageRollup))) && ((project request spec) =? (HolospaceSubstitute::substituteSpecRange))) && (not ((HolospaceSubstitute::substituteJudge request) =? (HolospaceSubstitute::substituteAnswerWasm))))
+}
+
+theorem{
+  name: substituteInv004Holds,
+  parameters: [request : HolospaceSubstitute::SubstituteRequest],
+  statement: ((substituteBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSubstitute::substituteAnswerKeep,
+      HolospaceSubstitute::substituteAnswerWasm,
+      HolospaceSubstitute::substituteJudge,
+      HolospaceSubstitute::substitutePackageEsbuild,
+      HolospaceSubstitute::substitutePackageOther,
+      HolospaceSubstitute::substitutePackageRollup,
+      HolospaceSubstitute::substituteRule1,
+      HolospaceSubstitute::substituteRule2,
+      HolospaceSubstitute::substituteRule3,
+      HolospaceSubstitute::substituteSpecOther,
+      HolospaceSubstitute::substituteSpecRange,
+      substituteBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
