@@ -6,6 +6,7 @@
 // ask the capability gate (HK-04) for every path, so a path the gate denies is refused there: together, a call is
 // answered only when both kernels allow it. Nothing else of this page is reachable from the frame.
 import { ask } from "./agent-kernel.mjs";
+import { sourceKind } from "./agent-branch.mjs";
 export const PROTOCOL = "holospace-ide/1";
 
 /** The IDE's own settings live under this folder of the holospace's storage, and nothing else of it is offered. */
@@ -153,7 +154,9 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       // The person's own act, and still a write on the agent's branch: put to the source word (HK-71) as theirs, so
       // no write there goes unseen by the kernel. A derived path (under .prism/) is refused, whoever asks.
       const projects = new Set(project.paths.filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
-      const kinds = new Set(project.paths.map((p) => (p.split("/").includes(".prism") ? "derived" : [...projects].some((dir) => dir === "" || p.startsWith(`${dir}/`)) ? "model" : "other")));
+      // What each path holds, as the branch itself classes it (sourceKind: a LexLean module, a register, the page,
+      // derived, other): the person may write all but what is derived.
+      const kinds = new Set(project.paths.map((p) => sourceKind(p, projects)));
       for (const kind of kinds) {
         const word = await kernels.source.decide(`${kind} person ${projects.size > 0 ? "modelfirst" : "open"}`);
         if (word !== "write") refuse("ide.refused", `the source word answered ${word} for a ${kind} file of this project: what is derived is written only by the toolchain`);
