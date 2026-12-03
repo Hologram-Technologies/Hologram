@@ -133,7 +133,7 @@ jobs:
           key: release-kept-${{ hashFiles('shell/machine/sources.json') }}
           restore-keys: release-kept-
       - name: The released machines the tests run, in machine/dist/kappa
-        run: node machine/keep-release.mjs alpine
+        run: node machine/keep-release.mjs alpine debian
       # The IDE the loop test runs is the one ide.json pins, fetched by label from where it is published. Kept between
       # runs under its label, so a run asks the network only for a newly pinned IDE; the page still checks every file.
       - name: Keep the pinned Prism IDE
