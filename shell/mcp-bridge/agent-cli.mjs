@@ -12,7 +12,7 @@
 //
 // With --background, the tab signs the task with its Prism ID and sends it to the person's other devices
 // (`agent.delegate`, docs/CURSOR-PARITY.md 3.3); the CLI prints the capsule's label and the result arrives in the
-// IDE's Agent Inbox, to be kept as a branch there.
+// IDE's inbox for Q (Holospace: Q's Inbox), to be kept as a branch there.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -58,7 +58,7 @@ const out = JSON.parse(text);
 if (background) { process.stdout.write(json ? `${JSON.stringify(out)}
 ` : `sent to your other devices: ${out.capsule}
 base:   ${out.base}
-Its result arrives in the IDE's Agent Inbox.
+Its result arrives in the IDE's inbox for Q (Holospace: Q's Inbox).
 `); done(0); }
 if (json) process.stdout.write(`${JSON.stringify(out)}\n`);
 else process.stdout.write(`${out.answer ?? "(no answer)"}\n\nbranch:     ${out.branch}\ntree:       ${out.tree}\ntranscript: ${out.transcript}\nchanged:    ${out.changed.length ? out.changed.join(", ") : "nothing"}\n`);

@@ -371,7 +371,7 @@ function activate(context) {
     if (!task) return;
     const allowed = (await vscode.window.showQuickPick([{ label: "May edit files", value: "write" }, { label: "Read only", value: "read" }], { title: "What may it do?" }))?.value;
     if (!allowed) return;
-    try { await call("ai.delegate", { task, allowed }); vscode.window.showInformationMessage("Sent, signed, to your other devices. Its result appears in Holospace: Agent Inbox."); }
+    try { await call("ai.delegate", { task, allowed }); vscode.window.showInformationMessage(`Sent, signed, to your other devices. Its result appears in Holospace: ${AGENT}'s Inbox.`); }
     catch (error) { vscode.window.showErrorMessage(`Not sent: ${error?.message ?? error}`); }
   });
   reg("holospace.inbox", async () => {
@@ -379,7 +379,7 @@ function activate(context) {
     try { items = await call("ai.inbox", {}); } catch (error) { return vscode.window.showErrorMessage(`The inbox could not be read: ${error?.message ?? error}`); }
     if (!items.length) return vscode.window.showInformationMessage("Nothing from your other devices.");
     const verb = { task: "Run", result: "Keep as a branch", session: "Resume" };
-    const picked = await vscode.window.showQuickPick(items.map((i) => ({ label: `${verb[i.kind]}: ${String(i.task ?? i.answer ?? i.goal ?? "").split("\n")[0].slice(0, 80)}`, description: i.label.slice(7, 19), item: i })), { title: "Agent Inbox" });
+    const picked = await vscode.window.showQuickPick(items.map((i) => ({ label: `${verb[i.kind]}: ${String(i.task ?? i.answer ?? i.goal ?? "").split("\n")[0].slice(0, 80)}`, description: i.label.slice(7, 19), item: i })), { title: `${AGENT}'s Inbox` });
     if (!picked) return;
     const op = { task: "ai.inboxRun", result: "ai.inboxKeep", session: "ai.inboxResume" }[picked.item.kind];
     try {

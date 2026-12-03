@@ -23,6 +23,12 @@ test("where the agent is titled, it is titled by its name", async () => {
   const pkg = JSON.parse(await read("ide-extension/package.json"));
   assert.equal(pkg.contributes.viewsContainers.activitybar[0].title, AGENT_NAME);
   assert.equal(pkg.contributes.views["holospace-agent"][0].name, AGENT_NAME);
+  // The extension's own name and its commands too; the ids that code and keys are bound to are not names and stay.
+  assert.equal(pkg.displayName, AGENT_NAME);
+  assert.equal(pkg.name, "holospace-agent");
+  const titles = Object.fromEntries(pkg.contributes.commands.map((c) => [c.command, c.title]));
+  assert.deepEqual([titles["holospace.newAgent"], titles["holospace.toggleAgent"], titles["holospace.inbox"]], [`New Chat with ${AGENT_NAME}`, `Toggle ${AGENT_NAME}`, `${AGENT_NAME}'s Inbox`]);
+  assert.deepEqual(pkg.contributes.commands.map((c) => c.title).filter((x) => /Agent/.test(x)), [], "no command is still titled by the word Agent");
 });
 
 test("no sentence a person reads in the panel or the extension still says \"the agent\"; the mode is still Agent", async () => {

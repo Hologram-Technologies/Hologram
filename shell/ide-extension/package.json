@@ -1,7 +1,7 @@
 {
   "name": "holospace-agent",
-  "displayName": "Holospace Agent",
-  "description": "The AI of a holospace in Prism IDE: an agent panel, Tab, inline edit and diff review, every action decided by the holospace's proved agent kernel.",
+  "displayName": "Q",
+  "description": "Q, Hologram's agent, in Prism IDE: a chat panel, Tab, inline edit and diff review, every action decided by the holospace's proved agent kernel.",
   "version": "0.1.0",
   "publisher": "hologram-technologies",
   "license": "MIT OR Apache-2.0",
@@ -17,12 +17,12 @@
       "holospace-agent": [{ "type": "webview", "id": "holospace.agent", "name": "Q" }]
     },
     "commands": [
-      { "command": "holospace.newAgent", "title": "New Agent", "category": "Holospace" },
+      { "command": "holospace.newAgent", "title": "New Chat with Q", "category": "Holospace" },
       { "command": "holospace.delegate", "title": "Run in the Background on Another Device", "category": "Holospace" },
-      { "command": "holospace.inbox", "title": "Agent Inbox", "category": "Holospace" },
+      { "command": "holospace.inbox", "title": "Q's Inbox", "category": "Holospace" },
       { "command": "holospace.acceptNext", "title": "Jump to or Accept the Next Edit", "category": "Holospace" },
       { "command": "holospace.dismissNext", "title": "Dismiss the Next Edit", "category": "Holospace" },
-      { "command": "holospace.toggleAgent", "title": "Toggle Agent", "category": "Holospace" },
+      { "command": "holospace.toggleAgent", "title": "Toggle Q", "category": "Holospace" },
       { "command": "holospace.addToChat", "title": "Add Selection to Chat", "category": "Holospace" },
       { "command": "holospace.addToNewChat", "title": "Add Selection to New Chat", "category": "Holospace" },
       { "command": "holospace.stop", "title": "Cancel Generation", "category": "Holospace" },
@@ -73,7 +73,7 @@
       "files.readonlyInclude": { "**/.prism/**": true }
     },
     "configuration": {
-      "title": "Holospace Agent",
+      "title": "Q",
       "properties": {
         "holospace.tab.enabled": { "type": "boolean", "default": true, "description": "Show Tab's ghost text." },
         "holospace.tab.debounceMs": { "type": "number", "default": 90, "minimum": 0, "description": "How long to wait after a keystroke before asking for a completion." },
