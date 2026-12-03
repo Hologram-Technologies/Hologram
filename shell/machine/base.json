@@ -1027,17 +1027,17 @@
     ]
   },
   "debian": {
-    "comment": "Debian 13 (trixie) for x86-64 on Hologram's own x86-64 core, as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools initrd and systemd as PID 1, from Debian's snapshot archive of 2026-12-01 (machine/debian/root.sh, which makes the same bytes every time). machine/build-x64.mjs --debian boots it once with DEBIAN_ROOT naming root.sh's folder, each of its three files used only with its SHA-256 here, logs in as root, mounts the shared workspace, and snapshots the shell prompt. Its kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every Debian flavour), so the machine describes its virtio-mmio devices in ACPI before it runs (the emulator's describeDevicesInAcpi) and PCI is scanned without ACPI (pci=noacpi). The arch is x64's; it has no apk mirror. RAM is 1 GiB; init_on_free=1 zeroes freed pages so they are never published. Its emulator is pinned apart from x64's: Hologram's build with describeDevicesInAcpi (Hologram-Technologies/hologram, branch feat/x64-acpi-devices, a7a3f4f); until it is published, HOLOGRAM_PKG names a folder holding it, used only with the SHA-256 here.",
+    "comment": "Debian 13 (trixie) for x86-64 on Hologram's own x86-64 core, as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools initrd and systemd as PID 1, from Debian's snapshot archive of 2026-12-01 (machine/debian/root.sh, which makes the same bytes every time). machine/build-x64.mjs --debian boots it once with DEBIAN_ROOT naming root.sh's folder, each of its three files used only with its SHA-256 here, logs in as root, mounts the shared workspace, and snapshots the shell prompt. Its kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every Debian flavour), so the machine describes its virtio-mmio devices in ACPI before it runs (the emulator's describeDevicesInAcpi) and PCI is scanned without ACPI (pci=noacpi). The arch is x64's; it has no apk mirror. RAM is 1 GiB; init_on_free=1 zeroes freed pages so they are never published. Its emulator is pinned apart from x64's: Hologram's main (Hologram-Technologies/hologram a06b0f9), with describeDevicesInAcpi and the compiler tier; until it is published, HOLOGRAM_PKG names a folder holding it, used only with the SHA-256 here. The root has systemd-networkd, which takes the NAT's lease (10.0.2.15) as it boots, so the snapshot resumes with its address; the first warm line is the page's own at resume, holospace-trust included.",
     "files": {
       "emulator.mjs": {
         "path": "pkg/holospaces_web.js",
-        "sha256": "03cd61bc44b1c09e1eab8e333d1703e719f01a5c12a41b6f7851bbc284d92847",
-        "url": "https://ipfs.filebase.io/ipfs/bafybeigrkhth33rb6xvq6ealwytkxgjyhuqsdui26iiuac65ywiovid3zy/148ec57715e6d4e22170739636fdb1e56dcd405d2da0179f7a3a4c8aef355019"
+        "sha256": "c66b5a086220f9665052fceeaf65e9d8c42af4ebe240b46a2bc1a1c5501e64bb",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/efd0d6dcffe79c2ddb9309f2f5952bd6c43b2ccb4a42a8cfe3249516ce658bbe"
       },
       "emulator.wasm": {
         "path": "pkg/holospaces_web_bg.wasm",
-        "sha256": "658f958ec14ffc1d4e9d3ef4d29ccebf1da7878154626e545ca58d58f50c29c0",
-        "url": "https://ipfs.filebase.io/ipfs/bafybeigrkhth33rb6xvq6ealwytkxgjyhuqsdui26iiuac65ywiovid3zy/4f8a51e83708408514e2f58c0a8f8935889a3ec7c2f2761954046e9cc3925cf0"
+        "sha256": "cff6fc80ad6b432cd44b9bdac9c54ad695e8b21529892847229789bcbe5c6c16",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/f55b2b008a69230284bcf8e2870f2023195d8808021784cd6db86503904205e6"
       }
     },
     "root": {
@@ -1048,21 +1048,21 @@
         "sha256": "0505be55428c42de2d37a6191be0154b153a82bc0ecf276010cb13a00ed24075"
       },
       "disk.img": {
-        "sha256": "646dc97e7583b7154c3b4536ba38c512cb2401c5a847888bd84a3e38264725c7"
+        "sha256": "049d326d7b3e0a813c2c4627f9c005af5f99f51f3983b16561dfec2fb24e0a4a"
       }
     },
     "ram": 1073741824,
     "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600",
     "warm": [
-      "date -s @1796083200 >/dev/null; echo hs-clock-\"\"set",
+      "date -s @1796083200 >/dev/null; command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; echo hs-clock-\"\"set",
       "ls",
       ". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m",
       "systemctl is-system-running"
     ],
     "snapshot": {
-      "sha256": "b035cb053d11df1c0d4fca8c37581111f9cb8854b106cd2776de09e5bacdce8e",
-      "bytes": 473493904,
-      "instructions": 9726000000
+      "sha256": "feea1dc0131fc978ef17036783b3ed9ad8e18dbde0f58b4d64de84827010058d",
+      "bytes": 479537533,
+      "instructions": 11938000000
     }
   }
 }

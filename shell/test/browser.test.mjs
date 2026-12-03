@@ -2103,6 +2103,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const ms = (run.run?.ms ?? 0) - (before.run?.ms ?? 0) - stalled;
       console.log(`# ${name}: Debian's compiled code: fetched ${run.compiledFetchedAt ?? "-"} ms, unpacked ${run.compiledUnpackedAt ?? "-"}, module ${run.compiledModuleAt ?? "-"}, installed ${run.compiledAt ?? "-"}${run.compiledError ? `, error ${run.compiledError}` : ""}`);
       console.log(`# ${name}: while asked: ${(insns / 1e6).toFixed(0)} M instructions, ${(100 * compiledInsns / Math.max(1, insns)).toFixed(1)}% of them compiled, ${(insns / Math.max(1, ms) / 1e3).toFixed(1)} M/s running; ${stalled} ms stalled on ${(run.demanded ?? 0) - (before.demanded ?? 0)} parts fetched on the spot (${(run.retries ?? 0) - (before.retries ?? 0)} refused)`);
+      // Its network came up by itself as it booted (systemd-networkd, the NAT's lease), and the page's trust is there.
+      const eth0 = await page.evaluate(() => window.holospace.ask("ip -br addr show eth0"));
+      assert.match(eth0, /^eth0\s+UP\s+10\.0\.2\.15\/24\b/, eth0);
+      assert.equal(await page.evaluate(() => window.holospace.ask("command -v holospace-trust")), "/usr/local/sbin/holospace-trust");
+      console.log(`# ${name}: Debian's network: ${eth0.replace(/\s+/g, " ")}`);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
