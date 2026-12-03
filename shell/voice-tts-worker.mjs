@@ -25,9 +25,18 @@ async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads
     if (threads > 1) ort.env.wasm.wasmPaths = { mjs: blobUrl(glue), wasm: blobUrl(wasm, "application/wasm") };
     const session = (bytes) => ort.InferenceSession.create(bytes, { graphOptimizationLevel: "all" });
     const sessions = { conditioner: await session(pocket.conditioner), main: await session(pocket.main), flow: await session(pocket.flow), decoder: await session(pocket.decoder) };
-    const record = parseVoices(pocket.voices)[pocket.voice];
-    if (!record) throw new Error(`no voice named ${pocket.voice}`);
     const meta = JSON.parse(new TextDecoder().decode(pocket.meta));
+    // The voice: made here from its own recording by the export's encoder (pocket.clip), so that only that recording
+    // is fetched; or, for a voice asked for by name, read from the export's voices file.
+    let record = null, state = null;
+    if (pocket.clip) {
+      const encoder = await session(pocket.encoder);
+      state = await voiceFromClip(ort, { encoder, main: sessions.main }, meta, pocket.bos ? parseNpy(pocket.bos) : null, clipAt(pocket.clip, meta.sample_rate));
+      await encoder.release?.();
+    } else {
+      record = parseVoices(pocket.voices)[pocket.voice];
+      if (!record) throw new Error(`no voice named ${pocket.voice}`);
+    }
     // Its other manners of speaking: each a recording of the same speaker, made into a state the voice speaks from.
     // A manner that cannot be made is left out; the voice then has its own manner for it.
     const manners = {};
@@ -38,7 +47,7 @@ async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads
         await encoder.release?.();
       } catch { for (const name of Object.keys(manners)) delete manners[name]; }
     }
-    tts = openPocket(ort, sessions, meta, sentencePiece(pocket.tokenizer), record, { manners });
+    tts = openPocket(ort, sessions, meta, sentencePiece(pocket.tokenizer), record, { manners, state });
     await withTurn();
     return tts.manners;
   }

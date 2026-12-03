@@ -556,3 +556,14 @@ So Q's streaming voice is now fantine: no named person, an attribution licence (
 What this costs: the gentle and lively manners of section 18 are recordings of Alba MacKenna, so they belong to her voice only. With another voice they would change who is speaking from one sentence to the next, so they are loaded only where alba is the voice asked for; Q's own voice has one manner, and the manner word is told none is loaded. Manners for Q's voice need recordings of its own speaker in several manners under a licence that allows it, and none were found.
 
 One more variation, seen in this run: the sentence spoken with three pauses was heard as three turns with two interruptions, where section 18's run heard two turns with none (and silence alone gave four with three). The model's answer at each pause is near its threshold for this recording, so the count moves between runs.
+
+## 20. Q's voice made in the tab from its own recording
+
+The export's voices file (52 MB) holds eight voices, two of them made from recordings licensed for non-commercial use only. Refusing those two by name still had every tab fetch a file that contains them. Now Q's voice is made in the tab: its recording (VCTK speaker p244, sentence 23, as Kyutai publishes it enhanced; 0.7 MB, 10.5 s) is given to the export's own encoder (21 MB), and the language model's state after hearing it is the voice. The voices file is fetched only where a voice is asked for by name on the test page.
+
+* What is fetched is what is used and credited: one recording of one unnamed speaker, CC-BY-4.0, pinned by commit and BLAKE3 piece table like the rest.
+* It is the same voice: the state made here has the same length as the one in the voices file (133 steps), and differs from it by at most 0.52 in a value (the encoder here is the int8 one). Four sentences in each, transcribed back: one slip in each ("…all three theorems approved" here; "I am sorry, but I cannot." from the file). So section 19's "none in twelve" for the VCTK voices was the luck of four sentences; they slip too, about once in four here.
+* Making it takes 1.9 s when the voice opens, once.
+* A first use on a four-thread page fetches 30 MB less than with the voices file.
+
+Also fixed, found by the pull request's own checks: two lists in `shell/test/browser.test.mjs` named the kernels and words a page loads and did not have the voice kernel's (its holo in `library.json`, and its words beside the agent's). Both had failed in all three browsers since the voice kernel went in.

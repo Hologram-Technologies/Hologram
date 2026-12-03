@@ -27,7 +27,7 @@ export const FILES = Object.freeze({
   ttsFp32: "kokoro_fp32.onnx", ttsCpu: "kokoro_q8f16.onnx",
   streamConditioner: "pocket_conditioner.onnx", streamMain: "pocket_main.onnx", streamFlow: "pocket_flow.onnx", streamDecoder: "pocket_decoder.onnx",
   streamMeta: "pocket_bundle.json", streamTokenizer: "pocket_tokenizer.model", streamVoices: "pocket_voices.bin",
-  streamEncoder: "pocket_encoder.onnx", streamBos: "pocket_bos.npy", mannerGentle: "pocket_manner_gentle.wav", mannerLively: "pocket_manner_lively.wav",
+  streamEncoder: "pocket_encoder.onnx", streamBos: "pocket_bos.npy", streamClip: "pocket_voice_fantine.wav", mannerGentle: "pocket_manner_gentle.wav", mannerLively: "pocket_manner_lively.wav",
   turn: "smart_turn.onnx",
   llm: "qwen2.5-0.5b-instruct-q4_0.gguf", llmWasm: "wllama.wasm", llmCompat: "wllama-compat.wasm", llmModule: "wllama.index.js",
 });
@@ -252,7 +252,10 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
   if (worker && (stream === true || (stream === "auto" && (await speaks("untried")) === "try"))) {
     let made = null;
     try {
-      const names = { conditioner: "streamConditioner", main: "streamMain", flow: "streamFlow", decoder: "streamDecoder", meta: "streamMeta", tokenizer: "streamTokenizer", voices: "streamVoices" };
+      // Q's own voice is made in the tab from its recording, so only that recording is fetched; a voice asked for by
+      // name (the test page) is read from the export's voices file, which holds all of them.
+      const own = streamVoice === STREAM_VOICE;
+      const names = { conditioner: "streamConditioner", main: "streamMain", flow: "streamFlow", decoder: "streamDecoder", meta: "streamMeta", tokenizer: "streamTokenizer", ...(own ? { clip: "streamClip", encoder: "streamEncoder", bos: "streamBos" } : { voices: "streamVoices" }) };
       if (!STREAM_VOICES.includes(streamVoice)) throw new Error(`${streamVoice} is not a voice that may be used`);
       const pocket = { voice: streamVoice };
       for (const [part, file] of Object.entries(names)) pocket[part] = await bytes(file);
@@ -263,7 +266,7 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
       voiceLabel = `Pocket ${streamVoice} ${labelOf(pocket.tokenizer)}`;
       made = await workerVoice({ pocket, turn: turnBytes, ort: await bytes("ort"), wasm: await bytes("ortWasm"), glue: await bytes("ortGlue"), threads: hw.threads }, (words) => words);
       const right = await canary(made);
-      if (stream === true ? right : (await speaks(right ? "pass" : "fail")) === "stream") { tts = made; plan.manners = made.manners ?? []; plan.voice = `Pocket TTS (${streamVoice}), as it is made`; plan.ttsIn = "a worker"; }
+      if (stream === true ? right : (await speaks(right ? "pass" : "fail")) === "stream") { tts = made; plan.manners = made.manners ?? []; plan.voice = `Pocket TTS (${streamVoice}${own ? ", made here from its recording" : ""}), as it is made`; plan.ttsIn = "a worker"; }
       else { made.close?.(); plan.notes.push("the streaming voice failed its canary; the other voice instead"); }
     } catch (why) { made?.close?.(); plan.notes.push(`the streaming voice did not open (${String(why?.message ?? why).slice(0, 80)}); the other voice instead`); }
   }

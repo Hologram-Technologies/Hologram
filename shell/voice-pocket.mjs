@@ -215,11 +215,12 @@ export const nextSize = (frames, frameMs, costMs, most = 12) => Math.max(2, Math
  */
 // `manners`: { name: state } of other manners of speaking (voiceFromClip); stream(text, { manner }) speaks in one of
 // them, and in the voice's own where it is not named or not there.
-export function openPocket(ort, sessions, meta, tokenizer, voice, { first = 3, most = 12, temperature = 0.7, maxFrames = 500, random = Math.random, now = () => performance.now(), manners = {} } = {}) {
+export function openPocket(ort, sessions, meta, tokenizer, voice, { first = 3, most = 12, temperature = 0.7, maxFrames = 500, random = Math.random, now = () => performance.now(), manners = {}, state = null } = {}) {
   const { conditioner, main, flow, decoder } = sessions;
   const L = meta.latent_dim, C = meta.conditioning_dim, rate = meta.sample_rate, frameMs = (meta.samples_per_frame / rate) * 1000;
   const T = (type, data, dims) => new ort.Tensor(type, data, dims);
-  const heard = voiceState(ort, meta.flow_lm_state_manifest, voice);
+  // `state`: the voice as a state already made (voiceFromClip), in place of a record from a voices file.
+  const heard = state ?? voiceState(ort, meta.flow_lm_state_manifest, voice);
   const noText = T("float32", new Float32Array(0), [1, 0, C]), noSound = T("float32", new Float32Array(0), [1, 0, L]);
   const S = T("float32", Float32Array.from([0]), [1, 1]), E = T("float32", Float32Array.from([1]), [1, 1]);
   const std = Math.sqrt(temperature);
