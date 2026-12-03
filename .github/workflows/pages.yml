@@ -12,15 +12,18 @@ name: pages
 on:
   push:
     branches: [main]
+  # A pull request that changes only documents builds nothing to publish.
   pull_request:
+    paths-ignore: ["docs/**", "README.md", "shell/README.md"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A deploy is never cancelled; a pull request pushed again cancels its build in progress.
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -77,14 +80,26 @@ jobs:
       - name: Collect the shell's compatibility corpus
         working-directory: shell
         run: npm run collect
+      # On a pull request, shell-test.yml runs these (it runs whenever the shell or a kernel changes): once per change.
       - name: The shell's kernels, open path, host and compatibility
+        if: ${{ github.event_name != 'pull_request' }}
         working-directory: shell
         run: npm test
+      # The machines as shell-test.yml's machine job keeps them, under the hash of every input the build reads:
+      # built again here only when no run has built these inputs.
+      - name: The machines, built from these inputs before
+        id: built
+        uses: actions/cache@v4
+        with:
+          path: shell/machine/dist
+          key: machine-dist-node22-${{ hashFiles('shell/machine/*.mjs', 'shell/machine/base.json', 'shell/machine/sources.json', 'shell/machine-net.mjs', 'shell/vendor/prism-code/src/blake3.mjs') }}
       - name: Assemble the shell
         working-directory: shell
+        env:
+          BUILT: ${{ steps.built.outputs.cache-hit }}
         run: |
           npm run precache
-          npm run machine
+          [ "$BUILT" = true ] || npm run machine
           mkdir _site
           cp -r index.html space.html space-start.mjs view.html trusted-types.mjs space.bundle.mjs space.mjs player.mjs adopt.mjs source.mjs ide.mjs ide-bridge.mjs reprove.mjs stores.mjs origin.mjs hash.mjs hash receipt.mjs lean-kernel shell.css shell.mjs worker.bundle.mjs holospace.mjs holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs library.json worker.mjs kernel.mjs open.mjs host.mjs view.mjs store.mjs kappa.mjs hologram.mjs store-worker.mjs session.mjs workspace.mjs workspace-store.mjs workbench.mjs machine-worker.mjs machine-pieces.mjs machine-net.mjs router-extension.mjs machine-v64-worker.mjs machine-app.mjs machine-display.mjs sw.js precache.json kernels vendor fixtures dev.mjs events.mjs signatures.mjs trust process.mjs prism-shell.mjs http.mjs wasi.mjs wasi-host.mjs wasi-http.mjs wasi-worker.bundle.mjs wasi-jco.bundle.mjs wasi terminal.mjs terminal-session.mjs terminal worker-start.mjs backing.mjs toolchain-pin.mjs toolchain.mjs toolchain-job.mjs toolchain-init.mjs toolchain starter relay.mjs device-sync.mjs diagnostics.mjs blocking.mjs derived.mjs vfs.mjs api.mjs semver.mjs resolve.mjs tree.mjs wc-snapshot.mjs persist.mjs install.mjs kappa-remote.mjs kernel-worker.bundle.mjs agent-panel.bundle.mjs agent-page.bundle.mjs secret-worker.bundle.mjs ide-extension agent-context.mjs agent-grants.mjs agent-kernel.mjs agent-providers.mjs agent-secrets.mjs prism-audit.mjs prism-github.mjs prism-ipfs.mjs api.d.ts github.mjs jsh.mjs network.mjs node node-host.mjs node-worker.bundle.mjs npm.mjs preview preview-host.mjs project.html project.mjs sdk.d.ts sdk.mjs ws-client.mjs _site/
           # The WASI test suite's cases and tools are made by npm test, for the tests only: the site does not carry them.

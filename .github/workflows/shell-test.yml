@@ -1,18 +1,91 @@
 name: shell test
-# The shell's tests, from shell/. Runs when the shell or this workflow changes.
+# The shell's tests, from shell/. Runs when the shell, a kernel it runs (app, work, runtime, agent) or this workflow changes.
+#
+# Each piece of work runs once per run, and not at all when its verdict is already known (after
+# UOR-Foundation/lexlean's CI):
+#   plan       decides from the event what the run is (.github/ci-plan.sh): a draft or a stacked pull request runs
+#              the shell job only, and a push to main that lands a tree this workflow already verified runs nothing.
+#   machine    the Linux machines' build, which must be the pinned bytes (npm run machine), once, and only when an
+#              input of it changed: its output is kept under the hash of every file it reads (every other input
+#              is pinned by SHA-256 in base.json), so the same inputs are the same verdict. The other jobs take
+#              that output instead of building it again: it was built four times per run, about 36 runner-minutes.
+#   shell      the unit, kernel and frame tests, beside the machine job (they read no machine).
+#   browsers, cold-open   only for a pull request into main, a push to main, or a request; the browsers take
+#              the machine job's output.
+# A pull request pushed again cancels its run in progress.
 on:
   push:
     branches: [main]
-    paths: ["shell/**", ".github/workflows/shell-test.yml"]
+    paths: ["shell/**", "app/**", "work/**", "runtime/**", "agent/**", ".github/workflows/shell-test.yml", ".github/ci-plan.sh"]
   pull_request:
-    paths: ["shell/**", ".github/workflows/shell-test.yml"]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["shell/**", "app/**", "work/**", "runtime/**", "agent/**", ".github/workflows/shell-test.yml", ".github/ci-plan.sh"]
+  workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: shell-test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 defaults:
   run:
     working-directory: shell
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      shell: ${{ steps.plan.outputs.shell }}
+      full: ${{ steps.plan.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: plan
+        working-directory: .
+        env:
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          WORKFLOW: shell-test.yml
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/ci-plan.sh
+
+  machine:
+    needs: plan
+    if: ${{ needs.plan.outputs.full == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The machines, built from these inputs before
+        id: built
+        uses: actions/cache@v4
+        with:
+          path: shell/machine/dist
+          key: machine-dist-node22-${{ hashFiles('shell/machine/*.mjs', 'shell/machine/base.json', 'shell/machine/sources.json', 'shell/machine-net.mjs', 'shell/vendor/prism-code/src/blake3.mjs') }}
+      # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
+      # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
+      # held to its SHA-256.
+      - name: Keep the machines' pinned inputs
+        if: ${{ steps.built.outputs.cache-hit != 'true' }}
+        uses: actions/cache@v4
+        with:
+          path: shell/machine/cache
+          key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
+          restore-keys: machine-inputs-
+      - name: Build the Linux machine's snapshot, which must be the pinned one
+        if: ${{ steps.built.outputs.cache-hit != 'true' }}
+        run: npm run machine
+
   shell:
+    needs: plan
+    if: ${{ needs.plan.outputs.shell == 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -28,17 +101,6 @@ jobs:
       # the daily pin workflow fails on it: re-pinning is a person's call, with the IDE's pin beside it.
       - name: Is the toolchain's prism-code npm's latest?
         run: node toolchain/pin.mjs --check || echo "::warning title=prism-code is behind npm::$(node toolchain/pin.mjs --check | head -1)"
-      # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
-      # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
-      # held to its SHA-256.
-      - name: Keep the machines' pinned inputs
-        uses: actions/cache@v4
-        with:
-          path: shell/machine/cache
-          key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
-          restore-keys: machine-inputs-
-      - name: Build the Linux machine's snapshot, which must be the pinned one
-        run: npm run machine
       # The frame every Prism app opens in lives here (frame/source/, since template/2 left it): its files match frame.lock,
       # its Prism ID matches stitch's lock, and its own tests run the whole Prism ID flow in Chromium, per-app sessions too.
       - name: The frame and its Prism ID
@@ -52,6 +114,8 @@ jobs:
   # snapshot ("unreachable" in workspace_resume_devcontainer), on main as on every branch; the same WebKit suite alone,
   # in Playwright's own Linux image, passed 29 of 29. A fresh runner per browser gives each the whole machine.
   browsers:
+    needs: [plan, machine]
+    if: ${{ needs.plan.outputs.full == 'true' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -65,17 +129,13 @@ jobs:
           node-version: 22
       - name: Collect the compatibility corpus
         run: npm run collect
-      # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
-      # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
-      # held to its SHA-256.
-      - name: Keep the machines' pinned inputs
-        uses: actions/cache@v4
+      # The machines the machine job built (or found built from these inputs), not built again here.
+      - name: The machines, as the machine job left them
+        uses: actions/cache/restore@v4
         with:
-          path: shell/machine/cache
-          key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
-          restore-keys: machine-inputs-
-      - name: Build the Linux machine's snapshot, which must be the pinned one
-        run: npm run machine
+          path: shell/machine/dist
+          key: machine-dist-node22-${{ hashFiles('shell/machine/*.mjs', 'shell/machine/base.json', 'shell/machine/sources.json', 'shell/machine-net.mjs', 'shell/vendor/prism-code/src/blake3.mjs') }}
+          fail-on-cache-miss: true
       # The released machines a test runs (keep-release.mjs), in this site's machine/dist/kappa/: the last place
       # the page asks, after the gateways machine/sources.json lists. Kept between runs under the release, so a
       # gateway that throttles costs the test a wait, not the machine.
@@ -114,6 +174,8 @@ jobs:
   # throttles the network only through Chromium's DevTools protocol, so Firefox and WebKit are not measured here.
   # Reported in the job's summary, not enforced, until the kernel split lands; ENFORCE=1 then makes it a gate.
   cold-open:
+    needs: plan
+    if: ${{ needs.plan.outputs.full == 'true' }}
     runs-on: ubuntu-24.04
     name: cold open and return, chromium, throttled
     steps:
