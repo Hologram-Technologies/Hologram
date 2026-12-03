@@ -21,6 +21,9 @@ import { secrets as secretsOf } from "./agent-secrets.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
+import { aside } from "./agents-aside.mjs";
+import { editorCheck } from "./agent-lexlean.mjs";
+import { projectIn } from "./toolchain.mjs";
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
@@ -89,8 +92,16 @@ async function projectFor(id, firstWords) {
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${own}"\n`) } });
     return prismExec({ project, shell: project.shell({ toolchain: state.toolchain }), branch });
   };
-  const { ai } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor });
-  return { id, name, space, ai };
+  // LexLean on the person's own files as they stand (agent-lexlean.mjs), as the editor has it: for the File tab of
+  // the right panel, and for Tab's check where an editor is attached. The project is the folder that holds a model.
+  const projectOf = async (path) => {
+    const parts = String(path).split("/").slice(0, -1);
+    for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(space.workspace, dir)).error) return dir; }
+    return null;
+  };
+  const check = editorCheck({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), explain: (codes) => state.toolchain.explain(codes), projectOf });
+  const { ai, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check });
+  return { id, name, space, ai, live };
 }
 
 // ---- the panel, served as the editor's extension serves it ----------------------------------------------------------
@@ -99,6 +110,7 @@ const post = (message) => frame().postMessage(message, location.origin);
 const door = (call, args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, notify: (value) => post({ type: "stream", ...value }) }, call, [args]);
 
 async function review() {
+  panel.refresh(); // what the agent's kept changes left in the project
   const files = await door("ai.review", {}).catch(() => []);
   post({ type: "review", files: files.map((f) => ({ path: f.path, added: f.added, removed: f.removed, hunks: f.hunks.length })) });
   return files;
@@ -126,6 +138,7 @@ function shown() {
     })];
   }));
   commands();
+  panel.refresh();
   if (state.ready) post({ type: "history", chats: (list.find((p) => p.id === project?.id)?.chats ?? []).map((c) => ({ note: c.title, at: c.at })) });
 }
 async function choose(id) {
@@ -193,9 +206,21 @@ async function fromPanel(m) {
       post({ type: "files", files: entries.filter((e) => !e.dir && !e.path.split("/").some((part) => skip.has(part))).map((e) => e.path) });
     } else if (m.type === "review") await review();
     else if (m.type === "keepAll" || m.type === "undoAll") {
-      for (const f of await door("ai.review", {})) await door("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" });
-      // What the person kept goes to their workspace, where the editor behind the IDE link shows it.
-      if (m.type === "keepAll") await door("ai.promote", { accept: true });
+      const files = await door("ai.review", {});
+      for (const f of files) await door("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" });
+      // What the person kept goes to their own stored project, where the editor behind the IDE link and the panel's
+      // File tab read it. Keeping a file puts it in the session's live tree (agent-review.mjs); the stored project is
+      // the person's, so it is written here, as the person, file by file: what is there now, or its removal.
+      if (m.type === "keepAll") {
+        const project = state.open;
+        for (const f of files) {
+          let bytes = null;
+          try { bytes = project.live.fs.readFile(`/workspace/${f.path}`); } catch { bytes = null; }
+          if (bytes === null) await project.space.workspace.delete(f.path).catch(() => null);
+          else await project.space.workspace.writeFile(f.path, typeof bytes === "string" ? enc.encode(bytes) : bytes);
+        }
+        await door("ai.promote", { accept: true }).catch(() => null);
+      }
       await review();
     } else if (m.type === "stop") await door("ai.stop", {}).catch(() => null);
     else if (m.type === "fork") { if (state.open) await door("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null); }
@@ -217,6 +242,17 @@ window.addEventListener("message", (event) => {
 // The panel is loaded only now, with the listener above in place: its first word, "ready", is heard.
 $("chat").src = "./agents-panel.html";
 $("new-chat").addEventListener("click", () => choose(""));
+// The right panel: the open project's files (with LexLean's word on a model), its shell, and the way to its app.
+const panel = aside({
+  root: $("aside"),
+  project: () => state.open,
+  toolchain: () => state.toolchain,
+  check: (path) => door("ai.check", { path }),
+  ideLink: () => $("ide").href,
+  walk: (workspace) => walk(workspace, { path: "", limit: 2000 }),
+  onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
+});
+$("aside-toggle").addEventListener("click", () => panel.toggle());
 $("start").addEventListener("change", () => choose($("start").value));
 
 // The pickers (docs/GROK-BUILD-OBSERVED.md): each opens a small panel under itself, with a search over what it lists.

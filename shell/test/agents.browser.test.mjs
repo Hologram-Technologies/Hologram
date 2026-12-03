@@ -164,7 +164,45 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const read = () => page.evaluate(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)), MODEL);
       assert.ok(!(await read()).includes("answers_twice"), "nothing reaches the person's workspace before they keep it");
       await chat.locator(".changes .btn.primary").click();
-      await page.waitForFunction(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)).includes("answers_twice"), MODEL, { timeout: 60_000 });
+      // (Polled from here: a page function that is async answers a promise, which a wait takes for a yes at once.)
+      let kept = false;
+      for (let i = 0; i < 120 && !kept; i += 1) { kept = (await read()).includes("answers_twice"); if (!kept) await page.waitForTimeout(500); }
+      assert.ok(kept, "Keep all wrote the theorem to the person's stored project");
+      assert.ok((await read()).includes(BEFORE), "and the rest of the model is as it was");
+
+      // The right panel (agents-aside.mjs): closed until asked for; a tab of cards; the File tab opens the model first
+      // and says what LexLean itself says of it; the Terminal tab runs LexLean in the project's own shell.
+      assert.equal(await page.isHidden("#aside"), true);
+      await page.click("#aside-toggle");
+      await page.waitForSelector("#aside:not([hidden])");
+      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["File", "Terminal", "App ↗"]);
+      const beside = await page.evaluate(() => { const m = document.getElementById("main").getBoundingClientRect(), a = document.getElementById("aside").getBoundingClientRect(); return { chat: m.width, panel: a.width, right: innerWidth - a.right, top: a.top }; });
+      assert.ok(beside.chat > 200 && beside.panel >= 300 && Math.abs(beside.right) < 1 && beside.top === 0, JSON.stringify(beside));
+      await page.click('.aside-card[data-card="file"]');
+      await page.waitForSelector(".aside-code li");
+      assert.equal(await page.textContent(".aside-file[aria-selected=true] .name"), MODEL.split("/").pop(), "the model is the file shown first");
+      assert.match(await page.textContent(".aside-path"), /read only/);
+      assert.ok((await page.textContent(".aside-code")).includes("answers_twice"), "the file as the person kept it");
+      await page.waitForFunction(() => /LexLean accepts the model/.test(document.querySelector(".aside-said")?.textContent ?? ""), null, { timeout: 120_000, polling: 200 });
+      assert.equal(await page.locator(".aside-diag").count(), 0);
+      assert.equal(await page.$eval(".aside-code", (code) => code.isContentEditable), false);
+      // A second tab: the terminal, in the same project.
+      await page.click('#aside [aria-label="New tab"]');
+      await page.click('.aside-card[data-card="terminal"]');
+      await page.fill(".aside-line", "lexlean --version");
+      await page.press(".aside-line", "Enter");
+      await page.waitForFunction(() => /lexlean \d+\.\d+\.\d+/.test(document.querySelector(".aside-screen")?.textContent ?? ""), null, { timeout: 120_000, polling: 200 });
+      assert.match(await page.textContent(".aside-screen"), /^\$ lexlean --version\n/);
+      assert.deepEqual(await page.$$eval(".aside-tab [role=tab]", (all) => all.map((x) => [x.textContent, x.getAttribute("aria-selected")])), [[MODEL.split("/").pop(), "false"], ["Terminal", "true"]]);
+      // Expanded, the panel has the window but for the sidebar; closing its tabs closes it.
+      await page.click('#aside [aria-label="Expand the panel"]');
+      assert.equal(await page.isHidden("#main"), true);
+      await page.click('#aside [aria-label="Expand the panel"]');
+      assert.equal(await page.isVisible("#main"), true);
+      await page.click(".aside-tab.active .x");
+      await page.click(".aside-tab.active .x");
+      await page.waitForSelector("#aside", { state: "hidden" });
+      assert.equal(await page.getAttribute("#aside-toggle", "aria-pressed"), "false");
 
       // 100% browser native: no host of ours. The page asked its own origin, the toolchain's κ folder and the provider.
       const own = new URL(url).host;
