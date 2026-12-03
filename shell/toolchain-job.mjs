@@ -92,8 +92,17 @@ const NODE_IMPORT = /(\bfrom\s*)(['"])node:(fs|path|crypto|os)\2/g;
 /** The set with each node: import written as its stand-in, the stand-ins added. Modules with none are unchanged. */
 export function withNodeStandIns(modules) {
   const out = new Map();
-  for (const [path, bytes] of modules) {
-    if (!/\.m?js$/.test(path)) { out.set(path, bytes); continue; }
+  for (const [path, given] of modules) {
+    if (!/\.m?js$/.test(path)) { out.set(path, given); continue; }
+    let bytes = given;
+    // generate/model.mjs reads its world's WIT beside itself (new URL('./core-wasm.wit', import.meta.url)), which a blob:
+    // address cannot resolve: the read is written as the job's own file path, the WIT's bytes given in __prismFiles.
+    if (path === "generate/model.mjs") {
+      const from = "new URL('./core-wasm.wit', import.meta.url)";
+      const source = dec.decode(bytes);
+      if (!source.includes(from)) throw Object.assign(new Error("generate/model.mjs no longer reads its WIT as this toolchain knows"), { code: "toolchain.generate" });
+      bytes = new TextEncoder().encode(source.replace(from, "'generate/core-wasm.wit'"));
+    }
     const text = dec.decode(bytes);
     if (!NODE_IMPORT.test(text)) { out.set(path, bytes); continue; }
     NODE_IMPORT.lastIndex = 0;
@@ -192,6 +201,9 @@ const diagnostic = ({ code, message, file = null, line = null, column = null, re
  * Resolves { code (null when it passed), summary, diagnostics, checked, proved, snapshot, writes }.
  */
 async function gate(job, m, { write, kernel, shown, record = false, out = {} }) {
+  // How long each part of the judgement takes, said back with the result (never part of prism-code's report).
+  const timings = (out.timings = {});
+  const begun = performance.now();
   const files = new Map(job.project.files);
   const model = job.project.model;
   const writes = [];
@@ -237,11 +249,15 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
   summary.designViolations = design.length;
   diagnostics.push(...design);
   const fromLexLean = (list) => (list ?? []).map(m.build.placed).map((d) => diagnostic({ code: d.code, message: d.message, severity: d.severity === "warning" ? "warning" : "error", file: d.file ? shown(model === "" ? d.file.replace(/^\//, "") : `${model}/${d.file.replace(/^\//, "")}`) : null, line: d.line, column: d.column, remediation: d.code === "LLC0102" ? "Run prism-code lock, or prism-code build, which does it first: either writes lexlean.lock again for the project as it is, and keeps it only when LexLean accepts it. Never edit the lock by hand." : null }));
-  const checked = await m.lexlean.lexleanCheck(job.admitted, modelFiles);
-  if (!checked.success) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(checked.diagnostics)], writes, modelFiles };
+  timings.contract = Math.round(performance.now() - begun);
+  // One LexLean run, not two: `snapshot` is `check`'s own pipeline (lexlean cli.rs), and in language 1.0 every LexLean
+  // diagnostic is an error (diagnostic.rs: "Severity is constant"), so a model it takes has nothing more to say.
+  // A model it refuses is checked (prism-code's lexleanSnapshot runs `check` then), and refused with what check said.
+  let at = performance.now();
   const taken = await m.lexlean.lexleanSnapshot(job.admitted, modelFiles);
+  timings.lexleanSnapshot = Math.round(performance.now() - at);
+  if (!taken.ok && taken.check && !taken.check.success) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check.diagnostics)], writes, modelFiles };
   if (!taken.ok) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check?.diagnostics), diagnostic({ code: "model.unchecked", message: "LexLean refused the model, so it has no semantic snapshot." })], writes, modelFiles };
-  diagnostics.push(...fromLexLean(checked.diagnostics).filter((d) => d.severity === "warning"));
   let proved;
   let remember = null;
   // A verdict kept from an earlier run is used only when its key is the key of these very files: a build needs one
@@ -263,10 +279,15 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     const bundles = new Map();
     const proofs = { get: async (key) => bundles.get(key) ?? null, put: async (key, bytes) => { bundles.set(key, bytes); } };
     try {
-      proved = await m.prove.kernelProver(await kernel(), { record, known, keep: (map) => { out.known = [...map]; }, proofs })({ files: modelFiles, snapshot: taken.snapshot, lexlean: job.admitted });
+      at = performance.now();
+      const k = await kernel();
+      timings.kernelOpen = Math.round(performance.now() - at);
+      at = performance.now();
+      proved = await m.prove.kernelProver(k, { record, known, keep: (map) => { out.known = [...map]; }, proofs })({ files: modelFiles, snapshot: taken.snapshot, lexlean: job.admitted });
     } catch (error) {
       return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, diagnostic({ code: error?.code ?? "kernel.unavailable", message: `Lean's kernel could not run here (${error?.message ?? error}). This says nothing about the app.` })], writes, modelFiles };
     }
+    timings.prove = Math.round(performance.now() - at);
     // Only a verdict that proves every theorem is kept: anything else is judged again next time.
     if (keys && proved.ok === true) remember = { key: record ? keys.record : keys.plain, proved };
   }
@@ -322,10 +343,8 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
   const mountKey = job.toolchain ?? null;
   let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
-  // A page that was told this worker holds a thing by its label sends the label alone (toolchain.mjs job()). What the
-  // worker does not hold after all (a new worker took its place) is asked for whole: toolchain.cold, and the page sends it.
-  const cold = (what) => Object.assign(new Error(`this worker does not hold ${what}`), { code: "toolchain.cold" });
-  if (!urlOf) { if (!job.modules) throw cold("prism-code's modules"); urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
+  if (!urlOf && !job.modules) throw Object.assign(new Error(`this worker does not hold prism-code's modules ${mountKey}`), { code: "toolchain.unheld" });
+  if (!urlOf) { urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
   if (job.command === "inspect") {
     const [inspection, archive] = await Promise.all([imp("inspect.mjs"), imp("archive.mjs")]);
@@ -339,21 +358,33 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     }
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
+  if (job.command === "generate") return generateJob(job, imp);
   if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
   let admitted = warm ? warm.lexlean.get(job.lexlean.kappa) : null;
+  if (!admitted && !job.lexlean.bytes) throw Object.assign(new Error(`this worker does not hold LexLean ${job.lexlean.kappa}`), { code: "toolchain.unheld" });
   if (!admitted) {
-    if (!job.lexlean.bytes) throw cold("LexLean");
     admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
     if (warm) warm.lexlean.set(job.lexlean.kappa, admitted);
   }
   job = { ...job, admitted: admitted.module };
-  // The kernel's files are put in its store, each hashed to its label, only when a kernel is opened from them: a
-  // kernel kept open needs none of them.
-  const kernelStore = toolchain.memoryStore();
-  const kernelFiles = async () => { if (!job.kernel.files) throw cold("Lean's kernel"); for (const bytes of job.kernel.files) await kernelStore.put(bytes); };
+  // Lean's kernel's files, labelled once per worker and kept by their pins: a kept worker does not label 23 MB again.
+  const kernelKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
+  let kernelStore = warm ? warm.kernelStores.get(kernelKey) : null;
+  if (!kernelStore) {
+    if (!job.kernel.files) throw Object.assign(new Error(`this worker does not hold Lean's kernel ${kernelKey}`), { code: "toolchain.unheld" });
+    kernelStore = toolchain.memoryStore();
+    for (const bytes of job.kernel.files) await kernelStore.put(bytes);
+    if (warm) warm.kernelStores.set(kernelKey, kernelStore);
+  }
+  // The evaluator guest, by its label, as the page sent it once.
+  if (job.evaluatorKappa) {
+    if (job.evaluator) { if (warm) warm.evaluators.set(job.evaluatorKappa, job.evaluator); }
+    else job = { ...job, evaluator: warm?.evaluators.get(job.evaluatorKappa) ?? null };
+    if (!job.evaluator) throw Object.assign(new Error(`this worker does not hold the evaluator ${job.evaluatorKappa}`), { code: "toolchain.unheld" });
+  }
   // Lean's kernel, opened for this job alone, each of its files held to its pin again: only once LexLean has checked
   // the model and no verdict was remembered for it, so such a model costs no kernel. Given the image of a kernel that
   // loaded this library, it resumes from that (prism-code's openKernel probes it and sets it aside if it does not
@@ -362,10 +393,10 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   let keptImage = null;
   const image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
   const pinsKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
-  const open = () => kernelFiles().then(() => prove.openKernelFrom(job.kernel.pins, {
+  const open = () => prove.openKernelFrom(job.kernel.pins, {
     store: kernelStore, fetch: null, load: load ?? prove.loaderFromBlob, resettable: warm !== null,
     image, keepImage: image ? null : (bytes) => { keptImage = bytes; },
-  })).then((k) => {
+  }).then((k) => {
     if (k.resumed) say(2, "Lean's kernel resumed from its kept image\n");
     if (k.setAside) { say(2, `the kept kernel image was set aside (${k.setAside}); the library was loaded\n`); keptImage = null; }
     return k;
@@ -380,7 +411,10 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
       return k;
     }
     const opening = open();
-    if (warm) { warm.kernel = { key: pinsKey, opened: opening }; opening.catch(() => { if (warm.kernel?.opened === opening) warm.kernel = null; }); }
+    if (warm) {
+      warm.kernel = { key: pinsKey, opened: opening, ready: false };
+      opening.then(() => { if (warm.kernel?.opened === opening) warm.kernel.ready = true; }, () => { if (warm.kernel?.opened === opening) warm.kernel = null; });
+    }
     return opening;
   })());
   const prefix = job.project?.shownAs ?? "";
@@ -391,7 +425,8 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   let remember = null;
   let builtNow = null;
   let knownNow = null;
-  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(keptImage ? { keptImage } : {}) });
+  let timingsNow = null;
+  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(timingsNow ? { timings: timingsNow } : {}), ...(keptImage ? { keptImage } : {}), ...(warm?.kernel?.ready ? { kernelOpen: warm.kernel.key } : {}) });
 
   if (job.command === "lock") return lockJob(job, m, { admitted: admitted.module, lexlean, shown, done });
   if (job.command === "eval") return evalJob(job, m, { admitted: admitted.module, lexlean, done });
@@ -491,6 +526,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out });
   remember = gated.remember ?? null;
   knownNow = out.known ?? null;
+  timingsNow = out.timings ?? null;
   if (out.theoremsRemembered) say(2, `${out.theoremsRemembered.remembered} of ${out.theoremsRemembered.of} theorems' verdicts remembered from earlier runs on the same statements and definitions; the rest judged now\n`);
   writes = [...writes, ...gated.writes];
   if (job.command === "check") {
@@ -606,10 +642,45 @@ async function evalJob(job, m, { admitted, lexlean, done }) {
   return done(faults + failing === 0 ? EXIT.OK : EXIT.FAILED, summary, diagnostics);
 }
 
+/**
+ * `generate` (generate/index.mjs's generate, without the disk): the typed client of a verified app in `job.language`,
+ * from its WIT world and model, by the release's own code model and writer. Gives the files and the record npx writes
+ * beside them (prism-generate.json, the same bytes), each with its BLAKE3 label.
+ */
+async function generateJob(job, imp) {
+  const LANGUAGES = ["js", "rust", "python"];
+  if (!LANGUAGES.includes(job.language)) return { code: EXIT.USAGE, error: `generate.language: generate writes ${LANGUAGES.join(", ")}; there is no ${job.language} writer` };
+  const files = new Map(job.modules);
+  globalThis.__prismFiles = new Map([["generate/core-wasm.wit", files.get("generate/core-wasm.wit")]]);
+  let written, model;
+  try {
+    const [codeModel, writer] = await Promise.all([imp("generate/model.mjs"), imp(`generate/${job.language}.mjs`)]);
+    model = await codeModel.codeModel(new Uint8Array(job.holo));
+    written = writer.write(model);
+  } catch (error) { return { code: EXIT.REFUSED, error: `${error?.code ?? "generate.failed"}: ${error?.message ?? error}` }; } finally { globalThis.__prismFiles = undefined; }
+  const [{ sha256Hex }, { blake3Hex }] = await Promise.all([imp("sha256.mjs"), imp("blake3.mjs")]);
+  const enc = new TextEncoder();
+  // The generator's identity as index.mjs computes it: sha256 over each .mjs and .wit file of the folder, sorted, LF ends.
+  let all = "";
+  for (const name of [...files.keys()].filter((p) => /^generate\/[^/]+\.(mjs|wit)$/.test(p)).map((p) => p.slice("generate/".length)).sort()) {
+    const text = dec.decode(files.get(`generate/${name}`)).replace(/\r\n/g, "\n");
+    all += `${name}\n${enc.encode(text).length}\n${text}`;
+  }
+  const record = {
+    schema: "prismpm/generate-record/1",
+    language: job.language,
+    generator: { name: "prism-code", version: job.version, sha256: await sha256Hex(enc.encode(all)) },
+    world: { contract: model.world.contract, blake3: model.world.digest.blake3, sha256: model.world.digest.sha256 },
+    model: { blake3: model.application.model.blake3, sha256: model.application.model.sha256 },
+    files: Object.fromEntries(await Promise.all(written.map(async ([name, text]) => [name, await sha256Hex(enc.encode(text))]))),
+  };
+  const sort = (v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v);
+  const recordText = `${JSON.stringify(sort(record), null, 2)}\n`;
+  return { code: EXIT.OK, files: [...written, ["prism-generate.json", recordText]].map(([name, text]) => [name, text, `blake3:${blake3Hex(enc.encode(text))}`]) };
+}
+
 /** What a worker keeps open between its jobs: see runJob's `warm`. */
-export const keptOpen = () => ({ mounted: new Map(), lexlean: new Map(), kernel: null });
-/** What a kept worker holds, by label: the page's next job leaves those bytes out (toolchain.mjs job()). */
-export const holdsOf = (warm) => ({ mounted: [...warm.mounted.keys()], lexlean: [...warm.lexlean.keys()], kernel: warm.kernel?.key ?? null });
+export const keptOpen = () => ({ mounted: new Map(), lexlean: new Map(), kernel: null, kernelStores: new Map(), evaluators: new Map() });
 
 // In a worker: one job at a time, the worker kept for the next (workerHost), its modules, LexLean and kernel open.
 // The page ends it when a job is killed, runs out of time or fails, and a new worker starts from nothing.
@@ -618,7 +689,7 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
   globalThis.onmessage = async ({ data }) => {
     try {
       const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
-      globalThis.postMessage({ done: result, holds: holdsOf(warm) }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
+      globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });
     }

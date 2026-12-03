@@ -259,45 +259,7 @@ test("the kernel's image is kept by its pins, and a later job resumes the kernel
   void h;
 });
 
-// ---- a job names what the worker holds, and sends the rest (toolchain.mjs job(), holds()) ----
-
-/** A holospace whose toolchain runs on `host`, with every job it starts recorded as what it carried. */
-async function recording(host) {
-  const jobs = [];
-  const watched = { ...host, holds: () => host.holds?.() ?? null, start: (job, options) => { jobs.push({ command: job.command, modules: Boolean(job.modules), lexlean: Boolean(job.lexlean?.bytes), kernel: Boolean(job.kernel?.files), image: Boolean(job.kernelImage) }); return host.start(job, options); } };
-  const h = await openHolospace({ base: root, fetchBytes: fromDisk, backing: memoryBacking(new Map()), locks: null, reprove: pinnedReprover({ base: new URL("lean-kernel/", root), fetch: kernelFetch, load }) });
-  const p = await h.project({ files: { "prism.project": MARKER } });
-  const shell = p.shell({ toolchain: h.toolchain({ fetchBytes: mirrored, kernelFetch, host: watched }) });
-  const line = async (text) => { const err = []; const result = await shell.run(text, { out: () => {}, err: (b) => err.push(dec.decode(b)) }); return { ...result, err: err.join("") }; };
-  return { p, line, jobs, watched };
-}
-
-test("a job after the first names what the kept worker holds and carries none of it: no modules, no LexLean, no kernel files, no kernel image", async () => {
-  const { p, line, jobs } = await recording(await inProcessHost({ dir: scratch, keep: true }));
-  assert.equal((await line("init app && cd app && check")).status, 0);
-  assert.deepEqual(jobs.at(-1), { command: "check", modules: true, lexlean: true, kernel: true, image: false }, "the first job carries everything: nothing is held yet");
-  await bump(p, "app/app/src/App.lex.tex");
-  const again = await line("check");
-  assert.equal(again.status, 0, again.err);
-  assert.deepEqual(jobs.at(-1), { command: "check", modules: false, lexlean: false, kernel: false, image: false }, "the next names them by label");
-  assert.match(again.err, /Lean's kernel, kept open in this tab, laid back to its library/);
-});
-
-test("a worker that does not hold what the page was told it holds answers toolchain.cold, and the job is sent again whole", async () => {
-  // The planted defect: a host that says it holds everything and keeps nothing between jobs.
-  const fresh = await inProcessHost({ dir: scratch, keep: false });
-  const pins = kernelPins(new URL("lean-kernel/", root));
-  const { TOOLCHAIN } = await import("../toolchain-pin.mjs");
-  const listing = JSON.parse(dec.decode(await fromDisk(new URL("toolchain/listing.json", root))));
-  const lying = { ...fresh, holds: () => ({ mounted: [TOOLCHAIN.label], lexlean: [listing.lexlean.kappa], kernel: ["loader", "kernel", "library"].map((name) => pins[name].kappa).join(" ") }) };
-  const { line, jobs } = await recording(lying);
-  const checked = await line("init app && cd app && check");
-  assert.equal(checked.status, 0, checked.err);
-  assert.deepEqual(jobs.filter((job) => job.command === "check").map((job) => [job.modules, job.lexlean, job.kernel]), [[false, false, false], [true, true, true]], "the job that named them was refused, and the whole job answered");
-  // And the worker's own refusal, by name: a job with no modules for a worker that holds none.
-  const { runJob, keptOpen } = await import("../toolchain-job.mjs");
-  await assert.rejects(runJob({ command: "check", toolchain: TOOLCHAIN.label, modules: null }, { mount: async () => { throw new Error("mounted nothing"); }, warm: keptOpen() }), { code: "toolchain.cold" });
-});
+// ---- a project's files, held by label (toolchain.mjs heldFiles) ----
 
 test("files held by label: read once, never held under a label they do not hash to, and not emptied by a caller that gives its bytes away", async () => {
   const held = heldFiles();

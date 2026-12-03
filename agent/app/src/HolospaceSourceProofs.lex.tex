@@ -1,0 +1,174 @@
+\begin{lexlean}{HolospaceSourceProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSource}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: sourceBreaksInv001,
+  parameters: [request : HolospaceSource::SourceRequest],
+  result: Bool,
+  body: (((((((project request path) <? 3) && ((project request principal) <? 3)) && ((project request mode) <? 2)) && ((project request path) =? (HolospaceSource::sourcePathDerived))) && ((project request principal) =? (HolospaceSource::sourcePrincipalAgent))) && ((HolospaceSource::sourceJudge request) =? (HolospaceSource::sourceAnswerWrite)))
+}
+
+theorem{
+  name: sourceInv001Holds,
+  parameters: [request : HolospaceSource::SourceRequest],
+  statement: ((sourceBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSource::sourceAnswerRefuse,
+      HolospaceSource::sourceAnswerWrite,
+      HolospaceSource::sourceJudge,
+      HolospaceSource::sourceModeModelfirst,
+      HolospaceSource::sourceModeOpen,
+      HolospaceSource::sourcePathDerived,
+      HolospaceSource::sourcePathModel,
+      HolospaceSource::sourcePathOther,
+      HolospaceSource::sourcePrincipalAgent,
+      HolospaceSource::sourcePrincipalPerson,
+      HolospaceSource::sourcePrincipalToolchain,
+      HolospaceSource::sourceRule1,
+      HolospaceSource::sourceRule2,
+      HolospaceSource::sourceRule3,
+      sourceBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sourceBreaksInv002,
+  parameters: [request : HolospaceSource::SourceRequest],
+  result: Bool,
+  body: (((((((project request path) <? 3) && ((project request principal) <? 3)) && ((project request mode) <? 2)) && ((project request path) =? (HolospaceSource::sourcePathDerived))) && ((project request principal) =? (HolospaceSource::sourcePrincipalPerson))) && ((HolospaceSource::sourceJudge request) =? (HolospaceSource::sourceAnswerWrite)))
+}
+
+theorem{
+  name: sourceInv002Holds,
+  parameters: [request : HolospaceSource::SourceRequest],
+  statement: ((sourceBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSource::sourceAnswerRefuse,
+      HolospaceSource::sourceAnswerWrite,
+      HolospaceSource::sourceJudge,
+      HolospaceSource::sourceModeModelfirst,
+      HolospaceSource::sourceModeOpen,
+      HolospaceSource::sourcePathDerived,
+      HolospaceSource::sourcePathModel,
+      HolospaceSource::sourcePathOther,
+      HolospaceSource::sourcePrincipalAgent,
+      HolospaceSource::sourcePrincipalPerson,
+      HolospaceSource::sourcePrincipalToolchain,
+      HolospaceSource::sourceRule1,
+      HolospaceSource::sourceRule2,
+      HolospaceSource::sourceRule3,
+      sourceBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sourceBreaksInv003,
+  parameters: [request : HolospaceSource::SourceRequest],
+  result: Bool,
+  body: ((((((((project request path) <? 3) && ((project request principal) <? 3)) && ((project request mode) <? 2)) && ((project request principal) =? (HolospaceSource::sourcePrincipalAgent))) && ((project request mode) =? (HolospaceSource::sourceModeModelfirst))) && ((project request path) =? (HolospaceSource::sourcePathOther))) && ((HolospaceSource::sourceJudge request) =? (HolospaceSource::sourceAnswerWrite)))
+}
+
+theorem{
+  name: sourceInv003Holds,
+  parameters: [request : HolospaceSource::SourceRequest],
+  statement: ((sourceBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSource::sourceAnswerRefuse,
+      HolospaceSource::sourceAnswerWrite,
+      HolospaceSource::sourceJudge,
+      HolospaceSource::sourceModeModelfirst,
+      HolospaceSource::sourceModeOpen,
+      HolospaceSource::sourcePathDerived,
+      HolospaceSource::sourcePathModel,
+      HolospaceSource::sourcePathOther,
+      HolospaceSource::sourcePrincipalAgent,
+      HolospaceSource::sourcePrincipalPerson,
+      HolospaceSource::sourcePrincipalToolchain,
+      HolospaceSource::sourceRule1,
+      HolospaceSource::sourceRule2,
+      HolospaceSource::sourceRule3,
+      sourceBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sourceBreaksInv004,
+  parameters: [request : HolospaceSource::SourceRequest],
+  result: Bool,
+  body: (((((((project request path) <? 3) && ((project request principal) <? 3)) && ((project request mode) <? 2)) && ((project request path) =? (HolospaceSource::sourcePathModel))) && ((project request principal) =? (HolospaceSource::sourcePrincipalAgent))) && (not ((HolospaceSource::sourceJudge request) =? (HolospaceSource::sourceAnswerWrite))))
+}
+
+theorem{
+  name: sourceInv004Holds,
+  parameters: [request : HolospaceSource::SourceRequest],
+  statement: ((sourceBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSource::sourceAnswerRefuse,
+      HolospaceSource::sourceAnswerWrite,
+      HolospaceSource::sourceJudge,
+      HolospaceSource::sourceModeModelfirst,
+      HolospaceSource::sourceModeOpen,
+      HolospaceSource::sourcePathDerived,
+      HolospaceSource::sourcePathModel,
+      HolospaceSource::sourcePathOther,
+      HolospaceSource::sourcePrincipalAgent,
+      HolospaceSource::sourcePrincipalPerson,
+      HolospaceSource::sourcePrincipalToolchain,
+      HolospaceSource::sourceRule1,
+      HolospaceSource::sourceRule2,
+      HolospaceSource::sourceRule3,
+      sourceBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sourceBreaksInv005,
+  parameters: [request : HolospaceSource::SourceRequest],
+  result: Bool,
+  body: (((((((project request path) <? 3) && ((project request principal) <? 3)) && ((project request mode) <? 2)) && ((project request path) =? (HolospaceSource::sourcePathDerived))) && ((project request principal) =? (HolospaceSource::sourcePrincipalToolchain))) && (not ((HolospaceSource::sourceJudge request) =? (HolospaceSource::sourceAnswerWrite))))
+}
+
+theorem{
+  name: sourceInv005Holds,
+  parameters: [request : HolospaceSource::SourceRequest],
+  statement: ((sourceBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSource::sourceAnswerRefuse,
+      HolospaceSource::sourceAnswerWrite,
+      HolospaceSource::sourceJudge,
+      HolospaceSource::sourceModeModelfirst,
+      HolospaceSource::sourceModeOpen,
+      HolospaceSource::sourcePathDerived,
+      HolospaceSource::sourcePathModel,
+      HolospaceSource::sourcePathOther,
+      HolospaceSource::sourcePrincipalAgent,
+      HolospaceSource::sourcePrincipalPerson,
+      HolospaceSource::sourcePrincipalToolchain,
+      HolospaceSource::sourceRule1,
+      HolospaceSource::sourceRule2,
+      HolospaceSource::sourceRule3,
+      sourceBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

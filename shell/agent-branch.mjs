@@ -47,6 +47,22 @@ export function treeLabelOf(files, known = new WeakMap()) {
  * Opens a branch for `session` over `live` (a vfs), under `root` (the workspace folder). `store` keeps checkpoints.
  * Gives { vfs, base, write, remove, checkpoint, checkpoints, restore, diff, promote }.
  */
+/**
+ * What a path holds where the model is the source (HK-71 source): "derived" under any .prism/ folder (builds, generated
+ * clients), "model" inside a Prism project (a folder that holds prism.toml: everything its build reads), else "other".
+ * `projects` is the set of Prism project folders, relative to the workspace ("" for the workspace itself).
+ */
+export function sourceKind(path, projects) {
+  const parts = path.split("/");
+  if (parts.includes(".prism")) return "derived";
+  // A prism.toml declares a project: it is that project's model from the first write (prism-code init writes it first).
+  if (parts[parts.length - 1] === "prism.toml") return "model";
+  for (let i = parts.length - 1; i >= 0; i -= 1) if (projects.has(parts.slice(0, i).join("/"))) return "model";
+  return "other";
+}
+/** The Prism project folders of a tree's files (path -> bytes), relative to its root. */
+export const prismProjects = (files) => new Set([...files.keys()].filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
+
 export async function openBranch({ kernels, store, live, session, root = "/workspace" }) {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse("agent.branch", `${JSON.stringify(session)} is not a session name`);
   const known = new WeakMap();
@@ -55,6 +71,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   const base = treeLabelOf(filesOf(live, root), known);
   const repository = `agent/${session}`;
   const points = [];
+  let projects = null;
 
   const full = (path) => {
     const base = root.replace(/\/$/, "");
@@ -63,6 +80,13 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   };
   /** An agent's change to its own branch: apply word, then the write. `expect` is the checkpoint the agent read, if it says one. */
   async function change(kind, path, bytes, expect) {
+    // The model is the source (HK-71): where the tree holds a Prism project, an agent writes only the model, and what
+    // is derived from it (under .prism/) is never written by an agent.
+    const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
+    // The tree's Prism projects, found once and again only when a write touches a prism.toml.
+    projects ??= prismProjects(filesOf(vfs, root));
+    const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal: "agent", mode: projects.size ? "modelfirst" : "open" });
+    if (said !== "write") refuse("agent.source", sourceKind(rel, projects) === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : `${rel} is outside the model: where the model is the source, an agent writes only the model`, { answer: said });
     const head = points.length ? points[points.length - 1].label : null;
     const answer = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === undefined || expect === head ? "current" : "stale", accept: "none", grant: "none" });
     if (answer === "conflict") refuse("agent.conflict", `the branch moved past ${expect}; read it again`, { answer });
@@ -72,7 +96,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
       const dir = at.slice(0, at.lastIndexOf("/")) || "/";
       if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
       vfs.fs.writeFile(at, typeof bytes === "string" ? enc.encode(bytes) : bytes);
-    } else if (vfs.fs.exists(at)) vfs.fs.rm(at, { recursive: true });
+      if (rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
+    } else if (vfs.fs.exists(at)) { vfs.fs.rm(at, { recursive: true }); projects = null; }
   }
 
   async function checkpoint(note = "") {
@@ -92,6 +117,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const answer = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
     if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
     const record = JSON.parse(dec.decode(await store.getBlob(point.label)));
+    projects = null;
     for (const path of filesOf(vfs, root).keys()) if (!(path in record.files)) vfs.fs.rm(full(path));
     for (const [path, label] of Object.entries(record.files)) {
       const bytes = await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`);

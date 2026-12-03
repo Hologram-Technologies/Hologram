@@ -210,26 +210,25 @@ How long a person, or an agent, waits between a change to a LexLean model and Le
 - **A gate.** The median of each step must stay under its budget (`BUDGET_MS`, by engine), set with room for a slower machine. Planted defect: `LATENCY_PLANT=1` makes each step wait 30 s inside its own timing, and the test fails naming every step and its budget (seen 2026-12-03, Chromium).
 - **A target.** 1,000 ms for every step in every engine (`TARGET_MS`): what an editor that answers as a person types needs. It is measured and reported, never asserted.
 
-Two changes came out of the first measurement, both by BLAKE3 label (`toolchain.mjs`, `toolchain-job.mjs`):
+The first measurement showed where a check's time went: not in proving (25 new theorems cost what one does) but in what every job did whatever had changed. The save path's hand-off (above: each part sent to the kept worker once, by its BLAKE3 label, and the kernel's image not read for a kernel that is open) took most of it. Two more things by label finish it (`toolchain.mjs`, `toolchain-job.mjs`):
 
-- **A job names what the worker holds, and sends the rest.** A worker kept open says, when a job ends, what it holds by label: prism-code's modules, LexLean, and Lean's kernel by its three pins. The next job names those and carries none of their bytes, and the kernel's image (80 MB, read and unpacked from the store) is not read for a kernel that is already open. Before, every job read, copied and sent all of them to a worker that then used none. A worker that does not hold them after all (a new one took its place) answers `toolchain.cold`, and the job is sent again whole.
-- **A project's files are held by label.** The workspace's listing names each file by its label, so a job after an edit reads only the files that changed. Bytes are held only once they hash to the label they were listed under, and what is held and what is given are separate copies.
+- **A project's files are held by label** (`heldFiles`). The workspace's listing names each file by its label, so a job after an edit reads only the files that changed. Bytes are held only once they hash to the label they were listed under, and what is held and what is given are separate copies. `test/speed.test.mjs` holds it, with its planted defects: bytes listed under a label they do not hash to are never held, and a caller that gives its bytes away does not empty what is held.
+- **prism-code's modules are named, not sent**, once the kept worker has mounted them under the toolchain's label; a worker that does not hold them refuses the job by name (`toolchain.unheld`).
 
-`test/speed.test.mjs` holds both, with planted defects: a host that says it holds everything and keeps nothing (the job is refused by name and answered whole), bytes listed under a label they do not hash to (never held), and a caller that gives its bytes away (the next read is whole).
+The template app, one Windows desktop, Playwright's engines headless, 2026-12-03, medians of five edits, with other work running on the machine. Measurements on one machine, not benchmarks. Milliseconds: before any hand-off by label, then with the save path's hand-off alone, then with these two as well:
 
-The template app, one Windows desktop, Playwright's engines headless, 2026-12-03, medians of five edits, with other work running on the machine. Measurements on one machine, not benchmarks. Milliseconds, before and after those two changes:
+| Step | Chromium | Firefox | 1,000 ms target, now |
+|---|---|---|---|
+| an edit (a rule and its theorem), then check | 1,673, 581, 298 | 5,232, 2,733, 1,139 | met in Chromium |
+| an edit saved: what the save path makes ahead | 3,254, 1,794, 1,351 | 7,772, 9,192, 4,275 | not met |
+| check after that save (remembered) | 101, 104, 132 | 714, 473, 516 | met |
+| an edit that is not LexLean, then check (refused) | 1,194, 522, 213 | 3,371, 2,640, 956 | met |
+| an edit with a false theorem, then check (not proved) | 1,447, 669, 285 | 3,697, 3,014, 1,051 | met in Chromium |
+| 25 rules and their theorems added at once, then check | 1,309, 599, 473 | 3,443, 2,456, 1,051 | reported only |
 
-| Step | Chromium | Firefox | WebKit | 1,000 ms target, after |
-|---|---|---|---|---|
-| an edit (a rule and its theorem), then check | 1,673 to 320 | 5,232 to 1,187 | 5,445 to 3,958 | met in Chromium |
-| an edit saved: the build and check made ahead | 3,254 to 567 | 7,772 to 2,312 | 9,754 to 6,923 | met in Chromium |
-| check after that save (remembered) | 101 to 79 | 714 to 454 | 603 to 598 | met in all three |
-| an edit that is not LexLean, then check (refused) | 1,194 to 169 | 3,371 to 914 | 3,987 to 2,198 | met in Chromium and Firefox |
-| an edit with a false theorem, then check (not proved) | 1,447 to 272 | 3,697 to 997 | 5,332 to 4,182 | met in Chromium and Firefox |
-| 25 rules and their theorems added at once, then check | 1,309 to 376 | 3,443 to 1,558 | 5,571 to 4,280 | reported only |
-| one more rule on top of those 25, then check | 1,355 to 391 | 3,814 to 1,282 | 5,679 to 4,432 | reported only |
+The save path now also writes each language's client beside the model, so "an edit saved" does more than it did at the first measurement; its numbers are not like for like across the three. Firefox varies by several hundred milliseconds between runs.
 
-Firefox varied between runs: an earlier run of the same code gave 903 ms for an edit then check. WebKit gains only from the files: there each job has a worker of its own (README, Known limits), so nothing is held between jobs, and that is where its time goes. On this Windows desktop Playwright's WebKit also failed about half the runs of this test, with and without these changes, on "Lean's kernel could not run here (Out of bounds memory access)" when a fresh worker opened the kernel; the same test passed in WebKit on the CI runner (Linux). Not measured here: a model with many modules or many acceptance vectors, the IDE's own editor (the edit is a write to the workspace, as its save is), and Safari itself.
+WebKit was measured only before the hand-off (an edit then check: 5,445 ms) and with an earlier form of these changes (3,958 ms): there each job has a worker of its own (Known limits), so nothing is held between jobs but the files. On this Windows desktop Playwright's WebKit also failed about half the runs of this test, with and without these changes (3 of 3 without), on "Lean's kernel could not run here (Out of bounds memory access)" when a fresh worker opened the kernel; the test passed in WebKit on the CI runner (Linux). Not measured: a model with many modules or many acceptance vectors, the IDE's own editor (the edit is a write to the workspace, as its save is), and Safari itself.
 
 ## Content Security Policy and Trusted Types
 

@@ -215,6 +215,13 @@ statement = "A knowledge object goes to a kappa-registry only on the person's ye
 theorems = ["HolospacePublishProofs.publishInv001Holds", "HolospacePublishProofs.publishInv002Holds", "HolospacePublishProofs.publishInv003Holds", "HolospacePublishProofs.publishInv004Holds", "HolospacePublishProofs.publishInv005Holds"]
 
 [[id]]
+id = "HK-71"
+level = "build"
+suite = "holospace"
+statement = "Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent"
+theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds"]
+
+[[id]]
 id = "CP-C1"
 level = "open"
 suite = "holospace"

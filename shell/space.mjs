@@ -32,7 +32,7 @@ import { learnStore, learnedStores, pageStores, parseHoloLink, storeSync, storeU
 import { bestBacking, openStore } from "./store.mjs";
 import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel } from "./relay.mjs";
 import { deviceSync } from "./device-sync.mjs";
-import { fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
+import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
@@ -483,14 +483,11 @@ async function begin() {
     const listed = await fetch("./machine/sources.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const places = [...(asked.get("kappa") ? [asked.get("kappa")] : []), ...(Array.isArray(listed?.sources) ? listed.sources : []), "./machine/dist/kappa/"]
       .map((place) => new URL(place.endsWith("/") ? place : `${place}/`, location.href).href);
-    let from = null;
-    let parts = null;
-    for (const place of places) {
-      parts = await fetchMachine(machineName, { from: place }).catch(() => null);
-      if (parts) { from = place; break; }
-    }
-    if (!parts) parts = await fetchMachine(machineName, { from: places.at(-1) });
-    from ??= places.at(-1);
+    // Every part is asked of every place in turn (fetchAcross): a gateway that throttles or lacks a part is passed
+    // over for the next, and only once all have is the round waited out and tried again.
+    const across = fetchAcross(places);
+    const from = places[0];
+    let parts = await fetchMachine(machineName, { from, fetchBytes: across });
     state.source = from;
     let named = machineName;
     // An app that offers several machines (a catalog): the one the link names (#os=<id>), else the one the
@@ -503,7 +500,7 @@ async function begin() {
       state.os = { id: chosen.id, name: chosen.name, machine: chosen.machine, offered: parts.catalog.map((m) => m.id) };
       named = chosen.machine;
       say("run-state", `It runs ${chosen.name}: fetching its parts by label.`);
-      parts = await fetchMachine(named, { from });
+      parts = await fetchMachine(named, { from, fetchBytes: across });
       if (parts.catalog) throw Object.assign(new Error("a catalog names a catalog, not a machine"), { code: "machine.record" });
     }
     const started = performance.now();
@@ -1041,7 +1038,9 @@ function ahead({ toolchain, workspace, projectOf, wait = 400, tell = () => {} })
       for (const dir of dirs) {
         const started = performance.now();
         const code = await toolchain.prepare({ workspace, dir }).catch(() => null);
-        tell({ dir, code, ms: Math.round(performance.now() - started) });
+        // And what is derived from the model (its clients in each language), written beside it once it builds.
+        const derived = code === 0 && toolchain.derive ? await toolchain.derive({ workspace, dir }).catch(() => null) : null;
+        tell({ dir, code, derived: derived?.written?.length ?? 0, ms: Math.round(performance.now() - started) });
       }
     })();
     await running;
@@ -1050,6 +1049,8 @@ function ahead({ toolchain, workspace, projectOf, wait = 400, tell = () => {} })
   };
   return {
     async changed(paths) {
+      // What the toolchain derives (under .prism/) is not a change of the model: it starts no build.
+      paths = paths.filter((path) => !String(path).split("/").includes(".prism"));
       for (const path of paths) { const dir = await projectOf(path).catch(() => null); if (dir !== null) pending.add(dir); }
       if (!pending.size) return;
       clearTimeout(timer);
