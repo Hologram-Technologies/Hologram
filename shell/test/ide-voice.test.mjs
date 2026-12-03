@@ -42,7 +42,9 @@ test("what the person says reaches the IDE, and only a spoken request's answer i
   assert.equal(voice.speak({ mark: "typed" }), null, "nothing waits for an answer before the person speaks");
   await speakAll();
   await until(() => events.some((e) => e.event === "heard"));
-  assert.deepEqual(events.find((e) => e.event === "heard"), { stream: 0, kind: "voice", event: "heard", text: "Is it proved" });
+  const heard = events.find((e) => e.event === "heard");
+  assert.deepEqual({ ...heard, at: undefined }, { stream: 0, kind: "voice", event: "heard", text: "Is it proved", at: undefined });
+  assert.equal(typeof heard.at, "number", "it names its utterance");
   // A typed request while the loop waits is never spoken; the spoken one is.
   const typed = voice.speak({ mark: "typed" });
   typed.text("This is typed. It is not spoken. "); typed.done();
@@ -91,5 +93,19 @@ test("Stop hushes the spoken answer at once and keeps listening", async () => {
   spoken.text("Nothing else changed."); spoken.done();
   await wait(20);
   assert.equal(events.filter((e) => e.event === "state").at(-1).state, "listening", "what came after Stop is not spoken");
+  await voice.call({ action: "stop" }, notify);
+});
+
+test("while it listens the microphone's level is told, 0 to 1, at most ten times a second", async () => {
+  const { voice, notify, events, mic } = rig();
+  await voice.call({ action: "start", approval: true }, notify);
+  const loud = Float32Array.from({ length: 512 }, (_, i) => 0.3 * Math.sin(i / 3)), quiet = new Float32Array(512);
+  for (let i = 0; i < 3; i += 1) { await mic()(quiet); await wait(110); }
+  await mic()(loud);
+  const levels = events.filter((e) => e.event === "level").map((e) => e.value);
+  assert.ok(levels.length >= 3 && levels.length <= 5, `${levels}`);
+  assert.ok(levels.every((v) => v >= 0 && v <= 1));
+  assert.equal(levels[0], 0, "silence is 0");
+  assert.ok(levels.at(-1) > 0.6, `speech is high: ${levels.at(-1)}`);
   await voice.call({ action: "stop" }, notify);
 });

@@ -137,7 +137,7 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     partialAt = now(); partialBusy = true;
     const samples = gathered();
     engineAllowed("transcribe", remote.stt).then((yes) => (yes ? timedStt(samples, { overAnswer: false }) : null))
-      .then((text) => { if (text && turn === generation && state === "hearing") emit("partial", { text: String(text).trim() }); })
+      .then((text) => { if (text && turn === generation && state === "hearing") emit("partial", { text: String(text).trim(), utterance: turn }); })
       .catch(() => {}).finally(() => { partialBusy = false; });
   }
   const gathered = () => { const samples = new Float32Array(heardSamples); let at = 0; for (const f of heard) { samples.set(f, at); at += f.length; } return samples; };
@@ -187,7 +187,7 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     try { text = String(text ?? (await timedStt(samples, { overAnswer, endedWithAnswer }))).trim(); } catch (e) { emit("error", { stage: "stt", message: String(e?.message ?? e) }); return step("error"); }
     if (turn !== generation || state !== "transcribing") return;
     marks.text = now();
-    emit("transcript", { text, ms: marks.text - marks.silence, ahead: early !== null });
+    emit("transcript", { text, ms: marks.text - marks.silence, ahead: early !== null, utterance: turn });
     if (keep && (await ask(kernels, "voice", { principal: "person", action: "keep", engine: "local", privacy, consent: keep.consent() ? "person" : "none" })) === "allow") keep.save(samples, text);
     if (!text) return step("error");
     await step("text");
