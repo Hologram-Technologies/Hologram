@@ -6,9 +6,9 @@ It extends `docs/CURSOR-PARITY.md` (the plan for Phases 1 to 3, gap rows CP-C1 t
 
 ## 1. Answer
 
-Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 17 are absent, 9 are deliberately different and 6 are out of scope because they need a server. Beside them are 10 capabilities only Holospace has (section 4): 4 on `main`, 3 in open pull requests, 2 partial (LexLean embedded in the editor; any agent starting cold), and 1, projecting full programs from the model, not done.
+Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 18 are absent, 9 are deliberately different and 5 are out of scope because they need a server. Beside them are 10 capabilities only Holospace has (section 4): 6 on `main`, 1 in an open pull request, 2 partial (LexLean embedded in the editor; any agent starting cold), and 1, projecting full programs from the model, not done.
 
-The absent and partial ones need eight new kernel words (proposed HK-72 to HK-79) and two amended ones (HK-61 `ghost`, HK-71 `source`). Section 5 specifies each. Section 6 is the three-phase plan that closes them.
+The absent and partial ones need eight new kernel words (proposed HK-75 to HK-82) and two amended ones (HK-61 `ghost`, HK-71 `source`). Section 5 specifies each. Section 6 is the three-phase plan that closes them.
 
 Two things decide what "drop-in replacement" can mean. The first is answered: in a project whose files are code, an agent only reads (section 7, Q1), so an existing repository is read and reviewed in Holo Build, not edited by the agent. The second is open: what LexLean can project (section 4, and Q2).
 
@@ -22,7 +22,7 @@ Cursor was read on 2026-12-03 by fetch, from its own pages only. Nothing below i
 - Not read today: Cursor's settings window section by section (no docs page lists it), the Editor window's own page, the hooks event list for the Agents Window past its first part, the Agent SDK and API reference, each integration's page, SSO, SCIM, analytics and compliance pages, the terminal UI's pages other than rules, hooks, MCP, permissions and the CLI reference. Rows that rest on the 2026-11-30 read (`docs/cursor-parity-sources/`) say "read 11-30".
 - Not found on any page read: the review buttons' names (Keep, Undo, Keep All, Undo All), to-do lists, commit message generation, the tool cards' labels. Their names in section 3 come from Cursor's forum as read on 2026-12-01 (`docs/cursor-parity-sources/cursor-ux.md`), a weaker source.
 
-Holospace was read at `main` 313b009 and at the heads of pull requests #26, #28, #30 and #32. Claim levels, kept apart as `AGENTS.md` R2 requires:
+Holospace was read at `main` 313b009 and at the heads of pull requests #26, #28, #30 and #32; #28 merged during this work, and the statuses below are corrected to `main` 4c68e1c on the Holospace session's word, checked against git. Claim levels, kept apart as `AGENTS.md` R2 requires:
 
 - **proved**: a kernel word registered at `build` in `agent/model/ids.toml`, its theorems proved by Lean's kernel when `prism-code build` runs. This session did not rerun the builds; it read the register.
 - **tested**: a module and its test exist on `main`. This session did not run the tests.
@@ -73,7 +73,7 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 | 22 | Checkpoints; "Restore Checkpoint" reverts files, keeps messages | agent/overview | checkpoints tagged per step, restored by label | HK-29 proved; `agent-branch.mjs`, `test/agent.test.mjs`; CP-C7 measured (restore 2 to 6 ms) | main |
 | 23 | Context ring and breakdown tray; older turns summarised near a full window | agent/prompting | none found | not done | absent |
 | 24 | Images dragged or pasted into the prompt | agent/prompting | figures' bytes by label for a vision model | #26 (sending them through each provider's image parts is open there) | PR |
-| 25 | Voice dictation and voice chat | agent/voice-chat; cursor.com/changelog/voice-chat | none | CP-C27 | out |
+| 25 | Voice dictation and voice chat | agent/voice-chat; cursor.com/changelog/voice-chat | none on `main`. A branch, `claude/speech-to-speech`, registers a voice kernel of its own (HK-70 `voice`, HK-72 `turn`, HK-73 `relay`, HK-74 `place`); unmerged, no pull request, not read here | CP-C27 says out of scope; the branch says otherwise | absent |
 | 26 | Conversation search and past chats | agent/overview | past chats in the panel | tested for the list | partial |
 | 27 | `/goal` and `/loop`: a long-lived objective | agent/overview, skills | none | not done | absent |
 | 28 | Tools: read, edit, search, shell, web, fetch rules, ask questions; no cap on calls | agent/overview | the same, each decided by the tool word; a cap per turn | HK-27 proved; `agent-tools.mjs`; tested | main |
@@ -148,7 +148,7 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 | 77 | SSO, SCIM, audit logs, analytics, admin API, compliance certificates | index only; read 11-30 | none; proofs and tests are the evidence | CP-C21, CP-C26 | out |
 | 78 | Plans, usage pools and billing | grok.com/pricing | none: the person's own key and a budget the model word holds | HK-25 proved | out |
 
-Rows 25 and 29 are out of scope because each needs a hosted model service of the vendor's; rows 75 to 78 because each needs a server of ours.
+Row 29 is out of scope because it needs a hosted model service of the vendor's; rows 75 to 78 because each needs a server of ours.
 
 ### 3.8 Counts
 
@@ -157,9 +157,9 @@ Rows 25 and 29 are out of scope because each needs a hosted model service of the
 | main | 3, 11, 12, 17, 22, 28, 30, 36, 39, 40, 46, 47, 50, 51, 52, 54, 57, 58, 62, 64, 70, 74 | 22 |
 | PR | 2, 24 | 2 |
 | partial | 1, 5, 6, 8, 15, 19, 21, 26, 32, 33, 41, 42, 44, 53, 55, 59, 60, 61, 63, 65, 71, 72 | 22 |
-| absent | 4, 7, 9, 10, 13, 14, 18, 20, 23, 27, 31, 34, 43, 48, 49, 66, 73 | 17 |
+| absent | 4, 7, 9, 10, 13, 14, 18, 20, 23, 25, 27, 31, 34, 43, 48, 49, 66, 73 | 18 |
 | different | 16, 35, 37, 38, 45, 56, 67, 68, 69 | 9 |
-| out | 25, 29, 75, 76, 77, 78 | 6 |
+| out | 29, 75, 76, 77, 78 | 5 |
 | total | | 78 |
 
 ## 4. What only Holospace has: the model is the source
@@ -168,20 +168,20 @@ These are not Cursor capabilities. They are the edge, and each has its own evide
 
 | # | Capability | Where | Level | Status |
 |---|---|---|---|---|
-| M1 | In a Prism project an agent writes only the model; what is derived is written only by the pinned toolchain | HK-71 `source`, `shell/test/specs/source.json`, `test/agent-source.test.mjs`, #28 | proved and tested in #28; not on `main` | PR |
-| M2 | Typed clients (JavaScript with TypeScript declarations, Rust, Python) generated from a verified app, byte for byte `npx prism-code generate`'s | `generate`, `prism.generate`, `test/generate.test.mjs`, #28 | tested in #28. These are bindings to the built app; none restates the model's logic | PR |
+| M1 | In a Prism project an agent writes only the model; what is derived is written only by the pinned toolchain | HK-71 `source`, `shell/test/specs/source.json`, `test/agent-source.test.mjs`, #28 | proved and tested; on `main` since #28 merged (4c68e1c) | main |
+| M2 | Typed clients (JavaScript with TypeScript declarations, Rust, Python) generated from a verified app, byte for byte `npx prism-code generate`'s | `generate`, `prism.generate`, `test/generate.test.mjs`, #28 | tested, on `main` since #28 merged. These are bindings to the built app; none restates the model's logic | main |
 | M3 | The whole Prism SDK in the tab, each verb with npx's output | `toolchain.mjs`, `sdk.mjs`, `test/parity.test.mjs`, `test/sdk-verbs.test.mjs`, HK-39 | proved (the pin rule), tested | main |
 | M4 | A change shown as verified only with a verdict naming the tree shown | HK-38 `claim`, `agent-speculate.mjs` | proved, tested | main |
 | M5 | An agent builds a proved app end to end from one sentence | `test/agent-tictactoe.test.mjs` | tested in Node with recorded model turns | main |
 | M6 | A shared app re-proved from its link in a fresh browser | `test/share-reprove.browser.test.mjs`, CP-P11 | measured: 1.8 to 4.8 s in three engines | main |
-| M7 | Edit to verdict in the page | `test/latency.browser.test.mjs`, #32 | measured, template app, medians: 1,673 / 5,232 / 5,445 ms (Chromium / Firefox / WebKit) before; 250 / 903 / 3,702 ms with labels standing for what the kept worker holds, unmerged. Target 1,000 ms; not met in WebKit | PR |
+| M7 | Edit to verdict in the page | `test/save-path.browser.test.mjs` on `main`; `test/latency.browser.test.mjs` in #32 | measured by the Holospace session, template app, medians, one Windows desktop, 2026-12-03: 1,673 / 5,232 / 5,445 ms (Chromium / Firefox / WebKit) before any hand-off by label; on `main` now 581 / 2,733 (Chromium / Firefox); with #32 on top 298 / 1,139. WebKit not measured since #32 was reworked (3,702 and 3,958 ms were runs of an earlier form). "An edit saved" is 1,351 ms in Chromium and 4,275 in Firefox, since the save path now also writes each language's client. Target 1,000 ms: met for an edit then check in Chromium, missed by about 140 ms in Firefox, unknown in WebKit | PR |
 | M8 | Full programs projected from the model to a target language | none here | not done. Reported by the LexLean session, not audited: Rust only, through LexLean's own compiler, with certificates Lean checks; no Java and none planned; "any target from the kernel" is planned, not built. A Rust-first validation was requested and has no result | absent |
 
-| M9 | LexLean embedded in the editor: ready before the first keystroke, a verdict with no command, `.lex.tex` a first-class language (diagnostics as you type, hover with a theorem's state, definitions, format), one pinned LexLean everywhere | `toolchain.mjs` (`warm()`, the build made ahead on save, the kept worker), `diagnostics.mjs`, HK-39; language features in Prism IDE not checked | tested for warm, build ahead and the pin rule; measured: a remembered check 0.05 to 0.6 s in three engines (`shell/README.md`). Editor language features: not checked | partial |
+| M9 | LexLean embedded in the editor: ready before the first keystroke, a verdict with no command, `.lex.tex` a first-class language (diagnostics as you type, hover with a theorem's state, definitions, format), one pinned LexLean everywhere | `toolchain.mjs` (`warm()`, the build made ahead on save, the kept worker), `diagnostics.mjs`, HK-39; what Prism IDE gives a `.lex.tex` file (highlighting, diagnostics as you type, hover) is unverified by this session and by the Holospace session | tested for warm, build ahead and the pin rule; measured: a remembered check 0.05 to 0.6 s in three engines (`shell/README.md`). Editor language features: not checked | partial |
 
 | M10 | Any agent starts cold: lexlean-mcp's tool names in the tab and over MCP, a module assembled from data with no syntax written, the vocabulary looked up, each refusal carrying its explanation, the skill delivered to any agent | D24 (the names); `agent-tools.mjs` and `agent-prism.mjs` (prism-code's verbs); `agent-rules.mjs` (the skill as an always-rule); `agent-mcp.mjs` (outside agents) | tested for prism-code's verbs, the skill rule and the bridge. The `lexlean_*` tools, the draft and lexicon tools and self-explaining refusals: not found | partial |
 
-Counts: M3 to M6 on `main` (4); M1, M2 and M7 in open pull requests (3); M9 and M10 partial (2); M8 not done (1).
+Counts: M1 to M6 on `main` (6); M7 in an open pull request (1); M9 and M10 partial (2); M8 not done (1).
 
 What follows from M2 and M8, said plainly: today "all code is a projection of the model" is true of typed clients that call the verified guest, and of nothing else. A person who wants a React page or an Express server in Holo Build today gets it as hand-written code in an open project, not as a projection.
 
@@ -189,11 +189,11 @@ What follows from M2 and M8, said plainly: today "all code is a projection of th
 
 Each word below is specified, not written. It belongs to the agent kernel (`agent/`, the on-demand fourth holo) unless said otherwise, and follows the repository's own way: a rule table `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`), rendered by `tools/kernel-words/kgen.py`, placed by `agent_kernel.py`, its brief entry first (the Prism skill's order, section 10), its row in `agent/model/ids.toml`, its scenario in `agent/features/suites/holospace.feature`, its planted defect in `agent/model/brief.toml` (the file #26 adds) so `prism-code defects` replays it.
 
-IDs: `main` runs to HK-68. #26 registers HK-69 `curate`; #28 registers HK-71 `source`. HK-70 appears in no branch read; whether it is reserved is not known. The proposals start at HK-72. Take the real next free ID from `agent/model/ids.toml` on `main` plus both pull requests at the moment of registering.
+IDs: on `main` (4c68e1c) the agent kernel runs to HK-68 plus HK-71 `source`. #26 (open) registers HK-69 `curate`. The unmerged branch `claude/speech-to-speech` registers HK-70 `voice`, HK-72 `turn`, HK-73 `relay` and HK-74 `place` in a voice kernel of its own. So the proposals start at HK-75, and the word first called `turn` here is `steer`, since the voice kernel has a `turn`. Every number below is provisional until that branch lands or is dropped; take the real next free ID from every `model/ids.toml` on `main` and every open branch at the moment of registering.
 
 Rules are written as the specs' own `says` lines; the first that matches answers. "Never" and "always" lines are the guarantees (`properties`), each a theorem.
 
-### HK-72 `project`: whether an output may be called projected from the model
+### HK-75 `project`: whether an output may be called projected from the model
 
 Purpose: keep "projected" honest. Closes M8, and governs M2.
 
@@ -222,7 +222,7 @@ Guarantees: never when writer is agent then projected; never when writer is agen
 
 Planted defect: rule 6 removed, so an ungated target is called projected. Body test: the IDE's label on a derived file is the word's answer, and a file under `.prism/` with no answer shows "not projected".
 
-### HK-73 `turn`: when a message starts, queues, steers or stops a run
+### HK-76 `steer`: when a message starts, queues, steers or stops a run
 
 Closes row 19. Today nothing proves that only the person steers an agent.
 
@@ -247,7 +247,7 @@ Guarantees: never when sender is model then start; never when sender is model th
 
 Planted defect: rule 3 removed, so a tool's output starts a turn. Body test: an interrupt lands at the next tool-call boundary, and a held message is sent after the turn in the order shown.
 
-### HK-74 `compact`: what may be replaced by a summary
+### HK-77 `compact`: what may be replaced by a summary
 
 Closes row 23.
 
@@ -269,7 +269,7 @@ Guarantees: never when item is rule then summarise; never when item is memory th
 
 Planted defect: a rule summarised. Body tests: a summary is marked as a model's text and never enters instructions (HK-33); the ring's numbers add up to the pack's token count.
 
-### HK-75 `link`: what a deeplink may add
+### HK-78 `link`: what a deeplink may add
 
 Closes row 9.
 
@@ -293,7 +293,7 @@ Guarantees: never when consent is no then add; never when source is model then a
 
 Planted defect: rule 4 removed. Body tests: a prompt link fills the composer and sends nothing; a server added by a link holds no grant (the tool word answers class 3 until the person classes its tools).
 
-### HK-76 `extend`: whether a skill, custom agent, command or plugin loads
+### HK-79 `extend`: whether a skill, custom agent, command or plugin loads
 
 Closes rows 18, 31, 32, 33, 34 and keeps row 35 as it is.
 
@@ -322,7 +322,7 @@ Guarantees: never when origin is fetched then load; never when origin is model t
 
 Planted defect: rule 5 removed, so a plugin whose bytes changed loads. Body tests: a skill's text still passes HK-33 before it becomes an instruction; a custom agent marked `readonly` gets read effect only from the tool word.
 
-### HK-77 `drive`: whether an agent's browser action runs
+### HK-80 `drive`: whether an agent's browser action runs
 
 Closes rows 49, 72, 73. A tab can drive only a frame it owns, so the scope is the app's own View and the holospace's own previews. Driving any site, as Cursor's desktop browser does, is not possible from a page and is not claimed.
 
@@ -351,7 +351,7 @@ Guarantees: never when target is other then do; never when secret is yes then do
 
 Planted defect: rule 3 removed. Body tests: what a read returns enters as untrusted and taints the session; Design Mode's annotation is a context item the context word admits like any other.
 
-### HK-78 `vcs`: whether a commit, push, pull request or review comment happens
+### HK-81 `vcs`: whether a commit, push, pull request or review comment happens
 
 Closes rows 42, 43, 44.
 
@@ -381,7 +381,7 @@ Guarantees: never when remote is other then do; never when principal is review a
 
 Planted defect: rule 8 removed, so an agent pushes without a yes. Body tests: the token is attached only by the secret worker (HK-24) to the granted host (HK-23); a commit message a model drafts is shown to the person before it is used.
 
-### HK-79 `authorize`: whether an OAuth token is kept
+### HK-82 `authorize`: whether an OAuth token is kept
 
 Closes row 60.
 
@@ -419,7 +419,7 @@ Amending a proved word re-proves it and re-pins the agent kernel. Whether to ame
 | 4, 5, 6, 7, 13, 14, 15, 21, 26 | interface only; the decisions under them already have words (ghost, hunk, apply, context, model) |
 | 10, 53, 55 | more facts for HK-26 `context` and HK-33 `instruct`, which already decide by path, ignore match and source |
 | 20 | a side chat or a fork is a new session over the same κ chain; each still asks every word |
-| 27 | a goal is a memory the person wrote (HK-62) plus queued turns (HK-73) |
+| 27 | a goal is a memory the person wrote (HK-62) plus queued turns (HK-76) |
 | 41 | depth is a budget the model word already holds |
 | 48 | a past chat is a context item of the person's own (HK-26) |
 | 59, 61, 63 | SSE, resources, prompts and ACP are transports and content; HK-23, HK-27 and HK-28 decide them. A resource's text is untrusted and taints (HK-31) |
@@ -434,11 +434,11 @@ At level `open`, in the agent kernel's register, each with a scenario naming its
 
 Each phase ends at a gate: every row at its target, its tests passing in Chromium, Firefox and WebKit, its planted defects refused, its budget met or the miss explained by a measurement, and `prism-code check`, `build` and `verify` passing in every kernel.
 
-**Phase 1. Model first, and it feels like Cursor.** Land the base: #28 (HK-71), #32 with its speed-up, #30. Then: Q1 answered and HK-71 amended to match; HK-61's `check` field; derived files shown read-only with their label and the verdict that holds them; Tab, edit, chat and agent working on models. The window: agents layout, chat tabs, the settings window under Ctrl+Shift+J with Cursor's section names, the shortcut table, queue and steer (HK-73), the context ring and compaction (HK-74). LexLean embedded in the editor (M9), and any agent starting cold on lexlean-mcp's tools (M10). Rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7, M9, M10. Budget: edit to verdict 1,000 ms median in each engine on the template app. A keystroke's check in 100 ms is a target only: LexLean has no per-file incremental check that its session knows of, and reads every module again per job.
+**Phase 1. Model first, and it feels like Cursor.** Land the base: #32 with its speed-up, #30 (#28 is in). The HK-71 amendments are new work on `main`: a proved word, its theorems, vectors, the agent kernel's holo and the shell's pin change together, by the `tools/kernel-words` scripts, as one change, after #26 lands, since #26 rebuilds the same kernel. Then: Q1 answered and HK-71 amended to match; HK-61's `check` field; derived files shown read-only with their label and the verdict that holds them; Tab, edit, chat and agent working on models. The window: agents layout, chat tabs, the settings window under Ctrl+Shift+J with Cursor's section names, the shortcut table, queue and steer (HK-76), the context ring and compaction (HK-77). LexLean embedded in the editor (M9), and any agent starting cold on lexlean-mcp's tools (M10). Rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7, M9, M10. Budget: edit to verdict 1,000 ms median in each engine on the template app. A keystroke's check in 100 ms is a target only: LexLean has no per-file incremental check that its session knows of, and reads every module again per job.
 
-**Phase 2. Feature complete.** What a Cursor project carries and a Cursor user reaches for: skills, custom agents, commands and plugins (HK-76); deeplinks (HK-75); MCP OAuth, resources and prompts (HK-79); source control, pull requests and review of them (HK-78); the browser tool and Design Mode on the app's own View (HK-77); VS Code import; images in a prompt; side chats and forks; the remaining partial rows. Rows 7 to 10, 14, 18, 20, 24, 27, 31 to 34, 41 to 44, 48, 49, 53, 55, 59 to 61, 63, 65, 66, 71 to 73. Budget: no new first-visit bytes; each new surface opens in 300 ms.
+**Phase 2. Feature complete.** What a Cursor project carries and a Cursor user reaches for: skills, custom agents, commands and plugins (HK-79); deeplinks (HK-78); MCP OAuth, resources and prompts (HK-82); source control, pull requests and review of them (HK-81); the browser tool and Design Mode on the app's own View (HK-80); VS Code import; images in a prompt; side chats and forks; the remaining partial rows. Rows 7 to 10, 14, 18, 20, 24, 27, 31 to 34, 41 to 44, 48, 49, 53, 55, 59 to 61, 63, 65, 66, 71 to 73. Budget: no new first-visit bytes; each new surface opens in 300 ms.
 
-**Phase 3. Projection, and proof of replacement.** HK-72 `project`, with a validation gate per target and Rust first, started only when the LexLean session's validation has a result; a target's builds are made in LexLean's repository and arrive pinned by label, since no outside compiler runs here. Then the evidence that a Cursor user can switch: a Cursor project opened unchanged, the shortcut table replayed key by key, the whole flow with the network off, a security review, and the three-engine suite on a second machine and on Safari itself. Rows M2, M8 and the closing evidence. Budget: a projection of the template app in 5 s; every Phase 1 and 2 budget held.
+**Phase 3. Projection, and proof of replacement.** HK-75 `project`, with a validation gate per target and Rust first, started only when the LexLean session's validation has a result; a target's builds are made in LexLean's repository and arrive pinned by label, since no outside compiler runs here. Then the evidence that a Cursor user can switch: a Cursor project opened unchanged, the shortcut table replayed key by key, the whole flow with the network off, a security review, and the three-engine suite on a second machine and on Safari itself. Rows M2, M8 and the closing evidence. Budget: a projection of the template app in 5 s; every Phase 1 and 2 budget held.
 
 Out of scope in all three, because each needs a server of ours: rows 25, 29, 75 to 78. Kept different on purpose: rows 16, 35, 37, 38, 45, 56, 67, 68, 69.
 
@@ -448,7 +448,7 @@ None is assumed. Each blocks only the work named.
 
 - **Q1. What does an agent do in a project whose files are code? Answered 2026-12-03: it only reads.** The owner's answer, given in the session that wrote this map and recorded as stated, not through the Qortara runtime. In an open project (HK-71's mode `open`: ordinary Node projects in the tab, a Cursor user's existing repository) an agent reads, searches, explains and reviews, and writes nothing. Tab and Edit Selection are off in such files, since each is the AI writing code. What follows, said plainly: a Cursor user's existing code is not editable by the agent in Holo Build; "drop-in" for that repository means the same window, reading and review, with edits made by the person. An agent writes only once the person has started a Prism project. Recording this under `docs/qortara/governance-actions/` is the build session's first step.
 - **Q1a. Opened by that answer: may an agent run commands in an open project?** A command can write files (`npm install`, a redirect), which the `source` word does not see. Options: no commands there; only commands the person runs; commands as today under HK-30. Blocks: the agent's terminal in open projects.
-- **Q2. What may be called projected, and when?** Until LexLean's Rust validation has a result, may any output be labelled projected, or only "bindings"? Is Rust first accepted as the only target for Phase 3? Blocks: HK-72's `target` gate.
+- **Q2. What may be called projected, and when?** Until LexLean's Rust validation has a result, may any output be labelled projected, or only "bindings"? Is Rust first accepted as the only target for Phase 3? Blocks: HK-75's `target` gate.
 - **Q3. Certified Rust is produced by LexLean's native compiler; the LexLean in the tab is a check-only build that refuses a production build (LLC0205).** Whether a full build could run in a tab is untested. (#28's plan text gives "about 1.5 GB a module" for native Lean; the LexLean session says that figure is not its own and has no measurement behind it.) Is a run on the person's own device, as a background task, within "100% browser native", or does projection wait until it runs in the tab? Blocks: Phase 3.
 - **Q4. Which Cursor is the familiar one?** The classic Editor window with a side panel, or the Agents Window that Cursor now leads with. Blocks: row 4's layout.
 - **Q5. Ctrl+K.** Follow Cursor today (the selection goes to the agent) or keep Edit Selection, which Cursor retired in 3.28?
@@ -456,12 +456,12 @@ None is assumed. Each blocks only the work named.
 - **Q7. Hooks.** Stay as signed policy only, with no person-written program run on an agent's events?
 - **Q8. A git implementation in the tab.** None was found. Add one as a locked dependency (R6), or keep to the code host's API with the person's token?
 - **Q9. Amend proved words (HK-61, HK-71) or add words beside them?**
-- **Q10. Who allocates HK ids across #26, #28 and this work, and is HK-70 reserved?**
+- **Q10. Who allocates HK ids across #26, the voice branch and this work?** The voice branch holds HK-70 and HK-72 to HK-74; this map's numbers are provisional.
 - **Q11. Plugins.** Read Cursor's plugin format and marketplace, or only plugins by κ from a registry the person names? D17 already says no Cursor or Grok marks in the product.
 - **Q12. Providers.** Add Azure OpenAI and AWS Bedrock? Their browser access is not checked.
 - **Q13. If WebKit cannot reach 1,000 ms edit to verdict** (it keeps a fresh worker per job today), is a measured miss acceptable for a phase gate?
 - **Q14. Does "any browser" include Safari itself and phones in the gate?** Every WebKit number here is Playwright's build on Windows.
-- **Q15. Confirm out of scope:** cloud VMs, automations, chat-tool and tracker bots, hosted apps, SSO and SCIM, voice.
+- **Q15. Confirm out of scope:** cloud VMs, automations, chat-tool and tracker bots, hosted apps, SSO and SCIM. Voice was listed here until a branch began building it in the tab; is it in scope?
 - **Q16. Where the new interface lives.** In the Holospace extension, or upstream in Prism IDE (D12 chose the extension for the panel).
 - **Q20. Which kernel is "the LexLean kernel embedded in the IDE"?** The pinned LexLean and Lean's kernel as WebAssembly, which the tab already loads, or the reference kernel of LexLean PR 651, which `docs/KERNELS.md` says has no browser form.
 - **Q21. A hosted LexLean gateway.** `docs/KERNELS.md` records one that keeps what it is sent, unlisted. May a person point Holo Build at one at all? Proposed: only as a host they granted, never by default, never for a local or private holospace.
@@ -477,8 +477,11 @@ Its answers, as reported by that session and not audited here:
 
 - Rust only, no Java, "any target" not built: stands. The certificates are, per LexLean's README, a kernel-checked relation between each lowered program and its source denotation, plus a differential against rustc; that session has not yet run or audited them.
 - The Rust-first validation has no result and no promised date. Its setup is done and it is queued behind two long runs for LexLean PR 651.
-- HK-72's conditions are sound, with one addition taken into the `bytes` field: bind the label to the compiler-semantics ID and the target's digest as well as the app.
+- HK-75's conditions are sound, with one addition taken into the `bytes` field: bind the label to the compiler-semantics ID and the target's digest as well as the app.
 - No measurement exists for a one-file check under 100 ms.
+- Run by the Holospace session in the tab: the LexLean that prism-code 0.11.14 ships is 0.4.3, check-only. `production targets` answers; `production build --request` is refused with LLC0205. So projecting to Rust in the tab is not available today. LexLean's session expects projection on an edit to come from an adapter from κ to Rust (a fragment at first, not fast yet), and release builds from a native or CI bundle that the tab replays with `verify-artifact`.
+- First validation figures, from the LexLean session, native compiler built from release/v0.5: a production build of one small module exported 3 Rust packages in 4 min 51 s, Lean's verification included; each package is `Cargo.toml`, `src/lib.rs`, `package.json` and `provenance.json`; the project directory with build and verification outputs is 8 MB. Full results are still to come.
+- Two findings from that run that touch this repository: a byte-string root must declare `effects: [allocation]` and targets rust-std only (LLT4005 otherwise); and `HolospaceStart.startDispatch`'s declared `axioms: [Quot.sound, propext]` is refused by that compiler (LLV7005, observed none), so the module does not verify unchanged under both the pinned 0.4.3 and release/v0.5. Whether 0.4.3 really observes those axioms is unconfirmed.
 - For an editor (row M9), read from the native compiler 0.4.0 and not yet called in the tab's check-only WebAssembly 0.4.3: diagnostics with code, file, line and column, and `fmt`, exist; hover and go to definition have no query, but `build` writes `declarations/<Module>.json` and `maps/<Module>.map.json`, which hold what both need; a module's κ is in no released LexLean.
 - Q20: the reference kernel slice of PR 651 has no browser form; one is planned in that plan's third phase, with no date. The pinned LexLean plus Lean's kernel is the right meaning of "the kernel" for what the IDE can build on now.
 
@@ -502,16 +505,16 @@ No new kernel word is needed: a `lexlean_*` call is a tool call (HK-27), a modul
 
 ### 9.1 Requests to upstream, so "no syntax to begin" rests on LexLean itself
 
-Proposed 2026-12-03 and passed to the LexLean session as feedback; none is filed as an issue, which is the owner's step. Recommended route: LexLean gains commands for what its SDK already does, prism-code pins that LexLean, and the tab serves lexlean-mcp's tool names over them. One reader of the language, the same bytes in the tab and under `npx`, nothing reimplemented here.
+Proposed 2026-12-03 and passed to the LexLean session, which found all six reasonable and rejected none. Its routing and order: U3, U1, U2 first (cheap, LexLean's own); U5 and U6 are tests to run on the Holospace side before they are requests; U4 is the largest, has no incremental check under it, and is tied to the per-module κ of the unmerged PR 651, so no 100 ms promise rests on it. Recommended route: LexLean gains commands for what its SDK already does, prism-code pins that LexLean, and the tab serves lexlean-mcp's tool names over them. One reader of the language, the same bytes in the tab and under `npx`, nothing reimplemented here.
 
 | # | Request | Why | Unblocks |
 |---|---|---|---|
 | U1 | Commands (or exports) in the check-only build for `assemble`, `read_module`, `write_module`, `declaration_spans` | they are library functions today; a command-line WebAssembly module cannot reach them | `lexlean_draft_assemble`, `lexlean_draft_read`: a module handed over as data |
-| U2 | A command that searches and reads a profile's lexicon | the vocabulary is closed and a guessed form is refused; no command reads it | `lexlean_lexicon_search`, `lexlean_lexicon_read` |
-| U3 | `check`'s JSON diagnostics able to carry each code's `explain` entry | one result an agent can repair from, with no second call | self-explaining refusals |
+| U2 | A command that searches and reads a profile's lexicon | the vocabulary is closed and a guessed form is refused; no command reads it (a build writes `lexicons/<Module>.closure.json`, so a read may partly exist; a search does not) | `lexlean_lexicon_search`, `lexlean_lexicon_read` |
+| U3 | `check`'s JSON diagnostics able to carry each code's `explain` entry | one result an agent can repair from, with no second call; a client can do it today with two calls, so it is a convenience, not a blocker | self-explaining refusals |
 | U4 | A check of one changed module that does not read every module again | the 100 ms keystroke target has nothing under it | Tab's `check` field, diagnostics as you type |
 | U5 | `declarations` and `maps` available without a full build, or `build` confirmed in the check-only module with its cost | hover and go to definition need them | row M9 |
-| U6 | `production verify-artifact` confirmed in the check-only module, and a projection bundle's format and size | what a tab can check of a projection made elsewhere | HK-72, Phase 3 |
+| U6 | `production verify-artifact` confirmed in the check-only module, and a projection bundle's format and size | what a tab can check of a projection made elsewhere | HK-75, Phase 3 |
 
 What the data form does and does not remove: it removes spelling, since LexLean writes the notation. It does not remove modelling: an agent must still say which declarations, types and theorems it wants. The rest of the cold start is examples and feedback: the skill's reference and example apps, rule tables for decision words, and refusals that explain themselves.
 
@@ -523,12 +526,12 @@ Checked 2026-12-03 against `npx prism-code@latest --help`, a fresh `npx prism-co
 |---|---|
 | The release | `latest` is 0.11.14, published 2026-12-01, the release this repository pins. A bare `npx prism-code` on this machine runs an installed 0.11.13; name the version. |
 | The template | init wrote 58 files of `UOR-Foundation/template`. Its `AGENTS.md`, `template.lock`, `TEMPLATE-CONTRACT.md` and `template-contract.json` are byte for byte this repository's and `agent/`'s. |
-| Where the skill lands | `.claude/skills/prism` and `.agents/skills/prism`. The second is a folder Cursor reads skills from (row 32), so a Prism project is already a Cursor-shaped project; HK-76 `extend` must load that skill only when `prism-code skill verify` holds (HK-39 today). |
+| Where the skill lands | `.claude/skills/prism` and `.agents/skills/prism`. The second is a folder Cursor reads skills from (row 32), so a Prism project is already a Cursor-shaped project; HK-79 `extend` must load that skill only when `prism-code skill verify` holds (HK-39 today). |
 | Claim levels | `build`, `some-true`, `open`. This map's "proved" is `build`; "tested" and "measured" are `open`. Cursor's facts are quoted with their page, not registered. |
 | Order of work | The skill puts a brief (`model/brief.toml`) before the model, and `manifest` before `build`. Section 5 now names the brief; the prompt gives the order. |
 | Refusals | R5 asks each public failure to be registered. Section 5's words answer `refuse` and register no `failure` row, as the existing words do. Q18. |
 | Verbs named in these documents | All ship in 0.11.14: `init`, `manifest`, `check`, `eval`, `build`, `verify`, `vectors`, `run`, `record`, `replay`, `lock`, `brief`, `defects`, `generate`, `inspect`, `design`, `skill verify`, `push`. `audit` is the shell's own, not prism-code's. |
-| Projection | No verb projects a full program. `generate` writes "bindings and a typed client"; `export` writes a browser export. So M8 and HK-72's `certified` kind rest on LexLean alone, outside the SDK. |
+| Projection | No verb projects a full program. `generate` writes "bindings and a typed client"; `export` writes a browser export. So M8 and HK-75's `certified` kind rest on LexLean alone, outside the SDK. |
 | Outside compilers | The skill forbids one in a Prism project. A Rust target's wasm and ARM builds therefore cannot be made here; Phase 3 takes that evidence from LexLean's repository, pinned by label. |
 | Design Mode (row 73) | prism-code has `edit`: it changes an app's page where it runs and writes each change to `view/`. That is the SDK's own answer to Design Mode, on a local port today; whether it runs in the tab was not checked. |
 | An app's page | Built from the SDK's design system; `check` refuses `design.` violations. It is code inside a Prism project, and by Q19's answer an agent never writes it. |
