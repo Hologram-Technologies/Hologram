@@ -9,6 +9,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { CASES } from "./wasi-cases.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -37,7 +38,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(url);
       const outcome = await page.evaluate(async () => {
         const wasi = await import("./wasi.mjs");

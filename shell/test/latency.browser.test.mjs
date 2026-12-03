@@ -25,6 +25,7 @@ import test from "node:test";
 import { TOOLCHAIN, labelOf, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
+import { noting } from "./page-errors.mjs";
 
 /** The goal for every step, in every engine: reported against, not asserted. */
 export const TARGET_MS = 1000;
@@ -37,6 +38,9 @@ export const BUDGET_MS = {
 const PLANT_MS = 30_000;
 /** Rules added at once for the larger model. */
 const GROWN = 25;
+/** What a job says when its worker could not hold Lean's kernel, and how many such a WebKit run may lose. */
+const LOST = /Out of memory|Out of bounds memory access|kernel\.unavailable/;
+const MAX_LOST = 3;
 const ROUNDS = Number(process.env.LATENCY_ROUNDS ?? 5);
 const PLANTED = process.env.LATENCY_PLANT === "1";
 
@@ -79,7 +83,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.route(`${SOURCE}*`, async (route) => {
         const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
         try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
@@ -88,13 +92,28 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.goto(`${url}space.html#app=${app}&holo=${encodeURIComponent(`${url}fixtures/template.proof.holo`)}`);
       await page.waitForFunction(() => window.holospace?.terminal !== undefined, null, { timeout: 120_000 });
       await page.evaluate(() => window.holospace.terminal.open());
-      const run = (line) => page.evaluate(async ([text, plant]) => {
+      const ask = (line) => page.evaluate(async ([text, plant]) => {
         const started = performance.now();
         if (plant > 0) await new Promise((done) => setTimeout(done, plant));
         window.holospace.terminal.type(`${text}\r`);
         await window.holospace.terminal.idle();
         return { status: window.holospace.terminal.shell.status, ms: Math.round(performance.now() - started), screen: window.holospace.terminal.screen().join("\n") };
       }, [line, PLANTED ? PLANT_MS : 0]);
+      // WebKit gives each job a worker of its own (README, Known limits), and now and then such a worker cannot open
+      // Lean's kernel: the job ends in a trap, "Out of memory" or "Out of bounds memory access" (seen on a desktop in
+      // about half the runs, and once on the runner). That is a defect of its own, written down and not fixed here.
+      // So that one lost worker in twenty does not fail a run, a job lost that way in WebKit is asked once more and
+      // counted; a second loss, or more than MAX_LOST of them, fails the test. No other engine is given this.
+      let lost = 0;
+      const lostWorker = (answer) => name === "webkit" && !PLANTED && answer.status !== 0 && LOST.test(answer.screen.split("\n").filter((row) => row.trim() !== "").slice(-4).join("\n"));
+      const run = async (line) => {
+        const answer = await ask(line);
+        if (!lostWorker(answer)) return answer;
+        lost += 1;
+        const again = await ask(line);
+        assert.ok(!lostWorker(again), `the job was lost twice running: ${again.screen.split("\n").slice(-6).join(" | ")}`);
+        return again;
+      };
       /** The model with `text` put before its application record: one write, as an editor's save is. */
       const edit = (text) => page.evaluate(async ([path, added]) => {
         const ws = window.holospace.terminal.workspace;
@@ -166,6 +185,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         if (mid > TARGET_MS) short.push(step);
       }
       t.diagnostic(`${name}: steps over the ${TARGET_MS} ms target: ${short.join(", ") || "none"}`);
+      if (name === "webkit") t.diagnostic(`${name}: jobs lost to a worker that could not hold the kernel, each asked once more: ${lost} (at most ${MAX_LOST})`);
+      assert.ok(lost <= MAX_LOST, `${lost} jobs were lost to a worker that could not hold the kernel, more than ${MAX_LOST}`);
       assert.deepEqual(over, [], "every step's median is within its budget");
       assert.deepEqual(errors, []);
     } finally {

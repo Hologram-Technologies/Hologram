@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { labelOf } from "../store.mjs";
 import { reloadOffline, restore } from "./offline-reload.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -45,7 +46,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const context = await browser.newContext({ viewport: { width: 1100, height: 900 } });
       const page = await context.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const asked = [];
       context.on("request", (request) => asked.push(new URL(request.url()).pathname));
       const opened = async () => {
