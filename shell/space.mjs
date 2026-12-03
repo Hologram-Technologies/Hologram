@@ -34,6 +34,7 @@ import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel, stunOf } from "./relay
 import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
+import { linkWorkspace } from "./machine-workspace.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { storedAuthority } from "./machine-ca.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
@@ -576,6 +577,13 @@ async function begin() {
     // The machine's console, for a page or a test that types at it: `listener(text)` is given what it prints.
     window.holospace.terminal = (listener) => machine.terminal(listener);
     linux.console = (listener) => machine.terminal(listener);
+    // A Linux machine's /workspace is this holospace's workspace (machine-workspace.mjs): what it writes there is
+    // kept, and what the IDE saves is there for it. #workspace=0 leaves the machine's folder its own.
+    if (parts.record.prompt && asked.get("workspace") !== "0") {
+      const shared = linkWorkspace({ guest: machine.shared, host: space.workspace, onError: (error) => tell("workspace-error", { message: String(error?.message ?? error) }) });
+      addEventListener("pagehide", () => { shared.stop(); shared.pass(); });
+      window.holospace.workspaceLink = Object.freeze({ status: () => shared.status(), pass: () => shared.pass() });
+    }
     // A machine with a display (its record says so, or #display): its screen drawn here once it shows
     // something, its keyboard and tablet the canvas's own.
     if (parts.record.display || asked.has("display")) {

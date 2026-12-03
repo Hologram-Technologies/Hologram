@@ -402,6 +402,16 @@ const handlers = {
     tellSize();
     return true;
   },
+  // The machine's shared folder (the guest's /workspace, 9p), for the page to keep it as the holospace's workspace
+  // (machine-workspace.mjs): a folder's entries, a file's bytes, a file written (parents made), a path removed.
+  wsList({ path = "" }) {
+    if (!machine || typeof machine.ws_list_path !== "function") return null;
+    const listed = path ? machine.ws_list_path(path) : machine.ws_list();
+    return listed ? JSON.parse(listed) : null;
+  },
+  wsRead({ path }) { return machine?.ws_read_path?.(path) ?? null; },
+  wsWrite({ path, bytes }) { if (!machine) refuse("machine.not-running", "the machine is not running"); machine.ws_write_path(path, new Uint8Array(bytes)); return true; },
+  wsDelete({ path }) { return machine?.ws_delete_path?.(path) ?? false; },
   /**
    * What changed on the machine's display since the last frame asked for: { width, height, y0, rows, pixels }, the
    * band of rows from the first that changed to the last, pixels as the guest keeps them (B, G, R, unused), handed

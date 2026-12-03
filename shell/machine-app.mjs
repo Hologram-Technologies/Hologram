@@ -253,6 +253,13 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     hotBytes: started.hotBytes ?? null,
     /** For a machine resumed by name: what has arrived so far, and how. */
     lazyStatus: () => call("lazyStatus"),
+    /** The machine's shared folder (the guest's /workspace), as machine-workspace.mjs's `guest`. */
+    shared: Object.freeze({
+      list: (path) => call("wsList", { path }),
+      read: async (path) => { const bytes = await call("wsRead", { path }); return bytes ? new Uint8Array(bytes) : undefined; },
+      write: (path, bytes) => { const copy = new Uint8Array(bytes).slice(); return call("wsWrite", { path, bytes: copy.buffer }, [copy.buffer]); },
+      remove: (path) => call("wsDelete", { path }),
+    }),
     run: (command) => (queue = queue.then(() => answer(command), () => answer(command))),
     output: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
     /**

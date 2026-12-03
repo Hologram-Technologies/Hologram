@@ -2140,6 +2140,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const size = await page.evaluate(() => /size-(\d+)x(\d+)/.exec(document.querySelector("#terminal-screen .xterm-rows").textContent).slice(1).map(Number));
       assert.equal(size[0], rows, `stty size ${size.join("x")}, the terminal ${rows} rows`);
       console.log(`# ${name}: Debian's console is ${size[1]} columns by ${size[0]} rows, the terminal's size`);
+      // Debian's /workspace is the holospace's workspace: what it writes there is kept across a reload.
+      assert.equal(await page.evaluate(() => window.holospace.ask("echo kept-$((6*7)) > /workspace/kept.txt; cat /workspace/kept.txt")), "kept-42");
+      await page.evaluate(() => window.holospace.workspaceLink.pass());
+      await page.reload();
+      await page.waitForFunction(() => window.holospace?.ready === true || window.holospace?.error, null, { timeout: 300_000 });
+      assert.equal(await page.evaluate(() => window.holospace.ask("cat /workspace/kept.txt")), "kept-42");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
