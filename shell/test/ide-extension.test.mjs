@@ -329,3 +329,71 @@ test("LexLean as you type: an answer for a document that moved is dropped; other
   for (let i = 0; i < 7; i += 1) { const at = performance.now(); await w.check({ path: w.MODEL, text: w.saved + " ".repeat(i) }); times.push(performance.now() - at); }
   t.diagnostic(`a keystroke's LexLean check: median ${Math.round([...times].sort((x, y) => x - y)[3])} ms of 7 (Node, the template app, in-process host)`);
 });
+
+// Cursor's keys (docs/HOLO-BUILD-PLAN.md, step 1.12), read from its keyboard-shortcuts reference on 2026-12-03: what
+// each key runs here, and what each command does. The keys a browser keeps for itself (new chat, chat tabs) and the
+// ones that need a queue or a layout are not here; the manifest test below names every row that is.
+test("Cursor's keys: the selection to a new chat or the open one, cancel, the next mode, and the settings in the shell's page", async () => {
+  const w = await world([]);
+  const posted = [];
+  const webview = { options: {}, cspSource: "x", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { webview.receive = f; } };
+  w.providers.view.resolveWebviewView({ webview });
+  await webview.receive({ type: "ready" });
+  w.editor.document = { uri: { scheme: "file", path: "/workspace/app/main.js" }, version: 1, getText: () => "" };
+  w.editor.selection = { active: { line: 1 }, start: { line: 1 }, end: { line: 2 }, isEmpty: false };
+
+  // Ctrl+L: a new chat, then the selection in it, in that order.
+  posted.length = 0;
+  await w.commands.get("holospace.addToNewChat")();
+  const kinds = posted.filter((m) => m.type === "new" || m.type === "pills");
+  assert.deepEqual(kinds, [{ type: "new" }, { type: "pills", pills: [{ path: "app/main.js", lines: [2, 3] }] }]);
+  // Ctrl+Shift+L: the selection into the chat that is open; no new chat.
+  posted.length = 0;
+  await w.commands.get("holospace.addToChat")();
+  assert.deepEqual(posted.filter((m) => m.type === "new"), []);
+  assert.deepEqual(posted.find((m) => m.type === "pills"), { type: "pills", pills: [{ path: "app/main.js", lines: [2, 3] }] });
+  // Ctrl+Shift+Backspace and Ctrl+. are the panel's to carry out: it is told, and decides nothing by it.
+  posted.length = 0;
+  await w.commands.get("holospace.stop")();
+  await w.commands.get("holospace.nextMode")();
+  assert.deepEqual(posted.filter((m) => m.type === "stop" || m.type === "cycle"), [{ type: "stop" }, { type: "cycle", what: "mode" }]);
+
+  // Ctrl+Shift+J: the settings are the shell's page. A holospace that shows none says so, and the person is told.
+  await w.commands.get("holospace.settings")();
+  assert.ok(w.shown.some((x) => /AI settings/.test(x.warning ?? "")), JSON.stringify(w.shown));
+  let shown = 0;
+  assert.equal(await answer({ kernels, walled: true, space: {}, build: {}, ai: {}, showSettings: () => { shown += 1; } }, "ai.settings", [{}]), true);
+  assert.equal(shown, 1, "the shell's own page was asked to show its settings");
+  await assert.rejects(answer({ kernels, walled: true, space: {}, build: {}, ai: {} }, "ai.settings", [{}]), { code: "ide.refused" });
+  await assert.rejects(answer({ kernels, walled: false, space: {}, build: {}, ai: {}, showSettings: () => { shown += 1; } }, "ai.settings", [{}]), { code: "ide.refused" }, "an IDE that is not walled is answered nothing");
+  assert.equal(shown, 1);
+});
+
+test("Cursor's keys: every key the manifest binds runs a command the extension registers, with Cursor's key for it", async () => {
+  const w = await world([]);
+  const manifest = require("../ide-extension/package.json");
+  const declared = new Set(manifest.contributes.commands.map((c) => c.command));
+  for (const binding of manifest.contributes.keybindings) {
+    assert.ok(w.commands.has(binding.command), `${binding.command} is registered`);
+    assert.ok(declared.has(binding.command), `${binding.command} is declared`);
+  }
+  const keysOf = (command) => manifest.contributes.keybindings.filter((b) => b.command === command).map((b) => [b.key, b.mac ?? b.key]);
+  // Cursor's reference, the rows carried here: action -> [Windows and Linux, Mac].
+  const CURSOR = {
+    "holospace.toggleAgent": [["ctrl+i", "cmd+i"], ["ctrl+l", "cmd+l"]],
+    "holospace.addToNewChat": [["ctrl+l", "cmd+l"]],
+    "holospace.addToChat": [["ctrl+shift+l", "cmd+shift+l"]],
+    "holospace.stop": [["ctrl+shift+backspace", "cmd+shift+backspace"]],
+    "holospace.nextMode": [["ctrl+.", "cmd+."]],
+    "holospace.settings": [["ctrl+shift+j", "cmd+shift+j"]],
+    "holospace.keepFile": [["ctrl+enter", "cmd+enter"]],
+    "holospace.undoFile": [["ctrl+shift+backspace", "cmd+shift+backspace"]],
+  };
+  for (const [command, keys] of Object.entries(CURSOR)) assert.deepEqual(keysOf(command).sort(), keys.sort(), command);
+  // One key, two meanings, told apart as Cursor tells them: by whether there is a selection, or a review open.
+  const when = (command, key) => manifest.contributes.keybindings.find((b) => b.command === command && b.key === key)?.when ?? "";
+  assert.match(when("holospace.addToNewChat", "ctrl+l"), /editorHasSelection/);
+  assert.match(when("holospace.toggleAgent", "ctrl+l"), /!editorHasSelection/);
+  assert.match(when("holospace.stop", "ctrl+shift+backspace"), /!holospace\.reviewing/);
+  assert.match(when("holospace.undoFile", "ctrl+shift+backspace"), /holospace\.reviewing/);
+});

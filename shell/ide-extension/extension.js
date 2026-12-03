@@ -310,6 +310,22 @@ function activate(context) {
     if (view && panelReady) view.webview.postMessage(message); else heldNew = message;
   });
   reg("holospace.toggleAgent", () => focusAgent());
+  // Cursor's keys (its keyboard-shortcuts reference): Ctrl/Cmd+L puts the selection in a new chat, Ctrl/Cmd+Shift+L
+  // adds it to the chat that is open, Ctrl/Cmd+Shift+Backspace cancels what is running, Ctrl/Cmd+. moves to the next
+  // mode, and Ctrl/Cmd+Shift+J opens the AI settings, which are the shell's own page: no key is ever typed in the IDE.
+  reg("holospace.addToNewChat", async () => {
+    const p = selectionPill();
+    await focusAgent();
+    const messages = [{ type: "new" }, ...(p ? [{ type: "pills", pills: [p] }] : [])];
+    if (p) pills.push(p);
+    if (view && panelReady) for (const m of messages) view.webview.postMessage(m); else heldNew = messages[0];
+  });
+  reg("holospace.stop", () => { view?.webview.postMessage({ type: "stop" }); });
+  reg("holospace.nextMode", async () => { await focusAgent(); view?.webview.postMessage({ type: "cycle", what: "mode" }); });
+  reg("holospace.settings", async () => {
+    try { await call("ai.settings", {}); }
+    catch (error) { vscode.window.showWarningMessage(`The AI settings are the holospace's own page: ${error?.message ?? error}`); }
+  });
   reg("holospace.addToChat", async () => { const p = selectionPill(); if (p) { pills.push(p); view?.webview.postMessage({ type: "pills", pills: [p] }); } await focusAgent(); });
   reg("holospace.inlineEdit", async () => {
     const e = vscode.window.activeTextEditor; const path = e && relOf(e.document.uri);

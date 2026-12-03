@@ -8,9 +8,12 @@ hunk word (HK-60) for each Keep and Undo, the ghost word (HK-61) for each Tab su
 
 | Surface | Keys (Windows / macOS) | What decides |
 |---|---|---|
-| Agent panel: modes Agent, Plan, Debug, Ask; model; @ context; / Prism commands; past chats; tool cards; Restore checkpoint; Keep all / Undo all | Ctrl+I / Cmd+I open, Ctrl+Shift+L / Cmd+Shift+L new, Shift+Tab mode, Ctrl+/ model, Enter send, Esc stop | model, tool (Ask and Plan only read), apply |
+| Agent panel: modes Agent, Plan, Debug, Ask; model; @ context; / Prism commands; past chats; tool cards; Restore checkpoint; Keep all / Undo all | Ctrl+I / Cmd+I open, Shift+Tab mode, Ctrl+/ model, Enter send, Esc stop | model, tool (Ask and Plan only read), apply |
 | @ context: files, lines of a file, folders, a symbol (where it is defined), Terminal (the holospace's last output), Problems, Git changes (the agent's branch) | @ in the composer | context, one item at a time |
-| Add selection to chat | Ctrl+L / Cmd+L | context |
+| Add selection to a new chat (Cursor's Ctrl+L); with no selection the key toggles the panel | Ctrl+L / Cmd+L | context |
+| Add selection to the open chat (Cursor's Ctrl+Shift+L); with no selection the key starts a new agent | Ctrl+Shift+L / Cmd+Shift+L | context |
+| Cancel generation; next mode | Ctrl+Shift+Backspace / Cmd+Shift+Backspace; Ctrl+. / Cmd+. | nothing: the panel is told |
+| AI settings: shown in the holospace's own page, where keys are typed; never in the IDE | Ctrl+Shift+J / Cmd+Shift+J | nothing crosses the channel (`ai.settings`) |
 | Edit selection | Ctrl+K / Cmd+K with a selection | model, apply; lands on the branch for review |
 | Review: a diff per file, Keep / Undo on every hunk, Keep File / Undo File, file counter | Ctrl+Shift+Y / Cmd+Y keep, Ctrl+N / Cmd+N undo, Ctrl+Enter keep file, Ctrl+Shift+Backspace undo file, Alt+Up/Down files | hunk (only the person; a file that moved is a conflict) |
 | Tab ghost text; "Holo Tab" in the status bar to snooze | Tab accept, Esc dismiss | model, context, ghost (never for a moved document or cursor) |
