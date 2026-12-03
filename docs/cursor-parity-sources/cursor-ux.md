@@ -246,3 +246,52 @@ Not seen, because each needs a project or typed input: tool cards, the approval 
 | Tab: Partial Accepts off by default (Ctrl+RightArrow); Ignored Files by glob | not built | map rows 13 and 15 |
 | Start view: Open project, Clone repo, Connect via SSH, Connect GitHub | Open folder, New app, Terminal, Ask the agent | keep: New app is the point of Holo Build, and SSH is not a browser's to offer |
 | Status bar: Tab, Tab Stats, Agent Stats, a commit score | Holo Tab, and now LexLean (#42) | stats are the vendor's telemetry (none here, D16); the LexLean verdict takes that place |
+
+
+---
+
+## 10. The Agents Window, recorded from the installed app (2026-12-03)
+
+The app has two windows. Section 9 is the editor. This is the other one, which the owner showed as what they see and asked to have matched: an agent-first window, with a link at its top right ("IDE", with an arrow) that brings the editor forward. Looked at and clicked only; nothing was typed and no question in a chat was answered. [APP] as in section 9. No screenshot is kept.
+
+### Home ("New Chat")
+- Menu: File, Edit, View, Help. No Selection, Go, Run or Terminal menus: this window is not an editor. [APP]
+- Left sidebar, top: a sidebar toggle and a search; back and forward. Then three rows: New Chat (Ctrl+N on hover), Automations, Customize. [APP]
+- Then "Repositories", with a filter and a new-folder button, and under it the places chats belong to: "No Repo" (a house icon) holding chats that belong to no project. Each chat is a row with a state dot, its title and its age ("1d"); on hover, a pin and an archive button. [APP]
+- Sidebar foot: a "Getting Started" card with a count and one next step; then the person's name, an update button and a gear. [APP]
+- Centre, in the middle of the window: two small pickers on one line, then the composer, then one suggestion chip.
+  - Picker 1, "Start from scratch": a search ("Search repos, cloud environments..."), Recents (Start from scratch, ticked), Workspaces (This PC, Remote, each opening further), and "Use Existing...". [APP]
+  - Picker 2, "This PC": "Run on": This PC (ticked), Remote Machine. [APP]
+  - Composer: placeholder "Plan, Build, / for skills, @ for context"; at its foot a round plus at the left, and at the right the model (locked on a free plan), a microphone, and a round voice button. No mode pill here: the mode is chosen from the plus. [APP]
+  - The plus opens a list with a search ("Search skills, context, chats..."): Plan (Generate an implementation plan), Debug (Pinpoint the root cause of an issue), Multitask (Orchestrate multiple subagents in parallel), Ask (Answer questions without making edits); then Attach, and MCP (opening further). Each mode has its own coloured icon. [APP]
+  - Chip under the composer: "Plan New Idea" with Shift+Tab beside it. [APP]
+- Foot of the centre: an offer to import conversations from another agent tool. [APP]
+- Top right: "IDE" with an arrow, a "..." menu, a panel toggle. The IDE link brought the editor window forward; with no project it showed the editor's start view. [APP]
+
+### A chat
+- The chat's title sits at the top left as a tab, with an icon for where it runs. [APP]
+- The person's message is a bubble at the right. The agent's reply is plain text at the left, under a dim line "Thought 8s". Work it did shows as dim one-line summaries that expand: "Explored 3 searches", "Asking questions". Under a reply: thumbs up, thumbs down, copy, fork, and its age. [APP]
+- A question from the agent is a card above the composer, titled "Questions", with a minimise button: the question, lettered choices (A, B, C; one marked "(Recommended)", the last "Other..."), a pager ("1 of 2"), and Skip and Next. While it is up, the composer's placeholder reads "Add more optional details...". [APP]
+- In a chat the composer is at the foot, with the run-on picker under it. [APP]
+- Right column, "On Home": Files, Terminal, Browser, Canvas, Side Chat. Clicking Files opened a right-hand pane with tabs (Files, and a plus that added a Browser tab), an expand button and a panel toggle. Files: a search ("Files, Folders..."), Browse Files, New File, Recents. Browser: back, forward, reload, an address field, Recents. [APP]
+- The chat's "..." menu: Split Down (Ctrl+Shift+D), Split Right (Ctrl+D); Pin, Rename, Mark as Unread; Fork, Move to; Copy; Archive (Ctrl+Shift+E). [APP]
+
+### Automations and Customize
+- Automations: on a free plan, an upgrade card (always-on cloud agents; run on a schedule or from chat tools and pull requests). [APP]
+- Customize: a search ("Search Plugins, Skills, MCPs..."), "Browse Marketplace", a scope picker (the person), and tabs: Plugins, MCPs, Skills, Subagents, Rules, Commands, Hooks. Empty Plugins says what a plugin bundles and offers Add and Documentation. [APP]
+
+### What this is in Holospace
+
+| The Agents Window | In Holospace | State |
+|---|---|---|
+| The window itself: sidebar of chats by project, composer in the middle, IDE link at the top right | the shell's own page (`space.html`) is the home, and Holo Build, the editor, is what "IDE" opens. The agent's session already lives in the shell's page; only its drawing lives in the editor's extension today | not built: decision D12 put the agent's interface in the editor's extension, so this needs the owner's word (Q22) |
+| "Start from scratch" | a new Prism app: `prism-code init`'s template, byte for byte, then the agent edits its LexLean model. This is where "start with one sentence" and the Prism SDK meet | init in the tab is built; the picker is not |
+| "Use Existing..." | Open folder: a project already in this browser, or a folder the person opens. In a project whose files are code the agent only reads (Q1) | opening is built |
+| "Run on: This PC / Remote Machine" | this tab, or one of the person's other devices (a signed capsule, HK-34) | both built; the picker is not |
+| Repositories and their chats | projects (holospaces) and each one's agent sessions, which are already kept by label | sessions are kept; no list across projects |
+| Modes from the plus: Plan, Debug, Multitask, Ask | the same four modes as effect classes, with Multitask as parallel agents on branches of their own | modes and parallel agents are built; Multitask is not a mode yet |
+| The Questions card | what an agent needs the person to decide: a guarantee's wording, a register row to accept (Q19b), a run to approve. Lettered choices, one recommended, Skip and Next | approvals are built as a card; questions are not |
+| "Thought", "Explored 3 searches" | tool calls as collapsed one-line summaries | built as tool cards; the summaries' wording differs |
+| Files, Terminal, Browser, Canvas, Side Chat | the workspace's files, the holospace's terminal, the app's own View, a Prism app's page, a side session | files, terminal and View exist in the page; the tabbed pane and side chat do not |
+| Customize: Plugins, MCPs, Skills, Subagents, Rules, Commands, Hooks | plan step 2.1 and 2.2 (the `extend` word); MCP servers are in the AI settings today | MCP servers built; the rest Phase 2 |
+| Automations | out of scope: a closed tab does nothing | by decision |
