@@ -3091,7 +3091,7 @@ async function keepResult({ kernels, verify, origin, me, peers, store, capsuleLa
   const live = await liveOf(store, capsule.files, root);
   const branch = await openBranch({ kernels, store, live, session: `result-${capsuleLabel.slice(7, 19)}`, root });
   for (const path of Object.keys(capsule.files)) if (!(path in result.files)) await branch.remove(path);
-  for (const [path, label] of Object.entries(result.files)) if (capsule.files[path] !== label) await branch.write(path, await store.getBlob(label));
+  for (const [path, label] of Object.entries(result.files)) if (capsule.files[path] !== label) await branch.write(path, await store.getBlob(label) ?? refuse7("store.missing", `${label} (${path}) is not in the store yet`));
   await branch.checkpoint(`kept from ${who.key.slice(0, 12)}: ${result.answer.slice(0, 120)}`);
   return { branch, result };
 }
