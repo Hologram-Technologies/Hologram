@@ -16,9 +16,9 @@ const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", {
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
-// index.html's policy, the strictest the site has: no 'wasm-unsafe-eval' on the page, workers only from the site, trusted
+// console.html's policy, the strictest the site has: no 'wasm-unsafe-eval' on the page, workers only from the site, trusted
 // types required. The API opens its kernels in a worker (kernel-worker.mjs), so the page compiles no WebAssembly.
-const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "index.html"), "utf8"))[0];
+const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "console.html"), "utf8"))[0];
 const headers = [];
 const server = createServer(async (request, response) => {
   try {

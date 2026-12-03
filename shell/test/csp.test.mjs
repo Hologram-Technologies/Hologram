@@ -15,7 +15,7 @@ import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const text = (path) => readFile(join(root, path), "utf8");
-const SHELL_PAGES = ["index.html", "space.html"];
+const SHELL_PAGES = ["console.html", "space.html"];
 
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
@@ -54,7 +54,7 @@ function policyOf(html) {
 
 test("every page the site publishes opens its head with its policy", async () => {
   const pages = await publishedPages();
-  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["index.html", "space.html", "view.html"]);
+  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["console.html", "index.html", "space.html", "view.html"]);
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);
@@ -96,8 +96,8 @@ for (const page of SHELL_PAGES) {
   });
 }
 
-test("index.html: the shell page fetches, frames and starts workers from its own origin only, and runs no WebAssembly itself", async () => {
-  const { directives: d } = policyOf(await text("index.html"));
+test("console.html: the shell page fetches, frames and starts workers from its own origin only, and runs no WebAssembly itself", async () => {
+  const { directives: d } = policyOf(await text("console.html"));
   // The shell's worker (worker.bundle.mjs) and the machine's (machine-worker.mjs) are files of the site: started by
   // address, each is under its own response's policy (GitHub Pages sends none), not this page's. They fetch the
   // registry and the snapshot, and run the guests and the emulator's WebAssembly; the page itself does none of it.
