@@ -79,6 +79,21 @@
    "sha256": "sha256:98bd45dce07d1e610649ce10aac7cd0fedfa93f0e86da8479902faef990be71d",
    "vectors": 366,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
+  },
+  {
+   "name": "net",
+   "holo": "kernels/holospace-net-kernel.holo",
+   "words": [
+    "peer",
+    "carry",
+    "serve",
+    "flow",
+    "reach"
+   ],
+   "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
+   "sha256": "sha256:85ddb01c13a88b1d312a8a8bbbdbe36ecade829a767506d0c1135d0eb99432c1",
+   "vectors": 81,
+   "source": "https://hologram-technologies.github.io/holospace/net/app.holo"
   }
  ]
 }

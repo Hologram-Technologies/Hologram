@@ -18,6 +18,9 @@ import { canonical } from "../agent-context.mjs";
 import { keepResult, keepSending, runCapsule, sendCapsule, signObject, taskOfIssue, waitingResults, RESULT_TAG } from "../agent-capsule.mjs";
 import { ORIGIN, linkedPair, relayInMemory, sessionOf, stranger, until } from "./devices-kit.mjs";
 import { kernels } from "./helpers.mjs";
+import { netKernel } from "../net-kernel.mjs";
+
+const net = netKernel(kernels);
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
@@ -61,8 +64,8 @@ test("3.1: sent from the laptop, run on the desktop while the laptop is closed, 
   const live = workspace();
   // The laptop: sends the task and closes.
   let laptopStore = openStore(memoryBacking(laptopDisk), kernels);
-  let laptop = deviceSync({ identity: laptopId, channel: relay.channel, store: laptopStore, admit, RTC: null, origin: ORIGIN });
-  const desktop = deviceSync({ identity: desktopId, channel: relay.channel, store: desktopStore, admit, RTC: null, origin: ORIGIN });
+  let laptop = deviceSync({ net, identity: laptopId, channel: relay.channel, store: laptopStore, admit, RTC: null, origin: ORIGIN });
+  const desktop = deviceSync({ net, identity: desktopId, channel: relay.channel, store: desktopStore, admit, RTC: null, origin: ORIGIN });
   const arrived = new Set();
   desktop.on("received", (e) => arrived.add(e.label));
   await desktop.start();
@@ -80,9 +83,11 @@ test("3.1: sent from the laptop, run on the desktop while the laptop is closed, 
 
   // The laptop reopens: the same disk, a new page.
   laptopStore = openStore(memoryBacking(laptopDisk), kernels);
-  laptop = deviceSync({ identity: laptopId, channel: relay.channel, store: laptopStore, admit, RTC: null, origin: ORIGIN });
+  laptop = deviceSync({ net, identity: laptopId, channel: relay.channel, store: laptopStore, admit, RTC: null, origin: ORIGIN });
   await laptop.start();
-  assert.ok(await until(async () => (await laptopStore.getBlob(ran.label)) !== null), "the result reached the laptop on reopening");
+  // The result and every file it names: objects arrive each by itself, and the result's own record can be here
+  // before a file of it is. A result kept before then is refused (store.missing), never kept with a file missing.
+  assert.ok(await until(async () => (await Promise.all([...ran.blobs, ran.label].map((label) => laptopStore.getBlob(label)))).every((bytes) => bytes !== null)), "the result reached the laptop on reopening");
   await laptopStore.setTag(RESULT_TAG, sent.label.slice(7), ran.label);
   const [waiting] = await waitingResults(laptopStore, [sent.label]);
   const kept = await keepResult({ kernels, verify, origin: ORIGIN, me, store: laptopStore, capsuleLabel: waiting.capsule, resultLabel: waiting.result });
