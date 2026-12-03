@@ -1,0 +1,248 @@
+\begin{lexlean}{HolospaceIngest}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: ingestSourceWorkspace, parameters: [], result: Nat, body: 0}
+
+definition{name: ingestSourceDropped, parameters: [], result: Nat, body: 1}
+
+definition{name: ingestSourceFetched, parameters: [], result: Nat, body: 2}
+
+definition{name: ingestIgnoredNo, parameters: [], result: Nat, body: 0}
+
+definition{name: ingestIgnoredYes, parameters: [], result: Nat, body: 1}
+
+definition{name: ingestKindPlain, parameters: [], result: Nat, body: 0}
+
+definition{name: ingestKindSecret, parameters: [], result: Nat, body: 1}
+
+definition{name: ingestFormatKnown, parameters: [], result: Nat, body: 0}
+
+definition{name: ingestFormatUnknown, parameters: [], result: Nat, body: 1}
+
+definition{name: ingestParserPinned, parameters: [], result: Nat, body: 0}
+
+definition{name: ingestParserOther, parameters: [], result: Nat, body: 1}
+
+definition{name: ingestSizeWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: ingestSizeOver, parameters: [], result: Nat, body: 1}
+
+definition{name: ingestAnswerIngest, parameters: [], result: Nat, body: 0}
+
+definition{name: ingestAnswerSkip, parameters: [], result: Nat, body: 1}
+
+definition{name: ingestAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: IngestRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: source, type: Nat},
+    {name: ignored, type: Nat},
+    {name: kind, type: Nat},
+    {name: format, type: Nat},
+    {name: parser, type: Nat},
+    {name: size, type: Nat}
+  ]
+}
+
+definition{
+  name: ingestByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestParseSource,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x776f726b7370616365 : Bool) then (ctor Option.some [Nat] (ingestSourceWorkspace)) else (if (prim equal value 0x64726f70706564 : Bool) then (ctor Option.some [Nat] (ingestSourceDropped)) else (if (prim equal value 0x66657463686564 : Bool) then (ctor Option.some [Nat] (ingestSourceFetched)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: ingestParseIgnored,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (ingestIgnoredNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (ingestIgnoredYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: ingestParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706c61696e : Bool) then (ctor Option.some [Nat] (ingestKindPlain)) else (if (prim equal value 0x736563726574 : Bool) then (ctor Option.some [Nat] (ingestKindSecret)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: ingestParseFormat,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6b6e6f776e : Bool) then (ctor Option.some [Nat] (ingestFormatKnown)) else (if (prim equal value 0x756e6b6e6f776e : Bool) then (ctor Option.some [Nat] (ingestFormatUnknown)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: ingestParseParser,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (ingestParserPinned)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (ingestParserOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: ingestParseSize,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (ingestSizeWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (ingestSizeOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: ingestSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: ingestFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (ingestByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (ingestFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: ingestDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option IngestRequest),
+  body: (let e : Nat := (ingestFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ingestParseSize (ingestSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IngestRequest])
+    | Option.some v6 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [IngestRequest] (record IngestRequest {source := v1, ignored := v2, kind := v3, format := v4, parser := v5, size := v6})) else (ctor Option.none [IngestRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option IngestRequest),
+  body: (let e : Nat := (ingestFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ingestParseParser (ingestSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IngestRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (ingestDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [IngestRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option IngestRequest),
+  body: (let e : Nat := (ingestFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ingestParseFormat (ingestSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IngestRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (ingestDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [IngestRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option IngestRequest),
+  body: (let e : Nat := (ingestFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ingestParseKind (ingestSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IngestRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (ingestDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [IngestRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option IngestRequest),
+  body: (let e : Nat := (ingestFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ingestParseIgnored (ingestSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IngestRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (ingestDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [IngestRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option IngestRequest),
+  body: (let e : Nat := (ingestFieldEnd s start (Foundation.Bytes::byteLength s)); (match (ingestParseSource (ingestSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [IngestRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (ingestDecodeField2 s (e + 1) v1) else (ctor Option.none [IngestRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ingestRule1,
+  parameters: [request : IngestRequest],
+  result: Bool,
+  body: ((project request parser) =? (ingestParserOther))
+}
+
+definition{
+  name: ingestRule2,
+  parameters: [request : IngestRequest],
+  result: Bool,
+  body: ((project request ignored) =? (ingestIgnoredYes))
+}
+
+definition{
+  name: ingestRule3,
+  parameters: [request : IngestRequest],
+  result: Bool,
+  body: ((project request kind) =? (ingestKindSecret))
+}
+
+definition{
+  name: ingestRule4,
+  parameters: [request : IngestRequest],
+  result: Bool,
+  body: ((project request format) =? (ingestFormatUnknown))
+}
+
+definition{
+  name: ingestRule5,
+  parameters: [request : IngestRequest],
+  result: Bool,
+  body: ((project request size) =? (ingestSizeOver))
+}
+
+definition{
+  name: ingestJudge,
+  parameters: [request : IngestRequest],
+  result: Nat,
+  body: (if (ingestRule1 request) then (ingestAnswerRefuse) else (if (ingestRule2 request) then (ingestAnswerSkip) else (if (ingestRule3 request) then (ingestAnswerSkip) else (if (ingestRule4 request) then (ingestAnswerSkip) else (if (ingestRule5 request) then (ingestAnswerSkip) else (ingestAnswerIngest))))))
+}
+
+definition{
+  name: ingestEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (ingestAnswerIngest)) then 0x696e67657374 else (if (code =? (ingestAnswerSkip)) then 0x736b6970 else (if (code =? (ingestAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: ingestDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (ingestDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (ingestEncodeAnswer (ingestJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

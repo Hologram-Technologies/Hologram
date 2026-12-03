@@ -21,8 +21,11 @@ const failure = (code, message, more = {}) => Object.assign(new Error(message), 
  * `from` is the importing file's path and mode "require" or "import"; it answers { kind: "builtin", name } or
  * { kind: "file", path, format } (format "commonjs", "module" or "json"), or throws with Node's code.
  */
-export function moduleResolver({ vfs, root = "/", decide, provided = [...BUILTINS, ...PREFIX_ONLY] }) {
-  if (typeof decide !== "function") throw failure("resolve.decide", "a resolver needs the runtime kernel's resolve word");
+export function moduleResolver({ vfs, root = "/", decide, table: given = null, provided = [...BUILTINS, ...PREFIX_ONLY] }) {
+  if (typeof decide !== "function" && !given) throw failure("resolve.decide", "a resolver needs the runtime kernel's resolve word, or its table of answers");
+  let table = given;
+  let reading = null;
+  const answerOf = (line) => { const answer = table.get(line); if (answer === undefined) throw failure("resolve.table", `no answer of the kernel's for "${line}"`); return answer; };
   const fs = vfs.fs;
   const workspace = normalize(root);
   const have = new Set(provided);
@@ -34,10 +37,9 @@ export function moduleResolver({ vfs, root = "/", decide, provided = [...BUILTIN
   const dirOf = (p) => p.slice(0, p.lastIndexOf("/")) || "/";
   const join = (a, b) => normalize(b, a);
 
-  const ask = async (kind, { builtinProvided = true, at = null, mapped = "none" } = {}) => {
+  const ask = (kind, { builtinProvided = true, at = null, mapped = "none" } = {}) => {
     const line = `${kind} ${builtinProvided ? "yes" : "no"} ${at === null || inside(at) ? "yes" : "no"} ${mapped}`;
-    const answer = String(await decide(line)).trim();
-    return { line, answer };
+    return { line, answer: answerOf(line) };
   };
   const refused = (specifier, asked) => failure("resolve.refused", `${specifier} is refused: the kernel answered ${asked.answer} to "${asked.line}"`, { line: asked.line, answer: asked.answer });
 
@@ -125,39 +127,39 @@ export function moduleResolver({ vfs, root = "/", decide, provided = [...BUILTIN
   }
   const notFound = (specifier, mode, from) => failure(mode === "import" ? "ERR_MODULE_NOT_FOUND" : "MODULE_NOT_FOUND", `Cannot find ${mode === "import" ? "module" : "module"} '${specifier}' imported from ${from}`);
 
-  async function asPath(specifier, at, mode, from) {
-    const asked = await ask(specifier.startsWith("/") ? "absolute" : "relative", { at });
+  function asPath(specifier, at, mode, from) {
+    const asked = ask(specifier.startsWith("/") ? "absolute" : "relative", { at });
     if (asked.answer !== "file") throw refused(specifier, asked);
     if (mode === "import" && isDir(at)) throw failure("ERR_UNSUPPORTED_DIR_IMPORT", `Directory import '${at}' is not supported resolving ES modules imported from ${from}`);
     const found = mode === "import" ? (isFile(at) ? at : null) : (asFile(at) ?? asDirectory(at));
     if (!found) throw notFound(specifier, mode, from);
     const path = real(found);
-    const again = await ask(specifier.startsWith("/") ? "absolute" : "relative", { at: path });
+    const again = ask(specifier.startsWith("/") ? "absolute" : "relative", { at: path });
     if (again.answer !== "file") throw refused(specifier, again);
     return { kind: "file", path, format: formatOf(path) };
   }
 
-  async function asPackage(specifier, from, mode) {
+  function asPackage(specifier, from, mode) {
     const conditions = conditionsFor(mode);
     const parts = specifier.split("/");
     const name = specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
     if (!name || (specifier.startsWith("@") && parts.length < 2) || /^\.|%|\\/.test(name)) throw failure("ERR_INVALID_MODULE_SPECIFIER", `Invalid module "${specifier}"`);
     const subpath = `.${specifier.slice(name.length)}`;
-    const finish = async (path, mapped) => {
+    const finish = (path, mapped) => {
       if (path === null) {
-        if (mapped === "no") { const asked = await ask("bare", { mapped: "no" }); throw refused(specifier, asked); }
+        if (mapped === "no") { const asked = ask("bare", { mapped: "no" }); throw refused(specifier, asked); }
         throw notFound(specifier, mode, from);
       }
       const resolved = real(path);
-      const asked = await ask("bare", { at: resolved, mapped });
+      const asked = ask("bare", { at: resolved, mapped });
       if (asked.answer !== "package") throw refused(specifier, asked);
       return { kind: "file", path: resolved, format: formatOf(resolved) };
     };
-    const viaExports = async (packageDir, pj) => {
+    const viaExports = (packageDir, pj) => {
       const map = exportsMap(pj.exports);
       const got = mapLookup(packageDir, map, subpath, conditions, false);
       if (!got?.path) {
-        const asked = await ask("bare", { mapped: "no" });
+        const asked = ask("bare", { mapped: "no" });
         if (asked.answer === "refuse") throw Object.assign(failure("ERR_PACKAGE_PATH_NOT_EXPORTED", `Package subpath '${subpath}' is not defined by "exports" in ${packageDir}/package.json`), { line: asked.line });
         throw refused(specifier, asked);
       }
@@ -183,33 +185,39 @@ export function moduleResolver({ vfs, root = "/", decide, provided = [...BUILTIN
     throw notFound(specifier, mode, from);
   }
 
-  async function asImports(specifier, from, mode) {
+  function asImports(specifier, from, mode) {
     const scope = scopeOf(from);
     const got = scope?.json?.imports ? mapLookup(scope.dir, scope.json.imports, specifier, conditionsFor(mode), true) : null;
     if (!got) {
-      const asked = await ask("hash", { mapped: "no" });
+      const asked = ask("hash", { mapped: "no" });
       throw failure("ERR_PACKAGE_IMPORT_NOT_DEFINED", `Package import specifier "${specifier}" is not defined${scope ? ` in package ${scope.dir}/package.json` : ""} imported from ${from}`, { line: asked.line, answer: asked.answer });
     }
     if (got.bare) return asPackage(got.bare, from, mode);
     if (!isFile(got.path)) throw notFound(specifier, mode, from);
     const resolved = real(got.path);
-    const asked = await ask("hash", { at: resolved, mapped: "yes" });
+    const asked = ask("hash", { at: resolved, mapped: "yes" });
     if (asked.answer !== "imports") throw refused(specifier, asked);
     return { kind: "file", path: resolved, format: formatOf(resolved) };
   }
 
-  return Object.freeze({
-    async resolve(specifier, { from, mode = "require" } = {}) {
+  const api = {
+    /** Reads the kernel's answer to every request once; resolveSync may be used after it settles. */
+    ready: () => (table ? Promise.resolve(table) : (reading ??= decisionTable(decide).then((t) => (table = t)))),
+    /** The answers as read, for a worker that resolves without the kernel at hand. */
+    table: () => table,
+    async resolve(specifier, options) { await api.ready(); return api.resolveSync(specifier, options); },
+    resolveSync(specifier, { from, mode = "require" } = {}) {
+      if (!table) throw failure("resolve.table", "the kernel's answers are not read yet: call ready() or use resolve()");
       if (typeof specifier !== "string" || specifier === "") throw failure("ERR_INVALID_ARG_VALUE", "a specifier is non-empty text");
       const importer = normalize(from ?? `${workspace}/index.js`);
       if (/^[a-z][a-z0-9+.-]*:/i.test(specifier) && !specifier.startsWith("node:") && !specifier.startsWith("file:")) {
-        const asked = await ask("url");
+        const asked = ask("url");
         throw failure("ERR_UNSUPPORTED_ESM_URL_SCHEME", `Only file and node URLs are supported here: ${specifier}`, { line: asked.line, answer: asked.answer });
       }
       const bareName = specifier.startsWith("node:") ? specifier.slice(5) : specifier;
       if (specifier.startsWith("node:") || (BUILTINS.includes(specifier) && !PREFIX_ONLY.has(specifier))) {
         if (specifier.startsWith("node:") && !BUILTINS.includes(bareName) && !PREFIX_ONLY.has(bareName)) throw failure(mode === "import" ? "ERR_UNKNOWN_BUILTIN_MODULE" : "MODULE_NOT_FOUND", `No such built-in module: ${specifier}`);
-        const asked = await ask("builtin", { builtinProvided: have.has(bareName) });
+        const asked = ask("builtin", { builtinProvided: have.has(bareName) });
         if (asked.answer !== "builtin") throw refused(specifier, asked);
         return { kind: "builtin", name: `node:${bareName}` };
       }
@@ -218,5 +226,17 @@ export function moduleResolver({ vfs, root = "/", decide, provided = [...BUILTIN
       if (specifier.startsWith("/") || specifier.startsWith("./") || specifier.startsWith("../") || specifier === "." || specifier === "..") return asPath(specifier, normalize(specifier, dirOf(importer)), mode, importer);
       return asPackage(specifier, importer, mode);
     },
-  });
+  };
+  return Object.freeze(api);
+}
+
+/** Every request HK-20's resolve word takes: kind, whether a built-in is provided, whether it stays inside, whether a map names it. */
+export const RESOLVE_REQUESTS = Object.freeze(["builtin", "relative", "absolute", "bare", "hash", "url"].flatMap((kind) => ["yes", "no"].flatMap((provided) => ["yes", "no"].flatMap((inside) => ["yes", "no", "none"].map((mapped) => `${kind} ${provided} ${inside} ${mapped}`)))));
+/**
+ * The kernel's answer to each of those requests, asked once each: a Map from request to answer. A resolution then
+ * takes the kernel's own answers synchronously, as `require` must; nothing is answered that the kernel did not.
+ */
+export async function decisionTable(decide) {
+  const answers = await Promise.all(RESOLVE_REQUESTS.map(async (line) => [line, String(await decide(line)).trim()]));
+  return new Map(answers);
 }

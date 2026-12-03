@@ -44,6 +44,11 @@ export const SPECS = {
   review: "./specs/review.json",
   policy: "./specs/policy.json",
   delegate: "./specs/delegate.json",
+  ingest: "./specs/ingest.json",
+  extract: "./specs/extract.json",
+  ground: "./specs/ground.json",
+  cite: "./specs/cite.json",
+  publish: "./specs/publish.json",
   source: "./specs/source.json",
 };
 

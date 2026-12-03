@@ -133,14 +133,19 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
     const messages = resume ? structuredClone(resume) : [{ role: "user", content: goal }];
     const calls = [];
+    tools.sourcesReset?.();
     const m = await mentioned(files, context);
     for (let turn = 0; turn < maxTurns; turn += 1) {
       if (turn >= stopAfter) return { answer: null, turns: turn, calls, suspended: { goal, messages: structuredClone(messages), mode } };
       const p = await pack(m.items);
-      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
+      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
       const text = textOf(out.events);
-      if (!wanted.length) { await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" }); return { answer: text, turns: turn + 1, calls }; }
+      if (!wanted.length) {
+        await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" });
+        const grounding = await tools.grounding?.(text);
+        return { answer: text, turns: turn + 1, calls, ...(grounding ? { grounding } : {}) };
+      }
       const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: classOf, consent: new Set() };
       // A turn runs at most maxCalls calls; the rest are refused as capped, and the model is told so.
       const within = wanted.slice(0, maxCalls);

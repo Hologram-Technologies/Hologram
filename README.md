@@ -35,9 +35,9 @@ Each kernel is a template contract 2 workspace of its own: the root for the Holo
 The project is template contract 2. Node.js 22 or later and `prism-code` are all it needs. LexLean and Lean's kernel run in the same process as WebAssembly, with no container, server or host toolchain. Run each command here for the Holospace kernel, and in `work/` for the work kernel, which writes `work/app/.prism/build/holospace-work-kernel.holo`.
 
 ```
-npx prism-code@0.11.9 check --json    # the model checks, every theorem is proved, the contract holds
-npx prism-code@0.11.9 build --json    # check, then write app/.prism/build/holospace-kernel.holo and replay its vectors
-npx prism-code@0.11.9 verify --json   # prove again, require the holo to be the build of the model, replay every vector
+npx prism-code@0.11.14 check --json    # the model checks, every theorem is proved, the contract holds
+npx prism-code@0.11.14 build --json    # check, then write app/.prism/build/holospace-kernel.holo and replay its vectors
+npx prism-code@0.11.14 verify --json   # prove again, require the holo to be the build of the model, replay every vector
 ```
 
 The `pages` workflow runs `build` and `verify` on every push and pull request. On `main`, it publishes the Holospace kernel at https://hologram-technologies.github.io/holospace/app.holo and the work kernel at https://hologram-technologies.github.io/holospace/work/app.holo, each with signed build provenance.

@@ -180,6 +180,41 @@ statement = "A task is delegated only to the person's devices or a peer they gra
 theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds"]
 
 [[id]]
+id = "HK-64"
+level = "build"
+suite = "holospace"
+statement = "A document enters the knowledge base only when it is not ignored, not secret-bearing, of a known format, within the cap, and read by the pinned parser"
+theorems = ["HolospaceIngestProofs.ingestInv001Holds", "HolospaceIngestProofs.ingestInv002Holds", "HolospaceIngestProofs.ingestInv003Holds", "HolospaceIngestProofs.ingestInv004Holds", "HolospaceIngestProofs.ingestInv005Holds"]
+
+[[id]]
+id = "HK-65"
+level = "build"
+suite = "holospace"
+statement = "A chunk is given to a model to extract from only on the person's yes, and to a remote model only for an open holospace within budget; the lexical extractor, which sends nothing, always runs"
+theorems = ["HolospaceExtractProofs.extractInv001Holds", "HolospaceExtractProofs.extractInv002Holds", "HolospaceExtractProofs.extractInv003Holds", "HolospaceExtractProofs.extractInv004Holds", "HolospaceExtractProofs.extractInv005Holds", "HolospaceExtractProofs.extractInv006Holds"]
+
+[[id]]
+id = "HK-66"
+level = "build"
+suite = "holospace"
+statement = "An entity, relation or figure description enters the graph only with the held chunk it came from, and only when its names occur in that chunk's text; a model's figure description and anything from outside are kept marked, never as the person's own"
+theorems = ["HolospaceGroundProofs.groundInv001Holds", "HolospaceGroundProofs.groundInv002Holds", "HolospaceGroundProofs.groundInv003Holds", "HolospaceGroundProofs.groundInv004Holds", "HolospaceGroundProofs.groundInv005Holds", "HolospaceGroundProofs.groundInv006Holds", "HolospaceGroundProofs.groundInv007Holds", "HolospaceGroundProofs.groundInv008Holds"]
+
+[[id]]
+id = "HK-67"
+level = "build"
+suite = "holospace"
+statement = "An answer is shown as grounded only when every sentence cites a chunk the model was given, every quote is verbatim, and every source is current; a citation to a chunk not given, or a misquote, shows it ungrounded"
+theorems = ["HolospaceCiteProofs.citeInv001Holds", "HolospaceCiteProofs.citeInv002Holds", "HolospaceCiteProofs.citeInv003Holds", "HolospaceCiteProofs.citeInv004Holds", "HolospaceCiteProofs.citeInv005Holds", "HolospaceCiteProofs.citeInv006Holds", "HolospaceCiteProofs.citeInv007Holds"]
+
+[[id]]
+id = "HK-68"
+level = "build"
+suite = "holospace"
+statement = "A knowledge object goes to a kappa-registry only on the person's yes, only to a registry they granted, never from a local holospace, and from a private one only sealed to the person's own devices"
+theorems = ["HolospacePublishProofs.publishInv001Holds", "HolospacePublishProofs.publishInv002Holds", "HolospacePublishProofs.publishInv003Holds", "HolospacePublishProofs.publishInv004Holds", "HolospacePublishProofs.publishInv005Holds"]
+
+[[id]]
 id = "HK-71"
 level = "build"
 suite = "holospace"

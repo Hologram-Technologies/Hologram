@@ -14,9 +14,10 @@
 // every platform's optional dependencies, as npm's does; only those for this platform (os, cpu) are written, and an
 // optional dependency that cannot be resolved is left out.
 //
-// Content addressing: each tarball is kept in the store under its BLAKE3 label, and each of its files too, with the
-// tags `npm/tarball:<sha512 hex>` and `npm/files:<sha512 hex>` naming them by the registry's integrity. A package seen
-// before is not fetched or unpacked again: its files come from the store, each verified on the way. With a
+// Content addressing: each tarball is kept in the store under its BLAKE3 label, with the tag `npm/tarball:<sha512 hex>`
+// naming it by the registry's integrity. A package seen before is not fetched again: its tarball comes from the store,
+// verified by its label on the way, and is unpacked here (one blob a package, not one a file: a browser's storage
+// pays per operation, and unpacking costs less than reading each file back). With a
 // package-lock.json whose top level matches package.json, nothing is resolved: every package is taken as the lockfile
 // names it, so a repeat install of a lockfile already in the store is a mount.
 //
@@ -110,14 +111,28 @@ export function untar(bytes) {
 /** A dependency spec's kind, as HK-22's spec field states it: range (from the registry), or other (npm: aliases, git, file, URLs). */
 export function specKind(spec) {
   const value = String(spec ?? "").trim();
+  // An alias (npm:<name>@<range>) is a registry range of another name, as npm reads it.
+  if (aliasOf(value)) return "range";
   return /^(npm:|git[+:]|github:|gitlab:|bitbucket:|file:|link:|workspace:|https?:)/.test(value) || /^[^@\s]+\/[^@\s]+(#.*)?$/.test(value) || value.endsWith(".tgz") ? "other" : "range";
+}
+/** An alias's package and range ({ name, range }), or null for a spec that is not one. */
+export function aliasOf(spec) {
+  const m = /^npm:((?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*)(?:@(.*))?$/i.exec(String(spec ?? "").trim());
+  return m ? { name: m[1], range: (m[2] ?? "").trim() } : null;
 }
 /** A registry range as semver.mjs reads it; null for a spec that is not one. */
 function rangeOf(_name, spec) {
   if (specKind(spec) !== "range") return null;
-  const value = String(spec ?? "").trim();
+  const value = aliasOf(spec)?.range ?? String(spec ?? "").trim();
   return value === "" || value === "latest" ? "*" : value;
 }
+/**
+ * Packages whose native binaries no tab can run, each with its WebAssembly build of the same version and the same API.
+ * Whether one is installed in its place, under its own name as an npm alias would be (`"esbuild":
+ * "npm:esbuild-wasm@<range>"`), is the runtime kernel's substitute word (HK-40): Lean proves it replaces only these, only
+ * by their own build, and only when asked for by a plain range. Without the word, every package is installed as itself.
+ */
+export const SUBSTITUTES = Object.freeze({ esbuild: "esbuild-wasm", rollup: "@rollup/wasm-node" });
 /** Where a tarball is, as HK-22's source field states it, against the registry it was resolved from. */
 export function sourceOf(url, registry) {
   let at, base;
@@ -140,7 +155,23 @@ export function tarballEntries(files) {
   return out;
 }
 
-function registryOf(base, f) {
+/**
+ * `f` again when the network fails (no answer at all: a reset, a timeout), up to three tries with a growing pause, so a
+ * slow or flaky connection does not fail an install of hundreds of packages; an answer, any status, is final.
+ */
+const RETRIES = 3;
+async function patient(f, url, init) {
+  for (let attempt = 1; ; attempt += 1) {
+    try { return await f(url, init); }
+    catch (error) {
+      if (attempt >= RETRIES || error?.name === "AbortError") throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
+    }
+  }
+}
+
+function registryOf(base, fetchOnce) {
+  const f = (url, init) => patient(fetchOnce, url, init);
   const packuments = new Map();
   return {
     packument(name) {
@@ -188,14 +219,26 @@ const platformMatches = (list, value) => {
  * The tree package.json names: { location: { name, version, resolved, integrity, dependencies, bin, ... } }, as a
  * lockfile's `packages`, the root at "". Peers and optional dependencies as npm installs them.
  */
-export async function resolveTree(manifest, { semver, decide, registry = REGISTRY, fetch: f = globalThis.fetch.bind(globalThis), platform = { os: "linux", cpu: "x64" }, dev = true, concurrency = 16 } = {}) {
+export async function resolveTree(manifest, { semver, decide, registry = REGISTRY, fetch: f = globalThis.fetch.bind(globalThis), platform = { os: "linux", cpu: "x64" }, dev = true, concurrency = 16, substitutes = SUBSTITUTES, substitute = null } = {}) {
   if (typeof decide !== "function") refuse("install.decide", "resolving needs the runtime kernel's install word (HK-22)");
   const ask = async (line) => String(await decide(line)).trim();
   const reg = registryOf(registry, f);
   const root = { name: manifest.name, version: manifest.version };
   const tree = new Map([["", root]]);
   const skipped = [];
-  const wants = (pkg, { top }) => {
+  // HK-40 has six questions; each is asked of the kernel once per resolve.
+  const asked = new Map();
+  const wasm = (want) => {
+    if (typeof substitute !== "function") return false;
+    const line = `${Object.hasOwn(substitutes, want.name) ? want.name : "other"} ${specKind(want.spec) === "range" && !aliasOf(want.spec) ? "range" : "other"}`;
+    if (!asked.has(line)) asked.set(line, Promise.resolve(substitute(line)).then((answer) => {
+      const a = String(answer).trim();
+      if (a !== "keep" && a !== "wasm") refuse("install.substitute", `the runtime kernel answered ${a} to ${line}`, { answer: a });
+      return a === "wasm";
+    }));
+    return asked.get(line);
+  };
+  const wants = async (pkg, { top }) => {
     const out = [];
     const optional = pkg.optionalDependencies ?? {};
     for (const [name, spec] of Object.entries(pkg.dependencies ?? {})) if (!(name in optional)) out.push({ name, spec, optional: false });
@@ -203,6 +246,8 @@ export async function resolveTree(manifest, { semver, decide, registry = REGISTR
     for (const [name, spec] of Object.entries(optional)) out.push({ name, spec, optional: true });
     const meta = pkg.peerDependenciesMeta ?? {};
     for (const [name, spec] of Object.entries(pkg.peerDependencies ?? {})) if (!meta[name]?.optional && !out.some((d) => d.name === name)) out.push({ name, spec, optional: false, peer: true });
+    // A package no tab can run, asked for by a range, is its WebAssembly build of that range under its name: HK-40's word.
+    for (const want of out) if (await wasm(want)) want.spec = `npm:${substitutes[want.name]}@${want.spec}`;
     return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   };
   // The kernel's word through semver.mjs. Where it cannot answer (two prereleases of one version), the version found is
@@ -280,7 +325,7 @@ export async function resolveTree(manifest, { semver, decide, registry = REGISTR
     return true;
   };
 
-  let level = [{ location: "", wants: wants(manifest, { top: true }) }];
+  let level = [{ location: "", wants: await wants(manifest, { top: true }) }];
   root.dependencies = manifest.dependencies; root.devDependencies = manifest.devDependencies; root.optionalDependencies = manifest.optionalDependencies; root.peerDependencies = manifest.peerDependencies;
   for (const key of Object.keys(root)) if (root[key] === undefined) delete root[key];
   while (level.length > 0) {
@@ -302,19 +347,19 @@ export async function resolveTree(manifest, { semver, decide, registry = REGISTR
         if (existing && (await satisfiesOrEqual(tree.get(existing).version, range))) continue;
         let chosen;
         try {
-          chosen = await pick(want.name, range);
+          chosen = await pick(aliasOf(want.spec)?.name ?? want.name, range);
         } catch (error) {
           if (want.optional) { skipped.push({ name: want.name, spec: want.spec, reason: error.message }); continue; }
           throw error;
         }
         const at = await placeOf(from, existing, want.name, chosen);
         if (tree.has(at)) refuse("install.version", `${want.name} is needed as ${range} and as ${tree.get(at).version} at ${at}`);
-        const entry = { name: want.name, version: chosen.version, resolved: chosen.dist?.tarball, integrity: chosen.dist?.integrity ?? (chosen.dist?.shasum ? `sha1-${btoa(String.fromCharCode(...chosen.dist.shasum.match(/../g).map((h) => parseInt(h, 16))))}` : undefined) };
+        const entry = { name: aliasOf(want.spec)?.name ?? want.name, version: chosen.version, resolved: chosen.dist?.tarball, integrity: chosen.dist?.integrity ?? (chosen.dist?.shasum ? `sha1-${btoa(String.fromCharCode(...chosen.dist.shasum.match(/../g).map((h) => parseInt(h, 16))))}` : undefined) };
         for (const key of ["dependencies", "optionalDependencies", "peerDependencies", "peerDependenciesMeta", "bin", "engines", "os", "cpu", "license", "hasInstallScript", "deprecated"]) if (chosen[key] !== undefined) entry[key] = chosen[key];
         if (want.optional) entry.optional = true;
         if (want.peer) entry.peer = true;
         tree.set(at, entry);
-        nextLevel.push({ location: at, wants: wants(chosen, { top: false }) });
+        nextLevel.push({ location: at, wants: await wants(chosen, { top: false }) });
       }
     }
     level = nextLevel;
@@ -355,36 +400,18 @@ export function lockfileMatches(manifest, lock) {
 async function filesOf(entry, { store, reg, after }) {
   const sri = String(entry.integrity ?? "").split(/\s+/).find((part) => part.startsWith("sha512-"));
   const tag = sri ? hex(fromBase64(sri.slice(7))) : null;
-  if (store && tag) {
-    const listed = await store.getTag("npm/files", tag);
-    const listing = listed ? await store.getBlob(listed) : null;
-    if (listing) {
-      const list = JSON.parse(dec.decode(listing));
-      const files = [];
-      for (const [path, label, mode] of list.files) {
-        const bytes = await store.getBlob(label);
-        if (bytes === null) { files.length = 0; break; }
-        files.push([path, bytes, mode]);
-      }
-      // These bytes were held to this sha512 when they were kept, and the store has just verified every one by its label.
-      if (files.length === list.files.length) { const answer = await after("sha512", entry); return answer === "take" ? { files, from: "store" } : { skipped: answer }; }
-    }
-  }
   let tarball = null;
   if (store && tag) { const label = await store.getTag("npm/tarball", tag); if (label) tarball = await store.getBlob(label); }
   const fetched = tarball === null;
   if (fetched) tarball = await reg.tarball(entry.resolved);
-  const checked = await integrityOf(tarball, entry.integrity, null);
+  // A tarball from the store was held to this sha512 when it was kept, and the store has just verified it by its label.
+  const checked = fetched ? await integrityOf(tarball, entry.integrity, null) : { integrity: "sha512", sha512: tag };
   const answer = await after(checked.integrity, entry, checked.detail);
   if (answer !== "take") return { skipped: answer };
-  const sha512 = checked.sha512;
   const files = untar(await gunzip(tarball));
-  if (store) {
+  if (store && fetched) {
     const { label } = await store.putBlob(tarball);
-    await store.setTag("npm/tarball", sha512, label);
-    const list = [];
-    for (const [path, bytes, mode] of files) list.push([path, (await store.putBlob(bytes)).label, mode]);
-    await store.setTag("npm/files", sha512, (await store.putBlob(enc.encode(JSON.stringify({ name: entry.name, version: entry.version, files: list })))).label);
+    await store.setTag("npm/tarball", checked.sha512, label);
   }
   return { files, from: fetched ? "registry" : "store" };
 }
@@ -396,7 +423,7 @@ const binsOf = (entry) => (typeof entry.bin === "string" ? { [entry.name.replace
  * written. `semver` is a resolver over the kernel's word (semver.mjs's semverResolver), `decide` the runtime kernel's
  * install word (HK-22) and `tree` its tree word (HK-21), `store` the shell's store for the cache (optional). Gives { packages, fetched, fromStore, fromLockfile, skipped, scripts, ms }.
  */
-export async function install({ fs, cwd = "/", semver, decide, tree, store = null, registry = REGISTRY, fetch: f = globalThis.fetch.bind(globalThis), platform, dev = true, concurrency = 16 }) {
+export async function install({ fs, cwd = "/", semver, decide, tree, store = null, registry = REGISTRY, fetch: f = globalThis.fetch.bind(globalThis), platform, dev = true, concurrency = 16, substitutes = SUBSTITUTES, substitute = null }) {
   const started = Date.now();
   const at = (path) => (cwd === "/" ? `/${path}` : `${cwd}/${path}`);
   const manifest = JSON.parse(fs.readFile(at("package.json"), "utf8"));
@@ -407,7 +434,7 @@ export async function install({ fs, cwd = "/", semver, decide, tree, store = nul
   if (fromLockfile) packages = Object.fromEntries(Object.entries(lock.packages).map(([location, entry]) => [location, { name: entry.name ?? location.slice(location.lastIndexOf("node_modules/") + 13), ...entry }]));
   else {
     if (!semver) refuse("install.semver", "resolving needs the kernel's semver word; give `semver` (semver.mjs's semverResolver)");
-    ({ packages, skipped } = await resolveTree(manifest, { semver, decide, registry, fetch: f, platform, dev, concurrency }));
+    ({ packages, skipped } = await resolveTree(manifest, { semver, decide, registry, fetch: f, platform, dev, concurrency, substitutes, substitute }));
   }
   if (typeof decide !== "function") refuse("install.decide", "an install needs the runtime kernel's install word (HK-22)");
   if (typeof tree !== "function") refuse("install.decide", "an install needs the runtime kernel's tree word (HK-21)");
@@ -463,7 +490,7 @@ export async function install({ fs, cwd = "/", semver, decide, tree, store = nul
       fs.mkdir(dir, { recursive: true });
       const link = `${dir}/${name.replace(/^@[^/]+\//, "")}`;
       if (fs.exists(link) || (() => { try { fs.lstat(link); return true; } catch { return false; } })()) continue;
-      fs.symlink(`../${entry.name}/${String(target).replace(/^\.\//, "")}`, link);
+      fs.symlink(`../${location.slice(location.lastIndexOf("node_modules/") + 13)}/${String(target).replace(/^\.\//, "")}`, link);
       try { fs.chmod(at(`${location}/${String(target).replace(/^\.\//, "")}`), 0o755); } catch { /* a bin the package does not hold */ }
     }
   }

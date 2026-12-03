@@ -1,0 +1,332 @@
+// One Node process, in whatever holds it: a worker of its own in a tab (node-worker.mjs), or a test in Node itself.
+// It runs a CommonJS program over a file tree (vfs.mjs) with Node's module system, its core modules as far as they
+// are provided (builtins.mjs), `process` and `console`, and ends as Node ends: when nothing is left to run, at
+// process.exit, or on an uncaught error (exit 1).
+//
+// It decides nothing. Where a module may resolve is the runtime kernel's (HK-20), taken from the table of its
+// answers (resolve.mjs's decisionTable), read on the page before the process starts, so `require` can answer
+// synchronously, as Node's does. A core module this runtime does not provide is refused by that word, never faked.
+//
+// The network is the container's loopback (network.mjs), through `transport`: net and http reach servers in this
+// container, and fetch() to a loopback URL goes there too. Not yet: stdin, signals, worker_threads, https: each
+// refused, never answered by a stand-in.
+import { installStackTraceApi } from "./stack-trace.mjs";
+import { normalize } from "../vfs.mjs";
+import { BUILTINS, moduleResolver } from "../resolve.mjs";
+import { coreModules, PROVIDED } from "./builtins.mjs";
+import { esmLoader, lexerReady, rewriteDynamicImports } from "./esm.mjs";
+import { wireFetch } from "./http-wire.mjs";
+
+// The version a process reports by default: the one its behaviour is held to (test/node.test.mjs runs Node 22.21.0).
+// A process can be given another (`version`); that changes what it reports, not what it does.
+export const NODE_VERSION = "v22.21.0";
+const EXEC_PATH = "/usr/local/bin/node";
+const enc = new TextEncoder();
+
+// The engine's own timers and microtask queue, taken before the program's globals replace them: the runtime's
+// internals use these, and the program's tracked versions are built on them.
+const native = { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis), setInterval: globalThis.setInterval.bind(globalThis), clearInterval: globalThis.clearInterval.bind(globalThis), queueMicrotask: globalThis.queueMicrotask.bind(globalThis) };
+
+class Exit extends Error { constructor(code) { super(`process.exit(${code})`); this.exitCode = code; } }
+
+/**
+ * Runs `argv` (as after `node`: ["-e", code, ...] or ["-p", code, ...] or [script, ...args]) over `vfs` in `cwd`,
+ * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
+ * process's output. Gives { exit: Promise<number>, kill() }.
+ */
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null, worker = null }) {
+  if (!/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Object.assign(new Error(`${version} is not a Node version (vMAJOR.MINOR.PATCH)`), { code: "ERR_INVALID_ARG_VALUE" });
+  let current = normalize(cwd);
+  let finished = false;
+  let resolveExit;
+  const exit = new Promise((resolve) => { resolveExit = resolve; });
+  const out = (fd) => (chunk, encoding, cb) => {
+    if (typeof encoding === "function") cb = encoding;
+    // Bytes are written as bytes, so a binary protocol over stdout stays whole.
+    write(fd, typeof chunk === "string" ? chunk : chunk instanceof Uint8Array ? chunk.slice() : new Uint8Array(chunk.buffer ?? chunk, chunk.byteOffset ?? 0, chunk.byteLength).slice());
+    if (typeof cb === "function") native.queueMicrotask(cb);
+    return true;
+  };
+
+  // ---- Handles: what keeps the process alive. Timers count; a promise nothing will settle does not, as in Node. ----
+  let handles = 0;
+  const timers = new Map();
+  let checking = false;
+  const settle = () => {
+    if (checking || finished) return;
+    checking = true;
+    native.setTimeout(() => {
+      checking = false;
+      if (finished || handles > 0) return;
+      try {
+        process.emit("beforeExit", process.exitCode ?? 0);
+        if (handles > 0) return;
+        end(process.exitCode ?? 0);
+      } catch (error) { fatal(error); }
+    }, 0);
+  };
+  const track = (native, clear, repeat) => (fn, ms, ...args) => {
+    const id = native(() => {
+      if (!repeat) { const held = timers.get(id) !== null; timers.delete(id); if (held) handles -= 1; }
+      guard(() => fn(...args));
+      settle();
+    }, ms);
+    timers.set(id, clear);
+    handles += 1;
+    // unref lets go of the timer's hold once, however often it is called; ref takes it back (a timer still pending).
+    // hasRef says what was last asked, fired or not, as Node's does.
+    let refd = true;
+    const handle = {
+      ref() { refd = true; if (timers.has(id) && timers.get(id) === null) { timers.set(id, clear); handles += 1; } return handle; },
+      unref() { refd = false; if (timers.has(id) && timers.get(id) !== null) { handles -= 1; timers.set(id, null); settle(); } return handle; },
+      hasRef: () => refd, refresh: () => handle, [Symbol.toPrimitive]: () => id, _id: id,
+    };
+    return handle;
+  };
+  const untrack = (handle) => {
+    const id = handle?._id ?? handle;
+    if (!timers.has(id)) return;
+    const clear = timers.get(id);
+    if (clear !== null) handles -= 1;
+    (clear ?? native.clearTimeout)(id);
+    timers.delete(id);
+    settle();
+  };
+  const setTimeoutT = track(native.setTimeout, native.clearTimeout, false);
+  const setIntervalT = track(native.setInterval, native.clearInterval, true);
+  const setImmediateT = (fn, ...args) => setTimeoutT(fn, 0, ...args);
+
+  const guard = (fn) => { if (finished) return; try { fn(); } catch (error) { fatal(error); } };
+  const end = (code) => {
+    if (finished) return;
+    try { process.exitCode = code; process.emit("exit", code); } catch { /* an exit listener that throws ends nothing more */ }
+    finished = true;
+    // A worker_threads worker tells its parent, on the port its messages took, that nothing follows.
+    if (worker) { try { core("worker_threads").reportEnd(); } catch { /* not a worker after all */ } }
+    for (const [id, clear] of timers) (clear ?? native.clearTimeout)(id);
+    timers.clear();
+    resolveExit(process.exitCode ?? code);
+  };
+  const fatal = (error) => {
+    if (error instanceof Exit) { end(error.exitCode); return; }
+    if (finished) return;
+    if (process.listenerCount("uncaughtException") > 0) { try { process.emit("uncaughtException", error, "uncaughtException"); return; } catch (again) { error = again; } }
+    // A worker's uncaught error is its parent's 'error' event (worker_threads), not printed here.
+    if (worker && core("worker_threads").reportError(error)) { end(1); return; }
+    const shown = error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : `Uncaught ${util().inspect(error)}`;
+    write(2, `${shown}${error && typeof error === "object" && error.code ? `\n    code: '${error.code}'` : ""}\n\nNode.js ${version}\n`);
+    end(error instanceof Error && typeof error.exitCode === "number" ? error.exitCode : 1);
+  };
+
+  // ---- process ----
+  let core;
+  const util = () => core("util");
+  const EventEmitter = coreModules({})("events");
+  const process = new EventEmitter();
+  Object.assign(process, {
+    title: "node", version, versions: { node: version.slice(1), v8: "12.4.254.21-node.33", uv: "1.51.0", modules: "127", holospace: "1" },
+    arch: "x64", platform: "linux", release: { name: "node", lts: "Jod" }, pid: 1, ppid: 0, execPath: EXEC_PATH, execArgv: [], argv0: "node",
+    env: Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v)])), exitCode: undefined, config: { variables: {} }, features: {},
+    cwd: () => current,
+    chdir(dir) { const target = normalize(dir, current); if (!vfs.fs.stat(target).isDirectory()) throw Object.assign(new Error(`ENOTDIR: not a directory, chdir '${dir}'`), { code: "ENOTDIR" }); current = target; },
+    exit(code) { if (code !== undefined) process.exitCode = Number(code); throw new Exit(process.exitCode ?? 0); },
+    abort() { throw new Exit(134); },
+    nextTick: (fn, ...args) => native.queueMicrotask(() => guard(() => fn(...args))),
+    hrtime: Object.assign((prev) => { const t = performance.now(); const s = Math.floor(t / 1000), ns = Math.floor((t % 1000) * 1e6); if (!prev) return [s, ns]; let ds = s - prev[0], dn = ns - prev[1]; if (dn < 0) { ds -= 1; dn += 1e9; } return [ds, dn]; }, { bigint: () => BigInt(Math.floor(performance.now() * 1e6)) }),
+    uptime: () => performance.now() / 1000,
+    memoryUsage: Object.assign(() => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 }), { rss: () => 0 }),
+    cpuUsage: () => ({ user: 0, system: 0 }),
+    umask: () => 0o22, getuid: () => 1000, getgid: () => 1000, geteuid: () => 1000, getegid: () => 1000,
+    emitWarning(warning, type = "Warning") { const message = warning instanceof Error ? warning.message : warning; write(2, `(node:1) ${typeof type === "string" ? type : type?.type ?? "Warning"}: ${message}\n(Use \`node --trace-warnings ...\` to show where the warning was created)\n`); },
+    kill: () => { throw Object.assign(new Error("process.kill is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
+    binding: () => { throw Object.assign(new Error("process.binding is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
+  });
+  // stdout and stderr are Writables; stdin a Readable of what the process is given (input()), ended by endInput().
+  const { Writable, Readable } = coreModules({})("stream");
+  const stdio = (fd) => Object.assign(new Writable({ write: (chunk, _e, cb) => { write(fd, typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk)); cb(); } }), { fd, isTTY: false, columns: undefined, rows: undefined, getColorDepth: () => 1, hasColors: () => false });
+  process.stdout = stdio(1);
+  process.stderr = stdio(2);
+  // A direct write is written at once, in order with console's, as Node's to a pipe is.
+  for (const s of [process.stdout, process.stderr]) { const fd = s.fd; s.write = (chunk, encoding, cb) => out(fd)(chunk, encoding, cb); s.end = (chunk) => { if (chunk) out(fd)(chunk); s.emit("finish"); }; }
+  // Reading it keeps the process alive until it ends, as Node's stdin does; a paused or unread stdin does not.
+  let stdinEnded = false, stdinHeld = null;
+  const holdStdin = () => { if (!stdinHeld && !stdinEnded) stdinHeld = keepAlive(); };
+  const releaseStdin = () => { stdinHeld?.(); stdinHeld = null; };
+  const stdin = Object.assign(new Readable({ read() {} }), { fd: 0, isTTY: false, isRaw: false, setRawMode(mode) { stdin.isRaw = Boolean(mode); return stdin; }, ref() { holdStdin(); return stdin; }, unref() { releaseStdin(); return stdin; } });
+  const listen = stdin.on.bind(stdin);
+  stdin.on = stdin.addListener = (name, fn) => { if (name === "data" || name === "readable") holdStdin(); return listen(name, fn); };
+  const resumeStdin = stdin.resume.bind(stdin), pauseStdin = stdin.pause.bind(stdin);
+  stdin.resume = () => { holdStdin(); return resumeStdin(); };
+  stdin.pause = () => { releaseStdin(); return pauseStdin(); };
+  listen("end", releaseStdin);
+  process.stdin = stdin;
+  const input = (data) => { if (!stdinEnded && !finished) stdin.push(core("buffer").Buffer.from(typeof data === "string" ? data : data)); };
+  const endInput = () => { if (stdinEnded) return; stdinEnded = true; stdin.push(null); if (stdin.listenerCount("data") === 0 && stdin.listenerCount("readable") === 0) releaseStdin(); };
+
+  // ---- console ----
+  let indent = "";
+  const counts = new Map(), clocks = new Map();
+  const line = (fd) => (...args) => write(fd, `${indent}${util().format(...args).replace(/\n/g, `\n${indent}`)}\n`);
+  const console_ = {
+    log: line(1), info: line(1), debug: line(1), error: line(2), warn: line(2),
+    trace: (...args) => line(2)(`Trace: ${util().format(...args)}\n${new Error().stack.split("\n").slice(2).join("\n")}`),
+    dir: (value, options) => line(1)(util().inspect(value, options)),
+    assert: (ok, ...args) => { if (!ok) line(2)(`Assertion failed${args.length ? `: ${util().format(...args)}` : ""}`); },
+    count: (label = "default") => { counts.set(label, (counts.get(label) ?? 0) + 1); line(1)(`${label}: ${counts.get(label)}`); },
+    countReset: (label = "default") => counts.delete(label),
+    time: (label = "default") => clocks.set(label, performance.now()),
+    timeEnd: (label = "default") => { const t = clocks.get(label); clocks.delete(label); if (t !== undefined) line(1)(`${label}: ${(performance.now() - t).toFixed(3)}ms`); },
+    timeLog: (label = "default", ...args) => { const t = clocks.get(label); if (t !== undefined) line(1)(`${label}: ${(performance.now() - t).toFixed(3)}ms`, ...args); },
+    group: (...args) => { if (args.length) line(1)(...args); indent += "  "; },
+    groupEnd: () => { indent = indent.slice(2); },
+    table: (data) => line(1)(util().inspect(data)),
+  };
+  console_.groupCollapsed = console_.group;
+
+  // ---- modules ----
+  const resolver = moduleResolver({ vfs, root, table, provided: PROVIDED });
+  const cache = Object.create(null);
+  const formatOf = (path) => (path.endsWith(".json") ? "json" : resolver.resolveSync(path, { from: path, mode: "require" }).format);
+  class Module {
+    constructor(id, parent) { this.id = id; this.filename = id; this.path = id.slice(0, id.lastIndexOf("/")) || "/"; this.exports = {}; this.loaded = false; this.children = []; this.parent = parent ?? null; this.paths = []; this.require = requireFrom(this); }
+  }
+  const requireFrom = (module) => {
+    const require = (specifier) => load(specifier, module);
+    require.resolve = (specifier) => { const found = resolver.resolveSync(specifier, { from: module.filename, mode: "require" }); return found.kind === "builtin" ? found.name.replace(/^node:/, "") : found.path; };
+    require.resolve.paths = () => [];
+    require.cache = cache;
+    require.main = mainModule;
+    return require;
+  };
+  const compile = (module, source) => {
+    const text = rewriteDynamicImports(source.startsWith("#!") ? `//${source}` : source, module.filename);
+    const wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `${text}\n//# sourceURL=${module.filename}`);
+    wrapper.call(module.exports, module.exports, module.require, module, module.filename, module.path);
+  };
+  const load = (specifier, parent) => {
+    const found = resolver.resolveSync(specifier, { from: parent.filename, mode: "require" });
+    if (found.kind === "builtin") return core(found.name.replace(/^node:/, ""));
+    if (cache[found.path]) return cache[found.path].exports;
+    if (found.format === "module") throw Object.assign(new Error(`require() of ES Module ${found.path} from ${parent.filename} is not supported here yet.`), { code: "ERR_REQUIRE_ESM" });
+    const module = new Module(found.path, parent);
+    cache[found.path] = module;
+    parent.children?.push(module);
+    try {
+      const source = vfs.fs.readFile(found.path, "utf8");
+      if (found.format === "json") module.exports = JSON.parse(source.charCodeAt(0) === 0xfeff ? source.slice(1) : source);
+      else compile(module, source);
+    } catch (error) { delete cache[found.path]; throw error; }
+    module.loaded = true;
+    return module.exports;
+  };
+  const moduleModule = Object.assign(function ModuleConstructor() {}, {
+    builtinModules: [...BUILTINS], Module: undefined,
+    // A path, a URL, or a file: URL as text (import.meta.url), as Node takes it.
+    createRequire: (filename) => requireFrom(new Module(filename instanceof URL || String(filename).startsWith("file:") ? decodeURIComponent(new URL(String(filename)).pathname) : normalize(String(filename), current))),
+    isBuiltin: (name) => BUILTINS.includes(String(name).replace(/^node:/, "")),
+    _cache: cache,
+  });
+  moduleModule.Module = moduleModule;
+  // A child keeps its parent alive until it has ended, as a handle does in Node.
+  const keepAlive = () => { handles += 1; let released = false; return () => { if (!released) { released = true; handles -= 1; settle(); } }; };
+  core = coreModules({ vfs, process, console: console_, spawnChild, transport, worker, keepAlive, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
+
+  // The globals a CommonJS program sees, beside the engine's own.
+  const scope = globalThis;
+  installStackTraceApi(scope.Error);
+  Object.assign(scope, { process, console: console_, Buffer: core("buffer").Buffer, global: scope, setTimeout: setTimeoutT, setInterval: setIntervalT, setImmediate: setImmediateT, clearTimeout: untrack, clearInterval: untrack, clearImmediate: untrack, queueMicrotask: (fn) => native.queueMicrotask(() => guard(fn)) });
+  // fetch() to this container's own loopback goes over its network, as http does; any other URL is the engine's fetch.
+  // Work the engine does for the program, asynchronously, keeps the process alive until it settles, as it does in Node
+  // (a compile on its thread pool, a request on its loop): a program that awaits only that still runs to its end.
+  const held = (promise) => { const release = keepAlive(); return Promise.resolve(promise).finally(release); };
+  const W = scope.WebAssembly;
+  if (W && !W.__holospaceHeld) {
+    const compile = W.compile.bind(W), instantiate = W.instantiate.bind(W);
+    W.compile = (...args) => held(compile(...args));
+    W.instantiate = (...args) => held(instantiate(...args));
+    if (W.compileStreaming) { const cs = W.compileStreaming.bind(W); W.compileStreaming = (...args) => held(cs(...args)); }
+    if (W.instantiateStreaming) { const is = W.instantiateStreaming.bind(W); W.instantiateStreaming = (...args) => held(is(...args)); }
+    Object.defineProperty(W, "__holospaceHeld", { value: true });
+  }
+  const subtle = scope.crypto?.subtle;
+  if (subtle && !subtle.__holospaceHeld) {
+    for (const name of ["digest", "encrypt", "decrypt", "sign", "verify", "generateKey", "deriveKey", "deriveBits", "importKey", "exportKey", "wrapKey", "unwrapKey"]) {
+      if (typeof subtle[name] === "function") { const fn = subtle[name].bind(subtle); try { Object.defineProperty(subtle, name, { value: (...args) => held(fn(...args)), configurable: true }); } catch { /* left as the engine has it */ } }
+    }
+    try { Object.defineProperty(subtle, "__holospaceHeld", { value: true }); } catch { /* frozen */ }
+  }
+  const engineFetch = globalThis.fetch?.bind(globalThis);
+  scope.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    if (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || !transport) return held(engineFetch(request));
+    // The process is kept alive until the connection is done, as Node keeps it for a socket.
+    const release = keepAlive();
+    const done = (f) => (...args) => { release(); return f(...args); };
+    return wireFetch((h) => transport.connect(Number(url.port || 80), { connected() {}, data: h.data, end: done(h.end), close: done(h.close), refused: done(h.refused) }), request);
+  };
+  // A promise rejected with no handler, as Node treats it: the program's unhandledRejection listeners, or the end (1).
+  // A page's worker hears it as an event; a Node worker (node-worker.mjs) on its own process, which it hands to unhandled().
+  const unhandled = (reason, promise) => { if (process.listenerCount("unhandledRejection") > 0) { process.emit("unhandledRejection", reason, promise); return; } fatal(reason); };
+  scope.addEventListener?.("unhandledrejection", (event) => { event.preventDefault?.(); unhandled(event.reason, event.promise); });
+  scope.addEventListener?.("error", (event) => { event.preventDefault?.(); fatal(event.error ?? event.message); });
+
+  // ES modules: an import resolves by the same table, a CommonJS module imported is run by the same loader.
+  const esm = esmLoader({ resolver, core, keepAlive, requireFile: (path) => load(path, { filename: path, children: [] }), readFile: (path) => vfs.fs.readFile(path, "utf8") });
+  // `new Function(..., "return import(x)")` (a package keeping a native import() from a CommonJS build): Node resolves
+  // that import() from the module that made the function. Here the body is pointed at the loader, from that module,
+  // read from the stack (every module carries its path as its sourceURL); a body with no import() is left as it is.
+  if (!scope.Function.__holospaceImports) {
+    const NativeFunction = scope.Function;
+    const caller = () => { for (const line of String(new Error().stack).split("\n").slice(2)) { const m = /(?:^|[\s(@])(\/[^\s():@]+\.[cm]?[jt]sx?)(?::\d+)+\)?\s*$/.exec(line); if (m) return m[1]; } return null; };
+    const rewrite = (args) => {
+      const body = args.length ? String(args[args.length - 1]) : "";
+      if (!/\bimport\s*\(/.test(body)) return args;
+      const from = caller();
+      return from ? [...args.slice(0, -1), rewriteDynamicImports(body, from)] : args;
+    };
+    scope.Function = new Proxy(NativeFunction, {
+      construct: (target, args, newTarget) => Reflect.construct(target, rewrite(args), newTarget === scope.Function ? target : newTarget),
+      apply: (target, self, args) => Reflect.apply(target, self, rewrite(args)),
+      get: (target, key, receiver) => (key === "__holospaceImports" ? true : Reflect.get(target, key, receiver)),
+    });
+  }
+
+  // ---- main ----
+  let mainModule = null;
+  // The lexer that finds imports is made ready first: an ES module, and a CommonJS one's dynamic import(), need it.
+  handles += 1;
+  lexerReady().then(() => { handles -= 1; }, (error) => { handles -= 1; throw error; }).then(() => guard(() => {
+    const [first, ...rest] = argv;
+    if (first === "-v" || first === "--version") { write(1, `${version}\n`); end(0); return; }
+    if (first === "-e" || first === "--eval" || first === "-p" || first === "--print") {
+      const code = rest.shift() ?? "";
+      process.argv = [EXEC_PATH, ...rest];
+      mainModule = new Module(`${current === "/" ? "" : current}/[eval]`);
+      mainModule.filename = "[eval]";
+      mainModule.require.main = mainModule;
+      const wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `return eval(${JSON.stringify(code)});`);
+      const result = wrapper.call(mainModule.exports, mainModule.exports, mainModule.require, mainModule, "[eval]", ".");
+      if (first === "-p" || first === "--print") write(1, `${typeof result === "string" ? result : util().inspect(result)}\n`);
+    } else {
+      if (first === undefined) throw Object.assign(new Error("a script, -e or -p is needed: there is no REPL here"), { code: "ERR_NOT_PROVIDED" });
+      const path = normalize(first, current);
+      const found = resolver.resolveSync(path, { from: `${current}/[main]`, mode: "require" });
+      process.argv = [EXEC_PATH, found.path, ...rest];
+      if (found.format === "module") {
+        // An ES module runs until its evaluation settles, top-level await included; then the process ends as Node's does.
+        handles += 1;
+        esm.importFile(found.path).then(() => { handles -= 1; settle(); }, (error) => { handles -= 1; fatal(error); });
+        return;
+      }
+      mainModule = new Module(found.path);
+      mainModule.require.main = mainModule;
+      cache[found.path] = mainModule;
+      compile(mainModule, vfs.fs.readFile(found.path, "utf8"));
+      mainModule.loaded = true;
+    }
+    settle();
+  }));
+
+  return { exit, kill: () => { if (!finished) { write(2, ""); end(143); } }, process, input, endInput, unhandled, uncaught: (error) => fatal(error) };
+}

@@ -1,4 +1,4 @@
-// The backings the store keeps its files in (store.mjs): the browser's own file system, its Cache API, a
+// The backings the store keeps its files in (store.mjs): the browser's own file system, IndexedDB, its Cache API, a
 // worker that holds one for a page, or memory. They hold bytes under paths and decide nothing; the store
 // hashes every read again. A module of its own, needing nothing of the store or of hashing, so the shell's
 // worker can open its backing (worker-start.mjs) before the rest of its code has loaded.
@@ -96,6 +96,40 @@ export async function opfsBacking(rootName = "holospace-store") {
 }
 
 /** The Cache API, for an engine with no file system for workers. The same paths, as URLs under this origin. */
+/**
+ * IndexedDB: the backing for an engine with no Origin Private File System whose Cache API keeps nothing across a
+ * reload (Playwright's WebKit, on Windows and Linux: measured, it keeps IndexedDB and loses the Cache API's entries).
+ * One object store, bytes under their path; `keys` reads a range of paths, already in order.
+ */
+export async function idbBacking(name = "holospace-store", { indexedDB = globalThis.indexedDB } = {}) {
+  const STORE = "files";
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(Object.assign(new Error("the IndexedDB store is held open elsewhere"), { code: "store.backing" }));
+  });
+  const run = (mode, act) => new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE, mode);
+    const request = act(transaction.objectStore(STORE));
+    let value;
+    request.onsuccess = () => { value = request.result; };
+    transaction.oncomplete = () => resolve(value);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error ?? new Error("the IndexedDB transaction was aborted"));
+  });
+  const bytesOf = (value) => (value === undefined ? null : value instanceof Uint8Array ? value : new Uint8Array(value));
+  return {
+    kind: "indexeddb", durable: true,
+    get: async (path) => bytesOf(await run("readonly", (s) => s.get(path))),
+    has: async (path) => (await run("readonly", (s) => s.count(path))) > 0,
+    put: async (path, bytes) => { await run("readwrite", (s) => s.put(bytes.slice(), path)); },
+    delete: async (path) => { await run("readwrite", (s) => s.delete(path)); },
+    keys: async (prefix = "") => (await run("readonly", (s) => s.getAllKeys(prefix ? IDBKeyRange.bound(prefix, `${prefix}￿`) : undefined))).map(String).filter((path) => path.startsWith(prefix)).sort(),
+  };
+}
+
 export async function cacheBacking(name = "holospace-store") {
   const cache = await caches.open(name);
   // Entries are addressed from the origin's root, so every page and worker of the origin reaches the same ones.
@@ -188,6 +222,7 @@ export async function bestBacking() {
     } catch { /* no worker: keep the bytes from here */ }
   }
   try { if (globalThis.navigator?.storage?.getDirectory) return await holds(await opfsBacking()); } catch { /* try the next */ }
+  try { if (globalThis.indexedDB) return await holds(await idbBacking()); } catch { /* try the next */ }
   try { if (globalThis.caches) return await holds(await cacheBacking()); } catch { /* try the next */ }
   return memoryBacking();
 }

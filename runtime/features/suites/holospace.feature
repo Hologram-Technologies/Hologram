@@ -46,3 +46,10 @@ Feature: holospace
     When prism-code check proves its 13 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with install are answered by the runtime kernel, by HolospaceInstall
+
+  @HK-40 @build
+  Scenario: An install replaces a package only by its WebAssembly build, only esbuild or rollup, and only when asked for by a version range
+    Given the model in app/src/HolospaceSubstituteProofs.lex.tex
+    When prism-code check proves its 4 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with substitute are answered by the runtime kernel, by HolospaceSubstitute

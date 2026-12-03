@@ -43,6 +43,19 @@ const $ = (id) => document.getElementById(id);
 const say = (id, text) => { $(id).textContent = text; };
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const state = (window.holospace = { ready: false, error: null, app: null, verdict: null, ide: null, replaced: [], frame: null, events: [] });
+/**
+ * Every holospace loads on one quiet screen, Hologram's H on the editor's tone (space.html, #holo-loading). It lifts
+ * when there is something to show: the start page and a drawn editor lift it by their own classes; this lifts it
+ * for the app's page and for a refusal. A holospace opened to edit waits for its editor (ide-live) unless `always`:
+ * its app's page is under the editor, and showing it first would be one more screen.
+ */
+function lift({ always = false } = {}) {
+  const root = document.documentElement;
+  if (!always && root.classList.contains("studio") && new URLSearchParams(location.hash.slice(1)).has("edit") && state.ideChoice !== null) return;
+  root.classList.add("loaded");
+}
+// Whatever happens, the screen is not left blank for good.
+setTimeout(() => lift({ always: true }), 60_000);
 
 // The frame every Prism app opens in (frame/): the template's bar over the app, with its verdict, the address bar
 // that finds and opens any app the Prism index lists, the IDE and the theme. It is drawn as soon as it loads,
@@ -565,6 +578,7 @@ async function begin() {
       state.shown = true;
       mark("view");
       report();
+      lift();
     };
     addEventListener("message", drawn);
     // The View's own page (view.html), under the View's policy alone: a srcdoc would take this page's policy too.
@@ -583,6 +597,7 @@ async function begin() {
   } else {
     state.shown = true;
     report();
+    lift();
   }
   tell("ready", { label: address, name: opened.name ?? null });
   // A request the app refuses (out of time, out of memory, a trap) is said by name, not swallowed.
@@ -686,6 +701,8 @@ async function begin() {
   }).catch(() => { try { return JSON.parse(localStorage.getItem(KEPT_IDE)); } catch { return null; } });
   const chosen = chooseIde({ label: asked.get("ide"), source: asked.get("source"), store: asked.get("store") }, pageDefault);
   state.ideChoice = chosen;
+  // With no editor to wait for, the app's own page is what this holospace shows.
+  if (chosen === null && state.shown) lift({ always: true });
   // The host's bar may have been told before the IDE was chosen: tell it again, now that it is known.
   report();
   const edit = $("edit");
@@ -782,6 +799,7 @@ async function begin() {
       say("ide-state", `The IDE ${chosen.label.slice(0, 19)}… is open on this app, from ${ideOrigin}, walled off from this page: it reaches this app's files, builds and its own settings only, as the holospace's kernel allows.`);
       $("ide-state").dataset.state = "good";
     } catch (error) {
+      lift({ always: true });
       state.ide = { error: error?.code ?? "ide.failed", message: String(error?.message ?? error) };
       say("ide-state", `The IDE was not opened: ${state.ide.message}`);
       $("ide-state").dataset.state = "bad";
@@ -1179,6 +1197,7 @@ async function welcome() {
 async function start() {
   try { await begin(); } catch (error) {
   state.error = error?.code ?? "space.failed";
+  lift({ always: true });
   tell("error", { code: state.error, message: String(error?.message ?? error) });
   say("verdict", `Not opened: ${error?.message ?? error}`);
   frame.setAttribute("verdict-label", $("verdict").textContent);
