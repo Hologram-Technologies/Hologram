@@ -300,6 +300,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.ok(!(await p.textContent(".thread")).includes("First again."));
       const order = await p.$$eval(".thread > *", (all) => all.map((x) => x.textContent));
       assert.ok(order.findIndex((x) => x.includes("Second done.")) > order.findIndex((x) => x.includes("a slow second, queued")), "the answer is after its question");
+      const at = (text) => order.findIndex((x) => x.includes(text));
+      assert.ok(at("a slow first request") < at("First done.") && at("First done.") < at("a slow second, queued"), "the first answer is under its own question, above what was queued after it");
 
       // Stop: the holospace is told; what was queued stays queued, and goes first when the person sends again.
       await say("a slow fourth");
@@ -395,6 +397,65 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.waitForFunction(() => document.querySelector("textarea").value === "Prove moves are legal.");
       await p.waitForTimeout(150);
       assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "send").length), 0, "nothing is sent");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+// A chat's name, forks and side chats (docs/HOLO-BUILD-PLAN.md, step 2.9): every send names its chat; "Fork from
+// here" opens a chat of its own with what came before that message and puts the message back in the box; /side
+// continues the whole chat beside it; closing a chat tells the holospace to forget it.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: sends name their chat; a fork and a side chat are chats of their own with the earlier thread`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      const posted = (type) => p.evaluate((t) => window.posted.filter((m) => m.type === t), type);
+      const say = async (text) => { await p.fill("textarea", text); await p.keyboard.press("Enter"); };
+      await say("first question");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 1, null, { polling: 100 });
+      await say("second question");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 2, null, { polling: 100 });
+      const [a, b] = await posted("send");
+      assert.match(a.chat, /^c[a-z0-9]+-1$/);
+      assert.equal(b.chat, a.chat, "the same chat, the same name");
+
+      // Fork from the second message: a new chat with the first exchange, the second message in the box, unsent.
+      await p.locator(".msg.user").nth(1).hover();
+      await p.locator(".msg.user").nth(1).locator(".fork").click();
+      await p.waitForFunction(() => document.querySelectorAll(".tab").length === 2, null, { polling: 100 });
+      assert.equal(await p.inputValue("textarea"), "second question");
+      assert.deepEqual(await p.$$eval(".msg.user .text", (all) => all.map((x) => x.textContent)), ["first question"]);
+      const drawn = await p.evaluate(() => [...document.querySelectorAll(".thread > *")].map((x) => x.className));
+      assert.equal(drawn.filter((c) => c.includes("assistant")).length, 1, JSON.stringify(drawn));
+      const [fork] = await posted("fork");
+      assert.deepEqual([fork.from, fork.turns, fork.to !== a.chat], [a.chat, 1, true]);
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 2, null, { polling: 100 });
+      assert.equal((await posted("send")).at(-1).chat, fork.to, "what is sent there names the fork");
+      assert.equal((await posted("send")).length, 3);
+
+      // /side: the whole chat continued beside it.
+      await p.locator(".tab [role=tab]").first().click();
+      await p.click("textarea");
+      await p.keyboard.type("/si");
+      await p.waitForSelector(".menu >> text=/side");
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(() => document.querySelectorAll(".tab").length === 3, null, { polling: 100 });
+      const side = (await posted("fork")).at(-1);
+      assert.deepEqual([side.from, side.turns ?? null], [a.chat, null]);
+      assert.deepEqual(await p.$$eval(".msg.user .text", (all) => all.map((x) => x.textContent)), ["first question", "second question"]);
+      assert.equal(await p.inputValue("textarea"), "");
+      assert.match(await p.locator(".tab.active [role=tab]").textContent(), /^Side: /);
+
+      // Closing a chat tells the holospace to forget its conversation.
+      await p.locator(".tab.active .close").click();
+      await p.waitForFunction(() => document.querySelectorAll(".tab").length === 2, null, { polling: 100 });
+      assert.deepEqual((await posted("forget")).map((m) => m.chat), [side.to]);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

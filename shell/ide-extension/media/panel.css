@@ -167,3 +167,5 @@ textarea::placeholder { color: var(--faint); }
 .grounding.no .badge { color: var(--del); }
 .grounding .source { background: none; border: 0; padding: 0 2px; color: var(--text-2); font: inherit; cursor: pointer; text-decoration: underline dotted; }
 .grounding .source:hover { color: var(--text); }
+
+.restore.fork { right: auto; left: 8px; }

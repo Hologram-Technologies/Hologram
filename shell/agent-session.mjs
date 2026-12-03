@@ -54,15 +54,56 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     return out;
   }
 
+  // A chat's own conversation (docs/HOLO-BUILD-PLAN.md, step 2.9): what the person said and what was answered, kept
+  // here, in the session, by the chat's name. A follow-up is sent with it, so the model has what came before; a new
+  // chat starts with nothing. The editor names the chat and nothing more: it cannot hand over a conversation, so no
+  // turn the model never gave can be put in its mouth. Kept in memory for the session; the oldest chat goes first.
+  const CHATS_MOST = 64;
+  const chats = new Map();
+  const chatName = (chat) => (typeof chat === "string" && /^[A-Za-z0-9._:-]{1,64}$/.test(chat) ? chat : null);
+  const said = (chat) => { const name = chatName(chat); return name && chats.has(name) ? structuredClone(chats.get(name)) : []; };
+  /** The conversation so far with the person's new message after it: its own turn, or joined to a turn left open. */
+  const withMessage = (prior, content) => {
+    const last = prior[prior.length - 1];
+    if (last?.role !== "user") return [...prior, { role: "user", content }];
+    const blocks = (c) => (typeof c === "string" ? [{ type: "text", text: c }] : c);
+    return [...prior.slice(0, -1), { role: "user", content: [...blocks(last.content), ...blocks(content)] }];
+  };
+  const keep = (chat, messages) => {
+    const name = chatName(chat);
+    if (!name) return;
+    chats.delete(name);
+    chats.set(name, structuredClone(messages));
+    for (const old of chats.keys()) { if (chats.size <= CHATS_MOST) break; chats.delete(old); }
+  };
+  /** A chat's conversation continued under another name, whole or up to its first `turns` messages of the person's: a fork, or a side chat. */
+  function fork(from, to, { turns = Infinity } = {}) {
+    const source = chatName(from), target = chatName(to);
+    if (!source || !target || !chats.has(source)) return { forked: false, messages: 0 };
+    const all = chats.get(source);
+    let seen = 0, end = all.length;
+    for (let i = 0; i < all.length; i += 1) {
+      const m = all[i];
+      const own = m.role === "user" && (typeof m.content === "string" || m.content.some((b) => b.type === "text") && !m.content.some((b) => b.type === "tool_result"));
+      if (own && (seen += 1) > turns) { end = i; break; }
+    }
+    keep(target, all.slice(0, end));
+    return { forked: true, messages: end };
+  }
+  const forget = (chat) => chats.delete(chatName(chat) ?? "");
+
   /** Ask mode: a question about the code, with the files named. Nothing is written. */
-  async function chat(question, { files = [], context = [], onEvent, images = [] } = {}) {
+  async function chat(question, { files = [], context = [], onEvent, images = [], chat: chatId = null } = {}) {
     const m = await mentioned(files, context);
     const p = await pack(m.items);
     // Images (a knowledge search's cited figures, knowledge.mjs imageBlocks) go with the question as image blocks.
     const content = images.length ? [{ type: "text", text: question }, ...images] : question;
-    const out = await call(p, [{ role: "user", content }], { system: `You are ${AGENT_NAME}, Hologram's own agent. ` + "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
+    const messages = withMessage(said(chatId), content);
+    const out = await call(p, messages, { system: `You are ${AGENT_NAME}, Hologram's own agent. ` + "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
     const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
-    return { answer: textOf(out.events), turn: label, pack: p.label, refused: p.pack.refused };
+    const answer = textOf(out.events);
+    if (answer) keep(chatId, [...messages, { role: "assistant", content: [{ type: "text", text: answer }] }]);
+    return { answer, turn: label, pack: p.label, refused: p.pack.refused };
   }
 
   /**
@@ -137,10 +178,10 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    */
   // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
   // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null } = {}) {
+  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
-    const messages = resume ? structuredClone(resume) : [{ role: "user", content: goal }];
+    const messages = resume ? structuredClone(resume) : withMessage(said(chatId), goal);
     const calls = [];
     const compacted = [];
     let used = 0;
@@ -151,7 +192,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       // Between turns (agent-steer.mjs): the person's stop ends the run here, its branch as it is; what they sent
       // "now" joins the last message to the model, after the tools' results.
       const steer = boundary?.();
-      if (steer?.stop) return { answer: null, turns: turn, calls, stopped: "person" };
+      if (steer?.stop) { keep(chatId, messages); return { answer: null, turns: turn, calls, stopped: "person" }; }
       if (steer?.inject?.length) {
         const last = messages[messages.length - 1];
         if (typeof last.content === "string") last.content = [{ type: "text", text: last.content }];
@@ -177,6 +218,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       if (!wanted.length) {
         await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" });
         const grounding = await tools.grounding?.(text);
+        if (text) keep(chatId, [...messages, { role: "assistant", content: [{ type: "text", text }] }]);
         return { answer: text, turns: turn + 1, calls, ...(grounding ? { grounding } : {}), ...(compacted.length ? { compacted } : {}) };
       }
       const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: classOf, consent: new Set() };
@@ -196,6 +238,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       messages.push({ role: "assistant", content: [...(text ? [{ type: "text", text }] : []), ...wanted.map((w) => ({ type: "tool_use", id: w.id, name: w.name, input: w.input }))] });
       messages.push({ role: "user", content: results.map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
     }
+    keep(chatId, messages);
     return { answer: null, turns: maxTurns, calls, stopped: "maxTurns" };
   }
 
@@ -211,5 +254,5 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   /** The docs pages the person named in the AI settings, for the @ menu (agent-web.mjs). */
   const docs = () => (settings.web?.docs ?? []).map((d) => d.name);
 
-  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools });
+  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget });
 }

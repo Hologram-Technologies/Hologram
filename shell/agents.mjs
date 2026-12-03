@@ -164,8 +164,8 @@ async function fromPanel(m) {
       const mine = list.find((p) => p.id === project.id);
       if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); shown(); }
       const result = m.mode === "ask"
-        ? await door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}) })
-        : await door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}) });
+        ? await door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) })
+        : await door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) });
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -183,6 +183,8 @@ async function fromPanel(m) {
       if (m.type === "keepAll") await door("ai.promote", { accept: true });
       await review();
     } else if (m.type === "stop") await door("ai.stop", {}).catch(() => null);
+    else if (m.type === "fork") { if (state.open) await door("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null); }
+    else if (m.type === "forget") { if (state.open) await door("ai.forget", { chat: m.chat }).catch(() => null); }
     else if (m.type === "consent") await door("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
     else if (m.type === "restore") { await door("ai.restore", { n: m.n }); await review(); }
     else if (m.type === "open" && state.open) window.open(`./space.html#new=${state.open.id}`, "_blank", "noopener");

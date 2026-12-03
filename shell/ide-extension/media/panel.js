@@ -54,11 +54,16 @@
     { name: "/vectors", text: "Replay the app's acceptance vectors with prism.vectors and report any that fail." },
     { name: "/init", text: "Start a Prism app with prism.init in app/, then run prism.check." },
     { name: "/review", text: null },
+    { name: "/side", side: true, text: null },
+    { name: "/btw", side: true, text: null },
   ];
   const saved = vscode.getState() ?? {};
   // Each open chat is a tab with its own thread and title (Cursor's chat tabs). state.thread and state.title are the
   // open tab's; a request is found again by its id, so a chat that is not in front still takes its answer.
-  const newTab = () => ({ title: "New Chat", thread: [] });
+  // A chat is named once, for the holospace to keep its conversation by (agent-session.mjs); the name says nothing.
+  const CHATS = `c${Math.random().toString(36).slice(2, 8)}`;
+  let chatSeq = 0;
+  const newTab = (title = "New Chat") => ({ title, thread: [], id: `${CHATS}-${chatSeq += 1}` });
   const state = { mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], chats: [], menu: null, next: 1 };
   Object.defineProperty(state, "thread", { get: () => state.tabs[state.tab].thread, set: (v) => { state.tabs[state.tab].thread = v; } });
   Object.defineProperty(state, "title", { get: () => state.tabs[state.tab].title, set: (v) => { state.tabs[state.tab].title = v; } });
@@ -231,6 +236,7 @@
         thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(pillIcon(p)), pillName(p)))) : null,
           el("div", { class: "text", text: m.text }),
           m.waits ? el("div", { class: `waits ${m.waits}`, text: m.waits === "queue" ? `Queued: sent when ${AGENT} finishes` : m.waits === "now" ? `Sending now: ${AGENT} takes it at its next step` : `Sent to ${AGENT} while it worked` }) : null,
+          !m.waits ? el("button", { class: "restore fork", title: "Continue from before this message in a chat of its own", on: { click: () => forkAt(state.thread.indexOf(m)) } }, icon("branch"), "Fork from here") : null,
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
         thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding)));
@@ -302,8 +308,9 @@
   // The project's own commands (.cursor/commands), told by the host; a built-in command of the same name stays.
   let projectCommands = [];
   const allCommands = () => [...COMMANDS, ...projectCommands.filter((c) => !COMMANDS.some((b) => b.name === c.name))];
-  const commandMenu = (query) => allCommands().filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.project ? "Project" : c.text ? "Prism" : "", run: () => {
+  const commandMenu = (query) => allCommands().filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.side ? "Side chat" : c.project ? "Project" : c.text ? "Prism" : "", run: () => {
     stripTrigger("/");
+    if (c.side) return sideChat();
     if (!c.text) return vscode.postMessage({ type: "review" });
     input.value = c.text; paint(); input.focus();
   } }));
@@ -317,10 +324,33 @@
   function closeTab(i) {
     if (state.tabs.length < 2) return;
     if (state.running != null && tabOf(state.running) === state.tabs[i]) state.running = null;
+    vscode.postMessage({ type: "forget", chat: state.tabs[i].id });
     state.tabs.splice(i, 1);
     state.tab = Math.min(i < state.tab ? state.tab - 1 : state.tab, state.tabs.length - 1);
     closeMenu(); paint(); drawThread(); input.focus();
   }
+  // A chat continued in a tab of its own, from before one of the person's messages (a fork: that message goes back to
+  // the box to be changed) or whole (a side chat). The holospace copies the conversation; the first stays as it was.
+  const ownTurns = (thread, upTo) => thread.slice(0, upTo).filter((x) => x.role === "user" && x.waits !== "taken").length;
+  function forkAt(index) {
+    const from = state.tabs[state.tab];
+    const at = from.thread[index];
+    if (!at || at.role !== "user") return;
+    const to = newTab(`Fork: ${from.title}`.slice(0, 48));
+    to.thread = from.thread.slice(0, index).filter((x) => x.role !== "thinking").map((x) => ({ ...x, id: undefined, checkpoint: undefined }));
+    vscode.postMessage({ type: "fork", from: from.id, to: to.id, turns: ownTurns(from.thread, index) });
+    state.tabs.push(to); state.tab = state.tabs.length - 1; state.pills = []; input.value = at.text;
+    closeMenu(); paint(); drawThread(); input.focus();
+  }
+  function sideChat() {
+    const from = state.tabs[state.tab];
+    const to = newTab(`Side: ${from.title}`.slice(0, 48));
+    to.thread = from.thread.filter((x) => x.role !== "thinking" && !x.waits).map((x) => ({ ...x, id: undefined, checkpoint: undefined }));
+    vscode.postMessage({ type: "fork", from: from.id, to: to.id });
+    state.tabs.push(to); state.tab = state.tabs.length - 1; state.pills = [];
+    closeMenu(); paint(); drawThread(); input.focus();
+  }
+
   // Enter while the agent works queues the message: it is sent after the run, in the order shown. Ctrl+Enter sends it
   // now: the agent takes it at its next tool call. What each does is the holospace's to decide (agent-steer.mjs).
   const working = (id, mode) => ({ role: "thinking", id, text: mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
@@ -350,7 +380,7 @@
       for (const first of state.queue.slice()) { if (begin(first)) break; state.queue = state.queue.filter((x) => x !== first); }
       for (const x of state.queue) { const u = tabOf(x)?.thread.find((m) => m.role === "user" && m.id === x); if (u) u.waits = "queue"; }
     } else if (steer === "queue") state.queue.push(id);
-    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, steer, context: pills.map((p) => mentionOf(p, text)) });
+    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, steer, chat: state.tabs[state.tab].id, context: pills.map((p) => mentionOf(p, text)) });
     paint(); drawThread();
   }
   // The answer's sources from the knowledge base and the cite word's judgement (HK-67), as one quiet line: the badge,
@@ -376,11 +406,15 @@
       // The next queued message is the one the holospace runs now.
       const next = state.queue.slice();
       const at = tabOf(m.id) ?? state.tabs[state.tab]; // the chat that asked, in front or not
-      at.thread = at.thread.filter((x) => x.role !== "thinking");
       const user = [...at.thread].reverse().find((x) => x.role === "user" && x.id === m.id);
       if (user && m.checkpoint != null) user.checkpoint = m.checkpoint;
-      if (m.type === "error") at.thread.push({ role: "error", text: m.message });
-      else at.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null });
+      const said = m.type === "error" ? { role: "error", text: m.message }
+        : { role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null };
+      // The answer goes where its progress was: under its own question, above anything queued after it.
+      const was = at.thread.findIndex((x) => x.role === "thinking" && x.id === m.id);
+      const under = was >= 0 ? was : user ? at.thread.indexOf(user) + 1 : at.thread.length;
+      at.thread = at.thread.filter((x) => x.role !== "thinking");
+      at.thread.splice(Math.min(under, at.thread.length), 0, said);
       for (const first of next) { if (begin(first)) break; state.queue = state.queue.filter((x) => x !== first); }
       paint(); drawThread();
     } else if (m.type === "steered") {

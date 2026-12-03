@@ -4,8 +4,9 @@
 // The decision is not made here. `decide({ item, fill, original, call })` gives keep or summarise: the `compact`
 // word's answer (HK-77, provisional; its rule table is written and waits to be placed in the agent kernel, and
 // `compactTable` below is that table until it is). This file is the body:
-//   - only whole past steps of the run are ever put to it (a model's turn and the tools' results that answered it);
-//     the person's own message is `pinned`, and rules and memories are not in the conversation at all
+//   - only whole past steps are ever put to it (a model's turn and the tools' results that answered it). What the
+//     person said, the first message and every later one, is `pinned`: it is carried over word for word, never
+//     summarised. Rules and memories are not in the conversation at all.
 //   - the steps' own bytes are stored first and read back by their label; a summary is made only when they are there
 //   - the summary is made by a call the caller gives; a call that is refused or fails means nothing is replaced
 //   - the summary joins the person's first message as text marked as a model's, naming the label of what it stands
@@ -76,14 +77,17 @@ export async function compact({ messages, fill, decide = compactTable, store, su
     const back = await store.getBlob(label);
     if (back && dec.decode(back) === dec.decode(bytes)) original = "kept";
   } catch { original = "missing"; }
-  const items = [...new Set(span.map((m) => (m.role === "assistant" ? "turn" : "result")))];
+  // What the person said within those steps is theirs: kept word for word, beside the summary of the rest.
+  const own = span.filter((m) => m.role === "user").flatMap((m) => blocksOf(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
+  const items = [...new Set(span.flatMap((m) => (m.role === "assistant" ? ["turn"] : blocksOf(m).some((b) => b.type === "tool_result") ? ["result"] : [])))];
+  if (!items.length) return { messages: null, kept: "nothing but the person's own words" };
   const all = async (call) => { for (const item of items) if ((await decide({ item, fill, original, call })) !== "summarise") return false; return true; };
   // Asked first as if the call were allowed: where the answer is keep even then, no call is made.
   if (!(await all("allowed"))) return { messages: null, kept: fill !== "over" ? "under the threshold" : original !== "kept" ? "the steps could not be stored" : "the compact word answered keep" };
   let text = null;
   try { text = String(await summarise(stepsText(span)) ?? "").trim(); } catch { text = null; }
   if (!text) { await all("refused"); return { messages: null, kept: "the summarising call was refused or failed" }; }
-  const first = { ...messages[0], content: [...blocksOf(messages[0]).map((b) => ({ ...b })), { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label}.]\n${text}` }] };
+  const first = { ...messages[0], content: [...blocksOf(messages[0]).map((b) => ({ ...b })), ...own, { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label}.]\n${text}` }] };
   const next = [first, ...messages.slice(1 + 2 * steps)];
   return { messages: next, label, steps, before: estimate(messages), after: estimate(next) };
 }
