@@ -30,7 +30,7 @@ import { mountView } from "./view.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { learnStore, learnedStores, pageStores, parseHoloLink, storeSync, storeUrl } from "./stores.mjs";
 import { bestBacking, openStore } from "./store.mjs";
-import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel } from "./relay.mjs";
+import { RELAY_DEFAULT, STUN_DEFAULT, keepRelay, readRelay, relayLabel } from "./relay.mjs";
 import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
@@ -1283,12 +1283,12 @@ function devices(h, store, initial) {
   const panel = $("devices");
   const now = () => (setting.relay === null
     ? "Relaying is off: your Prism ID and your work stay on this device, and nothing goes to a relay."
-    : `Your devices meet on ${setting.relay}${setting.relay === RELAY_DEFAULT ? " (the default)" : ""}. It carries only sealed messages: never your work in the clear, never a key.`);
+    : `Your devices meet on ${setting.relay}${setting.relay === RELAY_DEFAULT ? " (the default)" : ""}. It carries only sealed messages: never your work in the clear, never a key. On the same network they then connect directly. Only when that does not open is a STUN server asked (${(setting.ice.length > 0 ? setting.ice : STUN_DEFAULT).map((server) => server.urls).join(", ")}): it learns the two devices' public addresses and nothing else.`);
   const paint = () => {
     say("relay-now", setting.kept === "unreadable" ? "This browser's relay setting could not be read, so no relay is used until one is chosen." : now());
     $("relay-url").value = setting.relay ?? "";
     const reached = sync?.peers() ?? [];
-    say("devices-state", sync === null ? "" : reached.length === 0 ? "No other device of yours is here now." : reached.map((p) => `${p.device.slice(7, 19)}… ${p.path === "direct" ? "directly" : p.path === "relay" ? "through the relay" : "connecting"}`).join("; "));
+    say("devices-state", sync === null ? "" : reached.length === 0 ? "No other device of yours is here now." : reached.map((p) => `${p.device.slice(7, 19)}… ${p.path === "direct" ? "direct" : p.path === "relay" ? "relayed" : p.path === "off" ? "not reached (relaying is off)" : "connecting"}`).join("; "));
   };
   const admit = async (bytes, label) => (await h.kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
   const identity = {
@@ -1306,7 +1306,12 @@ function devices(h, store, initial) {
     if (sync !== null && syncFor === account) return sync;
     sync?.stop();
     syncFor = account;
-    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, ice: setting.ice, skip: async (label) => label === (await relayLabel(store)) });
+    // The net kernel decides the session, its path and what is given. A STUN server is used only when the same network
+    // did not open: the setting's own servers if it names any, else the default.
+    // Loaded here, when the person's devices are first looked for, so a first visit pays nothing for it.
+    const netAt = "./net-kernel.mjs";
+    const { netKernel } = await import(netAt);
+    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, net: netKernel(h.kernels), stun: setting.ice.length > 0 ? setting.ice : STUN_DEFAULT, relay: setting.relay !== null, skip: async (label) => label === (await relayLabel(store)) });
     sync = made;
     made.on("peer", paint);
     made.on("received", (event) => { received.push(event); paint(); });
@@ -1346,6 +1351,20 @@ function devices(h, store, initial) {
       return running.share(label);
     },
     has: (label) => store.hasBlob(label),
+    /** Keep bytes in this browser's store and send them nowhere: another device gets them when it asks. Answers the label. */
+    keep: async (bytes) => (await store.putBlob(bytes)).label,
+    /**
+     * An object this browser lacks, from another of the person's devices (device-sync.mjs `want`): over the direct
+     * path as a self-verifying stream, else over the relay, kept only as its label. Answers `{ label, via, bytes }`,
+     * bytes its length, and `ms` the time it took.
+     */
+    async want(label) {
+      const running = await start();
+      if (running === null) refuse("sync.identity", "there is no Prism ID on this page yet");
+      const began = performance.now();
+      const got = await running.want(label);
+      return { label: got.label, via: got.via, bytes: got.bytes.length, ms: performance.now() - began, parts: got.ms ?? null };
+    },
     /** Where this browser keeps the setting: a store that is not durable forgets it when the page closes. */
     kept: { kind: store.kind, durable: store.durable },
   };

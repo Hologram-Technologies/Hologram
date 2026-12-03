@@ -211,6 +211,22 @@ for (const name of (process.env.BROWSERS ?? process.env.ENGINES ?? "chromium,fir
         assert.equal(got.received.via, "direct");
         assert.equal(await b.tab.evaluate((label) => window.holospace.devices.has(label), shared.label), true, "kept in the second device's store");
         assert.equal(shared.label, labelOf(new TextEncoder().encode(object)));
+        // The link: the second device keeps an object and sends it nowhere; the first asks for it by its label and
+        // gets it over the direct path as a self-verifying stream, each frame judged by the net kernel's flow word.
+        const size = 4 * 1024 * 1024;
+        const kept = await b.tab.evaluate((n) => { const bytes = new Uint8Array(n); for (let at = 0; at < n; at += 65536) crypto.getRandomValues(bytes.subarray(at, at + 65536)); return window.holospace.devices.keep(bytes); }, size);
+        assert.equal(await a.tab.evaluate((label) => window.holospace.devices.has(label), kept), false, "not on the first device yet");
+        const asked = stub.log.length;
+        const wanted = await a.tab.evaluate((label) => window.holospace.devices.want(label), kept);
+        assert.deepEqual([wanted.label, wanted.via, wanted.bytes], [kept, "direct", size]);
+        assert.deepEqual(stub.log.slice(asked), [], "no request reached the relay while the object was asked for and arrived");
+        assert.equal(await a.tab.evaluate((label) => window.holospace.devices.has(label), kept), true, "kept on the first device, as its label");
+        t.diagnostic(`${name}: 4 MiB asked for by label over the link: ${wanted.ms.toFixed(0)} ms in all (arrived verified in ${wanted.parts.arrive.toFixed(0)} ms, ${(size / 1048576 / (wanted.parts.arrive / 1000)).toFixed(1)} MB/s; kept in the store in ${wanted.parts.keep.toFixed(0)} ms)`);
+        // A second object, with the kernel's answers and the path already warm.
+        const again = await b.tab.evaluate((n) => { const bytes = new Uint8Array(n); for (let at = 0; at < n; at += 65536) crypto.getRandomValues(bytes.subarray(at, at + 65536)); return window.holospace.devices.keep(bytes); }, size);
+        const second = await a.tab.evaluate((label) => window.holospace.devices.want(label), again);
+        t.diagnostic(`${name}: a second 4 MiB: arrived verified in ${second.parts.arrive.toFixed(0)} ms, ${(size / 1048576 / (second.parts.arrive / 1000)).toFixed(1)} MB/s; kept in ${second.parts.keep.toFixed(0)} ms`);
+        assert.equal((await a.tab.evaluate((label) => window.holospace.devices.want(label), kept)).via, "held");
       }
 
       step("direct done");

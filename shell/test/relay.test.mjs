@@ -7,6 +7,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
+import { netKernel } from "../net-kernel.mjs";
+
+const net = netKernel(kernels);
 import { labelOf, memoryBacking, openStore } from "../store.mjs";
 import { RELAY_DEFAULT, RELAY_LOOPBACK, keepRelay, iceServers, policyAdmits, readRelay, relaySetting, relayUrl } from "../relay.mjs";
 import { SIGNAL, SIGNAL_LIMITS, SYNC, checkSignal, deviceSync, signSignal, signalText, syncParts } from "../device-sync.mjs";
@@ -186,7 +189,7 @@ const until = async (check, ms = 5000) => { for (const end = Date.now() + ms; Da
 test("with no direct path, the devices find each other on the relay and the object goes over it, admitted by the kernel", async () => {
   const relay = relayInMemory();
   const stores = [openStore(memoryBacking(), kernels), openStore(memoryBacking(), kernels)];
-  const sync = [one, two].map((identity, i) => deviceSync({ identity, channel: relay.channel, store: stores[i], admit, RTC: NoRoute, direct: 300, origin: ORIGIN }));
+  const sync = [one, two].map((identity, i) => deviceSync({ net, identity, channel: relay.channel, store: stores[i], admit, RTC: NoRoute, direct: 300, origin: ORIGIN }));
   const heard = [];
   sync[1].on("received", (event) => heard.push(event));
   await sync[0].start();
@@ -207,7 +210,7 @@ test("with no direct path, the devices find each other on the relay and the obje
 test("an object whose bytes are not its label is refused by the admission kernel and not kept", async () => {
   const relay = relayInMemory();
   const store = openStore(memoryBacking(), kernels);
-  const sync = deviceSync({ identity: one, channel: relay.channel, store, admit, RTC: null, origin: ORIGIN });
+  const sync = deviceSync({ net, identity: one, channel: relay.channel, store, admit, RTC: null, origin: ORIGIN });
   const refused = [];
   sync.on("refused", (event) => refused.push(event));
   await sync.start();
@@ -222,7 +225,7 @@ test("an object whose bytes are not its label is refused by the admission kernel
 
 test("a signal from a stranger on the channel is refused and starts no path", async () => {
   const relay = relayInMemory();
-  const sync = deviceSync({ identity: one, channel: relay.channel, store: openStore(memoryBacking(), kernels), admit, RTC: NoRoute, origin: ORIGIN });
+  const sync = deviceSync({ net, identity: one, channel: relay.channel, store: openStore(memoryBacking(), kernels), admit, RTC: NoRoute, origin: ORIGIN });
   const refused = [];
   sync.on("refused", (event) => refused.push(event));
   await sync.start();
@@ -230,7 +233,8 @@ test("a signal from a stranger on the channel is refused and starts no path", as
   const other = await relay.channel(() => {});
   await other.send(await signSignal(await sessionOf(stranger), { type: "hello", from: stranger.device.id, to: "*", session: "b".repeat(32), at: Date.now() }));
   assert.ok(await until(() => refused.length === 1));
-  assert.deepEqual(refused[0], { code: "signal.identity", via: "signal" });
+  // What the check found (another id's device) was put to the kernel's peer word, which refused.
+  assert.deepEqual(refused[0], { code: "signal.identity", via: "signal", answer: "refuse" });
   assert.deepEqual(sync.peers(), []);
   sync.stop();
 });
@@ -240,7 +244,7 @@ test("the setting's label is never sent to another device", async () => {
   const store = openStore(memoryBacking(), kernels);
   await keepRelay(store, { relay: RELAY_DEFAULT }, { policy: spacePolicy });
   const label = await store.getTag("holospace/settings", "relay");
-  const sync = deviceSync({ identity: one, channel: relay.channel, store, admit, RTC: null, origin: ORIGIN, skip: async (l) => l === label });
+  const sync = deviceSync({ net, identity: one, channel: relay.channel, store, admit, RTC: null, origin: ORIGIN, skip: async (l) => l === label });
   await sync.start();
   await assert.rejects(sync.share(label), code("sync.setting"));
   sync.stop();

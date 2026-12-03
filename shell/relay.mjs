@@ -16,6 +16,10 @@ import { labelOf } from "./store.mjs";
 
 /** The frame's PRISM_RELAY: the relay used until the person chooses another (test/relay.test.mjs holds them equal). */
 export const RELAY_DEFAULT = "https://ntfy.sh";
+// The STUN server tried only when a path on the same machine or network did not open (device-sync.mjs, the carry
+// word, HK-84): it learns the two devices' public addresses and nothing else. Used when the setting names no server
+// of its own; a setting may name others, or the person may turn it off (`stun: false`).
+export const STUN_DEFAULT = Object.freeze([Object.freeze({ urls: "stun:stun.cloudflare.com:3478" })]);
 export const RELAY_SETTING = "holospace/relay-setting/1";
 export const SETTINGS = "holospace/settings";
 const TAG = "relay";

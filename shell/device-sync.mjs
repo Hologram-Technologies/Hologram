@@ -19,7 +19,19 @@
 // No STUN or TURN server is used unless the setting names one (relay.mjs), so with none the direct path is found
 // between host addresses alone. When no direct path opens in time (no route, or no WebRTC in the browser), the
 // object goes over the relay, sealed, as the channel always carried it.
+//
+// Since the link (link.mjs): which sessions open, which path carries them and what a request is given are the net
+// kernel's (`net`, net-kernel.mjs): `peer` (HK-83) is asked for every signal, with what the check of it found as its
+// facts; `carry` (HK-84) before a direct path is tried, before a STUN server is used (only once the same network was
+// tried and did not open) and before anything goes through the relay; `serve` (HK-85) before a request for an object
+// is answered. Beside the pushes of `share(label)`, a device now asks for what it lacks: `want(label)` brings an
+// object over the direct path as a self-verifying stream (kappa-stream.mjs, each frame judged by `flow`, HK-86), or
+// over the relay as the parts it always carried. With no kernel to ask, nothing opens and nothing is sent.
 import { labelOf } from "./store.mjs";
+
+// The link and its streams are loaded when device sync starts, not with the page: a visit that never has a Prism ID
+// pays nothing for them. The address is a value so the page's bundle does not take the module in.
+const LINK_AT = "./link.mjs";
 
 export const SIGNAL = "holospace/signal/1";
 export const SYNC = "holospace/sync/1";
@@ -30,6 +42,16 @@ export const SIGNAL_LIMITS = Object.freeze({ age: 120_000, sdp: 65_536, seen: 20
 export const SYNC_LIMITS = Object.freeze({ part: 49_152, blob: 4_194_304, pending: 16 });
 /** How long a direct path is waited for before the relay carries the object (ms). */
 export const DIRECT_TIMEOUT = 10_000;
+/** How long a path on the same machine or network is given before a STUN server, if the setting names one, is tried (ms). */
+export const LOCAL_TIMEOUT = 2_500;
+/** How long an object asked for over the relay is waited for (ms). */
+export const WANT_TIMEOUT = 15_000;
+/** What the check of a signal found, as the `peer` word's facts: who it is from, whether it is proved, whether it is fresh. */
+const SIGNAL_FACTS = Object.freeze({
+  "signal.shape": { proof: "none" }, "signal.signature": { proof: "invalid" }, "signal.stale": { fresh: "no" }, "signal.replay": { fresh: "no" },
+  "signal.app": { party: "stranger" }, "signal.session": { party: "stranger" }, "signal.identity": { party: "stranger" }, "signal.device": { party: "stranger" },
+});
+const CLOSED = Object.freeze({ ask: async () => "invalid", known: () => "invalid" });
 
 const LABEL = /^blake3:[0-9a-f]{64}$/;
 const DEVICE = /^sha256:[0-9a-f]{64}$/;
@@ -110,6 +132,7 @@ export function syncParts(label, bytes) {
   return Array.from({ length: parts }, (_, part) => ({ kind: SYNC, op: "put", label, part, parts, bytes: toB64u(bytes.subarray(part * SYNC_LIMITS.part, (part + 1) * SYNC_LIMITS.part)) }));
 }
 
+const wantShape = (value) => value?.kind === SYNC && value.op === "want" && LABEL.test(value.label) && DEVICE.test(value.from);
 const syncShape = (value) => value?.kind === SYNC && value.op === "put" && LABEL.test(value.label) && Number.isSafeInteger(value.parts) && value.parts >= 1
   && value.parts <= Math.ceil(SYNC_LIMITS.blob / SYNC_LIMITS.part) && Number.isSafeInteger(value.part) && value.part >= 0 && value.part < value.parts
   && typeof value.bytes === "string" && B64U.test(value.bytes) && value.bytes.length <= Math.ceil((SYNC_LIMITS.part * 4) / 3);
@@ -122,10 +145,16 @@ const syncShape = (value) => value?.kind === SYNC && value.op === "put" && LABEL
  *   admit     (bytes, label) -> Promise<boolean>: the store's admission kernel, for bytes received for a label
  *   RTC       RTCPeerConnection, or null where there is none; ice: the STUN and TURN servers the setting names
  *   skip      (label) -> Promise<boolean>: labels never sent (the relay setting itself)
- * Gives start(), stop(), share(label), peers(), on(type, listener) and trail. Events: "peer" { device, path },
- * "received" { label, via, kept }, "refused" { code, via, label? }.
+ *   net       the net kernel's asker (net-kernel.mjs); without one every word answers invalid and nothing opens
+ *   privacy   the holospace's class: "open", "private" or "local"
+ *   stun      the STUN servers used only when a path on the same network did not open within `local` ms
+ *   relay     whether the person's setting allows the relay to carry objects
+ *   wait      how long an object asked for over the relay is waited for (ms)
+ *   ports     Map of port name -> (duplex) => void: what answers a stream another device opens here (link.mjs)
+ * Gives start(), stop(), share(label), want(label), linkTo(device), peers(), on(type, listener) and trail.
+ * Events: "peer" { device, path }, "received" { label, via, kept }, "refused" { code, via, label?, answer? }.
  */
-export function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerConnection ?? null, ice = [], direct = DIRECT_TIMEOUT, origin = globalThis.location?.origin, skip = async () => false }) {
+export function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerConnection ?? null, ice = [], stun = [], direct = DIRECT_TIMEOUT, local = LOCAL_TIMEOUT, origin = globalThis.location?.origin, skip = async () => false, net = CLOSED, privacy = "open", relay = true, ports = new Map(), wait = WANT_TIMEOUT }) {
   const listeners = new Map();
   const emit = (type, detail) => { for (const fn of listeners.get(type) ?? []) { try { fn(detail); } catch { /* the listener's own */ } } };
   const trail = [];
@@ -137,6 +166,15 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   let me = null;
   let ch = null;
   let stopped = false;
+  let link = null;
+  // The kernel's answers for this session's paths, asked once at start: the facts do not change while it runs.
+  const paths = { local: "invalid", reflexive: "invalid", store: "invalid" };
+  const carryFacts = (path, tried) => ({ path, sealed: "yes", stun: stun.length > 0 || ice.length > 0 ? "on" : "off", store: relay ? "on" : "off", tried, pack: privacy });
+  const peerFacts = (found = {}) => ({ party: "device", proof: "valid", invite: "none", fresh: "yes", privacy, asker: "person", ...found });
+  // What a device of the person's is given: any object this store holds, except what is never sent (the settings).
+  const shared = async ({ kind, label }) => ({ within: kind === "object" ? "yes" : ports.size > 0 ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" });
+  // No direct path: the relay carries what goes to that device, if the kernel allows it; otherwise nothing does.
+  const fallBack = (peer) => { close(peer); setPath(peer, paths.store === "relayed" ? "relay" : "off"); };
 
   const send = async (fields) => { await ch.send(await signSignal(identity, { ...fields, from: me.key, at: Date.now() })); note({ sent: fields.type, to: fields.to }); };
   const setPath = (peer, path) => {
@@ -146,33 +184,61 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     emit("peer", { device: peer.device, path });
     if (path !== "connecting") peer.done?.();
   };
-  const close = (peer) => { clearTimeout(peer.timer); try { peer.dc?.close(); } catch { /* closed */ } try { peer.pc?.close(); } catch { /* closed */ } };
+  const close = (peer) => { clearTimeout(peer.timer); clearTimeout(peer.wider); peer.link?.close(); peer.link = null; try { peer.lc?.close(); } catch { /* closed */ } try { peer.dc?.close(); } catch { /* closed */ } try { peer.pc?.close(); } catch { /* closed */ } };
+  // The link's pipe over a data channel: whole binary messages, in order, with the channel's own count of what waits.
+  const pipeOf = (lc) => ({
+    send: (bytes) => lc.send(bytes),
+    buffered: () => lc.bufferedAmount ?? 0,
+    drained: (low) => new Promise((done) => {
+      if ((lc.bufferedAmount ?? 0) <= low) return done();
+      lc.bufferedAmountLowThreshold = low;
+      const tick = () => { if ((lc.bufferedAmount ?? 0) <= low || lc.readyState !== "open") { lc.removeEventListener?.("bufferedamountlow", tick); clearInterval(poll); done(); } };
+      const poll = setInterval(tick, 50);
+      lc.addEventListener?.("bufferedamountlow", tick);
+    }),
+    close() {},
+  });
 
   // A direct path to one device. Both ends open the same negotiated channel; whoever offers is the one whose device
   // id sorts first, so two devices never offer to each other at once.
-  function connect(device, session, hello) {
+  // `wide` is a second try, with the STUN servers: only after the first, on the same machine or network, did not open,
+  // and only when the kernel's carry word allows it. The first try names no server, so it asks no one outside.
+  function connect(device, session, hello, wide = false) {
     const before = peers.get(device);
     if (before) close(before);
-    const peer = { device, session, hello, path: null, pc: null, dc: null, timer: null, since: Date.now() };
+    const peer = { device, session, hello, wide, path: null, pc: null, dc: null, lc: null, link: null, timer: null, wider: null, since: before && wide ? before.since : Date.now() };
     peer.settled = new Promise((done) => { peer.done = done; });
     peers.set(device, peer);
     setPath(peer, "connecting");
-    if (!RTC) { setPath(peer, "relay"); return peer; }
+    const allowed = wide ? paths.reflexive === "direct" : paths.local === "direct";
+    if (!RTC || !allowed) { fallBack(peer); return peer; }
     try {
-      peer.pc = new RTC({ iceServers: [...ice] });
+      peer.pc = new RTC({ iceServers: wide ? [...ice, ...stun] : [...ice] });
       peer.dc = peer.pc.createDataChannel("holospace-sync", { negotiated: true, id: 0, ordered: true });
-    } catch { setPath(peer, "relay"); return peer; }
-    peer.dc.onopen = () => { if (peers.get(device) === peer) { clearTimeout(peer.timer); setPath(peer, "direct"); } };
-    peer.dc.onclose = () => { if (peers.get(device) === peer && peer.path === "direct") setPath(peer, "relay"); };
+      peer.lc = peer.pc.createDataChannel("holospace-link", { negotiated: true, id: 1, ordered: true });
+    } catch { fallBack(peer); return peer; }
+    if (peer.lc) {
+      peer.lc.binaryType = "arraybuffer";
+      peer.lc.onopen = () => {
+        if (peers.get(device) !== peer) return;
+        peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party: "device", net, object: (label) => store.getBlob(label), admit, shared, ports });
+        peer.link.on("refused", (event) => { note({ refused: event.code, via: "link" }); emit("refused", { code: event.code, via: "link", answer: event.answer, label: event.label }); });
+      };
+      peer.lc.onmessage = (event) => { if (event.data instanceof ArrayBuffer) peer.link?.heard(new Uint8Array(event.data)); };
+    }
+    peer.dc.onopen = () => { if (peers.get(device) === peer) { clearTimeout(peer.timer); clearTimeout(peer.wider); setPath(peer, "direct"); } };
+    peer.dc.onclose = () => { if (peers.get(device) === peer && peer.path === "direct") fallBack(peer); };
     peer.dc.onmessage = (event) => { if (typeof event.data === "string") ch.open(event.data).then((value) => take(value, "direct"), () => emit("refused", { code: "sync.sealed", via: "direct" })).catch((error) => note({ failed: error?.code ?? String(error) })); };
-    peer.pc.onconnectionstatechange = () => { if (["failed", "closed"].includes(peer.pc.connectionState) && peers.get(device) === peer && peer.path !== "relay") { close(peer); setPath(peer, "relay"); } };
-    peer.timer = setTimeout(() => expire(peer), direct);
+    peer.pc.onconnectionstatechange = () => { if (["failed", "closed"].includes(peer.pc.connectionState) && peers.get(device) === peer && peer.path !== "relay" && peer.path !== "off") fallBack(peer); };
+    peer.timer = setTimeout(() => expire(peer), Math.max(0, direct - (Date.now() - peer.since)));
+    // The device that offers tries again with the STUN servers once the same network had its time.
+    if (!wide && stun.length > 0 && paths.reflexive === "direct" && me.key < device) peer.wider = setTimeout(() => { if (peers.get(device) === peer && peer.path === "connecting") offer(device, peer.hello, true).catch(() => fallBack(peer)); }, local);
     return peer;
   }
   // A path not open in time is no path: the relay carries what goes to that device. Checked by the timer, and again
   // whenever the paths are read, since a browser may hold back a page's timers while it is not in front.
   function expire(peer) {
-    if (peers.get(peer.device) === peer && peer.path === "connecting" && Date.now() - peer.since >= direct) { close(peer); setPath(peer, "relay"); }
+    if (peers.get(peer.device) === peer && peer.path === "connecting" && Date.now() - peer.since >= direct) fallBack(peer);
   }
   // The local description once its candidates are gathered (none from any server unless the setting names one).
   const described = (pc) => new Promise((done) => {
@@ -183,31 +249,42 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     const timer = setTimeout(() => done(sdp()), 3000);
     pc.addEventListener("icegatheringstatechange", finish);
   });
-  async function offer(device, hello) {
-    const peer = connect(device, randomHex(16), hello);
+  async function offer(device, hello, wide = false) {
+    const peer = connect(device, randomHex(16), hello, wide);
     if (!peer.pc) return;
     try {
       await peer.pc.setLocalDescription(await peer.pc.createOffer());
       await send({ type: "offer", to: device, session: peer.session, sdp: await described(peer.pc) });
-    } catch { if (peers.get(device) === peer) { close(peer); setPath(peer, "relay"); } }
+    } catch { if (peers.get(device) === peer) fallBack(peer); }
   }
   async function answer(s) {
-    const peer = connect(s.from, s.session, peers.get(s.from)?.hello ?? null);
+    // A second offer from a device whose first is still not open is its try with the STUN servers: answered in kind.
+    const before = peers.get(s.from);
+    const wide = Boolean(before?.pc) && before.path === "connecting" && !before.wide && stun.length > 0 && Date.now() - before.since >= local / 2;
+    const peer = connect(s.from, s.session, before?.hello ?? null, wide);
     if (!peer.pc) return;
     try {
       await peer.pc.setRemoteDescription({ type: "offer", sdp: s.sdp });
       await peer.pc.setLocalDescription(await peer.pc.createAnswer());
       await send({ type: "answer", to: s.from, session: s.session, sdp: await described(peer.pc) });
-    } catch { if (peers.get(s.from) === peer) { close(peer); setPath(peer, "relay"); } }
+    } catch { if (peers.get(s.from) === peer) fallBack(peer); }
   }
 
   async function signal(message) {
-    let s;
+    let s = null;
+    let found = {};
+    let code = null;
     try {
       s = await checkSignal(message, { verify: identity.verify, account: me.id, origin, seen });
     } catch (error) {
-      note({ refused: error.code });
-      emit("refused", { code: error.code, via: "signal" });
+      code = error.code;
+      found = SIGNAL_FACTS[code] ?? { proof: "none" };
+    }
+    // What the check found is put to the kernel: only its `open` lets a signal lead to a session.
+    const word = await net.ask("peer", peerFacts(found));
+    if (word !== "open" || s === null) {
+      note({ refused: code ?? "net.peer", answer: word });
+      emit("refused", { code: code ?? "net.peer", via: "signal", answer: word });
       return;
     }
     if (s.from === me.key || (s.to !== "*" && s.to !== me.key)) return;
@@ -217,7 +294,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       // A device already reached from this same page needs nothing new.
       if (peer && peer.hello === s.session && peer.path !== "relay") return;
       // A browser without WebRTC has no direct path to offer or answer: the relay reaches that device, and it is told this page is here.
-      if (!RTC) {
+      if (!RTC || paths.local !== "direct") {
         if (peer?.hello !== s.session) connect(s.from, randomHex(16), s.session);
         if (s.to === "*") await send({ type: "hello", to: s.from, session: page });
         return;
@@ -231,7 +308,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     }
     if (s.type === "offer" && me.key > s.from) return answer(s);
     if (s.type === "answer" && peer?.pc && peer.session === s.session && peer.pc.signalingState === "have-local-offer") {
-      await peer.pc.setRemoteDescription({ type: "answer", sdp: s.sdp }).catch(() => { if (peers.get(s.from) === peer) { close(peer); setPath(peer, "relay"); } });
+      await peer.pc.setRemoteDescription({ type: "answer", sdp: s.sdp }).catch(() => { if (peers.get(s.from) === peer) fallBack(peer); });
     }
   }
 
@@ -262,10 +339,22 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     emit("received", { label: value.label, via, kept: !had });
   }
 
+  // Another device asks, over the relay, for an object: the serve word decides, and the relay carries it if it may.
+  async function wanted(value) {
+    if (value.from === me.key || paths.store !== "relayed") return;
+    const facts = await shared({ kind: "object", label: value.label });
+    const answer = await net.ask("serve", { party: "device", kind: "object", within: facts.within, mode: "read", privacy: facts.privacy, secret: facts.secret });
+    const bytes = answer === "give" ? await store.getBlob(value.label).catch(() => null) : null;
+    if (answer !== "give") { note({ refused: "net.serve", label: value.label }); emit("refused", { code: "net.serve", via: "relay", label: value.label, answer }); return; }
+    if (bytes === null) return;
+    for (const part of syncParts(value.label, bytes)) await ch.send(part);
+    note({ served: value.label, via: "relay" });
+  }
+
   // Whatever a message leads to ends here: a path closed under a signal, or a store that would not keep, is noted.
   const heard = (value) => {
     if (stopped) return undefined;
-    const work = value?.kind === SIGNAL ? signal(value) : value?.kind === SYNC ? take(value, "relay") : null;
+    const work = value?.kind === SIGNAL ? signal(value) : wantShape(value) ? wanted(value) : value?.kind === SYNC ? take(value, "relay") : null;
     return work?.catch((error) => note({ failed: error?.code ?? error?.name ?? String(error) }));
   };
 
@@ -281,6 +370,10 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     async start() {
       me = identity.account();
       if (!me?.id || !me?.key) refuse("sync.identity", "there is no Prism ID on this device yet");
+      if (link === null) { const made = await import(LINK_AT); await made.readyWithin(2000); link = made.link; }
+      paths.local = await net.ask("carry", carryFacts("local", "no"));
+      paths.reflexive = await net.ask("carry", carryFacts("reflexive", "yes"));
+      paths.store = await net.ask("carry", carryFacts("store", "yes"));
       ch = await channel(heard);
       await send({ type: "hello", to: "*", session: page });
     },
@@ -304,10 +397,44 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       await Promise.all([...peers.values()].filter((p) => p.path === "connecting").map((p) => Promise.race([p.settled, wait(p)])));
       const reached = [...peers.values()].filter((p) => p.path === "direct" && p.dc?.readyState === "open");
       for (const peer of reached) for (const part of parts) peer.dc.send(await ch.seal(part));
-      const relay = reached.length === 0 || [...peers.values()].some((p) => p.path === "relay");
-      if (relay) for (const part of parts) await ch.send(part);
-      note({ shared: label, direct: reached.map((p) => p.device), relay });
-      return { label, direct: reached.map((p) => p.device), relay };
+      // The relay carries it only when the kernel's carry word answered relayed for this session.
+      const relayed = paths.store === "relayed" && (reached.length === 0 || [...peers.values()].some((p) => p.path === "relay"));
+      if (relayed) for (const part of parts) await ch.send(part);
+      note({ shared: label, direct: reached.map((p) => p.device), relay: relayed });
+      return { label, direct: reached.map((p) => p.device), relay: relayed };
+    },
+    /** The link to a device a direct path reaches (link.mjs: want, open), or null. */
+    linkTo: (device) => { const peer = peers.get(device); return peer?.path === "direct" ? peer.link ?? null : null; },
+    /**
+     * An object this device lacks, from another of the person's devices: over the link of each device a direct path
+     * reaches, as a self-verifying stream, and otherwise asked for over the relay. Kept only as its label. Answers
+     * `{ label, bytes, via }`, via "held", "direct" or "relay"; refused with `sync.unreachable` when no device gave it.
+     */
+    async want(label) {
+      if (!ch) refuse("sync.stopped", "device sync has not started");
+      if (!LABEL.test(label)) refuse("sync.label", `${label} is not a BLAKE3 label`);
+      const held = await store.getBlob(label).catch(() => null);
+      if (held !== null) return { label, bytes: held, via: "held" };
+      for (const peer of [...peers.values()].filter((p) => p.path === "direct" && p.link)) {
+        try {
+          const began = performance.now();
+          const bytes = await peer.link.want(label);
+          const arrived = performance.now();
+          await store.putBlob(bytes);
+          note({ received: label, via: "direct" });
+          emit("received", { label, via: "direct", kept: true });
+          // arrive: asked, sent, verified and admitted; keep: written to this store.
+          return { label, bytes, via: "direct", ms: { arrive: arrived - began, keep: performance.now() - arrived } };
+        } catch (error) { note({ refused: error?.code ?? String(error), label, via: "link" }); }
+      }
+      if (paths.store !== "relayed") refuse("sync.unreachable", `no device of yours gave ${label}`);
+      const arrived = new Promise((done) => {
+        const timer = setTimeout(() => { off(); done(false); }, wait);
+        const off = this.on("received", (event) => { if (event.label === label) { clearTimeout(timer); off(); done(true); } });
+      });
+      await ch.send({ kind: SYNC, op: "want", label, from: me.key });
+      if (!(await arrived)) refuse("sync.unreachable", `no device of yours gave ${label}`);
+      return { label, bytes: await store.getBlob(label), via: "relay" };
     },
   };
 }

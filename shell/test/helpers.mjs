@@ -50,6 +50,10 @@ export const SPECS = {
   cite: "./specs/cite.json",
   publish: "./specs/publish.json",
   source: "./specs/source.json",
+  peer: "./specs/peer.json",
+  carry: "./specs/carry.json",
+  serve: "./specs/serve.json",
+  flow: "./specs/flow.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");
