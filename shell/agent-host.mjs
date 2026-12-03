@@ -31,9 +31,10 @@ export async function mirrorOf(workspace, { root = "/workspace", limit = 20000 }
 }
 
 /** A session on `branch` under `settings` (already narrowed as the caller needs): its tools, memo, model and budget. */
-export function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace" }) {
+export function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace", wrap = (tools) => tools }) {
   const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
-  const tools = agentTools({ kernels, branch, store, root, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] });
+  // `wrap` adds tools the page has and this module does not know of (the network's: agent-net.mjs).
+  const tools = wrap(agentTools({ kernels, branch, store, root, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] }));
   return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session, root,
     model: granted ? { provider: granted.provider, grant: granted.grant } : { provider: null, grant: null },
     settings: { ...(settings ?? {}), allowed: settings?.allowed ?? "read", budget: dailyBudget(settings) } });
@@ -43,10 +44,10 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
  * The page's agent for the IDE: { ai, live }. `workspace` is the holospace's gated workspace; `settings()` gives the
  * effective settings or null. `ai.branch.promote` also writes each accepted change to `workspace`.
  */
-export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace" }) {
+export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", wrap }) {
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
-  const s = sessionOn({ kernels, vault, store, live, branch, settings: await settings(), session, root });
+  const s = sessionOn({ kernels, vault, store, live, branch, settings: await settings(), session, root, wrap });
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {

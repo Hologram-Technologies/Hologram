@@ -1,0 +1,449 @@
+\begin{lexlean}{HolospaceCarryProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceCarry}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: carryBreaksInv001,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: (((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request pack) =? (HolospaceCarry::carryPackLocal))) && ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerDirect)))
+}
+
+theorem{
+  name: carryInv001Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv002,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: (((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request pack) =? (HolospaceCarry::carryPackLocal))) && ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerRelayed)))
+}
+
+theorem{
+  name: carryInv002Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv003,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: (((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request sealed) =? (HolospaceCarry::carrySealedNo))) && ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerDirect)))
+}
+
+theorem{
+  name: carryInv003Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv004,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: (((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request sealed) =? (HolospaceCarry::carrySealedNo))) && ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerRelayed)))
+}
+
+theorem{
+  name: carryInv004Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv005,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: ((((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request path) =? (HolospaceCarry::carryPathStore))) && ((project request store) =? (HolospaceCarry::carryStoreOff))) && ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerRelayed)))
+}
+
+theorem{
+  name: carryInv005Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv006,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: (((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request path) =? (HolospaceCarry::carryPathStore))) && ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerDirect)))
+}
+
+theorem{
+  name: carryInv006Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv007,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: ((((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request path) =? (HolospaceCarry::carryPathReflexive))) && ((project request stun) =? (HolospaceCarry::carryStunOff))) && ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerDirect)))
+}
+
+theorem{
+  name: carryInv007Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv008,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: ((((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request path) =? (HolospaceCarry::carryPathReflexive))) && ((project request tried) =? (HolospaceCarry::carryTriedNo))) && ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerDirect)))
+}
+
+theorem{
+  name: carryInv008Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv009,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: (((((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request path) =? (HolospaceCarry::carryPathLocal))) && ((project request sealed) =? (HolospaceCarry::carrySealedYes))) && ((project request pack) =? (HolospaceCarry::carryPackOpen))) && (not ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerDirect))))
+}
+
+theorem{
+  name: carryInv009Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: carryBreaksInv010,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  result: Bool,
+  body: ((((((((((((project request path) <? 3) && ((project request sealed) <? 2)) && ((project request stun) <? 2)) && ((project request store) <? 2)) && ((project request tried) <? 2)) && ((project request pack) <? 4)) && ((project request path) =? (HolospaceCarry::carryPathStore))) && ((project request sealed) =? (HolospaceCarry::carrySealedYes))) && ((project request store) =? (HolospaceCarry::carryStoreOn))) && ((project request pack) =? (HolospaceCarry::carryPackOpen))) && (not ((HolospaceCarry::carryJudge request) =? (HolospaceCarry::carryAnswerRelayed))))
+}
+
+theorem{
+  name: carryInv010Holds,
+  parameters: [request : HolospaceCarry::CarryRequest],
+  statement: ((carryBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCarry::carryAnswerDirect,
+      HolospaceCarry::carryAnswerRefuse,
+      HolospaceCarry::carryAnswerRelayed,
+      HolospaceCarry::carryJudge,
+      HolospaceCarry::carryPackLocal,
+      HolospaceCarry::carryPackNone,
+      HolospaceCarry::carryPackOpen,
+      HolospaceCarry::carryPackPrivate,
+      HolospaceCarry::carryPathLocal,
+      HolospaceCarry::carryPathReflexive,
+      HolospaceCarry::carryPathStore,
+      HolospaceCarry::carryRule1,
+      HolospaceCarry::carryRule2,
+      HolospaceCarry::carryRule3,
+      HolospaceCarry::carryRule4,
+      HolospaceCarry::carryRule5,
+      HolospaceCarry::carryRule6,
+      HolospaceCarry::carrySealedNo,
+      HolospaceCarry::carrySealedYes,
+      HolospaceCarry::carryStoreOff,
+      HolospaceCarry::carryStoreOn,
+      HolospaceCarry::carryStunOff,
+      HolospaceCarry::carryStunOn,
+      HolospaceCarry::carryTriedNo,
+      HolospaceCarry::carryTriedYes,
+      carryBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

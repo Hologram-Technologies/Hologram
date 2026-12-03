@@ -26,6 +26,11 @@ export const RESOURCE = Object.freeze({
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
+  // Open on another device (open-elsewhere.mjs): offer the project as it stands, see what the other devices offered,
+  // open one here. The net kernel decides the session, the path and what is given; the IDE only asks.
+  "ai.devices": "ai", "ai.openElsewhere": "ai", "ai.projects": "ai", "ai.openProject": "ai",
+  // Share (share-link.mjs): a link for someone else, read only and live, until it is stopped. One at a time.
+  "ai.share": "ai", "ai.shareState": "ai", "ai.shareUpdate": "ai", "ai.shareStop": "ai", "ai.network": "ai",
 });
 
 /**
@@ -120,6 +125,45 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.diff") return ai.branch.diff();
     if (call === "ai.checkpoints") return ai.branch.checkpoints();
     if (call === "ai.restore") return ai.branch.restore(o.n | 0);
+    if (call === "ai.share" || call === "ai.shareState" || call === "ai.shareUpdate" || call === "ai.shareStop") {
+      if (!ai.shares) refuse("ide.refused", "this holospace cannot share a project");
+      if (call === "ai.share") return ai.shares.start(String(o.name ?? ""));
+      if (call === "ai.shareState") return ai.shares.state();
+      if (call === "ai.shareUpdate") { const head = await ai.shares.update(); return head ? { tree: head.tree, files: head.files } : null; }
+      return { stopped: ai.shares.stop() };
+    }
+    // What the status bar's remote item says: each device and each guest as "direct" or "relayed", and nothing else.
+    if (call === "ai.network") {
+      const word = (path) => (path === "direct" ? "direct" : path === "relay" ? "relayed" : path === "off" ? "off" : "connecting");
+      return { devices: (ai.devices?.() ?? []).map((p) => ({ name: p.device.slice(7, 13), path: word(p.path) })), share: ai.shares?.state() ?? null };
+    }
+    if (call === "ai.devices" || call === "ai.openElsewhere" || call === "ai.projects" || call === "ai.openProject") {
+      if (!ai.projects) refuse("ide.refused", "this holospace has no Prism ID to reach the person's other devices with yet");
+      // Each device by a short name and whether it is reached "direct" or "relayed": the two words the interface uses.
+      if (call === "ai.devices") return (ai.devices?.() ?? []).map((p) => ({ device: p.device, name: p.device.slice(7, 13), path: p.path === "direct" ? "direct" : p.path === "relay" ? "relayed" : p.path === "off" ? "off" : "connecting" }));
+      if (call === "ai.projects") return ai.projects.list().map(({ label, name, files, bytes, from, at }) => ({ label, name, files, bytes, from: from.slice(7, 13), at }));
+      if (call === "ai.openElsewhere") {
+        const out = await ai.projects.offer({ live: ai.branch.vfs, name: String(o.name ?? "").slice(0, 200) || "project" });
+        return { label: out.label, files: out.files, bytes: out.bytes, relayed: out.shared.relay, direct: out.shared.direct.length };
+      }
+      // Opened into a folder of its own on the agent's branch, never over one that is there: the person reviews it as any change.
+      const project = await ai.projects.open(String(o.label ?? ""));
+      const folder = (project.name.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[.-]+/, "") || "project").slice(0, 80);
+      if (ai.branch.vfs.fs.exists(`/workspace/${folder}`)) refuse("ide.refused", `a folder named ${folder} is already here: rename it, then open the project again`);
+      // The person's own act, and still a write on the agent's branch: put to the source word (HK-71) as theirs, so
+      // no write there goes unseen by the kernel. A derived path (under .prism/) is refused, whoever asks.
+      const projects = new Set(project.paths.filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
+      const kinds = new Set(project.paths.map((p) => (p.split("/").includes(".prism") ? "derived" : [...projects].some((dir) => dir === "" || p.startsWith(`${dir}/`)) ? "model" : "other")));
+      for (const kind of kinds) {
+        const word = await kernels.source.decide(`${kind} person ${projects.size > 0 ? "modelfirst" : "open"}`);
+        if (word !== "write") refuse("ide.refused", `the source word answered ${word} for a ${kind} file of this project: what is derived is written only by the toolchain`);
+      }
+      const began = Date.now();
+      const first = project.paths.length > 0 ? (await project.read(project.paths[0])).length : 0;
+      const firstMs = Date.now() - began;
+      const files = await project.into(ai.branch.vfs, `/workspace/${folder}`);
+      return { folder, files, tree: project.tree, fetched: project.fetched(), first, firstMs, ms: Date.now() - began };
+    }
     if (call.startsWith("ai.inbox") || call === "ai.delegate") {
       if (!ai.inbox) refuse("ide.refused", "this holospace has no Prism ID to reach the person's other devices with yet");
       if (call === "ai.inbox") return ai.inbox.list();

@@ -23,6 +23,7 @@ on:
       - "work/**"
       - "runtime/**"
       - "agent/**"
+      - "net/**"
       - "model/**"
       - "features/**"
       - "tools/**"
@@ -93,9 +94,16 @@ jobs:
       - name: Verify the agent kernel
         working-directory: agent
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The net kernel, in net/: what crosses between two tabs (HK-83 to HK-86). The same gates, there.
+      - name: Build the net kernel
+        working-directory: net
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the net kernel
+        working-directory: net
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # build writes CONFORMANCE.md from model/ids.toml; the committed bytes must be that output (R1).
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md
+        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
       - name: Collect the shell's compatibility corpus
         working-directory: shell
@@ -109,7 +117,7 @@ jobs:
           npm run precache
           npm run machine
           mkdir _site
-          cp -r index.html home.mjs console.html space.html space-start.mjs view.html trusted-types.mjs space.bundle.mjs space.mjs player.mjs adopt.mjs source.mjs ide.mjs ide-bridge.mjs reprove.mjs stores.mjs origin.mjs hash.mjs hash receipt.mjs lean-kernel shell.css shell.mjs worker.bundle.mjs holospace.mjs holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs library.json worker.mjs kernel.mjs open.mjs host.mjs view.mjs store.mjs kappa.mjs hologram.mjs store-worker.mjs session.mjs workspace.mjs workspace-store.mjs workbench.mjs machine-worker.mjs machine-pieces.mjs machine-net.mjs router-extension.mjs machine-v64-worker.mjs machine-app.mjs machine-display.mjs sw.js precache.json kernels vendor fixtures dev.mjs events.mjs signatures.mjs trust process.mjs prism-shell.mjs http.mjs wasi.mjs wasi-host.mjs wasi-http.mjs wasi-worker.bundle.mjs wasi-jco.bundle.mjs wasi terminal.mjs terminal-session.mjs terminal worker-start.mjs backing.mjs toolchain-pin.mjs toolchain.mjs toolchain-job.mjs toolchain-init.mjs toolchain starter relay.mjs device-sync.mjs diagnostics.mjs blocking.mjs derived.mjs vfs.mjs api.mjs semver.mjs resolve.mjs tree.mjs wc-snapshot.mjs persist.mjs install.mjs kappa-remote.mjs kernel-worker.bundle.mjs agent-panel.bundle.mjs agent-page.bundle.mjs secret-worker.bundle.mjs ide-extension agent-context.mjs agent-grants.mjs agent-kernel.mjs agent-providers.mjs agent-secrets.mjs prism-audit.mjs prism-github.mjs prism-ipfs.mjs api.d.ts github.mjs jsh.mjs network.mjs node node-host.mjs node-worker.bundle.mjs npm.mjs preview preview-host.mjs project.html project.mjs sdk.d.ts sdk.mjs ws-client.mjs _site/
+          cp -r index.html home.mjs console.html space.html space-start.mjs view.html trusted-types.mjs space.bundle.mjs space.mjs player.mjs adopt.mjs source.mjs ide.mjs ide-bridge.mjs reprove.mjs stores.mjs origin.mjs hash.mjs hash receipt.mjs lean-kernel shell.css shell.mjs worker.bundle.mjs holospace.mjs holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs library.json worker.mjs kernel.mjs open.mjs host.mjs view.mjs store.mjs kappa.mjs hologram.mjs store-worker.mjs session.mjs workspace.mjs workspace-store.mjs workbench.mjs machine-worker.mjs machine-pieces.mjs machine-net.mjs router-extension.mjs machine-v64-worker.mjs machine-app.mjs machine-display.mjs sw.js precache.json kernels vendor fixtures dev.mjs events.mjs signatures.mjs trust process.mjs prism-shell.mjs http.mjs wasi.mjs wasi-host.mjs wasi-http.mjs wasi-worker.bundle.mjs wasi-jco.bundle.mjs wasi terminal.mjs terminal-session.mjs terminal worker-start.mjs backing.mjs toolchain-pin.mjs toolchain.mjs toolchain-job.mjs toolchain-init.mjs toolchain starter relay.mjs device-sync.mjs link.mjs kappa-stream.mjs net-kernel.mjs open-elsewhere.mjs port-share.mjs mcp-peer.mjs agent-net.mjs share-link.mjs net-reach.mjs diagnostics.mjs blocking.mjs derived.mjs vfs.mjs api.mjs semver.mjs resolve.mjs tree.mjs wc-snapshot.mjs persist.mjs install.mjs kappa-remote.mjs kernel-worker.bundle.mjs agent-panel.bundle.mjs agent-page.bundle.mjs secret-worker.bundle.mjs ide-extension agent-context.mjs agent-grants.mjs agent-kernel.mjs agent-providers.mjs agent-secrets.mjs prism-audit.mjs prism-github.mjs prism-ipfs.mjs api.d.ts github.mjs jsh.mjs network.mjs node node-host.mjs node-worker.bundle.mjs npm.mjs preview preview-host.mjs project.html project.mjs sdk.d.ts sdk.mjs ws-client.mjs _site/
           # The WASI test suite's cases and tools are made by npm test, for the tests only: the site does not carry them.
           rm -rf _site/fixtures/wasi-suite/cases _site/fixtures/wasi-suite/tools
           mkdir -p _site/machine && cp -r machine/base.json machine/sources.json machine/dist _site/machine/
@@ -131,6 +139,7 @@ jobs:
           mkdir -p site/work && cp work/app/.prism/site/app.holo work/app/.prism/site/app.holo.json site/work/
           mkdir -p site/runtime && cp runtime/app/.prism/site/app.holo runtime/app/.prism/site/app.holo.json site/runtime/
           mkdir -p site/agent && cp agent/app/.prism/site/app.holo agent/app/.prism/site/app.holo.json site/agent/
+          mkdir -p site/net && cp net/app/.prism/site/app.holo net/app/.prism/site/app.holo.json site/net/
           open="./space.html#app=${address}&holo=https://hologram-technologies.github.io/holospace/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
       - name: Sign the holo's build provenance
@@ -142,6 +151,7 @@ jobs:
             site/work/app.holo
             site/runtime/app.holo
             site/agent/app.holo
+            site/net/app.holo
       # The site serves only its latest build, so a site that pins this library by label could not
       # fetch it again after the next publish. Each build is also a release named by its commit, whose
       # addresses do not change. Asset names are flat; library.json gives each file's path.

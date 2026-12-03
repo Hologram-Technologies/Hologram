@@ -115,7 +115,7 @@
     },
     {
       "path": "frame/frame.mjs",
-      "sha256": "0d70e0a41e140bb61d86cc545a5577612e871000cbac7b74cbc04430a601a248"
+      "sha256": "3c2ce5710c0c36bc0144f2f3d597c19673f0004c2a4199cb5615d43573ad2865"
     },
     {
       "path": "frame/panels.css",
@@ -123,7 +123,7 @@
     },
     {
       "path": "frame/panels.mjs",
-      "sha256": "af302098e14e2e6fe0add67d0b129f2fc42186fe708f66c77278e98468aa435d"
+      "sha256": "2595007ee4f1c706322aff78f91a09eca8a2eea60d3d0f6df0057e7bb9638441"
     },
     {
       "path": "frame/publish.mjs",
@@ -171,7 +171,7 @@
     },
     {
       "path": "identity/test.mjs",
-      "sha256": "03dccf95cba2ddf7348e63dd5ce824defd4b5a2ae824c7304ff3dddf1985c776"
+      "sha256": "b4a3cab30ef37e777d2bd994ace5ffa4282b8cc03288b1afe1bc546ab194bb69"
     },
     {
       "path": "lighthouserc.json",

@@ -16,6 +16,10 @@ import { labelOf } from "./store.mjs";
 
 /** The frame's PRISM_RELAY: the relay used until the person chooses another (test/relay.test.mjs holds them equal). */
 export const RELAY_DEFAULT = "https://ntfy.sh";
+// The STUN server tried only when a path on the same machine or network did not open (device-sync.mjs, the carry
+// word, HK-84): it learns the two devices' public addresses and nothing else. Used when the setting names no server
+// of its own; a setting may name others, or the person may turn it off (`stun: false`).
+export const STUN_DEFAULT = Object.freeze([Object.freeze({ urls: "stun:stun.cloudflare.com:3478" })]);
 export const RELAY_SETTING = "holospace/relay-setting/1";
 export const SETTINGS = "holospace/settings";
 const TAG = "relay";
@@ -55,24 +59,31 @@ export function iceServers(list = []) {
   });
 }
 
-/** The setting: `{ kind, relay, ice }`, relay a kept address or null (off). */
-export function relaySetting({ relay = RELAY_DEFAULT, ice = [] } = {}) {
-  return Object.freeze({ kind: RELAY_SETTING, relay: relay === null ? null : relayUrl(relay), ice: Object.freeze(iceServers(ice)) });
+/**
+ * The setting: `{ kind, relay, ice }`, relay a kept address or null (off). `stun: false` is the person's choice never
+ * to ask a STUN server, so devices on different networks meet only through the relay; it is kept only when chosen.
+ */
+export function relaySetting({ relay = RELAY_DEFAULT, ice = [], stun = true } = {}) {
+  return Object.freeze({ kind: RELAY_SETTING, relay: relay === null ? null : relayUrl(relay), ice: Object.freeze(iceServers(ice)), ...(stun === false ? { stun: false } : {}) });
 }
+/** The STUN servers a setting allows, tried only when the same network did not open: none, its own, or the default. */
+export const stunOf = (setting) => (setting?.stun === false ? [] : setting?.ice?.length > 0 ? [...setting.ice] : [...STUN_DEFAULT]);
 
 // One CSP source admits an address: its scheme (https:), its origin, or its host on any port (http://127.0.0.1:*).
 // 'self', '*' and host wildcards are not read as admitting a relay: the relay must be named.
 const sourceAdmits = (source, url) =>
   source === url.protocol || source === url.origin || (source.endsWith(":*") && source.slice(0, -2) === `${url.protocol}//${url.hostname}`);
 
-/** Whether a policy's connect-src (or default-src) admits the relay: both its address and its WebSocket's. */
+/**
+ * Whether a policy's connect-src (or default-src) admits the relay's address. The relay is published to by fetch and
+ * listened to by server-sent events at that same address (the frame's RelayEvents), so no socket source is needed.
+ */
 export function policyAdmits(policy, relay) {
   const directive = (name) => policy.split(";").map((part) => part.trim().split(/\s+/)).find(([key]) => key?.toLowerCase() === name)?.slice(1);
   const sources = directive("connect-src") ?? directive("default-src");
   if (sources === undefined) return true;
   const url = new URL(relay);
-  const socket = new URL(relay.replace(/^http/, "ws"));
-  return [url, socket].every((u) => sources.some((source) => sourceAdmits(source, u)));
+  return sources.some((source) => sourceAdmits(source, url));
 }
 
 /** The page's own policy: every <meta> Content-Security-Policy, joined. */
@@ -104,7 +115,7 @@ export async function readRelay(store) {
 export async function keepRelay(store, choice, { policy = pagePolicy() } = {}) {
   const setting = relaySetting(choice);
   if (setting.relay !== null && !policyAdmits(policy, setting.relay)) {
-    refuse("relay.policy", `this page's policy does not admit ${setting.relay}: a page's policy is fixed when it loads, so a relay is the default or one on this machine's loopback`);
+    refuse("relay.policy", `this page's policy does not admit ${setting.relay}: a relay is an https address, or one on this machine's loopback`);
   }
   const bytes = new TextEncoder().encode(JSON.stringify(setting));
   const { label } = await store.putBlob(bytes);
