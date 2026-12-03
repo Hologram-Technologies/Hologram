@@ -33,6 +33,7 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   --customize-hook='printf "virtio_mmio\nvirtio_blk\nvirtio_net\next4\n9p\n9pnet_virtio\n" >> "$1/etc/initramfs-tools/modules"' \
   --customize-hook='sed -i -e "s/^MODULES=.*/MODULES=list/" -e "s/^COMPRESS=.*/COMPRESS=lz4/" "$1/etc/initramfs-tools/initramfs.conf"' \
   --customize-hook='chroot "$1" systemctl mask apt-daily.timer apt-daily-upgrade.timer fstrim.timer e2scrub_all.timer dpkg-db-backup.timer' \
+  --customize-hook='printf "# The machine'"'"'s network writes its name servers here.\n" > "$1/etc/resolv.conf"' \
   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
   --customize-hook='chroot "$1" update-initramfs -u -k all' \
@@ -44,12 +45,14 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian-security/$snapshot trixie-security main"
 
 # The disk from a tarball, not the folder: mke2fs copies a folder's access and change times, which are whenever
-# this ran. The tarball has its names sorted, no access or change times, and every modification time clamped to
+# this ran. The tarball has its names sorted, no access or change times, and every modification time set to
 # SOURCE_DATE_EPOCH, and trixie's own mke2fs (1.47.2, from the root itself, with libarchive to read tarballs) reads it
-# with its times at that instant.
-tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --clamp-mtime --numeric-owner --format=pax \
+# with its times at that instant. Nothing of the host that made it is in it: /etc/resolv.conf is written above (the
+# host's is copied in otherwise), and /dev is left empty, as the kernel mounts its own there (an older mmdebstrap
+# puts device nodes in it, a newer one does not).
+tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --numeric-owner --format=pax \
   --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
-  -C "$root" -cf "$out/root.tar" .
+  --exclude='./dev/*' -C "$root" -cf "$out/root.tar" .
 mkdir -p "$root/run/disk"
 mv "$out/root.tar" "$root/run/disk/root.tar"
 truncate -s "$size" "$root/run/disk/disk.img"
