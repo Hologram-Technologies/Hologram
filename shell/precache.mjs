@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL("./", import.meta.url));
 // the page's own modules and the machine's worker are few and stay as they are.
 // index.html is the root, which opens the start page (home.mjs); console.html is the kernel console, the shell page.
 // view.html is the page a View is mounted in (view.mjs, mountView); trusted-types.mjs the pages' Trusted Types policy.
-const ROOT_FILES = ["index.html", "home.mjs", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs"];
+const ROOT_FILES = ["index.html", "home.mjs", "favicon.svg", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs"];
 const TREES = ["kernels", "vendor/xterm"];
 // The page that opens one app in its own holospace (space.html). It imports the library as its own
 // modules, not as the bundle, so every module it can reach is listed: a module the page loads before
