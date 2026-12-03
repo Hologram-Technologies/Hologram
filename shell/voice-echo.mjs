@@ -26,9 +26,21 @@ function inOrder(heard, spoken) {
  */
 export function isEcho(heard, spoken, { share = 0.7, least = 3 } = {}) {
   const h = words(heard), s = words(spoken);
-  if (h.length < least || !s.length) return false;
+  if (!s.length) return false;
+  // A last word cut short ("The cap" for "The capital of France", measured) is sound that was stopped, not a person:
+  // the answer's own voice, cut when it was taken for an interruption. With every word before it the answer's: echo.
+  const last = h[h.length - 1] ?? "";
+  const whole = h.length >= 2 && !s.includes(last) ? s.find((w) => cutShort(last, w)) : null;
+  if (whole) return inOrder([...h.slice(0, -1), whole], s) === h.length;
+  if (h.length < least) return false;
+  // The answer begins with a piece of a few words, so its echo may be three or four words with one misheard ("But the
+  // capital." for "The capital of France", measured): then all but one, with a long word among them, is enough.
+  if (h.length <= 4) return inOrder(h, s) >= h.length - 1 && h.some((w) => w.length >= 5 && s.includes(w));
   return inOrder(h, s) / h.length >= share;
 }
+
+/** A word of the answer stopped part way, as it is transcribed: shorter, and beginning as the word does ("cap", "cat", "cowr" for "capital", each measured). */
+const cutShort = (heard, word) => heard.length >= 3 && word.length > heard.length + 1 && word.startsWith(heard.slice(0, 2));
 
 /** Two words that are one word misheard: the same, or within two letters of each other when both are long. */
 function near(a, b) {
@@ -55,7 +67,8 @@ export function withoutEchoAtStart(heard, spoken, { least = 2, most = 16 } = {})
   for (let k = Math.min(most, h.length - 1); k >= least && !take; k -= 1) {
     for (let at = 0; at + k <= s.length && !take; at += 1) {
       let same = true;
-      for (let i = 0; i < k && same; i += 1) same = h[i] !== "" && near(h[i], s[at + i]);
+      // The last of them may be a word cut short ("The cap stop, not that": the answer's voice, stopped mid-word).
+      for (let i = 0; i < k && same; i += 1) same = h[i] !== "" && (near(h[i], s[at + i]) || (i === k - 1 && cutShort(h[i], s[at + i])));
       if (same) take = k;
     }
   }

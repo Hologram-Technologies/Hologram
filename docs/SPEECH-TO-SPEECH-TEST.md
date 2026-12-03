@@ -405,3 +405,36 @@ What it costs, stated plainly:
 * The choice of recognizer is made by a rule in the page (`largeHearingHere`), not yet by a word of the voice kernel.
 
 Not measured: the person's own voice and microphone, which is still the only real proof. Firefox and WebKit with Parakeet were not run (drive C: fell to 1.9 GB).
+
+## 14. Speaking from the first words
+
+Asked after a live trial that showed text beginning about 0.7 s after the end of speech and sound 2.8 s after that. Measured before any change, Chrome with WebGPU on this machine, from the end of speech: turn ended 546 ms, transcript 998 ms, first word of the answer 1,263 ms, first sentence written 1,442 ms, first sound 3,223 ms. The voice makes a piece whole, so the sound waited for a whole sentence and then for 1.8 s of making it.
+
+What was changed (`shell/voice.mjs`, `shell/voice-engines.mjs`, `shell/voice-local.mjs`, `shell/voice-echo.mjs`):
+
+* The first piece spoken is the answer's first three words (moved on so it does not end on "of" or "the"), or its first clause or one-word sentence if that comes sooner. Later pieces end at sentences and may grow; the quiet the voice leaves at a join inside a sentence is cut, so two pieces are heard as one.
+* Transcribing ahead: at 192 ms of quiet the words so far are transcribed while the detector waits out the 500 ms that ends a turn. If the person goes on, that transcript is dropped.
+* What the voice has made is kept by content address: the BLAKE3 label of the voice, the speed and the words. The same words are made once in a visit.
+* Where a page has four threads, the GPU's voice and the CPU's are timed on the same new phrase and the faster is used. Here the CPU's won (1,129 ms against 1,283 ms), and it leaves the GPU to the language model.
+* What was heard before the answer's first sound is dropped when the answer begins. With the answer beginning sooner, the end of the person's own question was being transcribed again as if said over the answer.
+* The answer's echo is now often a few words with the last cut short ("The cap"); that is recognised as the answer's own voice.
+
+Measured after, same machine and browser, medians of three, from the end of speech:
+
+| | Before | After, words not said before | After, words said before |
+|---|---|---|---|
+| Transcript ready | 998 ms | 558 ms | 558 ms |
+| First sound, test page (its own small model) | 3,223 ms | 1,984 ms | 836 ms |
+| First sound, the editor's voice with a scripted agent (first word after 400 ms) | 3,595 ms | 1,967 ms | not run |
+| The voice stopped after the person speaks over it | 1,218 to 1,483 ms | 706 ms | |
+| Silence between pieces | 0 ms | 0 ms | 0 ms |
+
+What still stands between the first word and the first sound: about 1.2 s to make a first piece of four words. Kokoro makes a piece in one pass and cannot give its sound as it is made; a voice that streams would remove most of that, and none has been tried here. The 550 ms that ends a turn is the detector's wait for silence, kept so a person who pauses is not cut off.
+
+Not judged: how the joins sound. No silence is measured between pieces, and the pieces transcribe back correctly, but whether "The capital of France | is Paris." sounds like one sentence is for a person's ear.
+
+### hologram-compute
+
+Read before deciding anything: its README, benchmarks and file list, and the README of prism-hologram-ai. It is a tensor engine in Rust with a WebAssembly build: values bound by content label so identical inputs are not computed twice, 16-bit and 8-bit activations as lookup tables, fused quantized matrix products. prism-hologram-ai adds an ONNX preflight that reads a graph's operators and says whether its importer builds them.
+
+What serves a speech pipeline in a tab today: the principle, used above (a phrase's sound kept by its label), and already used for the models (each file's pieces admitted and kept by BLAKE3 label, so a second visit downloads nothing). What does not, yet: its engine in place of onnxruntime-web. Nobody has run Parakeet, Kokoro or Silero through it, its benchmarks are of matrix products and decoder attention, not of these models, and whether its importer builds their operators is unknown. No speed-up from it is claimed. The next step that would settle it is cheap: run prism-hologram-ai's preflight over the three ONNX files and read which operators are missing.

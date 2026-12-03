@@ -48,8 +48,8 @@ test("what the person says reaches the IDE, and only a spoken request's answer i
   typed.text("This is typed. It is not spoken. "); typed.done();
   const spoken = voice.speak({ mark: "voice" });
   spoken.text("Yes, all three theorems are proved. "); spoken.text("Lean's kernel checked them."); spoken.done();
-  await until(() => played.length === 2);
-  assert.deepEqual(played, ["Yes, all three theorems are proved.", "Lean's kernel checked them."]);
+  await until(() => played.length === 3);
+  assert.deepEqual(played, ["Yes,", "all three theorems are proved.", "Lean's kernel checked them."]);
   assert.ok(events.some((e) => e.event === "state" && e.state === "speaking"));
   await voice.call({ action: "stop" }, notify);
 });

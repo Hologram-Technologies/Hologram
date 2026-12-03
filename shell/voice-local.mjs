@@ -14,6 +14,7 @@ import { needsCompat, threadsHere } from "./agent-local.mjs";
 import { kokoroForGpu } from "./voice-kokoro-gpu.mjs";
 import * as E from "./voice-engines.mjs";
 import { scriptURL } from "./trusted-types.mjs";
+import { labelOf } from "./store.mjs";
 
 const blobUrl = (b, type = "text/javascript") => URL.createObjectURL(new Blob([b], { type }));
 export const FILES = Object.freeze({
@@ -71,7 +72,36 @@ export async function workerVoice(open, phonemize, { start = () => new Worker(sc
   return Object.assign(tts, { close: () => { fail(new Error("the voice was closed")); worker.terminate(); } });
 }
 
-const SYSTEM = "You are the voice of Holospace. Answer in English, in one to three short spoken sentences, plainly, with no lists or markup.";
+const TTS_PROBE = ["The capital of France", "It lies on the river Seine."];
+
+/**
+ * What the voice has made before, kept by content address: the BLAKE3 label of the voice (`voice`: its engine and its
+ * own data's label), the speed and the words. The same words in the same voice are the same sound, so they are made
+ * once: an answer that begins as an earlier one did ("Sure!", "I'm sorry,") begins at once. Held in memory for this
+ * visit, the least lately said dropped past `most` bytes. `said.kept()` tells { phrases, bytes, hits }.
+ */
+export function keptPhrases(tts, { voice = "", most = 24e6 } = {}) {
+  const kept = new Map();
+  let held = 0, hits = 0;
+  const said = async (text, opts = {}) => {
+    const key = labelOf(new TextEncoder().encode(`holospace/voice-phrase/1
+${voice}
+${opts.speed ?? 1}
+${text}`));
+    const have = kept.get(key);
+    if (have) { hits += 1; kept.delete(key); kept.set(key, have); return have; }
+    const made = await tts(text, opts);
+    const size = made?.samples?.byteLength ?? 0;
+    if (size > 0 && size <= most) {
+      kept.set(key, made); held += size;
+      for (const [k, v] of kept) { if (held <= most) break; kept.delete(k); held -= v.samples.byteLength; }
+    }
+    return made;
+  };
+  return Object.assign(said, { close: () => tts.close?.(), kept: () => ({ phrases: kept.size, bytes: held, hits }) });
+}
+
+const SYSTEM = "You are Q, the voice of Hologram. Answer in English, in one to three short spoken sentences, plainly, with no lists or markup.";
 const chat = (history, question) => `<|im_start|>system\n${SYSTEM}<|im_end|>\n${history.slice(-6).map(([u, a]) => `<|im_start|>user\n${u}<|im_end|>\n<|im_start|>assistant\n${a}<|im_end|>\n`).join("")}<|im_start|>user\n${question}<|im_end|>\n<|im_start|>assistant\n`;
 /** A fixed question whose greedy answer the CPU gives: a GPU that does not give it is not used. */
 const LLM_CANARY = Object.freeze({ question: "What is the capital of France? Answer with one word.", answer: /paris/i });
@@ -101,7 +131,7 @@ export function textStream({ onCancel = () => {} } = {}) {
  * whether to load the loop's own language model (false where something else answers, as the IDE's agent does).
  * `kernels` holds the voice kernel: the place word decides where each engine runs.
  */
-export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer = "best", hw = null, answer = true, worker = true, large = largeHearingHere() }) {
+export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer = "best", hw = null, answer = true, worker = true, large = largeHearingHere(), compare = true }) {
   hw ??= await hardware();
   const gpu = hw.gpu && prefer !== "cpu";
   const place = (engine, canary = "untried") => ask(kernels, "place", { engine, gpu: gpu ? "yes" : "no", canary });
@@ -165,7 +195,23 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
       const s = await ortGpu.InferenceSession.create(kokoroForGpu(returned ?? (await bytes("ttsFp32"))), { executionProviders: ["webgpu"], graphOptimizationLevel: "all" });
       candidate = E.openKokoro(ortGpu, s, { vocab, voice, phonemize });
       }
-      if ((await place("tts", (await heardRight(candidate)) ? "pass" : "fail")) === "gpu") { tts = candidate; plan.tts = "WebGPU"; plan.ttsIn = where; }
+      if ((await place("tts", (await heardRight(candidate)) ? "pass" : "fail")) === "gpu") {
+        tts = candidate; plan.tts = "WebGPU"; plan.ttsIn = where;
+        // The word allows the GPU; whether it is the faster is measured. With four threads the CPU's voice can be the
+        // quicker (here 0.45 of real time against 0.81), and it leaves the GPU to the language model. The same words
+        // in each: a first phrase unmeasured, which pays for what is set up once, then one of another length timed,
+        // since an answer's pieces are each of a new length (and a new length is what the GPU's voice is slow at).
+        if (hw.threads >= 4 && worker && compare) {
+          try {
+            const timed = async (v) => { await v(TTS_PROBE[0]); const t = performance.now(); await v(TTS_PROBE[1]); return performance.now() - t; };
+            const onGpu = await timed(candidate);
+            const cpu = await inWorker(false);
+            const onCpu = await timed(cpu);
+            if (onCpu < onGpu) { candidate.close?.(); tts = cpu; plan.tts = "WebAssembly"; plan.ttsIn = "a worker"; plan.notes.push(`the CPU voice is the faster here (${onCpu.toFixed(0)} ms against ${onGpu.toFixed(0)} ms on the GPU for the same words)`); }
+            else { cpu.close?.(); plan.notes.push(`the GPU voice is the faster here (${onGpu.toFixed(0)} ms against ${onCpu.toFixed(0)} ms on the CPU for the same words)`); }
+          } catch (why) { plan.notes.push(`the voices were not compared (${String(why?.message ?? why).slice(0, 60)})`); }
+        }
+      }
       else { candidate.close?.(); plan.notes.push("the GPU voice failed its canary; the CPU voice instead"); }
     } catch (e) { candidate?.close?.(); plan.notes.push(`the GPU voice did not open (${String(e?.message ?? e).slice(0, 80)}); the CPU voice instead`); }
   }
@@ -173,6 +219,8 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
     try { tts = await inWorker(false); await tts("Ready."); plan.ttsIn = "a worker"; }
     catch (why) { if (plan.tts !== "WebGPU" && !plan.notes.some((n) => n.startsWith("the voice's worker"))) onPage(why); tts?.close?.(); tts = E.openKokoro(ort, await cpuSession("ttsCpu"), { vocab, voice, phonemize }); await tts("Ready."); }
   }
+  // What it makes is kept by content address, so the same words are made once.
+  tts = keptPhrases(tts, { voice: `${plan.tts} ${labelOf(vb)}` });
   if (!answer) { plan.llm = null; plan.loadMs = performance.now() - t0; return { vad, bargeVad, stt, tts, llm: null, plan, exit: async () => { tts.close?.(); } }; }
 
   status("Loading the language model…");

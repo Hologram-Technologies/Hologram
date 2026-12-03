@@ -54,10 +54,10 @@ export function wav16k(bytes) {
 // echo does not interrupt it). It is one detector either way: speech found strictly is ended by the same silence. Two
 // detectors, one for each, left a short interruption never ended: the other one had not heard it begin, so it never
 // said it stopped, and the loop went on hearing for 30 s (docs/SPEECH-TO-SPEECH-TEST.md, section 9).
-export function openVad(ort, session, { threshold = 0.5, low = 0.35, minSpeechMs = 160, minSilenceMs = 500, strict = { threshold: 0.8, minSpeechMs: 320 } } = {}) {
+export function openVad(ort, session, { threshold = 0.5, low = 0.35, minSpeechMs = 160, minSilenceMs = 500, pauseMs = 192, strict = { threshold: 0.8, minSpeechMs: 320 } } = {}) {
   let state = new ort.Tensor("float32", new Float32Array(2 * 128), [2, 1, 128]);
   const sr = new ort.Tensor("int64", BigInt64Array.from([BigInt(RATE)]), []);
-  let talking = false, run = 0, context = new Float32Array(CONTEXT);
+  let talking = false, paused = false, run = 0, context = new Float32Array(CONTEXT);
   const frameMs = (FRAME / RATE) * 1000;
   return async function vad(frame, strictly = false) {
     // Silero v5 reads each frame after the 64 samples that came before it (its own wrapper prepends them). Without
@@ -73,8 +73,12 @@ export function openVad(ort, session, { threshold = 0.5, low = 0.35, minSpeechMs
       run = p >= (strictly ? strict.threshold : threshold) ? run + frameMs : 0;
       if (run >= (strictly ? strict.minSpeechMs : minSpeechMs)) { talking = true; run = 0; return "speech"; }
     } else {
-      run = p < low ? run + frameMs : 0;
-      if (run >= minSilenceMs) { talking = false; run = 0; return "silence"; }
+      // A pause is told once, well before the silence that ends the turn, and taken back if the person goes on: the
+      // loop transcribes ahead in that time (voice.mjs).
+      if (p >= low) { run = 0; if (paused) { paused = false; return "resume"; } return null; }
+      run += frameMs;
+      if (run >= minSilenceMs) { talking = false; paused = false; run = 0; return "silence"; }
+      if (!paused && run >= pauseMs) { paused = true; return "pause"; }
     }
     return null;
   };

@@ -67,3 +67,13 @@ test("asked strictly, speech must be clearer and last longer", async () => {
   assert.ok(!out.includes("speech"), "0.6 is speech when listening, not over the answer");
   assert.equal(await quiet(new Float32Array(FRAME)), null);
 });
+
+test("a pause is told once before the silence that ends a turn, and taken back if the person goes on", async () => {
+  // 32 ms a frame: speech at once, then 7 quiet frames (a pause at the 6th, 192 ms), speech again, then quiet to the end.
+  const p = (i) => (i < 6 ? 1 : i < 13 ? 0 : i < 15 ? 1 : 0);
+  const vad = openVad(ort, session([], p));
+  const said = [];
+  for (let i = 0; i < 32; i += 1) said.push(await vad(ramp(i)));
+  const events = said.map((v, i) => (v ? `${v}@${i}` : null)).filter(Boolean);
+  assert.deepEqual(events, ["speech@4", "pause@11", "resume@13", "pause@20", "silence@30"]);
+});

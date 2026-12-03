@@ -4,7 +4,7 @@
 // lets an agent or a model open the microphone.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openVoice, sentencer } from "../voice.mjs";
+import { openVoice, sentencer, trimmed } from "../voice.mjs";
 import { ask } from "../agent-kernel.mjs";
 import { kernels } from "./helpers.mjs";
 
@@ -33,21 +33,32 @@ function rig({ script = {}, answer = "Redwood is copied every night. It goes to 
 }
 const until = async (f, ms = 2000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error("timed out"); await wait(2); } };
 
-test("the stream is cut into sentences as they end", () => {
-  const s = sentencer();
-  assert.deepEqual(s.push("Redwood is copied every night. It goes"), ["Redwood is copied every night."]);
-  assert.deepEqual(s.push(" to Oslo! Done"), ["It goes to Oslo!"]);
-  assert.deepEqual(s.flush(), ["Done"]);
+const cut = (text, options) => { const s = sentencer(options); const out = []; for (const word of text.split(/(?<= )/)) out.push(...s.push(word)); return [...out, ...s.flush()]; };
+
+test("the first piece is the answer's first words, not its first sentence", () => {
+  assert.deepEqual(cut("Redwood is copied every night. It goes to Oslo! Done"), ["Redwood is copied", "every night.", "It goes to Oslo!", "Done"]);
+  assert.deepEqual(cut("The capital of France is Paris."), ["The capital of France", "is Paris."], "it does not end on a word that leans on the next");
+  assert.deepEqual(sentencer().push("The capital of"), [], "and waits for the word that follows");
+  assert.deepEqual(cut("Sure! Here is a joke."), ["Sure!", "Here is a joke."], "a sentence of one word is a piece");
+  assert.deepEqual(cut("Yes, it does."), ["Yes,", "it does."], "so is a clause");
+  assert.deepEqual(sentencer().push("Paris."), [], "a word is not said until it is known to be whole");
+  assert.deepEqual(sentencer().push("Redwood is copied every night. It goes"), ["Redwood is copied", "every night."], "the same when the text comes all at once");
 });
 
-test("the first piece ends at a clause, so the first sound waits for a clause; a long piece is cut at its last clause", () => {
-  const s = sentencer();
-  assert.deepEqual(s.push("The tallest mountain is Mount Everest, located in"), ["The tallest mountain is Mount Everest,"]);
-  assert.deepEqual(s.push(" the Himalayas, at 8,848 meters. Then"), ["located in the Himalayas, at 8,848 meters."]);
-  const long = sentencer({ long: 40 });
-  assert.deepEqual(long.push("Holospace is a browser runtime. "), ["Holospace is a browser runtime."]);
-  assert.deepEqual(long.push("It runs on every machine, in every browser, with no server at all and"), ["It runs on every machine, in every browser,"]);
-  assert.deepEqual(sentencer().push("Yes, it does, and"), [], "a short first clause waits");
+test("later pieces end at sentences; one past its size is cut at a clause, or else at a word, and the sizes grow", () => {
+  assert.deepEqual(cut("The tallest mountain is Mount Everest, located in the Himalayas, on the border of Nepal and China, at 8,848 meters. Then"), ["The tallest mountain", "is Mount Everest, located in the Himalayas,", "on the border of Nepal and China, at 8,848 meters.", "Then"]);
+  assert.deepEqual(cut("I am sorry, but I am a text-based model and cannot move the screen."), ["I am sorry,", "but I am a text-based model and cannot move the screen."], "a sentence that ends a little past the size is left whole");
+  const pieces = cut("Holospace runs the same holo on every machine and in every browser with no server at all and nothing to install or to keep up to date at any time of the day.");
+  assert.deepEqual(pieces.slice(0, 2), ["Holospace runs the same", "holo on every machine and in every browser"], "no clause: cut at a word that does not lean on the next");
+  assert.ok(pieces[2].length > pieces[1].length, `the third piece may be longer than the second: ${JSON.stringify(pieces)}`);
+});
+
+test("the quiet at a join is cut, and only there", () => {
+  const sound = { rate: 1000, samples: Float32Array.from([...new Array(50).fill(0), 0.5, -0.5, 0.5, ...new Array(200).fill(0)]) };
+  assert.equal(trimmed(sound, {}).samples.length, 253, "a whole sentence is left as the voice made it");
+  assert.equal(trimmed(sound, { tail: 30 }).samples.length, 83, "a piece that runs into the next keeps 30 ms after its last sound");
+  assert.equal(trimmed(sound, { head: 10, tail: 120 }).samples.length, 133, "the piece after it keeps 10 ms before its first");
+  assert.equal(trimmed({ rate: 1000, samples: new Float32Array(40) }, { head: 10, tail: 30 }).samples.length, 40, "silence alone is left alone");
 });
 
 test("a turn: heard, transcribed, answered, spoken sentence by sentence, then listening again", async () => {
@@ -55,8 +66,8 @@ test("a turn: heard, transcribed, answered, spoken sentence by sentence, then li
   assert.equal((await voice.press()).answer, "allow");
   assert.equal(voice.state, "listening");
   for (let i = 0; i < 10; i += 1) await voice.feed(frame());
-  await until(() => voice.state === "listening" && played.length === 3);
-  assert.deepEqual(played, ["Redwood is copied every night.", "It goes to the Glacier vault in Oslo.", "That is all."]);
+  await until(() => voice.state === "listening" && played.length === 4);
+  assert.deepEqual(played, ["Redwood is copied", "every night.", "It goes to the Glacier vault in Oslo.", "That is all."]);
   const states = events.filter((e) => e.type === "state").map((e) => e.state);
   assert.deepEqual(states, ["listening", "hearing", "transcribing", "thinking", "speaking", "listening"]);
   assert.ok(events.find((e) => e.type === "first-audio").ms >= 0);

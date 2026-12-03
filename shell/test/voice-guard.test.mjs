@@ -19,6 +19,13 @@ test("the answer's own words are echo; a person's are not, and one or two words 
   assert.equal(isEcho("Stop, that is not what I asked for.", SAID), false);
   assert.equal(isEcho("Paris", SAID), false, "a word the person repeats is theirs");
   assert.equal(isEcho("the capital", SAID), false);
+  assert.equal(isEcho("But the capital.", SAID), true, "three or four words with one misheard, a long word among them: the echo of the answer's first words");
+  assert.equal(isEcho("No, not that", SAID), false);
+  assert.equal(isEcho("The cap", SAID), true, "a last word cut short is sound that was stopped: the answer's own");
+  assert.equal(isEcho("The cowr", SAID), true);
+  assert.equal(isEcho("Stop the", SAID), false);
+  assert.equal(isEcho("No, wait", SAID), false);
+  assert.equal(isEcho("is it the one", SAID), false, "short words the answer also has are not enough");
   assert.equal(isEcho("the capital of France is Paris", ""), false, "nothing was spoken: nothing is echo");
 });
 
@@ -28,6 +35,7 @@ test("the answer's words at the beginning of what was heard are taken off, and n
   assert.equal(withoutEchoAtStart("In the north of the country? Which country?", SAID), "Which country?");
   assert.equal(withoutEchoAtStart("of what?", SAID), "of what?", "one word is not a run");
   assert.equal(withoutEchoAtStart("Is Paris", SAID), "Is Paris", "it never takes everything: that is isEcho's to say");
+  assert.equal(withoutEchoAtStart("The cap stop? That is not what I asked for.", SAID), "stop? That is not what I asked for.", "the answer's word cut short is the answer's");
 });
 
 test("the guard answers nothing for the answer's echo over the answer, and never touches what was not over it", async () => {
@@ -72,9 +80,9 @@ test("each sentence is made while the one before it plays", async () => {
   await voice.press();
   for (let i = 0; i < 10; i += 1) await voice.feed(frame());
   await until(() => log.includes("end T"));
-  assert.ok(log.indexOf("make I") < log.indexOf("end R"), `the second sentence was made before the first ended: ${log.join(", ")}`);
-  assert.ok(log.indexOf("make T") < log.indexOf("end I"), "and the third before the second ended");
-  assert.deepEqual(log.filter((l) => l.startsWith("play")), ["play R", "play I", "play T"], "played in order");
+  assert.ok(log.indexOf("make e") < log.indexOf("end R"), `the second piece was made before the first ended: ${log.join(", ")}`);
+  assert.ok(log.indexOf("make I") < log.indexOf("end e") && log.indexOf("make T") < log.indexOf("end I"), "and each after it before the one before it ended");
+  assert.deepEqual(log.filter((l) => l.startsWith("play")), ["play R", "play e", "play I", "play T"], "played in order");
   await voice.release();
 });
 
@@ -108,4 +116,21 @@ test("a recording is kept only on the person's yes: the voice word's keep", asyn
 
 test("the microphone is asked for echo cancellation and noise suppression, and not for automatic gain", () => {
   assert.deepEqual({ ...MICROPHONE }, { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 });
+});
+
+test("at a pause the words so far are transcribed ahead; if the silence holds they are the transcript, if not they are dropped", async () => {
+  const held = rig({ script: { 2: "speech", 6: "pause", 9: "silence" } });
+  await held.voice.press();
+  for (let i = 0; i < 10; i += 1) await held.voice.feed(frame());
+  await until(() => held.voice.state === "speaking" || held.voice.state === "listening");
+  assert.equal(held.sttCalls.length, 1, "transcribed once, at the pause");
+  assert.equal(held.sttCalls[0].samples, 7 * 512, "what had been heard by then: the frames from the first before speech to the pause");
+  await held.voice.release();
+
+  const went = rig({ script: { 2: "speech", 5: "pause", 6: "resume", 12: "silence" } });
+  await went.voice.press();
+  for (let i = 0; i < 13; i += 1) await went.voice.feed(frame());
+  await until(() => went.voice.state === "speaking" || went.voice.state === "listening");
+  assert.deepEqual(went.sttCalls.map((c) => c.samples), [6 * 512, 13 * 512], "the one made ahead was dropped, and the whole of it transcribed at the end");
+  await went.voice.release();
 });

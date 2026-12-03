@@ -215,7 +215,7 @@ window.echo = async ({ person = null, afterMs = 900, gain = 0.3, guard = true })
   await until(() => events.some((e) => e.type === "state" && e.state === "speaking"), 60000);
   if (person) { await wait(afterMs); mic.say(recordings[person]); }
   // Until the answer has been spoken to its end, or what was said over it has been transcribed.
-  await until(() => events.some((e) => e.type === "state" && e.state === "listening" && e.from === "speaking") || events.filter((e) => e.type === "transcript").length >= 2, 90000);
+  await until(() => events.some((e) => e.type === "state" && e.state === "listening" && e.from === "speaking") || events.filter((e) => e.type === "transcript" && (e.text || !person)).length >= 2, 90000);
   await wait(1500);
   mic.close();
   const out = { states: events.filter((e) => e.type === "state").map((e) => e.from + ">" + e.state + ":" + e.event + "@" + Math.round(e.at - t0)), plays: spk.played.map((p) => [Math.round(p.start - t0), Math.round((p.end ?? 0) - t0), p.cut]), bargeIns: events.filter((e) => e.type === "barge-in").length, heard: events.filter((e) => e.type === "transcript").map((e) => e.text), asked, echoes, cut: spk.played.some((p) => p.cut), sounds: spk.played.length, spokenToTheEnd: events.some((e) => e.type === "state" && e.state === "listening" && e.from === "speaking") && !spk.played.some((p) => p.cut) };
@@ -417,7 +417,7 @@ for (const name of NAMES) {
       // The answer's own echo in the microphone, 10 dB under what is played: alone, and with the person speaking over it.
       await call("synthesize", "stop", SAID_OVER);
       result.echo = {};
-      for (const [label, o] of [["echo alone, unguarded", { guard: false }], ["echo alone, guarded", {}], ["loud echo alone (as loud as played), unguarded", { gain: 1, guard: false }], ["loud echo alone, guarded", { gain: 1 }], ["the person over the echo, unguarded", { person: "stop", guard: false }], ["the person over the echo, guarded", { person: "stop" }], ["the person, no echo, guarded", { person: "stop", gain: 0 }]]) {
+      for (const [label, o] of [["echo alone, unguarded", { guard: false }], ["echo alone, guarded", {}], ["loud echo alone (as loud as played), unguarded", { gain: 1, guard: false }], ["loud echo alone, guarded", { gain: 1 }], ["the person over the echo, unguarded", { person: "stop", guard: false, afterMs: 300 }], ["the person over the echo, guarded", { person: "stop", afterMs: 300 }], ["the person, no echo, guarded", { person: "stop", gain: 0 }]]) {
         const e = result.echo[label] = await call("echo", o);
         console.log(`# ${name}: ${label}: ${e.bargeIns} interruption(s), answer ${e.spokenToTheEnd ? "spoken to its end" : "cut"}; heard ${JSON.stringify(e.heard.slice(1))}; dropped as echo ${JSON.stringify(e.echoes)}; sent to the model ${JSON.stringify(e.asked.slice(1))}`);
       }
