@@ -17,7 +17,7 @@ The reference is [huggingface/speech-to-speech](https://github.com/huggingface/s
 | # | Step | Status |
 |---|---|---|
 | 1 | Read the code and say what exists | Run |
-| 2 | Existing tests | Run: 195 of 195 passed for the voice, kernel, bridge and policy tests. Whole unit suite: see section 2. |
+| 2 | Existing tests | Run: 195 of 195 passed for the voice, kernel, bridge and policy tests. Whole unit suite: 835 passed, 3 failed (one fixed, one passed alone, one needs a corpus not fetched here). |
 | 3 | End to end in a real page, recorded speech in | Run in Chromium, Chrome with WebGPU and WebKit: passed. Firefox: partly (see section 3). |
 | 4 | Speed in the page | Run, medians of 5 turns (3 where said) |
 | 5 | Integration in the IDE | Partly run: the IDE's voice module with the real engines under `space.html`'s own policy. Not run in the real IDE (it has no microphone button yet). |
@@ -64,7 +64,13 @@ These use stand-in engines. No test on the branch ran a real model in a real bro
 
 `test/site.test.mjs` (from `main`) failed after the merge: 11 modules the page imports, the voice's among them, were not on the list of files the site publishes, and neither was `models/`. On the published site the page would not have loaded. Fixed (section 7).
 
-The whole unit suite (`npm test`) and the voice kernel's `prism-code check`: results are in the pull request's description, since they finished after this was written.
+The whole unit suite (`npm test`) after the merge and the fixes: 869 tests, 835 passed, 31 skipped, 3 failed.
+
+* `test/lexlean-labels.test.mjs`: `shell/kernel-modules.json` did not list the voice kernel's modules after the merge. Regenerated with `node shell/kernel-modules.mjs` (voice: 11 modules); it passes.
+* `test/http.test.mjs`, one case: failed once while the browser measurements were running, and passed when run again alone.
+* `test/compat.test.mjs`: needs the compatibility corpus (`npm run collect`), which was not fetched on this machine. Not run.
+
+The voice kernel, `npx prism-code@0.11.14 check` in `voice/`: ok, 34 of 34 theorems verified by Lean's kernel, 4 IDs, 4 scenarios, no violations.
 
 ## 3. End to end in a real page
 
