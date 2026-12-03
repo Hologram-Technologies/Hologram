@@ -36,6 +36,8 @@ Nothing in these modules decides on its own: they ask. The voice kernel (`voice/
 | HK-72 turn | the loop's next state after each event | the person's release always stops it; speech always interrupts the answer; the assistant never speaks over the person |
 | HK-73 relay | what the IDE's voice sends to the agent and what it speaks | a typed request is never spoken; silence is never sent; nothing is sent or spoken once the person stops or speaks over it |
 | HK-74 place | where each engine runs: GPU, try the GPU, or CPU | a GPU path never serves before its canary, or after failing it; the voice and the answer run on the GPU wherever it answers right |
+| HK-75 hear (provisional number) | which transcriber hears: the larger, or the smaller | a phone or tablet is never given the larger one; one that did not open never hears |
+| HK-78 speak (provisional number) | whether the voice gives its sound as it is made | never with fewer than four threads; never before its check or after failing it |
 
 `shell/test/kernels.test.mjs` holds the built kernel to each word's rule table on every request.
 

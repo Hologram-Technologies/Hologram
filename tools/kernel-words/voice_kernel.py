@@ -8,7 +8,7 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["voice", "turn", "relay", "place"]
+WORDS = ["voice", "turn", "relay", "place", "hear", "speak"]
 PREFIX = "PrismHolospaceVoiceKernel"
 # The gap table's rows (docs/SPEECH-TO-SPEECH.md section 5) at the level each has: open, measured and reported, never
 # asserted. Each names the tests that measure it (shell/test/) and, where there is one, the number, with its engine.

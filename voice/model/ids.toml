@@ -59,3 +59,17 @@ level = "build"
 suite = "holospace"
 statement = "Each voice engine runs on the GPU wherever there is one and it answers its canary as the CPU does, and on the CPU otherwise: a GPU path never serves before its canary or after failing it"
 theorems = ["HolospacePlaceProofs.placeInv001Holds", "HolospacePlaceProofs.placeInv002Holds", "HolospacePlaceProofs.placeInv003Holds", "HolospacePlaceProofs.placeInv004Holds", "HolospacePlaceProofs.placeInv005Holds", "HolospacePlaceProofs.placeInv006Holds", "HolospacePlaceProofs.placeInv007Holds"]
+
+[[id]]
+id = "HK-75"
+level = "build"
+suite = "holospace"
+statement = "The person is heard by the larger transcriber on every machine that is not a phone or tablet and on which it opens, and by the smaller one everywhere else"
+theorems = ["HolospaceHearProofs.hearInv001Holds", "HolospaceHearProofs.hearInv002Holds", "HolospaceHearProofs.hearInv003Holds", "HolospaceHearProofs.hearInv004Holds"]
+
+[[id]]
+id = "HK-78"
+level = "build"
+suite = "holospace"
+statement = "The answer is spoken as its sound is made wherever the page has four threads and the streaming voice said its check's words, and by the voice that makes each piece whole otherwise"
+theorems = ["HolospaceSpeakProofs.speakInv001Holds", "HolospaceSpeakProofs.speakInv002Holds", "HolospaceSpeakProofs.speakInv003Holds", "HolospaceSpeakProofs.speakInv004Holds", "HolospaceSpeakProofs.speakInv005Holds", "HolospaceSpeakProofs.speakInv006Holds"]

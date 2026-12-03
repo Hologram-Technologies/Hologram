@@ -30,22 +30,23 @@ export const FILES = Object.freeze({
 });
 
 /**
- * Whether this machine is given the larger transcriber (Parakeet, 670 MB): any that is not a phone or a tablet. Cores
- * and memory are not asked: some browsers answer them at random, for privacy. Where it then does not open (too little
- * memory), the smaller one is fetched and used, so this decides only what is tried first.
+ * What kind of machine this is, for the hear word (HK-75), which decides which transcriber it is given: "phone" (a
+ * phone or tablet) or "other". Cores and memory are not asked: some browsers answer them at random, for privacy.
  */
-export const largeHearingHere = () => {
+export const deviceHere = () => {
   const n = globalThis.navigator;
-  if (!n) return false;
-  return !(n.userAgentData?.mobile ?? /Mobi|Android|iPhone|iPad|iPod/.test(n.userAgent ?? ""));
+  if (!n) return "phone";
+  return (n.userAgentData?.mobile ?? /Mobi|Android|iPhone|iPad|iPod/.test(n.userAgent ?? "")) ? "phone" : "other";
 };
+/** Whether this machine is given the larger transcriber (Parakeet, 670 MB) first: the hear word's answer. */
+export const largeHearingHere = async (kernels) => (await ask(kernels, "hear", { device: deviceHere(), opened: "untried" })) === "large";
 
 /**
- * Whether this page is given the voice that streams (Pocket TTS): where it has four threads. There it is made faster
- * than it is played (2.2 s for 3.2 s of sound, measured); on one thread a little slower (3.3 s), and the sound would
- * break, so such a page keeps the voice that makes a piece whole.
+ * Whether this page tries the voice that streams (Pocket TTS): the speak word's answer (HK-78), given whether the page
+ * has four threads. There it is made faster than it is played (2.2 s for 3.2 s of sound, measured); on one thread a
+ * little slower (3.3 s), and the sound would break, so such a page keeps the voice that makes a piece whole.
  */
-export const streamingVoiceHere = () => threadsHere() >= 4;
+export const streamingVoiceHere = async (kernels, threads = threadsHere()) => (await ask(kernels, "speak", { threads: threads >= 4 ? "four" : "fewer", check: "untried" })) === "try";
 /** The streaming voice's own voices: alba, azelma, cosette, eponine, fantine, javert, jean, marius. */
 export const STREAM_VOICE = "alba";
 
@@ -173,8 +174,13 @@ export function textStream({ onCancel = () => {} } = {}) {
  * whether to load the loop's own language model (false where something else answers, as the IDE's agent does).
  * `kernels` holds the voice kernel: the place word decides where each engine runs.
  */
-export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer = "best", hw = null, answer = true, worker = true, large = largeHearingHere(), compare = true, stream = "auto", streamVoice = STREAM_VOICE }) {
+export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer = "best", hw = null, answer = true, worker = true, large = null, compare = true, stream = "auto", streamVoice = STREAM_VOICE }) {
   hw ??= await hardware();
+  // Which transcriber, and whether the voice streams, are the kernel's to say (hear, speak); `large` and `stream`
+  // given as true or false are a test's or a comparison's own choice of what to open.
+  const device = deviceHere();
+  large ??= (await ask(kernels, "hear", { device, opened: "untried" })) === "large";
+  const speaks = (check) => ask(kernels, "speak", { threads: hw.threads >= 4 ? "four" : "fewer", check });
   const gpu = hw.gpu && prefer !== "cpu";
   const place = (engine, canary = "untried") => ask(kernels, "place", { engine, gpu: gpu ? "yes" : "no", canary });
   for (const engine of ["vad", "stt"]) if ((await place(engine)) !== "cpu") throw new Error(`the place word put ${engine} on a GPU this loop has no path for`);
@@ -196,9 +202,12 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
     try {
       const [f, e, d] = [await cpuSession("sttFeatures"), await cpuSession("sttLargeEncoder"), await cpuSession("sttLargeDecoder")];
       bytes.forget?.("sttLargeEncoder");
-      stt = E.openParakeet(ort, f, e, d, await text("sttLargeVocab"));
-      plan.hears = "Parakeet 0.6B";
-    } catch (why) { plan.notes.push(`the larger transcriber did not open (${String(why?.message ?? why).slice(0, 80)}); the smaller one instead`); }
+      const larger = E.openParakeet(ort, f, e, d, await text("sttLargeVocab"));
+      if ((await ask(kernels, "hear", { device, opened: "yes" })) === "large") { stt = larger; plan.hears = "Parakeet 0.6B"; }
+    } catch (why) {
+      const said = await ask(kernels, "hear", { device, opened: "no" });
+      plan.notes.push(`the larger transcriber did not open (${String(why?.message ?? why).slice(0, 80)}); the hear word answered ${said}`);
+    }
   }
   if (!stt) { const [enc, dec] = [await cpuSession("sttEncoder"), await cpuSession("sttDecoder")]; stt = E.openMoonshine(ort, enc, dec, await text("sttTokenizer")); }
   const vad = E.openVad(ort, vadS);
@@ -211,7 +220,7 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
   // The voice that gives its sound as it is made, where this page is given it (four threads) and it speaks rightly;
   // the voice that makes a piece whole everywhere else.
   let tts = null, voiceLabel = "";
-  if (worker && (stream === true || (stream === "auto" && hw.threads >= 4))) {
+  if (worker && (stream === true || (stream === "auto" && (await speaks("untried")) === "try"))) {
     let made = null;
     try {
       const names = { conditioner: "streamConditioner", main: "streamMain", flow: "streamFlow", decoder: "streamDecoder", meta: "streamMeta", tokenizer: "streamTokenizer", voices: "streamVoices" };
@@ -219,7 +228,8 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
       for (const [part, file] of Object.entries(names)) pocket[part] = await bytes(file);
       voiceLabel = `Pocket ${streamVoice} ${labelOf(pocket.tokenizer)}`;
       made = await workerVoice({ pocket, ort: await bytes("ort"), wasm: await bytes("ortWasm"), glue: await bytes("ortGlue"), threads: hw.threads }, (words) => words);
-      if (await canary(made)) { tts = made; plan.voice = `Pocket TTS (${streamVoice}), as it is made`; plan.ttsIn = "a worker"; }
+      const right = await canary(made);
+      if (stream === true ? right : (await speaks(right ? "pass" : "fail")) === "stream") { tts = made; plan.voice = `Pocket TTS (${streamVoice}), as it is made`; plan.ttsIn = "a worker"; }
       else { made.close?.(); plan.notes.push("the streaming voice failed its canary; the other voice instead"); }
     } catch (why) { made?.close?.(); plan.notes.push(`the streaming voice did not open (${String(why?.message ?? why).slice(0, 80)}); the other voice instead`); }
   }

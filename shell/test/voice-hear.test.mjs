@@ -5,7 +5,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { openParakeet, parakeetTokens } from "../voice-engines.mjs";
-import { largeHearingHere } from "../voice-local.mjs";
+import { deviceHere, largeHearingHere, streamingVoiceHere } from "../voice-local.mjs";
+import { ask } from "../agent-kernel.mjs";
+import { kernels } from "./helpers.mjs";
 
 const ort = { Tensor: class { constructor(type, data, dims) { Object.assign(this, { type, data, dims }); } } };
 const BAR = String.fromCharCode(0x2581);
@@ -64,13 +66,25 @@ test("too little sound is nothing heard, and no model is run", async () => {
   assert.equal(calls.length, 0);
 });
 
-test("a phone or tablet is given the smaller transcriber; anything else the larger", () => {
+test("which transcriber is the hear word's to say: a phone or tablet the smaller, anything else the larger, until it does not open", async () => {
   const was = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-  const as = (navigator) => { Object.defineProperty(globalThis, "navigator", { value: navigator, configurable: true }); return largeHearingHere(); };
+  const as = (navigator) => { Object.defineProperty(globalThis, "navigator", { value: navigator, configurable: true }); return deviceHere(); };
   try {
-    assert.equal(as({ userAgentData: { mobile: true }, userAgent: "x" }), false);
-    assert.equal(as({ userAgentData: { mobile: false }, userAgent: "x" }), true);
-    assert.equal(as({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" }), false);
-    assert.equal(as({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/142.0" }), true);
+    assert.equal(as({ userAgentData: { mobile: true }, userAgent: "x" }), "phone");
+    assert.equal(await largeHearingHere(kernels), false);
+    assert.equal(as({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" }), "phone");
+    assert.equal(as({ userAgentData: { mobile: false }, userAgent: "x" }), "other");
+    assert.equal(as({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/142.0" }), "other");
+    assert.equal(await largeHearingHere(kernels), true);
   } finally { if (was) Object.defineProperty(globalThis, "navigator", was); else delete globalThis.navigator; }
+  assert.equal(await ask(kernels, "hear", { device: "other", opened: "no" }), "small", "where the larger one did not open, the smaller one hears");
+  assert.equal(await ask(kernels, "hear", { device: "phone", opened: "yes" }), "small");
+});
+
+test("whether the voice streams is the speak word's to say: tried with four threads, and only after its check", async () => {
+  assert.equal(await streamingVoiceHere(kernels, 4), true);
+  assert.equal(await streamingVoiceHere(kernels, 1), false, "with fewer threads it is made slower than it is played");
+  assert.equal(await ask(kernels, "speak", { threads: "four", check: "pass" }), "stream");
+  assert.equal(await ask(kernels, "speak", { threads: "four", check: "fail" }), "whole", "a voice that did not say its words never serves");
+  assert.equal(await ask(kernels, "speak", { threads: "fewer", check: "pass" }), "whole");
 });

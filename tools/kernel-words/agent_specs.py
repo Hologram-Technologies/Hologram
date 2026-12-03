@@ -882,6 +882,42 @@ spec("place", "HK-74", "Where a voice engine runs",
  [("tts yes untried", "try"), ("tts yes pass", "gpu"), ("tts yes fail", "cpu"), ("tts no untried", "cpu"), ("vad yes pass", "cpu"), ("llm yes pass", "gpu"), ("stt yes untried", "cpu")],
  "Each voice engine runs on the GPU wherever there is one and it answers its canary as the CPU does, and on the CPU otherwise: a GPU path never serves before its canary or after failing it")
 
+# What the voice loop came to choose by a rule in the page (docs/SPEECH-TO-SPEECH-TEST.md, sections 13 and 16), each now
+# a word: which transcriber a machine is given, and whether the voice gives its sound as it is made.
+spec("hear", "HK-75", "Which transcriber hears",
+ "decide whether the person is heard by the larger transcriber (more accurate, 670 MB) or the smaller one (63 MB)",
+ [("device", ["phone", "other"], "a phone or tablet, or any other machine"),
+  ("opened", ["untried", "yes", "no"], "whether the larger transcriber opened on this machine: not tried yet, it did, or it did not (too little memory)")],
+ ["large", "small"],
+ [([("device", "phone")], "small", "a phone or tablet is not asked to fetch and hold 670 MB"),
+  ([("opened", "no")], "small", "where the larger one does not open, the smaller one hears")],
+ "large", "the more accurate transcriber wherever the machine can hold it",
+ [("never", [("device", "phone")], "large", "a phone or tablet is never given the larger transcriber"),
+  ("never", [("opened", "no")], "large", "a transcriber that did not open never hears"),
+  ("always", [("device", "other"), ("opened", "untried")], "large", "any other machine is given the larger one first"),
+  ("always", [("device", "other"), ("opened", "yes")], "large", "and keeps it once it has opened")],
+ [("other untried", "large"), ("other yes", "large"), ("other no", "small"), ("phone untried", "small"), ("phone yes", "small")],
+ "The person is heard by the larger transcriber on every machine that is not a phone or tablet and on which it opens, and by the smaller one everywhere else")
+
+spec("speak", "HK-78", "Whether the voice gives its sound as it is made",
+ "decide whether the answer is spoken by the voice that gives its sound as it is made, is tried by it and checked, or by the voice that makes each piece whole",
+ [("threads", ["four", "fewer"], "whether this page has four threads: with fewer the streaming voice is made slower than it is played"),
+  ("check", ["untried", "pass", "fail"], "the streaming voice's fixed check, its words transcribed back: not run yet, right, or wrong")],
+ ["stream", "try", "whole"],
+ [([("threads", "fewer")], "whole", "made slower than it is played, its sound would break"),
+  ([("check", "fail")], "whole", "a voice that does not say the words it was given never serves"),
+  ([("check", "untried")], "try", "it is tried, and checked before it serves"),
+  ([("check", "pass")], "stream", "a voice that said its words serves, its sound given as it is made")],
+ "whole", "the voice that makes each piece whole is the baseline",
+ [("never", [("threads", "fewer")], "stream", "no streaming voice where it cannot keep up"),
+  ("never", [("threads", "fewer")], "try", "nor is it tried there"),
+  ("never", [("check", "fail")], "stream", "a voice that failed its check never serves"),
+  ("never", [("check", "untried")], "stream", "nor one that has not been checked"),
+  ("always", [("threads", "four"), ("check", "pass")], "stream", "with four threads, a voice that passed its check streams"),
+  ("always", [("threads", "four"), ("check", "untried")], "try", "and is always tried there")],
+ [("four untried", "try"), ("four pass", "stream"), ("four fail", "whole"), ("fewer untried", "whole"), ("fewer pass", "whole")],
+ "The answer is spoken as its sound is made wherever the page has four threads and the streaming voice said its check's words, and by the voice that makes each piece whole otherwise")
+
 
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

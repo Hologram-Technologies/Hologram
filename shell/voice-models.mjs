@@ -77,8 +77,11 @@ export const VOICE_GPU = Object.freeze({
  * files where there is a GPU, the CPU voice's elsewhere; should the GPU voice fail its canary, the CPU voice is
  * fetched then, under the same yes.
  */
-export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch, approval = false, gpu = null, large = largeHearingHere(), stream = streamingVoiceHere(), tables = "models/" }) {
+export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch, approval = false, gpu = null, large = null, stream = null, tables = "models/" }) {
   gpu ??= await hasGpu();
+  // Which transcriber and which voice are fetched is what the hear and speak words say this machine tries first.
+  large ??= await largeHearingHere(kernels);
+  stream ??= await streamingVoiceHere(kernels);
   // A page given the streaming voice fetches that one; the other is fetched later only if it does not speak rightly.
   const sets = [VOICE, large ? HEAR_LARGE : HEAR_SMALL, stream ? VOICE_STREAM : gpu ? VOICE_GPU : VOICE_CPU];
   const model = { ...VOICE, files: Object.assign({}, ...sets.map((s) => s.files)) };

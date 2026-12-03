@@ -87,11 +87,13 @@
     "voice",
     "turn",
     "relay",
-    "place"
+    "place",
+    "hear",
+    "speak"
    ],
-   "blake3": "blake3:5c0e67eec69123a000a1a0c55346e2b0cc013e4edeb20f9f71f26e8ac799f9a8",
-   "sha256": "sha256:029389915450c5aacff1d2610631dd6e9278e3ab99b1a031b49be4bfff10263f",
-   "vectors": 59,
+   "blake3": "blake3:303bdabfb963dba28ed805cdfaa05a8bd3b4a8b542a6322df6836beac40ea794",
+   "sha256": "sha256:0d8fda1be9728ebfeec2f45a796aa4618a6dbc17eb84426a3ecd63ac47543cae",
+   "vectors": 77,
    "source": "https://hologram-technologies.github.io/holospace/voice/app.holo"
   }
  ]
