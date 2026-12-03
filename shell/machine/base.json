@@ -1031,11 +1031,13 @@
     "files": {
       "emulator.mjs": {
         "path": "pkg/holospaces_web.js",
-        "sha256": "03cd61bc44b1c09e1eab8e333d1703e719f01a5c12a41b6f7851bbc284d92847"
+        "sha256": "03cd61bc44b1c09e1eab8e333d1703e719f01a5c12a41b6f7851bbc284d92847",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeielczit2idubt5u7oj72gx3jqoe6mlsdhl5od5uhn2mabah4kr3ie/148ec57715e6d4e22170739636fdb1e56dcd405d2da0179f7a3a4c8aef355019"
       },
       "emulator.wasm": {
         "path": "pkg/holospaces_web_bg.wasm",
-        "sha256": "658f958ec14ffc1d4e9d3ef4d29ccebf1da7878154626e545ca58d58f50c29c0"
+        "sha256": "658f958ec14ffc1d4e9d3ef4d29ccebf1da7878154626e545ca58d58f50c29c0",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeielczit2idubt5u7oj72gx3jqoe6mlsdhl5od5uhn2mabah4kr3ie/4f8a51e83708408514e2f58c0a8f8935889a3ec7c2f2761954046e9cc3925cf0"
       }
     },
     "root": {
@@ -1052,8 +1054,9 @@
     "ram": 1073741824,
     "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600",
     "warm": [
+      "date -s @1796083200 >/dev/null; echo hs-clock-\"\"set",
       "ls",
-      "cat /etc/debian_version; uname -r",
+      ". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m",
       "systemctl is-system-running"
     ],
     "snapshot": {

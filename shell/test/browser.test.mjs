@@ -2027,9 +2027,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(state.machine.byName, true, "the machine was resumed by name");
       console.log(`# ${name}: holo-linux's Debian running ${Date.now() - opened} ms after the page was opened (machine: fetch ${state.machine.fetchMs}, emulator ${state.machine.loadMs}, hot pack and resume ${state.machine.resumeMs}; hot pack ${(state.machine.hotBytes / 1e6).toFixed(1)} MB)`);
       const asked = Date.now();
-      const facts = await page.evaluate(() => window.holospace.ask(". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m; systemctl is-system-running"));
-      assert.equal(facts, "trixie\n6.12\nx86_64\nrunning");
+      // What the console showed meanwhile and how the machine stood, said if the answer is not Debian's.
+      await page.evaluate(() => { window.__seen = ""; window.holospace.terminal((text) => { window.__seen += text; }); });
+      const why = async () => JSON.stringify(await page.evaluate(async () => ({ seen: window.__seen.slice(-600), status: await window.holospace.machineStatus() })));
+      const facts = await page.evaluate(() => window.holospace.ask(". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m"));
+      assert.equal(facts, "trixie\n6.12\nx86_64", facts === "trixie\n6.12\nx86_64" ? "" : await why());
       console.log(`# ${name}: Debian's first answer in ${Date.now() - asked} ms`);
+      // systemd's own verdict, asked as a visitor would after: it talks to PID 1 over D-Bus.
+      const verdict = await page.evaluate(() => window.holospace.ask("systemctl is-system-running"));
+      assert.equal(verdict, "running", verdict === "running" ? "" : await why());
+      console.log(`# ${name}: systemd's verdict ${Date.now() - asked} ms after the first question`);
       const kept = await page.evaluate(async () => { await window.holospace.ask("echo kept-$((6*7)) > /root/kept.txt"); return window.holospace.ask("cat /root/kept.txt"); });
       assert.equal(kept, "kept-42", "the machine keeps what an earlier command did");
       assert.deepEqual(errors, []);
