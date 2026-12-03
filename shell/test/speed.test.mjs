@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { labelOf, memoryBacking, openHolospace, pinnedReprover, kernelPins } from "../holospace.mjs";
-import { inProcessHost, openToolchain } from "../toolchain.mjs";
+import { heldFiles, inProcessHost, openToolchain } from "../toolchain.mjs";
 import { walk } from "../workspace.mjs";
 import { VERDICT_DOMAIN, imageKey, verdictKey } from "../toolchain-job.mjs";
 import { derive } from "../vendor/prism-code/src/journey/proof-cache.mjs";
@@ -257,4 +257,38 @@ test("the kernel's image is kept by its pins, and a later job resumes the kernel
   assert.match(resumed.err, /Lean's kernel resumed from its kept image/);
   assert.match(resumed.out, /in this page/);
   void h;
+});
+
+// ---- a project's files, held by label (toolchain.mjs heldFiles) ----
+
+test("files held by label: read once, never held under a label they do not hash to, and not emptied by a caller that gives its bytes away", async () => {
+  const held = heldFiles();
+  const bytes = enc.encode("a model file\n");
+  const label = labelOf(bytes);
+  let reads = 0;
+  const read = async () => { reads += 1; return bytes.slice(); };
+  const first = await held.read(label, read);
+  const second = await held.read(label, read);
+  assert.deepEqual([reads, dec.decode(first), dec.decode(second)], [1, "a model file\n", "a model file\n"]);
+  // A caller hands its bytes to a worker: the buffer it was given is emptied, and the next read is whole.
+  structuredClone(second.buffer, { transfer: [second.buffer] });
+  assert.equal(second.byteLength, 0);
+  assert.equal(dec.decode(await held.read(label, read)), "a model file\n");
+  assert.equal(reads, 1);
+  // Bytes that are not the label they were listed under (the file changed between the listing and the read) are given, never held.
+  const other = `blake3:${"0".repeat(64)}`;
+  await held.read(other, read);
+  await held.read(other, read);
+  assert.equal(reads, 3, "read each time: nothing was held under the wrong label");
+  // A name that is no label is read each time too.
+  await held.read(null, read);
+  assert.equal(reads, 4);
+  // Over its limit, the oldest go.
+  const small = heldFiles(20);
+  const a = enc.encode("0123456789ab"), b = enc.encode("cdefghijklmn");
+  let n = 0;
+  await small.read(labelOf(a), async () => { n += 1; return a.slice(); });
+  await small.read(labelOf(b), async () => { n += 1; return b.slice(); });
+  await small.read(labelOf(a), async () => { n += 1; return a.slice(); });
+  assert.equal(n, 3, "the first was let go when the second took it over the limit");
 });
