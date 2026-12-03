@@ -123,7 +123,13 @@ for (const name of BROWSERS) {
       const version = await run("lexlean --version");
       assert.equal(version.status, 0, version.screen);
       assert.match(version.screen, /lexlean \d+\.\d+\.\d+/);
-      console.log(`${name}: in the page's terminal, lexlean check ${lex.ms} ms, explain ${meant.ms} ms, lexlean --version ${version.ms} ms`);
+      // The same check again with nothing changed, as after a keystroke the editor has not saved: the workspace is at
+      // the same label, so no folder is listed and no file is read again (step 1.15a). Reported, and held only to
+      // being the same answer.
+      const repeats = [];
+      for (let i = 0; i < 5; i += 1) { const once = await run("lexlean --diagnostic-format json check"); assert.equal(once.status, 1, once.screen); repeats.push(once.ms); }
+      repeats.sort((x, y) => x - y);
+      console.log(`${name}: in the page's terminal, lexlean check ${lex.ms} ms first, then a median of ${repeats[2]} ms (${repeats[0]} to ${repeats[4]}) over 5 with nothing changed; explain ${meant.ms} ms, lexlean --version ${version.ms} ms`);
       assert.deepEqual(await page.evaluate(() => window.violations), [], "nothing the page's policy refuses was asked for");
       assert.equal(await page.evaluate(() => window.holospace.terminal.processes()), 0);
       assert.deepEqual(errors, []);

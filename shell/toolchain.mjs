@@ -59,8 +59,35 @@ export async function projectFiles(workspace, dir = "", { limit = 20000 } = {}) 
   return [...modelFilesOf(files.map(([path, bytes]) => [joined(dir, path), bytes]), dir)];
 }
 
+/**
+ * What was worked out from a workspace's folder, kept by the label the workspace was at (workspace.label(): the
+ * manifest that names every file by its own label, so the same label is the same files, in any workspace). A stored
+ * workspace answers each listing and each read with a trip to the store; between two edits nothing has changed, and
+ * its label says so in one trip. Kept only when the workspace was at the same label before and after the work, so a
+ * change that lands during it is never kept under the wrong name. A workspace with no label is asked each time.
+ */
+const KEPT_AT_LABEL_MOST = 256;
+const keptAtLabel = new Map();
+const labelNow = async (workspace) => (typeof workspace?.label === "function" ? Promise.resolve().then(() => workspace.label()).then((label) => (/^blake3:[0-9a-f]{64}$/.test(label ?? "") ? label : null), () => null) : null);
+async function atLabel(workspace, key, compute) {
+  const label = await labelNow(workspace);
+  if (label === null) return compute();
+  const name = `${label}
+${key}`;
+  if (keptAtLabel.has(name)) return keptAtLabel.get(name);
+  const value = await compute();
+  if ((await labelNow(workspace)) === label) { if (keptAtLabel.size >= KEPT_AT_LABEL_MOST) keptAtLabel.clear(); keptAtLabel.set(name, value); }
+  return value;
+}
+
 /** The files of the project at `dir` a gate reads, as directory entries with their paths relative to dir, sorted. */
 async function rootEntries(workspace, dir, { limit = 20000, skip = true } = {}) {
+  return (await atLabel(workspace, `entries
+${dir}
+${limit}
+${skip}`, () => listedEntries(workspace, dir, { limit, skip }))).map((entry) => ({ ...entry }));
+}
+async function listedEntries(workspace, dir, { limit, skip }) {
   const entries = await walk(workspace, { path: dir, limit });
   if (entries.length >= limit) refuse("toolchain.files", `the project has more than ${limit} entries`);
   const out = [];
@@ -75,23 +102,14 @@ async function rootEntries(workspace, dir, { limit = 20000, skip = true } = {}) 
 
 /**
  * The model's files of the project at `dir` alone (the folder LexLean reads), as [[path relative to dir, bytes]]:
- * what `lexlean` needs, without listing or reading the rest of the project. A file the workspace names by its label
- * is read once and held by that label, so a check after a keystroke reads nothing that has not changed.
+ * what `lexlean` needs, without listing or reading the rest of the project. With `held` (heldFiles), a file the
+ * workspace names by its label is read once and held by that label, in the one map the jobs use, so a check after a
+ * keystroke reads nothing that has not changed.
  */
-const HELD_MODEL_MOST = 4096;
-const heldModel = new Map();
-async function modelBytes(workspace, dir, model) {
+async function modelBytes(workspace, dir, model, held = null) {
   const at = joined(dir, model);
   const entries = await rootEntries(workspace, at);
-  return Promise.all(entries.map(async (entry) => {
-    const rel = model === "" ? entry.rel : `${model}/${entry.rel}`;
-    const label = /^blake3:[0-9a-f]{64}$/.test(entry.label ?? "") ? entry.label : null;
-    const held = label ? heldModel.get(label) : null;
-    if (held) return [rel, held];
-    const bytes = await workspace.readFile(entry.path);
-    if (label) { if (heldModel.size >= HELD_MODEL_MOST) heldModel.clear(); heldModel.set(label, bytes); }
-    return [rel, bytes];
-  }));
+  return Promise.all(entries.map(async (entry) => [model === "" ? entry.rel : `${model}/${entry.rel}`, held ? await held.read(entry.label, () => workspace.readFile(entry.path)) : await workspace.readFile(entry.path)]));
 }
 
 /** Every file of the project at `dir`, as [[path relative to dir, bytes]], leaving out the folders no gate reads. */
@@ -137,6 +155,13 @@ async function rootLabels(workspace, dir) {
 
 /** The project at `dir` (model-cli.mjs openProject): its manifest's [model] source, and the LexLean folder (tiers.mjs lexleanProjectDir). */
 export async function projectIn(workspace, dir, explicit = null) {
+  // Which folder is the project's is read from prism.toml and from where a lexlean.toml lies: the same at the same label.
+  const found = await atLabel(workspace, `project
+${dir}
+${explicit ?? ""}`, () => projectRead(workspace, dir, explicit));
+  return found.error ? { error: { ...found.error } } : { ...found };
+}
+async function projectRead(workspace, dir, explicit) {
   const statOf = (path) => workspace.stat(path).catch(() => null);
   let source = null;
   const manifest = await workspace.readFile(joined(dir, "prism.toml")).catch(() => null);
@@ -661,7 +686,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (command === "lexlean") {
         const target = resolvePath("/" + cwd, ".");
         const project = target === null ? { error: "outside" } : await projectAt(target, undefined);
-        const given = project.error ? null : { files: await modelBytes(workspace, target, project.model), model: project.model };
+        const given = project.error ? null : { files: await modelBytes(workspace, target, project.model, fileBytes), model: project.model };
         const result = await run(await job("lexlean", { args, project: given }));
         if (result.stdout) say(1, result.stdout);
         if (result.stderr) say(2, result.stderr);
@@ -894,7 +919,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (decide) await link(TOOLCHAIN_IMPORTS, { decide });
     const project = await projectIn(workspace, dir);
     if (project.error) return null;
-    const files = new Map(await modelBytes(workspace, dir, project.model));
+    const files = new Map(await modelBytes(workspace, dir, project.model, fileBytes));
     for (const [path, bytes] of overlay) files.set(String(path).replace(/^\/+/, ""), bytes);
     const result = await host.start(await job("lexlean", { args: args.map(String), project: { files: [...files], model: project.model } })).done;
     return { code: result.code, stdout: result.stdout ?? "", stderr: result.stderr ?? "", model: project.model };
