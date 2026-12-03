@@ -58,7 +58,7 @@
   // Each open chat is a tab with its own thread and title (Cursor's chat tabs). state.thread and state.title are the
   // open tab's; a request is found again by its id, so a chat that is not in front still takes its answer.
   const newTab = () => ({ title: "New Chat", thread: [] });
-  const state = { mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, files: null, review: [], chats: [], menu: null, next: 1 };
+  const state = { mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], chats: [], menu: null, next: 1 };
   Object.defineProperty(state, "thread", { get: () => state.tabs[state.tab].thread, set: (v) => { state.tabs[state.tab].thread = v; } });
   Object.defineProperty(state, "title", { get: () => state.tabs[state.tab].title, set: (v) => { state.tabs[state.tab].title = v; } });
   const tabOf = (id) => state.tabs.find((x) => x.thread.some((m) => m.id === id)) ?? null;
@@ -92,10 +92,11 @@
     const mode = MODES.find((m) => m.id === state.mode);
     modeBtn.replaceChildren(icon(mode.icon), el("span", { text: mode.name }), mode.hint ? el("span", { class: "kbd", text: mode.hint }) : null, icon("chev"));
     modelBtn.replaceChildren(el("span", { text: state.model }), icon("chev"));
-    input.placeholder = state.thread.length ? "Add a follow-up" : mode.placeholder;
+    input.placeholder = state.running ? "Enter to queue, Ctrl+Enter to send now" : state.thread.length ? "Add a follow-up" : mode.placeholder;
     send.replaceChildren(icon(state.running ? "stop" : "up"));
     send.classList.toggle("stop", Boolean(state.running));
     send.disabled = !state.running && !input.value.trim();
+    send.title = state.running ? "Stop (Esc). Enter queues a message; Ctrl+Enter sends it now" : "Send (Enter)";
     send.setAttribute("aria-label", state.running ? "Stop" : "Send");
     // The open chat's label keeps the class "title"; the others are "label". A chat that is working says so.
     tabs.replaceChildren(...state.tabs.map((x, i) => el("div", { class: `tab${i === state.tab ? " active" : ""}${state.running != null && tabOf(state.running) === x ? " working" : ""}` },
@@ -202,6 +203,7 @@
       if (m.role === "user") {
         thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(pillIcon(p)), pillName(p)))) : null,
           el("div", { class: "text", text: m.text }),
+          m.waits ? el("div", { class: `waits ${m.waits}`, text: m.waits === "queue" ? "Queued: sent when the agent finishes" : m.waits === "now" ? "Sending now: the agent takes it at its next step" : "Sent to the agent while it worked" }) : null,
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
         thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding)));
@@ -289,15 +291,36 @@
     state.tab = Math.min(i < state.tab ? state.tab - 1 : state.tab, state.tabs.length - 1);
     closeMenu(); paint(); drawThread(); input.focus();
   }
-  function submit() {
+  // Enter while the agent works queues the message: it is sent after the run, in the order shown. Ctrl+Enter sends it
+  // now: the agent takes it at its next tool call. What each does is the holospace's to decide (agent-steer.mjs).
+  const working = (id, mode) => ({ role: "thinking", id, text: mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
+  function begin(id) {
+    const at = tabOf(id);
+    const user = at?.thread.find((x) => x.role === "user" && x.id === id);
+    if (!user) return false;
+    delete user.waits;
+    state.queue = state.queue.filter((x) => x !== id);
+    state.running = id;
+    at.thread.splice(at.thread.indexOf(user) + 1, 0, working(id, user.mode));
+    return true;
+  }
+  function submit(now = false) {
     const text = input.value.trim();
-    if (!text || state.running) return;
+    if (!text) return;
     const id = state.next++;
     const pills = state.pills.slice();
-    state.thread.push({ role: "user", text, pills, id }, { role: "thinking", id, text: state.mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
+    const busy = state.running != null;
+    const steer = busy && now ? "now" : "queue";
+    state.thread.push({ role: "user", text, pills, id, mode: state.mode, ...(busy ? { waits: steer } : {}) });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
-    state.running = id; state.pills = []; input.value = "";
-    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.map((p) => mentionOf(p, text)) });
+    state.pills = []; input.value = "";
+    if (!busy) {
+      // What was queued when the person stopped is still ahead of this message, as the holospace holds it.
+      state.queue.push(id);
+      for (const first of state.queue.slice()) { if (begin(first)) break; state.queue = state.queue.filter((x) => x !== first); }
+      for (const x of state.queue) { const u = tabOf(x)?.thread.find((m) => m.role === "user" && m.id === x); if (u) u.waits = "queue"; }
+    } else if (steer === "queue") state.queue.push(id);
+    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, steer, context: pills.map((p) => mentionOf(p, text)) });
     paint(); drawThread();
   }
   // The answer's sources from the knowledge base and the cite word's judgement (HK-67), as one quiet line: the badge,
@@ -312,7 +335,7 @@
       ...sources.map((x) => el("button", { class: "source", title: x.marked ? (x.marked === "model" ? "Written by a model" : "From outside the workspace") : x.path, on: { click: () => vscode.postMessage({ type: "open", path: x.path }) } }, `[${x.n}] ${x.path.split("/").pop()}${x.page ? ` p. ${x.page}` : x.line ? `:${x.line}` : ""}${x.marked ? " ·" : ""}`)))];
   }
 
-  function stop() { const at = tabOf(state.running) ?? state.tabs[state.tab]; state.running = null; at.thread = at.thread.filter((m) => m.role !== "thinking"); at.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
+  function stop() { vscode.postMessage({ type: "stop" }); const at = tabOf(state.running) ?? state.tabs[state.tab]; state.running = null; at.thread = at.thread.filter((m) => m.role !== "thinking"); at.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
 
   function nextMode() { const i = MODES.findIndex((m) => m.id === state.mode); state.mode = MODES[(i + 1) % MODES.length].id; persist(); paint(); }
 
@@ -320,13 +343,20 @@
     if (m.type === "answer" || m.type === "error") {
       if (state.running !== m.id) return; // a stopped request's late answer is not shown
       state.running = null;
+      // The next queued message is the one the holospace runs now.
+      const next = state.queue.slice();
       const at = tabOf(m.id) ?? state.tabs[state.tab]; // the chat that asked, in front or not
       at.thread = at.thread.filter((x) => x.role !== "thinking");
       const user = [...at.thread].reverse().find((x) => x.role === "user" && x.id === m.id);
       if (user && m.checkpoint != null) user.checkpoint = m.checkpoint;
       if (m.type === "error") at.thread.push({ role: "error", text: m.message });
       else at.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null });
+      for (const first of next) { if (begin(first)) break; state.queue = state.queue.filter((x) => x !== first); }
       paint(); drawThread();
+    } else if (m.type === "steered") {
+      // Sent now, and the agent has taken it at a tool call: it is part of the run under way.
+      const user = tabOf(m.id)?.thread.find((x) => x.role === "user" && x.id === m.id);
+      if (user) { user.waits = "taken"; drawThread(); }
     } else if (m.type === "stream") {
       const live = tabOf(m.stream)?.thread.find((x) => x.role === "thinking" && x.id === m.stream);
       if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
@@ -361,7 +391,7 @@
       if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); state.menu.pick(); return; }
       if (e.key === "Escape") { e.preventDefault(); closeMenu(); return; }
     }
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(e.ctrlKey || e.metaKey); }
     else if (e.key === "Tab" && e.shiftKey) { e.preventDefault(); nextMode(); }
     else if (e.key === "." && (e.ctrlKey || e.metaKey)) { e.preventDefault(); nextMode(); }
     else if (e.key === "Backspace" && e.shiftKey && (e.ctrlKey || e.metaKey) && state.running) { e.preventDefault(); stop(); }

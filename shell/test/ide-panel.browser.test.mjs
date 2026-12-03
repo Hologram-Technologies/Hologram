@@ -255,3 +255,72 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// Queue, send now and stop (docs/HOLO-BUILD-PLAN.md, step 1.11): while the agent works, Enter queues a message and
+// Ctrl+Enter sends it now; a queued message begins when the one before it is answered; Stop tells the holospace, and
+// what was queued stays queued until the person sends again, and then goes first.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: while the agent works, Enter queues, Ctrl+Enter sends now, and Stop leaves what was queued`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      const sends = () => p.evaluate(() => window.posted.filter((m) => m.type === "send").map((m) => [m.text, m.steer]));
+      const idOf = (text) => p.evaluate((t) => window.posted.find((m) => m.type === "send" && m.text === t).id, text);
+      const say = async (text, key = "Enter") => { await p.fill("textarea", text); await p.keyboard.press(key); };
+      const answer = (id, text) => p.evaluate(([i, t]) => window.postMessage({ type: "answer", id: i, checkpoint: null, result: { answer: t, calls: [] } }, "*"), [id, text]);
+      const waits = () => p.$$eval(".msg.user", (all) => all.map((u) => [u.querySelector(".text").textContent, u.querySelector(".waits")?.textContent ?? null]));
+
+      await say("a slow first request");
+      await p.waitForSelector(".send.stop");
+      assert.match(await p.getAttribute("textarea", "placeholder"), /Enter to queue, Ctrl\+Enter to send now/);
+      await say("a slow second, queued");
+      await say("a slow third, sent now", "Control+Enter");
+      assert.deepEqual(await sends(), [["a slow first request", "queue"], ["a slow second, queued", "queue"], ["a slow third, sent now", "now"]]);
+      assert.deepEqual(await waits(), [["a slow first request", null], ["a slow second, queued", "Queued: sent when the agent finishes"], ["a slow third, sent now", "Sending now: the agent takes it at its next step"]]);
+      assert.equal(await p.locator(".thinking").count(), 1, "one run under way");
+
+      // The agent takes the third at a tool call; then the first is answered and the second begins.
+      await p.evaluate((id) => window.postMessage({ type: "steered", id }, "*"), await idOf("a slow third, sent now"));
+      await p.waitForSelector(".waits.taken");
+      await answer(await idOf("a slow first request"), "First done.");
+      await p.waitForSelector(".msg.assistant >> text=First done.");
+      assert.deepEqual((await waits()).map((w) => w[1]), [null, null, "Sent to the agent while it worked"]);
+      await p.waitForSelector(".send.stop");
+      assert.equal(await p.locator(".thinking").count(), 1, "the queued message is the run now");
+      // A late answer to the first is not shown twice; the second's answer lands under it.
+      await answer(await idOf("a slow first request"), "First again.");
+      await answer(await idOf("a slow second, queued"), "Second done.");
+      await p.waitForSelector(".msg.assistant >> text=Second done.");
+      await p.waitForFunction(() => !document.querySelector(".send.stop"));
+      assert.ok(!(await p.textContent(".thread")).includes("First again."));
+      const order = await p.$$eval(".thread > *", (all) => all.map((x) => x.textContent));
+      assert.ok(order.findIndex((x) => x.includes("Second done.")) > order.findIndex((x) => x.includes("a slow second, queued")), "the answer is after its question");
+
+      // Stop: the holospace is told; what was queued stays queued, and goes first when the person sends again.
+      await say("a slow fourth");
+      await p.waitForSelector(".send.stop");
+      await say("a slow fifth, queued");
+      await p.keyboard.press("Escape");
+      await p.waitForFunction(() => !document.querySelector(".send.stop"));
+      assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "stop").length), 1);
+      assert.equal((await waits()).find((w) => w[0] === "a slow fifth, queued")[1], "Queued: sent when the agent finishes");
+      await say("a slow sixth");
+      await p.waitForSelector(".send.stop");
+      const after = Object.fromEntries(await waits());
+      assert.deepEqual([after["a slow fifth, queued"], after["a slow sixth"]], [null, "Queued: sent when the agent finishes"], "the fifth runs first; the sixth waits behind it");
+      await answer(await idOf("a slow fifth, queued"), "Fifth done.");
+      await p.waitForSelector(".msg.assistant >> text=Fifth done.");
+      await answer(await idOf("a slow sixth"), "Sixth done.");
+      await p.waitForSelector(".msg.assistant >> text=Sixth done.");
+      await p.waitForFunction(() => !document.querySelector(".send.stop"));
+      assert.deepEqual(await p.evaluate(() => window.violations ?? []), []);
+      assert.deepEqual(errors, []);
+      if (process.env.SCREENSHOTS) await p.screenshot({ path: join(process.env.SCREENSHOTS, `panel-queue-${name}.png`) });
+    } finally { await browser.close(); }
+  });
+}

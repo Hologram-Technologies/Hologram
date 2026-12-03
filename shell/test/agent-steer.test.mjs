@@ -131,3 +131,32 @@ test("a run that throws does not stop what is held from being sent", async () =>
   await s.idle();
   assert.deepEqual(done, [["one", "the model failed"], ["two", null]]);
 });
+
+test("a message sent after a stop, while the run is still winding down, is sent once it has stopped, after what was held", async () => {
+  const r = runs();
+  const s = steering({ decide, run: r.run });
+  await s.send({ text: "one" });
+  await s.send({ text: "held" });
+  await s.send({ kind: "stop" });
+  assert.equal((await s.send({ text: "after the stop" })).outcome, "hold", "the run has not ended yet");
+  await r.go(7);
+  await s.idle();
+  assert.deepEqual(r.log.map((e) => [e.text, e.stopped]), [["one", true], ["held", false], ["after the stop", false]]);
+});
+
+test("a stop takes nothing: a message sent now and not yet handed over is held, and a message carries the sender's data", async () => {
+  const r = runs(), taken = [], done = [];
+  const s = steering({ decide, run: r.run, onTaken: (m) => taken.push(m.data), onDone: (d) => done.push(d.data) });
+  await s.send({ text: "one", data: 1 });
+  await s.send({ text: "now", kind: "now", data: 2 });
+  await s.send({ kind: "stop" });
+  await r.go(1);
+  await s.idle();
+  assert.deepEqual([taken, done, r.log[0].injected, s.held()], [[], [1], [], [{ id: "m2", text: "now" }]]);
+  await s.send({ text: "two", data: 3 });
+  await s.send({ text: "handed", kind: "now", data: 4 });
+  await r.go(7);
+  await s.idle();
+  assert.deepEqual(taken, [4]);
+  assert.deepEqual(done, [1, 2, 3]);
+});

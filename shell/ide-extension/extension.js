@@ -285,8 +285,10 @@ function activate(context) {
             const chats = [{ note: String(m.text).slice(0, 80), at: Date.now() }, ...context.globalState.get("holospace.chats", [])].slice(0, 20);
             await context.globalState.update("holospace.chats", chats);
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id })
-              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id });
+              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}) })
+              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}) });
+            // A message sent now was handed to the run under way: it has no answer of its own.
+            if (result?.steered === true) { webview.postMessage({ type: "steered", id: m.id }); return; }
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
             await refreshReview({ open: m.mode !== "ask" });
           }
@@ -297,6 +299,7 @@ function activate(context) {
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });
           else if (m.type === "keepAll" || m.type === "undoAll") { for (const f of review) await call("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
+          else if (m.type === "stop") await call("ai.stop", {}).catch(() => null);
           else if (m.type === "consent") await call("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
           else if (m.type === "restore") { await call("ai.restore", { n: m.n }); await refreshReview({ open: true }); }
         } catch (error) { webview.postMessage({ type: "error", id: m.id, message: String(error?.message ?? error) }); }
