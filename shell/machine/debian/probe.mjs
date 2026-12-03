@@ -4,12 +4,10 @@
 //
 //   node machine/debian/probe.mjs <folder>        (the folder root.sh wrote)
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import * as zlib from "node:zlib";
-import { fetchPinned } from "../build-x64.mjs";
+import { fetchPinned, vmlinuxOf } from "../build-x64.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -17,26 +15,6 @@ const folder = process.argv[2] ?? at("./out");
 const CHUNK = 2_000_000;
 const LIMIT = Number(process.env.LIMIT_MIN ?? 150) * 60_000;
 const ram = Number(process.env.RAM_MIB ?? 1024) * 1024 * 1024;
-
-/** The uncompressed ELF inside a bzImage, whichever of gzip, zstd or xz the kernel was packed with. */
-export function vmlinuxOf(bz) {
-  const b = Buffer.from(bz.buffer, bz.byteOffset, bz.byteLength);
-  const setup = (Math.max(b[0x1f1], 4) + 1) * 512;
-  const off = b.readUInt32LE(0x248), len = b.readUInt32LE(0x24c);
-  const payload = b.subarray(setup + off, setup + off + len);
-  const tool = (cmd) => {
-    const r = spawnSync(cmd, ["-dc"], { input: payload, maxBuffer: 1 << 30 });
-    if (!r.stdout?.length) throw new Error(`${cmd} could not unpack the kernel: ${r.stderr}`);
-    return r.stdout;
-  };
-  let elf;
-  if (payload[0] === 0x1f && payload[1] === 0x8b) elf = zlib.gunzipSync(payload);
-  else if (payload.readUInt32LE(0) === 0xfd2fb528) { try { elf = zlib.zstdDecompressSync(payload.subarray(0, len - 4)); } catch { elf = tool("zstd"); } }
-  else if (payload.subarray(0, 6).equals(Buffer.from([0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00]))) elf = tool("xz");
-  else throw new Error(`the kernel's payload is packed with an unknown method (${payload.subarray(0, 6).toString("hex")})`);
-  if (elf.readUInt32BE(0) !== 0x7f454c46) throw new Error("the kernel's payload is not an ELF");
-  return new Uint8Array(elf);
-}
 
 const base = JSON.parse(await readFile(at("../base.json"), "utf8"));
 await mkdir(at("../cache"), { recursive: true });
@@ -59,7 +37,7 @@ const kernel = vmlinuxOf(new Uint8Array(await readFile(join(folder, "vmlinuz")))
 const initrd = new Uint8Array(await readFile(join(folder, "initrd.img")));
 const disk = new Uint8Array(await readFile(join(folder, "disk.img")));
 const devices = "virtio_mmio.device=0x200@0xd0000000:11 virtio_mmio.device=0x200@0xd0000200:10 virtio_mmio.device=0x200@0xd0000400:12";
-const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 ${devices} random.trust_cpu=on systemd.show_status=1`;
+const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 ${devices} random.trust_cpu=on nmi_watchdog=0 systemd.show_status=1`;
 console.log(`kernel ${kernel.length} bytes, initrd ${initrd.length}, disk ${disk.length}, RAM ${ram >> 20} MiB\ncmdline: ${cmdline}`);
 // The display variant takes the RAM size; its bochs display is unused on a serial console.
 const machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, initrd, disk, cmdline, ram);

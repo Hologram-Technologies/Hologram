@@ -2,7 +2,10 @@
 # Debian 13 "trixie" for x86-64 as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools
 # initrd, and systemd as PID 1, installed by mmdebstrap into one ext4 disk the machine sees as /dev/vda.
 # Nothing of Holospace's is in it; the machine's devices are virtio-mmio, which Debian's kernel drives with
-# its own modules, put into the initrd here by name.
+# its own modules, put into the initrd here by name. The initrd holds only those (MODULES=list) and is packed
+# with lz4: an emulated kernel unpacks a 40 MB gzip initrd for a minute of its boot, lz4 in a fraction of it.
+# The timers that would wake an idle machine to maintain a disk it does not own (apt's, fstrim's, e2scrub's,
+# dpkg's backup) are masked: an idle guest then runs nothing, so a visitor's CPU and the hot pack stay small.
 #
 #   sudo sh machine/debian/root.sh <out-folder>
 #
@@ -23,11 +26,13 @@ mkdir -p "$out"
 
 mmdebstrap --variant=minbase --architectures=amd64 \
   --aptopt='Acquire::Check-Valid-Until "false"' \
-  --include=systemd-sysv,udev,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion \
+  --include=systemd-sysv,udev,lz4,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion \
   --customize-hook='echo holo-debian > "$1/etc/hostname"' \
   --customize-hook='printf "127.0.0.1 localhost\n127.0.1.1 holo-debian\n" > "$1/etc/hosts"' \
   --customize-hook='printf "UUID='"$uuid"' / ext4 rw,relatime,errors=remount-ro 0 1\n" > "$1/etc/fstab"' \
   --customize-hook='printf "virtio_mmio\nvirtio_blk\nvirtio_net\next4\n9p\n9pnet_virtio\n" >> "$1/etc/initramfs-tools/modules"' \
+  --customize-hook='sed -i -e "s/^MODULES=.*/MODULES=list/" -e "s/^COMPRESS=.*/COMPRESS=lz4/" "$1/etc/initramfs-tools/initramfs.conf"' \
+  --customize-hook='chroot "$1" systemctl mask apt-daily.timer apt-daily-upgrade.timer fstrim.timer e2scrub_all.timer dpkg-db-backup.timer' \
   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
   --customize-hook='chroot "$1" update-initramfs -u -k all' \

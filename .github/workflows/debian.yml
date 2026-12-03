@@ -11,9 +11,13 @@ on:
       cmdline:
         description: "The kernel's command line, when not the probe's own"
         default: ""
+      build:
+        description: "Also build the machine (build-x64.mjs --debian --pin) and keep its pieces"
+        type: boolean
+        default: false
   push:
     branches: ["debian/**"]
-    paths: ["shell/machine/debian/**", ".github/workflows/debian.yml"]
+    paths: ["shell/machine/debian/**", "shell/machine/build-x64.mjs", "shell/machine/base.json", ".github/workflows/debian.yml"]
 permissions:
   contents: read
 defaults:
@@ -62,3 +66,34 @@ jobs:
           path: |
             ${{ runner.temp }}/debian/console.log
             ${{ runner.temp }}/debian/SHA256SUMS
+  # The machine itself, by hand: booted once by build-x64.mjs --debian --pin, which records the root's three SHA-256
+  # and the snapshot's in base.json and writes the machine by name into machine/dist/kappa. Kept as the run's
+  # artifact: the pieces, machine.json and base.json, to be published and pinned from there.
+  build:
+    if: ${{ inputs.build }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The tools that make a Debian root
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap debian-archive-keyring e2fsprogs zstd xz-utils
+      - name: Debian 13's root, kernel and initrd
+        run: sudo sh machine/debian/root.sh "$RUNNER_TEMP/debian" && sudo chown -R "$USER" "$RUNNER_TEMP/debian"
+      - name: The machine, booted once and published by name
+        env:
+          DEBIAN_ROOT: ${{ runner.temp }}/debian
+        run: node --max-old-space-size=12288 machine/build-x64.mjs --debian --pin
+      - name: Keep the machine
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-machine
+          path: |
+            shell/machine/dist/kappa
+            shell/machine/dist/machine.json
+            shell/machine/base.json
+            ${{ runner.temp }}/debian/SHA256SUMS
+            ${{ runner.temp }}/debian/packages.txt
