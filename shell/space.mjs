@@ -1216,6 +1216,99 @@ async function welcome() {
   }).catch(() => {});
 }
 
+// The guest's window: a project someone shared by a link, read only. No account and no Prism ID: a key is made here
+// for this one session (share-link.mjs). One banner in one sentence, the files, the file chosen as text, whether the
+// path is direct or relayed, and Leave. Nothing here decides: the sharer's kernel gives only what is of the shared
+// project, each frame is judged by this page's flow word, and each file is kept only as its label. What is shown is
+// set as text, never as markup.
+async function guest() {
+  const root = document.documentElement;
+  root.classList.add("guest");
+  $("guest").hidden = false;
+  const said = (text) => say("guest-banner", text);
+  const WHY = {
+    "share.expired": "This share has expired. Ask for a new link.",
+    "share.shape": "This link is not a share this page can open.",
+    "share.steer": "This link carries more than a share does, so it was not opened.",
+    "share.unreachable": "The project could not be reached: the person sharing may have closed their tab, stopped sharing, or the link was already used.",
+    "share.relay": "Relaying is turned off in this browser, so there is nowhere to meet the person sharing.",
+  };
+  said("Opening the project shared with you…");
+  say("name", "Shared with you");
+  try {
+    const h = await openHolospace({ reprove: "pinned", receipt: false, fetchBytes: kernelBytes, backing: memoryBacking(), locks: null });
+    // This browser's own relay setting, where it keeps one: a link never says where to meet.
+    const setting = await readRelay(openStore(await bestBacking(), h.kernels, { discards: () => false })).catch(() => ({ relay: null, ice: [] }));
+    relayRead(setting);
+    if (setting.relay === null) refuse("share.relay", WHY["share.relay"]);
+    const { openShare, netKernel, stunOf: stunFor } = await import(/* @vite-ignore */ new URL("./agent-page.bundle.mjs", import.meta.url).href);
+    const began = performance.now();
+    const share = await openShare({ fragment: location.hash, kernels: h.kernels, net: netKernel(h.kernels), store: h.store, transport: { relay: setting.relay }, stun: stunFor(setting) });
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let shown = null;
+    const show = async (path) => {
+      shown = path;
+      for (const button of $("guest-files").children) button.setAttribute("aria-current", String(button.dataset.path === path));
+      say("guest-file", "…");
+      try {
+        const bytes = await share.read(path);
+        if (shown !== path) return;
+        let text;
+        try { text = decoder.decode(bytes); } catch { text = `This file is not text (${bytes.length} bytes).`; }
+        say("guest-file", text);
+        state.guest.shown = { path, bytes: bytes.length };
+      } catch (error) { if (shown === path) say("guest-file", WHY[error?.code] ?? WHY["share.unreachable"]); }
+    };
+    const list = () => {
+      const files = $("guest-files");
+      files.replaceChildren(...share.paths.slice().sort().map((path) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = path;
+        button.dataset.path = path;
+        button.addEventListener("click", () => { show(path); });
+        return button;
+      }));
+    };
+    const path = () => { const word = share.path(); say("guest-path", word === "direct" ? "direct" : word === "relayed" ? "relayed" : "connecting"); return word; };
+    state.guest = { name: share.name, paths: () => share.paths, path: () => share.path(), shown: null, changes: 0, left: false, ms: null };
+    say("name", share.name);
+    document.title = `${share.name} · shared with you`;
+    said(`You are viewing ${share.name}, shared with you by its link: read only, and gone when the person sharing stops.`);
+    list();
+    path();
+    lift({ always: true });
+    const first = share.paths.includes("README.md") ? "README.md" : share.paths.slice().sort()[0];
+    if (first) await show(first);
+    state.guest.ms = performance.now() - began;
+    const timer = setInterval(path, 1000);
+    // Changes are followed once the path is direct; relayed, the page says so and shows the project as it was opened.
+    (async () => {
+      for (let i = 0; i < 40 && share.path() === "connecting"; i++) await new Promise((r) => setTimeout(r, 250));
+      path();
+      await share.follow(({ changed }) => { state.guest.changes += 1; list(); if (shown && changed.includes(shown)) { if (share.paths.includes(shown)) show(shown); else say("guest-file", "This file was removed."); } else for (const button of $("guest-files").children) button.setAttribute("aria-current", String(button.dataset.path === shown)); })
+        .catch(() => { if (!state.guest.left) said(`You are viewing ${share.name}, shared with you by its link: read only, relayed, as it was when you opened it.`); });
+    })();
+    $("guest-leave").addEventListener("click", () => {
+      state.guest.left = true;
+      clearInterval(timer);
+      share.close();
+      $("guest-files").replaceChildren();
+      say("guest-file", "");
+      say("guest-path", "");
+      $("guest-leave").hidden = true;
+      said("You left. Nothing of the project is kept by this page.");
+      history.replaceState(null, "", location.pathname);
+    });
+  } catch (error) {
+    state.error = error?.code ?? "share.failed";
+    lift({ always: true });
+    $("guest-leave").hidden = true;
+    said(WHY[error?.code] ?? `The project could not be opened: ${error?.message ?? error}`);
+    tell("error", { code: state.error, message: String(error?.message ?? error) });
+  }
+}
+
 async function start() {
   try { await begin(); } catch (error) {
   state.error = error?.code ?? "space.failed";
@@ -1226,7 +1319,9 @@ async function start() {
   frame.setAttribute("verdict", "bad");
 }
 }
-if (blank) await welcome(); else await start();
+// A share link (#share=..., share-link.mjs): this page is a guest's window, and opens no app.
+const guestLink = !embedded && holoLink === null && asked.has("share");
+if (guestLink) await guest(); else if (blank) await welcome(); else await start();
 if (document.documentElement.classList.contains("studio")) studio();
 // A page that stopped before it read this browser's relay setting uses no relay: the choice is not guessed.
 relayRead({ relay: null, ice: [], kept: "unreadable" });

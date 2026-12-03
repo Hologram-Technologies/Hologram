@@ -231,4 +231,17 @@ Cursor has no Share control and no guest window on record (`docs/cursor-parity-s
 
 A fault found and fixed here: `open-elsewhere.mjs`, `share-link.mjs` and `agent-net.mjs` build on modules the site publishes only inside the agent's bundle, so loaded by themselves they would not have loaded on the published site. They are now exported from `agent-page.mjs` and loaded from its bundle. Pull requests #48 and #51 carry the fault for `open-elsewhere.mjs`; this branch is the fix.
 
-Still not built: the guest's window (a link opened in a browser lands on `space.html`, which does not yet read `#share=`; the library's `openShare` is what it would call), the one-sentence read-only banner, a Share button in the agent-first home (that file is the other session's, on #52), and a card for a proposal left while the person was away.
+### The guest's window
+
+A share link opened by clicking it: `space.html#share=...` is a guest's window and opens no app (`space.mjs`, `guest`). One banner in one sentence, the files, the file chosen as text in a `<pre>`, the word "direct" or "relayed", and Leave. No field anywhere in it. The relay is the guest's own browser's setting, never the link's. What is shown is set as text, never as markup, so the page's Trusted Types hold without a new policy. A link that expired, would steer, was used, or cannot be reached is answered in one plain sentence each. Leaving empties the window and takes the link out of the address.
+
+It is a plain viewer, not the editor: the session that owns the IDE's layout suggested "the same editor, read only", which would mean mounting Prism IDE over a read-only workspace. That is not done.
+
+`test/guest.browser.test.mjs`, passing in Chromium, Firefox and WebKit: two browser contexts with storage of their own, a relay stub on loopback that answers as ntfy does and records what it is handed. So `relayTransport` (fetch and server-sent events) has now run against a relay-shaped server, under `space.html`'s own policy. The stub was handed only a hashed topic and sealed text. A second opening of the same link, and a link carrying a relay, are each refused, the second before anything is asked of any relay.
+
+| One run, loopback | Chromium | Firefox | WebKit | Target |
+|---|---|---|---|---|
+| Link clicked to the first file shown, the page, frame and kernels loaded cold | 399 ms | 867 ms | 865 ms | |
+| From the share being asked for to the file shown | 135 ms | 201 ms | 457 ms, relayed | 2,000 ms |
+
+Still not built: the editor as the guest's window, a Share button in the agent-first home (that file is the other session's, on #52), and a card for a proposal left while the person was away. Not tried against ntfy.sh itself.
