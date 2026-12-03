@@ -203,6 +203,18 @@ End to end in three browsers: the same steps a person types, in the holospace te
 
 The build made ahead took 2.8 s in Chromium, 6.6 s in Firefox and 9.1 s in WebKit, out of sight. The first check and build vary from run to run with whether the kernel had finished opening ahead (in an earlier run, 0.87 s and 0.91 s in Chromium). In Firefox and WebKit even a remembered result takes 0.6 to 0.9 s, which is most likely store round trips while the project's folders are listed. Not measured: a returning visit, a model larger than the template (where the build ahead is prism-code's interpreter replaying the vectors), and Safari itself.
 
+## LexLean, command by command, measured
+
+What the LexLean that prism-code 0.11.14 pins answers, asked through prism-code's own runner (`node measure-lexlean.mjs <prism-code package folder> <project>/app`), on the template `init` writes (two modules): Node 22, one Windows desktop, 2026-12-03, medians of 7 runs after a warm-up, least and most in brackets. Measurements on one machine, in Node; no browser was measured.
+
+- It reports itself as lexlean 0.4.3, language 1.0, lean-toolchain v4.32.2, variant check-only. The module exports `memory`, `_start` and `__main_void` and imports only `wasi_snapshot_preview1`: it is the command-line program, so a host reaches its commands and nothing else of the library.
+- Answered: `check` 37 ms (33 to 41; 48 ms in an earlier run of the same script), `snapshot` 44 ms (38 to 47), `fmt --check` 42 ms (36 to 47), `explain <code>` 18 ms (16 to 20), `production targets`, and `production verify-artifact --help` (the command is there; no bundle was replayed).
+- Refused with LLV7010, "this host has no file lock, so it runs no command that changes the project": `fmt`, `build` and `verify`. So nothing here formats a file in place, and a build's `declarations` and `maps` are not to be had.
+- Not commands of this build (LLC0001): `assemble`, `lexicon`.
+- A diagnostic carries `code`, `severity`, `message` and `primary` (`path`, line and column start and end, byte start and end), with `causes`, `help`, `labels` and `notes`. A check of a module broken on purpose answered in 31 ms.
+- `explain` gives a code's registered entry, which is short: for LLP2003, one sentence, its class and its exit code.
+- `fmt --check` calls the template's own `src/App.lex.tex` not canonical (LLL1003).
+
 ## Content Security Policy and Trusted Types
 
 GitHub Pages sends no response header of ours, so each published page carries its policy as `<meta http-equiv="Content-Security-Policy">`, the first element of its head (a meta policy covers only what comes after it). `test/csp.test.mjs` reads them; `test/csp.browser.test.mjs` shows Chromium, Firefox and WebKit hold the pages to them.
