@@ -1,0 +1,111 @@
+name: debian probe
+# Debian 13 on Hologram's x86-64 core, step one: Debian's own kernel, initrd and systemd booted to a root shell on
+# the serial console, and what the machine answers (shell/machine/debian/). Run by hand or by a push to debian/**;
+# the boot's console and the three files' SHA-256 are kept as the run's artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      ram_mib:
+        description: "The machine's RAM, MiB"
+        default: "1024"
+      cmdline:
+        description: "The kernel's command line, when not the probe's own"
+        default: ""
+      build:
+        description: "Also build the machine (build-x64.mjs --debian --pin) and keep its pieces"
+        type: boolean
+        default: false
+  push:
+    branches: ["debian/**"]
+    paths: ["shell/machine/debian/**", "shell/machine/build-x64.mjs", "shell/machine/base.json", ".github/workflows/debian.yml"]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: shell
+jobs:
+  # The root is the same bytes every time it is made (root.sh pins the archive and every timestamp): made twice here,
+  # in two folders, and the job fails unless the kernel, the initrd and the disk have one SHA-256 each.
+  same-bytes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tools that make a Debian root
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap debian-archive-keyring e2fsprogs zstd xz-utils
+      - name: Made twice
+        run: |
+          sudo sh machine/debian/root.sh "$RUNNER_TEMP/a" > /dev/null
+          sudo sh machine/debian/root.sh "$RUNNER_TEMP/b" > /dev/null
+          cat "$RUNNER_TEMP/a/SHA256SUMS"
+          sudo chown -R "$USER" "$RUNNER_TEMP/a"
+          python3 -I machine/debian/tar-manifest.py "$RUNNER_TEMP/a/root.tar" > "$RUNNER_TEMP/a/manifest.txt"
+          echo "built on $(uname -n)"
+          diff "$RUNNER_TEMP/a/SHA256SUMS" "$RUNNER_TEMP/b/SHA256SUMS"
+      # Every file of the root as made here, to compare with a root made anywhere else (tar-manifest.py).
+      - name: Keep the root's manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-root-manifest
+          path: |
+            ${{ runner.temp }}/a/manifest.txt
+            ${{ runner.temp }}/a/SHA256SUMS
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The tools that make a Debian root
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap debian-archive-keyring e2fsprogs zstd xz-utils
+      - name: Debian 13's root, kernel and initrd
+        run: sudo sh machine/debian/root.sh "$RUNNER_TEMP/debian" && sudo chown -R "$USER" "$RUNNER_TEMP/debian"
+      - name: Boot it on Hologram's x86-64 core
+        env:
+          RAM_MIB: ${{ inputs.ram_mib || '1024' }}
+          CMDLINE: ${{ inputs.cmdline }}
+        run: |
+          [ -n "$CMDLINE" ] || unset CMDLINE
+          node --max-old-space-size=8192 machine/debian/probe.mjs "$RUNNER_TEMP/debian"
+      - name: Keep the console and the files' SHA-256
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-probe
+          path: |
+            ${{ runner.temp }}/debian/console.log
+            ${{ runner.temp }}/debian/SHA256SUMS
+  # The machine itself, by hand: booted once by build-x64.mjs --debian --pin, which records the root's three SHA-256
+  # and the snapshot's in base.json and writes the machine by name into machine/dist/kappa. Kept as the run's
+  # artifact: the pieces, machine.json and base.json, to be published and pinned from there.
+  build:
+    if: ${{ inputs.build }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The tools that make a Debian root
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap debian-archive-keyring e2fsprogs zstd xz-utils
+      - name: Debian 13's root, kernel and initrd
+        run: sudo sh machine/debian/root.sh "$RUNNER_TEMP/debian" && sudo chown -R "$USER" "$RUNNER_TEMP/debian"
+      - name: The machine, booted once and published by name
+        env:
+          DEBIAN_ROOT: ${{ runner.temp }}/debian
+        run: node --max-old-space-size=12288 machine/build-x64.mjs --debian --pin
+      - name: Keep the machine
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-machine
+          path: |
+            shell/machine/dist/kappa
+            shell/machine/dist/machine.json
+            shell/machine/base.json
+            ${{ runner.temp }}/debian/SHA256SUMS
+            ${{ runner.temp }}/debian/packages.txt

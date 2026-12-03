@@ -1,0 +1,96 @@
+// Boots the Debian that root.sh made on Hologram's x86-64 core (the emulator base.json pins for x64), logs in as
+// root on the serial console, and prints what the machine answers: its kernel, its release, and systemd's
+// verdict with every unit that failed. The whole console goes to <folder>/console.log.
+//
+//   node machine/debian/probe.mjs <folder>        (the folder root.sh wrote)
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { fetchPinned, inlineSnippets, vmlinuxOf } from "../build-x64.mjs";
+
+const at = (path) => fileURLToPath(new URL(path, import.meta.url));
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const folder = process.argv[2] ?? at("./out");
+const CHUNK = 2_000_000;
+const LIMIT = Number(process.env.LIMIT_MIN ?? 150) * 60_000;
+const ram = Number(process.env.RAM_MIB ?? 1024) * 1024 * 1024;
+
+const base = JSON.parse(await readFile(at("../base.json"), "utf8"));
+await mkdir(at("../cache"), { recursive: true });
+const files = {};
+// Debian's own pinned emulator (base.json's debian.files), the build that describes its devices in ACPI.
+for (const name of process.env.HOLOGRAM_PKG ? [] : ["emulator.mjs", "emulator.wasm"]) {
+  const { path, url, sha256: want } = base.debian.files[name];
+  const cached = at(`../cache/debian-${name}`);
+  let bytes = await readFile(cached).catch(() => null);
+  if (!bytes || sha256(bytes) !== want) {
+    bytes = await fetchPinned(url ?? base.x64.source + path);
+    if (sha256(bytes) !== want) throw new Error(`${name} is not the pinned build`);
+    await writeFile(cached, bytes);
+  }
+  files[name] = bytes;
+}
+// HOLOGRAM_PKG: an emulator build of one's own (wasm-pack's folder), to try a change before it is pinned.
+let emulator;
+if (process.env.HOLOGRAM_PKG) {
+  const js = await inlineSnippets(await readFile(join(process.env.HOLOGRAM_PKG, "holospaces_web.js"), "utf8"), process.env.HOLOGRAM_PKG);
+  await writeFile(at("../cache/probe-emulator.mjs"), js);
+  emulator = await import(pathToFileURL(at("../cache/probe-emulator.mjs")).href);
+  await emulator.default({ module_or_path: await readFile(join(process.env.HOLOGRAM_PKG, "holospaces_web_bg.wasm")) });
+} else {
+  emulator = await import(pathToFileURL(at("../cache/debian-emulator.mjs")).href);
+  await emulator.default({ module_or_path: files["emulator.wasm"] });
+}
+
+const kernel = vmlinuxOf(new Uint8Array(await readFile(join(folder, "vmlinuz"))));
+const initrd = new Uint8Array(await readFile(join(folder, "initrd.img")));
+const disk = new Uint8Array(await readFile(join(folder, "disk.img")));
+const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600 systemd.show_status=1`;
+console.log(`kernel ${kernel.length} bytes, initrd ${initrd.length}, disk ${disk.length}, RAM ${ram >> 20} MiB\ncmdline: ${cmdline}`);
+// The display variant takes the RAM size; its bochs display is unused on a serial console.
+const machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, initrd, disk, cmdline, ram);
+// Debian's kernel finds virtio-mmio devices only in ACPI (it ignores virtio_mmio.device=).
+if (typeof machine.describeDevicesInAcpi === "function") machine.describeDevicesInAcpi();
+else console.log("this emulator cannot describe its devices in ACPI: Debian's kernel will find no disk");
+// JIT_HEAT: the compiler tier on, code reached that many times run as WebAssembly (the page's own path).
+if (process.env.JIT_HEAT) machine.enableCompiledBlocks(Number(process.env.JIT_HEAT));
+
+const dec = new TextDecoder();
+const enc = new TextEncoder();
+const started = performance.now();
+let out = "";
+let chunks = 0;
+const save = () => writeFile(process.env.CONSOLE ?? join(folder, "console.log"), out);
+const until = async (what, from, seen) => {
+  for (;;) {
+    if (machine.run(CHUNK)) { await save(); throw new Error(`the machine halted before ${what}:\n${out.slice(-2000)}`); }
+    chunks++;
+    let delta = dec.decode(machine.terminal_delta());
+    if (delta.includes("\u001b[6n")) { machine.feed_input(enc.encode("\u001b[1;1R")); delta = delta.replaceAll("\u001b[6n", ""); }
+    if (delta) process.stdout.write(delta);
+    out += delta;
+    if (seen(out.slice(from))) return;
+    if (performance.now() - started > LIMIT) { await save(); throw new Error(`no ${what} after ${LIMIT / 60_000} minutes`); }
+    if (chunks % 2500 === 0) { const s = (performance.now() - started) / 1000; console.log(`\n[probe: ${(chunks * CHUNK / 1e9).toFixed(0)} billion instructions, ${Math.round(s)} s, ${(chunks * CHUNK / s / 1e6).toFixed(1)} M/s]`); await save(); }
+  }
+};
+const ask = async (line, tag) => {
+  const mark = out.length;
+  machine.feed_input(enc.encode(`${line}; echo ${tag}-done\n`));
+  await until(tag, mark, (o) => new RegExp(`\\n${tag}-done\\r?\\n[^\\n]*# $`).test(o));
+  return out.slice(mark);
+};
+
+await until("the login prompt", 0, (o) => /login: $/.test(o));
+const login = { instructions: chunks * CHUNK, seconds: Math.round((performance.now() - started) / 1000) };
+console.log(`\n[probe: login prompt after ${(login.instructions / 1e9).toFixed(1)} billion instructions, ${login.seconds} s]`);
+let mark = out.length;
+machine.feed_input(enc.encode("root\n"));
+await until("root's shell", mark, (o) => /\n[^\n]*# $/.test(o));
+await ask("stty cols 200; uname -r; uname -m; . /etc/os-release; echo $PRETTY_NAME $VERSION_CODENAME", "facts");
+await ask("systemctl is-system-running --wait", "verdict");
+await ask("systemctl --failed --no-pager --plain; for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do journalctl -b -u $u --no-pager | tail -15; done", "failed");
+await ask("systemd-analyze --no-pager; free -m; df -h /; cat /proc/cpuinfo | grep -m1 flags", "analyze");
+await save();
+console.log(`\n[probe: done in ${Math.round((performance.now() - started) / 1000)} s, ${(chunks * CHUNK / 1e9).toFixed(1)} billion instructions]`);
