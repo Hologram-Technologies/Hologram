@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { ensureSuite } from "../fixtures/wasi-suite/build.mjs";
 import { lines, problems, tally } from "./wasi-suite-cases.mjs";
+import { noting } from "./page-errors.mjs";
 
 await ensureSuite();
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
@@ -38,7 +39,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(url);
       const outcome = await page.evaluate(async () => {
         const wasi = await import("./wasi.mjs");

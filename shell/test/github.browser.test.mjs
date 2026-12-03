@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { noting } from "./page-errors.mjs";
 
 const witness = Boolean(process.env.GITHUB_WITNESS);
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
@@ -35,7 +36,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(`http://127.0.0.1:${server.address().port}/github.html`);
       const out = await page.evaluate(async () => {
         const { WebContainer } = await import("./api.mjs");
