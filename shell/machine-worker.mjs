@@ -71,25 +71,44 @@ const LOCAL_HEAT = 256;
 async function installCompiled(compiled, from, heat) {
   const started = performance.now();
   const fetchLabel = (label) => byLabelFrom(from, label);
-  const unpack = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  // Unpacked by promises alone: a source stream of ours, read in a loop. A Response's body is fed by tasks,
+  // one hop per chunk, and in Firefox each waited behind a slice of the running machine: 45 MB never got through.
+  // Its size is gzip's last four bytes, so it is written into one buffer as it comes, never held twice.
+  const unpack = async (bytes) => {
+    const whole = new Uint8Array(new DataView(bytes.buffer, bytes.byteOffset + bytes.length - 4, 4).getUint32(0, true));
+    const reader = new ReadableStream({ start(c) { c.enqueue(bytes); c.close(); } }).pipeThrough(new DecompressionStream("gzip")).getReader();
+    let at = 0;
+    for (let read = await reader.read(); !read.done; read = await reader.read()) {
+      if (at + read.value.length > whole.length) throw new Error("the compiled code unpacks to more than gzip says");
+      whole.set(read.value, at);
+      at += read.value.length;
+    }
+    return whole.subarray(0, at);
+  };
+  // Each stage's time, in the machine's status, so a browser that is slow at one of them says which.
+  const stage = (name) => { compiledStats[`compiled${name}At`] = Math.round(performance.now() - started); };
   const [packed, packedIndex] = await Promise.all([fetchLabel(compiled.module), fetchLabel(compiled.index)]);
+  stage("Fetched");
   const [wasm, index] = await Promise.all([unpack(packed), unpack(packedIndex)]);
+  stage("Unpacked");
   if (labelOf(wasm) !== compiled.wasm || labelOf(index) !== compiled.indexRaw) throw new Error("the compiled code unpacked is not what its record names");
   const module = await WebAssembly.compile(wasm);
+  stage("Module");
   if (!machine) return;
   // What it does not hold (the build trained on one run; a visitor's differs in where it starts
   // pieces) is compiled here, once hot: published and local together ran apk add in half the time.
   if (!heat) machine.enableCompiledBlocks(LOCAL_HEAT);
   if (!machine.installCompiled(module, index)) throw new Error("the compiled code could not be installed");
-  lazyStats.compiledAt = Math.round(performance.now() - started);
-  lazyStats.compiledBytes = packed.length + packedIndex.length;
+  compiledStats.compiledAt = Math.round(performance.now() - started);
+  compiledStats.compiledBytes = packed.length + packedIndex.length;
 }
 function pumpNet() {
   if (!net) return;
   for (let frame = machine.egress_outbound(); frame !== undefined; frame = machine.egress_outbound()) net.frame(frame);
 }
-// A machine resumed by name: what its pieces cost (machine-pieces.mjs).
+// A machine resumed by name: what its pieces cost (machine-pieces.mjs), and how its compiled code came in.
 let lazyStats = null;
+let compiledStats = {};
 // How the machine has been run: milliseconds inside the emulator, slices, and slices that ended idle.
 const runStats = { ms: 0, slices: 0, idle: 0 };
 // The display's last frame handed to the page (RGBA), to hand over only what changed.
@@ -125,9 +144,13 @@ function ahead() {
 // shell prints for that (its echo, the marker, the next prompt) is not shown.
 const CLOCK_SET = /hs-clock-set\r?\n[^\n]*?[#$] /;
 let hiding = null;
+// What was typed while the clock was being set: held, and typed once its marker is back, so nothing a visitor or
+// an app types can land between the clock's command and its prompt, however slow the guest is.
+let held = [];
 function setDate() {
   if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") return;
-  hiding = { text: "", until: performance.now() + 15_000 };
+  // A long limit, for a guest that is slow to answer (an interpreter in a loaded browser): until then, input waits.
+  hiding = { text: "", until: performance.now() + 120_000 };
   machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; echo hs-clock-""set\n`));
 }
 const SLICE_MS = 8;
@@ -188,6 +211,7 @@ function pump() {
     if (set || performance.now() > hiding.until) {
       text = set ? hiding.text.slice(set.index + set[0].length) : hiding.text;
       hiding = null;
+      for (const bytes of held.splice(0)) machine.feed_input(bytes);
     }
   }
   if (text) {
@@ -245,8 +269,7 @@ const handlers = {
     if (blocks) machine.enableCompiledBlocks?.(blocks);
     // The machine's own compiled code, published with it: installed once it is here, the machine running meanwhile.
     if (compiled && typeof machine.installCompiled === "function") {
-      lazyStats = lazyStats ?? {};
-      installCompiled(compiled, from, blocks).catch((error) => { (lazyStats ?? {}).compiledError = String(error?.message ?? error); });
+      installCompiled(compiled, from, blocks).catch((error) => { compiledStats.compiledError = String(error?.message ?? error); });
     }
     const hotPages = await pieces.hot();
     for (const label of hotPages) for (const index of pieces.pagesOf(label)) machine.providePage(index, pieces.haveOf(label));
@@ -269,7 +292,7 @@ const handlers = {
   /** How a machine resumed by name is getting on: what arrived, how, and what is still absent. */
   lazyStatus() {
     const blocks = machine?.blockStats ? JSON.parse(machine.blockStats()) : null;
-    return { ...(lazyStats ?? {}), absent: machine?.absentPages?.() ?? null, net: net?.stats ?? null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
+    return { ...(lazyStats ?? {}), ...compiledStats, absent: machine?.absentPages?.() ?? null, net: net?.stats ?? null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
   },
   /** The page's answer to a fetch out: { status, body } or null. */
   fetchedOut({ fid, answer }) {
@@ -313,7 +336,8 @@ const handlers = {
   },
   input({ text }) {
     if (!machine) refuse("machine.not-running", "the machine is not running");
-    machine.feed_input(enc.encode(text));
+    if (hiding !== null) held.push(enc.encode(text));
+    else machine.feed_input(enc.encode(text));
     // Do not wait out an idle gap: the next slice carries this key.
     busyUntil = performance.now() + QUIET_MS;
     soon();
