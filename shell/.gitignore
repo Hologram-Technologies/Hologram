@@ -25,3 +25,4 @@ fixtures/http/target/
 test/.toolchain/
 fixtures/wasi-suite/cases/
 fixtures/wasi-suite/tools/
+machine/release-kept/
