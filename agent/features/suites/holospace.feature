@@ -187,6 +187,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with publish are answered by the agent kernel, by HolospacePublish
 
+  @HK-69 @build
+  Scenario: A correction of the knowledge graph (a merge, a hidden name, a restored one) applies when the person makes it or says yes to it; an agent's or a model's waits for that yes, and another party's never applies
+    Given the model in app/src/HolospaceCurateProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with curate are answered by the agent kernel, by HolospaceCurate
+
   @HK-71 @build
   Scenario: Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent
     Given the model in app/src/HolospaceSourceProofs.lex.tex

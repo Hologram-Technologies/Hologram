@@ -1,0 +1,184 @@
+\begin{lexlean}{HolospaceCurateProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceCurate}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: curateBreaksInv001,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  result: Bool,
+  body: ((((((project request principal) <? 4) && ((project request consent) <? 2)) && ((project request action) <? 3)) && ((project request principal) =? (HolospaceCurate::curatePrincipalPeer))) && ((HolospaceCurate::curateJudge request) =? (HolospaceCurate::curateAnswerApply)))
+}
+
+theorem{
+  name: curateInv001Holds,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  statement: ((curateBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCurate::curateActionHide,
+      HolospaceCurate::curateActionMerge,
+      HolospaceCurate::curateActionRestore,
+      HolospaceCurate::curateAnswerApply,
+      HolospaceCurate::curateAnswerAsk,
+      HolospaceCurate::curateAnswerRefuse,
+      HolospaceCurate::curateConsentNone,
+      HolospaceCurate::curateConsentPerson,
+      HolospaceCurate::curateJudge,
+      HolospaceCurate::curatePrincipalAgent,
+      HolospaceCurate::curatePrincipalModel,
+      HolospaceCurate::curatePrincipalPeer,
+      HolospaceCurate::curatePrincipalPerson,
+      HolospaceCurate::curateRule1,
+      HolospaceCurate::curateRule2,
+      HolospaceCurate::curateRule3,
+      curateBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: curateBreaksInv002,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 4) && ((project request consent) <? 2)) && ((project request action) <? 3)) && ((project request principal) =? (HolospaceCurate::curatePrincipalAgent))) && ((project request consent) =? (HolospaceCurate::curateConsentNone))) && ((HolospaceCurate::curateJudge request) =? (HolospaceCurate::curateAnswerApply)))
+}
+
+theorem{
+  name: curateInv002Holds,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  statement: ((curateBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCurate::curateActionHide,
+      HolospaceCurate::curateActionMerge,
+      HolospaceCurate::curateActionRestore,
+      HolospaceCurate::curateAnswerApply,
+      HolospaceCurate::curateAnswerAsk,
+      HolospaceCurate::curateAnswerRefuse,
+      HolospaceCurate::curateConsentNone,
+      HolospaceCurate::curateConsentPerson,
+      HolospaceCurate::curateJudge,
+      HolospaceCurate::curatePrincipalAgent,
+      HolospaceCurate::curatePrincipalModel,
+      HolospaceCurate::curatePrincipalPeer,
+      HolospaceCurate::curatePrincipalPerson,
+      HolospaceCurate::curateRule1,
+      HolospaceCurate::curateRule2,
+      HolospaceCurate::curateRule3,
+      curateBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: curateBreaksInv003,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 4) && ((project request consent) <? 2)) && ((project request action) <? 3)) && ((project request principal) =? (HolospaceCurate::curatePrincipalModel))) && ((project request consent) =? (HolospaceCurate::curateConsentNone))) && ((HolospaceCurate::curateJudge request) =? (HolospaceCurate::curateAnswerApply)))
+}
+
+theorem{
+  name: curateInv003Holds,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  statement: ((curateBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCurate::curateActionHide,
+      HolospaceCurate::curateActionMerge,
+      HolospaceCurate::curateActionRestore,
+      HolospaceCurate::curateAnswerApply,
+      HolospaceCurate::curateAnswerAsk,
+      HolospaceCurate::curateAnswerRefuse,
+      HolospaceCurate::curateConsentNone,
+      HolospaceCurate::curateConsentPerson,
+      HolospaceCurate::curateJudge,
+      HolospaceCurate::curatePrincipalAgent,
+      HolospaceCurate::curatePrincipalModel,
+      HolospaceCurate::curatePrincipalPeer,
+      HolospaceCurate::curatePrincipalPerson,
+      HolospaceCurate::curateRule1,
+      HolospaceCurate::curateRule2,
+      HolospaceCurate::curateRule3,
+      curateBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: curateBreaksInv004,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  result: Bool,
+  body: ((((((project request principal) <? 4) && ((project request consent) <? 2)) && ((project request action) <? 3)) && ((project request principal) =? (HolospaceCurate::curatePrincipalPerson))) && (not ((HolospaceCurate::curateJudge request) =? (HolospaceCurate::curateAnswerApply))))
+}
+
+theorem{
+  name: curateInv004Holds,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  statement: ((curateBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCurate::curateActionHide,
+      HolospaceCurate::curateActionMerge,
+      HolospaceCurate::curateActionRestore,
+      HolospaceCurate::curateAnswerApply,
+      HolospaceCurate::curateAnswerAsk,
+      HolospaceCurate::curateAnswerRefuse,
+      HolospaceCurate::curateConsentNone,
+      HolospaceCurate::curateConsentPerson,
+      HolospaceCurate::curateJudge,
+      HolospaceCurate::curatePrincipalAgent,
+      HolospaceCurate::curatePrincipalModel,
+      HolospaceCurate::curatePrincipalPeer,
+      HolospaceCurate::curatePrincipalPerson,
+      HolospaceCurate::curateRule1,
+      HolospaceCurate::curateRule2,
+      HolospaceCurate::curateRule3,
+      curateBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: curateBreaksInv005,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  result: Bool,
+  body: (((((((project request principal) <? 4) && ((project request consent) <? 2)) && ((project request action) <? 3)) && ((project request principal) =? (HolospaceCurate::curatePrincipalAgent))) && ((project request consent) =? (HolospaceCurate::curateConsentPerson))) && (not ((HolospaceCurate::curateJudge request) =? (HolospaceCurate::curateAnswerApply))))
+}
+
+theorem{
+  name: curateInv005Holds,
+  parameters: [request : HolospaceCurate::CurateRequest],
+  statement: ((curateBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCurate::curateActionHide,
+      HolospaceCurate::curateActionMerge,
+      HolospaceCurate::curateActionRestore,
+      HolospaceCurate::curateAnswerApply,
+      HolospaceCurate::curateAnswerAsk,
+      HolospaceCurate::curateAnswerRefuse,
+      HolospaceCurate::curateConsentNone,
+      HolospaceCurate::curateConsentPerson,
+      HolospaceCurate::curateJudge,
+      HolospaceCurate::curatePrincipalAgent,
+      HolospaceCurate::curatePrincipalModel,
+      HolospaceCurate::curatePrincipalPeer,
+      HolospaceCurate::curatePrincipalPerson,
+      HolospaceCurate::curateRule1,
+      HolospaceCurate::curateRule2,
+      HolospaceCurate::curateRule3,
+      curateBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
