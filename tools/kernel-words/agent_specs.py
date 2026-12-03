@@ -884,7 +884,7 @@ spec("place", "HK-74", "Where a voice engine runs",
 
 # What the voice loop came to choose by a rule in the page (docs/SPEECH-TO-SPEECH-TEST.md, sections 13 and 16), each now
 # a word: which transcriber a machine is given, and whether the voice gives its sound as it is made.
-spec("hear", "HK-75", "Which transcriber hears",
+spec("hear", "HK-88", "Which transcriber hears",
  "decide whether the person is heard by the larger transcriber (more accurate, 670 MB) or the smaller one (63 MB)",
  [("device", ["phone", "other"], "a phone or tablet, or any other machine"),
   ("opened", ["untried", "yes", "no"], "whether the larger transcriber opened on this machine: not tried yet, it did, or it did not (too little memory)")],
@@ -899,7 +899,7 @@ spec("hear", "HK-75", "Which transcriber hears",
  [("other untried", "large"), ("other yes", "large"), ("other no", "small"), ("phone untried", "small"), ("phone yes", "small")],
  "The person is heard by the larger transcriber on every machine that is not a phone or tablet and on which it opens, and by the smaller one everywhere else")
 
-spec("speak", "HK-78", "Whether the voice gives its sound as it is made",
+spec("speak", "HK-89", "Whether the voice gives its sound as it is made",
  "decide whether the answer is spoken by the voice that gives its sound as it is made, is tried by it and checked, or by the voice that makes each piece whole",
  [("threads", ["four", "fewer"], "whether this page has four threads: with fewer the streaming voice is made slower than it is played"),
   ("check", ["untried", "pass", "fail"], "the streaming voice's fixed check, its words transcribed back: not run yet, right, or wrong")],

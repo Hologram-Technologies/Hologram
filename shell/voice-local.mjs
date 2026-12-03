@@ -30,7 +30,7 @@ export const FILES = Object.freeze({
 });
 
 /**
- * What kind of machine this is, for the hear word (HK-75), which decides which transcriber it is given: "phone" (a
+ * What kind of machine this is, for the hear word (HK-88), which decides which transcriber it is given: "phone" (a
  * phone or tablet) or "other". Cores and memory are not asked: some browsers answer them at random, for privacy.
  */
 export const deviceHere = () => {
@@ -42,7 +42,7 @@ export const deviceHere = () => {
 export const largeHearingHere = async (kernels) => (await ask(kernels, "hear", { device: deviceHere(), opened: "untried" })) === "large";
 
 /**
- * Whether this page tries the voice that streams (Pocket TTS): the speak word's answer (HK-78), given whether the page
+ * Whether this page tries the voice that streams (Pocket TTS): the speak word's answer (HK-89), given whether the page
  * has four threads. There it is made faster than it is played (2.2 s for 3.2 s of sound, measured); on one thread a
  * little slower (3.3 s), and the sound would break, so such a page keeps the voice that makes a piece whole.
  */

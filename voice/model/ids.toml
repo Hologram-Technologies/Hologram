@@ -61,14 +61,14 @@ statement = "Each voice engine runs on the GPU wherever there is one and it answ
 theorems = ["HolospacePlaceProofs.placeInv001Holds", "HolospacePlaceProofs.placeInv002Holds", "HolospacePlaceProofs.placeInv003Holds", "HolospacePlaceProofs.placeInv004Holds", "HolospacePlaceProofs.placeInv005Holds", "HolospacePlaceProofs.placeInv006Holds", "HolospacePlaceProofs.placeInv007Holds"]
 
 [[id]]
-id = "HK-75"
+id = "HK-88"
 level = "build"
 suite = "holospace"
 statement = "The person is heard by the larger transcriber on every machine that is not a phone or tablet and on which it opens, and by the smaller one everywhere else"
 theorems = ["HolospaceHearProofs.hearInv001Holds", "HolospaceHearProofs.hearInv002Holds", "HolospaceHearProofs.hearInv003Holds", "HolospaceHearProofs.hearInv004Holds"]
 
 [[id]]
-id = "HK-78"
+id = "HK-89"
 level = "build"
 suite = "holospace"
 statement = "The answer is spoken as its sound is made wherever the page has four threads and the streaming voice said its check's words, and by the voice that makes each piece whole otherwise"

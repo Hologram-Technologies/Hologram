@@ -33,14 +33,14 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with place are answered by the voice kernel, by HolospacePlace
 
-  @HK-75 @build
+  @HK-88 @build
   Scenario: The person is heard by the larger transcriber on every machine that is not a phone or tablet and on which it opens, and by the smaller one everywhere else
     Given the model in app/src/HolospaceHearProofs.lex.tex
     When prism-code check proves its 4 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with hear are answered by the voice kernel, by HolospaceHear
 
-  @HK-78 @build
+  @HK-89 @build
   Scenario: The answer is spoken as its sound is made wherever the page has four threads and the streaming voice said its check's words, and by the voice that makes each piece whole otherwise
     Given the model in app/src/HolospaceSpeakProofs.lex.tex
     When prism-code check proves its 6 theorems with Lean's kernel

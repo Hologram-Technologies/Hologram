@@ -36,8 +36,8 @@ Nothing in these modules decides on its own: they ask. The voice kernel (`voice/
 | HK-72 turn | the loop's next state after each event | the person's release always stops it; speech always interrupts the answer; the assistant never speaks over the person |
 | HK-73 relay | what the IDE's voice sends to the agent and what it speaks | a typed request is never spoken; silence is never sent; nothing is sent or spoken once the person stops or speaks over it |
 | HK-74 place | where each engine runs: GPU, try the GPU, or CPU | a GPU path never serves before its canary, or after failing it; the voice and the answer run on the GPU wherever it answers right |
-| HK-75 hear (provisional number) | which transcriber hears: the larger, or the smaller | a phone or tablet is never given the larger one; one that did not open never hears |
-| HK-78 speak (provisional number) | whether the voice gives its sound as it is made | never with fewer than four threads; never before its check or after failing it |
+| HK-88 hear | which transcriber hears: the larger, or the smaller | a phone or tablet is never given the larger one; one that did not open never hears |
+| HK-89 speak | whether the voice gives its sound as it is made | never with fewer than four threads; never before its check or after failing it |
 
 `shell/test/kernels.test.mjs` holds the built kernel to each word's rule table on every request.
 
@@ -89,3 +89,17 @@ The test page (`shell/voice.html`) runs the same loop with its own language mode
 * The latency figures above were measured on one machine. Firefox and WebKit run the panel's voice flow in tests (`test/ide-panel.browser.test.mjs`), but the engines' speed there is not yet measured.
 * English only (misaki's US dictionaries, one voice).
 * In Agent mode, text the agent streams before a tool call is spoken too.
+
+## Credits and licences of the models
+
+Each is fetched only after the person's yes, from a pinned revision (a commit of its repository), every piece admitted by its BLAKE3 label (`shell/voice-models.mjs`, `shell/models/`): a change at the source cannot reach a tab, it can only fail to be admitted. This holds for the two taken from a person's repository and Space as for the publishers' own.
+
+| Model | By | Licence | Source, pinned |
+|---|---|---|---|
+| Parakeet TDT 0.6B v3 (speech to text) | NVIDIA; ONNX export by istupakov | CC-BY-4.0 | `istupakov/parakeet-tdt-0.6b-v3-onnx` at `8f23f0c0` |
+| Pocket TTS, english_2026-04 (the voice that streams) | Kyutai; ONNX export and voices file by KevinAHM | CC-BY-4.0 | `KevinAHM/pocket-tts-onnx` at `58a6d00c`; the Space `KevinAHM/pocket-tts-web` at `d0c0c79b` |
+| Kokoro-82M (the voice that makes a piece whole) | hexgrad | Apache-2.0 | as pinned in `shell/voice-models.mjs` |
+| Moonshine Base (speech to text, small) | Useful Sensors | MIT | as pinned there |
+| Silero VAD | Silero | MIT | as pinned there |
+
+CC-BY-4.0 asks that the maker be credited: this table is that credit in the documents, and `shell/voice.html` carries it on the page. The home and the editor do not show it yet; a line in their settings or about page is owed before voice ships there.
