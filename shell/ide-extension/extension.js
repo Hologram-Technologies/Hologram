@@ -211,6 +211,21 @@ function activate(context) {
   if (vscode.workspace.onDidOpenTextDocument) sub(vscode.workspace.onDidOpenTextDocument((doc) => { if (isLex(doc)) lexSoon(doc); }));
   if (vscode.window.onDidChangeActiveTextEditor) sub(vscode.window.onDidChangeActiveTextEditor((editor) => { if (editor && isLex(editor.document)) lexSoon(editor.document); else lexItem.hide(); }));
 
+  // A file derived from the model (under a .prism/ folder: builds, generated code, receipts) is written only by the
+  // toolchain (HK-71 source; the holospace refuses any other write, ide-bridge.mjs). The editor opens it read only
+  // (package.json's files.readonlyInclude) and says why here, so the lock is not a puzzle. Nothing is decided here.
+  const derivedItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 97);
+  sub(derivedItem);
+  const isDerived = (doc) => Boolean(doc?.uri) && (relOf(doc.uri) ?? "").split("/").includes(".prism");
+  const showDerived = (editor) => {
+    if (!editor || !isDerived(editor.document)) { derivedItem.hide(); return; }
+    derivedItem.text = "$(lock) Derived from the model";
+    derivedItem.tooltip = "This file is derived from the LexLean model and is written only by the toolchain. It is read only here: change the model, and it is derived again.";
+    derivedItem.show();
+  };
+  showDerived(vscode.window.activeTextEditor);
+  if (vscode.window.onDidChangeActiveTextEditor) sub(vscode.window.onDidChangeActiveTextEditor(showDerived));
+
   async function askNext(doc) {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document !== doc) return;
