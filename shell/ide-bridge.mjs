@@ -6,7 +6,7 @@
 // ask the capability gate (HK-04) for every path, so a path the gate denies is refused there: together, a call is
 // answered only when both kernels allow it. Nothing else of this page is reachable from the frame.
 import { ask } from "./agent-kernel.mjs";
-import { sourceKind } from "./agent-branch.mjs";
+import { sourceKind } from "./source-kind.mjs";
 export const PROTOCOL = "holospace-ide/1";
 
 /** The IDE's own settings live under this folder of the holospace's storage, and nothing else of it is offered. */
