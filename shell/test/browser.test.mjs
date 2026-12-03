@@ -2132,6 +2132,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.keyboard.type("echo console-$((6*7)) $(uname -r | cut -d. -f1,2)");
       await page.keyboard.press("Enter");
       await page.waitForFunction(() => /console-42 6.12/.test(document.querySelector("#terminal-screen .xterm-rows")?.textContent ?? ""), null, { timeout: 120_000 });
+      // The console knows the terminal's size, as a tty is told it: as many rows as the terminal draws, not 24.
+      const rows = await page.evaluate(() => document.querySelectorAll("#terminal-screen .xterm-rows > div").length);
+      await page.keyboard.type("echo size-$(stty size | tr ' ' x)");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => /size-\d+x\d+/.test(document.querySelector("#terminal-screen .xterm-rows")?.textContent ?? ""), null, { timeout: 120_000 });
+      const size = await page.evaluate(() => /size-(\d+)x(\d+)/.exec(document.querySelector("#terminal-screen .xterm-rows").textContent).slice(1).map(Number));
+      assert.equal(size[0], rows, `stty size ${size.join("x")}, the terminal ${rows} rows`);
+      console.log(`# ${name}: Debian's console is ${size[1]} columns by ${size[0]} rows, the terminal's size`);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

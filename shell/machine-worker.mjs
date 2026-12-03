@@ -167,14 +167,32 @@ function ahead() {
 // A resumed machine's date is the snapshot's: it is set to the page's once, at the prompt, and what the
 // shell prints for that (its echo, the marker, the next prompt) is not shown.
 const CLOCK_SET = /hs-clock-set\r?\n[^\n]*?[#$] /;
+// A terminal's size, told the guest's console as a terminal tells its tty (stty rows and cols), hidden the same way:
+// a full-screen program (vim, htop, less) then draws to the terminal's size, not to 80 by 24.
+const SIZE_SET = /hs-size-set\r?\n[^\n]*?[#$] /;
 let hiding = null;
+// The size asked for while something else was hidden, or while a line was being typed: told once that is over.
+let wantSize = null;
+// Whether what was typed last left a line open (no Enter yet): a size is not typed into the middle of someone's line.
+let lineOpen = false;
+let shellPrompt = false;
+function tellSize() {
+  if (wantSize === null || hiding !== null || lineOpen || !machine) return;
+  const { cols, rows } = wantSize;
+  wantSize = null;
+  hiding = { text: "", until: performance.now() + 30_000, done: SIZE_SET };
+  machine.feed_input(enc.encode(`stty rows ${rows} cols ${cols}; echo hs-size-""set\n`));
+  busyUntil = performance.now() + QUIET_MS;
+  soon();
+}
 // What was typed while the clock was being set: held, and typed once its marker is back, so nothing a visitor or
 // an app types can land between the clock's command and its prompt, however slow the guest is.
 let held = [];
 function setDate() {
   if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") return;
   // A long limit, for a guest that is slow to answer (an interpreter in a loaded browser): until then, input waits.
-  hiding = { text: "", until: performance.now() + 120_000 };
+  shellPrompt = true;
+  hiding = { text: "", until: performance.now() + 120_000, done: CLOCK_SET };
   // With HTTPS ended here, the guest trusts the holospace's authority in the same breath (machine/debian/net/
   // holospace-trust; a root without it skips it), so nothing typed after can reach a site before it does.
   const trust = https ? "command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; " : "";
@@ -234,11 +252,13 @@ function pump() {
   if (hiding !== null) {
     hiding.text += text;
     text = "";
-    const set = CLOCK_SET.exec(hiding.text);
+    const set = hiding.done.exec(hiding.text);
     if (set || performance.now() > hiding.until) {
       text = set ? hiding.text.slice(set.index + set[0].length) : hiding.text;
       hiding = null;
-      for (const bytes of held.splice(0)) machine.feed_input(bytes);
+      // A size asked for meanwhile is told before what was typed: it is one more hidden line.
+      tellSize();
+      if (hiding === null) for (const bytes of held.splice(0)) machine.feed_input(bytes);
     }
   }
   if (text) {
@@ -367,9 +387,19 @@ const handlers = {
     if (!machine) refuse("machine.not-running", "the machine is not running");
     if (hiding !== null) held.push(enc.encode(text));
     else machine.feed_input(enc.encode(text));
+    if (text) lineOpen = !/[\r\n]$/.test(text);
     // Do not wait out an idle gap: the next slice carries this key.
     busyUntil = performance.now() + QUIET_MS;
     soon();
+    tellSize();
+    return true;
+  },
+  /** A terminal's size for the console (a machine with a shell at its prompt only): told as soon as no line is open. */
+  size({ cols, rows }) {
+    if (!machine || !shellPrompt) return false;
+    if (!(Number.isInteger(cols) && Number.isInteger(rows) && cols > 0 && rows > 0 && cols <= 1000 && rows <= 1000)) refuse("machine.size", "a terminal's size is whole columns and rows, 1 to 1000");
+    wantSize = { cols, rows };
+    tellSize();
     return true;
   },
   /**

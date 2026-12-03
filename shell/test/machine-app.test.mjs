@@ -82,3 +82,47 @@ test("a machine's part is asked of the next place when one throttles, lacks it o
     await assert.rejects(fetchAcross(["https://busy.test/x/"], { rounds: 1 })(`https://busy.test/x/${hex}`), { code: "machine.fetch" });
   } finally { globalThis.fetch = real; }
 });
+
+// A command that outlives its answer's time: the next is typed only once its prompt is back, so each answer is its own.
+test("after a command outlives its answer's time, the next command waits for its prompt, and every answer is its own", async () => {
+  const PROMPT = "root@holo-debian:~# ";
+  // A shell behind a terminal: what is typed is echoed at once (type-ahead included); lines run one at a time, "slow"
+  // taking 300 ms, any other printing "<line>-out".
+  class FakeWorker {
+    constructor() { this.lines = []; this.busy = false; }
+    print(text) { setTimeout(() => this.onmessage?.({ data: { kind: "output", text } }), 0); }
+    next() {
+      if (this.busy || this.lines.length === 0) return;
+      const line = this.lines.shift();
+      this.busy = true;
+      setTimeout(() => { this.print(`${line === "slow" ? "slow-done" : `${line}-out`}\r\n${PROMPT}`); this.busy = false; this.next(); }, line === "slow" ? 300 : 5);
+    }
+    postMessage(message) {
+      const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
+      if (message.kind === "start") return reply({ loadMs: 0, resumeMs: 0 });
+      if (message.kind === "input") {
+        this.print(message.text.replace(/\n/g, "\r\n"));
+        for (const line of message.text.split("\n").filter(Boolean)) this.lines.push(line);
+        this.next();
+        return reply(true);
+      }
+      reply(null);
+    }
+    terminate() {}
+  }
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = FakeWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 100 });
+    const slow = await machine.run("slow");
+    assert.ok(!slow.includes("slow-done"), "the slow command's answer is what had come when its time was up");
+    assert.equal(await machine.run("fast"), "fast-out");
+    assert.equal(await machine.run("again"), "again-out");
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
+});

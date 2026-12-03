@@ -928,6 +928,10 @@ function consoleShell(linux) {
     session: (term) => {
       attached = linux.console((text) => term.write(text));
       typed = term.onData((data) => attached.write(data));
+      // The console is told the panel's size, as a terminal tells its tty, and again whenever the panel is resized.
+      attached.resize?.(term.cols, term.rows);
+      const sized = term.onResize(({ cols, rows }) => attached.resize?.(cols, rows));
+      ended.then(() => sized.dispose());
       return { ended };
     },
   };
@@ -963,6 +967,9 @@ function terminalFor(space, { toolchain = null, replace = null, download = null,
     if (session === null && consoleOf()) {
       const attached = consoleOf()((text) => made.term.write(text));
       made.term.onData((data) => attached.write(data));
+      // Its size, now and as the panel is resized (refit, below), is the console's too.
+      made.term.onResize(({ cols, rows }) => attached.resize?.(cols, rows));
+      attached.resize?.(made.term.cols, made.term.rows);
       session = { ended: new Promise(() => {}), type: (text) => attached.write(text), idle: async () => {} };
       status.console = true;
     }
