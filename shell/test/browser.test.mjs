@@ -1151,7 +1151,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // The same browser, a new page, the link alone.
       const linked = await context.newPage();
-      linked.on("pageerror", (error) => errors.push(String(error)));
+      linked.on("pageerror", noting(errors));
       await linked.goto(`${shellUrl}${href}`);
       await linked.waitForFunction(() => window.holospace?.opened?.verdict !== undefined || window.holospace?.opened?.error !== undefined);
       const opened = await linked.evaluate(() => window.holospace.opened);
