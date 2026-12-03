@@ -74,9 +74,34 @@ async function rootEntries(workspace, dir, { limit = 20000, skip = true } = {}) 
 }
 
 /** Every file of the project at `dir`, as [[path relative to dir, bytes]], leaving out the folders no gate reads. */
-async function rootFiles(workspace, dir, options = {}) {
+async function rootFiles(workspace, dir, options = {}, held = null) {
   const entries = await rootEntries(workspace, dir, options);
-  return Promise.all(entries.map(async (entry) => [entry.rel, await workspace.readFile(entry.path)]));
+  return Promise.all(entries.map(async (entry) => [entry.rel, held ? await held.read(entry.label, () => workspace.readFile(entry.path)) : await workspace.readFile(entry.path)]));
+}
+
+/**
+ * Files' bytes held in memory by their BLAKE3 label, for the files a workspace's listing names by label: after an
+ * edit, a job reads only the files that changed. Bytes are held only once they hash to the label they were listed
+ * under, so a file that changed between the listing and the read is never held under the wrong name. What is held is
+ * this map's own copy, and what is given is a copy of it. At most `limit` bytes; when over, the oldest go.
+ */
+export function heldFiles(limit = 32 * 1024 * 1024) {
+  const kept = new Map();
+  let size = 0;
+  return {
+    async read(label, read) {
+      if (!/^blake3:[0-9a-f]{64}$/.test(label ?? "")) return read();
+      const hit = kept.get(label);
+      // A copy out and a copy in: a caller may hand its bytes to a worker, which empties them here.
+      if (hit) { kept.delete(label); kept.set(label, hit); return hit.slice(); }
+      const bytes = await read();
+      if (labelOf(bytes) !== label || bytes.length > limit) return bytes;
+      kept.set(label, bytes.slice());
+      size += bytes.length;
+      for (const [old, value] of kept) { if (size <= limit) break; kept.delete(old); size -= value.length; }
+      return bytes;
+    },
+  };
 }
 
 /**
@@ -206,11 +231,15 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
       const kernelKey = job.kernel ? ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ") : null;
       if (kernelKey && holds.has(kernelKey)) sent.kernel = { ...job.kernel, files: null };
       if (job.evaluator && job.evaluatorKappa && holds.has(job.evaluatorKappa)) sent.evaluator = null;
+      // prism-code's modules, mounted in the worker by the toolchain's label: named, not sent, once it has them.
+      const modulesKey = job.modules && job.toolchain ? `modules ${job.toolchain}` : null;
+      if (modulesKey && holds.has(modulesKey)) sent.modules = null;
       worker.postMessage({ job: sent }, [job.kernelImage?.buffer, job.built?.holo?.buffer].filter(Boolean));
       if (keep) {
         if (job.lexlean) holds.add(job.lexlean.kappa);
         if (kernelKey) holds.add(kernelKey);
         if (job.evaluator && job.evaluatorKappa) holds.add(job.evaluatorKappa);
+        if (modulesKey) holds.add(modulesKey);
       }
       return { done, kill: () => end(() => settle.reject(Object.assign(new Error("killed"), { code: "engine.killed" }))) };
   }
@@ -293,6 +322,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   if (!LABEL.test(pin?.label ?? "")) refuse("toolchain.pin", `${JSON.stringify(pin?.label)} is not the BLAKE3 label of a toolchain`);
   if (!kernel?.loader || !kernel?.kernel || !kernel?.library) refuse("toolchain.kernel", "the toolchain proves with Lean's kernel, and was given no pins for it");
   const source = pin.source.endsWith("/") ? pin.source : `${pin.source}/`;
+  // A project's files as they were last read, by label: a job after an edit reads only what changed (heldFiles).
+  const fileBytes = heldFiles();
   const hexOf = (kappa) => kappa.slice("blake3:".length);
   const addressOf = (kappa, own) => (own ? new URL(`${pin.kept}${hexOf(kappa)}`, base).href : `${source}${pin.store}${hexOf(kappa)}`);
   const get = fetchBytes ?? (async (url) => { const response = await globalThis.fetch(url); if (!response.ok) refuse("toolchain.fetch", `${url} answered ${response.status}`); return new Uint8Array(await response.arrayBuffer()); });
@@ -664,7 +695,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       const model = project.model;
       const shownAs = shownFrom(target);
       const sources = options["no-sources"] !== true;
-      const result = await compute(command, { labels, readFiles: () => rootFiles(workspace, target), model, shownAs, sources, run, say });
+      const result = await compute(command, { labels, readFiles: () => rootFiles(workspace, target, {}, fileBytes), model, shownAs, sources, run, say });
       const modelAt = joined(target, model);
       for (const [path, bytes] of result.writes ?? []) await workspace.writeFile(joined(target, path), new Uint8Array(bytes));
       if (command === "check") return answer(result.code, result.summary, result.diagnostics, options.json);
@@ -824,7 +855,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     const project = await projectIn(workspace, dir);
     if (project.error) return null;
     const labels = await rootLabels(workspace, dir);
-    const inputs = { labels, readFiles: () => rootFiles(workspace, dir), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
+    const inputs = { labels, readFiles: () => rootFiles(workspace, dir, {}, fileBytes), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
     const result = await compute("build", inputs);
     // And the check of the same files, which the build's kept verdict answers but for LexLean: a check asked for next
     // is answered whole.
@@ -845,7 +876,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     const project = await projectIn(workspace, dir);
     if (project.error) return null;
     const labels = await rootLabels(workspace, dir);
-    const inputs = { labels, readFiles: () => rootFiles(workspace, dir), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
+    const inputs = { labels, readFiles: () => rootFiles(workspace, dir, {}, fileBytes), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
     const built = await compute("build", inputs);
     if (built.code !== EXIT.OK || !built.holo?.bytes) return { code: built.code, written: [], ms: Math.round(performance.now() - started) };
     const holo = new Uint8Array(built.holo.bytes);
