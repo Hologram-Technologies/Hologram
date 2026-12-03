@@ -156,6 +156,33 @@ test("an IDE's terminal is the holospace's shell: asked only where files and a b
   assert.deepEqual([RESOURCE["terminal.open"], RESOURCE["terminal.input"]], ["terminal", "terminal"]);
 });
 
+// A machine's console as a terminal: the shell that opens it names it (space.mjs's consoleShell, "linux"), its session
+// carries what is typed to the guest and what the guest prints back, and closing it detaches it (the machine runs on).
+test("an IDE's terminal on a machine's console is named by it, carries keys in and output out, and closing detaches it", async () => {
+  const said = [];
+  const typed = [];
+  let detached = 0;
+  const consoleShell = () => {
+    let finish, attached = null;
+    const ended = new Promise((resolve) => { finish = resolve; });
+    return {
+      console: true, name: "linux",
+      interrupt: async () => { attached?.dispose(); detached++; finish(0); },
+      session: (term) => { attached = term.onData((data) => { typed.push(data); term.write(`echo:${data}`); }); term.write("root@holo-debian:~# "); return { ended }; },
+    };
+  };
+  const terminal = terminals({ shell: consoleShell, session: async (term, made) => made.session(term), out: (id, text) => said.push([id, text]) });
+  const { space, build } = holospace();
+  const ask = (call, ...args) => answer({ kernels, walled: true, space, build, terminal }, call, args);
+  const { id, name } = await ask("terminal.open", 80, 24);
+  assert.deepEqual([name, said], ["linux", [[id, "root@holo-debian:~# "]]]);
+  await ask("terminal.input", id, "uname\r");
+  assert.deepEqual(typed, ["uname\r"]);
+  await ask("terminal.close", id);
+  assert.equal(detached, 1);
+  assert.equal(terminal.count(), 0);
+});
+
 test("3.6: an extension, or the IDE, that asks for a secret is refused by the secret word, and nothing is reached", async () => {
   let reached = 0;
   const space = { workspace: new Proxy({}, { get: () => () => { reached += 1; } }), storage: {} };

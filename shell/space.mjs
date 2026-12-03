@@ -729,7 +729,7 @@ async function begin() {
     // Told once the answer is there: one event for the one decision.
     if (result.replaced) {
       tell("replace", { from, to: result.label, carried: result.carried });
-      for (const listener of [...runningListeners]) { try { listener({ label: result.label, name: judgedApp.name ?? null, holo: copy }); } catch { /* one listener does not stop the rest */ } }
+      for (const listener of [...runningListeners]) { try { listener({ label: result.label, name: judgedApp.name ?? null, holo: copy, ...(linux.screen ? { screen: true } : {}) }); } catch { /* one listener does not stop the rest */ } }
     } else if (/^(holo|proof)\./.test(result.reason)) tell("kept", { label, reason: result.reason, ...(result.why ? { why: result.why } : {}), diagnostics: result.diagnostics ?? [] });
     else tell("error", { code: result.reason, message: result.why ?? result.reason, label, diagnostics: result.diagnostics });
     return result;

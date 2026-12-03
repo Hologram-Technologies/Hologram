@@ -316,7 +316,8 @@ function plain(value) {
  * `onWritable` keep the IDE told whether this tab may write; `onChanged` tells it which files of the workspace changed
  * under it (a project on disk edited outside the IDE: dev.mjs), as { event: "changed", value: [path…] }; `onRunning`
  * tells it when a build replaced the app this holospace runs (the shell's `run`, or anything else that calls replace),
- * as { event: "running", value: { label, name, holo } }, so an IDE that previews the running app can open it again
+ * as { event: "running", value: { label, name, holo, screen? } }, so an IDE that previews the running app can open it again
+ * (`screen: true`: the app runs a machine whose screen the page draws beside the IDE as its preview, so the IDE need not)
  * (run.open of those bytes answers RUNNING). Returns the remover.
  */
 export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
