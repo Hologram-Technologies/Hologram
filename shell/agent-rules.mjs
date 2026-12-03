@@ -28,7 +28,7 @@ export function parseMdc(text) {
 }
 
 /** Every rule of the workspace (and the person's), each { name, source, kind, description, globs, text, label }. */
-export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOLCHAIN.skill } = {}) {
+export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOLCHAIN.skill, extensionsFrom = null } = {}) {
   const files = filesOf(vfs, root);
   const out = [];
   const add = (r) => out.push({ ...r, label: labelOf(enc.encode(r.text)) });
@@ -53,7 +53,8 @@ export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOL
   // The project's own skills and custom agents (agent-extend.mjs), as rules: a skill is offered by its description
   // and read when asked for or named; a custom agent enters only when the person names it. Each is marked with what
   // it is, so rulesFor puts it to the extend word before the instruct word. A rule of the same name comes first.
-  const ext = extensionsIn(files);
+  // (`extensionsFrom`: the files they are read from, when not this tree: a session gives the person's live tree.)
+  const ext = extensionsIn(extensionsFrom ?? files);
   for (const s of ext.skills) if (!out.some((r) => r.name === s.name)) add({ name: s.name, source: "workspace", kind: "requested", description: s.description, globs: [], text: s.text, extends: { kind: "skill" } });
   for (const a of ext.agents) if (!out.some((r) => r.name === a.name)) add({ name: a.name, source: "workspace", kind: "manual", description: a.description, globs: [], text: a.text, extends: { kind: "agent", model: a.model, readonly: a.readonly } });
   for (const [i, text] of person.entries()) add({ name: `your rule ${i + 1}`, source: "person", kind: "always", description: "", globs: [], text: String(text).trim() });

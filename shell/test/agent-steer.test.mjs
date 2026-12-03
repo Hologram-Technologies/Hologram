@@ -160,3 +160,19 @@ test("a stop takes nothing: a message sent now and not yet handed over is held, 
   assert.deepEqual(taken, [4]);
   assert.deepEqual(done, [1, 2, 3]);
 });
+
+// From the security review of 2026-12-03.
+test("at most fifty messages wait at once and a message has a longest length: more is refused, not kept", async () => {
+  const { HELD_MOST, MESSAGE_MOST } = await import("../agent-steer.mjs");
+  const r = runs();
+  const s = steering({ decide, run: r.run });
+  await s.send({ text: "one" });
+  for (let i = 0; i < HELD_MOST; i += 1) await s.send({ text: `held ${i}` });
+  await assert.rejects(() => s.send({ text: "one too many" }), { code: "agent.steer" });
+  await assert.rejects(() => s.send({ text: "now too", kind: "now" }), { code: "agent.steer" });
+  assert.equal(s.held().length, HELD_MOST);
+  assert.equal((await s.send({ kind: "stop" })).outcome, "stop", "a stop is always taken");
+  await assert.rejects(() => steering({ decide, run: r.run }).send({ text: "x".repeat(MESSAGE_MOST + 1) }), { code: "agent.steer" });
+  await r.go(1);
+  await s.idle();
+});

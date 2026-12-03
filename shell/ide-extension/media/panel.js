@@ -244,7 +244,9 @@
       else if (yes) (live.approved ??= []).push(c.id);
       drawThread();
     };
-    const what = c.input?.command ?? c.name;
+    // What the call would do, as the person must see it before saying yes: a command's line, or the call's own input.
+    const given = c.input && Object.keys(c.input).length ? JSON.stringify(c.input) : "";
+    const what = c.input?.command ?? (given ? `${c.name} ${given.length > 600 ? `${given.slice(0, 600)}…` : given}` : c.name);
     return el("div", { class: "approve", role: "group", "aria-label": "Approve" },
       el("div", { class: "approve-head" }, icon(c.name === "run_command" ? "term" : "globe"), el("span", { text: c.name === "run_command" ? "Run this command?" : `Allow ${c.name}?` })),
       el("pre", { class: "approve-cmd", text: what }),

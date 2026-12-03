@@ -100,3 +100,24 @@ test("the run's window is told to the editor as numbers only, on the request's o
     { stream: 7, kind: "context", used: 0, window: 0, compacted: 0, parts: { rules: 0, files: 0, tools: 0, pinned: 0, turns: 0, results: 0, summaries: 0, total: 0 } },
   ]);
 });
+
+// From the security review of 2026-12-03.
+test("stop while a run waits for the person's yes: the approval is answered no, the run goes on to its next step and stops, and the line is free", async () => {
+  let consent = null;
+  const ai = {
+    run: async (goal, { ask, boundary }) => {
+      if (goal === "needs a yes") { consent = await ask([{ id: "c1", name: "run_command" }]); if (boundary().stop) return { answer: null, stopped: "person" }; }
+      return { answer: `done: ${goal}` };
+    },
+    chat: async () => ({}),
+  };
+  const told = [];
+  const ask = (name, args) => answer({ kernels, walled: true, space: {}, build: {}, ai, notify: (m) => told.push(m) }, name, [args]);
+  const waiting = ask("ai.run", { goal: "needs a yes", steer: "queue", stream: 1 });
+  for (let i = 0; i < 100 && !told.some((m) => m.kind === "ask"); i += 1) await new Promise((r) => setTimeout(r, 5));
+  assert.ok(told.some((m) => m.kind === "ask"), "the run is waiting on the person");
+  assert.deepEqual(await ask("ai.stop", {}), { outcome: "stop" });
+  assert.deepEqual(await waiting, { answer: null, stopped: "person" });
+  assert.deepEqual([...consent], [], "the approval was answered no");
+  assert.deepEqual(await ask("ai.run", { goal: "next", steer: "queue", stream: 2 }), { answer: "done: next" }, "the next message starts a run");
+});

@@ -45,7 +45,10 @@ function remembered() {
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
 const state = { HOME, h: null, toolchain: null, vault: null, open: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
-globalThis.holospaceHome = state;
+// The page's state is not offered as a global: the chat's frame is a page of this same origin, and a global would
+// put the vault and the store one property away from any script that ever ran there. A test on a loopback address
+// is given it, to read what the page did.
+if (/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) globalThis.holospaceHome = state;
 
 async function library() {
   state.h ??= await openHolospace({ reprove: "pinned" });

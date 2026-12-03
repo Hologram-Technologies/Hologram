@@ -139,7 +139,14 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.projection") return projectionOf(String(o.path ?? "").replace(/^\/+/, ""), typeof ai.projectionFacts === "function" ? await ai.projectionFacts(String(o.path ?? "")) : null);
     if (call === "ai.fork") return typeof ai.fork === "function" ? ai.fork(String(o.from ?? ""), String(o.to ?? ""), { turns: Number.isInteger(o.turns) && o.turns >= 0 ? o.turns : Infinity }) : { forked: false, messages: 0 };
     if (call === "ai.forget") return typeof ai.forget === "function" ? Boolean(ai.forget(String(o.chat ?? ""))) : false;
-    if (call === "ai.stop") return { outcome: (await steerOf(ai).send({ kind: "stop" })).outcome };
+    if (call === "ai.stop") {
+      const said = await steerOf(ai).send({ kind: "stop" });
+      // A run that is waiting for the person's yes reaches no boundary: each waiting approval is answered no, so the
+      // run goes on to its next step and stops there.
+      const waiting = waitingOf(ai);
+      for (const [key, resolve] of [...waiting]) { waiting.delete(key); resolve(new Set()); }
+      return { outcome: said.outcome };
+    }
     if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
     if (call === "ai.next") {
       const c = o.cursor ?? {};

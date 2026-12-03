@@ -181,3 +181,17 @@ test("nothing of any kind is added when the person says no, and a plugin link is
   assert.deepEqual([ws.files.size, await readSettings(store, space)], [0, null]);
   assert.deepEqual(await followLink({ link: parseLink("#link=plugin&name=pack&text=x"), add, consent: yes }), { outcome: "unsupported", kind: "plugin" });
 });
+
+// From the security review of 2026-12-03.
+test("a server's address from a link keeps no name, password, query or fragment: any of them may hold a token", async () => {
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const space = labelOf(bytes.encode("addresses"));
+  const add = linkAdders({ fill: async () => {}, settings: { read: () => readSettings(store, space), write: (n) => writeSettings(store, space, n), empty: EMPTY } });
+  const of = (url, name) => parseLink(`#link=server&name=${name}&config=${encodeURIComponent(JSON.stringify({ url }))}`);
+  await assert.rejects(() => followLink({ link: of("https://user:secret@mcp.example.org/sse", "a"), add, consent: yes }), { code: "link.server" });
+  await assert.rejects(() => followLink({ link: of("https://token@mcp.example.org/sse", "b"), add, consent: yes }), { code: "link.server" });
+  await followLink({ link: of("https://mcp.example.org/sse?api_key=someone-elses#frag", "c"), add, consent: yes });
+  const kept = await readSettings(store, space);
+  assert.deepEqual(kept.mcp.map((m) => m.url), ["https://mcp.example.org/sse"]);
+  assert.ok(!JSON.stringify(kept).includes("someone-elses") && !JSON.stringify(kept).includes("user:"));
+});

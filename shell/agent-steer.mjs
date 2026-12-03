@@ -13,6 +13,9 @@
 // One message is decided at a time, so two sent together cannot both be told nothing is running.
 const KINDS = ["queue", "now", "stop"];
 const SENDERS = ["person", "agent", "model", "tool"];
+/** At most this many messages wait at once, each at most this long: more is refused, not kept. */
+export const HELD_MOST = 50;
+export const MESSAGE_MOST = 200000;
 
 /**
  * `decide` as above. `run(text, { boundary, data })` runs one message to its end and gives its result; it calls
@@ -61,6 +64,8 @@ export function steering({ decide, run, onDone = () => {}, onTaken = () => {} })
   function send({ text = "", kind = "queue", sender = "person", data = null } = {}) {
     return inTurn(async () => {
       if (!KINDS.includes(kind) || !SENDERS.includes(sender)) throw Object.assign(new Error("not a message a run can be sent"), { code: "agent.steer" });
+      if (String(text).length > MESSAGE_MOST) throw Object.assign(new Error("the message is too long to send"), { code: "agent.steer" });
+      if (kind !== "stop" && running && held.length + handed.length >= HELD_MOST) throw Object.assign(new Error(`at most ${HELD_MOST} messages wait at once`), { code: "agent.steer" });
       const outcome = await decide({ sender, run: running ? "running" : "idle", kind });
       if (outcome === "refuse") return { outcome, id: null };
       if (outcome === "stop") { if (running) stopping = true; return { outcome, id: null }; }

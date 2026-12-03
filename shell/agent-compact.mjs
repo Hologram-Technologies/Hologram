@@ -20,6 +20,8 @@ export const estimate = (value) => Math.ceil(enc.encode(typeof value === "string
 /** The compact word's rule table as written (HK-77, provisional): two rules, otherwise keep. */
 export const compactTable = async ({ item, fill, original, call }) => ((item === "turn" || item === "result") && fill === "over" && original === "kept" && call === "allowed" ? "summarise" : "keep");
 
+/** What a summary's text is fenced with, in the message that carries it. */
+export const FENCE = Object.freeze(["<earlier-steps-summary>", "</earlier-steps-summary>"]);
 const SUMMARY = /^\[Summary of \d+ earlier steps? of this run, written by a model, not by the person\. /;
 const blocksOf = (message) => (typeof message.content === "string" ? [{ type: "text", text: message.content }] : message.content);
 
@@ -87,7 +89,10 @@ export async function compact({ messages, fill, decide = compactTable, store, su
   let text = null;
   try { text = String(await summarise(stepsText(span)) ?? "").trim(); } catch { text = null; }
   if (!text) { await all("refused"); return { messages: null, kept: "the summarising call was refused or failed" }; }
-  const first = { ...messages[0], content: [...blocksOf(messages[0]).map((b) => ({ ...b })), ...own, { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label}.]\n${text}` }] };
+  // The summary is made from what tools returned, which is not to be trusted: it is fenced, and the fence's own
+  // marks are taken out of it, so nothing in it can end the fence and read as a later message of the person's.
+  text = text.split(FENCE[0]).join("").split(FENCE[1]).join("");
+  const first = { ...messages[0], content: [...blocksOf(messages[0]).map((b) => ({ ...b })), ...own, { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label}.]\n${FENCE[0]}\n${text}\n${FENCE[1]}` }] };
   const next = [first, ...messages.slice(1 + 2 * steps)];
   return { messages: next, label, steps, before: estimate(messages), after: estimate(next) };
 }

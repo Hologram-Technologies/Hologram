@@ -145,6 +145,8 @@ export function linkAdders({ fill, workspace = () => null, settings = null, chan
       let url = null;
       try { url = new URL(String(link.config?.url ?? "")); } catch { refuse("link.server", "the server's settings name no address"); }
       if (url.protocol !== "https:") refuse("link.server", "only HTTPS servers are reached from a browser");
+      if (url.username !== "" || url.password !== "") refuse("link.server", "a server's address from a link carries no name or password");
+      url.search = ""; url.hash = ""; // a query or a fragment may hold a token someone else chose, as a header may
       const now = (await settings.read()) ?? settings.empty;
       if (!now) refuse("link.settings", "set up the agent's settings first");
       if ((now.mcp ?? []).some((m) => m.name === name)) refuse("link.exists", `a server named ${name} is already there`);

@@ -52,14 +52,15 @@ export function extensionsIn(files) {
   for (const [path, bytes] of files) {
     const skill = /^(\.cursor|\.agents|\.claude)\/skills\/([^/]+)\/SKILL\.md$/.exec(path);
     if (skill) {
-      if (path === ".claude/skills/prism/SKILL.md" || !NAME.test(skill[2])) continue;
+      // The Prism skill is held to the pinned release's own label (agent-rules.mjs): no other file takes its name.
+      if (skill[2] === "prism" || !NAME.test(skill[2])) continue;
       const { fields, body } = frontMatter(dec.decode(bytes));
       if (body.trim()) skills.push({ kind: "skill", name: skill[2], description: oneLine(fields.description) || `the ${skill[2]} skill`, text: body.trim(), path, from: PLACES.indexOf(skill[1]) });
       continue;
     }
     const agent = /^\.cursor\/agents\/([^/]+)\.md$/.exec(path);
     if (agent) {
-      if (!NAME.test(agent[1])) continue;
+      if (agent[1] === "prism" || !NAME.test(agent[1])) continue;
       const { fields, body } = frontMatter(dec.decode(bytes));
       if (body.trim()) agents.push({ kind: "agent", name: agent[1], description: oneLine(fields.description) || `the ${agent[1]} agent`, text: body.trim(), path, model: oneLine(fields.model, 80) || null, readonly: /^true$/i.test(fields.readonly ?? "") });
       continue;
