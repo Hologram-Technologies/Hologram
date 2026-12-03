@@ -28,6 +28,15 @@ jobs:
       # the daily pin workflow fails on it: re-pinning is a person's call, with the IDE's pin beside it.
       - name: Is the toolchain's prism-code npm's latest?
         run: node toolchain/pin.mjs --check || echo "::warning title=prism-code is behind npm::$(node toolchain/pin.mjs --check | head -1)"
+      # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
+      # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
+      # held to its SHA-256.
+      - name: Keep the machines' pinned inputs
+        uses: actions/cache@v4
+        with:
+          path: shell/machine/cache
+          key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
+          restore-keys: machine-inputs-
       - name: Build the Linux machine's snapshot, which must be the pinned one
         run: npm run machine
       # The frame every Prism app opens in lives here (frame/source/, since template/2 left it): its files match frame.lock,
@@ -56,8 +65,28 @@ jobs:
           node-version: 22
       - name: Collect the compatibility corpus
         run: npm run collect
+      # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
+      # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
+      # held to its SHA-256.
+      - name: Keep the machines' pinned inputs
+        uses: actions/cache@v4
+        with:
+          path: shell/machine/cache
+          key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
+          restore-keys: machine-inputs-
       - name: Build the Linux machine's snapshot, which must be the pinned one
         run: npm run machine
+      # The released machines a test runs (keep-release.mjs), in this site's machine/dist/kappa/: the last place
+      # the page asks, after the gateways machine/sources.json lists. Kept between runs under the release, so a
+      # gateway that throttles costs the test a wait, not the machine.
+      - name: Keep the released machines the tests run
+        uses: actions/cache@v4
+        with:
+          path: shell/machine/release-kept
+          key: release-kept-${{ hashFiles('shell/machine/sources.json') }}
+          restore-keys: release-kept-
+      - name: The released machines the tests run, in machine/dist/kappa
+        run: node machine/keep-release.mjs alpine
       # The IDE the loop test runs is the one ide.json pins, fetched by label from where it is published. Kept between
       # runs under its label, so a run asks the network only for a newly pinned IDE; the page still checks every file.
       - name: Keep the pinned Prism IDE

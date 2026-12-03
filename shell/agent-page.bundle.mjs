@@ -547,9 +547,10 @@ var init_agent_kernel = __esm({
       weights: ["table", "pieces", "engine", "licence", "approval"],
       review: ["action", "target", "effect"],
       policy: ["signer", "signature", "change"],
-      delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"]
+      delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"],
+      source: ["path", "principal", "mode"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], source: ["write"] });
     WORD = /^[a-z]+$/;
     refuse2 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -1289,6 +1290,14 @@ function treeLabelOf(files, known = /* @__PURE__ */ new WeakMap()) {
   }
   return { label: labelOf(enc4.encode(canonical(listing))), listing };
 }
+function sourceKind(path, projects) {
+  const parts = path.split("/");
+  if (parts.includes(".prism")) return "derived";
+  if (parts[parts.length - 1] === "prism.toml") return "model";
+  for (let i = parts.length - 1; i >= 0; i -= 1) if (projects.has(parts.slice(0, i).join("/"))) return "model";
+  return "other";
+}
+var prismProjects = (files) => new Set([...files.keys()].filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
 async function openBranch({ kernels, store, live, session, root = "/workspace" }) {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse4("agent.branch", `${JSON.stringify(session)} is not a session name`);
   const known = /* @__PURE__ */ new WeakMap();
@@ -1297,12 +1306,17 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
   const base = treeLabelOf(filesOf(live, root), known);
   const repository = `agent/${session}`;
   const points = [];
+  let projects = null;
   const full = (path) => {
     const base2 = root.replace(/\/$/, "");
     if (typeof path !== "string" || path.includes("\0") || path.split("/").some((p) => p === "..")) refuse4("agent.path", `${JSON.stringify(path)} is not a path inside the workspace`);
     return path.startsWith(`${base2}/`) ? path : `${base2}/${path.replace(/^\/+/, "")}`;
   };
   async function change(kind, path, bytes, expect) {
+    const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
+    projects ??= prismProjects(filesOf(vfs, root));
+    const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal: "agent", mode: projects.size ? "modelfirst" : "open" });
+    if (said !== "write") refuse4("agent.source", sourceKind(rel, projects) === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : `${rel} is outside the model: where the model is the source, an agent writes only the model`, { answer: said });
     const head = points.length ? points[points.length - 1].label : null;
     const answer = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === void 0 || expect === head ? "current" : "stale", accept: "none", grant: "none" });
     if (answer === "conflict") refuse4("agent.conflict", `the branch moved past ${expect}; read it again`, { answer });
@@ -1312,7 +1326,11 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
       const dir = at.slice(0, at.lastIndexOf("/")) || "/";
       if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
       vfs.fs.writeFile(at, typeof bytes === "string" ? enc4.encode(bytes) : bytes);
-    } else if (vfs.fs.exists(at)) vfs.fs.rm(at, { recursive: true });
+      if (rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
+    } else if (vfs.fs.exists(at)) {
+      vfs.fs.rm(at, { recursive: true });
+      projects = null;
+    }
   }
   async function checkpoint(note = "") {
     const files = filesOf(vfs, root);
@@ -1329,6 +1347,7 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
     const answer = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
     if (answer !== "apply") refuse4("agent.apply", `the apply word answered ${answer}`, { answer });
     const record = JSON.parse(dec3.decode(await store.getBlob(point.label)));
+    projects = null;
     for (const path of filesOf(vfs, root).keys()) if (!(path in record.files)) vfs.fs.rm(full(path));
     for (const [path, label] of Object.entries(record.files)) {
       const bytes = await store.getBlob(label) ?? refuse4("store.missing", `${label} is not in the store`);
@@ -1389,11 +1408,8 @@ init_store();
 
 // toolchain-pin.mjs
 var TOOLCHAIN = Object.freeze({
-  label: "blake3:eca0a4fe1321bcc97a84892bf7d34c6c99743bd85b451f017927b492daabfc99",
-  prismCode: "0.11.13",
-  // The Prism skill's SKILL.md, as the release pins it (skill/skills.json): an agent reads the skill as a rule only when
-  // it is these bytes (agent-rules.mjs), as `prism-code skill verify` holds an installed skill to the same pin.
-  skill: "blake3:922d693ed8a95406a2842fde68c0eba2deda1ae4d3d8d7f6e59ba612e3638dee",
+  label: "blake3:c86898bc8312bb0f5e2903cfcbf0ab80875a1b6f827bfba81ffeece9b55797e6",
+  prismCode: "0.11.14",
   listing: "toolchain/listing.json",
   kept: "toolchain/kappa/",
   source: "https://uor-foundation.github.io/prismpm/",
@@ -1710,6 +1726,7 @@ var TOOLS = Object.freeze({
   run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj({ command: str("the command line") }) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...a.name ? ["--name", a.name] : []] },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
+  "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
   "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
   "prism.verify": { effect: "read", description: "prism-code verify --json: judge what was built and prove it again with Lean's kernel. Never remembered.", schema: obj(dirArg, []), argv: (a) => ["verify", a.dir ?? ".", "--json"] },
   "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj({ holo: str("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...a.holo ? [a.holo] : [], "--json"] },
@@ -2713,10 +2730,17 @@ export const randomBytes = createHash; export default { createHash, randomBytes 
 var NODE_IMPORT = /(\bfrom\s*)(['"])node:(fs|path|crypto|os)\2/g;
 function withNodeStandIns(modules) {
   const out = /* @__PURE__ */ new Map();
-  for (const [path, bytes] of modules) {
+  for (const [path, given] of modules) {
     if (!/\.m?js$/.test(path)) {
-      out.set(path, bytes);
+      out.set(path, given);
       continue;
+    }
+    let bytes = given;
+    if (path === "generate/model.mjs") {
+      const from = "new URL('./core-wasm.wit', import.meta.url)";
+      const source = dec12.decode(bytes);
+      if (!source.includes(from)) throw Object.assign(new Error("generate/model.mjs no longer reads its WIT as this toolchain knows"), { code: "toolchain.generate" });
+      bytes = new TextEncoder().encode(source.replace(from, "'generate/core-wasm.wit'"));
     }
     const text = dec12.decode(bytes);
     if (!NODE_IMPORT.test(text)) {
@@ -2907,9 +2931,14 @@ function lockOf(m, modelFiles) {
   return { stale: !held || textOf2(held) !== candidate.text, candidate };
 }
 async function runJob(job, { mount, load = null, say = () => {
-} }) {
+}, warm = null }) {
   const started = performance.now();
-  const urlOf = await mount(withNodeStandIns(new Map(job.modules)));
+  const mountKey = job.toolchain ?? null;
+  let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
+  if (!urlOf) {
+    urlOf = await mount(withNodeStandIns(new Map(job.modules)));
+    if (warm && mountKey) warm.mounted.set(mountKey, urlOf);
+  }
   const imp = (path) => import(
     /* @vite-ignore */
     urlOf(path)
@@ -2936,23 +2965,29 @@ async function runJob(job, { mount, load = null, say = () => {
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}
 `, text: inspection.formatInspection(value) };
   }
-  if (!["check", "build", "verify", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
+  if (job.command === "generate") return generateJob(job, imp);
+  if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake33] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp)
   );
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3: blake33 };
-  const admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
+  let admitted = warm ? warm.lexlean.get(job.lexlean.kappa) : null;
+  if (!admitted) {
+    admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
+    if (warm) warm.lexlean.set(job.lexlean.kappa, admitted);
+  }
   job = { ...job, admitted: admitted.module };
   const kernelStore = toolchain.memoryStore();
   for (const bytes of job.kernel.files) await kernelStore.put(bytes);
   let opened = null;
   let keptImage = null;
   const image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
-  const kernel = () => opened ??= prove.openKernelFrom(job.kernel.pins, {
+  const pinsKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
+  const open = () => prove.openKernelFrom(job.kernel.pins, {
     store: kernelStore,
     fetch: null,
     load: load ?? prove.loaderFromBlob,
-    resettable: false,
+    resettable: warm !== null,
     image,
     keepImage: image ? null : (bytes) => {
       keptImage = bytes;
@@ -2966,7 +3001,23 @@ async function runJob(job, { mount, load = null, say = () => {
     }
     return k;
   });
-  const prefix = job.project.shownAs ?? "";
+  const kernel = () => opened ??= (async () => {
+    if (warm?.kernel?.key === pinsKey) {
+      const k = await warm.kernel.opened;
+      k.reset();
+      say(2, "Lean's kernel, kept open in this tab, laid back to its library\n");
+      return k;
+    }
+    const opening = open();
+    if (warm) {
+      warm.kernel = { key: pinsKey, opened: opening };
+      opening.catch(() => {
+        if (warm.kernel?.opened === opening) warm.kernel = null;
+      });
+    }
+    return opening;
+  })();
+  const prefix = job.project?.shownAs ?? "";
   const shown = (path) => path === null ? null : `${prefix}${path}`.replace(/\/$/, "") || (prefix === "" ? "" : prefix.replace(/\/$/, ""));
   const ms = () => Math.round(performance.now() - started);
   let remember = null;
@@ -3046,6 +3097,10 @@ async function runJob(job, { mount, load = null, say = () => {
     const kept = new TextEncoder().encode(JSON.stringify({ schema: "prism/defects-run/1", at: (/* @__PURE__ */ new Date()).toISOString(), results }, null, 2));
     const diagnostics = missed.map((r) => diagnostic(r.planted ? { code: "brief.defect-missed", message: `The defect "${r.defect}" was planted and the model still checks and answers every stated example as before: ${r.guarantee} does not catch it.`, file: "model/brief.toml", remediation: "State the theorem or the example that this bug breaks, so the model refuses it; a guarantee that no plausible bug can break proves nothing." } : { code: "brief.defect-unplantable", message: `The defect "${r.defect}" could not be planted: its find text does not occur exactly once.`, file: "model/brief.toml", remediation: "Make find a text that occurs exactly once in the file." }));
     return done(missed.length ? EXIT.FAILED : EXIT.OK, { defects: results.length, caught: results.length - missed.length, results }, diagnostics, { writes: [[keptAt, kept]] });
+  }
+  if (job.command === "warm") {
+    await kernel();
+    return done(EXIT.OK, {}, []);
   }
   let writes = [];
   if (job.command === "build") {
@@ -3195,10 +3250,49 @@ async function evalJob(job, m, { admitted, lexlean, done }) {
   ];
   return done(faults + failing === 0 ? EXIT.OK : EXIT.FAILED, summary, diagnostics);
 }
+async function generateJob(job, imp) {
+  const LANGUAGES = ["js", "rust", "python"];
+  if (!LANGUAGES.includes(job.language)) return { code: EXIT.USAGE, error: `generate.language: generate writes ${LANGUAGES.join(", ")}; there is no ${job.language} writer` };
+  const files = new Map(job.modules);
+  globalThis.__prismFiles = /* @__PURE__ */ new Map([["generate/core-wasm.wit", files.get("generate/core-wasm.wit")]]);
+  let written, model;
+  try {
+    const [codeModel, writer] = await Promise.all([imp("generate/model.mjs"), imp(`generate/${job.language}.mjs`)]);
+    model = await codeModel.codeModel(new Uint8Array(job.holo));
+    written = writer.write(model);
+  } catch (error) {
+    return { code: EXIT.REFUSED, error: `${error?.code ?? "generate.failed"}: ${error?.message ?? error}` };
+  } finally {
+    globalThis.__prismFiles = void 0;
+  }
+  const [{ sha256Hex: sha256Hex2 }, { blake3Hex: blake3Hex2 }] = await Promise.all([imp("sha256.mjs"), imp("blake3.mjs")]);
+  const enc16 = new TextEncoder();
+  let all = "";
+  for (const name of [...files.keys()].filter((p) => /^generate\/[^/]+\.(mjs|wit)$/.test(p)).map((p) => p.slice("generate/".length)).sort()) {
+    const text = dec12.decode(files.get(`generate/${name}`)).replace(/\r\n/g, "\n");
+    all += `${name}
+${enc16.encode(text).length}
+${text}`;
+  }
+  const record = {
+    schema: "prismpm/generate-record/1",
+    language: job.language,
+    generator: { name: "prism-code", version: job.version, sha256: await sha256Hex2(enc16.encode(all)) },
+    world: { contract: model.world.contract, blake3: model.world.digest.blake3, sha256: model.world.digest.sha256 },
+    model: { blake3: model.application.model.blake3, sha256: model.application.model.sha256 },
+    files: Object.fromEntries(await Promise.all(written.map(async ([name, text]) => [name, await sha256Hex2(enc16.encode(text))])))
+  };
+  const sort = (v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v;
+  const recordText = `${JSON.stringify(sort(record), null, 2)}
+`;
+  return { code: EXIT.OK, files: [...written, ["prism-generate.json", recordText]].map(([name, text]) => [name, text, `blake3:${blake3Hex2(enc16.encode(text))}`]) };
+}
+var keptOpen = () => ({ mounted: /* @__PURE__ */ new Map(), lexlean: /* @__PURE__ */ new Map(), kernel: null });
 if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope) {
+  const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
     try {
-      const result = await runJob(data.job, { mount: blobMount, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
+      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });

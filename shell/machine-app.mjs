@@ -86,6 +86,40 @@ async function defaultFetch(url) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+/**
+ * A `fetchBytes` for {@link fetchMachine} that asks every one of `places` (folders serving objects under the 64 hex of
+ * their labels) for the object a URL names, as the machine's packs are asked (machine-pieces.mjs): a place that
+ * refuses for load (429, 5xx), lacks it (404), gives no answer the page may read (status 0: a refusal without a CORS
+ * header, or the network) or serves other bytes is passed over at once, and once every place has, the round is
+ * tried again after Retry-After, else 1 s doubling, for six rounds. A public gateway that throttles then costs a
+ * wait, not the machine.
+ */
+export function fetchAcross(places, { rounds = 6 } = {}) {
+  const retry = (status) => status === 0 || status === 404 || status === 429 || status >= 500;
+  return async (url) => {
+    const hex = new URL(url).pathname.split("/").pop();
+    let last = "no place";
+    for (let round = 0; round < rounds; round++) {
+      let after = 0;
+      for (const place of places) {
+        const at = new URL(hex, place).href;
+        const response = await fetch(at, { cache: "force-cache" }).catch(() => null);
+        if (response?.ok) {
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (labelOf(bytes) === `blake3:${hex}`) return bytes;
+          last = `${at} served other bytes`;
+          continue;
+        }
+        if (response && !retry(response.status)) refuse("machine.fetch", `${at} answered ${response.status}`);
+        last = `${at} answered ${response?.status ?? "nothing"}`;
+        after = Math.max(after, Number(response?.headers.get("retry-after")) || 0);
+      }
+      if (round + 1 < rounds) await new Promise((done) => setTimeout(done, after > 0 ? Math.min(after * 1000, 60_000) : 1000 * 2 ** round));
+    }
+    refuse("machine.fetch", last);
+  };
+}
+
 // Control sequences dropped, carriage returns and backspaces honoured: what the screen would show.
 export function plain(text) {
   let out = "";
