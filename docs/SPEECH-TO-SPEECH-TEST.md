@@ -438,3 +438,20 @@ Not judged: how the joins sound. No silence is measured between pieces, and the 
 Read before deciding anything: its README, benchmarks and file list, and the README of prism-hologram-ai. It is a tensor engine in Rust with a WebAssembly build: values bound by content label so identical inputs are not computed twice, 16-bit and 8-bit activations as lookup tables, fused quantized matrix products. prism-hologram-ai adds an ONNX preflight that reads a graph's operators and says whether its importer builds them.
 
 What serves a speech pipeline in a tab today: the principle, used above (a phrase's sound kept by its label), and already used for the models (each file's pieces admitted and kept by BLAKE3 label, so a second visit downloads nothing). What does not, yet: its engine in place of onnxruntime-web. Nobody has run Parakeet, Kokoro or Silero through it, its benchmarks are of matrix products and decoder attention, not of these models, and whether its importer builds their operators is unknown. No speed-up from it is claimed. The next step that would settle it is cheap: run prism-hologram-ai's preflight over the three ONNX files and read which operators are missing.
+
+## 15. A voice that streams: Pocket TTS, measured, not yet built
+
+Kokoro makes a piece whole, which is the 1.2 s left between the answer's first words and its first sound (section 14). Looked for a voice that gives its sound as it is made and runs in a browser. Found: Kyutai's Pocket TTS (CC-BY-4.0), which makes 80 ms of sound at a step, in an ONNX export with int8 files (`KevinAHM/pocket-tts-onnx` at 58a6d00c: text conditioner 16 MB, the language model 76 MB, its flow head 10 MB, the decoder 23 MB; 126 MB, and a voice's state besides). The newer Moonshine-style and Supertonic voices were also looked at: Supertonic is fast but makes a piece whole, and its licence (OpenRAIL) restricts use.
+
+Measured here: each step of the model, on the runtime already pinned (onnxruntime-web 1.31.1), in Chromium, with my own harness and the model files as data. Token numbers stood in for a tokenizer and no voice's state was loaded, so the sound is not speech and a real voice will cost somewhat more.
+
+| | Four threads | One thread |
+|---|---|---|
+| Text to first sound (the first three steps, 240 ms of sound) | 235 ms | 356 to 387 ms |
+| One step (80 ms of sound) | 40 to 44 ms | 58 ms |
+| Decoding twelve steps (0.96 s of sound) | about 110 ms | about 255 ms |
+| 3.2 s of sound made in | 2.24 s | 3.33 s |
+
+So on four threads the first sound would come about 0.25 s after the first words, where Kokoro takes about 1.2 s, and sound is made faster than it is played. On one thread, as the home and editor pages have, it is made a little slower than it is played (3.33 s for 3.2 s): it would start sooner but fall behind on a long answer unless the page is given threads or the sound is held back a moment.
+
+Not built: its tokenizer (SentencePiece), a voice's state, sound played as it arrives, stopping it mid-word when spoken over, its files pinned by label. Not measured: how it sounds, and the same through the demo's own code, which was not run.
