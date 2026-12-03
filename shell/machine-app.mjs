@@ -69,8 +69,11 @@ export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byNa
   if (byName && record.named) {
     const early = [record.named.hot?.index, record.named.hot?.pack, record.named.warm?.index].filter(Boolean);
     const zipped = { [record.named.hot?.pack]: record.named.hot?.gz };
+    // The console's boot, as the machine printed it when it was built (`boot`, up to its login prompt): shown first in
+    // a terminal on its console, as a computer's screen shows its boot. Only the bytes its label names; else none.
+    const boot = record.boot ? byLabel(record.boot, "boot log").catch(() => null) : null;
     const [module, wasm, manifest, ...packs] = await Promise.all([unzipped(record.emulator?.module, record.emulator?.gz?.module, "emulator module"), unzipped(record.emulator?.wasm, record.emulator?.gz?.wasm, "emulator"), byLabel(record.named.manifest, "manifest"), ...early.map((l) => unzipped(l, zipped[l], "hot pack"))]);
-    return { record, module, wasm, manifest, packs: Object.fromEntries(early.map((l, i) => [l, packs[i]])), from, fetchMs: Math.round(performance.now() - started), checkMs: 0 };
+    return { record, module, wasm, manifest, packs: Object.fromEntries(early.map((l, i) => [l, packs[i]])), boot: await boot, from, fetchMs: Math.round(performance.now() - started), checkMs: 0 };
   }
   const [module, wasm, packed] = await Promise.all([unzipped(record.emulator?.module, record.emulator?.gz?.module, "emulator module"), unzipped(record.emulator?.wasm, record.emulator?.gz?.wasm, "emulator"), byLabel(record.snapshot?.packed, "snapshot")]);
   const fetched = performance.now();
@@ -162,7 +165,8 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   const waiting = new Map();
   const listeners = new Set();
   let next = 0;
-  let printed = "";
+  // A machine built with its boot kept starts with that boot printed, as it was, then its live output after.
+  let printed = machine.boot ? new TextDecoder().decode(machine.boot) : "";
   // Terminals open on the console (terminal()): while there is one, it answers the shell's questions.
   let terminals = 0;
   process.onmessage = ({ data }) => {
@@ -238,13 +242,13 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     /**
      * A terminal on the machine's console, for an editor's terminal panel: `write(text)` sends keys as they
      * are, and `listener(text)` is given what the machine prints, starting with the last of what it has
-     * printed so far, so a terminal opened late shows the prompt. While one is open it answers the shell's
+     * printed so far (its boot included, when the build kept it), so a terminal opened late shows the prompt. While one is open it answers the shell's
      * cursor question itself, so this module stops answering it.
      */
     terminal: (listener) => {
       terminals++;
       listeners.add(listener);
-      listener(printed.slice(-4096));
+      listener(printed.slice(-65536));
       return { write: (text) => call("input", { text: String(text) }), close: () => { if (listeners.delete(listener)) terminals--; } };
     },
     /**

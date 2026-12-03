@@ -15,6 +15,10 @@ on:
         description: "Also build the machine (build-x64.mjs --debian --pin) and keep its pieces"
         type: boolean
         default: false
+      desktop_build:
+        description: "Only build the desktop machine (build-x64.mjs --debian-desktop --pin) and keep its pieces"
+        type: boolean
+        default: false
   push:
     branches: ["debian/**", "phase2/debian-desktop"]
     paths: ["shell/machine/debian/**", "shell/machine/build-x64.mjs", "shell/machine/base.json", ".github/workflows/debian.yml"]
@@ -27,6 +31,7 @@ jobs:
   # The root is the same bytes every time it is made (root.sh pins the archive and every timestamp): made twice here,
   # in two folders, and the job fails unless the kernel, the initrd and the disk have one SHA-256 each.
   same-bytes:
+    if: ${{ !inputs.desktop_build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -52,6 +57,7 @@ jobs:
             ${{ runner.temp }}/a/manifest.txt
             ${{ runner.temp }}/a/SHA256SUMS
   probe:
+    if: ${{ !inputs.desktop_build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -83,6 +89,7 @@ jobs:
   # root's shell on the machine's display with 1.5 GiB of RAM. Kept: the console, and the screen once the desktop is
   # drawn and once Firefox has run, as PNGs.
   desktop:
+    if: ${{ !inputs.desktop_build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
@@ -142,3 +149,33 @@ jobs:
             shell/machine/base.json
             ${{ runner.temp }}/debian/SHA256SUMS
             ${{ runner.temp }}/debian/packages.txt
+  # The desktop machine, by hand (desktop_build): the desktop root booted once by build-x64.mjs --debian-desktop --pin,
+  # X and Firefox started on its display and the snapshot taken with both drawn. Kept as debian-desktop-machine.
+  build-desktop:
+    if: ${{ inputs.desktop_build }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The tools that make a Debian root
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap debian-archive-keyring e2fsprogs zstd xz-utils
+      - name: Debian 13's desktop root
+        run: sudo VARIANT=desktop sh machine/debian/root.sh "$RUNNER_TEMP/desktop" && sudo chown -R "$USER" "$RUNNER_TEMP/desktop"
+      - name: The desktop machine, booted once and published by name
+        env:
+          DEBIAN_ROOT: ${{ runner.temp }}/desktop
+        run: node --max-old-space-size=14336 machine/build-x64.mjs --debian-desktop --pin
+      - name: Keep the machine
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-desktop-machine
+          path: |
+            shell/machine/dist/kappa
+            shell/machine/dist/machine.json
+            shell/machine/base.json
+            ${{ runner.temp }}/desktop/SHA256SUMS
+            ${{ runner.temp }}/desktop/packages.txt

@@ -1064,5 +1064,45 @@
       "bytes": 479537533,
       "instructions": 11938000000
     }
+  },
+  "debianDesktop": {
+    "comment": "Debian 13 (trixie)'s desktop: the same kernel, emulator and command line as debian, booted from the desktop root (machine/debian/root.sh with VARIANT=desktop: Xorg with the modesetting driver on bochs-drm, Xfce's window manager, panel and terminal, and Firefox ESR, from Debian's snapshot archive of 2026-12-01), its own initrd and disk each used only with the SHA-256 here. machine/build-x64.mjs --debian-desktop boots it as debian, starts X from root's shell (startx, root's xinitrc), waits until X answers and half the screen is drawn, opens Firefox ESR and gives it `browser` instructions, and snapshots root's shell with the desktop on the display. RAM is 1.5 GiB, for Firefox.",
+    "root": {
+      "vmlinuz": {
+        "sha256": "f080f76ab2012d27d408635dab803f4cda43f706639c8f98515702762df60b2d"
+      },
+      "initrd.img": {
+        "sha256": "862a0a7bd00b66ae75ba68c175e8e4723d84f0c89b1db32a1031a3384389ccf7"
+      },
+      "disk.img": {
+        "sha256": "db26b8b40850714d6b5e8f3cc04330f49f9f4e7e47d99dbbff138b1032e4be84"
+      }
+    },
+    "files": {
+      "emulator.mjs": {
+        "path": "pkg/holospaces_web.js",
+        "sha256": "c66b5a086220f9665052fceeaf65e9d8c42af4ebe240b46a2bc1a1c5501e64bb",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/efd0d6dcffe79c2ddb9309f2f5952bd6c43b2ccb4a42a8cfe3249516ce658bbe"
+      },
+      "emulator.wasm": {
+        "path": "pkg/holospaces_web_bg.wasm",
+        "sha256": "cff6fc80ad6b432cd44b9bdac9c54ad695e8b21529892847229789bcbe5c6c16",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/f55b2b008a69230284bcf8e2870f2023195d8808021784cd6db86503904205e6"
+      }
+    },
+    "ram": 1610612736,
+    "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600",
+    "display": {
+      "width": 1024,
+      "height": 768
+    },
+    "settle": 4000000000,
+    "browser": 40000000000,
+    "warm": [
+      "date -s @1796083200 >/dev/null; command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; echo hs-clock-\"\"set",
+      "ls",
+      ". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m",
+      "systemctl is-system-running"
+    ]
   }
 }

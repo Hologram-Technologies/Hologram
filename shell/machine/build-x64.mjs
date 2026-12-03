@@ -19,6 +19,11 @@
 //                                       as machine/debian/root.sh makes them into <folder>, each used only
 //                                       with its pinned SHA-256; systemd boots it to a login prompt, and the
 //                                       snapshot is taken at root's shell as Alpine's is
+//   DEBIAN_ROOT=<folder> node machine/build-x64.mjs --debian-desktop [--pin]
+//                                       Debian 13's desktop root (root.sh with VARIANT=desktop; base.json's
+//                                       debianDesktop): booted the same way, then X started from root's shell as a
+//                                       person would (its xinitrc: Xfce's panel, terminal and window manager) and
+//                                       Firefox ESR opened, and the snapshot taken once both have drawn
 //
 // machine/build.mjs runs this as its last step. Run on its own, it adds its part to the manifest
 // machine/dist/machine.json already holds and leaves the rest as it is.
@@ -91,6 +96,8 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   // not from Alpine's ISO. It shares x64's emulator and arch; it has no apk mirror.
   const rooted = Boolean(own.root);
   const desktop = variant !== "x64" && !rooted ? own : null;
+  // A rooted distribution with a display (debianDesktop): its screen is the app, as an Alpine desktop's is.
+  const screened = desktop ?? (rooted && own.display ? { ram: own.ram, width: own.display.width, height: own.display.height } : null);
   // Its mirror is x64's with its packages added, so it is pinned by a list of its own (`mirrorList`).
   const x64 = desktop
     ? { ...base.x64, ...own, mirror: { ...base.x64.mirror, list: own.mirrorList, packages: [...base.x64.mirror.packages, ...own.packages] } }
@@ -184,7 +191,9 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   const started = performance.now();
   let out = "";
   let chunks = 0;
-  const LIMIT = (desktop ? 360 : 90) * 60_000;
+  // What the console printed booting, up to its login prompt and the login typed: kept with a rooted machine's record.
+  let boot = null;
+  const LIMIT = (screened ? 360 : 90) * 60_000;
   // Run until `seen` holds for what was printed since `from`; the shell's cursor question is answered.
   const until = async (what, from, seen) => {
     for (;;) {
@@ -205,6 +214,7 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
     chunks = Math.round((x64.snapshot.instructions ?? 0) / CHUNK);
   } else {
   await until("Alpine's login prompt", 0, (o) => /login: $/.test(o));
+  if (rooted) boot = `${out}root\r\n`;
   let mark = out.length;
   machine.feed_input(enc.encode("root\n"));
   await until("root's shell", mark, (o) => /\n[^\n]*# $/.test(o));
@@ -255,6 +265,7 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
     if (performance.now() - started > LIMIT) throw new Error("the console was not quieted:\n" + out.slice(-400));
   }
   if (desktop) await startDesktop(desktop, machine, { until, pumpNet, enc, mark: () => out.length, count: () => chunks++, started, limit: LIMIT });
+  if (rooted && own.display) await startDebianDesktop(own, machine, { until, pumpNet, enc, mark: () => out.length, count: () => chunks++, output: () => out, started, limit: LIMIT });
   // A little longer, so the snapshot is of a shell waiting at its prompt, not one still drawing it.
   for (let i = 0; i < 4; i++) { machine.run(CHUNK); chunks++; out += dec.decode(machine.terminal_delta()); }
   }
@@ -274,11 +285,11 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   console.log(`machine/dist: ${snapshotFile} ${packed.length} bytes`);
   const prompt = (out.match(/\n([^\n]*?# )$/) ?? [, ""])[1];
   // The screen's place in RAM: the display's framebuffer is the top 8 MiB, its first line at `first`.
-  const mode = desktop ? machine.displayMode() : null;
-  const screen = mode ? { from: desktop.ram - 8 * 1024 * 1024 + mode[4] * mode[3] * 4, bytes: mode[1] * mode[3] * 4 } : null;
+  const mode = screened ? machine.displayMode() : null;
+  const screen = mode ? { from: screened.ram - 8 * 1024 * 1024 + mode[4] * mode[3] * 4, bytes: mode[1] * mode[3] * 4 } : null;
   const named = await namedForm(emulator, machine, dec, enc, mirror, screen, x64.warm);
-  const display = desktop ? { width: desktop.width, height: desktop.height } : null;
-  const record = await writeMachineRecord({ arch: x64.arch, module: files["emulator.mjs"], wasm: files["emulator.wasm"], packed, sha256: found.sha256, bytes: found.bytes, prompt, named, mirror: mirror?.label ?? null, display });
+  const display = screened ? { width: screened.width, height: screened.height } : null;
+  const record = await writeMachineRecord({ arch: x64.arch, module: files["emulator.mjs"], wasm: files["emulator.wasm"], packed, sha256: found.sha256, bytes: found.bytes, prompt, named, mirror: mirror?.label ?? null, display, boot });
   console.log(`machine/dist/kappa: the machine is ${record}`);
   return {
     arch: x64.arch,
@@ -297,6 +308,59 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
  * start at this speed takes tens of billions of instructions (GTK reads each icon through glycin's
  * sandboxed loaders).
  */
+/** The share of the screen's pixels that are not black. */
+function coveredOf(machine) {
+  const mode = machine.displayMode();
+  if (!mode) return 0;
+  const [w, h, , line, first] = mode;
+  const fb = new Uint32Array(machine.framebuffer().slice().buffer);
+  let lit = 0;
+  for (let y = first; y < first + h; y++) for (let x = 0; x < w; x++) if (fb[y * line + x] & 0xffffff) lit++;
+  return lit / (w * h);
+}
+
+/**
+ * Debian's desktop, started from root's shell as a person would: `startx` (root's xinitrc, machine/debian/desktop:
+ * a background, Xfce's panel and terminal, its window manager), X known to be up once it answers (xset q), the
+ * screen run until half of it is lit and for `settle` more instructions, then Firefox ESR opened and given
+ * `browser` instructions to draw its window. Every command's status is checked.
+ */
+async function startDebianDesktop(own, machine, { until, pumpNet, enc, mark, count, output, started, limit }) {
+  const ask = async (command, tag) => {
+    const from = mark();
+    machine.feed_input(enc.encode(`${command}; echo ${tag}-$?\n`));
+    let status = null;
+    await until(tag, from, (o) => { const m = new RegExp(`\\n${tag}-(\\d+)\\r?\\n[^\\n]*# $`).exec(o.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")); if (m) status = m[1]; return m !== null; });
+    if (status !== "0") throw new Error(`${command} ended ${status}:\n${output().slice(from - 200)}`);
+  };
+  const run = async (instructions, what, done = () => false) => {
+    for (let i = 1; i <= instructions / CHUNK; i++) {
+      if (machine.run(CHUNK)) throw new Error(`the machine halted ${what}`);
+      await pumpNet();
+      count();
+      machine.terminal_delta();
+      if (i % 50 === 0 && done()) return i;
+      if (performance.now() - started > limit) throw new Error(`no ${what} in ${limit / 60_000} minutes`);
+    }
+    return null;
+  };
+  await ask("(startx >/tmp/x.log 2>&1 &)", "x-started");
+  await ask("for i in $(seq 1 600); do DISPLAY=:0 xset q >/dev/null 2>&1 && break; sleep 1; done; DISPLAY=:0 xset q >/dev/null 2>&1", "x-up");
+  console.log(`Debian desktop: X answered, ${Math.round((performance.now() - started) / 1000)} s`);
+  const drawn = await run(own.desktopLimit ?? 60e9, "drawing the desktop", () => coveredOf(machine) >= 0.5);
+  if (drawn === null) throw new Error("the desktop never covered half the screen");
+  await run(own.settle ?? 4e9, "settling the desktop");
+  console.log(`Debian desktop: drawn, ${Math.round((performance.now() - started) / 1000)} s`);
+  if (own.browser) {
+    await ask("(DISPLAY=:0 firefox-esr >/tmp/firefox.log 2>&1 &)", "firefox");
+    await run(own.browser, "Firefox's start");
+    await ask("pgrep -x firefox-esr >/dev/null", "firefox-up");
+    console.log(`Debian desktop: Firefox open, ${Math.round((performance.now() - started) / 1000)} s`);
+  }
+  // Root's shell is the console again, its prompt the last thing printed, as the snapshot of any other machine.
+  await ask("clear", "desktop");
+}
+
 async function startDesktop(desktop, machine, { until, pumpNet, enc, mark, count, started, limit }) {
   const conf = desktop.xorg.join("\\n");
   let from = mark();
@@ -513,7 +577,7 @@ async function namedForm(emulator, machine, dec, enc, mirror, screen = null, war
   };
 }
 
-export async function writeMachineRecord({ arch, module, wasm, packed, sha256: whole, bytes, prompt, named, mirror = null, display = null }) {
+export async function writeMachineRecord({ arch, module, wasm, packed, sha256: whole, bytes, prompt, named, mirror = null, display = null, boot = null }) {
   await mkdir(at("./dist/kappa"), { recursive: true });
   const put = async (content) => { const name = label(content); await writeFile(at(`./dist/kappa/${name.slice(7)}`), content); return name; };
   // What a page fetches whole before the machine runs is also published gzipped (`gz`: the label of each
@@ -525,6 +589,7 @@ export async function writeMachineRecord({ arch, module, wasm, packed, sha256: w
   if (mirror) record.mirror = mirror;
   // A machine with a screen: the page draws it on a canvas and hands it the keyboard and pointer.
   if (display) record.display = display;
+  if (boot) record.boot = await put(Buffer.from(boot, "utf8"));
   if (named) {
     const cold = [];
     for (const p of named.coldPacks) cold.push(await put(p));
@@ -546,7 +611,7 @@ export async function writeMachineRecord({ arch, module, wasm, packed, sha256: w
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const pinning = process.argv.includes("--pin");
-  const variant = process.argv.includes("--desktop") ? "x64desktop" : process.argv.includes("--debian") ? "debian" : "x64";
+  const variant = process.argv.includes("--desktop") ? "x64desktop" : process.argv.includes("--debian-desktop") ? "debianDesktop" : process.argv.includes("--debian") ? "debian" : "x64";
   const base = JSON.parse(await readFile(at("./base.json"), "utf8"));
   const part = await buildX64(base, { pinning, variant });
   if (pinning) {
