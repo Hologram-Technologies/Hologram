@@ -1,0 +1,92 @@
+# Holo Build: implementation plan
+
+2026-12-03. Status: proposed. This is the work order for `holo-build-cursor-replacement-prompt.md`; the map it closes is `docs/CURSOR-CAPABILITY-MAP.md`. The prompt says what must be true; this says in what order to build it and what each step waits on.
+
+## 1. Answer
+
+Three phases, 31 steps. Eleven Phase 1 steps can start now; the rest wait on a pull request landing, an owner decision or an upstream change, each named beside the step.
+
+The critical path is short: the kernel change (step 1.6) waits on #26, and nearly everything a person sees waits on nothing but work. So Phase 1 starts with what is unblocked: the inventory (done, section 2), the cold start on the tools that work today, and LexLean in the editor.
+
+Sizes are S (one change, one test), M (a module and its tests), L (a kernel word or a surface across the shell and the extension). No dates: nothing here has been measured for effort.
+
+## 2. Step 1.0, done: what the pinned LexLean answers
+
+Called on 2026-12-03 in Node 22 on one Windows desktop, through prism-code 0.11.14's own runner (`src/journey/lexlean-wasm.mjs`), on the template `init` writes (two modules). Reproduce with `shell/measure-lexlean.mjs` (branch `phase1/lexlean-inventory`). Node figures, not browser figures.
+
+| Asked | Answer | Consequence |
+|---|---|---|
+| `--version` | lexlean 0.4.3, language 1.0, lean-toolchain v4.32.2, variant check-only | the Prism skill calls the language 1.2; the compiler reports 1.0. Not resolved here |
+| The module's exports | `memory`, `_start`, `__main_void`, and nothing else; imports only `wasi_snapshot_preview1` | it is the command-line program. The SDK's `assemble`, `read_module`, `write_module`, `declaration_spans` are unreachable. "A module handed over as data" needs upstream (lexlean#666) |
+| `check --diagnostic-format json` | works. Median 48 ms over 7 runs (41 to 69) | checking as a person types is within reach for a small project; the 100 ms target stands, to be measured in three browsers |
+| A diagnostic | code, message, severity, path, line and column start and end, byte start and end | squiggles and the Problems panel need nothing new |
+| `explain <code>` | works. Median 18 ms | a refusal can carry its explanation today with a second call; lexlean#665 is a convenience |
+| `fmt --check` | works, 55 ms. It reports the template's own `src/App.lex.tex` as not canonical (LLL1003) | a finding for prism-code's template: `init` writes a module `fmt` would rewrite |
+| `fmt` (rewrite) | refused, LLV7010: this host has no file lock, so it runs no command that changes the project | no format on save in the tab today. Needs a form of `fmt` that prints instead of writing |
+| `build` | refused, LLV7010, the same cause | no `declarations` or `maps`, so hover and go to definition have no data in the tab. Upstream request U5 is now a request, not a test |
+| `verify` | refused, LLV7010 | the tab proves through prism-code's own kernel path, as today |
+| `snapshot` | works, 60 ms | as the shell uses it today |
+| `production targets` | works | as the Holospace session found |
+| `production verify-artifact --help` | answers | the command is in the check-only module. A real run needs a bundle, which LexLean's validation has only just produced. Still untested |
+| `assemble`, `lexicon`, `declare`, `lean-modules` | unrecognised subcommand | no data form, no lexicon read in this build |
+
+What this changes in the prompt and the map: "no syntax to begin" cannot be met in the tab until lexlean#666 lands; format on save and hover wait on upstream too; the keystroke check and self-explaining refusals are achievable now.
+
+## 3. Phase 1. Model first, and it feels like Cursor
+
+Gate 1: a recorded session in each engine (open, New app, ask the agent for a rule with a guarantee, watch it fail and fix it, keep the hunks, see "verified" inside the budget, with only allowed hosts in the network log).
+
+| # | Step | Where | Waits on | Size |
+|---|---|---|---|---|
+| 1.0 | Inventory of the pinned LexLean | `shell/measure-lexlean.mjs`, section 2 | done | S |
+| 1.1 | Refusals that explain themselves: a failed check's result carries each code's `explain` entry, prism-code's remediation, and Lean's message at its line | `agent-prism.mjs`, `toolchain-job.mjs` (one more LexLean run per distinct code, remembered by code); `test/agent-prism.test.mjs` | nothing | S |
+| 1.2 | lexlean-mcp's names for what works: `lexlean_check`, `lexlean_snapshot`, `lexlean_explain`, `lexlean_format` (check only), each a tool the tool word classes as read; the draft and lexicon tools answer `notsupported` with the upstream issue named | `agent-tools.mjs`; a parity test against lexlean-mcp's recorded vectors | nothing (D24 is decided) | M |
+| 1.3 | The skill reaches an outside agent: the pinned skill as the bridge's server instructions and as an MCP prompt | `agent-mcp.mjs`, `mcp-bridge/` | nothing | S |
+| 1.4 | The cold-agent test: one sentence in, a verified build out, with recorded turns that use only what the tab hands over; reports turns and seconds | `test/agent-cold.test.mjs`, then a browser test | 1.1, 1.2 | M |
+| 1.5 | LexLean in the editor, the part that works today: diagnostics as you type (debounced `check` in the kept worker), the Problems panel, a verdict in the status bar, `fmt --check` shown as a hint | `ide-extension/extension.js`, `ide-bridge.mjs` (`ai.lexlean.check`), `diagnostics.mjs`; `test/ide-extension.test.mjs`, a browser test | nothing for the holospace's side; Prism IDE must forward document changes (its contract, Q16) | M |
+| 1.6 | The kernel change, as one: HK-71 amended (an agent refused in `open` mode; `path` gains `lexlean`, `register`, `page`), HK-61 gains `check`, new words `steer` and `compact` | `shell/test/specs/*.json`, `tools/kernel-words/`, `agent/`, the agent kernel's holo and the shell's pin together | #26 landed (it rebuilds the same kernel); Q9, Q10; the owner naming who makes it | L |
+| 1.7 | The body of 1.6: the `source` word's facts from the path; Tab and Edit Selection off outside LexLean modules; an agent's branch refusing every other write | `agent-branch.mjs`, `agent-session.mjs`; `test/agent-source.test.mjs` | 1.6 | M |
+| 1.8 | Registers without an agent writing them: the agent proposes a row and a scenario, the person's yes writes them | `agent-session.mjs`, the panel | Q19b | M |
+| 1.9 | Derived files read-only with their banner; the verdict badge; the guarantees view | the extension; `agent-speculate.mjs` for the badge | nothing | M |
+| 1.10 | Tab's check in the body: a suggestion applied to a copy, checked, dropped if refused | `agent-session.mjs` (`ai.complete`, `ai.next`) | 1.6 for the word; the body can land first behind the existing `ghost` answer | M |
+| 1.11 | Queue, send now, steer, stop; the context ring; compaction | `agent-session.mjs`, the panel | 1.6 | L |
+| 1.12 | The key table at parity, with a test that replays every row and names the keys a browser kept | `ide-extension/package.json`; a browser test | Q5, Q6 for four rows; the rest nothing | S |
+| 1.13 | The settings window under Ctrl+Shift+J with Cursor's section names | `agent-panel.mjs` | nothing | M |
+| 1.14 | Agents layout and chat tabs | the extension | Q4 | L |
+| 1.15 | Edit to verdict inside 1,000 ms in each engine: land #32; give WebKit a kept worker or report the miss; a keystroke latency test | `toolchain.mjs`, `test/latency.browser.test.mjs` | #32 landed; Q13 if WebKit misses | M |
+| 1.16 | Register CP-C28 to C30, C37, C38, CP-M1, M3, M4 at `open`; the planted defects in `agent/model/brief.toml`; `prism-code defects`, `brief`, `build`, `verify` | `agent/` | 1.6 | S |
+
+Startable now, in this order: 1.1, 1.2, 1.3, 1.4, then 1.5, 1.9, 1.12, 1.13 in parallel. 1.10's body and 1.15 can run beside them.
+
+## 4. Phase 2. Feature complete
+
+Gate 2: no row of the map at absent or partial without an owner's decision beside it, and a real Cursor project fixture passing whole in three engines.
+
+| # | Step | Word | Waits on | Size |
+|---|---|---|---|---|
+| 2.1 | Skills, custom agents and commands from the workspace; a skill used as a mode; user rules | `extend` (HK-79) | Phase 1's kernel change in; Q7 | L |
+| 2.2 | Plugins by label | `extend` | Q11 | M |
+| 2.3 | Deeplinks | `link` (HK-78) | nothing | M |
+| 2.4 | MCP sign-in in the tab; resources and prompts; SSE | `authorize` (HK-82) | nothing | L |
+| 2.5 | Source control, pull requests, review of one, a drafted commit message | `vcs` (HK-81) | Q8 | L |
+| 2.6 | The browser tool and annotation on the app's own View | `drive` (HK-80) | nothing | L |
+| 2.7 | The data form and the vocabulary lookup, once upstream gives them: `lexlean_draft_assemble`, `lexlean_lexicon_search` | none | lexlean#666, #667, then a prism-code release that pins them | M |
+| 2.8 | Format on save, hover, go to definition | none | upstream: `fmt` and `declarations`, `maps` without a write | M |
+| 2.9 | Images in a prompt; side chats and forks; a goal; @Chats; edits predicted in other files; Auto over granted models; CLI output formats; VS Code import | none | #26 for images; Q12 for more providers | M each |
+| 2.10 | Agent Review after a commit, quick or deep; a security review skill | `review` (exists) | 2.5 | S |
+
+## 5. Phase 3. Projection, and proof of replacement
+
+Gate 3: every row at its target or beside a recorded decision, and the README saying about projection only what the evidence supports.
+
+| # | Step | Waits on | Size |
+|---|---|---|---|
+| 3.1 | `project` (HK-75): the word, and the label on every derived file | Q2 | L |
+| 3.2 | Rust's gate: the differential test, byte-identical output, certificates, the planted defect, taken from LexLean's repository pinned by label | LexLean's validation with a full result; Q3 | L |
+| 3.3 | Replaying a bundle in the tab with `production verify-artifact` | a published bundle; untested today | M |
+| 3.4 | The switch test on a second machine; offline; Safari itself if Q14 says so | Phases 1 and 2 | M |
+| 3.5 | Security review of all three phases; the comparison table | everything | M |
+
+## 6. What only the owner can unblock
+
+In the order they hold work up: who makes the HK-71 change and when #26 lands (1.6 and everything after it); Q19b (1.8, and the agent's loop for any new capability); Q4, Q5, Q6 (the window); Q9 and Q10 (how words are amended and numbered); Q1a (the agent's terminal in a code project).
