@@ -2017,6 +2017,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      page.on("crash", () => console.log(`# ${name}: the page crashed ${Date.now() - opened} ms after it was opened`));
       const opened = Date.now();
       await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 180_000 });
