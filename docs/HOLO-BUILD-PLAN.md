@@ -78,11 +78,11 @@ Gate 2: no row of the map at absent or partial without an owner's decision besid
 
 | # | Step | Word | Waits on | Size |
 |---|---|---|---|---|
-| 2.1 | Skills, custom agents and commands from the workspace; a skill used as a mode; user rules | `extend` (HK-79) | Phase 1's kernel change in; Q7 | L |
-| 2.2 | Plugins by label | `extend` | Q11 | M |
+| 2.1 | Skills, custom agents and commands from the workspace; a skill used as a mode; user rules | `extend` (HK-79) | the `extend` word placed in the kernel (its table is written). Q7 answered 2026-12-03: no hooks, so nothing of this step waits on them. The body can be built against the table now | L |
+| 2.2 | Plugins by label | `extend` | Q11 answered 2026-12-03: by label only, Cursor's format read, no marketplace. Waits on 2.1's loader and the `extend` word | M |
 | 2.3 | Deeplinks | `link` (HK-78) | nothing | M |
 | 2.4 | MCP sign-in in the tab; resources and prompts; SSE | `authorize` (HK-82) | nothing | L |
-| 2.5 | Source control, pull requests, review of one, a drafted commit message | `vcs` (HK-81) | Q8 | L |
+| 2.5 | Source control, pull requests, review of one, a drafted commit message | `vcs` (HK-81) | Q8 answered 2026-12-03: the code host's API with the person's token, no git engine in the tab. Waits on the `vcs` word (its table is written); the body can be built against the table now | L |
 | 2.6 | The browser tool and annotation on the app's own View | `drive` (HK-80) | nothing | L |
 | 2.7 | The data form and the vocabulary lookup, once upstream gives them: `lexlean_draft_assemble`, `lexlean_lexicon_search` | none | lexlean#666, #667, then a prism-code release that pins them | M |
 | 2.8 | Format on save, hover, go to definition | none | upstream: `fmt` and `declarations`, `maps` without a write | M |
