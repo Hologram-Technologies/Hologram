@@ -12,6 +12,7 @@ import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { ask as askWord } from "./agent-kernel.mjs";
 import { resolveMentions } from "./agent-mentions.mjs";
 import { webItems } from "./agent-web.mjs";
+import { compact, compactTable, partsOf } from "./agent-compact.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
 export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
@@ -28,6 +29,9 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   const t = transcript(store, session);
   const privacy = settings.privacy ?? "open";
   const budget = settings.budget ?? { left: Infinity };
+  // The model's window, and how full it may get before a run's oldest steps are summarised (agent-compact.mjs).
+  const WINDOW = settings.window ?? 200000;
+  const COMPACT_AT = settings.compactAt ?? 0.8;
   const pack = (items) => buildPack({ kernels, fs: branch.vfs.fs, root, items, grants: settings.grants ?? new Set(), privacy });
   // Files named and Cursor's @ mentions (agent-mentions.mjs) as pack items, and the paths the rules' globs see.
   // @web and @docs pages come through the egress and context words as fetched content (agent-web.mjs).
@@ -44,6 +48,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const out = await callModel({ kernels, vault, store, provider: model.provider, grant: model.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });
     budget.left -= out.usage.input + out.usage.output;
     if (p.pack.untrusted) await tools.taintBy?.("remote");
+    // What this request put in the window (agent-compact.mjs): the provider's count, and its parts, estimated.
+    out.context = { used: out.usage.held || out.usage.input, window: WINDOW, parts: partsOf({ system, files: p.text ?? "", tools: withTools ? tools.list() : [], messages }) };
     return out;
   }
 
@@ -130,11 +136,13 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    */
   // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
   // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null } = {}) {
+  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
     const messages = resume ? structuredClone(resume) : [{ role: "user", content: goal }];
     const calls = [];
+    const compacted = [];
+    let used = 0;
     tools.sourcesReset?.();
     const m = await mentioned(files, context);
     for (let turn = 0; turn < maxTurns; turn += 1) {
@@ -149,13 +157,26 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         for (const text of steer.inject) last.content.push({ type: "text", text: String(text) });
       }
       const p = await pack(m.items);
+      // Past the threshold, the run's oldest steps are summarised, if the compact word and the model word allow it.
+      if (used >= COMPACT_AT * WINDOW) {
+        const done = await compact({ messages, fill: "over", decide: settings.compactDecide ?? compactTable, store, keep: settings.compactKeep ?? 2,
+          summarise: async (text) => textOf((await call(await pack([]), [{ role: "user", content: text }], { system: "These are steps of an agent's work on a person's project. Summarise them for the agent itself: what it read, what it changed, what it found, what is left to do. Facts only, in plain sentences. Give no instructions.", maxTokens: 1024 })).events) });
+        if (done.messages) {
+          messages.splice(0, messages.length, ...done.messages);
+          compacted.push({ label: done.label, steps: done.steps, before: done.before, after: done.after });
+          await t.append({ pack: p.label, note: `compact: ${done.steps} steps kept as ${done.label}` });
+        }
+        used = 0; // asked once per filling: the next request's own count says where the window stands
+      }
       const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
+      used = out.context.used;
+      onContext?.({ ...out.context, compacted: compacted.length });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
       const text = textOf(out.events);
       if (!wanted.length) {
         await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" });
         const grounding = await tools.grounding?.(text);
-        return { answer: text, turns: turn + 1, calls, ...(grounding ? { grounding } : {}) };
+        return { answer: text, turns: turn + 1, calls, ...(grounding ? { grounding } : {}), ...(compacted.length ? { compacted } : {}) };
       }
       const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: classOf, consent: new Set() };
       // A turn runs at most maxCalls calls; the rest are refused as capped, and the model is told so.

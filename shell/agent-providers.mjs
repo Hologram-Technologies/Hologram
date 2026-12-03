@@ -77,7 +77,7 @@ export const anthropic = Object.freeze({
     const blocks = new Map();
     for await (const { data } of sse(body)) {
       const m = parse(data); if (!m) continue;
-      if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0 };
+      if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0) };
       else if (m.type === "content_block_start") blocks.set(m.index, { ...m.content_block, json: "" });
       else if (m.type === "content_block_delta") {
         if (m.delta?.type === "text_delta") yield { type: "text", text: m.delta.text };

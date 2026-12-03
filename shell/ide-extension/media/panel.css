@@ -119,6 +119,12 @@ textarea::placeholder { color: var(--faint); }
 .pick.mode { background: var(--surface-2); }
 .pick svg { width: 13px; height: 13px; }
 .kbd { color: var(--faint); font-size: 11px; }
+.ring { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: 0 2px; cursor: default; }
+.ring[hidden] { display: none; }
+.ring svg { width: 16px; height: 16px; }
+.ring .track { stroke: var(--surface-3); }
+.ring .fill { stroke: var(--muted); }
+.ring.high .fill { stroke: var(--text); }
 .send { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--text); color: #111; margin-left: 4px; }
 .send:disabled { background: var(--surface-3); color: var(--faint); cursor: default; }
 .send.stop { background: var(--surface-3); color: var(--text); }

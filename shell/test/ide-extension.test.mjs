@@ -114,7 +114,8 @@ test("review: the panel's send runs the agent with a checkpoint first; Keep and 
   assert.match(webview.html, /script-src 'nonce-[0-9a-f]{32}'/);
   await webview.receive({ type: "send", id: 1, text: "Make a and c bigger", mode: "agent", context: ["app/main.js"] });
   const streamed = posted.filter((m) => m.type === "stream");
-  assert.deepEqual(streamed.map((m) => m.kind), ["tool", "calls", "text"], "the tool call, its result, then the answer's text, as they happened");
+  // After each request to the model, how full its window was (the context ring) is told too.
+  assert.deepEqual(streamed.map((m) => m.kind), ["tool", "context", "calls", "text", "context"], "the tool call, its result, then the answer's text, as they happened");
   assert.ok(posted.indexOf(streamed[0]) < posted.findIndex((m) => m.type === "answer"), "progress arrives before the answer");
   const done = posted.find((m) => m.type === "answer");
   assert.equal(done.result.answer, "Changed a and c.");

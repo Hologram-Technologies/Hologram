@@ -324,3 +324,46 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// The context ring (docs/HOLO-BUILD-PLAN.md, step 1.11): hidden until the agent's first request says how full its
+// window was; then a ring by the send button, its numbers in words, per chat.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: the context ring shows how full the agent's window was, in the chat that asked`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      assert.equal(await p.locator(".ring").isHidden(), true, "nothing to show before a request");
+      await p.fill("textarea", "a slow request"); await p.keyboard.press("Enter");
+      await p.waitForSelector(".send.stop");
+      const id = await p.evaluate(() => window.posted.find((m) => m.type === "send").id);
+      const tell = (c) => p.evaluate(([i, x]) => window.postMessage({ type: "stream", stream: i, kind: "context", ...x }, "*"), [id, c]);
+      await tell({ used: 50000, window: 200000, compacted: 0, parts: { rules: 1200, files: 30000, tools: 2000, pinned: 40, turns: 6000, results: 10760, summaries: 0, total: 50000 } });
+      await p.waitForSelector(".ring:not([hidden])");
+      assert.equal(await p.getAttribute(".ring", "data-percent"), "25");
+      const said = await p.getAttribute(".ring", "aria-label");
+      assert.match(said, /Context: 25% \(50,000 of 200,000 tokens at the agent's last request\)/);
+      assert.match(said, /Rules 1,200, Files 30,000, Tools 2,000, Your messages 40, The agent's turns 6,000, Tool results 10,760/);
+      assert.ok(!said.includes("Summaries") && !said.includes("summarised"));
+      const [dash, around] = (await p.getAttribute(".ring .fill", "stroke-dasharray")).split(" ").map(Number);
+      assert.ok(Math.abs(dash / around - 0.25) < 0.01, "a quarter of the ring is drawn");
+      assert.equal(await p.locator(".thinking").count(), 1, "the run's progress is still shown");
+      await tell({ used: 170000, window: 200000, compacted: 1, parts: { rules: 1200, files: 30000, tools: 2000, pinned: 40, turns: 6000, results: 10760, summaries: 900, total: 50900 } });
+      await p.waitForFunction(() => document.querySelector(".ring").dataset.percent === "85");
+      assert.match(await p.getAttribute(".ring", "aria-label"), /Summaries 900\nEarlier steps summarised once; the full record is kept\./);
+      assert.equal(await p.evaluate(() => document.querySelector(".ring").classList.contains("high")), true);
+      // Another chat has no ring of its own yet; back in the first, it is there again.
+      await p.click('[aria-label="New Chat"]');
+      await p.waitForFunction(() => document.querySelector(".ring").hidden);
+      await p.locator(".tab [role=tab]").first().click();
+      await p.waitForSelector(".ring:not([hidden])");
+      assert.deepEqual(await p.evaluate(() => window.violations ?? []), []);
+      assert.deepEqual(errors, []);
+      if (process.env.SCREENSHOTS) await p.screenshot({ path: join(process.env.SCREENSHOTS, `panel-ring-${name}.png`) });
+    } finally { await browser.close(); }
+  });
+}

@@ -90,3 +90,13 @@ test("a call without steer is served as it always was: at once, with no boundary
   assert.deepEqual(ai.log.map((e) => e.steered), [false, false]);
   assert.deepEqual(await ask(ai, "ai.chat", { question: "hi" }), { answer: "said: hi" });
 });
+
+test("the run's window is told to the editor as numbers only, on the request's own stream", async () => {
+  const told = [];
+  const ai = { run: async (goal, { onContext }) => { onContext({ used: 900.4, window: 1000, compacted: 1, parts: { rules: 10, files: 20, tools: 30, pinned: 4, turns: 5, results: 6, summaries: 7, total: 82, extra: "not a part" }, secret: "nothing else crosses" }); onContext({ used: -1, window: "x", parts: null }); return { answer: goal }; }, chat: async () => ({}) };
+  await answer({ kernels, walled: true, space: {}, build: {}, ai, notify: (m) => told.push(m) }, "ai.run", [{ goal: "a", stream: 7 }]);
+  assert.deepEqual(told, [
+    { stream: 7, kind: "context", used: 900, window: 1000, compacted: 1, parts: { rules: 10, files: 20, tools: 30, pinned: 4, turns: 5, results: 6, summaries: 7, total: 82 } },
+    { stream: 7, kind: "context", used: 0, window: 0, compacted: 0, parts: { rules: 0, files: 0, tools: 0, pinned: 0, turns: 0, results: 0, summaries: 0, total: 0 } },
+  ]);
+});

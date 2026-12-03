@@ -78,7 +78,32 @@
   const modeBtn = el("button", { class: "pick mode", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modeMenu()) } });
   const modelBtn = el("button", { class: "pick", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modelMenu()) } });
   const send = el("button", { class: "send", "aria-label": "Send", title: "Send (Enter)", on: { click: () => (state.running ? stop() : submit()) } });
-  const controls = el("div", { class: "controls" }, modeBtn, modelBtn, el("span", { class: "spacer" }),
+  // The context ring: how full the model's window was at the agent's last request, for the chat that is open.
+  const ring = el("span", { class: "ring", role: "img", hidden: true });
+  {
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 20 20");
+    for (const cls of ["track", "fill"]) { const c = document.createElementNS(NS, "circle"); c.setAttribute("class", cls); c.setAttribute("cx", "10"); c.setAttribute("cy", "10"); c.setAttribute("r", "7"); c.setAttribute("fill", "none"); c.setAttribute("stroke-width", "3"); if (cls === "fill") c.setAttribute("transform", "rotate(-90 10 10)"); svg.append(c); }
+    ring.append(svg);
+  }
+  const RING = 2 * Math.PI * 7;
+  const PARTS = [["rules", "Rules"], ["files", "Files"], ["tools", "Tools"], ["pinned", "Your messages"], ["turns", "The agent's turns"], ["results", "Tool results"], ["summaries", "Summaries"]];
+  function paintRing() {
+    const c = state.tabs[state.tab].context;
+    ring.hidden = !c || !(c.window > 0);
+    if (ring.hidden) return;
+    const share = Math.min(1, c.used / c.window);
+    ring.querySelector(".fill").setAttribute("stroke-dasharray", `${(share * RING).toFixed(2)} ${RING.toFixed(2)}`);
+    ring.classList.toggle("high", share >= 0.8);
+    const n = (x) => Number(x).toLocaleString("en-US");
+    const said = [`Context: ${Math.round(share * 100)}% (${n(c.used)} of ${n(c.window)} tokens at the agent's last request)`,
+      `Estimated by part: ${PARTS.filter(([k]) => c.parts?.[k] > 0).map(([k, name]) => `${name} ${n(c.parts[k])}`).join(", ")}`,
+      ...(c.compacted ? [`Earlier steps summarised ${c.compacted === 1 ? "once" : `${c.compacted} times`}; the full record is kept.`] : [])].join("\n");
+    ring.title = said;
+    ring.setAttribute("aria-label", said);
+    ring.dataset.percent = String(Math.round(share * 100));
+  }
+  const controls = el("div", { class: "controls" }, modeBtn, modelBtn, el("span", { class: "spacer" }), ring,
     el("button", { class: "icon", title: "Add context (@)", "aria-label": "Add context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at")),
     el("button", { class: "icon", title: "Search the web", "aria-label": "Search the web", on: { click: () => addPill({ web: true }) } }, icon("globe")),
     el("button", { class: "icon", title: "Add an image (paste or drop)", "aria-label": "Add an image", on: { click: () => notice("Paste or drop an image into the message.") } }, icon("image")),
@@ -93,6 +118,7 @@
     modeBtn.replaceChildren(icon(mode.icon), el("span", { text: mode.name }), mode.hint ? el("span", { class: "kbd", text: mode.hint }) : null, icon("chev"));
     modelBtn.replaceChildren(el("span", { text: state.model }), icon("chev"));
     input.placeholder = state.running ? "Enter to queue, Ctrl+Enter to send now" : state.thread.length ? "Add a follow-up" : mode.placeholder;
+    paintRing();
     send.replaceChildren(icon(state.running ? "stop" : "up"));
     send.classList.toggle("stop", Boolean(state.running));
     send.disabled = !state.running && !input.value.trim();
@@ -360,6 +386,7 @@
     } else if (m.type === "stream") {
       const live = tabOf(m.stream)?.thread.find((x) => x.role === "thinking" && x.id === m.stream);
       if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
+      if (m.kind === "context") { tabOf(m.stream).context = { used: m.used, window: m.window, parts: m.parts ?? {}, compacted: m.compacted ?? 0 }; paintRing(); return; }
       if (m.kind === "text") live.streamed += m.text;
       else if (m.kind === "tool") live.calls.push({ id: m.id, name: m.name, input: m.input, answer: "running" });
       else if (m.kind === "calls") for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); }
