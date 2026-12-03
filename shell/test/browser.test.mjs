@@ -2017,6 +2017,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      page.on("crash", () => console.log(`# ${name}: the page crashed ${Date.now() - opened} ms after it was opened`));
       const opened = Date.now();
       await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 180_000 });
@@ -2028,6 +2029,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(state.machine.arch, "x86_64");
       assert.equal(state.machine.byName, true, "the machine was resumed by name");
       console.log(`# ${name}: holo-linux's Debian running ${Date.now() - opened} ms after the page was opened (machine: fetch ${state.machine.fetchMs}, emulator ${state.machine.loadMs}, hot pack and resume ${state.machine.resumeMs}; hot pack ${(state.machine.hotBytes / 1e6).toFixed(1)} MB)`);
+      // The machine's counts as the questions start: its instructions since boot are not this page's.
+      const before = await page.evaluate(() => window.holospace.machineStatus());
       const asked = Date.now();
       // What the console showed meanwhile and how the machine stood, said if the answer is not Debian's.
       await page.evaluate(() => { window.__seen = ""; window.holospace.terminal((text) => { window.__seen += text; }); });
@@ -2041,6 +2044,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       console.log(`# ${name}: systemd's verdict ${Date.now() - asked} ms after the first question`);
       const kept = await page.evaluate(async () => { await window.holospace.ask("echo kept-$((6*7)) > /root/kept.txt"); return window.holospace.ask("cat /root/kept.txt"); });
       assert.equal(kept, "kept-42", "the machine keeps what an earlier command did");
+      // How the published compiled code came in (fetched, unpacked, compiled by the browser, installed) and how much
+      // of the guest ran compiled: the figures that decide how fast the machine is in this browser.
+      const run = await page.evaluate(() => window.holospace.machineStatus());
+      const insns = (run.run?.insns ?? 0) - (before.run?.insns ?? 0);
+      const compiledInsns = (run.blocks?.blockInsns ?? 0) - (before.blocks?.blockInsns ?? 0);
+      // The emulator's own time: a part of RAM fetched on the spot stalls it, and that is the network's, not its speed.
+      const stalled = (run.demandedMs ?? 0) - (before.demandedMs ?? 0);
+      const ms = (run.run?.ms ?? 0) - (before.run?.ms ?? 0) - stalled;
+      console.log(`# ${name}: Debian's compiled code: fetched ${run.compiledFetchedAt ?? "-"} ms, unpacked ${run.compiledUnpackedAt ?? "-"}, module ${run.compiledModuleAt ?? "-"}, installed ${run.compiledAt ?? "-"}${run.compiledError ? `, error ${run.compiledError}` : ""}`);
+      console.log(`# ${name}: while asked: ${(insns / 1e6).toFixed(0)} M instructions, ${(100 * compiledInsns / Math.max(1, insns)).toFixed(1)}% of them compiled, ${(insns / Math.max(1, ms) / 1e3).toFixed(1)} M/s running; ${stalled} ms stalled on ${(run.demanded ?? 0) - (before.demanded ?? 0)} parts fetched on the spot (${(run.retries ?? 0) - (before.retries ?? 0)} refused)`);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
