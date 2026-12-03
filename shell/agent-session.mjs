@@ -130,7 +130,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    */
   // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
   // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity } = {}) {
+  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const classOf = MODES[mode] ?? settings.allowed ?? "write";
     const messages = resume ? structuredClone(resume) : [{ role: "user", content: goal }];
@@ -139,6 +139,15 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const m = await mentioned(files, context);
     for (let turn = 0; turn < maxTurns; turn += 1) {
       if (turn >= stopAfter) return { answer: null, turns: turn, calls, suspended: { goal, messages: structuredClone(messages), mode } };
+      // Between turns (agent-steer.mjs): the person's stop ends the run here, its branch as it is; what they sent
+      // "now" joins the last message to the model, after the tools' results.
+      const steer = boundary?.();
+      if (steer?.stop) return { answer: null, turns: turn, calls, stopped: "person" };
+      if (steer?.inject?.length) {
+        const last = messages[messages.length - 1];
+        if (typeof last.content === "string") last.content = [{ type: "text", text: last.content }];
+        for (const text of steer.inject) last.content.push({ type: "text", text: String(text) });
+      }
       const p = await pack(m.items);
       const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
