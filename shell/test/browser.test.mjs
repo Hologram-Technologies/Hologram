@@ -1227,7 +1227,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.reload();
       await ready(page);
       assert.equal(await marked(), "later");
-      await page.waitForFunction(async (expected) => { const held = (await caches.keys()).filter((key) => key.startsWith("holospace-shell-")); return held.length === 1 && held[0] === expected; }, `${first[0]}-later`);
+      // Asked until it is so. Not page.waitForFunction with an async function: that is given a promise, takes it for a
+      // yes at once, and so waits for nothing.
+      const heldReleases = () => page.evaluate(async () => (await caches.keys()).filter((key) => key.startsWith("holospace-shell-")));
+      let heldNow = await heldReleases();
+      for (let i = 0; i < 100 && !(heldNow.length === 1 && heldNow[0] === `${first[0]}-later`); i++) { await page.waitForTimeout(100); heldNow = await heldReleases(); }
+      assert.deepEqual(heldNow, [`${first[0]}-later`], "the earlier release is gone and the later one is the only one held");
       assert.equal(await page.isVisible("#release"), false);
 
       // With no network at all, the visit still opens and still verifies an app it holds.
