@@ -105,7 +105,9 @@ const until = async (what, from, seen) => {
 const ask = async (line, tag) => {
   const mark = out.length;
   machine.feed_input(enc.encode(`${line}; echo ${tag}-done\n`));
-  await until(tag, mark, (o) => new RegExp(`\\n${tag}-done\\r?\\n[^\\n]*# $`).test(o));
+  // Control codes dropped first: a command that prints nothing has its marker right after bash's ESC [?2004l, and a
+  // stray reply to the shell's cursor question may follow the prompt.
+  await until(tag, mark, (o) => new RegExp(`[\\r\\n]${tag}-done\\r?\\n[^\\n]*# R?$`).test(o.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")));
   return out.slice(mark);
 };
 
