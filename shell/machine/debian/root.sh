@@ -34,9 +34,9 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && cp "$1"/boot/initrd.img-* "'"$out"'/initrd.img"' \
   --customize-hook='chroot "$1" dpkg-query -W -f "\${Package} \${Version}\n" > "'"$out"'/packages.txt"' \
   trixie "$root" \
-  "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/$snapshot trixie main" \
-  "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/$snapshot trixie-updates main" \
-  "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/$snapshot trixie-security main"
+  "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian/$snapshot trixie main" \
+  "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian/$snapshot trixie-updates main" \
+  "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian-security/$snapshot trixie-security main"
 
 truncate -s "$size" "$out/disk.img"
 mkfs.ext4 -q -F -L root -U "$uuid" -E "hash_seed=$uuid" -d "$root" "$out/disk.img"
