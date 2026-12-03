@@ -3,7 +3,7 @@
 // CI keeps between runs (actions/cache, keyed by machine/sources.json), so a gateway that throttles costs the page a
 // wait, not the machine.
 //
-//   node machine/keep-release.mjs alpine [id ...]
+//   node machine/keep-release.mjs [id ...]      (every machine the catalog offers when none is named)
 //
 // The catalog is machine/sources.json's release; each id's record and every object it names are fetched (any
 // gateway the sources list, retried; build-x64.mjs's fetchPinned) and each is held to its BLAKE3 label.
@@ -36,7 +36,9 @@ async function object(label) {
 
 const catalog = JSON.parse((await object(sources.release.catalog)).toString("utf8"));
 let total = 0;
-for (const id of process.argv.slice(2)) {
+// Every machine the catalog offers when no id is named.
+const ids = process.argv.slice(2).length ? process.argv.slice(2) : catalog.machines.map((m) => m.id);
+for (const id of ids) {
   const entry = catalog.machines.find((m) => m.id === id);
   if (!entry) throw new Error(`the release's catalog offers no ${id}`);
   const record = (await object(entry.machine)).toString("utf8");

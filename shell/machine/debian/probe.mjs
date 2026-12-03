@@ -19,9 +19,10 @@ const ram = Number(process.env.RAM_MIB ?? 1024) * 1024 * 1024;
 const base = JSON.parse(await readFile(at("../base.json"), "utf8"));
 await mkdir(at("../cache"), { recursive: true });
 const files = {};
-for (const name of ["emulator.mjs", "emulator.wasm"]) {
-  const { path, url, sha256: want } = base.x64.files[name];
-  const cached = at(`../cache/x64-${name}`);
+// Debian's own pinned emulator (base.json's debian.files), the build that describes its devices in ACPI.
+for (const name of process.env.HOLOGRAM_PKG ? [] : ["emulator.mjs", "emulator.wasm"]) {
+  const { path, url, sha256: want } = base.debian.files[name];
+  const cached = at(`../cache/debian-${name}`);
   let bytes = await readFile(cached).catch(() => null);
   if (!bytes || sha256(bytes) !== want) {
     bytes = await fetchPinned(url ?? base.x64.source + path);
@@ -38,7 +39,7 @@ if (process.env.HOLOGRAM_PKG) {
   emulator = await import(pathToFileURL(at("../cache/probe-emulator.mjs")).href);
   await emulator.default({ module_or_path: await readFile(join(process.env.HOLOGRAM_PKG, "holospaces_web_bg.wasm")) });
 } else {
-  emulator = await import(pathToFileURL(at("../cache/x64-emulator.mjs")).href);
+  emulator = await import(pathToFileURL(at("../cache/debian-emulator.mjs")).href);
   await emulator.default({ module_or_path: files["emulator.wasm"] });
 }
 

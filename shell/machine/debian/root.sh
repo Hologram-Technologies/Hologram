@@ -26,7 +26,7 @@ mkdir -p "$out"
 
 mmdebstrap --variant=minbase --architectures=amd64 \
   --aptopt='Acquire::Check-Valid-Until "false"' \
-  --include=systemd-sysv,udev,lz4,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion \
+  --include=systemd-sysv,udev,lz4,e2fsprogs,libarchive13t64,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion \
   --customize-hook='echo holo-debian > "$1/etc/hostname"' \
   --customize-hook='printf "127.0.0.1 localhost\n127.0.1.1 holo-debian\n" > "$1/etc/hosts"' \
   --customize-hook='printf "UUID='"$uuid"' / ext4 rw,relatime,errors=remount-ro 0 1\n" > "$1/etc/fstab"' \
@@ -43,8 +43,20 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian/$snapshot trixie-updates main" \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian-security/$snapshot trixie-security main"
 
-truncate -s "$size" "$out/disk.img"
-mkfs.ext4 -q -F -L root -U "$uuid" -E "hash_seed=$uuid" -d "$root" "$out/disk.img"
+# The disk from a tarball, not the folder: mke2fs copies a folder's access and change times, which are whenever
+# this ran. The tarball has its names sorted, no access or change times, and every modification time clamped to
+# SOURCE_DATE_EPOCH, and trixie's own mke2fs (1.47.2, from the root itself, with libarchive to read tarballs) reads it
+# with its times at that instant.
+tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --clamp-mtime --numeric-owner --format=pax \
+  --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
+  -C "$root" -cf "$out/root.tar" .
+mkdir -p "$root/run/disk"
+mv "$out/root.tar" "$root/run/disk/root.tar"
+truncate -s "$size" "$root/run/disk/disk.img"
+chroot "$root" env E2FSPROGS_FAKE_TIME="$SOURCE_DATE_EPOCH" mke2fs -q -F -t ext4 -L root -U "$uuid" -E "hash_seed=$uuid" \
+  -d /run/disk/root.tar /run/disk/disk.img
+mv "$root/run/disk/disk.img" "$out/disk.img"
+mv "$root/run/disk/root.tar" "$out/root.tar"
 rm -rf "$root"
 ls -l "$out"
-( cd "$out" && sha256sum vmlinuz initrd.img disk.img > SHA256SUMS && cat SHA256SUMS && grep -E "^linux-image|^systemd " packages.txt )
+( cd "$out" && sha256sum vmlinuz initrd.img disk.img root.tar > SHA256SUMS && cat SHA256SUMS && grep -E "^linux-image|^systemd |^e2fsprogs " packages.txt )

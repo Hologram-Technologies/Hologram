@@ -99,6 +99,8 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
       : own;
   await mkdir(at("./cache"), { recursive: true });
   await mkdir(at("./dist"), { recursive: true });
+  // An emulator pinned apart from x64's (own.files) is cached under the variant's name, so neither overwrites the other.
+  const prefix = rooted && own.files ? variant : "x64";
   const files = {};
   for (const [name, { path, url, sha256: want }] of Object.entries(x64.files)) {
     // The root's files are read from the folder root.sh made (DEBIAN_ROOT), never copied into the cache.
@@ -109,7 +111,7 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
       files[name] = bytes;
       continue;
     }
-    const cached = at(`./cache/x64-${name}`);
+    const cached = at(`./cache/${prefix}-${name}`);
     let bytes = await readFile(cached).catch(() => null);
     if (!bytes || sha256(bytes) !== want) {
       let local = process.env.HOLOGRAM_PKG && name.startsWith("emulator.")
@@ -137,7 +139,7 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
     if (pinning) base.x64.mirror.index = mirror.index;
   }
 
-  const emulator = await import(pathToFileURL(at("./cache/x64-emulator.mjs")).href);
+  const emulator = await import(pathToFileURL(at(`./cache/${prefix}-emulator.mjs`)).href);
   await emulator.default({ module_or_path: files["emulator.wasm"] });
   // REUSE_SNAPSHOT: the snapshot this build pinned, resumed instead of booted again, when only what is
   // made from it (the named form) has changed. It is taken only if it is the pinned one.
