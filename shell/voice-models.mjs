@@ -97,7 +97,10 @@ export const VOICE_GPU = Object.freeze({
  * files where there is a GPU, the CPU voice's elsewhere; should the GPU voice fail its canary, the CPU voice is
  * fetched then, under the same yes.
  */
-export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch, approval = false, gpu = null, large = null, stream = null, tables = "models/" }) {
+// `quick`: where not all is held yet, fetch first only what lets the person talk at once (the smaller transcriber and
+// the CPU's voice, about 180 MB) and give `upgrade()`, which fetches the rest under the same yes and answers the full
+// set's bytes; the page swaps them in between turns (ide-voice.mjs). Where all is held, there is nothing to stage.
+export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch, approval = false, gpu = null, large = null, stream = null, tables = "models/", quick = false }) {
   gpu ??= await hasGpu();
   // Which transcriber and which voice are fetched is what the hear and speak words say this machine tries first.
   large ??= await largeHearingHere(kernels);
@@ -106,9 +109,23 @@ export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch
   // (With the streaming voice, its two other manners: Q's voice is the one that has them.)
   const sets = [VOICE, large ? HEAR_LARGE : HEAR_SMALL, stream ? VOICE_STREAM : gpu ? VOICE_GPU : VOICE_CPU, ...(stream ? [VOICE_MANNERS] : [])];
   const model = { ...VOICE, files: Object.assign({}, ...sets.map((s) => s.files)) };
+  const first = [VOICE, HEAR_SMALL, VOICE_CPU];
+  const staged = quick && approval && sets.some((set) => !first.includes(set)) && (await openPinned({ kernels, store, fetch, approval: false, model, tables })).answer === "ask";
+  if (staged) {
+    const now = await openPinned({ kernels, store, fetch, approval, model: { ...VOICE, files: Object.assign({}, ...first.map((s) => s.files)) }, tables });
+    if (now.answer !== "run") return { answer: now.answer, size: now.size };
+    const quickBytes = withLater({ ...now.bytes }, { kernels, store, fetch, approval, tables });
+    let full = null;
+    const upgrade = () => (full ??= openPinnedVoice({ kernels, store, fetch, approval, gpu, large, stream, tables }).then((r) => { if (r.answer !== "run") throw new Error(`the weights word answered ${r.answer} for the full voice`); return r.bytes; }));
+    return { answer: "run", size: now.size, gpu, bytes: quickBytes, upgrade, staged: true };
+  }
   const got = await openPinned({ kernels, store, fetch, approval, model, tables });
   if (got.answer !== "run") return { answer: got.answer, size: got.size };
-  const held = { ...got.bytes };
+  return { answer: "run", size: got.size, gpu, bytes: withLater({ ...got.bytes }, { kernels, store, fetch, approval, tables }) };
+}
+
+/** `bytes(key)` over what is held, fetching what was not given at first when it is asked for, under the same yes. */
+function withLater(held, { kernels, store, fetch, approval, tables }) {
   const bytes = async (key) => {
     if (held[key]) return held[key];
     // What this machine was not given at first is fetched when it is asked for, under the same yes: the CPU voice
@@ -122,5 +139,5 @@ export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch
   };
   /** A file's bytes are let go once an engine holds them (the larger transcriber's encoder is 652 MB). */
   bytes.forget = (key) => { delete held[key]; };
-  return { answer: "run", size: got.size, gpu, bytes };
+  return bytes;
 }

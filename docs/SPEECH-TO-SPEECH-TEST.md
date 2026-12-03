@@ -577,3 +577,25 @@ The owner listened to all six usable voices (`docs/speech-to-speech-test/voice-s
 * Made in the tab from her own recording ("Casual", `alba-mackenna/casual.wav`, 1 MB, pinned by BLAKE3), as section 20 made fantine's: the export's voices file is still not fetched for Q.
 * Her two other recordings are Q's gentle and lively manners again (section 18), fetched with the voice, since they are the same speaker.
 * The end-to-end test passes with it. In one run the editor's voice showed gaps of up to 1.2 s between parts of a long answer; two runs again gave none. The machine was loaded (68% CPU) by other work at the time; it is reported here and not explained.
+
+## 22. Toward voice as seamless as Cursor's
+
+The owner asked that talking to Q be as seamless, fast and intuitive as Cursor. Measured gaps, and who holds each (agreed with the Cursor and Hologram sessions):
+
+| Gap | Holder | State |
+|---|---|---|
+| First press to listening, home page: 100 to 115 s (789 MB fetched first) | voice | done: 10.7 to 14.8 s |
+| No words shown while the person speaks | voice, then the panel | built, off: see below |
+| Stop on the agent does not silence Q | voice, then the panel | the voice side done (`ai.voice { action: "hush" }`); the panel's Stop calls it with Cursor's next branch |
+| The listening state is a tooltip; "Talk to Q"; the shortcut in the editor; credits on the home and editor | Cursor | asked |
+| The home and editor pages are not cross-origin isolated, so one thread: the slower voice (about 1.2 s to the first sound, against 0.2 to 0.4 s isolated) and a slower transcriber | Hologram | asked |
+
+### Listening within seconds
+
+A first use now fetches only what lets the person talk at once: voice activity, turn end, the smaller transcriber (Moonshine Base) and the CPU's voice, about 180 MB. The microphone opens on those. The rest (Parakeet, and the streaming voice where the page has four threads) is fetched behind, under the same yes, opened beside the first engines, and swapped in at the first moment the loop is only listening, never in the middle of a turn; the engines it replaces are let go, and the loop it replaces says nothing (its "idle" had turned the button off, found by the home's test).
+
+Measured on the home page, Chromium, one thread, files served locally: listening 10.7 and 14.8 s after the first press (was 100.2 s); the larger transcriber swapped in at 240 to 270 s, the microphone still on. The cost: the smaller transcriber (63 MB) is fetched though it is used only until the swap, so a first use fetches 856 MB in all instead of 789. On a real network both figures grow with the download; the order is what changes, from "wait for all" to "talk now, better soon".
+
+### Live words: built, and off
+
+While the person speaks, the words so far can be transcribed and told (`partial`), at most every 1.2 s, never while a pause is pending, and only where the last transcription took under a quarter of that. With it on, the end-to-end test lost a turn twice in two runs (once a transcript came back empty, once the echo check let a word through); with it off, two runs of the same test passed. The cause is not found. So it is off (`partials: false` in `shell/voice.mjs`), the code and its unit tests kept, and the panel is not asked to show it yet.

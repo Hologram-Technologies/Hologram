@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { echoGuard, isEcho, stoppedWithAnswer, withoutEchoAtStart } from "../voice-echo.mjs";
-import { PREROLL_MS, PREROLL_OVER_ANSWER_MS, openVoice } from "../voice.mjs";
+import { PARTIAL_MS, PREROLL_MS, PREROLL_OVER_ANSWER_MS, openVoice } from "../voice.mjs";
 import { MICROPHONE } from "../voice-audio.mjs";
 import { kernels } from "./helpers.mjs";
 
@@ -174,5 +174,47 @@ test("the loop tells the transcriber when what it heard over the answer stopped 
   for (let i = 0; i < 6; i += 1) await voice.feed(frame());
   await until(() => calls.length === 2);
   assert.deepEqual([calls[1].overAnswer, calls[1].endedWithAnswer], [true, true], "cut at the 13th frame, silence told at the 15th: 200 ms later, less the 500 ms the detector waits");
+  await voice.release();
+});
+
+test("while the person speaks the words so far are told, at most every PARTIAL_MS, and never while a pause is pending", async () => {
+  let t = 0, n = 0, calls = 0;
+  const events = [];
+  // Speech at frame 2; a pause at frame 40 and silence at 45. Each frame is 100 ms on this clock.
+  const script = { 2: "speech", 40: "pause", 45: "silence" };
+  const voice = openVoice({
+    kernels, privacy: "local", now: () => t, partials: true,
+    vad: async () => { t += 100; return script[n++] ?? null; },
+    stt: async (samples) => { calls += 1; return `${samples.length / 512} frames`; },
+    llm: () => ({ cancel() {}, async *[Symbol.asyncIterator]() { yield "Yes. "; } }),
+    tts: async (s) => ({ s }), audio: { play: async () => {}, stop() {} },
+    onEvent: (e) => events.push(e),
+  });
+  await voice.press();
+  for (let i = 0; i < 46; i += 1) { await voice.feed(frame()); await wait(1); }
+  await until(() => events.some((e) => e.type === "transcript"));
+  const partials = events.filter((e) => e.type === "partial");
+  assert.ok(partials.length >= 2 && partials.length <= 4, `every 1.2 s of a 3.8 s question: ${partials.map((p) => p.text)}`);
+  assert.ok(partials.every((p, i) => i === 0 || p.at - partials[i - 1].at >= PARTIAL_MS), "not more often than PARTIAL_MS");
+  assert.ok(partials.every((p) => p.at < events.find((e) => e.type === "transcript").at), "all before the transcript");
+  await voice.release();
+});
+
+test("where the transcriber is slow, no words are told while the person speaks: the final transcript is not held back", async () => {
+  let t = 0, n = 0;
+  const events = [];
+  const script = { 2: "speech", 40: "pause", 45: "silence" };
+  const voice = openVoice({
+    kernels, privacy: "local", now: () => t, partials: true,
+    vad: async () => { t += 100; return script[n++] ?? null; },
+    stt: async () => { t += 600; return "slow"; }, // more than a quarter of PARTIAL_MS on this clock
+    llm: () => ({ cancel() {}, async *[Symbol.asyncIterator]() { yield "Yes. "; } }),
+    tts: async (s) => ({ s }), audio: { play: async () => {}, stop() {} },
+    onEvent: (e) => events.push(e),
+  });
+  await voice.press();
+  for (let i = 0; i < 46; i += 1) { await voice.feed(frame()); await wait(1); }
+  await until(() => events.some((e) => e.type === "transcript"));
+  assert.ok(events.filter((e) => e.type === "partial").length <= 1, "at most the first, before the transcriber is known to be slow");
   await voice.release();
 });

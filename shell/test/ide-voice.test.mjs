@@ -53,3 +53,43 @@ test("what the person says reaches the IDE, and only a spoken request's answer i
   assert.ok(events.some((e) => e.event === "state" && e.state === "speaking"));
   await voice.call({ action: "stop" }, notify);
 });
+
+test("on a first use the person talks at once on the first engines, and the better ones are swapped in while it listens", async () => {
+  const events = [], opened = [], exited = [];
+  let upgradeAsked = 0, release = null;
+  const engine = (name) => ({ vad: () => null, bargeVad: () => null, stt: async () => "", tts: async (s) => ({ samples: new Float32Array(1), rate: 24000, text: s }), plan: { name }, exit: async () => { exited.push(name); } });
+  let onFrame = null;
+  const voice = ideVoice({ kernels, store: null, parts: {
+    pinned: async ({ approval, quick }) => (!approval ? { answer: "ask", size: 789e6 } : { answer: "run", staged: quick === true, bytes: async () => new Uint8Array(), upgrade: () => { upgradeAsked += 1; return new Promise((r) => { release = () => r(async () => new Uint8Array()); }); } }),
+    local: async ({ large, stream }) => { const name = large === false && stream === false ? "first" : "better"; opened.push(name); return engine(name); },
+    audio: async () => ({}), microphone: async (_c, f) => { onFrame = f; return { close() { onFrame = null; } }; }, speaker: () => ({ play: async () => {}, stop() {} }),
+  } });
+  const notify = (e) => events.push(e);
+  assert.equal((await voice.call({ action: "start", approval: true }, notify)).answer, "listening", "listening on the first engines, before the rest has arrived");
+  assert.deepEqual(opened, ["first"]);
+  assert.equal(upgradeAsked, 1, "the rest is fetched behind, under the same yes");
+  release();
+  await until(() => events.some((e) => e.event === "ready" && e.upgraded));
+  assert.deepEqual([opened, exited], [["first", "better"], ["first"]], "the better engines replace the first, which are let go");
+  assert.equal(events.filter((e) => e.event === "ready").at(-1).plan.name, "better");
+  assert.ok(!events.some((e) => e.event === "state" && e.state === "idle"), "the loop let go at the swap says nothing: the button stays on");
+  await onFrame(new Float32Array(512));
+  assert.equal((await voice.call({ action: "stop" }, notify)).answer, "stopped");
+});
+
+test("Stop hushes the spoken answer at once and keeps listening", async () => {
+  const { voice, notify, events, speakAll, mic } = rig();
+  await voice.call({ action: "start", approval: true }, notify);
+  await speakAll();
+  await until(() => events.some((e) => e.event === "heard"));
+  const spoken = voice.speak({ mark: "voice" });
+  spoken.text("The build passed, and all three theorems are proved. ");
+  await until(() => events.some((e) => e.event === "state" && e.state === "speaking"));
+  assert.deepEqual(await voice.call({ action: "hush" }, notify), { answer: "listening" });
+  assert.equal(events.filter((e) => e.event === "state").at(-1).state, "listening", "listening again");
+  assert.ok(mic(), "the microphone stays open");
+  spoken.text("Nothing else changed."); spoken.done();
+  await wait(20);
+  assert.equal(events.filter((e) => e.event === "state").at(-1).state, "listening", "what came after Stop is not spoken");
+  await voice.call({ action: "stop" }, notify);
+});

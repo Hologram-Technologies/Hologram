@@ -63,6 +63,7 @@ async function main() {
     llm: (q) => engines.llm(q, { first: (ms) => { $("t-token").textContent = `${ms.toFixed(0)} ms`; } }),
     onEvent: (e) => {
       if (e.type === "state") { $("state").textContent = e.state; document.body.dataset.state = e.state; if (e.state === "thinking") { answerLine = line("answer", ""); $("t-token").textContent = "…"; } }
+      if (e.type === "partial") { $("state").textContent = `hearing: ${e.text}…`; }
       if (e.type === "transcript") { line("you", e.text || "(nothing heard)"); $("t-stt").textContent = `${e.ms.toFixed(0)} ms`; }
       if (e.type === "sentence" && answerLine) answerLine.textContent += (answerLine.textContent ? " " : "") + e.text;
       if (e.type === "first-audio") $("t-audio").textContent = `${e.ms.toFixed(0)} ms`;

@@ -105,6 +105,15 @@ test("chromium: on the home, the microphone asks, fetches the voice verified, he
     assert.match(await panel.locator(".msg.user").first().textContent(), /my fellow.american/i);
     assert.deepEqual(await page.evaluate(() => window.fromPanel.filter((m) => m.type === "voice").map((m) => [m.action, m.approval])), [["start", false], ["start", true]]);
 
+    // A first use is staged: the person talks on the first engines while the better ones arrive, which are then
+    // swapped in between turns (ide-voice.mjs). Here they arrive while it listens.
+    const frame = page.frame({ url: /agents-panel\.html/ });
+    await frame.waitForFunction(() => window.voiceTold.some((m) => m.event === "ready" && m.upgraded), null, { timeout: 600_000 });
+    const better = await frame.evaluate(() => window.voiceTold.find((m) => m.event === "ready" && m.upgraded).plan);
+    console.log(`# home voice upgraded at ${((Date.now() - t0) / 1000).toFixed(1)} s: ${JSON.stringify(better)}`);
+    assert.equal(better.hears, "Parakeet 0.6B", "the larger transcriber, once it has arrived");
+    assert.equal(await panel.locator('.icon.mic[aria-pressed="true"]').count(), 1, "still listening after the swap");
+
     // A second press stops everything.
     await panel.locator(".icon.mic").click();
     await panel.locator('.icon.mic[aria-pressed="false"]').waitFor({ timeout: 30_000 });

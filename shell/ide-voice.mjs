@@ -4,8 +4,11 @@
 //   ai.voice { action: "start", approval }  the person's press: fetches the voice once (with their yes), opens the
 //                                           microphone, and listens. Answers "listening", or "ask" with the size.
 //   ai.voice { action: "stop" }             the person's press again: everything stops, the microphone closes.
+//   ai.voice { action: "hush" }             the person's Stop on the agent: the spoken answer ends at once, the
+//                                           microphone stays open and the loop listens again.
 //   events { stream: 0, kind: "voice", ... } the loop's state, what was heard ("heard": the IDE sends it to the agent
-//                                           as the person's message, marked voice), and loading progress.
+//                                           as the person's message, marked voice), the words so far while the person
+//                                           speaks ("partial", replaced by "heard"), and loading progress.
 // A request marked voice (ai.chat or ai.run with voice: true) has its streamed text spoken, sentence by sentence; the
 // person speaking over it stops the speech (the agent's work goes on, on its branch). Nothing here decides: the voice
 // kernel does. The voice word opens the microphone only on the person's press, the turn word moves the loop
@@ -34,17 +37,45 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
   const relay = (facts) => ask(kernels, "relay", facts);
 
   async function open(approval) {
-    const files = await use.pinned({ kernels, store, fetch, approval, tables });
+    const files = await use.pinned({ kernels, store, fetch, approval, tables, quick: true });
     if (files.answer !== "run") return files;
-    engines = await use.local({ kernels, bytes: files.bytes, answer: false, status: (text) => say({ event: "loading", text }) });
+    // Staged (the first use): the smaller transcriber and the CPU's voice now, so the person can talk within seconds.
+    engines = await use.local({ kernels, bytes: files.bytes, answer: false, status: (text) => say({ event: "loading", text }), ...(files.staged ? { large: false, stream: false } : {}) });
     ctx = await use.audio();
     speaker = use.speaker(ctx);
+    loop = loopOn(engines);
+    say({ event: "ready", plan: engines.plan });
+    if (files.staged) upgradeLater(files);
+    return { answer: "run" };
+  }
+
+  // The rest arrives while the person talks: its engines are opened beside the first, and swapped in at the first
+  // moment the loop is only listening (never in the middle of a turn). Where they do not open, the first stay.
+  function upgradeLater(files) {
+    (async () => {
+      const bytes = await files.upgrade();
+      say({ event: "loading", text: "Getting the better voice and hearing ready…", behind: true });
+      const better = await use.local({ kernels, bytes, answer: false, status: () => {} });
+      while (loop && !["listening", "idle"].includes(loop.state)) await new Promise((r) => setTimeout(r, 200));
+      if (!loop) { await better.exit?.(); return; }
+      const was = engines, listening = loop.state === "listening";
+      const old = loop;
+      engines = better;
+      loop = loopOn(better);
+      await old.release();
+      if (listening) await loop.press();
+      await was.exit?.();
+      say({ event: "ready", plan: better.plan, upgraded: true });
+    })().catch((error) => say({ event: "loading", text: `The better voice did not open (${String(error?.message ?? error).slice(0, 80)}); the first stays.`, behind: true }));
+  }
+
+  function loopOn(engines) {
     // The answer's own voice is kept out of what the person is heard to say (voice-echo.mjs): what is heard over the
     // answer and is the answer's own words is dropped.
     const guard = echoGuard({ tts: engines.tts, stt: engines.stt, onEcho: () => say({ event: "state", state: "listening", note: "its own voice, not sent" }) });
-    loop = openVoice({
+    const made = openVoice({
       kernels, privacy,
-      vad: (frame) => (loop?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
+      vad: (frame) => (made.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
       stt: guard.stt, tts: guard.tts, audio: speaker, ended: engines.ended ?? null,
       // What was heard goes to the IDE, which sends it to the agent as the person's own message; the agent's answer
       // comes back through speak(), into this stream.
@@ -58,13 +89,16 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
         return answer;
       },
       onEvent: (e) => {
+        // Only the loop in use reports: one let go at a swap says nothing (its "idle" would turn the button off).
+        if (made !== loop) return;
+        // The words so far, while the person speaks: the panel may show them as they go; "heard" replaces them.
+        if (e.type === "partial") return say({ event: "partial", text: e.text });
         if (e.type === "state") say({ event: "state", state: e.state });
         else if (e.type === "transcript" && !e.text) say({ event: "state", state: "listening", note: "nothing heard" });
         else if (e.type === "refused" || e.type === "error") say({ event: "error", message: `${e.stage ?? e.action ?? ""} ${e.message ?? ""}`.trim() });
       },
     });
-    say({ event: "ready", plan: engines.plan });
-    return { answer: "run" };
+    return made;
   }
 
   async function start(approval) {
@@ -76,7 +110,7 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
     if (mic) return { answer: "listening" };
     const pressed = await loop.press();
     if (pressed.answer !== "allow") return { answer: pressed.answer };
-    try { mic = await use.microphone(ctx, (frame) => loop.feed(frame)); }
+    try { mic = await use.microphone(ctx, (frame) => loop?.feed(frame)); }
     catch (error) { await loop.release(); return { answer: "refuse", message: `the microphone did not open: ${error?.message ?? error}` }; }
     return { answer: "listening", plan: engines.plan };
   }
@@ -94,6 +128,7 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
       if (notify) tell = notify;
       if (args.action === "start") return start(args.approval === true);
       if (args.action === "stop") return stop();
+      if (args.action === "hush") { waiting?.cancel(); waiting = null; await loop?.hush(); return { answer: mic ? "listening" : "stopped" }; }
       throw Object.assign(new Error(`ai.voice: no action ${JSON.stringify(args.action)}`), { code: "ide.refused" });
     },
     /**

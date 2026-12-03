@@ -16,6 +16,7 @@ export const PREROLL_MS = 500; // audio kept from before speech was detected, so
 export const PREROLL_OVER_ANSWER_MS = 1500;
 export const MAX_QUESTION_S = 30;
 export const KEPT_AT_ANSWER_MS = 200;
+export const PARTIAL_MS = 1200; // how often the words so far are told while the person speaks, at most
 export const LONG_SILENCE_MS = 1500; // the silence after which a turn ends even if what was said sounds unfinished
 export const SOUNDS_FINISHED = 0.5; // the turn-end model's likelihood from which what was said sounds finished
 export const ENDED_WITH_ANSWER_MS = 300; // sound over the answer that stops this soon after the answer was stopped stopped with it // what is kept of the sound before the answer's first, when the answer begins
@@ -105,7 +106,7 @@ export function trimmed(sound, { head = null, tail = null, floor = 0.01 } = {}) 
  */
 // `keep`, if given, is { consent() → whether the person said yes to keeping recordings, save(samples, text) }: what
 // was heard is kept only when the voice word allows it.
-export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio, remote = { stt: false, tts: false }, keep = null, ended = null, onEvent = () => {}, now = () => performance.now(), endMs = 500 }) {
+export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio, remote = { stt: false, tts: false }, keep = null, ended = null, partials = false, onEvent = () => {}, now = () => performance.now(), endMs = 500 }) {
   // `endMs`: the silence the detector waits for before it says a turn has ended (voice-engines.mjs openVad).
   // `ended`, if given: (samples) → how likely it is that what was said is finished (voice-turn.mjs). With it the end
   // word (HK-90) says when the turn is over: at the first pause after what sounds finished, and only at a long
@@ -123,6 +124,22 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
   // it is dropped. One transcription at a time: an engine does not run twice at once.
   let ahead = null, hearing = Promise.resolve();
   const transcribeOnce = (samples, opts) => { const run = hearing.catch(() => {}).then(() => stt(samples, opts)); hearing = run; return run; };
+  // Live words: while the person speaks, what they have said so far is transcribed and told ("partial"), so the page
+  // can show it as they go. Only where the transcriber is quick enough that a partial never holds back the final one:
+  // one at a time, never in flight when a pause is heard, and only if the last took under a quarter of PARTIAL_MS.
+  // Off unless asked for (`partials: true`): with it on, the end-to-end test lost a turn's transcript or its echo
+  // check in two runs of two, and in none of two with it off (docs/SPEECH-TO-SPEECH-TEST.md, section 22). Not yet
+  // explained.
+  let partialAt = 0, partialBusy = false, lastSttMs = 0;
+  const timedStt = async (samples, opts) => { const t = now(); try { return await transcribeOnce(samples, opts); } finally { lastSttMs = now() - t; } };
+  function partial(turn) {
+    if (!partials || partialBusy || overAnswer || lastSttMs > PARTIAL_MS / 4 || now() - partialAt < PARTIAL_MS) return;
+    partialAt = now(); partialBusy = true;
+    const samples = gathered();
+    engineAllowed("transcribe", remote.stt).then((yes) => (yes ? timedStt(samples, { overAnswer: false }) : null))
+      .then((text) => { if (text && turn === generation && state === "hearing") emit("partial", { text: String(text).trim() }); })
+      .catch(() => {}).finally(() => { partialBusy = false; });
+  }
   const gathered = () => { const samples = new Float32Array(heardSamples); let at = 0; for (const f of heard) { samples.set(f, at); at += f.length; } return samples; };
   const marks = {};
   const emit = (type, data = {}) => onEvent({ type, state, at: now(), ...data });
@@ -167,7 +184,7 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     // And when what it hears stopped as the answer's sound was stopped (silence from within ENDED_WITH_ANSWER_MS of
     // the cut): a person goes on speaking past it, the answer's own echo cannot.
     const endedWithAnswer = overAnswer && marks.silence - endMs - (marks.cut ?? -Infinity) <= ENDED_WITH_ANSWER_MS;
-    try { text = String(text ?? (await transcribeOnce(samples, { overAnswer, endedWithAnswer }))).trim(); } catch (e) { emit("error", { stage: "stt", message: String(e?.message ?? e) }); return step("error"); }
+    try { text = String(text ?? (await timedStt(samples, { overAnswer, endedWithAnswer }))).trim(); } catch (e) { emit("error", { stage: "stt", message: String(e?.message ?? e) }); return step("error"); }
     if (turn !== generation || state !== "transcribing") return;
     marks.text = now();
     emit("transcript", { text, ms: marks.text - marks.silence, ahead: early !== null });
@@ -274,6 +291,7 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     if (state === "hearing") {
       heard.push(frame); heardSamples += frame.length;
       if (heardSamples > MAX_QUESTION_S * RATE) return step("silence");
+      if (v === null && ahead === null) partial(generation);
     } else {
       preroll.push(frame); prerollSamples += frame.length;
       const most = (state === "speaking" ? PREROLL_OVER_ANSWER_MS : PREROLL_MS) * RATE / 1000;
@@ -282,7 +300,7 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     if (state === "hearing" && !overAnswer) {
       if (v === "pause") {
         const samples = gathered();
-        ahead = { text: engineAllowed("transcribe", remote.stt).then((yes) => (yes ? transcribeOnce(samples, { overAnswer: false }) : null)) }; ahead.text.catch(() => {});
+        ahead = { text: engineAllowed("transcribe", remote.stt).then((yes) => (yes ? timedStt(samples, { overAnswer: false }) : null)) }; ahead.text.catch(() => {});
         if (ended) {
           // How what was said sounds, asked while the detector waits: if finished, the turn ends now, at the pause.
           const mine = (asking += 1);
@@ -312,5 +330,15 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     return state;
   }
 
-  return Object.freeze({ press, release, feed, get state() { return state; }, marks });
+  /**
+   * The person's Stop: the answer being made or spoken ends at once and the loop listens again; the microphone stays
+   * as it was. The turn word moves it (speaking is done; thinking ends as an error would).
+   */
+  async function hush() {
+    if (state !== "speaking" && state !== "thinking") return state;
+    generation += 1; stopAnswer();
+    return step(state === "speaking" ? "done" : "error");
+  }
+
+  return Object.freeze({ press, release, feed, hush, get state() { return state; }, marks });
 }
