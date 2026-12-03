@@ -11,10 +11,10 @@
   "activationEvents": ["onStartupFinished"],
   "contributes": {
     "viewsContainers": {
-      "activitybar": [{ "id": "holospace-agent", "title": "Agent", "icon": "media/agent.svg" }]
+      "activitybar": [{ "id": "holospace-agent", "title": "Q", "icon": "media/agent.svg" }]
     },
     "views": {
-      "holospace-agent": [{ "type": "webview", "id": "holospace.agent", "name": "Agent" }]
+      "holospace-agent": [{ "type": "webview", "id": "holospace.agent", "name": "Q" }]
     },
     "commands": [
       { "command": "holospace.newAgent", "title": "New Agent", "category": "Holospace" },

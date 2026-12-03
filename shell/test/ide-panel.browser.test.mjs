@@ -281,7 +281,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await say("a slow second, queued");
       await say("a slow third, sent now", "Control+Enter");
       assert.deepEqual(await sends(), [["a slow first request", "queue"], ["a slow second, queued", "queue"], ["a slow third, sent now", "now"]]);
-      assert.deepEqual(await waits(), [["a slow first request", null], ["a slow second, queued", "Queued: sent when the agent finishes"], ["a slow third, sent now", "Sending now: the agent takes it at its next step"]]);
+      assert.deepEqual(await waits(), [["a slow first request", null], ["a slow second, queued", "Queued: sent when Q finishes"], ["a slow third, sent now", "Sending now: Q takes it at its next step"]]);
       assert.equal(await p.locator(".thinking").count(), 1, "one run under way");
 
       // The agent takes the third at a tool call; then the first is answered and the second begins.
@@ -289,7 +289,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.waitForSelector(".waits.taken");
       await answer(await idOf("a slow first request"), "First done.");
       await p.waitForSelector(".msg.assistant >> text=First done.");
-      assert.deepEqual((await waits()).map((w) => w[1]), [null, null, "Sent to the agent while it worked"]);
+      assert.deepEqual((await waits()).map((w) => w[1]), [null, null, "Sent to Q while it worked"]);
       await p.waitForSelector(".send.stop");
       assert.equal(await p.locator(".thinking").count(), 1, "the queued message is the run now");
       // A late answer to the first is not shown twice; the second's answer lands under it.
@@ -308,11 +308,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.keyboard.press("Escape");
       await p.waitForFunction(() => !document.querySelector(".send.stop"));
       assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "stop").length), 1);
-      assert.equal((await waits()).find((w) => w[0] === "a slow fifth, queued")[1], "Queued: sent when the agent finishes");
+      assert.equal((await waits()).find((w) => w[0] === "a slow fifth, queued")[1], "Queued: sent when Q finishes");
       await say("a slow sixth");
       await p.waitForSelector(".send.stop");
       const after = Object.fromEntries(await waits());
-      assert.deepEqual([after["a slow fifth, queued"], after["a slow sixth"]], [null, "Queued: sent when the agent finishes"], "the fifth runs first; the sixth waits behind it");
+      assert.deepEqual([after["a slow fifth, queued"], after["a slow sixth"]], [null, "Queued: sent when Q finishes"], "the fifth runs first; the sixth waits behind it");
       await answer(await idOf("a slow fifth, queued"), "Fifth done.");
       await p.waitForSelector(".msg.assistant >> text=Fifth done.");
       await answer(await idOf("a slow sixth"), "Sixth done.");
@@ -346,8 +346,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.waitForSelector(".ring:not([hidden])");
       assert.equal(await p.getAttribute(".ring", "data-percent"), "25");
       const said = await p.getAttribute(".ring", "aria-label");
-      assert.match(said, /Context: 25% \(50,000 of 200,000 tokens at the agent's last request\)/);
-      assert.match(said, /Rules 1,200, Files 30,000, Tools 2,000, Your messages 40, The agent's turns 6,000, Tool results 10,760/);
+      assert.match(said, /Context: 25% \(50,000 of 200,000 tokens at Q's last request\)/);
+      assert.match(said, /Rules 1,200, Files 30,000, Tools 2,000, Your messages 40, Q's turns 6,000, Tool results 10,760/);
       assert.ok(!said.includes("Summaries") && !said.includes("summarised"));
       const [dash, around] = (await p.getAttribute(".ring .fill", "stroke-dasharray")).split(" ").map(Number);
       assert.ok(Math.abs(dash / around - 0.25) < 0.01, "a quarter of the ring is drawn");

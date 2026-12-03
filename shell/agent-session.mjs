@@ -13,6 +13,7 @@ import { ask as askWord } from "./agent-kernel.mjs";
 import { resolveMentions } from "./agent-mentions.mjs";
 import { webItems } from "./agent-web.mjs";
 import { compact, compactTable, partsOf } from "./agent-compact.mjs";
+import { AGENT_NAME } from "./agent-name.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
 export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
@@ -59,7 +60,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const p = await pack(m.items);
     // Images (a knowledge search's cited figures, knowledge.mjs imageBlocks) go with the question as image blocks.
     const content = images.length ? [{ type: "text", text: question }, ...images] : question;
-    const out = await call(p, [{ role: "user", content }], { system: "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
+    const out = await call(p, [{ role: "user", content }], { system: `You are ${AGENT_NAME}, Hologram's own agent. ` + "Answer questions about the person's code. The items are their files.", onEvent, files: m.files });
     const label = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
     return { answer: textOf(out.events), turn: label, pack: p.label, refused: p.pack.refused };
   }
@@ -168,7 +169,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         }
         used = 0; // asked once per filling: the next request's own count says where the window stands
       }
-      const out = await call(p, messages, { system: "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
+      const out = await call(p, messages, { system: `You are ${AGENT_NAME}, Hologram's own agent. ` + "You work on the person's project with the tools given. Files you write land on your own branch; the person promotes them. Prism apps are checked, built and verified with the prism.* tools. When you answer from knowledge_search, end each sentence with the [n] of the source it rests on, and quote only words the source holds.", withTools: true, onEvent, maxTokens: 8192, files: m.files });
       used = out.context.used;
       onContext?.({ ...out.context, compacted: compacted.length });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));

@@ -11,6 +11,7 @@
 // the review of an agent's change in the editor: a diff per file, Keep / Undo on every hunk, Keep File / Undo File and
 // a file counter in the editor's title, with the same keys.
 const vscode = require("vscode");
+const AGENT = "Q"; // the agent's name (agent-name.mjs; held to it by test/agent-name.test.mjs)
 // A browser extension host loads only the `vscode` module, so this file is the whole extension: the panel's document
 // is made here (media/panel-html.js holds the same function for the panel's own tests, and a test holds them equal).
 function panelHtml({ nonce, cspSource, css, js }) {
@@ -22,7 +23,7 @@ function panelHtml({ nonce, cspSource, css, js }) {
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${css}">
-<title>Agent</title>
+<title>Q</title>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -37,7 +38,7 @@ const ROOT = "/workspace/";
 /** One call to the holospace. A host without the command leaves the agent unavailable, and says so. */
 async function call(name, args) {
   try { return await vscode.commands.executeCommand("holospace.call", name, [args]); }
-  catch (error) { throw new Error(/not found|unknown/i.test(String(error?.message)) ? "This IDE is not open on a holospace, so the agent is not here." : String(error?.message ?? error)); }
+  catch (error) { throw new Error(/not found|unknown/i.test(String(error?.message)) ? `This IDE is not open on a holospace, so ${AGENT} is not here.` : String(error?.message ?? error)); }
 }
 const relOf = (uri) => (uri.path.startsWith(ROOT) ? uri.path.slice(ROOT.length) : null);
 const liveUri = (path) => vscode.Uri.from({ scheme: "file", path: `${ROOT}${path}` });
@@ -65,7 +66,7 @@ function activate(context) {
     codeLens.fire();
     view?.webview.postMessage({ type: "review", files: review.map(({ path, added, removed, hunks }) => ({ path, added, removed, hunks: hunks.length })) });
     status.text = review.length ? `$(diff) ${review.length} file${review.length === 1 ? "" : "s"} to review` : "";
-    status.tooltip = "Review the agent's changes"; status.command = "holospace.review";
+    status.tooltip = `Review ${AGENT}'s changes`; status.command = "holospace.review";
     review.length ? status.show() : status.hide();
     if (open && review.length) await showFile(Math.min(reviewAt, review.length - 1));
   }
@@ -107,7 +108,7 @@ function activate(context) {
     const h = id ? f.hunks.find((x) => x.id === id) : hunkAtCursor(f);
     if (!h) return;
     const answer = await call("ai.hunk", { path: f.path, id: h.id, action });
-    if (answer === "conflict") vscode.window.showWarningMessage(`${f.path} changed since the agent wrote it, so this hunk was not kept. Undo it, or ask the agent again.`);
+    if (answer === "conflict") vscode.window.showWarningMessage(`${f.path} changed since ${AGENT} wrote it, so this hunk was not kept. Undo it, or ask ${AGENT} again.`);
     else if (!["accepted", "rejected", "pending"].includes(answer)) vscode.window.showErrorMessage(`The holospace answered ${answer}.`);
     await refreshReview({ open: true });
   }
@@ -350,7 +351,7 @@ function activate(context) {
   reg("holospace.inlineEdit", async () => {
     const e = vscode.window.activeTextEditor; const path = e && relOf(e.document.uri);
     if (!path) return;
-    const instruction = await vscode.window.showInputBox({ title: "Edit selection", prompt: "Describe the change. It lands on the agent's branch for you to review.", placeHolder: "e.g. make this a pure function", ignoreFocusOut: true });
+    const instruction = await vscode.window.showInputBox({ title: "Edit selection", prompt: `Describe the change. It lands on ${AGENT}'s branch for you to review.`, placeHolder: "e.g. make this a pure function", ignoreFocusOut: true });
     if (!instruction) return;
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Editing…" }, () => call("ai.edit", { path, from: e.selection.start.line, to: e.selection.end.line + 1, instruction }));
     await refreshReview({ open: true });
@@ -366,7 +367,7 @@ function activate(context) {
   // Agents on the person's other devices (docs/CURSOR-PARITY.md 3.1, 3.9): send a task from the branch as it stands,
   // and act on what arrived; the holospace decides each by the delegate word, and runs nothing without this choice.
   reg("holospace.delegate", async () => {
-    const task = await vscode.window.showInputBox({ title: "Run in the background on another device", prompt: "The task. Your other device starts from the agent's branch as it is now, and sends back a branch for you to keep.", ignoreFocusOut: true });
+    const task = await vscode.window.showInputBox({ title: "Run in the background on another device", prompt: `The task. Your other device starts from ${AGENT}'s branch as it is now, and sends back a branch for you to keep.`, ignoreFocusOut: true });
     if (!task) return;
     const allowed = (await vscode.window.showQuickPick([{ label: "May edit files", value: "write" }, { label: "Read only", value: "read" }], { title: "What may it do?" }))?.value;
     if (!allowed) return;

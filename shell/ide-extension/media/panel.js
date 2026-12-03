@@ -1,6 +1,7 @@
 // The Agent panel (Holospace Agent): Cursor's agent pane, drawn here, decided in the holospace. Every node is made with
 // createElement and textContent; nothing is written as markup. It talks only to its extension (acquireVsCodeApi).
 (() => {
+  const AGENT = "Q"; // the agent's name (agent-name.mjs; held to it by test/agent-name.test.mjs)
   const vscode = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : { postMessage: () => {}, getState: () => null, setState: () => {} };
   const NS = "http://www.w3.org/2000/svg";
   const ICONS = {
@@ -43,7 +44,7 @@
   const MODES = [
     { id: "agent", name: "Agent", icon: "agent", hint: "Ctrl+I", placeholder: "Plan, @ for context, / for commands" },
     { id: "plan", name: "Plan", icon: "plan", hint: "", placeholder: "Describe what to plan. Nothing is changed until you build it." },
-    { id: "debug", name: "Debug", icon: "debug", hint: "", placeholder: "Describe the bug. The agent reads, runs and checks." },
+    { id: "debug", name: "Debug", icon: "debug", hint: "", placeholder: `Describe the bug. ${AGENT} reads, runs and checks.` },
     { id: "ask", name: "Ask", icon: "ask", hint: "", placeholder: "Ask about your code. Nothing is changed." },
   ];
   const COMMANDS = [
@@ -74,7 +75,7 @@
   const thread = el("div", { class: "thread", role: "log", "aria-live": "polite" });
   const empty = el("div", { class: "empty" });
   const chips = el("div", { class: "chips" });
-  const input = el("textarea", { rows: "3", "aria-label": "Message the agent", spellcheck: "true" });
+  const input = el("textarea", { rows: "3", "aria-label": `Message ${AGENT}`, spellcheck: "true" });
   const modeBtn = el("button", { class: "pick mode", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modeMenu()) } });
   const modelBtn = el("button", { class: "pick", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modelMenu()) } });
   const send = el("button", { class: "send", "aria-label": "Send", title: "Send (Enter)", on: { click: () => (state.running ? stop() : submit()) } });
@@ -87,7 +88,7 @@
     ring.append(svg);
   }
   const RING = 2 * Math.PI * 7;
-  const PARTS = [["rules", "Rules"], ["files", "Files"], ["tools", "Tools"], ["pinned", "Your messages"], ["turns", "The agent's turns"], ["results", "Tool results"], ["summaries", "Summaries"]];
+  const PARTS = [["rules", "Rules"], ["files", "Files"], ["tools", "Tools"], ["pinned", "Your messages"], ["turns", `${AGENT}'s turns`], ["results", "Tool results"], ["summaries", "Summaries"]];
   function paintRing() {
     const c = state.tabs[state.tab].context;
     ring.hidden = !c || !(c.window > 0);
@@ -96,7 +97,7 @@
     ring.querySelector(".fill").setAttribute("stroke-dasharray", `${(share * RING).toFixed(2)} ${RING.toFixed(2)}`);
     ring.classList.toggle("high", share >= 0.8);
     const n = (x) => Number(x).toLocaleString("en-US");
-    const said = [`Context: ${Math.round(share * 100)}% (${n(c.used)} of ${n(c.window)} tokens at the agent's last request)`,
+    const said = [`Context: ${Math.round(share * 100)}% (${n(c.used)} of ${n(c.window)} tokens at ${AGENT}'s last request)`,
       `Estimated by part: ${PARTS.filter(([k]) => c.parts?.[k] > 0).map(([k, name]) => `${name} ${n(c.parts[k])}`).join(", ")}`,
       ...(c.compacted ? [`Earlier steps summarised ${c.compacted === 1 ? "once" : `${c.compacted} times`}; the full record is kept.`] : [])].join("\n");
     ring.title = said;
@@ -229,7 +230,7 @@
       if (m.role === "user") {
         thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(pillIcon(p)), pillName(p)))) : null,
           el("div", { class: "text", text: m.text }),
-          m.waits ? el("div", { class: `waits ${m.waits}`, text: m.waits === "queue" ? "Queued: sent when the agent finishes" : m.waits === "now" ? "Sending now: the agent takes it at its next step" : "Sent to the agent while it worked" }) : null,
+          m.waits ? el("div", { class: `waits ${m.waits}`, text: m.waits === "queue" ? `Queued: sent when ${AGENT} finishes` : m.waits === "now" ? `Sending now: ${AGENT} takes it at its next step` : `Sent to ${AGENT} while it worked` }) : null,
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
         thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding)));
@@ -282,7 +283,7 @@
     const more = [
       { name: "Terminal", icon: "term", hint: "last output", run: take({ terminal: true }) },
       { name: "Problems", icon: "warn", hint: "diagnostics", run: take({ problems: true }) },
-      { name: "Git changes", icon: "branch", hint: "the agent's branch", run: take({ git: true }) },
+      { name: "Git changes", icon: "branch", hint: `${AGENT}'s branch`, run: take({ git: true }) },
       { name: "Web search", icon: "search", hint: "this message, searched", run: take({ search: true }) },
     ].filter((m) => !q || m.name.toLowerCase().includes(q));
     // @https://… is a Web page; the docs pages named in the AI settings come by name. Each is fetched by the holospace
@@ -361,7 +362,7 @@
       ...sources.map((x) => el("button", { class: "source", title: x.marked ? (x.marked === "model" ? "Written by a model" : "From outside the workspace") : x.path, on: { click: () => vscode.postMessage({ type: "open", path: x.path }) } }, `[${x.n}] ${x.path.split("/").pop()}${x.page ? ` p. ${x.page}` : x.line ? `:${x.line}` : ""}${x.marked ? " ·" : ""}`)))];
   }
 
-  function stop() { vscode.postMessage({ type: "stop" }); const at = tabOf(state.running) ?? state.tabs[state.tab]; state.running = null; at.thread = at.thread.filter((m) => m.role !== "thinking"); at.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
+  function stop() { vscode.postMessage({ type: "stop" }); const at = tabOf(state.running) ?? state.tabs[state.tab]; state.running = null; at.thread = at.thread.filter((m) => m.role !== "thinking"); at.thread.push({ role: "error", text: `Stopped. What ${AGENT} wrote so far is on its branch, for you to keep or undo.` }); paint(); drawThread(); }
 
   function nextMode() { const i = MODES.findIndex((m) => m.id === state.mode); state.mode = MODES[(i + 1) % MODES.length].id; persist(); paint(); }
 
