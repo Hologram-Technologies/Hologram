@@ -35,15 +35,15 @@ const LINK_AT = "./link.mjs";
 
 export const SIGNAL = "holospace/signal/1";
 export const SYNC = "holospace/sync/1";
-export const SIGNAL_TYPES = Object.freeze(["hello", "offer", "answer"]);
+export const SIGNAL_TYPES = Object.freeze(["hello", "offer", "answer", "candidate"]);
 /** age: how old a signal may be; sdp: the largest session description; seen: how many signals are remembered against replay. */
-export const SIGNAL_LIMITS = Object.freeze({ age: 120_000, sdp: 65_536, seen: 2048 });
+export const SIGNAL_LIMITS = Object.freeze({ age: 120_000, sdp: 65_536, seen: 2048, early: 64 });
 /** part: bytes of an object per message; blob: the largest object; pending: objects being put together at once. */
 export const SYNC_LIMITS = Object.freeze({ part: 49_152, blob: 4_194_304, pending: 16 });
 /** How long a direct path is waited for before the relay carries the object (ms). */
-export const DIRECT_TIMEOUT = 10_000;
+export const DIRECT_TIMEOUT = 4_000;
 /** How long a path on the same machine or network is given before a STUN server, if the setting names one, is tried (ms). */
-export const LOCAL_TIMEOUT = 2_500;
+export const LOCAL_TIMEOUT = 1_500;
 /** How long an object asked for over the relay is waited for (ms). */
 export const WANT_TIMEOUT = 15_000;
 /** What the check of a signal found, as the `peer` word's facts: who it is from, whether it is proved, whether it is fresh. */
@@ -116,7 +116,8 @@ export async function checkSignal(message, { verify, account, origin, now = Date
   } catch { valid = false; }
   if (!valid) refuse("signal.signature", "the device's session key did not sign this signal");
   if (seen) {
-    const once = `${s.from} ${s.type} ${s.session} ${s.at}`;
+    // A session has many candidates, some in the same millisecond: each is taken once, by what it says.
+    const once = `${s.from} ${s.type} ${s.session} ${s.at}${s.type === "candidate" ? ` ${s.sdp}` : ""}`;
     if (seen.has(once)) refuse("signal.replay", "the signal was taken once already");
     seen.add(once);
     if (seen.size > SIGNAL_LIMITS.seen) seen.delete(seen.values().next().value);
@@ -240,21 +241,27 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   function expire(peer) {
     if (peers.get(peer.device) === peer && peer.path === "connecting" && Date.now() - peer.since >= direct) fallBack(peer);
   }
-  // The local description once its candidates are gathered (none from any server unless the setting names one).
-  const described = (pc) => new Promise((done) => {
-    // A connection closed meanwhile has no description (Firefox throws for asking): nothing is sent for it then.
-    const sdp = () => { try { return pc.localDescription?.sdp ?? ""; } catch { return ""; } };
-    if (pc.iceGatheringState === "complete") return done(sdp());
-    const finish = () => { if (pc.iceGatheringState === "complete") { clearTimeout(timer); done(sdp()); } };
-    const timer = setTimeout(() => done(sdp()), 3000);
-    pc.addEventListener("icegatheringstatechange", finish);
-  });
+  // Trickle: a description is sent as soon as it is made, and each candidate after it as it is found, signed as every
+  // signal is. Nothing waits for gathering to end. A candidate that arrives before its description is kept until then.
+  const sdpOf = (pc) => { try { return pc.localDescription?.sdp ?? ""; } catch { return ""; } };
+  const early = new Map(); // session -> candidates heard before the description they belong to
+  const trickle = (peer) => {
+    peer.pc.onicecandidate = (event) => {
+      if (!event.candidate || peers.get(peer.device) !== peer || peer.path !== "connecting") return;
+      let text = "";
+      try { text = JSON.stringify(event.candidate.toJSON ? event.candidate.toJSON() : event.candidate); } catch { return; }
+      send({ type: "candidate", to: peer.device, session: peer.session, sdp: text }).catch(() => {});
+    };
+  };
+  const addCandidate = (peer, text) => { let candidate; try { candidate = JSON.parse(text); } catch { return; } peer.pc.addIceCandidate(candidate).catch(() => {}); };
+  const described = (peer) => { peer.described = true; for (const text of early.get(peer.session) ?? []) addCandidate(peer, text); early.delete(peer.session); };
   async function offer(device, hello, wide = false) {
     const peer = connect(device, randomHex(16), hello, wide);
     if (!peer.pc) return;
     try {
+      trickle(peer);
       await peer.pc.setLocalDescription(await peer.pc.createOffer());
-      await send({ type: "offer", to: device, session: peer.session, sdp: await described(peer.pc) });
+      await send({ type: "offer", to: device, session: peer.session, sdp: sdpOf(peer.pc) });
     } catch { if (peers.get(device) === peer) fallBack(peer); }
   }
   async function answer(s) {
@@ -264,9 +271,11 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     const peer = connect(s.from, s.session, before?.hello ?? null, wide);
     if (!peer.pc) return;
     try {
+      trickle(peer);
       await peer.pc.setRemoteDescription({ type: "offer", sdp: s.sdp });
+      described(peer);
       await peer.pc.setLocalDescription(await peer.pc.createAnswer());
-      await send({ type: "answer", to: s.from, session: s.session, sdp: await described(peer.pc) });
+      await send({ type: "answer", to: s.from, session: s.session, sdp: sdpOf(peer.pc) });
     } catch { if (peers.get(s.from) === peer) fallBack(peer); }
   }
 
@@ -308,7 +317,14 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     }
     if (s.type === "offer" && me.key > s.from) return answer(s);
     if (s.type === "answer" && peer?.pc && peer.session === s.session && peer.pc.signalingState === "have-local-offer") {
-      await peer.pc.setRemoteDescription({ type: "answer", sdp: s.sdp }).catch(() => { if (peers.get(s.from) === peer) fallBack(peer); });
+      await peer.pc.setRemoteDescription({ type: "answer", sdp: s.sdp }).then(() => described(peer), () => { if (peers.get(s.from) === peer) fallBack(peer); });
+      return;
+    }
+    if (s.type === "candidate") {
+      if (peer?.pc && peer.session === s.session && peer.described) return addCandidate(peer, s.sdp);
+      const kept = early.get(s.session) ?? [];
+      if (kept.length < SIGNAL_LIMITS.early) { kept.push(s.sdp); early.set(s.session, kept); }
+      if (early.size > SIGNAL_LIMITS.early) early.delete(early.keys().next().value);
     }
   }
 

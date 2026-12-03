@@ -30,7 +30,7 @@ import { mountView } from "./view.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { learnStore, learnedStores, pageStores, parseHoloLink, storeSync, storeUrl } from "./stores.mjs";
 import { bestBacking, openStore } from "./store.mjs";
-import { RELAY_DEFAULT, STUN_DEFAULT, keepRelay, readRelay, relayLabel } from "./relay.mjs";
+import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel, stunOf } from "./relay.mjs";
 import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
@@ -434,9 +434,12 @@ async function begin() {
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
     if (!sync || !identity?.account?.()) return ai;
+    // Open on another device (open-elsewhere.mjs): loaded with the inbox, when a Prism ID is here.
+    const elsewhere = "./open-elsewhere.mjs";
+    const projects = (await import(elsewhere)).projectLinks({ identity, verify: identity.verify, origin: location.origin, store: h.store, sync });
     const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
       sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox" }) });
-    return Object.freeze({ ...ai, inbox });
+    return Object.freeze({ ...ai, inbox, projects, devices: () => sync.peers() });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
   terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
@@ -1283,10 +1286,11 @@ function devices(h, store, initial) {
   const panel = $("devices");
   const now = () => (setting.relay === null
     ? "Relaying is off: your Prism ID and your work stay on this device, and nothing goes to a relay."
-    : `Your devices meet on ${setting.relay}${setting.relay === RELAY_DEFAULT ? " (the default)" : ""}. It carries only sealed messages: never your work in the clear, never a key. On the same network they then connect directly. Only when that does not open is a STUN server asked (${(setting.ice.length > 0 ? setting.ice : STUN_DEFAULT).map((server) => server.urls).join(", ")}): it learns the two devices' public addresses and nothing else.`);
+    : `Your devices meet on ${setting.relay}${setting.relay === RELAY_DEFAULT ? " (the default)" : ""}. It carries only sealed messages: never your work in the clear, never a key. On the same network they then connect directly. ${stunOf(setting).length > 0 ? `Only when that does not open is a STUN server asked (${stunOf(setting).map((server) => server.urls).join(", ")}): it learns the two devices' public addresses and nothing else.` : "No STUN server is asked: across networks they are relayed."}`);
   const paint = () => {
     say("relay-now", setting.kept === "unreadable" ? "This browser's relay setting could not be read, so no relay is used until one is chosen." : now());
     $("relay-url").value = setting.relay ?? "";
+    $("stun-on").checked = setting.stun !== false;
     const reached = sync?.peers() ?? [];
     say("devices-state", sync === null ? "" : reached.length === 0 ? "No other device of yours is here now." : reached.map((p) => `${p.device.slice(7, 19)}… ${p.path === "direct" ? "direct" : p.path === "relay" ? "relayed" : p.path === "off" ? "not reached (relaying is off)" : "connecting"}`).join("; "));
   };
@@ -1311,7 +1315,7 @@ function devices(h, store, initial) {
     // Loaded here, when the person's devices are first looked for, so a first visit pays nothing for it.
     const netAt = "./net-kernel.mjs";
     const { netKernel } = await import(netAt);
-    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, net: netKernel(h.kernels), stun: setting.ice.length > 0 ? setting.ice : STUN_DEFAULT, relay: setting.relay !== null, skip: async (label) => label === (await relayLabel(store)) });
+    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, net: netKernel(h.kernels), stun: stunOf(setting), relay: setting.relay !== null, skip: async (label) => label === (await relayLabel(store)) });
     sync = made;
     made.on("peer", paint);
     made.on("received", (event) => { received.push(event); paint(); });
@@ -1328,15 +1332,16 @@ function devices(h, store, initial) {
     return setting;
   };
   const said = (error) => say("devices-state", `Not changed: ${error?.message ?? error}`);
-  $("relay-form").addEventListener("submit", (event) => { event.preventDefault(); choose({ relay: $("relay-url").value, ice: setting.ice }).catch(said); });
-  $("relay-default").addEventListener("click", () => choose({ relay: RELAY_DEFAULT, ice: setting.ice }).catch(said));
-  $("relay-off").addEventListener("click", () => choose({ relay: null, ice: setting.ice }).catch(said));
+  $("relay-form").addEventListener("submit", (event) => { event.preventDefault(); choose({ relay: $("relay-url").value, ice: setting.ice, stun: setting.stun }).catch(said); });
+  $("relay-default").addEventListener("click", () => choose({ relay: RELAY_DEFAULT, ice: setting.ice, stun: setting.stun }).catch(said));
+  $("relay-off").addEventListener("click", () => choose({ relay: null, ice: setting.ice, stun: setting.stun }).catch(said));
+  $("stun-on").addEventListener("change", () => choose({ relay: setting.relay, ice: setting.ice, stun: $("stun-on").checked }).catch(said));
   frame.addEventListener("accountchange", () => { if (frame.account) start().catch(() => null); });
   framed.then(() => { if (state.frame?.shown) { panel.hidden = false; if (frame.account) start().catch(() => null); } });
   paint();
   state.devices = {
     identity,
-    setting: () => ({ relay: setting.relay, ice: [...setting.ice], kept: setting.kept }),
+    setting: () => ({ relay: setting.relay, ice: [...setting.ice], ...(setting.stun === false ? { stun: false } : {}), kept: setting.kept }),
     choose,
     start,
     peers: () => sync?.peers() ?? [],

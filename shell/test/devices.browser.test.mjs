@@ -227,18 +227,45 @@ for (const name of (process.env.BROWSERS ?? process.env.ENGINES ?? "chromium,fir
         const second = await a.tab.evaluate((label) => window.holospace.devices.want(label), again);
         t.diagnostic(`${name}: a second 4 MiB: arrived verified in ${second.parts.arrive.toFixed(0)} ms, ${(size / 1048576 / (second.parts.arrive / 1000)).toFixed(1)} MB/s; kept in ${second.parts.keep.toFixed(0)} ms`);
         assert.equal((await a.tab.evaluate((label) => window.holospace.devices.want(label), kept)).via, "held");
+        // The budgets, measured in the page (performance.now), same machine, loopback; the median of five.
+        const median = (list) => list.slice().sort((x, y) => x - y)[Math.floor(list.length / 2)];
+        // A file-sized object asked for by its label: asked, sent, verified, admitted and kept.
+        const firsts = [];
+        for (let i = 0; i < 5; i++) {
+          const label = await b.tab.evaluate(() => window.holospace.devices.keep(crypto.getRandomValues(new Uint8Array(4096))));
+          firsts.push((await a.tab.evaluate((l) => window.holospace.devices.want(l), label)).ms);
+        }
+        // Connect: device sync started again on one device (the other is running), to the direct path open.
+        const connects = [];
+        for (let i = 0; i < 5; i++) {
+          const ms = await a.tab.evaluate(async (relay) => {
+            const d = window.holospace.devices;
+            const began = performance.now();
+            await d.choose({ relay });
+            while (!d.peers().some((p) => p.path === "direct")) { if (performance.now() - began > 15_000) return null; await new Promise((r) => setTimeout(r, 5)); }
+            return performance.now() - began;
+          }, relayUrl);
+          assert.notEqual(ms, null, "the direct path opened again");
+          connects.push(ms);
+        }
+        t.diagnostic(`${name}: connect to a linked device, median of 5: ${median(connects).toFixed(0)} ms (target 1,000; each ${connects.map((n) => n.toFixed(0)).join(", ")})`);
+        t.diagnostic(`${name}: a 4 KiB object asked for by label, median of 5: ${median(firsts).toFixed(0)} ms (target 1,000 for a first file; each ${firsts.map((n) => n.toFixed(0)).join(", ")})`);
+        assert.ok(median(connects) < 4000, "a direct path opens before the fallback would");
+        await b.tab.waitForFunction(() => window.holospace.devices.peers().some((p) => p.path === "direct"), null, { timeout: 15_000 });
       }
 
       step("direct done");
       // 2. The direct path blocked: both fall back to the relay, and the object goes over it, sealed.
       for (const d of [a, b]) await d.tab.evaluate(`(${NO_ROUTE})()`);
       // Choosing the same relay again starts device sync again, now with no route.
+      const blocked = Date.now();
       for (const d of [a, b]) await d.tab.evaluate((relay) => window.holospace.devices.choose({ relay }), relayUrl);
       const fallen = (tab) => tab.waitForFunction(() => window.holospace.devices.peers().some((p) => p.path === "relay"), null, { timeout: 40_000 });
       try { await Promise.all([fallen(a.tab), fallen(b.tab)]); } catch (error) {
         for (const d of [a, b]) t.diagnostic(JSON.stringify({ peers: await peers(d.tab), trail: await d.tab.evaluate(() => window.holospace.devices.trail()) }));
         throw error;
       }
+      t.diagnostic(`${name}: with no route, both devices said "relayed" ${Date.now() - blocked} ms after sync was started again on both (target 4,000 from one device's start)`);
       const posted = stub.log.filter((r) => r.method === "POST").length;
       const object = `an object for the relay, ${name}, ${Date.now()}`;
       const shared = await a.tab.evaluate((text) => window.holospace.devices.share(new TextEncoder().encode(text)), object);

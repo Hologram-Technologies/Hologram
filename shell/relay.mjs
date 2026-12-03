@@ -59,10 +59,15 @@ export function iceServers(list = []) {
   });
 }
 
-/** The setting: `{ kind, relay, ice }`, relay a kept address or null (off). */
-export function relaySetting({ relay = RELAY_DEFAULT, ice = [] } = {}) {
-  return Object.freeze({ kind: RELAY_SETTING, relay: relay === null ? null : relayUrl(relay), ice: Object.freeze(iceServers(ice)) });
+/**
+ * The setting: `{ kind, relay, ice }`, relay a kept address or null (off). `stun: false` is the person's choice never
+ * to ask a STUN server, so devices on different networks meet only through the relay; it is kept only when chosen.
+ */
+export function relaySetting({ relay = RELAY_DEFAULT, ice = [], stun = true } = {}) {
+  return Object.freeze({ kind: RELAY_SETTING, relay: relay === null ? null : relayUrl(relay), ice: Object.freeze(iceServers(ice)), ...(stun === false ? { stun: false } : {}) });
 }
+/** The STUN servers a setting allows, tried only when the same network did not open: none, its own, or the default. */
+export const stunOf = (setting) => (setting?.stun === false ? [] : setting?.ice?.length > 0 ? [...setting.ice] : [...STUN_DEFAULT]);
 
 // One CSP source admits an address: its scheme (https:), its origin, or its host on any port (http://127.0.0.1:*).
 // 'self', '*' and host wildcards are not read as admitting a relay: the relay must be named.

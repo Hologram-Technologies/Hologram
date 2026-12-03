@@ -228,3 +228,51 @@ test("an offer another person signed, or one a device of mine did not sign as it
   await assert.rejects(links.open(labelOf(new TextEncoder().encode("nothing"))), { code: "open.missing" });
   stop();
 });
+
+// One module makes connections (holo-build-verdant-networking-prompt.md, non-negotiable 5): the page's policy does not
+// govern WebRTC, so the carry word's answer and this are the control. Any other shell module that names the
+// constructor would open a path the kernel was not asked about.
+test("only device-sync.mjs constructs an RTCPeerConnection", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const root = new URL("../", import.meta.url);
+  const sources = (await readdir(root)).filter((name) => name.endsWith(".mjs") && !name.endsWith(".bundle.mjs"));
+  assert.ok(sources.includes("device-sync.mjs") && sources.length > 50, "the shell's own modules were read");
+  const named = [];
+  for (const name of sources) if (/RTCPeerConnection/.test(await readFile(new URL(name, root), "utf8"))) named.push(name);
+  assert.deepEqual(named, ["device-sync.mjs"]);
+  const text = await readFile(new URL("device-sync.mjs", root), "utf8");
+  assert.equal(text.match(/new RTC\(/g)?.length, 1, "one place constructs it");
+  assert.match(text, /new RTC\(\{ iceServers: wide \? \[\.\.\.ice, \.\.\.stun\] : \[\.\.\.ice\] \}\)/, "with servers only as the carry word's answers allowed");
+});
+
+// The interface's calls (ide-bridge.mjs; the IDE's "Open on Another Device" and "Open from Another Device"): the same
+// library, reached as the IDE reaches it. A device is named "direct" or "relayed", never by a port or an address.
+test("through the IDE's calls: a project is offered on one device and opened on the other in a folder of its own", async () => {
+  const { answer } = await import("../ide-bridge.mjs");
+  const { sync, stores, stop } = devices({ RTC: loop() });
+  await sync[0].start(); await sync[1].start();
+  assert.ok(await direct(sync));
+  const enc = new TextEncoder();
+  const vfs = [createVfs(), createVfs()];
+  vfs[0].fs.mkdir("/workspace/app/src", { recursive: true });
+  vfs[0].fs.writeFile("/workspace/app/src/App.lex.tex", enc.encode("the model"));
+  vfs[0].fs.writeFile("/workspace/prism.toml", enc.encode("the manifest"));
+  vfs[1].fs.mkdir("/workspace", { recursive: true });
+  const ai = sync.map((s, i) => ({ branch: { vfs: vfs[i] }, projects: projectLinks({ identity: ids[i], verify: ids[i].verify, origin: ORIGIN, store: stores[i], sync: s }), devices: () => s.peers() }));
+  const ask = (i, call, args) => answer({ kernels, walled: true, space: { workspace: null, storage: {} }, build: {}, ai: ai[i] }, call, [args]);
+  const seen = await ask(0, "ai.devices", {});
+  assert.deepEqual(seen.map((d) => [d.path, d.name.length]), [["direct", 6]]);
+  const offered = await ask(0, "ai.openElsewhere", { name: "My Project!" });
+  assert.deepEqual([offered.files, offered.direct, offered.relayed], [2, 1, false]);
+  assert.ok(await until(async () => (await ask(1, "ai.projects", {})).length === 1));
+  const [offer] = await ask(1, "ai.projects", {});
+  assert.deepEqual([offer.name, offer.files, offer.label], ["My Project!", 2, offered.label]);
+  const opened = await ask(1, "ai.openProject", { label: offer.label });
+  assert.deepEqual([opened.folder, opened.files, opened.fetched], ["My-Project-", 2, 2]);
+  assert.deepEqual(vfs[1].fs.readFile("/workspace/My-Project-/app/src/App.lex.tex"), enc.encode("the model"));
+  assert.equal(treeLabelOf(filesOf(vfs[1], "/workspace/My-Project-")).label, opened.tree);
+  // Never over a folder that is there; and with no Prism ID here, refused in words.
+  await assert.rejects(ask(1, "ai.openProject", { label: offer.label }), (e) => e.code === "ide.refused" && /already here/.test(e.message));
+  await assert.rejects(answer({ kernels, walled: true, space: { workspace: null, storage: {} }, build: {}, ai: { branch: { vfs: vfs[0] } } }, "ai.openElsewhere", [{}]), (e) => e.code === "ide.refused" && /no Prism ID/.test(e.message));
+  stop();
+});

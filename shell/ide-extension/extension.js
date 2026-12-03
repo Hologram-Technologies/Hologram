@@ -290,6 +290,30 @@ function activate(context) {
     try { await call("ai.delegate", { task, allowed }); vscode.window.showInformationMessage("Sent, signed, to your other devices. Its result appears in Holospace: Agent Inbox."); }
     catch (error) { vscode.window.showErrorMessage(`Not sent: ${error?.message ?? error}`); }
   });
+  // Open on another device (the net kernel decides the session, its path and what is given; nothing here does). One
+  // act each side: offer here, pick there. Nothing names a port, an address or a protocol; a device is "direct" or "relayed".
+  reg("holospace.openElsewhere", async () => {
+    try {
+      const devices = await call("ai.devices", {});
+      const name = vscode.workspace.name ?? "project";
+      const out = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Offering this project to your other devices…" }, () => call("ai.openElsewhere", { name }));
+      const reached = devices.filter((d) => d.path === "direct" || d.path === "relayed");
+      vscode.window.showInformationMessage(reached.length
+        ? `Offered to ${reached.map((d) => `${d.name} (${d.path})`).join(", ")}: ${out.files} files. There, run Holospace: Open from Another Device.`
+        : `Offered: ${out.files} files. No other device of yours is here now; it appears on one when that device opens Holo Build. To add a device, use Your devices in the holospace's frame: it shows a link and a QR code.`);
+    } catch (error) { vscode.window.showErrorMessage(`Not offered: ${error?.message ?? error}`); }
+  });
+  reg("holospace.openFromDevice", async () => {
+    let offers;
+    try { offers = await call("ai.projects", {}); } catch (error) { return vscode.window.showErrorMessage(`Your devices could not be asked: ${error?.message ?? error}`); }
+    if (!offers.length) return vscode.window.showInformationMessage("No project offered by your other devices. On the device that has it, run Holospace: Open on Another Device.");
+    const picked = await vscode.window.showQuickPick(offers.slice().reverse().map((o) => ({ label: o.name, description: `${o.files} files, from ${o.from}`, detail: new Date(o.at).toLocaleString(), offer: o })), { title: "Open from another device" });
+    if (!picked) return;
+    try {
+      const out = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Opening ${picked.offer.name}…` }, () => call("ai.openProject", { label: picked.offer.label }));
+      vscode.window.showInformationMessage(`Opened in ${out.folder}: ${out.files} files, each checked against its label. Review it on the agent's branch before promoting.`);
+    } catch (error) { vscode.window.showErrorMessage(`Not opened: ${error?.message ?? error}`); }
+  });
   reg("holospace.inbox", async () => {
     let items;
     try { items = await call("ai.inbox", {}); } catch (error) { return vscode.window.showErrorMessage(`The inbox could not be read: ${error?.message ?? error}`); }

@@ -4,7 +4,7 @@
 
 ## Answer
 
-One session between two of a person's tabs now carries objects asked for by BLAKE3 label and byte streams to a named port, every frame held to its label before use, and every decision about it is a word of a proved kernel. A project offered on one device opens on another by its label, each file fetched when first read. The interface for it (the button, the QR code) is not built.
+One session between two of a person's tabs now carries objects asked for by BLAKE3 label and byte streams to a named port, every frame held to its label before use, and every decision about it is a word of a proved kernel. A project offered on one device opens on another by its label, each file fetched when first read. Two IDE commands reach it. Adding a device is still the frame's own link and QR code.
 
 ## Decisions taken (the owner's, 2026-12-03)
 
@@ -90,16 +90,37 @@ So verifying is not the limit: the reader checks about forty times faster than C
 - The page's own modules grew by about 3.7 KB gzipped (`device-sync.mjs` 6,790 to 9,749; `space.mjs`, `relay.mjs`, `kernel.mjs` the rest). The link, its streams and the asker (9.5 KB gzipped together) are loaded when device sync starts and are listed as later files in `precache.json`. So "zero bytes on a first visit" is not met: it is about 3.7 KB in the page and 95 KB in the background.
 - The page policy: unchanged. No directive was touched.
 
+## Finished since the first cut (2026-12-03, later the same day)
+
+| Owed | Now |
+|---|---|
+| The interface | Two IDE commands, "Holospace: Open on Another Device" and "Holospace: Open from Another Device" (`ide-extension/`, `ide-bridge.mjs` calls `ai.devices`, `ai.openElsewhere`, `ai.projects`, `ai.openProject`). A device is named "direct" or "relayed". A project opens in a folder of its own on the agent's branch, never over one that is there. The devices panel has a checkbox for asking a STUN server and says which one. Adding a device is still the frame's own link and QR code. |
+| Trickle | A description is sent as soon as it is made and each candidate after it, signed as every signal is (a fourth signal type, `candidate`). Nothing waits for gathering. |
+| The fallback | 4 s (was 10 s). With a STUN server allowed, the same network gets 1.5 s first. |
+| Budgets in the page | Measured in `test/devices.browser.test.mjs`, below. |
+| Agents' transfers | The agent inbox pulls by label what a task, result or session names and this device lacks. What is sent is still pushed too, on purpose: a device closed when it was sent must find it on the relay. |
+| One constructor | `test/device-link.test.mjs` scans the shell: only `device-sync.mjs` names `RTCPeerConnection`, in one place. |
+
+Measured in the page, same machine, loopback, median of five (one run of the test):
+
+| | Chromium | Firefox | WebKit | Target |
+|---|---|---|---|---|
+| Connect to a linked device, from sync started again to the direct path open | 253 ms | 664 ms | no WebRTC in Playwright's build | 1,000 ms |
+| A 4 KiB object asked for by label, asked to kept | 14 ms | 69 ms | not run | 1,000 ms for a first file |
+| No route: both devices say "relayed", from sync started again on both, one after the other | 4,869 ms | 1,090 ms | 1,651 ms | 4,000 ms from one device's start |
+| 4 MiB by label, second object | 17.5 MB/s | 5.4 MB/s | not run | none set |
+
+The fallback figure is not the budget's measure: it starts when the first of two devices is restarted, and Chromium's 4.9 s holds the second device's restart inside it. It is not shown to be under 4 s.
+
 ## What Phase 1 still owes
 
-1. The interface: the "Open on another device" button and QR code, the device list with one-click open, and the settings screen's STUN choice. The library and the status words ("direct", "relayed") are there; nothing in the IDE calls them.
-2. Listening to the relay by `EventSource`, so the fixed relay host can leave the policy. Not started; the frame's client was not examined.
-3. Trickle. A session description is still sent once gathering ends, capped at 3 s.
-4. The fallback budget. A direct path is still given 10 s before the relay, not 4 s. With a STUN server set, the same network gets 2.5 s first.
-5. Budgets measured in the page. The connect time, the first file and the fallback were not measured in a browser; `test/link-latency.browser.test.mjs` does not exist.
-6. Capsules, inbox, moved sessions and index sync still push whole objects with `share(label)`. `want` exists beside it; they were not moved onto it.
-7. Exactly one module constructs `RTCPeerConnection` (it is `device-sync.mjs`), but no test scans for a second.
-8. Objects larger than 4 MiB over the relay, and a piece table so a large object can come from several devices in any order. A `want` over the link carries up to 256 MiB as one stream, verified per frame and admitted whole at the end.
-9. Safari, and any phone. Untested.
+1. Listening to the relay by `EventSource`. Examined, not built. It is possible without touching the vendored identity: `createRelayBus` (`frame/source/identity/prism-id.mjs`) takes its `WebSocket` as an argument, and the one call is in `frame/source/frame/panels.mjs`. It was left because it lets any https host be a relay, where today only hosts fixed in the page's policy can be, and because `panels.mjs` is held by `frame.lock`. That is the owner's to allow.
+2. The first file of a project, measured in a page. It is measured in Node only (31 ms); the page figure above is one object, not a project's list and first file.
+3. A fallback figure measured from one device's start.
+4. The project opened on another device is fetched whole into its folder, since a workspace's files are read synchronously. The library fetches on first read; the IDE does not yet.
+5. Capsules still push every blob as well as being pulled.
+6. Objects larger than 4 MiB over the relay, and a piece table so a large object can come from several devices.
+7. Safari, and any phone. Untested. Playwright's WebKit on Windows has no WebRTC, so no link figure exists for WebKit at all.
+8. The full browser suite was not run here, only `devices.browser.test.mjs` and `csp.browser.test.mjs`.
 
 Phases 2 and 3 are not started.
