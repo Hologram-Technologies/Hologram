@@ -20,7 +20,7 @@ const TREES = ["kernels", "vendor/xterm"];
 const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.mjs", "view.html", "store-worker.bundle.mjs", "session-worker.bundle.mjs"];
 // The agent-first home (agents.html), which the root opens: its page as one module, the chat panel it frames (the
 // editor extension's own panel files) and the secret worker it starts by address.
-const HOME_PAGE = ["agents.html", "agents-start.mjs", "agents.bundle.mjs", "agents-panel.html", "agents-panel-shim.js", "ide-extension/media/panel.js", "ide-extension/media/panel.css", "secret-worker.bundle.mjs"];
+const HOME_PAGE = ["agents.html", "agents-start.mjs", "agents.bundle.mjs", "agents-panel.html", "agents-panel.css", "agents-panel-shim.js", "ide-extension/media/panel.js", "ide-extension/media/panel.css", "secret-worker.bundle.mjs"];
 const HOST_ENTRIES = ["space.mjs"];
 // What runs a program (the WASI host's worker and jco) and the terminal (terminal.mjs and xterm): loaded only when
 // first used, so a first visit keeps none of it. They are listed apart, under `later`, with their sums: a release does

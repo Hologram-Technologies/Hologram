@@ -108,11 +108,18 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await writeSettings(home.h.store, HOME, { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [], secrets: ["anthropic"], models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] });
       });
 
-      // One sentence, typed where a person types it.
+      // One sentence, typed where a person types it. With nothing said yet, the question and the composer are in the
+      // middle of the window; once something is said, the composer is at the bottom, as in the editor.
       const chat = page.frameLocator("#chat");
+      const placed = () => chat.locator(".composer").evaluate((c) => { const box = c.getBoundingClientRect(); return { middle: (box.top + box.bottom) / 2 / innerHeight, gap: innerHeight - box.bottom }; });
+      const fresh = await placed();
+      assert.ok(fresh.middle > 0.3 && fresh.middle < 0.65, `the composer of an empty chat is mid-window (${fresh.middle.toFixed(2)} of its height)`);
+      assert.equal(await chat.locator(".app.fresh").evaluate((app) => getComputedStyle(app, "::before").content), '"What do you want to build?"');
       await chat.locator("textarea").fill("Prove that answering a request twice gives the request back.");
       await chat.locator("textarea").press("Enter");
       await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 });
+
+      assert.ok((await placed()).gap <= 14, "with a thread, the composer is docked to the bottom");
 
       // A project of its own, begun by init and named from the person's words; the IDE link names it.
       const made = await page.evaluate(() => ({ id: globalThis.holospaceHome.open.id, name: globalThis.holospaceHome.open.name }));
@@ -126,7 +133,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // What the agent did, as the panel shows it, and what it was handed: the tools, and init's own files to work on.
       const tools = await chat.locator(".tool .name").allTextContents();
-      assert.deepEqual(tools.map((t) => t.split(" ").slice(0, 2).join(" ").trim()), ["lexlean_check", "Read", "Edited", "Ran prism.check"], tools.join(" | "));
+      // (A card names its file while the answer streams and may not once it is final: the verb is what is held.)
+      assert.deepEqual(tools.map((t) => t.replace(" " + MODEL, "").replace(/ [.]$/, "").trim()), ["lexlean_check", "Read", "Edited", "Ran prism.check"], tools.join(" | "));
       assert.ok(prompts[0].tools.some((t) => t.name === "lexlean_check"));
       assert.ok(JSON.stringify(prompts[2]).includes("theoremsVerified"), "Lean's kernel's verdict reached the model");
       assert.match(JSON.stringify(prompts[2]), /\\"theoremsVerified\\":\s*2/);
