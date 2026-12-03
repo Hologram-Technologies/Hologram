@@ -190,6 +190,11 @@ export function machineNet({ send, mirror = null, object, fetchOut = null, tls =
     const answered = { status: got.status, statusText: got.statusText, headers: pairsOf(got.headers), body: got.body ?? new Uint8Array(0) };
     // A fetchOut that GETs alone answered a HEAD with the whole body: the guest is told its length only.
     if (method === "HEAD" && answered.body.length) Object.assign(answered, { length: answered.body.length, body: new Uint8Array(0) });
+    // A redirect the way out followed into the visitor's own network: what came back from there is not handed on.
+    if (got.redirected && typeof got.url === "string" && !reachable(new URL(got.url).hostname)) {
+      stats.refused++;
+      return failure(403, `${url} led to ${new URL(got.url).host}, which is not on the web`);
+    }
     if (got.redirected && typeof got.url === "string" && got.url !== url && /^https:\/\//.test(got.url)) {
       followed.set(got.url, { at: performance.now(), answer: answered });
       const location = scheme === "http" ? got.url.replace(/^https:/, "http:") : got.url;

@@ -75,3 +75,12 @@ test("a redirect the way out followed itself is told to the guest, and where it 
   assert.match(received(5), /^HTTP\/1\.1 200 OK\r\n[\s\S]*\r\n\r\nmoved here$/);
   assert.deepEqual(asked, ["https://example.org/old"]);
 });
+
+test("a redirect the way out followed into the visitor's own network is not handed on", async () => {
+  const { net, received } = harness({ fetchOut: async () => ({ status: 200, headers: [], body: enc.encode("router admin page"), redirected: true, url: "https://192.168.1.1/admin" }) });
+  net.frame(openHost(6, "example.org", 80));
+  net.frame(frame(0x02, 6, enc.encode("GET /go HTTP/1.1\r\nHost: example.org\r\n\r\n")));
+  await settle();
+  assert.match(received(6), /^HTTP\/1\.1 403 Forbidden\r\n/);
+  assert.doesNotMatch(received(6), /router admin page/);
+});
