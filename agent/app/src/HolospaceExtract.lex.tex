@@ -1,0 +1,206 @@
+\begin{lexlean}{HolospaceExtract}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: extractExtractorLexical, parameters: [], result: Nat, body: 0}
+
+definition{name: extractExtractorLocal, parameters: [], result: Nat, body: 1}
+
+definition{name: extractExtractorRemote, parameters: [], result: Nat, body: 2}
+
+definition{name: extractPrivacyOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: extractPrivacyPrivate, parameters: [], result: Nat, body: 1}
+
+definition{name: extractPrivacyLocal, parameters: [], result: Nat, body: 2}
+
+definition{name: extractBudgetWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: extractBudgetOver, parameters: [], result: Nat, body: 1}
+
+definition{name: extractConsentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: extractConsentPerson, parameters: [], result: Nat, body: 1}
+
+definition{name: extractAnswerExtract, parameters: [], result: Nat, body: 0}
+
+definition{name: extractAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: extractAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: ExtractRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: extractor, type: Nat},
+    {name: privacy, type: Nat},
+    {name: budget, type: Nat},
+    {name: consent, type: Nat}
+  ]
+}
+
+definition{
+  name: extractByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractParseExtractor,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c65786963616c : Bool) then (ctor Option.some [Nat] (extractExtractorLexical)) else (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (extractExtractorLocal)) else (if (prim equal value 0x72656d6f7465 : Bool) then (ctor Option.some [Nat] (extractExtractorRemote)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: extractParsePrivacy,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (extractPrivacyOpen)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (extractPrivacyPrivate)) else (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (extractPrivacyLocal)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: extractParseBudget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (extractBudgetWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (extractBudgetOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: extractParseConsent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (extractConsentNone)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (extractConsentPerson)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: extractSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: extractFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (extractByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (extractFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: extractDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ExtractRequest),
+  body: (let e : Nat := (extractFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extractParseConsent (extractSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtractRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ExtractRequest] (record ExtractRequest {extractor := v1, privacy := v2, budget := v3, consent := v4})) else (ctor Option.none [ExtractRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ExtractRequest),
+  body: (let e : Nat := (extractFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extractParseBudget (extractSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtractRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (extractDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ExtractRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ExtractRequest),
+  body: (let e : Nat := (extractFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extractParsePrivacy (extractSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtractRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (extractDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ExtractRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ExtractRequest),
+  body: (let e : Nat := (extractFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extractParseExtractor (extractSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtractRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (extractDecodeField2 s (e + 1) v1) else (ctor Option.none [ExtractRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extractRule1,
+  parameters: [request : ExtractRequest],
+  result: Bool,
+  body: ((project request extractor) =? (extractExtractorLexical))
+}
+
+definition{
+  name: extractRule2,
+  parameters: [request : ExtractRequest],
+  result: Bool,
+  body: (((project request extractor) =? (extractExtractorRemote)) && ((project request privacy) =? (extractPrivacyPrivate)))
+}
+
+definition{
+  name: extractRule3,
+  parameters: [request : ExtractRequest],
+  result: Bool,
+  body: (((project request extractor) =? (extractExtractorRemote)) && ((project request privacy) =? (extractPrivacyLocal)))
+}
+
+definition{
+  name: extractRule4,
+  parameters: [request : ExtractRequest],
+  result: Bool,
+  body: (((project request extractor) =? (extractExtractorRemote)) && ((project request budget) =? (extractBudgetOver)))
+}
+
+definition{
+  name: extractRule5,
+  parameters: [request : ExtractRequest],
+  result: Bool,
+  body: ((project request consent) =? (extractConsentNone))
+}
+
+definition{
+  name: extractJudge,
+  parameters: [request : ExtractRequest],
+  result: Nat,
+  body: (if (extractRule1 request) then (extractAnswerExtract) else (if (extractRule2 request) then (extractAnswerRefuse) else (if (extractRule3 request) then (extractAnswerRefuse) else (if (extractRule4 request) then (extractAnswerRefuse) else (if (extractRule5 request) then (extractAnswerAsk) else (extractAnswerExtract))))))
+}
+
+definition{
+  name: extractEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (extractAnswerExtract)) then 0x65787472616374 else (if (code =? (extractAnswerAsk)) then 0x61736b else (if (code =? (extractAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: extractDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (extractDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (extractEncodeAnswer (extractJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

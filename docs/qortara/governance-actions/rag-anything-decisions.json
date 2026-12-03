@@ -1,0 +1,45 @@
+{
+  "schema": "qortara.repository-governance-owner-action/v1",
+  "id": "rag-anything-decisions",
+  "status": "OPEN_OWNER_ACTION",
+  "opened": "2026-12-01",
+  "file": "docs/RAG-ANYTHING.md",
+  "acceptance_verified": false,
+  "host_authority_verified": false,
+  "owner_role": "repository owner or authorized administrator",
+  "context": "In a Claude Code session on 2026-12-01 the person wrote 'proceed with optimal solution to below: D26-D32 ... make the most of uor content addressed hash (BLAKE3) ... ensure interoperability with https://github.com/UOR-Foundation/kappa-registry ... it must be fast, feature complete and secure, 100% browser native and serverless', and later 'apply below uor vision: everything is an object, addressed by its attributes'. Claude chose as below and built on these choices, none of which is irreversible. They are not owner acceptances: the person's identity as the owner named in GOVERNANCE.md was not verified here, and the Qortara runtime was not available. Each waits for the owner's confirmation or reversal.",
+  "delegated_choices": [
+    {
+      "id": "D26",
+      "choice": "Delegated choice, 2026-12-01, awaiting the owner. Parsers in the tab, none of them a service: Holospace's own readers for text, Markdown, code, CSV and TSV, HTML, EPUB, DOCX, PPTX, XLSX and OpenDocument (shell/knowledge-parse.mjs), reading zip archives with the browser's own DecompressionStream (deflate-raw), with a 64 MiB inflate cap; PDF by pdf.js (pdfjs-dist 6.5.438, Apache-2.0, legacy build; npm integrity sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==), pinned file by file by BLAKE3 piece table and run from its own verified bytes with eval off. Any other format is skipped by HK-64, never guessed at; a document that fails to parse is named as failed, never decoded as text."
+    },
+    {
+      "id": "D27",
+      "choice": "Delegated choice, 2026-12-01, awaiting the owner. OCR only on the person's yes, its engine and language weights pinned by piece table under HK-63 (tesseract.js, Apache-2.0, is the candidate); never by default. Not built yet: scanned pages give no text and are reported as such."
+    },
+    {
+      "id": "D28",
+      "choice": "Delegated choice, 2026-12-01, awaiting the owner. By default a figure is linked by its caption and surrounding text, with no model. On the person's yes, a vision model they granted describes it (HK-65), and the description is kept marked as the model's words (HK-66), never as the document's. A local vision model only once one is measured in Chromium, Firefox and WebKit."
+    },
+    {
+      "id": "D29",
+      "choice": "Delegated choice, 2026-12-01, awaiting the owner. One knowledge base per holospace, under that holospace's privacy class; its objects (digests, parts, vectors) are addressed by their attributes, so the same document in two holospaces or on two devices is parsed and embedded once."
+    },
+    {
+      "id": "D30",
+      "choice": "Delegated choice, 2026-12-01, awaiting the owner. Model extraction never by default: on the person's yes with size and cost shown (HK-65), never to a remote model from a private or local holospace, no gleaning pass, and every row grounded in its chunk (HK-66)."
+    },
+    {
+      "id": "D31",
+      "choice": "Delegated choice, 2026-12-01, awaiting the owner. A knowledge base leaves the tab only as one OCI object of BLAKE3 labels pushed to a kappa-registry the person granted, on their yes (HK-68 publish, HK-23 egress); never from a local holospace, and from a private one only sealed to the person's own devices (sealing not built yet, so private ones do not leave). Sharing with other people only by κ to identities named under D13. What is pulled is another party's: verified by label, every address recomputed, parts and vectors derived again, and its chunks marked untrusted."
+    },
+    {
+      "id": "D32",
+      "choice": "Delegated choice, 2026-12-01, awaiting the owner. Show every answer with its badge (grounded, partly grounded, not grounded, by HK-67) and its numbered sources; never hide an answer."
+    }
+  ],
+  "open_owner_actions": [
+    "Confirm or reverse D26 to D32.",
+    "kappa-registry's browser writes (cross-origin PUT, If-Match) remain the registry owners' to open (docs/WEBCONTAINERS-PARITY.md); until then a push from a page reaches a registry that allows its origin, such as one on the person's own machine."
+  ]
+}

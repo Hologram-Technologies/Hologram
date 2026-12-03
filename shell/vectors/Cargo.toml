@@ -1,0 +1,27 @@
+[package]
+name = "holospace-vectors"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "int8 vector search for the browser: Hologram's matmul_i8_pc_omajor and a top-k, one small WebAssembly module with no imports"
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+# Hologram's int8 kernel (Apache-2.0 OR MIT), at the commit studied in docs/RAG-ANYTHING.md: exact integer sums, so
+# its scores are bit-identical on every target; no_std, single thread, no shared memory.
+hologram-compute = { git = "https://github.com/Hologram-Technologies/hologram", rev = "d63cce2cd245a42eb500909e4fae847bdb637363", default-features = false, features = ["cpu"] }
+dlmalloc = { version = "=0.2.8", features = ["global"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = true
+
+[workspace]
