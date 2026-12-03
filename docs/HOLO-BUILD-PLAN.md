@@ -12,18 +12,18 @@ Sizes are S (one change, one test), M (a module and its tests), L (a kernel word
 
 ## 2. Step 1.0, done: what the pinned LexLean answers
 
-Called on 2026-12-03 in Node 22 on one Windows desktop, through prism-code 0.11.14's own runner (`src/journey/lexlean-wasm.mjs`), on the template `init` writes (two modules). Reproduce with `shell/measure-lexlean.mjs` (branch `phase1/lexlean-inventory`). Node figures, not browser figures.
+Called on 2026-12-03 in Node 22 on one Windows desktop, through prism-code 0.11.14's own runner (`src/journey/lexlean-wasm.mjs`), on the template `init` writes (two modules). Reproduce with `shell/measure-lexlean.mjs` (branch `phase1/cold-start`, pull request #35). Node figures, not browser figures.
 
 | Asked | Answer | Consequence |
 |---|---|---|
 | `--version` | lexlean 0.4.3, language 1.0, lean-toolchain v4.32.2, variant check-only | the Prism skill calls the language 1.2; the compiler reports 1.0. Not resolved here |
 | The module's exports | `memory`, `_start`, `__main_void`, and nothing else; imports only `wasi_snapshot_preview1` | it is the command-line program. The SDK's `assemble`, `read_module`, `write_module`, `declaration_spans` are unreachable. "A module handed over as data" needs upstream (lexlean#666) |
-| `check --diagnostic-format json` | works. Median 48 ms over 7 runs (41 to 69) | checking as a person types is within reach for a small project; the 100 ms target stands, to be measured in three browsers |
+| `check --diagnostic-format json` | works. Median 48 ms over 7 runs (41 to 69); 37 ms (33 to 41) in a second run | checking as a person types is within reach for a small project; the 100 ms target stands, to be measured in three browsers |
 | A diagnostic | code, message, severity, path, line and column start and end, byte start and end | squiggles and the Problems panel need nothing new |
-| `explain <code>` | works. Median 18 ms | a refusal can carry its explanation today with a second call; lexlean#665 is a convenience |
+| `explain <code>` | works. Median 18 ms. The entry is short: for LLP2003, one sentence, a class and an exit code | a refusal can carry its explanation today with a second call; lexlean#665 is a convenience. The entry alone will not teach an agent the fix, so step 1.1 also needs the skill's reference and prism-code's remediation |
 | `fmt --check` | works, 55 ms. It reports the template's own `src/App.lex.tex` as not canonical (LLL1003) | a finding for prism-code's template: `init` writes a module `fmt` would rewrite |
 | `fmt` (rewrite) | refused, LLV7010: this host has no file lock, so it runs no command that changes the project | no format on save in the tab today. Needs a form of `fmt` that prints instead of writing |
-| `build` | refused, LLV7010, the same cause | no `declarations` or `maps`, so hover and go to definition have no data in the tab. Upstream request U5 is now a request, not a test |
+| `build` | refused, LLV7010, the same cause | no `declarations` or `maps`, so hover and go to definition have no data in the tab. Filed as UOR-Foundation/lexlean#669, with `fmt` |
 | `verify` | refused, LLV7010 | the tab proves through prism-code's own kernel path, as today |
 | `snapshot` | works, 60 ms | as the shell uses it today |
 | `production targets` | works | as the Holospace session found |
@@ -39,7 +39,7 @@ Gate 1: a recorded session in each engine (open, New app, ask the agent for a ru
 | # | Step | Where | Waits on | Size |
 |---|---|---|---|---|
 | 1.0 | Inventory of the pinned LexLean | `shell/measure-lexlean.mjs`, section 2 | done | S |
-| 1.1 | Refusals that explain themselves: a failed check's result carries each code's `explain` entry, prism-code's remediation, and Lean's message at its line | `agent-prism.mjs`, `toolchain-job.mjs` (one more LexLean run per distinct code, remembered by code); `test/agent-prism.test.mjs` | nothing | S |
+| 1.1 | (touches `toolchain-job.mjs`, which #32 is reworking: start after #32 lands or agree the edit with that session) Refusals that explain themselves: a failed check's result carries each code's `explain` entry, prism-code's remediation, and Lean's message at its line | `agent-prism.mjs`, `toolchain-job.mjs` (one more LexLean run per distinct code, remembered by code); `test/agent-prism.test.mjs` | nothing | S |
 | 1.2 | lexlean-mcp's names for what works: `lexlean_check`, `lexlean_snapshot`, `lexlean_explain`, `lexlean_format` (check only), each a tool the tool word classes as read; the draft and lexicon tools answer `notsupported` with the upstream issue named | `agent-tools.mjs`; a parity test against lexlean-mcp's recorded vectors | nothing (D24 is decided) | M |
 | 1.3 | The skill reaches an outside agent: the pinned skill as the bridge's server instructions and as an MCP prompt | `agent-mcp.mjs`, `mcp-bridge/` | nothing | S |
 | 1.4 | The cold-agent test: one sentence in, a verified build out, with recorded turns that use only what the tab hands over; reports turns and seconds | `test/agent-cold.test.mjs`, then a browser test | 1.1, 1.2 | M |

@@ -518,7 +518,7 @@ Proposed 2026-12-03 and passed to the LexLean session, which found all six reaso
 | U5 | `declarations` and `maps` available without a full build, or `build` confirmed in the check-only module with its cost | hover and go to definition need them | row M9 |
 | U6 | `production verify-artifact` confirmed in the check-only module, and a projection bundle's format and size | what a tab can check of a projection made elsewhere | HK-75, Phase 3 |
 
-Filed on 2026-12-03, on the owner's word, after that reply: U3 as UOR-Foundation/lexlean#665, U1 as #666, U2 as #667, U4 as #668. U5 and U6 are not filed: each is first a test for the build session (does `build` run in the check-only module and at what cost; does `production verify-artifact`).
+Filed on 2026-12-03, on the owner's word, after that reply: U3 as UOR-Foundation/lexlean#665, U1 as #666, U2 as #667, U4 as #668. U5's test was run the same day and failed (`build` and `fmt` are refused in the check-only module, LLV7010), so it is filed as UOR-Foundation/lexlean#669; the evidence that the module exports only `_start` is added to #666. U6 is not filed: `production verify-artifact` is in the module, and a replay of a real bundle is still to be tried.
 
 What the data form does and does not remove: it removes spelling, since LexLean writes the notation. It does not remove modelling: an agent must still say which declarations, types and theorems it wants. The rest of the cold start is examples and feedback: the skill's reference and example apps, rule tables for decision words, and refusals that explain themselves.
 
