@@ -41,7 +41,7 @@ test("a derived file with nothing established is not projected; the label is the
   assert.equal((await projectionOf("app/.prism/x.rs", FULL)).label, "projected");
   const intact = await projectionOf("app/.prism/x.rs", { ...FULL, certificate: "intact" });
   assert.equal(intact.label, "intact");
-  assert.match(intact.says, /checked where it was made, not here/);
+  assert.match(intact.says, /the certified crate, recomputed here. Its proofs were not re-checked here./);
   const bindings = await projectionOf("app/.prism/client.ts", { ...FULL, kind: "bindings", target: "ungated", certificate: "absent" });
   assert.equal(bindings.label, "bindings");
   assert.match(bindings.says, /Not a projection of the model/);

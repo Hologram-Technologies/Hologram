@@ -26,7 +26,11 @@ export const isDerived = (path) => String(path ?? "").split("/").includes(".pris
 
 const WORDS = Object.freeze({
   projected: { label: "projected", says: "Projected from the model: its proofs were checked here." },
-  intact: { label: "intact", says: "Intact: this is the bundle its result names. Its proofs were checked where it was made, not here." },
+  // As LexLean's verify-artifact establishes it (the LexLean session's reading of its own source): every file and
+  // digest recomputed, the Rust exactly the crate the certificates name, the package exporting only the recorded
+  // entry. Not re-run here, because they need Lean: the axiom audit, elaboration, the leanchecker replay and
+  // named-root extraction. So it never says the proofs hold.
+  intact: { label: "intact", says: "Intact: the Rust is exactly the certified crate, recomputed here. Its proofs were not re-checked here." },
   bindings: { label: "bindings", says: "Bindings: a typed client that calls the verified app. Not a projection of the model." },
   none: { label: "not projected", says: "Derived from the model by the toolchain. Not projected: nothing here has established that it is." },
 });
