@@ -123,7 +123,7 @@ The fallback figure is not the budget's measure: it starts when the first of two
 7. Safari, and any phone. Untested. Playwright's WebKit on Windows has no WebRTC, so no link figure exists for WebKit at all.
 8. The full browser suite was not run here, only `devices.browser.test.mjs` and `csp.browser.test.mjs`.
 
-Phase 3 is not started.
+Phase 3 follows Phase 2 below.
 
 ## Phase 2: streams (2026-12-03)
 
@@ -170,3 +170,49 @@ The local figures to compare against were not taken in the same run, so "over lo
 4. The limits on streams per session and bytes per stream are the link's defaults (256 channels, no byte limit on a port's stream). A slow reader is held by the channel's own buffering; no test shows memory stays bounded.
 5. "Over local" budgets, measured in one run beside the local figure.
 6. Safari and phones.
+
+## Phase 3: other people, and where a guest's connection goes (2026-12-03)
+
+Decisions the owner gave in the session (recorded as stated, not through the Qortara runtime): Q8, a guest needs no Prism ID and no account; Q9, only open projects are shared; Q7, no way out to the internet for a guest for now.
+
+### Share
+
+`shell/share-link.mjs`. A link's fragment holds an invite: the tree's label, a name, a one-time secret, an expiry, and nothing else. An invite with any other field is refused before anything is contacted (`share.steer`), so a link never says where to go. From the secret both ends derive the relay topic (the relay sees a hash), the key that seals every message there, and the key that marks a session key as an invite holder's. The guest's key is made in its browser for the one session; its private half cannot be read out. The session is `device-sync.mjs`'s and the link's, unchanged, with the other end named a guest, so the kernel decides everything a guest gets:
+
+- `peer` refuses a spent or expired invite, and any private or local holospace: no link is made for one.
+- `serve` gives a guest only labels reachable from the shared tree, read only. An object a guest pushes is refused.
+- `flow` judges every frame; admission keeps only what is its label.
+- A request over the relay from anyone but the person's own devices is signed by the session's key and put to `peer`, so a second holder of the link cannot ask.
+
+`update(live)` tells guests the tree's new head over a stream and they ask for what changed; `revoke()` ends it.
+
+What the invite is and is not: it is the authority. Anyone it is passed to can use it, once, until it expires or is revoked. It does not say who they are, and the link carries no key of the sharer's (the prompt had one): the secret is what both ends prove. While a guest is relayed and not direct, a second holder of the same link who listens on the relay can read what the first is given, since both hold the key that seals the relay; they can open no session and ask for nothing. Only open projects are shared, so that is the link's own reach and no more. The guest's key is a non-extractable WebCrypto key in the page, not in the secret worker.
+
+### Reach (HK-87)
+
+The fifth word of the net kernel, 10 theorems; the kernel is now 48 theorems, 81 vectors, 1,501,758 bytes (111,132 gzipped). Planted defect: "when host is ungranted then refuse" made to answer `exit`; refused, `reachInv001Holds` to `003` and `010`; restored.
+
+`shell/net-reach.mjs` gathers its five facts for a connection and acts: the container itself and the pinned mirror are answered here; `<name>.device.holospace` is carried as a stream to a port that device shared; any public host is refused with one registered sentence. The module names no exit, and a test reads its source to hold it to that. It is not yet wired into the Linux machine's network card (`machine-net.mjs`) or a container's sockets (`network.mjs`): what exists is the decision and the stream, tested with a listener behind a shared port.
+
+### Tests
+
+- `test/share-link.test.mjs`, 8: the invite's one form and the four fields that would steer; a guest opening it with one file fetched of thirty-one and the relay seeing only sealed text; nothing outside the tree, and a push refused; a second holder refused; a private or local holospace making no link and an expired link contacting no one; revoke; a change followed; the relayed path.
+- `test/net-reach.test.mjs`, 4: a listener on another device reached by name; an unshared port and an absent device refused; itself and the mirror answered here; a public host refused with the registered words and no frame sent.
+- `test/share.browser.test.mjs`, three engines, passing: two pages, the relay a BroadcastChannel between them carrying only sealed text, the direct path the engine's own WebRTC on loopback (none in Playwright's WebKit, which shows "relayed").
+
+| One run, loopback, both pages on one machine | Chromium | Firefox | WebKit | Target |
+|---|---|---|---|---|
+| Link opened to the first file shown (41 files, one fetched) | 73 ms | 97 ms | 371 ms, relayed | 2,000 ms |
+| A change at the sharer to the guest's view | 3 ms | 14 ms | not followed when relayed | 500 ms |
+
+The kernels were already open on both pages when the link was opened, so these leave out opening the net kernel.
+
+### What Phase 3 still owes
+
+1. The interface: a Share button, the guest's read-only window, the list to revoke from. Sent to the session that owns the IDE's layout (the Cursor prompt) rather than chosen here.
+2. Granted identities (D13) as a kept, revocable list: `party: granted` exists in the words; the list does not.
+3. The guest's and the container's sockets wired to `reach`.
+4. A real relay under a share: the tests use a relay in memory or between two pages. `relayTransport` (fetch and server-sent events) is written and has not run against ntfy.sh or a stub.
+5. The share link's refusals are typed but not registered as public failures (Q11, with the Cursor prompt's Q18, unanswered).
+6. The security review against the threat table, and a capture of what a relay sees.
+7. Safari, phones, two real machines, two real networks.

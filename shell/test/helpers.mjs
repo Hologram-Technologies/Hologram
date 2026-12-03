@@ -55,6 +55,7 @@ export const SPECS = {
   carry: "./specs/carry.json",
   serve: "./specs/serve.json",
   flow: "./specs/flow.json",
+  reach: "./specs/reach.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

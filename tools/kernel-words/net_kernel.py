@@ -8,13 +8,13 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["peer", "carry", "serve", "flow"]
+WORDS = ["peer", "carry", "serve", "flow", "reach"]
 PREFIX = "PrismHolospaceNetKernel"
 INVALID = "0x696e76616c6964"
 TITLE = "Holospace net kernel"
 DESC = ("decide what crosses between two tabs of a holospace: whether a session with another tab is opened, by which path a "
-        "frame travels (direct, through a relay labelled relayed, or nowhere), what a request over a session is given, and "
-        "whether an arriving frame of a self-verifying stream is used, one request and one answer each. The other kernels "
+        "frame travels (direct, through a relay labelled relayed, or nowhere), what a request over a session is given, "
+        "whether an arriving frame of a self-verifying stream is used, and where a connection from a guest or a container goes, one request and one answer each. The other kernels "
         "decide the rest.")
 
 def router(ks):

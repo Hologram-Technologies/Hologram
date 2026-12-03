@@ -32,3 +32,10 @@ Feature: holospace
     When prism-code check proves its 9 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with flow are answered by the net kernel, by HolospaceFlow
+
+  @HK-87 @build
+  Scenario: A connection from a guest or a container is answered here when it is to itself or to the pinned mirror, carried as a stream to a port another of the person's devices shared only while a session is open, and leaves for the internet only through an exit the person runs, to a host they granted, as TLS from the guest's own end; with no exit it is refused
+    Given the model in app/src/HolospaceReachProofs.lex.tex
+    When prism-code check proves its 10 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with reach are answered by the net kernel, by HolospaceReach

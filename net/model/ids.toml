@@ -59,3 +59,10 @@ level = "build"
 suite = "holospace"
 statement = "A frame of a stream is used only when its bytes are the BLAKE3 label its head names, the head continues that stream's chain in order, it arrived on the session of the party the stream belongs to, the stream is open and within its budget; a frame ahead of its turn waits, and one already used is never used again"
 theorems = ["HolospaceFlowProofs.flowInv001Holds", "HolospaceFlowProofs.flowInv002Holds", "HolospaceFlowProofs.flowInv003Holds", "HolospaceFlowProofs.flowInv004Holds", "HolospaceFlowProofs.flowInv005Holds", "HolospaceFlowProofs.flowInv006Holds", "HolospaceFlowProofs.flowInv007Holds", "HolospaceFlowProofs.flowInv008Holds", "HolospaceFlowProofs.flowInv009Holds"]
+
+[[id]]
+id = "HK-87"
+level = "build"
+suite = "holospace"
+statement = "A connection from a guest or a container is answered here when it is to itself or to the pinned mirror, carried as a stream to a port another of the person's devices shared only while a session is open, and leaves for the internet only through an exit the person runs, to a host they granted, as TLS from the guest's own end; with no exit it is refused"
+theorems = ["HolospaceReachProofs.reachInv001Holds", "HolospaceReachProofs.reachInv002Holds", "HolospaceReachProofs.reachInv003Holds", "HolospaceReachProofs.reachInv004Holds", "HolospaceReachProofs.reachInv005Holds", "HolospaceReachProofs.reachInv006Holds", "HolospaceReachProofs.reachInv007Holds", "HolospaceReachProofs.reachInv008Holds", "HolospaceReachProofs.reachInv009Holds", "HolospaceReachProofs.reachInv010Holds"]

@@ -87,11 +87,12 @@
     "peer",
     "carry",
     "serve",
-    "flow"
+    "flow",
+    "reach"
    ],
-   "blake3": "blake3:7e8a08cccc0e3541f4356e8c7cbd909396c8edfa87713c4351430b004c089fc4",
-   "sha256": "sha256:529bfdd681be3fc6fa27223eaa6f5bb6543dfac06a968e73101ec9d9edb21682",
-   "vectors": 63,
+   "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
+   "sha256": "sha256:85ddb01c13a88b1d312a8a8bbbdbe36ecade829a767506d0c1135d0eb99432c1",
+   "vectors": 81,
    "source": "https://hologram-technologies.github.io/holospace/net/app.holo"
   }
  ]

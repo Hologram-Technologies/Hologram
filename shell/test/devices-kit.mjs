@@ -50,3 +50,43 @@ export function relayInMemory() {
 }
 
 export const until = async (check, ms = 10_000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 20))) if (await check()) return true; return false; };
+
+/**
+ * A stand-in for RTCPeerConnection: two connections whose descriptions name each other are joined in memory, when
+ * `route(config)` says each has a route. `made` collects every configuration a connection was constructed with.
+ */
+export function loop({ route = () => true, made = [] } = {}) {
+  const all = new Map();
+  let count = 0;
+  return class Loop {
+    constructor(config) { this.id = String(++count); this.config = config; made.push(config); all.set(this.id, this); this.channels = new Map(); this.iceGatheringState = "complete"; this.signalingState = "stable"; this.connectionState = "new"; this.localDescription = null; this.remote = null; this.joined = false; }
+    createDataChannel(label, { id }) {
+      const pc = this;
+      const channel = { label, readyState: "connecting", bufferedAmount: 0, bufferedAmountLowThreshold: 0, binaryType: "blob", addEventListener() {}, removeEventListener() {},
+        send(data) { if (this.readyState !== "open") throw new Error("not open"); const other = pc.remote?.channels.get(id); const copy = typeof data === "string" ? data : data.slice().buffer; queueMicrotask(() => other?.onmessage?.({ data: copy })); },
+        close() { this.readyState = "closed"; } };
+      this.channels.set(id, channel);
+      return channel;
+    }
+    async createOffer() { return { type: "offer", sdp: `loop ${this.id}` }; }
+    async createAnswer() { return { type: "answer", sdp: `loop ${this.id}` }; }
+    async setLocalDescription(d) { this.localDescription = d; if (d.type === "offer") this.signalingState = "have-local-offer"; this.join(); }
+    async setRemoteDescription(d) { this.remote = all.get(d.sdp.split(" ")[1]) ?? null; if (d.type === "answer") this.signalingState = "stable"; this.join(); }
+    join() {
+      const other = this.remote;
+      if (this.joined || !this.localDescription || !other?.localDescription || other.remote !== this || !route(this.config) || !route(other.config)) return;
+      this.joined = other.joined = true;
+      for (const pc of [this, other]) { pc.connectionState = "connected"; for (const channel of pc.channels.values()) { channel.readyState = "open"; queueMicrotask(() => channel.onopen?.()); } }
+    }
+    addEventListener() {}
+    // Closing one end closes the other's channels too, as a data channel's close reaches its peer.
+    close() {
+      if (this.connectionState === "closed") return;
+      this.connectionState = "closed";
+      for (const channel of this.channels.values()) channel.close();
+      const other = this.joined ? this.remote : null;
+      if (other && other.connectionState !== "closed") queueMicrotask(() => { for (const channel of other.channels.values()) { if (channel.readyState === "open") { channel.readyState = "closed"; channel.onclose?.(); } } });
+    }
+  };
+}
+

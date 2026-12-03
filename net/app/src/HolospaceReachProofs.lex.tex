@@ -1,0 +1,449 @@
+\begin{lexlean}{HolospaceReachProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceReach}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: reachBreaksInv001,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToInternet))) && ((project request exit) =? (HolospaceReach::reachExitNone))) && ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerExit)))
+}
+
+theorem{
+  name: reachInv001Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv002,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToInternet))) && ((project request host) =? (HolospaceReach::reachHostUngranted))) && ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerExit)))
+}
+
+theorem{
+  name: reachInv002Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv003,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToInternet))) && ((project request tls) =? (HolospaceReach::reachTlsNo))) && ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerExit)))
+}
+
+theorem{
+  name: reachInv003Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv004,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToPeer))) && ((project request session) =? (HolospaceReach::reachSessionNone))) && ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerStream)))
+}
+
+theorem{
+  name: reachInv004Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv005,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: ((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToPeer))) && ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerExit)))
+}
+
+theorem{
+  name: reachInv005Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv006,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: ((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToInternet))) && ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerStream)))
+}
+
+theorem{
+  name: reachInv006Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv007,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: ((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToInternet))) && ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerLocal)))
+}
+
+theorem{
+  name: reachInv007Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv008,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: ((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToLoopback))) && (not ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerLocal))))
+}
+
+theorem{
+  name: reachInv008Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv009,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToPeer))) && ((project request session) =? (HolospaceReach::reachSessionOpen))) && (not ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerStream))))
+}
+
+theorem{
+  name: reachInv009Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reachBreaksInv010,
+  parameters: [request : HolospaceReach::ReachRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 4) && ((project request session) <? 2)) && ((project request exit) <? 2)) && ((project request host) <? 2)) && ((project request tls) <? 2)) && ((project request to) =? (HolospaceReach::reachToInternet))) && ((project request exit) =? (HolospaceReach::reachExitNone))) && (not ((HolospaceReach::reachJudge request) =? (HolospaceReach::reachAnswerRefuse))))
+}
+
+theorem{
+  name: reachInv010Holds,
+  parameters: [request : HolospaceReach::ReachRequest],
+  statement: ((reachBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReach::reachAnswerExit,
+      HolospaceReach::reachAnswerLocal,
+      HolospaceReach::reachAnswerMirror,
+      HolospaceReach::reachAnswerRefuse,
+      HolospaceReach::reachAnswerStream,
+      HolospaceReach::reachExitNone,
+      HolospaceReach::reachExitOwn,
+      HolospaceReach::reachHostGranted,
+      HolospaceReach::reachHostUngranted,
+      HolospaceReach::reachJudge,
+      HolospaceReach::reachRule1,
+      HolospaceReach::reachRule2,
+      HolospaceReach::reachRule3,
+      HolospaceReach::reachRule4,
+      HolospaceReach::reachRule5,
+      HolospaceReach::reachRule6,
+      HolospaceReach::reachRule7,
+      HolospaceReach::reachSessionNone,
+      HolospaceReach::reachSessionOpen,
+      HolospaceReach::reachTlsNo,
+      HolospaceReach::reachTlsYes,
+      HolospaceReach::reachToInternet,
+      HolospaceReach::reachToLoopback,
+      HolospaceReach::reachToMirror,
+      HolospaceReach::reachToPeer,
+      reachBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -151,11 +151,17 @@ const syncShape = (value) => value?.kind === SYNC && value.op === "put" && LABEL
  *   stun      the STUN servers used only when a path on the same network did not open within `local` ms
  *   relay     whether the person's setting allows the relay to carry objects
  *   wait      how long an object asked for over the relay is waited for (ms)
+ *   party     who the other end is, for the peer and serve words: "device" (the person's own, the default), "guest"
+ *             (someone holding an invite: share-link.mjs) or "granted" (the sharer, as a guest sees them)
+ *   invite    (device) -> "none" | "live" | "spent" | "expired": the state of the invite that device presents
+ *   given     ({ kind, label?, port?, party }) -> facts: what this end shares with that party; the default is
+ *             everything the store holds but its settings, which is right only between a person's own devices
+ *   heard     (value) -> boolean: other messages on the channel (not a signal, not an object); true when taken
  *   ports     Map of port name -> (duplex) => void: what answers a stream another device opens here (link.mjs)
  * Gives start(), stop(), share(label), want(label), linkTo(device), peers(), on(type, listener) and trail.
  * Events: "peer" { device, path }, "received" { label, via, kept }, "refused" { code, via, label?, answer? }.
  */
-export function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerConnection ?? null, ice = [], stun = [], direct = DIRECT_TIMEOUT, local = LOCAL_TIMEOUT, origin = globalThis.location?.origin, skip = async () => false, net = CLOSED, privacy = "open", relay = true, ports = new Map(), wait = WANT_TIMEOUT }) {
+export function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerConnection ?? null, ice = [], stun = [], direct = DIRECT_TIMEOUT, local = LOCAL_TIMEOUT, origin = globalThis.location?.origin, skip = async () => false, net = CLOSED, privacy = "open", relay = true, ports = new Map(), wait = WANT_TIMEOUT, party = "device", invite = () => "none", given = null, heard: overheard = null }) {
   const listeners = new Map();
   const emit = (type, detail) => { for (const fn of listeners.get(type) ?? []) { try { fn(detail); } catch { /* the listener's own */ } } };
   const trail = [];
@@ -163,6 +169,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   const seen = new Set();
   const peers = new Map(); // device -> { device, path: "connecting" | "direct" | "relay", session, pc, dc, settled }
   const pending = new Map(); // label -> { parts, got: Map }
+  const asked = new Set(); // labels this end asked another for, and has not yet been given
   const page = randomHex(16); // this page's hello, so a device that reloads is offered again
   let me = null;
   let ch = null;
@@ -171,9 +178,9 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // The kernel's answers for this session's paths, asked once at start: the facts do not change while it runs.
   const paths = { local: "invalid", reflexive: "invalid", store: "invalid" };
   const carryFacts = (path, tried) => ({ path, sealed: "yes", stun: stun.length > 0 || ice.length > 0 ? "on" : "off", store: relay ? "on" : "off", tried, pack: privacy });
-  const peerFacts = (found = {}) => ({ party: "device", proof: "valid", invite: "none", fresh: "yes", privacy, asker: "person", ...found });
+  const peerFacts = (found = {}, device = null) => ({ party, proof: "valid", invite: invite(device), fresh: "yes", privacy, asker: "person", ...found });
   // What a device of the person's is given: any object this store holds, except what is never sent (the settings).
-  const shared = async ({ kind, label }) => ({ within: kind === "object" ? "yes" : ports.size > 0 ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" });
+  const shared = given ?? (async ({ kind, label }) => ({ within: kind === "object" ? "yes" : ports.size > 0 ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" }));
   // No direct path: the relay carries what goes to that device, if the kernel allows it; otherwise nothing does.
   const fallBack = (peer) => { close(peer); setPath(peer, paths.store === "relayed" ? "relay" : "off"); };
 
@@ -222,7 +229,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       peer.lc.binaryType = "arraybuffer";
       peer.lc.onopen = () => {
         if (peers.get(device) !== peer) return;
-        peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party: "device", net, object: (label) => store.getBlob(label), admit, shared, ports });
+        peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party, net, object: (label) => store.getBlob(label), admit, shared, ports });
         peer.link.on("refused", (event) => { note({ refused: event.code, via: "link" }); emit("refused", { code: event.code, via: "link", answer: event.answer, label: event.label }); });
       };
       peer.lc.onmessage = (event) => { if (event.data instanceof ArrayBuffer) peer.link?.heard(new Uint8Array(event.data)); };
@@ -290,7 +297,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       found = SIGNAL_FACTS[code] ?? { proof: "none" };
     }
     // What the check found is put to the kernel: only its `open` lets a signal lead to a session.
-    const word = await net.ask("peer", peerFacts(found));
+    const word = await net.ask("peer", peerFacts(found, s?.from ?? null));
     if (word !== "open" || s === null) {
       note({ refused: code ?? "net.peer", answer: word });
       emit("refused", { code: code ?? "net.peer", via: "signal", answer: word });
@@ -331,6 +338,12 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // An object's part, by either path: put together, put to the admission kernel, kept only if it accepts.
   async function take(value, via) {
     if (!syncShape(value)) { emit("refused", { code: "sync.shape", via }); return; }
+    // Between a person's own devices an object may be pushed. From anyone else, an object arrives only as the answer
+    // to this end's own request; anything more is a write, and the serve word is asked (it refuses a guest's).
+    if (party !== "device" && !asked.has(value.label)) {
+      const word = await net.ask("serve", { party, kind: "object", within: "yes", mode: "write", privacy, secret: "no" });
+      if (word !== "give") { note({ refused: "net.serve", label: value.label, via }); emit("refused", { code: "net.serve", via, label: value.label, answer: word }); return; }
+    }
     let entry = pending.get(value.label);
     if (!entry || entry.parts !== value.parts) {
       if (pending.size >= SYNC_LIMITS.pending) pending.delete(pending.keys().next().value);
@@ -356,10 +369,29 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   }
 
   // Another device asks, over the relay, for an object: the serve word decides, and the relay carries it if it may.
+  // What a request over the relay is signed as, by anyone who is not one of the person's own devices.
+  const wantText = (label, from, at) => `holospace/want/1 ${label} ${from} ${at}`;
   async function wanted(value) {
     if (value.from === me.key || paths.store !== "relayed") return;
-    const facts = await shared({ kind: "object", label: value.label });
-    const answer = await net.ask("serve", { party: "device", kind: "object", within: facts.within, mode: "read", privacy: facts.privacy, secret: facts.secret });
+    // The id's own channel is only the id's devices'. Any other channel may be heard by more than the one this end
+    // opened a session with, so a request on it must be signed by that session's key, and is put to the peer word.
+    if (party !== "device") {
+      let found = {};
+      try {
+        const who = await identity.verify(value.delegation, { fresh: 0 });
+        if (who.key !== value.from) found = { party: "stranger" };
+        else {
+          const key = await crypto.subtle.importKey("raw", fromB64u(who.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+          const signed = typeof value.signature === "string" && B64U.test(value.signature) && await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u(value.signature), enc.encode(wantText(value.label, value.from, value.at)));
+          if (!signed) found = { proof: "invalid" };
+          else if (!Number.isSafeInteger(value.at) || Math.abs(Date.now() - value.at) > SIGNAL_LIMITS.age) found = { fresh: "no" };
+        }
+      } catch { found = { proof: "none" }; }
+      const word = await net.ask("peer", peerFacts(found, value.from));
+      if (word !== "open") { note({ refused: "net.peer", label: value.label }); emit("refused", { code: "net.peer", via: "relay", label: value.label, answer: word }); return; }
+    }
+    const facts = await shared({ kind: "object", label: value.label, party });
+    const answer = await net.ask("serve", { party, kind: "object", within: facts.within, mode: "read", privacy: facts.privacy, secret: facts.secret });
     const bytes = answer === "give" ? await store.getBlob(value.label).catch(() => null) : null;
     if (answer !== "give") { note({ refused: "net.serve", label: value.label }); emit("refused", { code: "net.serve", via: "relay", label: value.label, answer }); return; }
     if (bytes === null) return;
@@ -370,7 +402,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // Whatever a message leads to ends here: a path closed under a signal, or a store that would not keep, is noted.
   const heard = (value) => {
     if (stopped) return undefined;
-    const work = value?.kind === SIGNAL ? signal(value) : wantShape(value) ? wanted(value) : value?.kind === SYNC ? take(value, "relay") : null;
+    const work = value?.kind === SIGNAL ? signal(value) : wantShape(value) ? wanted(value) : value?.kind === SYNC ? take(value, "relay") : (overheard?.(value), null);
     return work?.catch((error) => note({ failed: error?.code ?? error?.name ?? String(error) }));
   };
 
@@ -431,6 +463,10 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       if (!LABEL.test(label)) refuse("sync.label", `${label} is not a BLAKE3 label`);
       const held = await store.getBlob(label).catch(() => null);
       if (held !== null) return { label, bytes: held, via: "held" };
+      asked.add(label);
+      try { return await this.fetched(label); } finally { asked.delete(label); }
+    },
+    async fetched(label) {
       for (const peer of [...peers.values()].filter((p) => p.path === "direct" && p.link)) {
         try {
           const began = performance.now();
@@ -448,7 +484,9 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
         const timer = setTimeout(() => { off(); done(false); }, wait);
         const off = this.on("received", (event) => { if (event.label === label) { clearTimeout(timer); off(); done(true); } });
       });
-      await ch.send({ kind: SYNC, op: "want", label, from: me.key });
+      const at = Date.now();
+      const proof = party === "device" ? {} : await identity.sign(enc.encode(wantText(label, me.key, at)));
+      await ch.send({ kind: SYNC, op: "want", label, from: me.key, at, ...proof });
       if (!(await arrived)) refuse("sync.unreachable", `no device of yours gave ${label}`);
       return { label, bytes: await store.getBlob(label), via: "relay" };
     },

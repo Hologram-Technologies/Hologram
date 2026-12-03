@@ -56,7 +56,7 @@ test("the asker puts facts in the kernel's order, keeps an answer once had, and 
   assert.equal(await fresh.ask("peer", { party: "device" }), "invalid");
   await assert.rejects(fresh.demand("peer", { party: "stranger", proof: "valid", invite: "none", fresh: "yes", privacy: "open", asker: "person" }), { code: "net.peer", answer: "refuse" });
   assert.equal(await netKernel({}).ask("flow", {}), "invalid");
-  assert.deepEqual(Object.keys(FIELDS), ["peer", "carry", "serve", "flow"]);
+  assert.deepEqual(Object.keys(FIELDS), ["peer", "carry", "serve", "flow", "reach"]);
 });
 
 test("a stream is read back byte for byte, each frame used only after the kernel said so", async () => {

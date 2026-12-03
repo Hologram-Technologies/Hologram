@@ -13,10 +13,11 @@ export const FIELDS = Object.freeze({
   carry: ["path", "sealed", "stun", "store", "tried", "pack"],
   serve: ["party", "kind", "within", "mode", "privacy", "secret"],
   flow: ["stream", "origin", "body", "chain", "budget"],
+  reach: ["to", "session", "exit", "host", "tls"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is not "go ahead". */
-export const GO = Object.freeze({ peer: ["open"], carry: ["direct", "relayed"], serve: ["give"], flow: ["use", "hold"] });
+export const GO = Object.freeze({ peer: ["open"], carry: ["direct", "relayed"], serve: ["give"], flow: ["use", "hold"], reach: ["local", "mirror", "stream", "exit"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };

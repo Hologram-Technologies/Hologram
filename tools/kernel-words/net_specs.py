@@ -136,5 +136,36 @@ spec("flow", "HK-86", "Whether an arriving frame of a stream is used",
   ("closed session matches next within", "refuse"), ("open session matches next over", "refuse")],
  "A frame of a stream is used only when its bytes are the BLAKE3 label its head names, the head continues that stream's chain in order, it arrived on the session of the party the stream belongs to, the stream is open and within its budget; a frame ahead of its turn waits, and one already used is never used again")
 
+# HK-87 reach
+spec("reach", "HK-87", "Where a connection from a guest or a container goes",
+ "decide, for each connection a Linux guest or a container opens to anything but itself, whether it is answered here, carried to another of the person's devices as a stream, sent out through an exit the person runs, or refused",
+ [("to", ["loopback", "mirror", "peer", "internet"], "what is asked for: this container itself, a file of the machine's pinned mirror, a port another of the person's devices shared, or any other host"),
+  ("session", ["open", "none"], "whether a session with that device is open"),
+  ("exit", ["none", "own"], "whether the person runs, and paired, an exit program"),
+  ("host", ["granted", "ungranted"], "whether the person granted this host"),
+  ("tls", ["yes", "no"], "whether the connection is TLS from the guest's own end")],
+ ["local", "mirror", "stream", "exit", "refuse"],
+ [([("to", "loopback")], "local", "a container reaches itself"),
+  ([("to", "mirror")], "mirror", "a pinned file is answered from the mirror, held to its label"),
+  ([("to", "peer"), ("session", "open")], "stream", "a port another device shared is reached as a stream over the session"),
+  ([("to", "peer")], "refuse", "with no session there is no device to reach"),
+  ([("host", "ungranted")], "refuse", "nothing goes to a host the person did not grant"),
+  ([("exit", "none")], "refuse", "a tab opens no socket: with no exit, the internet is not reached"),
+  ([("tls", "no")], "refuse", "what leaves through an exit is TLS from the guest's own end, so the exit sees no content")],
+ "exit", "a granted host, over TLS, through the exit the person runs",
+ [("never", [("to", "internet"), ("exit", "none")], "exit", "no connection leaves without an exit"),
+  ("never", [("to", "internet"), ("host", "ungranted")], "exit", "no connection leaves for an ungranted host"),
+  ("never", [("to", "internet"), ("tls", "no")], "exit", "no connection leaves in the clear"),
+  ("never", [("to", "peer"), ("session", "none")], "stream", "no stream without a session"),
+  ("never", [("to", "peer")], "exit", "a peer's port is never reached through an exit"),
+  ("never", [("to", "internet")], "stream", "the internet is never reached as a peer's stream"),
+  ("never", [("to", "internet")], "local", "the internet is never answered as this container"),
+  ("always", [("to", "loopback")], "local", "a container always reaches itself"),
+  ("always", [("to", "peer"), ("session", "open")], "stream", "a shared port is always reached while the session is open"),
+  ("always", [("to", "internet"), ("exit", "none")], "refuse", "with no exit the internet is always refused")],
+ [("loopback none none ungranted no", "local"), ("mirror none none ungranted no", "mirror"), ("peer open none ungranted no", "stream"), ("peer none none granted yes", "refuse"),
+  ("internet open none granted yes", "refuse"), ("internet none own granted yes", "exit"), ("internet none own ungranted yes", "refuse"), ("internet none own granted no", "refuse")],
+ "A connection from a guest or a container is answered here when it is to itself or to the pinned mirror, carried as a stream to a port another of the person's devices shared only while a session is open, and leaves for the internet only through an exit the person runs, to a host they granted, as TLS from the guest's own end; with no exit it is refused")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)
