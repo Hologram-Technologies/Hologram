@@ -154,3 +154,33 @@ export function issuer(authority, { hours = HOURS } = {}) {
     },
   };
 }
+
+const RENEW_DAYS = 30;
+/**
+ * The authority of the holospace named `name`, kept in IndexedDB (database holospace-machine-ca, store authorities,
+ * key `name`) as it is: its key stays a CryptoKey that cannot be exported. Made the first time it is asked for, and
+ * made again when fewer than RENEW_DAYS of it are left; the guest is given whichever is current at each resume.
+ * Two tabs that make one at once keep the first one written. Without IndexedDB, one is made for this page alone.
+ */
+export async function storedAuthority(name, { indexedDB = globalThis.indexedDB, now = Date.now(), renewDays = RENEW_DAYS } = {}) {
+  if (!indexedDB) return makeAuthority({ now });
+  const request = (r) => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+  const opening = indexedDB.open("holospace-machine-ca", 1);
+  opening.onupgradeneeded = () => opening.result.createObjectStore("authorities");
+  const db = await request(opening);
+  try {
+    const store = (mode) => db.transaction("authorities", mode).objectStore("authorities");
+    const usable = (a) => a?.privateKey instanceof CryptoKey && a.privateKey.extractable === false && a.cert instanceof Uint8Array && a.notAfter - now > renewDays * 86400_000;
+    const held = await request(store("readonly").get(name));
+    if (usable(held)) return held;
+    const made = await makeAuthority({ now });
+    // A stale one is replaced; a usable one another tab wrote meanwhile is kept, and this one dropped for it.
+    const tx = db.transaction("authorities", "readwrite");
+    const latest = await request(tx.objectStore("authorities").get(name));
+    if (usable(latest)) return latest;
+    await request(tx.objectStore("authorities").put(made, name));
+    return made;
+  } finally {
+    db.close();
+  }
+}

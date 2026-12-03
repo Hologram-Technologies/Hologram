@@ -31,6 +31,7 @@ const CHUNK = 32 * 1024;
 const MAX_HEAD = 64 * 1024;
 const GATEWAY = "10.0.2.2";
 const CA_PATH = "/holospace/ca.pem";
+const FOLLOWED_MS = 30_000;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 // Headers that belong to one connection, not to the request or answer they travel with, and those the page's
@@ -137,14 +138,23 @@ export function machineNet({ send, mirror = null, object, fetchOut = null, tls =
   };
   const failure = (status, why) => ({ status, headers: [["Content-Type", "text/plain; charset=utf-8"]], body: enc.encode(`holospace: ${why}\n`) });
 
-  // One request: { status, statusText?, headers: [[name, value]], body, length? }.
-  async function answer(url, method, headers, body) {
+  // Answers whose redirects the way out followed itself (the router extension's fetch can see no redirect): the guest
+  // is told the redirect, and its request for where it led is answered from here, once, within FOLLOWED_MS.
+  const followed = new Map();
+
+  // One request: { status, statusText?, headers: [[name, value]], body, length? }. `scheme`: the guest's, for a Location.
+  async function answer(url, method, headers, body, scheme = "https") {
     stats.requests++;
     const { host, hostname, pathname, search } = new URL(url);
     if (host === GATEWAY && pathname === CA_PATH && caPem) return { status: 200, headers: [["Content-Type", "application/x-pem-file"]], body: method === "HEAD" ? new Uint8Array(0) : caPem, length: caPem.length };
     if (!reachable(hostname)) {
       stats.refused++;
       return failure(403, `${host} is not on the web; the guest's network reaches only public sites`);
+    }
+    const kept = (method === "GET" || method === "HEAD") && followed.get(url);
+    if (kept) {
+      followed.delete(url);
+      if (performance.now() - kept.at < FOLLOWED_MS) return kept.answer;
     }
     if (method === "GET" || method === "HEAD") {
       const label = inMirror(await list(), pathname + search);
@@ -180,6 +190,11 @@ export function machineNet({ send, mirror = null, object, fetchOut = null, tls =
     const answered = { status: got.status, statusText: got.statusText, headers: pairsOf(got.headers), body: got.body ?? new Uint8Array(0) };
     // A fetchOut that GETs alone answered a HEAD with the whole body: the guest is told its length only.
     if (method === "HEAD" && answered.body.length) Object.assign(answered, { length: answered.body.length, body: new Uint8Array(0) });
+    if (got.redirected && typeof got.url === "string" && got.url !== url && /^https:\/\//.test(got.url)) {
+      followed.set(got.url, { at: performance.now(), answer: answered });
+      const location = scheme === "http" ? got.url.replace(/^https:/, "http:") : got.url;
+      return { status: method === "GET" || method === "HEAD" ? 302 : 303, headers: [["Location", location], ["Content-Type", "text/plain; charset=utf-8"]], body: enc.encode(`holospace: moved to ${location}\n`) };
+    }
     return answered;
   }
 
@@ -305,7 +320,7 @@ export function machineNet({ send, mirror = null, object, fetchOut = null, tls =
         inFlight++;
         let got;
         try {
-          got = method && url ? await answer(url, method, headers, body) : failure(400, `no URL in ${JSON.stringify(line)}`);
+          got = method && url ? await answer(url, method, headers, body, c.tls ? "https" : "http") : failure(400, `no URL in ${JSON.stringify(line)}`);
         } finally {
           inFlight--;
         }

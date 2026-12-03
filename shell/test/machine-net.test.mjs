@@ -61,3 +61,17 @@ test("without a way out, what the mirror lacks is not found; a port other than 8
   net.frame(openHost(3, "example.org", 443));
   assert.equal(sent.at(-1)[0], 0x14, "port 443 fails");
 });
+
+test("a redirect the way out followed itself is told to the guest, and where it led is answered without a second fetch", async () => {
+  const asked = [];
+  const { net, received } = harness({ fetchOut: async (url, init) => { asked.push(url); return { status: 200, headers: [["content-type", "text/plain"]], body: enc.encode("moved here"), redirected: true, url: "https://cdn.example.org/file/1" }; } });
+  net.frame(openHost(4, "example.org", 80));
+  net.frame(frame(0x02, 4, enc.encode("GET /old HTTP/1.1\r\nHost: example.org\r\n\r\n")));
+  await settle();
+  assert.match(received(4), /^HTTP\/1\.1 302 Found\r\n(.+\r\n)*Location: http:\/\/cdn\.example\.org\/file\/1\r\n/);
+  net.frame(openHost(5, "cdn.example.org", 80));
+  net.frame(frame(0x02, 5, enc.encode("GET /file/1 HTTP/1.1\r\nHost: cdn.example.org\r\n\r\n")));
+  await settle();
+  assert.match(received(5), /^HTTP\/1\.1 200 OK\r\n[\s\S]*\r\n\r\nmoved here$/);
+  assert.deepEqual(asked, ["https://example.org/old"]);
+});
