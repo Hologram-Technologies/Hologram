@@ -154,7 +154,7 @@ async function fromPanel(m) {
       const point = await door("ai.checkpoint", { note: String(m.text).slice(0, 80) }).catch(() => null);
       const list = remembered();
       const mine = list.find((p) => p.id === project.id);
-      if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); }
+      if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); shown(); }
       const result = m.mode === "ask"
         ? await door("ai.chat", { question: m.text, files, context: mentions, stream: m.id })
         : await door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id });

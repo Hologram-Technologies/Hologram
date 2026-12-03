@@ -30,7 +30,7 @@ await fillMirror(await h.toolchain({ fetchBytes: mirrored, kernelFetch: async (u
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
-    const path = resolve(root, "." + pathname);
+    const path = resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
     assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
     response.setHeader("content-type", types[extname(path)] ?? "application/octet-stream");
     response.end(await readFile(path));
@@ -89,7 +89,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
       });
 
-      await page.goto(`${url}agents.html`);
+      // The site's root, with nothing named, is the home (home.mjs).
+      await page.goto(url);
+      await page.waitForURL(`${url}agents.html`, { timeout: 30_000 });
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
       // The home as it is met: nothing begun, the IDE link to a new project, "Start from scratch" chosen.
       assert.equal(await page.textContent("#title"), "New chat");
