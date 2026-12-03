@@ -208,8 +208,8 @@ export function openGraph() {
   function byName(question) {
     const seeds = new Map();
     for (const e of entitiesOf(question)) if (entities.has(e.key)) seeds.set(e.key, 1);
-    // A plain word of the question seeds by name only when the name is rare (fewer than one chunk in ten holds it).
-    for (const w of wordsOf(question)) if (entities.has(w) && !STOP.has(w) && entities.get(w).chunks.size * 10 < Math.max(10, byLabel.size)) seeds.set(w, Math.max(seeds.get(w) ?? 0, 0.8));
+    // A plain word of the question seeds by name only when the name is rare: held by at most one chunk in ten, or by one.
+    for (const w of wordsOf(question)) if (entities.has(w) && !STOP.has(w) && entities.get(w).chunks.size <= Math.max(1, byLabel.size / 10)) seeds.set(w, Math.max(seeds.get(w) ?? 0, 0.8));
     return [...seeds].map(([k, s]) => [k, s * idf(entities.get(k))]).sort((a, b) => b[1] - a[1]);
   }
   // Weighted reciprocal-rank fusion: exact channels (names the question writes, its words, chunks by meaning) count
@@ -232,17 +232,24 @@ export function openGraph() {
    * every row: a relation's meaning is its ends', read for the relations of the best entities only.
    * Gives [{ ...chunk, score, why }].
    */
-  function query(question, { k = 8, mode = "mix", vectors = null, hops = 1, most = 12 } = {}) {
+  function query(question, { k = 8, mode = "mix", vectors = null, hops = 1, most = 12, aliases = new Map(), hidden = new Set() } = {}) {
     const lists = [];
-    const named = byName(question);
-    const near = new Map((vectors?.entities ?? []).filter(([key]) => entities.has(key)).slice(0, most));
+    // The person's corrections: a merged name answers as the one it was merged into, with both names' chunks; a hidden
+    // name seeds nothing.
+    const canon = (key) => { let x = key, n = 0; while (aliases.has(x) && n++ < 8) x = aliases.get(x); return x; };
+    const merged = new Map();
+    for (const [from] of aliases) { const into = canon(from); if (!merged.has(into)) merged.set(into, []); merged.get(into).push(from); }
+    const fold = (seeds) => { const m = new Map(); for (const [key, s] of seeds) { const c = canon(key); if (!hidden.has(c) && !hidden.has(key) && (entities.has(c) || merged.has(c))) m.set(c, Math.max(m.get(c) ?? 0, s)); } return [...m].sort((a, b) => b[1] - a[1]); };
+    const named = fold(byName(question));
+    const near = new Map(fold((vectors?.entities ?? []).filter(([key]) => entities.has(key))).slice(0, most));
     // Each seed gives its chunks its score; one hop gives its strongest neighbours' chunks a part of it.
     const local = (seeds) => {
       const score = new Map(), why = new Map();
       const give = (l, s, w) => { score.set(l, (score.get(l) ?? 0) + s); if (!why.has(l)) why.set(l, w); };
       for (const [key, s] of seeds.slice(0, most)) {
-        const n = entities.get(key);
-        for (const l of firstOf(n.chunks, 8)) give(l, s, `names ${n.name}`);
+        const n = entities.get(key) ?? entities.get(merged.get(key)?.[0]);
+        if (!n) continue;
+        for (const alias of [key, ...(merged.get(key) ?? [])]) { const e = entities.get(alias); if (e) for (const l of firstOf(e.chunks, 8)) give(l, s, `names ${n.name}`); }
         if (hops > 0) for (const [other, r] of (neighboursOf(key) ?? []).sort((a, b) => b[1].weight - a[1].weight).slice(0, 3)) {
           const o = entities.get(other);
           if (!o) continue;
@@ -264,7 +271,7 @@ export function openGraph() {
       const top = [...scored.values()].sort((x, y) => y[1] - x[1]).slice(0, most);
       lists.push({ weight: 0.5, items: top.flatMap(([r]) => firstOf(r.chunks, 2).map((l) => [l, `${entities.get(r.a)?.name ?? r.a} – ${entities.get(r.b)?.name ?? r.b}`])) });
     }
-    {
+    if (mode !== "local" && mode !== "global" && mode !== "hybrid") {
       // Words: each of the question's stems scored by its rarity (BM25's idf, no length term: chunks are bounded).
       const score = new Map();
       for (const st of new Set([...wordsOf(question)].filter((w) => !STOP.has(w)).map(stemOf))) {
