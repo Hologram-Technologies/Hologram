@@ -1,22 +1,65 @@
 name: shell test
-# The shell's tests, from shell/. Runs when the shell or this workflow changes.
+# The shell's tests, from shell/. Runs when the shell, the plan or this workflow changes; a change to the shell's
+# documents alone runs nothing.
+#
+# What a run costs is decided before it costs anything (the `plan` job, .github/ci-plan.sh, after
+# UOR-Foundation/lexlean's): a draft pull request, or one into a branch other than main, runs the Node tests alone; a
+# ready one into main runs the browsers too, once the Node tests pass; a push to main whose tree a pull request's run
+# already tested whole runs nothing. A head pushed again cancels the run of the head before it.
 on:
   push:
     branches: [main]
-    paths: ["shell/**", ".github/workflows/shell-test.yml"]
+    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/workflows/shell-test.yml"]
   pull_request:
-    paths: ["shell/**", ".github/workflows/shell-test.yml"]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/workflows/shell-test.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
+# One run per pull request: a newer head's run takes the place of the older one's, running or waiting. On main each
+# push keeps its run.
+concurrency:
+  group: shell-test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 defaults:
   run:
     working-directory: shell
 jobs:
-  shell:
+  plan:
+    name: plan
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tests: ${{ steps.plan.outputs.tests }}
+      browsers: ${{ steps.plan.outputs.browsers }}
+    defaults:
+      run:
+        working-directory: .
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+      - name: Decide what this run is
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          REPO: ${{ github.repository }}
+        run: bash .github/ci-plan.sh
+
+  shell:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.tests == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
@@ -32,7 +75,7 @@ jobs:
       # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
       # held to its SHA-256.
       - name: Keep the machines' pinned inputs
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: shell/machine/cache
           key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
@@ -51,16 +94,20 @@ jobs:
   # last of the three) failed a different test on each run, the emulator out of memory as it resumed its 540 MB
   # snapshot ("unreachable" in workspace_resume_devcontainer), on main as on every branch; the same WebKit suite alone,
   # in Playwright's own Linux image, passed 29 of 29. A fresh runner per browser gives each the whole machine.
+  # They start once the Node tests pass: a change those refuse costs one runner, not five.
   browsers:
+    needs: [plan, shell]
+    if: ${{ needs.plan.outputs.browsers == 'true' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
     name: ${{ matrix.browser }}, online and offline
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Collect the compatibility corpus
@@ -69,7 +116,7 @@ jobs:
       # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
       # held to its SHA-256.
       - name: Keep the machines' pinned inputs
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: shell/machine/cache
           key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
@@ -80,7 +127,7 @@ jobs:
       # the page asks, after the gateways machine/sources.json lists. Kept between runs under the release, so a
       # gateway that throttles costs the test a wait, not the machine.
       - name: Keep the released machines the tests run
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: shell/machine/release-kept
           key: release-kept-${{ hashFiles('shell/machine/sources.json') }}
@@ -90,13 +137,13 @@ jobs:
       # The IDE the loop test runs is the one ide.json pins, fetched by label from where it is published. Kept between
       # runs under its label, so a run asks the network only for a newly pinned IDE; the page still checks every file.
       - name: Keep the pinned Prism IDE
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: /tmp/holospace-real-ide
           key: real-ide-${{ hashFiles('shell/ide.json') }}
       # The toolchain the shell's check and build run (toolchain-pin.mjs), its files by label, the same way.
       - name: Keep the pinned toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: shell/test/.toolchain
           key: toolchain-${{ hashFiles('shell/toolchain-pin.mjs') }}
@@ -114,11 +161,14 @@ jobs:
   # throttles the network only through Chromium's DevTools protocol, so Firefox and WebKit are not measured here.
   # Reported in the job's summary, not enforced, until the kernel split lands; ENFORCE=1 then makes it a gate.
   cold-open:
+    needs: [plan, shell]
+    if: ${{ needs.plan.outputs.browsers == 'true' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     name: cold open and return, chromium, throttled
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Install the browser
