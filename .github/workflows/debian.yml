@@ -38,7 +38,17 @@ jobs:
           sudo sh machine/debian/root.sh "$RUNNER_TEMP/a" > /dev/null
           sudo sh machine/debian/root.sh "$RUNNER_TEMP/b" > /dev/null
           cat "$RUNNER_TEMP/a/SHA256SUMS"
+          python3 -I machine/debian/tar-manifest.py "$RUNNER_TEMP/a/root.tar" > "$RUNNER_TEMP/a/manifest.txt"
           diff "$RUNNER_TEMP/a/SHA256SUMS" "$RUNNER_TEMP/b/SHA256SUMS"
+      # Every file of the root as made here, to compare with a root made anywhere else (tar-manifest.py).
+      - name: Keep the root's manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-root-manifest
+          path: |
+            ${{ runner.temp }}/a/manifest.txt
+            ${{ runner.temp }}/a/SHA256SUMS
   probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
