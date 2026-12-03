@@ -139,5 +139,10 @@ export function openVectors({ dim = 384, engine = "best" } = {}) {
     for (let j = 0; j < dim; j += 1) d += r[o + j] * query[j];
     return d * scalesView()[i];
   }
-  return Object.freeze({ add, remove, search, score, has: (id) => row.has(id), get size() { return n; }, get engine() { return at ? "wasm" : "js"; } });
+  /** Every row as [id, scale, q (a copy)], in row order: what a snapshot keeps. */
+  function rows() {
+    const r = rowsView(), sc = scalesView();
+    return ids.slice(0, n).map((id, i) => [id, sc[i], r.slice(i * dim, (i + 1) * dim)]);
+  }
+  return Object.freeze({ add, remove, search, score, rows, has: (id) => row.has(id), get size() { return n; }, get engine() { return at ? "wasm" : "js"; } });
 }
