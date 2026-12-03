@@ -41,17 +41,36 @@ const CODE_OF_KEY = {
   Enter: "Enter", Backspace: "Backspace", Tab: "Tab", Escape: "Escape", Shift: "ShiftLeft", Control: "ControlLeft", Alt: "AltLeft",
 };
 
-// One triangle that covers the canvas, each pixel the texel under it (the canvas is the guest's size); the guest's
-// fourth byte is unused, so alpha is 1.
+// One triangle that covers the canvas. The canvas has the device's own pixels for the box it is shown in (its CSS size
+// times devicePixelRatio, the guest's shape kept), so nothing is stretched after this: each pixel is the guest's screen
+// scaled "sharp bilinear", by the largest whole factor as whole pixels and only the rest blended between neighbours,
+// so text stays sharp at any size and edges are not stair-stepped at a scale like 1.5. The guest's fourth byte is
+// unused, so alpha is 1.
 const SHADER = `
+struct View { size: vec2f, unused: vec2f };
 @group(0) @binding(0) var screen: texture_2d<f32>;
+@group(0) @binding(1) var blend: sampler;
+@group(0) @binding(2) var<uniform> view: View;
 @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
   return vec4f(p * 2.0 - 1.0, 0.0, 1.0);
 }
 @fragment fn fragment(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  return vec4f(textureLoad(screen, vec2i(at.xy), 0).rgb, 1.0);
+  let guest = vec2f(textureDimensions(screen));
+  let texel = at.xy / view.size * guest;
+  let scale = max(floor(view.size / guest), vec2f(1.0));
+  let edge = 0.5 - 0.5 / scale;
+  let off = fract(texel) - 0.5;
+  let within = (off - clamp(off, -edge, edge)) * scale + 0.5;
+  return vec4f(textureSampleLevel(screen, blend, (floor(texel) + within) / guest, 0.0).rgb, 1.0);
 }`;
+
+/** The canvas's pixels for a guest screen of `width` by `height`: the box it is shown in, in device pixels, its shape kept. */
+export function devicePixelsFor(box, ratio, width, height, most = 8192) {
+  if (!(box.width > 0 && box.height > 0)) return [width, height];
+  const s = Math.min((box.width * ratio) / width, (box.height * ratio) / height, most / width, most / height);
+  return [Math.max(1, Math.round(width * s)), Math.max(1, Math.round(height * s))];
+}
 
 /** Drawing with WebGPU, or null where it cannot. `lost()` is called if the device is lost or fails after this. */
 async function gpuDrawer(canvas, lost) {
@@ -70,23 +89,37 @@ async function gpuDrawer(canvas, lost) {
     device.addEventListener("uncapturederror", () => lost());
     let texture = null;
     let group = null;
+    const blend = device.createSampler({ magFilter: "linear", minFilter: "linear" });
+    const sized = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const most = device.limits.maxTextureDimension2D;
+    // The whole screen drawn from the texture, at the canvas's device pixels (sized again first, if its box changed).
+    const render = () => {
+      if (!texture) return;
+      const [w, h] = devicePixelsFor({ width: canvas.clientWidth, height: canvas.clientHeight }, globalThis.devicePixelRatio || 1, texture.width, texture.height, most);
+      if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
+      device.queue.writeBuffer(sized, 0, new Float32Array([w, h, 0, 0]));
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(), loadOp: "clear", clearValue: [0, 0, 0, 1], storeOp: "store" }] });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, group);
+      pass.draw(3);
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+    };
     return {
+      // The canvas is sized here, to device pixels, not to the guest's screen.
+      sizesCanvas: true,
       draw({ width, height, y0, rows, pixels }) {
         if (texture?.width !== width || texture?.height !== height) {
           texture?.destroy();
           texture = device.createTexture({ size: [width, height], format: "bgra8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
-          group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: texture.createView() }] });
+          group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: texture.createView() }, { binding: 1, resource: blend }, { binding: 2, resource: { buffer: sized } }] });
         }
         device.queue.writeTexture({ texture, origin: [0, y0] }, pixels, { bytesPerRow: width * 4, rowsPerImage: rows }, [width, rows]);
-        const encoder = device.createCommandEncoder();
-        const pass = encoder.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(), loadOp: "clear", clearValue: [0, 0, 0, 1], storeOp: "store" }] });
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, group);
-        pass.draw(3);
-        pass.end();
-        device.queue.submit([encoder.finish()]);
+        render();
       },
-      destroy() { texture?.destroy(); device.destroy(); },
+      redraw: render,
+      destroy() { texture?.destroy(); sized.destroy(); device.destroy(); },
     };
   } catch {
     device.destroy();
@@ -207,7 +240,7 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
       display.frame(full ? { full } : undefined).catch(() => null).then((frame) => {
         waiting = false;
         if (!frame || stopped) return;
-        if (canvas.width !== frame.width || canvas.height !== frame.height) [canvas.width, canvas.height] = [frame.width, frame.height];
+        if (!drawer.sizesCanvas && (canvas.width !== frame.width || canvas.height !== frame.height)) [canvas.width, canvas.height] = [frame.width, frame.height];
         try {
           drawer.draw(frame);
         } catch {
@@ -223,6 +256,10 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
     tick = requestAnimationFrame(ask);
   };
   ready.then(ask);
+  // Its box resized (the window, the IDE's split, a phone turned): drawn again at the new device pixels, from what the
+  // texture already holds, without asking the machine for anything.
+  const boxed = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (!stopped) drawer?.redraw?.(); }) : null;
+  boxed?.observe(canvas);
 
   return {
     get backend() { return backend; },
@@ -234,6 +271,7 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
     stop() {
       stopped = true;
       cancelAnimationFrame(tick);
+      boxed?.disconnect();
       unlisten();
       drawer?.destroy();
     },
