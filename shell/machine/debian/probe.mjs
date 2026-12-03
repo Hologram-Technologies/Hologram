@@ -45,20 +45,22 @@ if (process.env.HOLOGRAM_PKG) {
 const kernel = vmlinuxOf(new Uint8Array(await readFile(join(folder, "vmlinuz"))));
 const initrd = new Uint8Array(await readFile(join(folder, "initrd.img")));
 const disk = new Uint8Array(await readFile(join(folder, "disk.img")));
-const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 systemd.show_status=1`;
+const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600 systemd.show_status=1`;
 console.log(`kernel ${kernel.length} bytes, initrd ${initrd.length}, disk ${disk.length}, RAM ${ram >> 20} MiB\ncmdline: ${cmdline}`);
 // The display variant takes the RAM size; its bochs display is unused on a serial console.
 const machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, initrd, disk, cmdline, ram);
 // Debian's kernel finds virtio-mmio devices only in ACPI (it ignores virtio_mmio.device=).
 if (typeof machine.describeDevicesInAcpi === "function") machine.describeDevicesInAcpi();
 else console.log("this emulator cannot describe its devices in ACPI: Debian's kernel will find no disk");
+// JIT_HEAT: the compiler tier on, code reached that many times run as WebAssembly (the page's own path).
+if (process.env.JIT_HEAT) machine.enableCompiledBlocks(Number(process.env.JIT_HEAT));
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
 const started = performance.now();
 let out = "";
 let chunks = 0;
-const save = () => writeFile(join(folder, "console.log"), out);
+const save = () => writeFile(process.env.CONSOLE ?? join(folder, "console.log"), out);
 const until = async (what, from, seen) => {
   for (;;) {
     if (machine.run(CHUNK)) { await save(); throw new Error(`the machine halted before ${what}:\n${out.slice(-2000)}`); }
@@ -69,7 +71,7 @@ const until = async (what, from, seen) => {
     out += delta;
     if (seen(out.slice(from))) return;
     if (performance.now() - started > LIMIT) { await save(); throw new Error(`no ${what} after ${LIMIT / 60_000} minutes`); }
-    if (chunks % 2500 === 0) { console.log(`\n[probe: ${(chunks * CHUNK / 1e9).toFixed(0)} billion instructions, ${Math.round((performance.now() - started) / 1000)} s]`); await save(); }
+    if (chunks % 2500 === 0) { const s = (performance.now() - started) / 1000; console.log(`\n[probe: ${(chunks * CHUNK / 1e9).toFixed(0)} billion instructions, ${Math.round(s)} s, ${(chunks * CHUNK / s / 1e6).toFixed(1)} M/s]`); await save(); }
   }
 };
 const ask = async (line, tag) => {

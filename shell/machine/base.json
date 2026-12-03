@@ -1023,7 +1023,7 @@
       "disk.img": {}
     },
     "ram": 1073741824,
-    "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1",
+    "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600",
     "warm": [
       "ls",
       "cat /etc/debian_version; uname -r",
