@@ -262,14 +262,15 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
 
   root.replaceChildren(
     el("p", { text: "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again." }),
-    // Cursor's own sections, in its order (Models, Agents, Customize), so a person who knows its settings finds
+    // Cursor's own sections, in the order its settings list them (Agents, Models, Customize, as seen in the installed
+    // app on 2026-12-03: docs/cursor-parity-sources/cursor-ux.md section 9), so a person who knows its settings finds
     // these; Publishing is Holospace's own. No section is shown that has nothing in it.
-    el("h2", { class: "agent-section", text: "Models" }),
-    el("h3", { text: "Keys" }), keyForm, keyList,
-    el("h3", { text: "Models" }), modelForm, modelList,
     el("h2", { class: "agent-section", text: "Agents" }),
     el("h3", { text: "Approvals and execution" }), limits,
     ...bridgeSection,
+    el("h2", { class: "agent-section", text: "Models" }),
+    el("h3", { text: "Keys" }), keyForm, keyList,
+    el("h3", { text: "Models" }), modelForm, modelList,
     el("h2", { class: "agent-section", text: "Customize" }),
     el("h3", { text: "MCP servers" }), mcpForm, mcpList,
     el("h3", { text: "Web pages" }), webForm, webList,
