@@ -42,6 +42,39 @@ async function putObject(content) {
   return name;
 }
 
+/**
+ * A pinned file's bytes from `from`, or, for a file on an IPFS gateway, from the same CID on any gateway
+ * machine/sources.json lists (any gateway serves any CID). A place that refuses for load (429, 5xx), lacks it (404)
+ * or does not answer is passed over at once; once every place has, the round is tried again after Retry-After, else
+ * 2 s doubling, for six rounds. The caller still holds the bytes to their SHA-256.
+ */
+export async function fetchPinned(from) {
+  const places = [from];
+  const ipfs = /^(https?:\/\/[^/]+\/ipfs\/)(.*)$/;
+  const own = ipfs.exec(from);
+  if (own) {
+    const listed = JSON.parse(await readFile(at("./sources.json"), "utf8").catch(() => "{}"));
+    for (const source of listed.sources ?? []) {
+      const gateway = ipfs.exec(source)?.[1];
+      if (gateway && !places.includes(gateway + own[2])) places.push(gateway + own[2]);
+    }
+  }
+  const retry = (status) => status === 404 || status === 429 || status >= 500;
+  let last = "no place";
+  for (let round = 0; round < 6; round++) {
+    let after = 0;
+    for (const place of places) {
+      const response = await fetch(place, { signal: AbortSignal.timeout(300_000) }).catch((error) => ({ ok: false, status: 0, error }));
+      if (response.ok) return Buffer.from(await response.arrayBuffer());
+      last = `${place} answered ${response.status || response.error?.message || "nothing"}`;
+      if (response.status && !retry(response.status)) throw new Error(last);
+      after = Math.max(after, Number(response.headers?.get("retry-after")) || 0);
+    }
+    if (round < 5) await new Promise((done) => setTimeout(done, after > 0 ? Math.min(after * 1000, 60_000) : 2000 * 2 ** round));
+  }
+  throw new Error(last);
+}
+
 /** Boot the machine, check or pin its snapshot, write its files into machine/dist/, and return its part of the manifest. */
 export async function buildX64(base, { pinning = false, variant = "x64" } = {}) {
   // A variant (x64desktop) is the x64 machine with its own differences: its RAM, its packages (added to the
@@ -65,9 +98,7 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
       else {
         // A file with a `url` of its own comes from there; the rest from Hologram's site.
         const from = url ?? x64.source + path;
-        const response = await fetch(from, { signal: AbortSignal.timeout(300_000) });
-        if (!response.ok) throw new Error(`${from} answered ${response.status}`);
-        bytes = Buffer.from(await response.arrayBuffer());
+        bytes = await fetchPinned(from);
       }
       if (sha256(bytes) !== want) {
         throw new Error(`${name} is ${sha256(bytes)}, not the pinned ${want}${name.startsWith("emulator.") ? ": the published emulator is not the pinned build; set HOLOGRAM_PKG to a folder that holds it" : ""}`);
