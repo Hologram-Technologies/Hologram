@@ -6,3 +6,10 @@ export { editorCheck } from "./agent-lexlean.mjs";
 export { withDriveTools } from "./agent-drive.mjs";
 export { agentInbox } from "./agent-inbox.mjs";
 export { effectiveSettings } from "./agent-policy.mjs";
+// The network's side of the page's agent (docs/NET-KERNEL.md): they build on the agent's own modules (branches, signed
+// objects), which the site publishes only inside this bundle, so they are loaded from it and from nowhere else.
+export { projectLinks } from "./open-elsewhere.mjs";
+export { shareProject, openShare } from "./share-link.mjs";
+export { withNetTools } from "./agent-net.mjs";
+export { netKernel } from "./net-kernel.mjs";
+export { stunOf } from "./relay.mjs";

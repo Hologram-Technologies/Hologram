@@ -40,7 +40,8 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
   const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
   let made = null;
   const exec = execFor ? async (line) => (await (made ??= Promise.resolve(execFor(branch)).catch((error) => { made = null; throw error; })))(line) : null;
-  // `wrap` adds tools the page has and this module does not know of (the app's View: agent-drive.mjs).
+  // `wrap` adds tools the page has and this module does not know of (the network's: agent-net.mjs; the app's View:
+  // agent-drive.mjs). It is given the settings too, for a tool that follows the person's run mode.
   const tools = wrap(agentTools({ kernels, branch, store, root, exec, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] }), settings);
   return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session, root,
     model: granted ? { provider: granted.provider, grant: granted.grant } : { provider: null, grant: null },
