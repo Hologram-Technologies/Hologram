@@ -96,7 +96,13 @@ Of 78 Cursor capabilities read on 2026-12-03: 22 are on `main`, 2 in open pull r
    - A `.lex.tex` file is a first-class language in the editor: highlighting, diagnostics as you type, hover showing a theorem's state (proved, refused, not yet judged), go to definition across modules, format on save with LexLean's own formatter, and Lean's refusal shown at the line it concerns in plain words.
    - One LexLean everywhere: the editor, the terminal, the agent's tools and the kernels' own builds use the same pinned bytes (HK-39 already requires the IDE's and the shell's pins to agree).
    - It costs a first visit nothing, and it never blocks typing: all of it runs in workers.
-   What exists of the third item was not checked when this prompt was written: your first step in Phase 1 is an inventory of what Prism IDE and `shell/diagnostics.mjs` already give a `.lex.tex` file, and of which of format, hover and definitions the pinned LexLean WebAssembly can answer. Build only on what it answers; ask the LexLean maintainers for the rest rather than writing a second reader of the language. If "the LexLean kernel" was meant as the reference kernel of UOR-Foundation/lexlean PR 651, note that `docs/KERNELS.md` says it has no browser form; that is Q20.
+   What LexLean gives an editor, as its session reported on 2026-12-03 from the native compiler (0.4.0), not from the check-only WebAssembly the tab pins (0.4.3), so confirm each there before building on it:
+   - Diagnostics: yes. `check --diagnostic-format json` gives a code, file, line and column; `explain <code>` gives the registered entry for a code.
+   - Format: yes. `fmt` writes the one canonical spelling; `fmt --check` compares bytes.
+   - Hover and go to definition: no query and no language server. The data is in `build`'s output: `declarations/<Module>.json` (each declaration's BLAKE3 id, kind, name and the names it references) and `maps/<Module>.map.json` (source byte ranges to declarations). Answer both from those two files. Whether the wasm's `build` works, and what it costs, is unverified.
+   - A module's κ: in no released LexLean; it is in the unmerged reference kernel slice (LexLean PR 651). Until then the nearest key is a declaration's BLAKE3 id.
+
+   What Prism IDE and `shell/diagnostics.mjs` already give a `.lex.tex` file was not checked when this prompt was written: your first step in Phase 1 is that inventory, and calling each command above in the pinned WebAssembly. Build only on what it answers; ask the LexLean maintainers for the rest rather than writing a second reader of the language. "The kernel" in this prompt is the pinned LexLean plus Lean's kernel. The reference kernel slice of LexLean PR 651 is a different thing: draft, unmerged, with no browser form and no date for one (Q20).
 
 11. **Content-addressed, never computed twice.** Every prompt, pack, reply, tool call, checkpoint, summary, plugin and projection is an object named by its BLAKE3 label, re-hashed on read, reused only under the `memo` word (HK-37). `verify` is never remembered.
 
@@ -256,7 +262,7 @@ Listed as questions. Q1, Q19 and Q19a are answered; none of the others is assume
 17. **Q17.** The product's name in the interface: Holo Build, Hologram IDE or Holospace Agent?
 18. **Q18.** Is a kernel word's `refuse` answer a public failure under R5, to be registered with `failure`, `negative` and a `@rejects` scenario? The agent kernel's rows on `main` register none.
 19. **Q19. Answered 2026-12-03: no, LexLean only.** An agent never writes an app's page (`app/view/`); it is designed in above. Given by the owner in the session that wrote this prompt; recorded as stated, not through the Qortara runtime. **Q19a, answered the same day:** an agent never writes code, only LexLean, read strictly: `.lex.tex` modules and no other file, the registers included. It opens **Q19b**: who writes the registers R3 requires before the model: the person by hand; the agent proposing a row and scenario that the person's yes writes (as a memory is saved under HK-62); or the toolchain deriving them from the model, which no prism-code verb does today?
-20. **Q20.** Does "the LexLean kernel embedded in the IDE" mean the pinned LexLean and Lean's kernel as WebAssembly (what this prompt builds on), or the reference kernel of LexLean PR 651, which has no browser form today?
+20. **Q20.** Does "the LexLean kernel embedded in the IDE" mean the pinned LexLean and Lean's kernel as WebAssembly (what this prompt builds on), or the reference kernel slice of LexLean PR 651? The LexLean session says the second has no browser form today; running it in the browser is in its plan's third phase, unscheduled and waiting on the maintainer.
 
 ## Done means
 

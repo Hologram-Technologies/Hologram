@@ -476,6 +476,8 @@ Its answers, as reported by that session and not audited here:
 - The Rust-first validation has no result and no promised date. Its setup is done and it is queued behind two long runs for LexLean PR 651.
 - HK-72's conditions are sound, with one addition taken into the `bytes` field: bind the label to the compiler-semantics ID and the target's digest as well as the app.
 - No measurement exists for a one-file check under 100 ms.
+- For an editor (row M9), read from the native compiler 0.4.0 and not yet called in the tab's check-only WebAssembly 0.4.3: diagnostics with code, file, line and column, and `fmt`, exist; hover and go to definition have no query, but `build` writes `declarations/<Module>.json` and `maps/<Module>.map.json`, which hold what both need; a module's κ is in no released LexLean.
+- Q20: the reference kernel slice of PR 651 has no browser form; one is planned in that plan's third phase, with no date. The pinned LexLean plus Lean's kernel is the right meaning of "the kernel" for what the IDE can build on now.
 
 ## 9. Alignment with the Prism SDK
 
