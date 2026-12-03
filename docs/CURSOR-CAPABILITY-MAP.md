@@ -494,7 +494,9 @@ Its answers, as reported by that session and not audited here:
 
 Why lexlean-mcp matters for an agent that knows no LexLean: its draft tools let an agent hand over a module as data and have LexLean's SDK write the notation; its lexicon tools answer what the closed vocabulary holds; `lexlean_explain` says what a diagnostic code means; every schema is closed, so a wrong call is refused in words a model can read. Together they remove the need to know the syntax before starting.
 
-Not read: lexlean-mcp's `PROFILES.md`, `PRESENT.md`, `ATTESTATION.md`, `SECURITY.md` and source; the core's source. Not known: whether the tab's check-only LexLean carries the SDK calls the draft and lexicon tools rest on.
+Not read: lexlean-mcp's `PROFILES.md`, `PRESENT.md`, `ATTESTATION.md`, `SECURITY.md` and source; the core's source.
+
+What the tab's LexLean can back, as the LexLean session read from the source (release/v0.5) and did not call: `check`, `fmt`, `explain`, `snapshot` and `build` are commands and reachable. The SDK calls behind the draft tools (`assemble`, `read_module`, `write_module`, `declaration_spans`) are compiled in but are library functions, reachable only if the pinned module exports them, which is unconfirmed. The lexicon reads are not known. So a module handed over as text, formatted and repaired from explained diagnostics, works with what is pinned; a module handed over as data does not yet rest on anything confirmed, and what is missing is a request to the lexlean-mcp or prism-code maintainers.
 
 No new kernel word is needed: a `lexlean_*` call is a tool call (HK-27), a module it lands is a write the `source` word decides (HK-71), the skill is an instruction (HK-33) under its pin (HK-39), and a hosted gateway is a host (HK-23). New gap row to register: CP-M4, the cold start, at `open`.
 
