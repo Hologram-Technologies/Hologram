@@ -52,3 +52,48 @@ Each is a popover anchored under what was pressed, not a native select.
 | "Run on": This PC, Remote Machine | "This tab" only | Waits on the device picker (the capsules exist) |
 
 Not seen, so not described: a chat in progress, the review of changes, Customize's pages, Automations, and the IDE window beyond its start screen (Open project, Clone repo, Connect via SSH, Connect GitHub).
+
+## The left bar, item by item (second look, with the owner's screenshots)
+
+| Item | What it does, as seen |
+|---|---|
+| Hide sidebar (icon) | Collapses the left bar |
+| Search (icon) | A palette in the middle of the window: "Search chats, files, and actions…", tabs All, Chats, Files. Sections: Chats (each with its state dot and age); Agent (Go Back `Alt ←`, Go Forward `Alt →`, New Agent `Ctrl N`, Dictate `Ctrl Shift .`, Pin / Unpin Agent); Mode (Plan Mode, Agent Mode, Ask Mode, more below) |
+| Back, Forward (icons) | Move between the chats visited, like a browser |
+| New Chat | The empty chat. Hovering shows its key, `Ctrl+N` |
+| Automations | A page: "Automate repetitive tasks with always-on agents…". On a free plan it is one card asking to upgrade (cloud agents on a schedule, or started from Slack, Linear and pull requests) |
+| Customize | A page: a search ("Search Plugins, Skills, MCPs…"), Browse Marketplace, a picker for whose settings these are (the person, or a team), then tabs: Plugins, MCPs, Skills, Subagents, Rules, Commands, Hooks. Each tab is a list with Add and Documentation; empty, it says what the thing is in one line |
+| Repositories (heading) | Groups the chats. Two icons: a filter menu, and add a folder |
+| The filter menu | Grouping (by Repository, ›), Ordering ›, Show ›; then Filters: Status ›, PR ›, Environment ›, Source ›, Archived; then Mark All as Read |
+| No Repo | The group for chats that belong to no repository |
+| A chat row | A dot coloured by state, the title, the age |
+| Getting Started | A card with a count and the next step as one button |
+| The person | Picture and name; a gear for settings |
+
+## The right panel
+
+A toggle at the top right opens a panel that takes about two fifths of the window; the chat keeps the rest. Beside the toggle is an expand control (the panel alone, full width).
+
+- **Empty, it offers five cards:** File, Pull Requests, Terminal, Browser, Canvas.
+- **It has tabs,** with a `+` to add another. Each card opens as a tab; several of the same kind can be open (two Browser tabs in the owner's screenshot).
+- **Browser tab:** back, forward, reload, an address field ("Search or enter URL"), a `…` menu; empty, a search field and Recents (two links to the product's own pages).
+- Not opened here: File, Pull Requests, Terminal, Canvas.
+
+## What Holo Build has for each, today
+
+| Grok Build | Holo Build | State |
+|---|---|---|
+| Search palette over chats, files and actions | None on the home | To build |
+| Back and forward between chats | None | To build |
+| New Chat, `Ctrl+N` | New chat (no key on the home) | Key waits on Q6 |
+| Automations | None; a browser tab cannot run while it is closed | Not planned as such: another device can run a task (capsules) |
+| Customize: Plugins, MCPs, Skills, Subagents, Rules, Commands, Hooks | Customize opens the AI settings (keys, models, MCP servers, what the agent may do). Rules and commands are files of the project | Tabs to build: plan steps 2.1, 2.2 |
+| Filter menu: grouping, ordering, status, archived | Projects in the order last used | To build with the chat list (1.18b) |
+| Chat rows with a state dot | Chat rows with an age, no state | To build |
+| Right panel: File | The editor is behind the IDE link, in its own tab | To build as a panel: a file of the project, read only, with its LexLean diagnostics |
+| Right panel: Terminal | The page's terminal exists in the editor (`space.html`) | To bring into the home's panel |
+| Right panel: Browser | The app's own View exists in the editor | To build: the View of the project's app, which is what `drive` (HK-80) may act on; an arbitrary site cannot be driven from a page |
+| Right panel: Pull Requests | None | Plan step 2.5, waits on Q8 |
+| Right panel: Canvas | None | Not planned; unknown what it holds |
+
+One thing changed on screen while looking that I did not knowingly cause: the model's label read "Grok 4.7" with a lock at first and "Grok 4.7 Medium" with a blue dot at the end. I opened that picker once (it showed only an upgrade card) and closed it.
