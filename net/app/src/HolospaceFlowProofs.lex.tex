@@ -1,0 +1,387 @@
+\begin{lexlean}{HolospaceFlowProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceFlow}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: flowBreaksInv001,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request body) =? (HolospaceFlow::flowBodyDiffers))) && ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerUse)))
+}
+
+theorem{
+  name: flowInv001Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowBreaksInv002,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request body) =? (HolospaceFlow::flowBodyDiffers))) && ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerHold)))
+}
+
+theorem{
+  name: flowInv002Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowBreaksInv003,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request origin) =? (HolospaceFlow::flowOriginOther))) && ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerUse)))
+}
+
+theorem{
+  name: flowInv003Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowBreaksInv004,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request stream) =? (HolospaceFlow::flowStreamClosed))) && ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerUse)))
+}
+
+theorem{
+  name: flowInv004Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowBreaksInv005,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request chain) =? (HolospaceFlow::flowChainBroken))) && ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerUse)))
+}
+
+theorem{
+  name: flowInv005Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowBreaksInv006,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request chain) =? (HolospaceFlow::flowChainSeen))) && ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerUse)))
+}
+
+theorem{
+  name: flowInv006Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowBreaksInv007,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request chain) =? (HolospaceFlow::flowChainGap))) && ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerUse)))
+}
+
+theorem{
+  name: flowInv007Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowBreaksInv008,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request budget) =? (HolospaceFlow::flowBudgetOver))) && ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerUse)))
+}
+
+theorem{
+  name: flowInv008Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowBreaksInv009,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  result: Bool,
+  body: ((((((((((((project request stream) <? 2) && ((project request origin) <? 2)) && ((project request body) <? 2)) && ((project request chain) <? 4)) && ((project request budget) <? 2)) && ((project request stream) =? (HolospaceFlow::flowStreamOpen))) && ((project request origin) =? (HolospaceFlow::flowOriginSession))) && ((project request body) =? (HolospaceFlow::flowBodyMatches))) && ((project request chain) =? (HolospaceFlow::flowChainNext))) && ((project request budget) =? (HolospaceFlow::flowBudgetWithin))) && (not ((HolospaceFlow::flowJudge request) =? (HolospaceFlow::flowAnswerUse))))
+}
+
+theorem{
+  name: flowInv009Holds,
+  parameters: [request : HolospaceFlow::FlowRequest],
+  statement: ((flowBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFlow::flowAnswerHold,
+      HolospaceFlow::flowAnswerRefuse,
+      HolospaceFlow::flowAnswerUse,
+      HolospaceFlow::flowBodyDiffers,
+      HolospaceFlow::flowBodyMatches,
+      HolospaceFlow::flowBudgetOver,
+      HolospaceFlow::flowBudgetWithin,
+      HolospaceFlow::flowChainBroken,
+      HolospaceFlow::flowChainGap,
+      HolospaceFlow::flowChainNext,
+      HolospaceFlow::flowChainSeen,
+      HolospaceFlow::flowJudge,
+      HolospaceFlow::flowOriginOther,
+      HolospaceFlow::flowOriginSession,
+      HolospaceFlow::flowRule1,
+      HolospaceFlow::flowRule2,
+      HolospaceFlow::flowRule3,
+      HolospaceFlow::flowRule4,
+      HolospaceFlow::flowRule5,
+      HolospaceFlow::flowRule6,
+      HolospaceFlow::flowRule7,
+      HolospaceFlow::flowStreamClosed,
+      HolospaceFlow::flowStreamOpen,
+      flowBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

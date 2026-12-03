@@ -16,6 +16,9 @@ import { pageAgent, sessionOn } from "../agent-host.mjs";
 import { agentInbox, underGrants } from "../agent-inbox.mjs";
 import { ORIGIN, linkedPair, relayInMemory, sessionOf, until } from "./devices-kit.mjs";
 import { kernels } from "./helpers.mjs";
+import { netKernel } from "../net-kernel.mjs";
+
+const net = netKernel(kernels);
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
@@ -67,7 +70,7 @@ test("3.1 through the inbox: listed, run only when asked under the capsule's gra
   const sides = [];
   for (const identity of ids) {
     const { h, p } = await holospaceWith({ "src/legal.js": enc.encode(BUGGY) });
-    const sync = deviceSync({ identity, channel: relay.channel, store: h.store, admit, RTC: null, origin: ORIGIN });
+    const sync = deviceSync({ net, identity, channel: relay.channel, store: h.store, admit, RTC: null, origin: ORIGIN });
     const asked = [];
     const vault = await vaultFor(asked);
     const { ai, live } = await pageAgent({ kernels, store: h.store, workspace: p.workspace, vault, settings: async () => SETTINGS });
