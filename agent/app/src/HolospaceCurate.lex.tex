@@ -1,0 +1,172 @@
+\begin{lexlean}{HolospaceCurate}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: curatePrincipalPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: curatePrincipalAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: curatePrincipalModel, parameters: [], result: Nat, body: 2}
+
+definition{name: curatePrincipalPeer, parameters: [], result: Nat, body: 3}
+
+definition{name: curateConsentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: curateConsentPerson, parameters: [], result: Nat, body: 1}
+
+definition{name: curateActionMerge, parameters: [], result: Nat, body: 0}
+
+definition{name: curateActionHide, parameters: [], result: Nat, body: 1}
+
+definition{name: curateActionRestore, parameters: [], result: Nat, body: 2}
+
+definition{name: curateAnswerApply, parameters: [], result: Nat, body: 0}
+
+definition{name: curateAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: curateAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: CurateRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: principal, type: Nat},
+    {name: consent, type: Nat},
+    {name: action, type: Nat}
+  ]
+}
+
+definition{
+  name: curateByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: curateParsePrincipal,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (curatePrincipalPerson)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (curatePrincipalAgent)) else (if (prim equal value 0x6d6f64656c : Bool) then (ctor Option.some [Nat] (curatePrincipalModel)) else (if (prim equal value 0x70656572 : Bool) then (ctor Option.some [Nat] (curatePrincipalPeer)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: curateParseConsent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (curateConsentNone)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (curateConsentPerson)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: curateParseAction,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6d65726765 : Bool) then (ctor Option.some [Nat] (curateActionMerge)) else (if (prim equal value 0x68696465 : Bool) then (ctor Option.some [Nat] (curateActionHide)) else (if (prim equal value 0x726573746f7265 : Bool) then (ctor Option.some [Nat] (curateActionRestore)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: curateSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: curateFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (curateByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (curateFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: curateDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option CurateRequest),
+  body: (let e : Nat := (curateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (curateParseAction (curateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CurateRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [CurateRequest] (record CurateRequest {principal := v1, consent := v2, action := v3})) else (ctor Option.none [CurateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: curateDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option CurateRequest),
+  body: (let e : Nat := (curateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (curateParseConsent (curateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CurateRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (curateDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [CurateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: curateDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option CurateRequest),
+  body: (let e : Nat := (curateFieldEnd s start (Foundation.Bytes::byteLength s)); (match (curateParsePrincipal (curateSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CurateRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (curateDecodeField2 s (e + 1) v1) else (ctor Option.none [CurateRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: curateRule1,
+  parameters: [request : CurateRequest],
+  result: Bool,
+  body: ((project request principal) =? (curatePrincipalPeer))
+}
+
+definition{
+  name: curateRule2,
+  parameters: [request : CurateRequest],
+  result: Bool,
+  body: ((project request principal) =? (curatePrincipalPerson))
+}
+
+definition{
+  name: curateRule3,
+  parameters: [request : CurateRequest],
+  result: Bool,
+  body: ((project request consent) =? (curateConsentPerson))
+}
+
+definition{
+  name: curateJudge,
+  parameters: [request : CurateRequest],
+  result: Nat,
+  body: (if (curateRule1 request) then (curateAnswerRefuse) else (if (curateRule2 request) then (curateAnswerApply) else (if (curateRule3 request) then (curateAnswerApply) else (curateAnswerAsk))))
+}
+
+definition{
+  name: curateEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (curateAnswerApply)) then 0x6170706c79 else (if (code =? (curateAnswerAsk)) then 0x61736b else (if (code =? (curateAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: curateDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (curateDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (curateEncodeAnswer (curateJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
