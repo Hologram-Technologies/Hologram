@@ -1,0 +1,51 @@
+schema = "prism/brief/1"
+thesis = "Every decision the agent surface of a holospace makes, what may be read, sent, kept, shown or changed, is a word whose guarantees Lean's kernel proves."
+audience = "The person who owns a holospace, and anyone who audits what its agent and its knowledge base may do."
+
+# Defects that must be caught (prism-code defects): for each guarantee of the knowledge base's words, the plausible bug
+# that would break it, planted as one exact edit of the rendered model. Each is refused by Lean's kernel (a guarantee
+# no longer proves) or by a stated example the model then answers otherwise; a defect no gate catches is a guarantee
+# that does not bite. The words are rendered by tools/kernel-words/agent_kernel.py; when one is rendered again, its
+# `find` text is the rule's own text and stays the same.
+
+[[defect]]
+guarantee = "HK-64"
+defect = "A document read by a parser that is not the pinned one is ingested"
+file = "app/src/HolospaceIngest.lex.tex"
+find = "(if (ingestRule1 request) then (ingestAnswerRefuse)"
+replace = "(if (ingestRule1 request) then (ingestAnswerIngest)"
+
+[[defect]]
+guarantee = "HK-65"
+defect = "A private holospace's chunk is given to a remote model to extract from"
+file = "app/src/HolospaceExtract.lex.tex"
+find = "(if (extractRule2 request) then (extractAnswerRefuse)"
+replace = "(if (extractRule2 request) then (extractAnswerExtract)"
+
+[[defect]]
+guarantee = "HK-66"
+defect = "A name its chunk does not hold is refused no longer: a model's invented entity enters the graph"
+file = "app/src/HolospaceGround.lex.tex"
+find = "(if (groundRule3 request) then (groundAnswerRefuse)"
+replace = "(if (groundRule3 request) then (groundAnswerAdmit)"
+
+[[defect]]
+guarantee = "HK-67"
+defect = "An answer citing a chunk the model was never given is shown as grounded"
+file = "app/src/HolospaceCite.lex.tex"
+find = "(if (citeRule1 request) then (citeAnswerUngrounded)"
+replace = "(if (citeRule1 request) then (citeAnswerGrounded)"
+
+[[defect]]
+guarantee = "HK-68"
+defect = "A private holospace's knowledge is pushed to a registry unsealed"
+file = "app/src/HolospacePublish.lex.tex"
+find = "(if (publishRule3 request) then (publishAnswerRefuse)"
+replace = "(if (publishRule3 request) then (publishAnswerPush)"
+
+[[defect]]
+guarantee = "HK-69"
+defect = "A pulled base's edits are applied to this holospace's graph"
+file = "app/src/HolospaceCurate.lex.tex"
+find = "(if (curateRule1 request) then (curateAnswerRefuse)"
+replace = "(if (curateRule1 request) then (curateAnswerApply)"
