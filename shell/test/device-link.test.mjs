@@ -276,3 +276,35 @@ test("through the IDE's calls: a project is offered on one device and opened on 
   await assert.rejects(answer({ kernels, walled: true, space: { workspace: null, storage: {} }, build: {}, ai: { branch: { vfs: vfs[0] } } }, "ai.openElsewhere", [{}]), (e) => e.code === "ide.refused" && /no Prism ID/.test(e.message));
   stop();
 });
+
+// The Cursor-shaped window's hooks (agreed with the session that owns the IDE's layout): Share and Stop Sharing as
+// commands, a remote item's "direct" / "relayed", and opening a project put to the source word as the person's write.
+test("through the IDE's calls: share state for the status item, and a project holding a derived file is refused by the source word", async () => {
+  const { answer } = await import("../ide-bridge.mjs");
+  const { sync, stores, stop } = devices({ RTC: loop() });
+  await sync[0].start(); await sync[1].start();
+  assert.ok(await direct(sync));
+  const enc = new TextEncoder();
+  const vfs = [createVfs(), createVfs()];
+  vfs[0].fs.mkdir("/workspace/.prism/build", { recursive: true });
+  vfs[0].fs.writeFile("/workspace/prism.toml", enc.encode("the manifest"));
+  vfs[0].fs.writeFile("/workspace/.prism/build/app.holo", enc.encode("a build"));
+  vfs[1].fs.mkdir("/workspace", { recursive: true });
+  let shared = null;
+  const shares = { start: async (name) => { shared = { link: "https://example.test/space.html#share=x", name }; return { link: shared.link, expires: 1 }; }, state: () => (shared ? { link: shared.link, guests: [{ name: "abcdef", path: "relayed" }] } : null), update: async () => ({ tree: "t", files: 2 }), stop: () => { const had = shared !== null; shared = null; return had; } };
+  const ai = sync.map((s, i) => ({ branch: { vfs: vfs[i] }, shares, projects: projectLinks({ identity: ids[i], verify: ids[i].verify, origin: ORIGIN, store: stores[i], sync: s }), devices: () => s.peers() }));
+  const ask = (i, call, args) => answer({ kernels, walled: true, space: { workspace: null, storage: {} }, build: {}, ai: ai[i] }, call, [args]);
+  // The status item's words.
+  assert.deepEqual(await ask(0, "ai.network", {}), { devices: [{ name: sync[0].peers()[0].device.slice(7, 13), path: "direct" }], share: null });
+  assert.deepEqual(await ask(0, "ai.share", { name: "demo" }), { link: "https://example.test/space.html#share=x", expires: 1 });
+  assert.deepEqual((await ask(0, "ai.network", {})).share.guests, [{ name: "abcdef", path: "relayed" }]);
+  assert.deepEqual(await ask(0, "ai.shareStop", {}), { stopped: true });
+  assert.deepEqual(await ask(0, "ai.shareStop", {}), { stopped: false });
+  // A project that carries a derived file: the source word refuses the person's write of it, and nothing is written.
+  await ask(0, "ai.openElsewhere", { name: "built" });
+  assert.ok(await until(async () => (await ask(1, "ai.projects", {})).length === 1));
+  const [offer] = await ask(1, "ai.projects", {});
+  await assert.rejects(ask(1, "ai.openProject", { label: offer.label }), (e) => e.code === "ide.refused" && /source word answered refuse for a derived file/.test(e.message));
+  assert.equal(vfs[1].fs.exists("/workspace/built"), false);
+  stop();
+});

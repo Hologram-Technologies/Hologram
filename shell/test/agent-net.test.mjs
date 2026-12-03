@@ -35,7 +35,7 @@ test("the three tools are listed with the others, and net.devices names each dev
 
 test("an agent's net.preview and net.share do nothing but leave a proposal; the person's accept runs the act", async () => {
   const { tools, done } = await world();
-  const outs = await tools.call([{ id: "p", name: "net.preview", input: { port: 5173 } }, { id: "s", name: "net.share", input: { name: "demo" } }], caller("network", ["p", "s"]));
+  const outs = await tools.call([{ id: "p", name: "net.preview", input: { port: 5173 } }, { id: "s", name: "net.share", input: { name: "demo" } }], caller("network"));
   assert.deepEqual(outs.map((o) => o.answer), ["ask", "ask"]);
   assert.deepEqual(done, [], "nothing was shared");
   assert.deepEqual(tools.proposals.list().map((p) => [p.kind, p.port ?? p.name]), [["preview", 5173], ["share", "demo"]]);
@@ -49,17 +49,37 @@ test("an agent's net.preview and net.share do nothing but leave a proposal; the 
 
 test("the tool word refuses a caller whose grant does not reach the network, and a port that is not one", async () => {
   const { tools, done } = await world();
-  const [write] = await tools.call([{ id: "p", name: "net.preview", input: { port: 5173 } }], caller("write", ["p"]));
+  const [write] = await tools.call([{ id: "p", name: "net.preview", input: { port: 5173 } }], caller("write"));
   assert.notEqual(write.answer, "ask");
   assert.notEqual(write.answer, "ok");
-  const [bad] = await tools.call([{ id: "q", name: "net.preview", input: { port: 0 } }], caller("network", ["q"]));
+  const [bad] = await tools.call([{ id: "q", name: "net.preview", input: { port: 0 } }], caller("network"));
   assert.equal(bad.answer, "refuse");
   assert.deepEqual([done, tools.proposals.list()], [[], []]);
 });
 
 test("over a local holospace an agent's proposal is refused by the peer word, and so is the person's accept", async () => {
   const { tools, done } = await world({ privacy: "local" });
-  const [out] = await tools.call([{ id: "s", name: "net.share", input: {} }], caller("network", ["s"]));
+  const [out] = await tools.call([{ id: "s", name: "net.share", input: {} }], caller("network"));
   assert.equal(out.answer, "refuse");
+  // And with the person's Run for that call: still refused, by the same word.
+  const [again] = await tools.call([{ id: "s", name: "net.share", input: {} }], caller("network", ["s"]));
+  assert.equal(again.answer, "refuse");
   assert.deepEqual([done, tools.proposals.list()], [[], []]);
+});
+
+// The IDE's approval card: a tool that answers ask is called again with the person's consent for that call's id.
+test("inside a turn, the person's Run for the call is the accept: the act runs once, and Skip leaves nothing done", async () => {
+  const { tools, done } = await world();
+  const call = { id: "c1", name: "net.share", input: { name: "demo" } };
+  const [asked] = await tools.call([call], caller("network"));
+  assert.equal(asked.answer, "ask");
+  assert.deepEqual(done, []);
+  const [ran] = await tools.call([call], caller("network", ["c1"]));
+  assert.deepEqual([ran.answer, ran.result], ["ok", { name: "demo" }]);
+  assert.deepEqual(done, [["share", "demo"]]);
+  assert.deepEqual(tools.proposals.list(), [], "the proposal it left is gone once the person ran it");
+  // Consent for one call is not consent for another.
+  const [other] = await tools.call([{ id: "c2", name: "net.preview", input: { port: 8080 } }], caller("network", ["c1"]));
+  assert.equal(other.answer, "ask");
+  assert.deepEqual(done, [["share", "demo"]]);
 });

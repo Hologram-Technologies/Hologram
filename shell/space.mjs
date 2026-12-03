@@ -430,16 +430,38 @@ async function begin() {
   const ideAgent = async (workspace) => {
     const vault = { send };
     const { pageAgent, sessionOn, agentInbox } = await agentPage();
-    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings });
+    // Share (share-link.mjs): one share at a time for this holospace, made on the person's word, here or by their Run
+    // on an agent's proposal. The relay is this browser's own setting; nothing of it is in the link.
+    const sharing = { now: null, branch: null };
+    const shareNow = async (name) => {
+      if (sharing.now) return { link: sharing.link, already: true };
+      const setting = state.devices?.setting?.() ?? { relay: null };
+      if (setting.relay === null) throw Object.assign(new Error("relaying is off, so a share has nowhere to meet its guest"), { code: "share.relay" });
+      const { shareProject, netKernel, stunOf: stunFor } = await agentPage();
+      sharing.now = await shareProject({ kernels: h.kernels, net: netKernel(h.kernels), store: h.store, live: sharing.branch.vfs, name: String(name ?? "").slice(0, 200) || state.app?.name || "project", transport: { relay: setting.relay }, stun: stunFor(setting) });
+      sharing.link = `${location.origin}${location.pathname}#${sharing.now.fragment}`;
+      return { link: sharing.link, expires: sharing.now.invite.expires };
+    };
+    const shares = Object.freeze({
+      start: shareNow,
+      state: () => (sharing.now ? { link: sharing.link, guests: sharing.now.guests().map((g) => ({ name: g.device.slice(7, 13), path: g.path === "direct" ? "direct" : g.path === "relay" ? "relayed" : "connecting" })) } : null),
+      update: async () => (sharing.now ? sharing.now.update(sharing.branch.vfs) : null),
+      stop: () => { const had = sharing.now !== null; sharing.now?.revoke(); sharing.now = null; sharing.link = null; return had; },
+    });
+    const { withNetTools, netKernel: netAsker, projectLinks } = await agentPage();
+    // The agent's network tools: net.devices, and net.share, which answers ask and runs only on the person's Run. A
+    // preview on another device is not offered here: this page runs no container with a preview zone.
+    const wrap = (tools) => withNetTools(tools, { kernels: h.kernels, net: netAsker(h.kernels), devices: () => state.devices?.peers?.() ?? [], acts: { share: (name) => shareNow(name) } });
+    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, wrap });
+    sharing.branch = ai.branch;
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
-    if (!sync || !identity?.account?.()) return ai;
-    // Open on another device (open-elsewhere.mjs): loaded with the inbox, when a Prism ID is here.
-    const elsewhere = "./open-elsewhere.mjs";
-    const projects = (await import(elsewhere)).projectLinks({ identity, verify: identity.verify, origin: location.origin, store: h.store, sync });
+    if (!sync || !identity?.account?.()) return Object.freeze({ ...ai, shares });
+    // Open on another device (open-elsewhere.mjs, in the agent's bundle).
+    const projects = projectLinks({ identity, verify: identity.verify, origin: location.origin, store: h.store, sync });
     const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
       sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox" }) });
-    return Object.freeze({ ...ai, inbox, projects, devices: () => sync.peers() });
+    return Object.freeze({ ...ai, inbox, projects, shares, devices: () => sync.peers() });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
   terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });

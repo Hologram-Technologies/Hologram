@@ -216,3 +216,19 @@ The kernels were already open on both pages when the link was opened, so these l
 5. The share link's refusals are typed but not registered as public failures (Q11, with the Cursor prompt's Q18, unanswered).
 6. The security review against the threat table, and a capture of what a relay sees.
 7. Safari, phones, two real machines, two real networks.
+
+## The interface, as agreed with the session that owns the IDE's layout (2026-12-03)
+
+Cursor has no Share control and no guest window on record (`docs/cursor-parity-sources/cursor-ux.md`, pull request #34), so nothing here is "as Cursor": it is that session's recommendation, built as given. The owner has not decided it.
+
+| What | Where |
+|---|---|
+| Share | Commands "Holospace: Share Project" and "Holospace: Stop Sharing", no key. The link is copied to the clipboard. One share at a time. Bridge calls `ai.share`, `ai.shareState`, `ai.shareUpdate`, `ai.shareStop`. |
+| Status | An item at the status bar's far left, where an editor's remote indicator sits: a device or a share and "direct" or "relayed". Its menu ("Holospace: Devices and Sharing") holds the four acts. Bridge call `ai.network`. |
+| An agent's proposal | The IDE's own approval card. `net.share` answers `ask`; the agent's loop asks through the panel (Run / Skip) and calls again with the person's consent for that call, which is the accept: the peer word is asked as the person and only then is it done. No second card. The page's agent is given the tools through `pageAgent({ wrap })`. |
+| Open preview on another device | No command, on purpose: the IDE page runs no container with a preview zone and D2's domain is unnamed. `net.preview` is not offered to the page's agent for the same reason: a word that could only be refused is not shown. |
+| Opening a project from another device | Put to the source word (HK-71) as the person's write before a file lands on the agent's branch; a project that carries a derived file (under `.prism/`) is refused. |
+
+A fault found and fixed here: `open-elsewhere.mjs`, `share-link.mjs` and `agent-net.mjs` build on modules the site publishes only inside the agent's bundle, so loaded by themselves they would not have loaded on the published site. They are now exported from `agent-page.mjs` and loaded from its bundle. Pull requests #48 and #51 carry the fault for `open-elsewhere.mjs`; this branch is the fix.
+
+Still not built: the guest's window (a link opened in a browser lands on `space.html`, which does not yet read `#share=`; the library's `openShare` is what it would call), the one-sentence read-only banner, a Share button in the agent-first home (that file is the other session's, on #52), and a card for a proposal left while the person was away.
