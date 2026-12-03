@@ -22,25 +22,29 @@ The editor, reached by that link, took about 5 s to draw. Its start view is the 
 
 What makes it feel the way it does: one thing on screen at a time; the mark is the only thing shown while it loads; nothing moves once it is drawn; the first thing a person can do is type what they want.
 
-## Hologram today, measured (the landing branch, #30; Chromium, served from 127.0.0.1)
+## Hologram today, measured (the landing branch, #30; Chromium)
 
-| | First visit | Second visit |
+A first version of this section gave 5.4 to 15.2 s to the start view and 5.3 s to the verdict. Both were wrong: the probe itself waited 5 s for an element that is not there. These are the corrected numbers, from the page's own marks.
+
+| | First visit | Return visit |
 |---|---|---|
 | root to `space.html` | 0.2 s | 0.2 s |
-| app verified by the kernel | 5.3 to 5.4 s | 5.8 s |
-| Holo Build's start view drawn | 5.4 to 15.2 s (two runs) | 5.8 s |
-| requests to our own site | 191 | 9 |
-| bytes from our own site | 26.6 MB | 0.26 MB |
-| bytes from the IDE's site | 12 to 13 MB | 19 MB (not reused between the two visits here) |
+| app verified by the kernel | 0.3 to 0.5 s | 0.3 to 0.4 s |
+| Holo Build's start view drawn, local server | 3.6 to 8.8 s | 1.9 to 2.3 s |
+| the same, this site at 20 Mbit/s | 11.7 to 12.8 s | about 2 s |
+| bytes from our own site before it is drawn | 26.6 MB (29 to 33 MB at 20 Mbit/s) | 0.5 MB |
+| bytes from the editor's own site | 12 to 18 MB | 6 to 16 MB |
 
-Where the first visit's 26.6 MB goes: the four kernels 14.8 MB (the agent kernel alone 6.3 MB), the bundles 5.1 MB, Lean's kernel and its library 3.6 MB, vendored modules 1.2 MB, the rest 1.6 MB. The Holospace kernel (1.9 MB) and `space.bundle.mjs` (1.3 MB) are each fetched twice: once by the page and once by the service worker's precache. All of it had arrived within 3 s from a local server; over a real connection it would not.
+Where the first visit's 26.6 MB goes: the four kernels 14.8 MB (the agent kernel alone 6.3 MB), the bundles 5.1 MB, Lean's kernel and its library 3.6 MB, vendored modules 1.2 MB, the rest 1.6 MB. Most of it is the service worker keeping the whole release for offline use, started as the page starts.
 
 What the numbers say:
 
-- A return visit (5.8 s) is already quicker than Grok Build's cold start (about 10 s). A first visit is not, on any real connection: 39 MB before the start view.
-- The start view needs one kernel word (`start`, HK-16) and no agent, runtime or work kernel, no Lean, and no toolchain. Today all of them are fetched before or beside it.
-- About 2.4 s of the 5.4 s is not download: every byte had arrived by 3 s. That is the kernel opened and the starter app judged.
-- The loading screen (#23) shows the mark, as Grok Build's splash does. It was not timed here: the probe looked for the wrong element.
+- The kernel's verdict is not the wait: under half a second. The wait is the editor being drawn, and on a first visit the bytes that travel beside it.
+- A return visit (about 2 s) is far quicker than Grok Build's cold start (about 10 s). A first visit on a 20 Mbit/s line is slower (about 12 s).
+- The first screen needs one kernel of four, and no Lean and no toolchain.
+- The loading screen (#23) shows the mark, as Grok Build's splash does. It was not timed.
+
+Done since, in #56: the release is kept for offline only once the first screen is drawn, and the toolchain's warm-up waits too. Same conditions, three runs: 5.6, 6.8 and 9.1 s to the start view (from 11.7 to 12.8 s), with 6.7 MB from this site before it (from 29 to 33 MB). A test holds a first visit to 5,000 KB before the first screen in three browsers.
 
 ## What is not the same, and should be
 
@@ -51,7 +55,7 @@ What the numbers say:
 ## Proposed, not built
 
 - **Lean first screen**: the root page carries the mark inline and nothing else; the Holospace kernel is asked for by its label at once; the agent, runtime and work kernels, Lean and the toolchain are fetched after the home is drawn, in the background, each held to its label. The service worker takes what the page already fetched and does not fetch it again.
-- **A budget, held**: first visit to the home drawn, and return visit to the home drawn, each a tested number in three engines, as `test/latency.browser.test.mjs` holds edit to verdict. Proposed: 2 s on a return visit; first visit under 3 MB before the home is drawn.
+- **A budget, held**: bytes before the first screen on a first visit are held by `test/open.browser.test.mjs` (#56). Still to hold: the time to the home drawn on a return visit, proposed at 2 s, in three engines.
 - **Content addressing**: every part is already named by its BLAKE3 label, so a part held from an earlier visit, another holospace or another tab is never fetched again. `hologram-compute` (inference by precomputed lookup tables) was named by the owner as something to use here; it has not been read for this note, so nothing is claimed about it.
 - **The Prism SDK's beginning**: "Start from scratch" is `prism-code init`, the template byte for byte, as #52 already does it.
 
