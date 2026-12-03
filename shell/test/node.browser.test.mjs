@@ -13,7 +13,7 @@ const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", {
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
-const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "index.html"), "utf8"))[0];
+const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "console.html"), "utf8"))[0];
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;

@@ -66,7 +66,7 @@ test("no colour is written outside the tokens, and nothing is fetched for the lo
   const rules = css.slice(css.indexOf("* { box-sizing"));
   assert.deepEqual(rules.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], [], "a colour written in a rule, not as a token");
   assert.equal(/url\(|@import|@font-face/.test(css), false);
-  for (const page of ["index.html", "space.html"]) assert.equal(/currentColor|#[0-9a-fA-F]{6}/.test((await text(page)).match(/<style>[\s\S]*?<\/style>/)?.[0] ?? ""), false, `${page} writes a colour of its own`);
+  for (const page of ["console.html", "space.html"]) assert.equal(/currentColor|#[0-9a-fA-F]{6}/.test((await text(page)).match(/<style>[\s\S]*?<\/style>/)?.[0] ?? ""), false, `${page} writes a colour of its own`);
 });
 
 test("the kit's red is never the colour of text: on paper it is 4.29 to 1, under what body text needs", async () => {
