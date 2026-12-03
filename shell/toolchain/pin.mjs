@@ -26,6 +26,10 @@ export const SCHEMA = "holospace/toolchain/2";
 export const ENTRIES = Object.freeze([
   "journey/build-core.mjs", "journey/weight.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs",
   "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "inspect.mjs", "version.mjs", "brief.mjs",
+  // generate (generate/index.mjs's code model and writers, and the WIT of the world they read): typed clients of a
+  // verified app in each language, derived from its model; index.mjs itself writes to a disk and is not taken.
+  // index.mjs is taken as bytes only: the generator's identity (prism-generate.json) is a digest over every file there.
+  "generate/model.mjs", "generate/js.mjs", "generate/rust.mjs", "generate/python.mjs", "generate/core-wasm.wit", "generate/index.mjs",
 ]);
 const EVALUATOR = "src/journey/guest/evaluator.wasm";
 const TEMPLATE = "templates/canonical/";

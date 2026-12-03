@@ -21,7 +21,13 @@
   "design/gate.mjs",
   "inspect.mjs",
   "version.mjs",
-  "brief.mjs"
+  "brief.mjs",
+  "generate/model.mjs",
+  "generate/js.mjs",
+  "generate/rust.mjs",
+  "generate/python.mjs",
+  "generate/core-wasm.wit",
+  "generate/index.mjs"
  ],
  "evaluator": "src/journey/guest/evaluator.wasm",
  "template": "templates/canonical/index.json",
@@ -187,6 +193,35 @@
   "src/errors.mjs": {
    "kappa": "blake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c",
    "bytes": 20972
+  },
+  "src/generate/core-wasm.wit": {
+   "kappa": "blake3:0774a8ecbfa945a427712ee7d7ad406195b2d07492ceae15cca0067276c9ced8",
+   "bytes": 1217,
+   "own": true
+  },
+  "src/generate/index.mjs": {
+   "kappa": "blake3:9b6737bdc023d92476b194f53d234105bdbb4c1aba21a9aa79327b2769b90c6f",
+   "bytes": 5815
+  },
+  "src/generate/js.mjs": {
+   "kappa": "blake3:4fe19a14ce628fbe98a8902597395684a248475a95591c1be5bc91dd2231145b",
+   "bytes": 15506
+  },
+  "src/generate/model.mjs": {
+   "kappa": "blake3:91abf34489ed61ba65e5121ffc733d50af74b52e8f9917b3fdb7d8ae86e6ea17",
+   "bytes": 7469
+  },
+  "src/generate/python.mjs": {
+   "kappa": "blake3:bbd99496eeff8fa5fa4fed5e7ea238727ce26f3ad4ab369965cbd7bc2031e6ee",
+   "bytes": 16901
+  },
+  "src/generate/rust.mjs": {
+   "kappa": "blake3:10407c27b721c0ab622f07cc1b76f85f1906b2e086645692273b56e571c56a3c",
+   "bytes": 19650
+  },
+  "src/generate/wit.mjs": {
+   "kappa": "blake3:deca6a9cb217b7dcdd8eb342ffac5bfbfd9dad41e22663080c2f883618d0355c",
+   "bytes": 3091
   },
   "src/index.mjs": {
    "kappa": "blake3:a409f5f17e7ceba62a5d9b87475fdbbb2cf75c6f8614ad35ff7f3d394d61645f",
