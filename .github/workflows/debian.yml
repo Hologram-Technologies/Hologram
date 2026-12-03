@@ -20,6 +20,21 @@ defaults:
   run:
     working-directory: shell
 jobs:
+  # The root is the same bytes every time it is made (root.sh pins the archive and every timestamp): made twice here,
+  # in two folders, and the job fails unless the kernel, the initrd and the disk have one SHA-256 each.
+  same-bytes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tools that make a Debian root
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap debian-archive-keyring e2fsprogs zstd xz-utils
+      - name: Made twice
+        run: |
+          sudo sh machine/debian/root.sh "$RUNNER_TEMP/a" > /dev/null
+          sudo sh machine/debian/root.sh "$RUNNER_TEMP/b" > /dev/null
+          cat "$RUNNER_TEMP/a/SHA256SUMS"
+          diff "$RUNNER_TEMP/a/SHA256SUMS" "$RUNNER_TEMP/b/SHA256SUMS"
   probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 240

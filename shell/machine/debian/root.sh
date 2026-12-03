@@ -7,26 +7,39 @@
 #   sudo sh machine/debian/root.sh <out-folder>
 #
 # writes <out-folder>/vmlinuz, initrd.img and disk.img, and SHA256SUMS for the three.
+#
+# The same bytes every time: the archive is Debian's own snapshot at one instant (SNAPSHOT, snapshot.debian.org,
+# with its security updates as they stood then), every timestamp is that instant (SOURCE_DATE_EPOCH, which
+# mmdebstrap, initramfs-tools and mke2fs honour), and the filesystem's UUID and hash seed are fixed.
 set -eu
 out=${1:?out folder}
-mirror=${DEBIAN_MIRROR:-http://deb.debian.org/debian}
+snapshot=${SNAPSHOT:-20261201T000000Z}
+export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1796083200}
+export E2FSPROGS_FAKE_TIME=$SOURCE_DATE_EPOCH
 size=${DISK_SIZE:-1536M}
+uuid=0f0e0d0c-0b0a-4908-8706-050403020100
 root=$(mktemp -d)
 mkdir -p "$out"
 
 mmdebstrap --variant=minbase --architectures=amd64 \
+  --aptopt='Acquire::Check-Valid-Until "false"' \
   --include=systemd-sysv,udev,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion \
   --customize-hook='echo holo-debian > "$1/etc/hostname"' \
   --customize-hook='printf "127.0.0.1 localhost\n127.0.1.1 holo-debian\n" > "$1/etc/hosts"' \
-  --customize-hook='printf "/dev/vda / ext4 rw,relatime,errors=remount-ro 0 1\n" > "$1/etc/fstab"' \
+  --customize-hook='printf "UUID='"$uuid"' / ext4 rw,relatime,errors=remount-ro 0 1\n" > "$1/etc/fstab"' \
   --customize-hook='printf "virtio_mmio\nvirtio_blk\nvirtio_net\next4\n9p\n9pnet_virtio\n" >> "$1/etc/initramfs-tools/modules"' \
   --customize-hook='chroot "$1" passwd -d root' \
+  --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
   --customize-hook='chroot "$1" update-initramfs -u -k all' \
   --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && cp "$1"/boot/initrd.img-* "'"$out"'/initrd.img"' \
-  trixie "$root" "$mirror"
+  --customize-hook='chroot "$1" dpkg-query -W -f "\${Package} \${Version}\n" > "'"$out"'/packages.txt"' \
+  trixie "$root" \
+  "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/$snapshot trixie main" \
+  "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/$snapshot trixie-updates main" \
+  "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/$snapshot trixie-security main"
 
 truncate -s "$size" "$out/disk.img"
-mkfs.ext4 -q -F -L root -d "$root" "$out/disk.img"
+mkfs.ext4 -q -F -L root -U "$uuid" -E "hash_seed=$uuid" -d "$root" "$out/disk.img"
 rm -rf "$root"
 ls -l "$out"
-( cd "$out" && sha256sum vmlinuz initrd.img disk.img > SHA256SUMS && cat SHA256SUMS )
+( cd "$out" && sha256sum vmlinuz initrd.img disk.img > SHA256SUMS && cat SHA256SUMS && grep -E "^linux-image|^systemd " packages.txt )
