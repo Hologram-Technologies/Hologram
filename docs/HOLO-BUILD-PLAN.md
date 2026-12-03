@@ -83,8 +83,8 @@ Gate 3: every row at its target or beside a recorded decision, and the README sa
 
 | # | Step | Waits on | Size |
 |---|---|---|---|
-| 3.1 | `project` (HK-75): the word, and the label on every derived file, with three labels kept apart: text generated on an edit (proved equal to the compiler's where a theorem says so), a bundle found intact, and proofs checked here | Q2; the generator in a repository | L |
-| 3.1a | Rust text beside the model as a person types, from the LexLean-written generator holo (about 1.6 ms a definition in Node, a fragment of the language today) | the generator published and keyed by label; measured in three browsers | M |
+| 3.1 | `project` (HK-75): the word, and the label on every derived file: `projected` (the compiler's text on an edit, uncertified), `certified` (the same labels found in a replayed bundle, saying whether integrity or the proofs were checked here), `bindings` | Q2; the format of `production project`'s document | L |
+| 3.1a | Rust text beside the model as a person types, from `lexlean production project` (LexLean's compiler, text only, no Lean, `certified: false`) | LexLean's branch `claude/production-project` merged, built as WebAssembly, and pinned by a prism-code release; measured in three browsers. None of that exists yet | M |
 | 3.2 | Rust's gate: the differential test, byte-identical output, certificates, the planted defect, taken from LexLean's repository pinned by label | LexLean's validation with a full result; Q3 | L |
 | 3.3 | Replaying a bundle in the tab with `production verify-artifact` | a published bundle; untested today | M |
 | 3.4 | The switch test on a second machine; offline; Safari itself if Q14 says so | Phases 1 and 2 | M |
