@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https: https://registry.uor.foundation https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh wss://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; frame-src 'self' https://uor-foundation.github.io https://www.youtube-nocookie.com https://w.soundcloud.com http://localhost:* http://*.localhost:* http://127.0.0.1:* http://127.0.0.2:*; worker-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace prism-frame prism-panels">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https: https://registry.uor.foundation https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; frame-src 'self' https://uor-foundation.github.io https://www.youtube-nocookie.com https://w.soundcloud.com http://localhost:* http://*.localhost:* http://127.0.0.1:* http://127.0.0.2:*; worker-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace prism-frame prism-panels">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
@@ -23,6 +23,12 @@
   #relay-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   #relay-url { flex: 1 1 16rem; min-width: 0; }
   #relay-now, #devices-state { margin: 0.25rem 0; overflow-wrap: anywhere; }
+  #guest-body { display: flex; gap: 1rem; align-items: flex-start; }
+  #guest-files { flex: 0 0 16rem; max-height: 70vh; overflow: auto; display: flex; flex-direction: column; gap: 0.125rem; }
+  #guest-files button { text-align: left; overflow-wrap: anywhere; }
+  #guest-files button[aria-current="true"] { font-weight: 600; }
+  #guest-file { flex: 1 1 0; min-width: 0; max-height: 70vh; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .guest #verdict, .guest #container, .guest header #edit { display: none; }
   #agent-panel form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin: 0.25rem 0 0.75rem; }
   #agent-panel .agent-field { display: flex; flex-direction: column; gap: 0.125rem; flex: 1 1 10rem; min-width: 0; }
   #agent-panel h3 { margin: 0.75rem 0 0.25rem; font-size: 0.875rem; }
@@ -233,6 +239,14 @@
     <h1 id="name">A holospace</h1>
     <button id="edit" type="button" hidden>Edit</button>
   </header>
+  <section id="guest" hidden aria-label="A project shared with you">
+    <p id="guest-banner" role="status"></p>
+    <p><span id="guest-path"></span> <button id="guest-leave" type="button">Leave</button></p>
+    <div id="guest-body">
+      <nav id="guest-files" aria-label="Files"></nav>
+      <pre id="guest-file" tabindex="0" aria-label="The file, read only"></pre>
+    </div>
+  </section>
   <p id="verdict" role="status">Opening the app…</p>
   <p id="container" role="status"></p>
   <details id="devices" hidden>
@@ -245,6 +259,7 @@
       <button id="relay-default" type="button">Default</button>
       <button id="relay-off" type="button">Turn off</button>
     </form>
+    <label for="stun-on"><input id="stun-on" type="checkbox"> Connect directly across networks when the same network does not</label>
     <p id="devices-state" role="status"></p>
   </details>
   <details id="agent" hidden>

@@ -6,7 +6,8 @@
 // session is listed, and resumed only on the person's word. Every decision inside is the delegate word's (HK-34).
 import { canonical } from "./agent-context.mjs";
 import { CAPSULE_SCHEMA, CAPSULE_TAG, RESULT_SCHEMA, RESULT_TAG, SIGNED, keepResult, keepSending, runCapsule, sendCapsule } from "./agent-capsule.mjs";
-import { SNAPSHOT_SCHEMA, resume } from "./agent-move.mjs";
+import { SNAPSHOT_SCHEMA, lazyStore, resume } from "./agent-move.mjs";
+import { labelOf } from "./store.mjs";
 import { POLICY_SCHEMA, narrowed } from "./agent-policy.mjs";
 
 const dec = new TextDecoder();
@@ -22,9 +23,14 @@ export function underGrants(settings, grants) {
  * `sessionFor(branch, settings)` makes an agent session on a branch with those settings; `identity`, `verify`, `origin`,
  * `me` and `peers()` are as agent-capsule.mjs takes them. Gives { take, list, send, run, keep, resume, sent }.
  */
-export function agentInbox({ kernels, store, sync, identity, verify, origin, me, peers = () => new Set(), settings, sessionFor, root = "/workspace" }) {
+export function agentInbox({ kernels, store: local, sync, identity, verify, origin, me, peers = () => new Set(), settings, sessionFor, root = "/workspace" }) {
   const items = new Map(); // label -> { kind, label, task, from, at }
   const sent = new Set();
+  // What a task, a result or a session names and this device does not hold yet is asked for by its label from the
+  // person's other devices when it is first read (device-sync.mjs `want`), and kept only as that label. What is sent
+  // is still pushed as well, so a device that was closed when it was sent finds it on the relay when it reopens.
+  const admit = async (bytes, label) => (await kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
+  const store = typeof sync?.want === "function" ? lazyStore(local, { pull: (label) => sync.want(label).then((got) => got.bytes, () => null), admit }) : local;
 
   /** Look at an object that arrived; list it when it is something the inbox acts on. Anything else is ignored. */
   async function take(label) {

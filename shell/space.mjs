@@ -30,7 +30,7 @@ import { mountView } from "./view.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { learnStore, learnedStores, pageStores, parseHoloLink, storeSync, storeUrl } from "./stores.mjs";
 import { bestBacking, openStore } from "./store.mjs";
-import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel } from "./relay.mjs";
+import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel, stunOf } from "./relay.mjs";
 import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
@@ -447,13 +447,38 @@ async function begin() {
   const ideAgent = async (workspace) => {
     const vault = { send };
     const { pageAgent, sessionOn, agentInbox } = await agentPage();
-    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings });
+    // Share (share-link.mjs): one share at a time for this holospace, made on the person's word, here or by their Run
+    // on an agent's proposal. The relay is this browser's own setting; nothing of it is in the link.
+    const sharing = { now: null, branch: null };
+    const shareNow = async (name) => {
+      if (sharing.now) return { link: sharing.link, already: true };
+      const setting = state.devices?.setting?.() ?? { relay: null };
+      if (setting.relay === null) throw Object.assign(new Error("relaying is off, so a share has nowhere to meet its guest"), { code: "share.relay" });
+      const { shareProject, netKernel, stunOf: stunFor } = await agentPage();
+      sharing.now = await shareProject({ kernels: h.kernels, net: netKernel(h.kernels), store: h.store, live: sharing.branch.vfs, name: String(name ?? "").slice(0, 200) || state.app?.name || "project", transport: { relay: setting.relay }, stun: stunFor(setting) });
+      sharing.link = `${location.origin}${location.pathname}#${sharing.now.fragment}`;
+      return { link: sharing.link, expires: sharing.now.invite.expires };
+    };
+    const shares = Object.freeze({
+      start: shareNow,
+      state: () => (sharing.now ? { link: sharing.link, guests: sharing.now.guests().map((g) => ({ name: g.device.slice(7, 13), path: g.path === "direct" ? "direct" : g.path === "relay" ? "relayed" : "connecting" })) } : null),
+      update: async () => (sharing.now ? sharing.now.update(sharing.branch.vfs) : null),
+      stop: () => { const had = sharing.now !== null; sharing.now?.revoke(); sharing.now = null; sharing.link = null; return had; },
+    });
+    const { withNetTools, netKernel: netAsker, projectLinks } = await agentPage();
+    // The agent's network tools: net.devices, and net.share, which answers ask and runs only on the person's Run. A
+    // preview on another device is not offered here: this page runs no container with a preview zone.
+    const wrap = (tools) => withNetTools(tools, { kernels: h.kernels, net: netAsker(h.kernels), devices: () => state.devices?.peers?.() ?? [], acts: { share: (name) => shareNow(name) } });
+    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, wrap });
+    sharing.branch = ai.branch;
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
-    if (!sync || !identity?.account?.()) return ai;
+    if (!sync || !identity?.account?.()) return Object.freeze({ ...ai, shares });
+    // Open on another device (open-elsewhere.mjs, in the agent's bundle).
+    const projects = projectLinks({ identity, verify: identity.verify, origin: location.origin, store: h.store, sync });
     const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
       sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox" }) });
-    return Object.freeze({ ...ai, inbox });
+    return Object.freeze({ ...ai, inbox, projects, shares, devices: () => sync.peers() });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
   terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
@@ -1211,6 +1236,101 @@ async function welcome() {
   }).catch(() => {});
 }
 
+// The guest's window: a project someone shared by a link, read only. No account and no Prism ID: a key is made here
+// for this one session (share-link.mjs). One banner in one sentence, the files, the file chosen as text, whether the
+// path is direct or relayed, and Leave. Nothing here decides: the sharer's kernel gives only what is of the shared
+// project, each frame is judged by this page's flow word, and each file is kept only as its label. What is shown is
+// set as text, never as markup.
+async function guest() {
+  const root = document.documentElement;
+  root.classList.add("guest");
+  $("guest").hidden = false;
+  const said = (text) => say("guest-banner", text);
+  const WHY = {
+    "share.expired": "This share has expired. Ask for a new link.",
+    "share.shape": "This link is not a share this page can open.",
+    "share.steer": "This link carries more than a share does, so it was not opened.",
+    "share.unreachable": "The project could not be reached: the person sharing may have closed their tab, stopped sharing, or the link was already used.",
+    "share.relay": "Relaying is turned off in this browser, so there is nowhere to meet the person sharing.",
+  };
+  said("Opening the project shared with you…");
+  say("name", "Shared with you");
+  try {
+    const h = await openHolospace({ reprove: "pinned", receipt: false, fetchBytes: kernelBytes, backing: memoryBacking(), locks: null });
+    // This browser's own relay setting, where it keeps one: a link never says where to meet.
+    const setting = await readRelay(openStore(await bestBacking(), h.kernels, { discards: () => false })).catch(() => ({ relay: null, ice: [] }));
+    relayRead(setting);
+    if (setting.relay === null) refuse("share.relay", WHY["share.relay"]);
+    const { openShare, netKernel, stunOf: stunFor } = await import(/* @vite-ignore */ new URL("./agent-page.bundle.mjs", import.meta.url).href);
+    const began = performance.now();
+    const share = await openShare({ fragment: location.hash, kernels: h.kernels, net: netKernel(h.kernels), store: h.store, transport: { relay: setting.relay }, stun: stunFor(setting) });
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let shown = null;
+    const show = async (path) => {
+      shown = path;
+      for (const button of $("guest-files").children) button.setAttribute("aria-current", String(button.dataset.path === path));
+      say("guest-file", "…");
+      try {
+        const bytes = await share.read(path);
+        if (shown !== path) return;
+        let text;
+        try { text = decoder.decode(bytes); } catch { text = `This file is not text (${bytes.length} bytes).`; }
+        say("guest-file", text);
+        state.guest.shown = { path, bytes: bytes.length };
+      } catch (error) { if (shown === path) say("guest-file", WHY[error?.code] ?? WHY["share.unreachable"]); }
+    };
+    const list = () => {
+      const files = $("guest-files");
+      files.replaceChildren(...share.paths.slice().sort().map((path) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = path;
+        button.dataset.path = path;
+        button.addEventListener("click", () => { show(path); });
+        return button;
+      }));
+    };
+    const path = () => { const word = share.path(); say("guest-path", word === "direct" ? "direct" : word === "relayed" ? "relayed" : "connecting"); return word; };
+    state.guest = { name: share.name, paths: () => share.paths, path: () => share.path(), shown: null, changes: 0, left: false, ms: null };
+    say("name", share.name);
+    document.title = `${share.name} · shared with you`;
+    said(`You are viewing ${share.name}, shared with you by its link: read only, and gone when the person sharing stops.`);
+    list();
+    path();
+    lift({ always: true });
+    firstScreen();
+    const first = share.paths.includes("README.md") ? "README.md" : share.paths.slice().sort()[0];
+    if (first) await show(first);
+    state.guest.ms = performance.now() - began;
+    const timer = setInterval(path, 1000);
+    // Changes are followed once the path is direct; relayed, the page says so and shows the project as it was opened.
+    (async () => {
+      for (let i = 0; i < 40 && share.path() === "connecting"; i++) await new Promise((r) => setTimeout(r, 250));
+      path();
+      await share.follow(({ changed }) => { state.guest.changes += 1; list(); if (shown && changed.includes(shown)) { if (share.paths.includes(shown)) show(shown); else say("guest-file", "This file was removed."); } else for (const button of $("guest-files").children) button.setAttribute("aria-current", String(button.dataset.path === shown)); })
+        .catch(() => { if (!state.guest.left) said(`You are viewing ${share.name}, shared with you by its link: read only, relayed, as it was when you opened it.`); });
+    })();
+    $("guest-leave").addEventListener("click", () => {
+      state.guest.left = true;
+      clearInterval(timer);
+      share.close();
+      $("guest-files").replaceChildren();
+      say("guest-file", "");
+      say("guest-path", "");
+      $("guest-leave").hidden = true;
+      said("You left. Nothing of the project is kept by this page.");
+      history.replaceState(null, "", location.pathname);
+    });
+  } catch (error) {
+    state.error = error?.code ?? "share.failed";
+    lift({ always: true });
+    firstScreen();
+    $("guest-leave").hidden = true;
+    said(WHY[error?.code] ?? `The project could not be opened: ${error?.message ?? error}`);
+    tell("error", { code: state.error, message: String(error?.message ?? error) });
+  }
+}
+
 /**
  * A new project asked for by its link alone (fresh, above). The choice is put to the kernel as the start page puts it
  * (HK-16), and only its answer is carried out: the starter is named in the link, as New Project names it, and opened.
@@ -1241,7 +1361,9 @@ async function start(before) {
   frame.setAttribute("verdict", "bad");
 }
 }
-if (blank) await welcome(); else await start(fresh ? beginFresh : undefined);
+// A share link (#share=..., share-link.mjs): this page is a guest's window, and opens no app.
+const guestLink = !embedded && holoLink === null && asked.has("share");
+if (guestLink) await guest(); else if (blank) await welcome(); else await start(fresh ? beginFresh : undefined);
 if (document.documentElement.classList.contains("studio")) studio();
 // A page that stopped before it read this browser's relay setting uses no relay: the choice is not guessed.
 relayRead({ relay: null, ice: [], kept: "unreadable" });
@@ -1321,16 +1443,20 @@ function aiSettings(store, space) {
 function devices(h, store, initial) {
   let setting = initial;
   let sync = null;
+  // The ports this page shares with the person's other devices (port-share.mjs, mcp-peer.mjs): a stream to one is
+  // answered only while it is in this map, and only when the net kernel's serve word says give.
+  const ports = new Map();
   const received = [];
   const panel = $("devices");
   const now = () => (setting.relay === null
     ? "Relaying is off: your Prism ID and your work stay on this device, and nothing goes to a relay."
-    : `Your devices meet on ${setting.relay}${setting.relay === RELAY_DEFAULT ? " (the default)" : ""}. It carries only sealed messages: never your work in the clear, never a key.`);
+    : `Your devices meet on ${setting.relay}${setting.relay === RELAY_DEFAULT ? " (the default)" : ""}. It carries only sealed messages: never your work in the clear, never a key. On the same network they then connect directly. ${stunOf(setting).length > 0 ? `Only when that does not open is a STUN server asked (${stunOf(setting).map((server) => server.urls).join(", ")}): it learns the two devices' public addresses and nothing else.` : "No STUN server is asked: across networks they are relayed."}`);
   const paint = () => {
     say("relay-now", setting.kept === "unreadable" ? "This browser's relay setting could not be read, so no relay is used until one is chosen." : now());
     $("relay-url").value = setting.relay ?? "";
+    $("stun-on").checked = setting.stun !== false;
     const reached = sync?.peers() ?? [];
-    say("devices-state", sync === null ? "" : reached.length === 0 ? "No other device of yours is here now." : reached.map((p) => `${p.device.slice(7, 19)}… ${p.path === "direct" ? "directly" : p.path === "relay" ? "through the relay" : "connecting"}`).join("; "));
+    say("devices-state", sync === null ? "" : reached.length === 0 ? "No other device of yours is here now." : reached.map((p) => `${p.device.slice(7, 19)}… ${p.path === "direct" ? "direct" : p.path === "relay" ? "relayed" : p.path === "off" ? "not reached (relaying is off)" : "connecting"}`).join("; "));
   };
   const admit = async (bytes, label) => (await h.kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
   const identity = {
@@ -1348,7 +1474,12 @@ function devices(h, store, initial) {
     if (sync !== null && syncFor === account) return sync;
     sync?.stop();
     syncFor = account;
-    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, ice: setting.ice, skip: async (label) => label === (await relayLabel(store)) });
+    // The net kernel decides the session, its path and what is given. A STUN server is used only when the same network
+    // did not open: the setting's own servers if it names any, else the default.
+    // Loaded here, when the person's devices are first looked for, so a first visit pays nothing for it.
+    const netAt = "./net-kernel.mjs";
+    const { netKernel } = await import(netAt);
+    const made = deviceSync({ identity, channel: (listen) => frame.appChannel(listen), store, admit, net: netKernel(h.kernels), stun: stunOf(setting), relay: setting.relay !== null, ports, skip: async (label) => label === (await relayLabel(store)) });
     sync = made;
     made.on("peer", paint);
     made.on("received", (event) => { received.push(event); paint(); });
@@ -1365,15 +1496,16 @@ function devices(h, store, initial) {
     return setting;
   };
   const said = (error) => say("devices-state", `Not changed: ${error?.message ?? error}`);
-  $("relay-form").addEventListener("submit", (event) => { event.preventDefault(); choose({ relay: $("relay-url").value, ice: setting.ice }).catch(said); });
-  $("relay-default").addEventListener("click", () => choose({ relay: RELAY_DEFAULT, ice: setting.ice }).catch(said));
-  $("relay-off").addEventListener("click", () => choose({ relay: null, ice: setting.ice }).catch(said));
+  $("relay-form").addEventListener("submit", (event) => { event.preventDefault(); choose({ relay: $("relay-url").value, ice: setting.ice, stun: setting.stun }).catch(said); });
+  $("relay-default").addEventListener("click", () => choose({ relay: RELAY_DEFAULT, ice: setting.ice, stun: setting.stun }).catch(said));
+  $("relay-off").addEventListener("click", () => choose({ relay: null, ice: setting.ice, stun: setting.stun }).catch(said));
+  $("stun-on").addEventListener("change", () => choose({ relay: setting.relay, ice: setting.ice, stun: $("stun-on").checked }).catch(said));
   frame.addEventListener("accountchange", () => { if (frame.account) start().catch(() => null); });
   framed.then(() => { if (state.frame?.shown) { panel.hidden = false; if (frame.account) start().catch(() => null); } });
   paint();
   state.devices = {
     identity,
-    setting: () => ({ relay: setting.relay, ice: [...setting.ice], kept: setting.kept }),
+    setting: () => ({ relay: setting.relay, ice: [...setting.ice], ...(setting.stun === false ? { stun: false } : {}), kept: setting.kept }),
     choose,
     start,
     peers: () => sync?.peers() ?? [],
@@ -1388,6 +1520,24 @@ function devices(h, store, initial) {
       return running.share(label);
     },
     has: (label) => store.hasBlob(label),
+    /** The ports shared with the person's other devices: what a container's `shareWith(ports)` and `shareMcp` fill. */
+    ports,
+    /** The link to a device a direct path reaches (link.mjs: `open(port)` for a stream), or null. */
+    linkTo: (device) => sync?.linkTo(device) ?? null,
+    /** Keep bytes in this browser's store and send them nowhere: another device gets them when it asks. Answers the label. */
+    keep: async (bytes) => (await store.putBlob(bytes)).label,
+    /**
+     * An object this browser lacks, from another of the person's devices (device-sync.mjs `want`): over the direct
+     * path as a self-verifying stream, else over the relay, kept only as its label. Answers `{ label, via, bytes }`,
+     * bytes its length, and `ms` the time it took.
+     */
+    async want(label) {
+      const running = await start();
+      if (running === null) refuse("sync.identity", "there is no Prism ID on this page yet");
+      const began = performance.now();
+      const got = await running.want(label);
+      return { label: got.label, via: got.via, bytes: got.bytes.length, ms: performance.now() - began, parts: got.ms ?? null };
+    },
     /** Where this browser keeps the setting: a store that is not durable forgets it when the page closes. */
     kept: { kind: store.kind, durable: store.durable },
   };

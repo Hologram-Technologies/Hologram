@@ -1,0 +1,242 @@
+\begin{lexlean}{HolospaceFlow}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: flowStreamOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: flowStreamClosed, parameters: [], result: Nat, body: 1}
+
+definition{name: flowOriginSession, parameters: [], result: Nat, body: 0}
+
+definition{name: flowOriginOther, parameters: [], result: Nat, body: 1}
+
+definition{name: flowBodyMatches, parameters: [], result: Nat, body: 0}
+
+definition{name: flowBodyDiffers, parameters: [], result: Nat, body: 1}
+
+definition{name: flowChainNext, parameters: [], result: Nat, body: 0}
+
+definition{name: flowChainGap, parameters: [], result: Nat, body: 1}
+
+definition{name: flowChainSeen, parameters: [], result: Nat, body: 2}
+
+definition{name: flowChainBroken, parameters: [], result: Nat, body: 3}
+
+definition{name: flowBudgetWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: flowBudgetOver, parameters: [], result: Nat, body: 1}
+
+definition{name: flowAnswerUse, parameters: [], result: Nat, body: 0}
+
+definition{name: flowAnswerHold, parameters: [], result: Nat, body: 1}
+
+definition{name: flowAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: FlowRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: stream, type: Nat},
+    {name: origin, type: Nat},
+    {name: body, type: Nat},
+    {name: chain, type: Nat},
+    {name: budget, type: Nat}
+  ]
+}
+
+definition{
+  name: flowByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowParseStream,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (flowStreamOpen)) else (if (prim equal value 0x636c6f736564 : Bool) then (ctor Option.some [Nat] (flowStreamClosed)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: flowParseOrigin,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x73657373696f6e : Bool) then (ctor Option.some [Nat] (flowOriginSession)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (flowOriginOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: flowParseBody,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6d617463686573 : Bool) then (ctor Option.some [Nat] (flowBodyMatches)) else (if (prim equal value 0x64696666657273 : Bool) then (ctor Option.some [Nat] (flowBodyDiffers)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: flowParseChain,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e657874 : Bool) then (ctor Option.some [Nat] (flowChainNext)) else (if (prim equal value 0x676170 : Bool) then (ctor Option.some [Nat] (flowChainGap)) else (if (prim equal value 0x7365656e : Bool) then (ctor Option.some [Nat] (flowChainSeen)) else (if (prim equal value 0x62726f6b656e : Bool) then (ctor Option.some [Nat] (flowChainBroken)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: flowParseBudget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (flowBudgetWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (flowBudgetOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: flowSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: flowFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (flowByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (flowFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: flowDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option FlowRequest),
+  body: (let e : Nat := (flowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (flowParseBudget (flowSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FlowRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [FlowRequest] (record FlowRequest {stream := v1, origin := v2, body := v3, chain := v4, budget := v5})) else (ctor Option.none [FlowRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option FlowRequest),
+  body: (let e : Nat := (flowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (flowParseChain (flowSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FlowRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (flowDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [FlowRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option FlowRequest),
+  body: (let e : Nat := (flowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (flowParseBody (flowSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FlowRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (flowDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [FlowRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option FlowRequest),
+  body: (let e : Nat := (flowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (flowParseOrigin (flowSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FlowRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (flowDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [FlowRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option FlowRequest),
+  body: (let e : Nat := (flowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (flowParseStream (flowSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FlowRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (flowDecodeField2 s (e + 1) v1) else (ctor Option.none [FlowRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: flowRule1,
+  parameters: [request : FlowRequest],
+  result: Bool,
+  body: ((project request stream) =? (flowStreamClosed))
+}
+
+definition{
+  name: flowRule2,
+  parameters: [request : FlowRequest],
+  result: Bool,
+  body: ((project request origin) =? (flowOriginOther))
+}
+
+definition{
+  name: flowRule3,
+  parameters: [request : FlowRequest],
+  result: Bool,
+  body: ((project request body) =? (flowBodyDiffers))
+}
+
+definition{
+  name: flowRule4,
+  parameters: [request : FlowRequest],
+  result: Bool,
+  body: ((project request chain) =? (flowChainBroken))
+}
+
+definition{
+  name: flowRule5,
+  parameters: [request : FlowRequest],
+  result: Bool,
+  body: ((project request chain) =? (flowChainSeen))
+}
+
+definition{
+  name: flowRule6,
+  parameters: [request : FlowRequest],
+  result: Bool,
+  body: ((project request budget) =? (flowBudgetOver))
+}
+
+definition{
+  name: flowRule7,
+  parameters: [request : FlowRequest],
+  result: Bool,
+  body: ((project request chain) =? (flowChainGap))
+}
+
+definition{
+  name: flowJudge,
+  parameters: [request : FlowRequest],
+  result: Nat,
+  body: (if (flowRule1 request) then (flowAnswerRefuse) else (if (flowRule2 request) then (flowAnswerRefuse) else (if (flowRule3 request) then (flowAnswerRefuse) else (if (flowRule4 request) then (flowAnswerRefuse) else (if (flowRule5 request) then (flowAnswerRefuse) else (if (flowRule6 request) then (flowAnswerRefuse) else (if (flowRule7 request) then (flowAnswerHold) else (flowAnswerUse))))))))
+}
+
+definition{
+  name: flowEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (flowAnswerUse)) then 0x757365 else (if (code =? (flowAnswerHold)) then 0x686f6c64 else (if (code =? (flowAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: flowDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (flowDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (flowEncodeAnswer (flowJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
