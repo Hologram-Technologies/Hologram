@@ -58,7 +58,9 @@ Of 78 Cursor capabilities read on 2026-12-03: 22 are on `main`, 2 in open pull r
    | Memories | Saved only on the person's yes (HK-62). |
    | MCP | A tool can read, fetch and act within its class; it cannot write a derived file, and its output never becomes an instruction. |
 
-   The kernel enforces it: the `source` word (HK-71) is asked before every write to an agent's branch. What an agent does in a project whose files are code is Q1 below, and you do not settle it.
+   The kernel enforces it: the `source` word (HK-71) is asked before every write to an agent's branch.
+
+   In a project whose files are code (an ordinary Node project, a Cursor user's existing repository), an agent only reads: it searches, explains and reviews, and writes nothing; Tab and Edit Selection are off there. The owner decided this on 2026-12-03 (Q1). So "drop-in" for an existing repository means the same window, reading and review, with edits made by the person; an agent writes only once the person has started a Prism project. Say this in the product where a Cursor user would expect the agent to edit, in one plain line, with the way forward (New app).
 
 3. **Fast, by measurement.** The target is an edit to a verdict within 1,000 ms, median, in every engine. Each phase names its budgets; each is measured in Chromium, Firefox and WebKit with machine, runs and medians stated; a regression past a budget blocks the phase. Never present a vendor's figure as measured here.
 
@@ -133,7 +135,7 @@ Each phase has one gate. A phase is not done until: every row named is at its ta
 
 **Goal.** A Cursor user opens Holo Build, recognises it, and makes a proved change to a model with Tab, edit, chat and the agent, seeing a verdict inside a second.
 
-**Before anything.** #28, #32 and #30 on `main`, or the owner's word to build on their branches. Q1, Q4, Q5, Q6 and Q9 answered, or their work left out and named.
+**Before anything.** #28, #32 and #30 on `main`, or the owner's word to build on their branches. Q1's answer recorded under `docs/qortara/governance-actions/`. Q1a, Q4, Q5, Q6 and Q9 answered, or their work left out and named.
 
 **Capabilities** (map rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7):
 - The model as the source in the interface: derived files read-only with their banner; the verdict badge; the guarantees view; Tab, edit, chat and agent behaving as non-negotiable 2 says.
@@ -141,9 +143,9 @@ Each phase has one gate. A phase is not done until: every row named is at its ta
 - The window: agents layout and chat tabs; the settings window with Cursor's sections; the key table at parity; the IDE's file providers mounted (a known limit today).
 - Conversation: queue, send now, steer and stop (HK-73 `turn`); the context ring and compaction (HK-74 `compact`); the plan as an editable file of guarantees; past chats searchable.
 
-**Specs.** HK-73 and HK-74 as the map's section 5 gives them; the amendments to HK-61 and, by Q1's answer, HK-71. Gap rows CP-C28, C29, C30, C37, C38, CP-M1, CP-M3 registered at `open`.
+**Specs.** HK-73 and HK-74 as the map's section 5 gives them; the amendments to HK-61 and to HK-71 (an agent's write in an open project is refused). Gap rows CP-C28, C29, C30, C37, C38, CP-M1, CP-M3 registered at `open`.
 
-**Tests, each in three engines.** A model edit by Tab, by edit and by the agent, each ending in a verdict badge that names the tree shown. An agent's attempt to write a derived file refused, with the kernel's answer in the transcript. A Tab suggestion LexLean refuses never shown. A message from a tool's output never starting or steering a run. A rule never summarised away; a compacted session's originals read back by label. The key table replayed row by row. The panel, the layout and the settings window under their own policy, with screenshots beside `docs/cursor-parity-screens/`.
+**Tests, each in three engines.** A model edit by Tab, by edit and by the agent, each ending in a verdict badge that names the tree shown. An agent's attempt to write a derived file refused, with the kernel's answer in the transcript. In a Node project fixture, every agent write refused, Tab and Edit Selection offering nothing, and Ask and review working. A Tab suggestion LexLean refuses never shown. A message from a tool's output never starting or steering a run. A rule never summarised away; a compacted session's originals read back by label. The key table replayed row by row. The panel, the layout and the settings window under their own policy, with screenshots beside `docs/cursor-parity-screens/`.
 
 **Budgets, measured by `test/latency.browser.test.mjs` and a new one for keystrokes.** An edit to a verdict: 1,000 ms median on the template app in each engine (measured before: Chromium 250 ms, Firefox 903 ms, WebKit 3,702 ms with #32's unmerged speed-up; WebKit keeps a fresh worker per job, which is the thing to fix or to report). LexLean's check of a keystroke's change: 100 ms. A kernel decision never asked before: 1 ms. Tab, a memo hit: 16 ms; a local 8-token completion: 150 ms where the engine has WebGPU or threads, and the measured figure where it does not. The agents layout or settings window opening: 300 ms. First-visit bytes added: 0.
 
@@ -214,9 +216,9 @@ Each needs a server of ours or of a vendor, which non-negotiable 1 rules out. Sa
 
 ## Decisions that are the owner's
 
-Listed as questions. None is assumed; each blocks only the work named. The accountable owner is the one `GOVERNANCE.md` names.
+Listed as questions. Q1 is answered; none of the others is assumed, and each blocks only the work named. The accountable owner is the one `GOVERNANCE.md` names.
 
-1. **Q1.** In a project whose files are code (Holospace runs ordinary Node projects in the tab), what does an agent do: refuse to write and only read; write as today, with the rule holding only in Prism projects; or write only a new model beside the code? This decides HK-71's `mode` and what "drop-in" can mean for an existing repository.
+1. **Q1. Answered 2026-12-03: an agent only reads a project whose files are code.** Given by the owner in the session that wrote this prompt; recorded as stated, not through the Qortara runtime. It is designed in above. It opens **Q1a**: may an agent run commands in such a project, given that a command can write files the `source` word does not see: none, only those the person runs, or as today under HK-30?
 2. **Q2.** Before LexLean's Rust validation has a result, may anything be labelled "projected"? Is Rust accepted as the only target for Phase 3?
 3. **Q3.** Certified Rust needs native Lean, which does not run in a tab. Is a run on the person's own device within "100% browser native", or does projection wait?
 4. **Q4.** Which Cursor is the familiar one: the classic editor with a side panel, or the Agents Window it now leads with?

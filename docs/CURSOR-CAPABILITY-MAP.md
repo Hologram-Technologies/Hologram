@@ -10,7 +10,7 @@ Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull reque
 
 The absent and partial ones need eight new kernel words (proposed HK-72 to HK-79) and two amended ones (HK-61 `ghost`, HK-71 `source`). Section 5 specifies each. Section 6 is the three-phase plan that closes them.
 
-Two things decide whether "drop-in replacement" can be said at all, and neither is settled here: what an agent does in a project whose files are code (section 7, Q1), and what LexLean can project (section 4, and Q2).
+Two things decide what "drop-in replacement" can mean. The first is answered: in a project whose files are code, an agent only reads (section 7, Q1), so an existing repository is read and reviewed in Holo Build, not edited by the agent. The second is open: what LexLean can project (section 4, and Q2).
 
 ## 2. How this was made, and what it does not establish
 
@@ -405,7 +405,7 @@ Planted defect: a differing state kept. Body test: the page sees the one-time co
 Amending a proved word re-proves it and re-pins the agent kernel. Whether to amend or to add a word beside it is Q9.
 
 - **HK-61 `ghost`**: add field `check` (passes, fails, skipped): LexLean's own check of the file with the suggestion applied, for a model file; `skipped` for any other file. New rule placement: `show` also requires that check is not fails. New guarantee: never when check is fails then show. Planted defect: a suggestion LexLean refuses is shown. This is what Tab becomes when the thing edited is a model: it never offers text the model's language refuses.
-- **HK-71 `source`**: its `mode` field is the place Q1's answer lands. If the answer is "an agent never writes code anywhere", rule 3 loses its mode condition (an agent writing a path that is not the model is refused in every project) and the guarantee becomes: never when principal is agent and path is other then write.
+- **HK-71 `source`**: Q1 is answered (section 7): in a project whose files are code, an agent only reads. So one rule is added before the last: when principal is agent and mode is open then refuse. New guarantee: never when principal is agent and mode is open then write. With rule 3 this leaves an agent exactly one write: the model, in a Prism project. Planted defect: an agent's write lands in an open project.
 
 ### No new word needed
 
@@ -441,7 +441,8 @@ Out of scope in all three, because each needs a server of ours: rows 25, 29, 75 
 
 None is assumed. Each blocks only the work named.
 
-- **Q1. What does an agent do in a project whose files are code?** Holospace runs ordinary Node projects in the tab, and HK-71 has a mode, `modelfirst` or `open`. "The AI never writes code" means one of: (a) an agent refuses to write in an open project and only reads and explains it; (b) an agent may write there, and the rule holds only in Prism projects; (c) an agent's only write in an open project is a new model beside the code. Blocks: HK-71's amendment, and whether a Cursor user's existing repository is editable at all, which decides what "drop-in" means.
+- **Q1. What does an agent do in a project whose files are code? Answered 2026-12-03: it only reads.** The owner's answer, given in the session that wrote this map and recorded as stated, not through the Qortara runtime. In an open project (HK-71's mode `open`: ordinary Node projects in the tab, a Cursor user's existing repository) an agent reads, searches, explains and reviews, and writes nothing. Tab and Edit Selection are off in such files, since each is the AI writing code. What follows, said plainly: a Cursor user's existing code is not editable by the agent in Holo Build; "drop-in" for that repository means the same window, reading and review, with edits made by the person. An agent writes only once the person has started a Prism project. Recording this under `docs/qortara/governance-actions/` is the build session's first step.
+- **Q1a. Opened by that answer: may an agent run commands in an open project?** A command can write files (`npm install`, a redirect), which the `source` word does not see. Options: no commands there; only commands the person runs; commands as today under HK-30. Blocks: the agent's terminal in open projects.
 - **Q2. What may be called projected, and when?** Until LexLean's Rust validation has a result, may any output be labelled projected, or only "bindings"? Is Rust first accepted as the only target for Phase 3? Blocks: HK-72's `target` gate.
 - **Q3. Certified Rust needs native Lean (about 1.5 GB a module, per the plan's section 15), which does not run in a tab.** Is a run on the person's own device, as a background task, within "100% browser native", or does projection wait until it runs in the tab? Blocks: Phase 3.
 - **Q4. Which Cursor is the familiar one?** The classic Editor window with a side panel, or the Agents Window that Cursor now leads with. Blocks: row 4's layout.
