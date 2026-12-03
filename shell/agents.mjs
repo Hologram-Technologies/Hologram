@@ -87,7 +87,8 @@ async function projectFor(id, firstWords) {
     if (ran.status !== 0) throw Object.assign(new Error(`init did not finish: ${out.join("").slice(-300)}`), { code: "home.init" });
     // A new project begins with the settings the person gave on this page: their own grants, on their own start.
     const mine = await readSettings(h.store, HOME);
-    if (mine && !(await readSettings(h.store, space.id))) await writeSettings(h.store, space.id, mine);
+    // Begun here by init from the person's own words, the project's files are the person's: trusted.
+    if (mine && !(await readSettings(h.store, space.id))) await writeSettings(h.store, space.id, { ...mine, trust: "granted" });
     remember([{ id, name, at: Date.now(), chats: [] }, ...remembered().filter((p) => p.id !== id)]);
   }
   // The agent's verbs run in a project holospace of its own, never in the person's workspace (agent-host.mjs execFor).
@@ -104,7 +105,9 @@ async function projectFor(id, firstWords) {
     return null;
   };
   const check = editorCheck({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), explain: (codes) => state.toolchain.explain(codes), projectOf });
-  const { ai, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check });
+  const setTrust = async (yes) => { const own = await readSettings(h.store, space.id); if (!own) return null; await writeSettings(h.store, space.id, { ...own, trust: yes ? "granted" : "not" }); return yes ? "granted" : "not"; };
+  const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check });
+  const ai = Object.freeze({ ...agent, setTrust });
   return { id, name, space, ai, live };
 }
 
@@ -172,7 +175,7 @@ async function commands() {
   // once: they are listed and never run.
   const found = state.open ? await door("ai.extensions", {}).catch(() => null) : null;
   const loaded = (list) => (list ?? []).filter((e) => e.state === "loaded").map(({ name, description }) => ({ name, description }));
-  if (state.ready) post({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents) });
+  if (state.ready) post({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents), asked: [...(found?.skills ?? []), ...(found?.agents ?? [])].filter((e) => e.state === "asked").length });
   if (found?.hooks?.length && state.hooksSaid !== state.open.id) { state.hooksSaid = state.open.id; say(`This project has ${found.hooks.length} hook${found.hooks.length === 1 ? "" : "s"}. Hooks are not run here: state one as a rule, or as a guarantee of the model.`); }
 }
 
@@ -242,7 +245,8 @@ async function fromPanel(m) {
         await door("ai.promote", { accept: true }).catch(() => null);
       }
       await review();
-    } else if (m.type === "stop") await door("ai.stop", {}).catch(() => null);
+    } else if (m.type === "trust") { if (state.open) { await door("ai.trustProject", { trust: m.answer === true }).catch(() => null); await commands(); } }
+    else if (m.type === "stop") await door("ai.stop", {}).catch(() => null);
     else if (m.type === "fork") { if (state.open) await door("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null); }
     else if (m.type === "forget") { if (state.open) await door("ai.forget", { chat: m.chat }).catch(() => null); }
     else if (m.type === "consent") await door("ai.consent", { stream: m.stream, ids: m.ids ?? [] });

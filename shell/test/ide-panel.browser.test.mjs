@@ -531,3 +531,30 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// Trust (security review of 2026-12-03): a project whose skills or custom agents the person has not trusted is asked
+// about once, on a card; the answer goes to the host and nothing is in the / menu until a yes.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a project's untrusted skills and agents are asked about once, and the answer goes to the host`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      const tell = (asked) => p.evaluate((n) => window.postMessage({ type: "extensions", skills: [], agents: [], asked: n }, "*"), asked);
+      await tell(2);
+      await p.waitForSelector('[data-loose="trust"]');
+      assert.match(await p.textContent('[data-loose="trust"]'), /carry 2 skills or custom agents/);
+      await tell(2);
+      await p.waitForTimeout(150);
+      assert.equal(await p.locator('[data-loose="trust"]').count(), 1, "asked once");
+      await p.click('[data-loose="trust"] >> text=Trust and load');
+      await p.waitForSelector('[data-loose="trust"]', { state: "detached" });
+      assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => m.type === "trust").map((m) => m.answer)), [true]);
+      assert.equal(await p.isVisible(".past"), true, "the new chat is empty again");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}

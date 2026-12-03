@@ -166,10 +166,13 @@
       state.tabs.length > 1 ? el("button", { class: "close", "aria-label": `Close ${x.title}`, title: "Close", on: { click: () => closeTab(i) } }, "×") : null)));
     chips.hidden = state.pills.length === 0;
     chips.replaceChildren(...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
-    app.classList.toggle("fresh", state.thread.length === 0);
+    // A chat with nothing said may still hold a card that stands on its own (a question asked before any message, data-loose:
+    // trusting a project, the voice's download): it is shown, and the chat is not drawn empty. (The Voice session's rule.)
+    const bare = state.thread.length === 0 && ![...thread.children].some((c) => c.classList.contains("notice") || c.dataset.loose);
+    app.classList.toggle("fresh", bare);
     told();
-    thread.hidden = state.thread.length === 0;
-    empty.hidden = state.thread.length > 0;
+    thread.hidden = bare;
+    empty.hidden = !bare;
     if (!state.thread.length) {
       empty.replaceChildren(
         el("div", { class: "past-head" }, el("span", { text: "Past Chats" }), icon("chev")),
@@ -263,7 +266,8 @@
   }
 
   function drawThread() {
-    thread.replaceChildren();
+    // A card that stands on its own (data-loose) stays until it is answered; the rest is drawn again.
+    thread.replaceChildren(...[...thread.children].filter((c) => c.dataset.loose));
     for (const m of state.thread) {
       if (m.role === "user") {
         thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(pillIcon(p)), pillName(p)))) : null,
@@ -345,6 +349,7 @@
   // The project's own skills and custom agents (agent-extend.mjs), by name: picked from the / menu, one is used for
   // every message of the chat until it is removed ("use as a mode"). The holospace decides whether it loads.
   let projectExtras = [];
+  let trustAsked = false;
   const allCommands = () => { const taken = (list, c) => list.some((b) => b.name === c.name); const mine = projectCommands.filter((c) => !taken(COMMANDS, c)); return [...COMMANDS, ...mine, ...projectExtras.filter((c) => !taken(COMMANDS, c) && !taken(mine, c))]; };
   const commandMenu = (query) => allCommands().filter((c) => c.name.startsWith(`/${query}`)).map((c) => ({ name: c.name, icon: c.name === "/review" ? "eye" : "shield", hint: c.side ? "Side chat" : c.use ? (c.use.kind === "agent" ? "Custom agent" : "Skill") : c.project ? "Project" : c.text ? "Prism" : "", run: () => {
     stripTrigger("/");
@@ -478,7 +483,18 @@
     else if (m.type === "models") { state.models = ["Auto", ...(m.models ?? [])]; paint(); }
     // A prompt handed over to be read before it is sent (a deeplink): it fills the box, and nothing is sent.
     else if (m.type === "commands") { projectCommands = (Array.isArray(m.commands) ? m.commands : []).filter((c) => /^\/[a-z0-9][a-z0-9._-]{0,47}$/.test(c?.name ?? "") && typeof c.text === "string" && c.text).slice(0, 50).map((c) => ({ name: c.name, text: c.text.slice(0, 10000), project: true })); }
-    else if (m.type === "extensions") { const ok = (e) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(e?.name ?? ""); projectExtras = [...(Array.isArray(m.skills) ? m.skills : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "skill", name: e.name }, does: String(e.description ?? "").slice(0, 120) })), ...(Array.isArray(m.agents) ? m.agents : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "agent", name: e.name }, does: String(e.description ?? "").slice(0, 120) }))].slice(0, 60); }
+    // A project carrying skills or custom agents the person has not trusted: asked once, on a card, before any loads.
+    else if (m.type === "extensions" && Number.isInteger(m.asked) && m.asked > 0 && !trustAsked) {
+      trustAsked = true;
+      const card = el("div", { class: "approve", role: "group", "aria-label": "Trust this project", "data-loose": "trust" },
+        el("div", { class: "approve-head" }, icon("shield"), el("span", { text: "Trust this project's own skills and agents?" })),
+        el("div", { class: "approve-text", text: `This project's files carry ${m.asked} skill${m.asked === 1 ? "" : "s"} or custom agent${m.asked === 1 ? "" : "s"}: text ${AGENT} would read as instructions when you pick one. Load them only if you trust where the project came from.` }),
+        el("div", { class: "approve-actions" },
+          el("button", { class: "btn", on: { click: () => { card.remove(); vscode.postMessage({ type: "trust", answer: false }); paint(); } } }, "Not now"),
+          el("button", { class: "btn primary", on: { click: () => { card.remove(); vscode.postMessage({ type: "trust", answer: true }); paint(); } } }, "Trust and load")));
+      thread.hidden = false; thread.append(card); paint();
+    }
+    if (m.type === "extensions") { const ok = (e) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(e?.name ?? ""); projectExtras = [...(Array.isArray(m.skills) ? m.skills : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "skill", name: e.name }, does: String(e.description ?? "").slice(0, 120) })), ...(Array.isArray(m.agents) ? m.agents : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "agent", name: e.name }, does: String(e.description ?? "").slice(0, 120) }))].slice(0, 60); }
     else if (m.type === "fill") { if (typeof m.text === "string") { input.value = m.text.slice(0, 10000); paint(); input.focus(); } }
     else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.

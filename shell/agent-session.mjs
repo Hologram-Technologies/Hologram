@@ -46,15 +46,16 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
 
   // The project's rules for a request (HK-33): Cursor's .cursor/rules, AGENTS.md, CLAUDE.md, the Prism skill, the person's.
   // What the project carries to extend the agent (agent-extend.mjs): its skills and custom agents, each loaded only
-  // as the extend word answers. `settings.trust` is the person's trust in this project: with "not", nothing of it
-  // loads. Nothing asks the person yet, so a project is trusted unless the settings say "not" (as its rules under
-  // .cursor/rules have always been). A custom agent's model must be one they granted.
+  // as the extend word answers. Trust is the person's, for this project: until they give it ("granted"), its skills
+  // and custom agents are asked of them and do not load (the security review of 2026-12-03). It is read when needed
+  // (`settings.trustNow`, when the page gives one), so a yes given while the session is open counts at once. A
+  // custom agent's model must be one they granted.
   // What is listed and loaded is read from the person's live tree, not the agent's own branch: a skill an agent
   // wrote is not offered, or named, until the person has kept it.
-  const extending = { extend: settings.extendDecide ?? extendTable, trust: settings.trust === "not" ? "not" : "granted", granted: (name) => (settings.models ?? []).some((m) => m.model === name) || model.grant?.model === name };
-  const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [], extensionsFrom: filesOf(live, root) }), ...(memories?.asRules() ?? [])], { files, named, ...extending })).text;
+  const extending = { extend: settings.extendDecide ?? extendTable, trust: async () => ((typeof settings.trustNow === "function" ? await settings.trustNow() : settings.trust) === "granted" ? "granted" : "not"), granted: (name) => (settings.models ?? []).some((m) => m.model === name) || model.grant?.model === name };
+  const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [], extensionsFrom: filesOf(live, root) }), ...(memories?.asRules() ?? [])], { files, named, ...extending, trust: await extending.trust() })).text;
   /** The project's skills, custom agents and hooks, each with its state: loaded, asked or refused. A hook is never run. */
-  const extensions = () => admitExtensions(extensionsIn(filesOf(live, root)), { decide: extending.extend, trust: extending.trust, granted: extending.granted });
+  const extensions = async () => admitExtensions(extensionsIn(filesOf(live, root)), { decide: extending.extend, trust: await extending.trust(), granted: extending.granted });
   /** The names the person gave for this request (a skill used as a mode, a custom agent), as the rules take them. */
   const usedBy = (use) => ({ person: new Set((Array.isArray(use) ? use : []).map(String).filter((n) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(n)).slice(0, 8)) });
   async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [], named = {} } = {}) {

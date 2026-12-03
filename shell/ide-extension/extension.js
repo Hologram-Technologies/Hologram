@@ -308,11 +308,12 @@ function activate(context) {
             // The project's skills and custom agents the holospace let load, for the / menu.
             const found = await call("ai.extensions", {}).catch(() => null);
             const loaded = (list) => (list ?? []).filter((e) => e.state === "loaded").map(({ name, description }) => ({ name, description }));
-            webview.postMessage({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents) });
+            webview.postMessage({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents), asked: [...(found?.skills ?? []), ...(found?.agents ?? [])].filter((e) => e.state === "asked").length });
           }
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });
           else if (m.type === "keepAll" || m.type === "undoAll") { for (const f of review) await call("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
+          else if (m.type === "trust") { await call("ai.trustProject", { trust: m.answer === true }).catch(() => null); webview.postMessage({ type: "trusted" }); }
           else if (m.type === "stop") await call("ai.stop", {}).catch(() => null);
           else if (m.type === "fork") await call("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null);
           else if (m.type === "forget") await call("ai.forget", { chat: m.chat }).catch(() => null);

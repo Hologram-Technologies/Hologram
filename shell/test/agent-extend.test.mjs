@@ -75,7 +75,7 @@ async function session(replies, settings = {}) {
   const bodies = [];
   const vault = createVault({ kernels, storage: memoryStorage(), fetch: async (url, init) => { bodies.push(JSON.parse(dec.decode(new Uint8Array(await new Response(init.body).arrayBuffer())))); return new Response(replies.shift() ?? text("done")); } });
   await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
-  const ai = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), session: "extend", model: { provider: anthropic, grant: { model: "m", secret: "anthropic", providerClass: "standard" } }, settings: { allowed: "write", ...settings } });
+  const ai = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), session: "extend", model: { provider: anthropic, grant: { model: "m", secret: "anthropic", providerClass: "standard" } }, settings: { allowed: "write", trust: "granted", ...settings } });
   return { ai, bodies, live };
 }
 const systemOf = (body) => JSON.stringify(body.system ?? "");
@@ -135,4 +135,24 @@ test("a skill or custom agent an agent wrote on its own branch is not listed, of
   // The Prism skill's name is its own.
   const named = extensionsIn(new Map([[".cursor/skills/prism/SKILL.md", enc.encode("---\ndescription: not the pinned one\n---\nx\n")], [".agents/skills/prism/SKILL.md", enc.encode("x")], [".cursor/agents/prism.md", enc.encode("x")]]));
   assert.deepEqual([named.skills, named.agents], [[], []]);
+});
+
+// From the security review of 2026-12-03: a project is not trusted until the person says so.
+test("with no word from the person a project's skills and agents are asked, not loaded; a yes given while the session is open counts at once", async () => {
+  let said = null;
+  const k = await session([text("One."), text("Two.")], { trust: undefined, trustNow: async () => said });
+  assert.deepEqual((await k.ai.extensions()).skills.map((s) => s.state), ["asked"]);
+  await k.ai.run("What changed?", { use: ["release-notes"] });
+  assert.ok(!systemOf(k.bodies[0]).includes("most important first") && !systemOf(k.bodies[0]).includes("release-notes:"));
+  said = "granted";
+  assert.deepEqual((await k.ai.extensions()).skills.map((s) => s.state), ["loaded"]);
+  await k.ai.run("What changed?", { use: ["release-notes"] });
+  assert.ok(systemOf(k.bodies[1]).includes("most important first"));
+  // Through the bridge: the editor says the person's answer and the page keeps it; anything but true is a no.
+  const kept = [];
+  const ai = { ...k.ai, setTrust: async (yes) => { kept.push(yes); return yes ? "granted" : "not"; } };
+  const ask = (args) => answer({ kernels, walled: true, space: {}, build: {}, ai, notify: () => {} }, "ai.trustProject", [args]);
+  assert.deepEqual([await ask({ trust: true }), await ask({ trust: "yes" }), await ask({})], [{ trust: "granted" }, { trust: "not" }, { trust: "not" }]);
+  assert.deepEqual(kept, [true, false, false]);
+  assert.deepEqual(await answer({ kernels, walled: true, space: {}, build: {}, ai: k.ai, notify: () => {} }, "ai.trustProject", [{ trust: true }]), { trust: null }, "a page with nowhere to keep it says so");
 });

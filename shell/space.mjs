@@ -36,7 +36,7 @@ import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-ap
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
-import { readSettings } from "./agent-grants.mjs";
+import { readSettings, writeSettings } from "./agent-grants.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -492,12 +492,14 @@ async function begin() {
     sharing.branch = ai.branch;
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
-    if (!sync || !identity?.account?.()) return Object.freeze({ ...ai, shares });
+    // The person's trust in this project's own skills and custom agents, kept in its settings (agent-extend.mjs).
+    const setTrust = async (yes) => { const own = await readSettings(h.store, space.id); if (!own) return null; await writeSettings(h.store, space.id, { ...own, trust: yes ? "granted" : "not" }); return yes ? "granted" : "not"; };
+    if (!sync || !identity?.account?.()) return Object.freeze({ ...ai, shares, setTrust });
     // Open on another device (open-elsewhere.mjs, in the agent's bundle).
     const projects = projectLinks({ identity, verify: identity.verify, origin: location.origin, store: h.store, sync });
     const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
       sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox", execFor }) });
-    return Object.freeze({ ...ai, inbox, projects, shares, devices: () => sync.peers() });
+    return Object.freeze({ ...ai, inbox, projects, shares, setTrust, devices: () => sync.peers() });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
   terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
