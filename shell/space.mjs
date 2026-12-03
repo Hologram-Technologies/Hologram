@@ -429,13 +429,21 @@ async function begin() {
   // The agent the IDE is given (agent-host.mjs), with the inbox of the person's other devices when a Prism ID is here.
   const ideAgent = async (workspace) => {
     const vault = { send };
-    const { pageAgent, sessionOn, agentInbox } = await agentPage();
-    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings });
+    const { pageAgent, sessionOn, agentInbox, prismExec } = await agentPage();
+    // The agent's own project holospace, where prism-code's and LexLean's verbs run on its branch's files: the
+    // person's workspace is never the one a verb writes in. One per holospace, named from its ID, made at the
+    // first verb. (A bundle built before prismExec was exported gives none, and the verbs say no shell is attached.)
+    const execFor = prismExec ? async (branch) => {
+      const id = labelOf(new TextEncoder().encode(`holospace/agent-project/1 ${space.id}`)).slice("blake3:".length);
+      const project = await h.project({ files: { "prism.project": new TextEncoder().encode(`id = "${id}"\n`) } });
+      return prismExec({ project, shell: project.shell({ toolchain }), branch });
+    } : null;
+    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, execFor });
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
     if (!sync || !identity?.account?.()) return ai;
     const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
-      sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox" }) });
+      sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox", execFor }) });
     return Object.freeze({ ...ai, inbox });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
