@@ -191,3 +191,58 @@ Note the overloads: Cmd+Enter means force-send in the input and accept-all in a 
 - Any color, radius, spacing or animation values.
 - The precise version that retired inline edit (user says 3.28; forum dates it to about Oct 26 2026).
 - Older docs.cursor.com pages (review, checkpoints, planning, terminal Cmd+K) now redirect and the Wayback Machine was unreachable.
+
+
+---
+
+## 9. Recorded from the installed app (2026-12-03)
+
+Seen on the owner's own installed copy (it calls itself Grok Build), on Windows, on a free plan, with no project open. Looked at and clicked only: nothing was typed, so no prompt was sent, no project opened and no command palette shown. [APP] marks a fact read off the screen that day. No screenshot is kept in this repository: each shows the account it was taken on.
+
+Not seen, because each needs a project or typed input: tool cards, the approval card, the review controls on a changed file, the `@` and `/` menus, a running agent, the queue, the context ring, Tab's ghost text.
+
+### Start view, with nothing open
+- A mark and the name, a plan line with an upgrade link, and four cards in two rows: Open project, Clone repo, Connect via SSH, Connect GitHub (the last filled white, with an arrow for a link that leaves the app). With the agent panel open and the view narrower, three cards in one row. [APP]
+- Title bar: menu (File, Edit, Selection, View, Go, Run, Terminal, Help); a sidebar toggle; back and forward; a search field in the middle showing the app's name; then an Upgrade link, a plus, a panel toggle, the agents toggle and a gear. [APP]
+- Status bar, left: remote indicator, errors and warnings. Right: a Tab item, "Tab Stats: 0/0 (0%)", "Agent Stats: 0/0 (0%)", "No commit scored", a bell. [APP]
+
+### The agent panel
+- It opens on the right as a tab of an editor group, titled "New Agent" with a close cross. The header's right end has a plus (new agent tab), a clock (history), a "..." menu and a panel toggle. The title bar's toggle is labelled "Toggle Agents (Ctrl+Alt+J)". [APP]
+- In a new agent the composer is at the top of the panel, not docked to its foot: a rounded box with the placeholder "Plan, Build, / for skills, @ for context". Along its foot: a mode pill at the left (an infinity sign, "Agent", a chevron), the model beside it, and at the right a paperclip and a filled round microphone button. No send button is shown while the box is empty. Where the box sits once a thread exists was not seen. [APP]
+- Mode menu, in this order: Agent (shown with "Ctrl+I", ticked), Plan, Debug, Multitask, Ask. Each has its own icon. "Multitask" is not on any docs page read. [APP]
+- Model: on a free plan the pill shows one model with a lock, and opening it shows an upgrade card. Its tooltip: "Switch Model (Ctrl+/) · Cycle Effort (Ctrl+Alt+/)". [APP]
+- History (the clock): a "Search Agents..." field, "No matching agents", and an "Archived" row that expands. [APP]
+- The "..." menu: Open Browser; Export Transcript, Copy Request ID, Give Feedback; Agent Settings; Show Opened Editors; Close All (Ctrl+M W), Close Saved (Ctrl+M U); Enable Preview Editors (ticked); Lock Group; Configure Editors; Configure Icon Visibility. The second half is the workbench's own editor-group menu: the agent is an editor tab. [APP]
+
+### Settings ("Grok Build Settings", a tab in the editor area; the gear, or Ctrl+Shift+J)
+- Left column: the account, a search field ("Search settings Ctrl+F"), then General, VS Code Settings (a link out); Plan & Usage, Agents, Cloud Agents, Models, Voice, Source Control; Customize (a link out), Browser & Network, Code Intelligence, Beta; Docs (a link out). A banner says plugins, MCPs, skills and rules have moved to Customize. [APP]
+- General: Account, an upgrade row; Preferences (Editor Settings, Keyboard Shortcuts, Import Settings from VS Code, Reset "Don't Ask Again" Dialogs); Layout (Window Layout: switch between Agent and Editor default layouts). The rest of General was not scrolled. [APP]
+- Agents, by group:
+  - Conversation: Text Size; Submit with Ctrl + Enter (off: Enter submits); Default Model; New Messages (what a message sent while the agent works does: "Steer" by default); Manually Sent Messages from Queue ("Steer"); Code Block Word Wrap; Agent Autocomplete (on); Auto-Approve Mode Transitions (off: it asks first, and goes ahead if unanswered in 15 seconds).
+  - Third-Party Imports: Include Third-Party Plugins, Skills, and Other Configs (on).
+  - Context and Tools: Web Search Tool (on); Auto-Accept Web Search (off); Web Fetch Tool (on); Wait for MCP Authentication (on).
+  - Execution and Approvals: Run Mode ("Auto-Review" by default: a classifier decides each action, allowlists still respected); Read Access ("System"); File-Deletion Protection (off); External-File Protection (on); Allowlist Options (Shell, MCP, Fetch and Read allowlists).
+  - Applying Changes: Inline Diffs (on); Jump to Next Diff on Accept (on; it names Ctrl+Y as the accept key); Auto Format on Agent Finish (off).
+  - Terminal and Editing: Legacy Terminal Tool (off); Toolbar on Selection (on: an Add to Chat button when code is selected); Themed Diff Backgrounds (on); Terminal Hint (off). The rest was not scrolled. [APP]
+- Models: "Choose which models appear in the model picker"; Task Models (Explore Subagent Model); Projects (Coordinator effort); then a searchable list of models, each with a switch. [APP]
+- Source Control: Pull Requests (Review Provider, PR Link Destination, Manage Origin Settings); Agent Review (Start Agent Review on Commit, off; Include Submodules; Include Untracked Files; Default Approach, "Quick"); Attribution (Commit Attribution, on). [APP]
+- Code Intelligence: Tab (the Tab switch, on; Partial Accepts, off, "Accept the next word of a suggestion via Ctrl+RightArrow"; Suggestions While Commenting, on; Whitespace-Only Suggestions, off; Imports, off; Ignored Files, glob patterns); Codebase (Ignore Files in .cursorignore, with an Edit button; Index Repositories for Instant Grep, on, "All data is stored locally"). [APP]
+- Browser & Network: Browser Automation ("Browser Tab"); Browser Protection (off); Open Local Links in the app's browser (on); Network (HTTP Compatibility Mode, Required Domains, Network Diagnostics). [APP]
+
+### Where Holo Build differs from what was seen (to decide or to fix)
+
+| Seen in the app | Holo Build today | What to do |
+|---|---|---|
+| New agent: the composer at the top of the panel | docked to the panel's foot, and a browser test holds it there "as Cursor lays it out" | see where the box sits once a thread exists (needs a prompt typed), then match both states |
+| Placeholder "Plan, Build, / for skills, @ for context" | "Plan, @ for context, / for commands" | own words are right (D17); the order of the hints can follow |
+| Modes: Agent, Plan, Debug, Multitask, Ask | Agent, Plan, Debug, Ask | Multitask is parallel agents, which Holo Build has as a tool and not as a mode: an owner's call |
+| The agent is an editor tab titled "New Agent", with plus, history and "..." | a view in the secondary side bar, with past chats listed in it | chat tabs (plan step 1.14) should be this: a tab per agent, a plus, a history popup with search and Archived |
+| Toggle Agents is Ctrl+Alt+J; Ctrl+I is shown against Agent mode | Ctrl+I toggles the panel | bind both; the docs' table says Ctrl+I, the app's own tooltip says Ctrl+Alt+J |
+| Model pill tooltip: Switch Model (Ctrl+/), Cycle Effort (Ctrl+Alt+/) | Ctrl+/ in the panel; no effort | effort is a provider setting Holo Build does not carry |
+| Settings: General, Plan & Usage, Agents, Cloud Agents, Models, Voice, Source Control, Customize, Browser & Network, Code Intelligence, Beta | Models, Agents, Customize, Publishing (pull request #50) | #50 has Agents after Models; the app has Agents first. Reorder. Plan & Usage, Cloud Agents and Voice have nothing here |
+| Run Mode default "Auto-Review", by a classifier | "ask" by default; no classifier, by design | keep: a proved word decides. Say so beside the control |
+| New Messages default "Steer" | Enter sends; no queue | plan step 1.11, after the `steer` word |
+| Jump to Next Diff on Accept; accept is Ctrl+Y | Keep is Ctrl+Shift+Y on Windows (the browser keeps Ctrl+Y for redo), Cmd+Y on a Mac | Q6 |
+| Tab: Partial Accepts off by default (Ctrl+RightArrow); Ignored Files by glob | not built | map rows 13 and 15 |
+| Start view: Open project, Clone repo, Connect via SSH, Connect GitHub | Open folder, New app, Terminal, Ask the agent | keep: New app is the point of Holo Build, and SSH is not a browser's to offer |
+| Status bar: Tab, Tab Stats, Agent Stats, a commit score | Holo Tab, and now LexLean (#42) | stats are the vendor's telemetry (none here, D16); the LexLean verdict takes that place |
