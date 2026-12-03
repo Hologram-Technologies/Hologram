@@ -265,6 +265,7 @@ const panel = aside({
   project: () => state.open,
   toolchain: () => state.toolchain,
   check: (path) => door("ai.check", { path }),
+  projection: (path) => door("ai.projection", { path }),
   ideLink: () => $("ide").href,
   walk: (workspace) => walk(workspace, { path: "", limit: 2000 }),
   onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },

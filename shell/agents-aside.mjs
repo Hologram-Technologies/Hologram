@@ -24,14 +24,15 @@ const SVG = "http://www.w3.org/2000/svg";
 const glyph = (d) => { const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); for (const part of d.split("|")) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", part); s.append(p); } return s; };
 const ICON = { file: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z|M14 3v4h4", terminal: "M4 5h16v14H4z|M8 10l3 2.5L8 15|M13 15h4", app: "M4 5h16v14H4z|M4 9h16", plus: "M12 5v14M5 12h14", close: "M7 7l10 10M17 7L7 17", expand: "M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" };
 const dec = new TextDecoder();
-const SKIP = new Set(["node_modules", ".git", ".prism", ".claude", ".agents", "target"]);
+const SKIP = new Set(["node_modules", ".git", ".claude", ".agents", "target"]);
+const derivedPath = (path) => path.split("/").includes(".prism");
 
 /**
  * `root`: the panel's element. `project()`: the open project ({ space, name }) or null. `toolchain()`: the pinned
  * toolchain. `check(path)`: LexLean on a module of the project. `ideLink()`: the editor's address for the project.
  * `walk(workspace)`: the project's files. Gives { toggle(), open(kind), refresh(), isOpen() }.
  */
-export function aside({ root, project, toolchain, check, ideLink, walk, onChange = () => {} }) {
+export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, onChange = () => {} }) {
   const tabs = [];
   let active = -1, seq = 0;
   const strip = el("div", { class: "aside-tabs", role: "tablist", "aria-label": "Panel tabs" });
@@ -61,7 +62,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, onChange
     const view = el("div", { class: "aside-view" });
     const entries = (await walk(open.space.workspace)).filter((e) => !e.dir && !e.path.split("/").some((part) => SKIP.has(part))).map((e) => e.path);
     // A LexLean module first: the model is what a project is.
-    entries.sort((a, b) => (Number(b.endsWith(".lex.tex")) - Number(a.endsWith(".lex.tex"))) || (a < b ? -1 : a > b ? 1 : 0));
+    // What the toolchain derived from it (under .prism/) comes last, each said to be what it may be called.
+    entries.sort((a, b) => (Number(derivedPath(a)) - Number(derivedPath(b))) || (Number(b.endsWith(".lex.tex")) - Number(a.endsWith(".lex.tex"))) || (a < b ? -1 : a > b ? 1 : 0));
     const show = async (path) => {
       tab.path = path; tab.title = path.split("/").pop();
       paintStrip();
@@ -72,6 +74,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, onChange
       const lines = text.split("\n");
       const code = el("ol", { class: "aside-code", "aria-label": path }, lines.slice(0, 4000).map((line, i) => el("li", { "data-line": String(i + 1), text: line === "" ? " " : line })));
       const parts = [el("div", { class: "aside-path", text: `${path} · read only` })];
+      if (derivedPath(path)) {
+        const mark = el("div", { class: "aside-said derived", role: "status", text: "Derived from the model by the toolchain." });
+        parts.push(mark);
+        Promise.resolve().then(() => projection(path)).then((said) => { if (tab.path === path && said?.derived) { mark.dataset.label = said.label; mark.textContent = said.says; } }, () => {});
+      }
       if (path.endsWith(".lex.tex")) {
         const said = el("div", { class: "aside-said", role: "status", text: "LexLean is reading the model…" });
         parts.push(said);
@@ -91,7 +98,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, onChange
     };
     const paintList = () => {
       const wanted = filter.value.trim().toLowerCase();
-      const rows = entries.filter((p) => wanted === "" || p.toLowerCase().includes(wanted)).slice(0, 300).map((path) => el("button", { type: "button", class: "aside-file", role: "option", "data-path": path, "aria-selected": String(path === tab.path), title: path, on: { click: () => show(path) } }, el("span", { class: "name", text: path.split("/").pop() }), el("span", { class: "dir", text: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" })));
+      const rows = entries.filter((p) => wanted === "" || p.toLowerCase().includes(wanted)).slice(0, 300).map((path) => el("button", { type: "button", class: "aside-file", role: "option", "data-path": path, "aria-selected": String(path === tab.path), title: path, on: { click: () => show(path) } }, el("span", { class: "name", text: path.split("/").pop() }), derivedPath(path) ? el("span", { class: "dir", text: "derived" }) : null, el("span", { class: "dir", text: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" })));
       list.replaceChildren(...(rows.length ? rows : [none(entries.length ? "No file by that name." : "This project has no files yet.")]));
     };
     filter.addEventListener("input", paintList);

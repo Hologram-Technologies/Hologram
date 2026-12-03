@@ -6,6 +6,7 @@
 // ask the capability gate (HK-04) for every path, so a path the gate denies is refused there: together, a call is
 // answered only when both kernels allow it. Nothing else of this page is reachable from the frame.
 import { steering } from "./agent-steer.mjs";
+import { projectionOf } from "./agent-project.mjs";
 import { ask } from "./agent-kernel.mjs";
 export const PROTOCOL = "holospace-ide/1";
 
@@ -23,7 +24,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
@@ -133,6 +134,9 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       const brief = (e) => ({ name: String(e.name), description: String(e.description ?? "").slice(0, 300), state: String(e.state), ...(e.kind === "agent" ? { readonly: e.readonly === true } : {}) });
       return { skills: found.skills.map(brief), agents: found.agents.map(brief), hooks: found.hooks.map((h) => ({ event: String(h.event), does: String(h.does).slice(0, 200), run: false })) };
     }
+    // What a derived file may be called (agent-project.mjs): the editor asks for a path and is told the label. It
+    // brings no facts of its own: what an editor says of a file establishes nothing.
+    if (call === "ai.projection") return projectionOf(String(o.path ?? "").replace(/^\/+/, ""), typeof ai.projectionFacts === "function" ? await ai.projectionFacts(String(o.path ?? "")) : null);
     if (call === "ai.fork") return typeof ai.fork === "function" ? ai.fork(String(o.from ?? ""), String(o.to ?? ""), { turns: Number.isInteger(o.turns) && o.turns >= 0 ? o.turns : Infinity }) : { forked: false, messages: 0 };
     if (call === "ai.forget") return typeof ai.forget === "function" ? Boolean(ai.forget(String(o.chat ?? ""))) : false;
     if (call === "ai.stop") return { outcome: (await steerOf(ai).send({ kind: "stop" })).outcome };

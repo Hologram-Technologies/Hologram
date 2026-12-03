@@ -219,12 +219,21 @@ function activate(context) {
   // (package.json's files.readonlyInclude) and says why here, so the lock is not a puzzle. Nothing is decided here.
   const derivedItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 97);
   sub(derivedItem);
+  let derivedFor = null;
   const isDerived = (doc) => Boolean(doc?.uri) && (relOf(doc.uri) ?? "").split("/").includes(".prism");
   const showDerived = (editor) => {
-    if (!editor || !isDerived(editor.document)) { derivedItem.hide(); return; }
+    if (!editor || !isDerived(editor.document)) { derivedFor = null; derivedItem.hide(); return; }
+    derivedFor = editor.document;
     derivedItem.text = "$(lock) Derived from the model";
     derivedItem.tooltip = "This file is derived from the LexLean model and is written only by the toolchain. It is read only here: change the model, and it is derived again.";
     derivedItem.show();
+    // What it may be called is the holospace's to say (agent-project.mjs): projected, intact, bindings, or not projected.
+    const doc = editor.document;
+    call("ai.projection", { path: relOf(doc.uri) }).then((said) => {
+      if (!said?.derived || derivedFor !== doc) return; // the editor has moved to another file since
+      derivedItem.text = `$(lock) Derived: ${said.label}`;
+      derivedItem.tooltip = `${said.says} It is read only here: change the model, and it is derived again.`;
+    }, () => {});
   };
   showDerived(vscode.window.activeTextEditor);
   if (vscode.window.onDidChangeActiveTextEditor) sub(vscode.window.onDidChangeActiveTextEditor(showDerived));
