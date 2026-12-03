@@ -74,14 +74,17 @@ async function installCompiled(compiled, from, heat) {
   const fetchLabel = (label) => byLabelFrom(from, label);
   // Unpacked by promises alone: a source stream of ours, read in a loop. A Response's body is fed by tasks,
   // one hop per chunk, and in Firefox each waited behind a slice of the running machine: 45 MB never got through.
+  // Its size is gzip's last four bytes, so it is written into one buffer as it comes, never held twice.
   const unpack = async (bytes) => {
+    const whole = new Uint8Array(new DataView(bytes.buffer, bytes.byteOffset + bytes.length - 4, 4).getUint32(0, true));
     const reader = new ReadableStream({ start(c) { c.enqueue(bytes); c.close(); } }).pipeThrough(new DecompressionStream("gzip")).getReader();
-    const parts = [];
-    let size = 0;
-    for (let read = await reader.read(); !read.done; read = await reader.read()) { parts.push(read.value); size += read.value.length; }
-    const whole = new Uint8Array(size);
-    for (let at = 0, i = 0; i < parts.length; at += parts[i++].length) whole.set(parts[i], at);
-    return whole;
+    let at = 0;
+    for (let read = await reader.read(); !read.done; read = await reader.read()) {
+      if (at + read.value.length > whole.length) throw new Error("the compiled code unpacks to more than gzip says");
+      whole.set(read.value, at);
+      at += read.value.length;
+    }
+    return whole.subarray(0, at);
   };
   // Each stage's time, in the machine's status, so a browser that is slow at one of them says which.
   const stage = (name) => { compiledStats[`compiled${name}At`] = Math.round(performance.now() - started); };
