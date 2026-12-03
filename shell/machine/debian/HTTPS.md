@@ -53,13 +53,31 @@ An attacker who controls the guest:
 
 The page sees the guest's HTTPS in plaintext. That is inherent: the page is the guest's network and already runs the guest. If the page itself is compromised, the guest is too, whether or not this feature exists.
 
+## Measured
+
+The run: `https-check.mjs`, in Node, on the Debian snapshot with `JIT_HEAT=64`. apt's sources were switched to https first, so `apt-get update` fetched fresh indices over HTTPS and curl was installed over HTTPS.
+
+Guest-visible times are on the guest's own clock, about 19 million emulated instructions per guest second. The page's own fetch time does not count, because the guest waits idle while the page fetches.
+
+| | connect | TLS done | first byte | total |
+|---|---|---|---|---|
+| curl https://deb.debian.org/debian/, TLS 1.3 | 0.035 s | 4.09 s | 4.12 s | 4.18 s |
+| the same, TLS 1.2 | | 4.00 s | | 4.07 s |
+| the same, `--cacert` the holospace CA only | 0.036 s | 1.03 s | 1.06 s | 1.11 s |
+| curl http://deb.debian.org/debian/ (port 80) | 0.035 s | | 0.045 s | 0.049 s |
+
+- **What the handshake costs:** about 3 s of the 4 is curl's OpenSSL parsing Debian's 150-authority bundle; the last second is the guest's own handshake crypto. A request on an open connection takes 0.03 s.
+- **Page side**, measured in Node: a handshake costs 1.6 ms (TLS 1.3) or 1.3 ms (TLS 1.2). A new name's certificate, minted and loaded, adds about 4 ms. Each fetch out took 30 to 250 ms.
+- **A possible follow-up:** every HTTPS connection the guest can make ends at the page, so the guest needs no authority but the holospace's. A bundle holding only it (for example `SSL_CERT_FILE` and `CURL_CA_BUNDLE`) would make every handshake about 4 times faster. It is not done yet.
+
 ## Done (prototype, Node)
 
 - `machine-ca.mjs`: the authority and site certificates, verified with OpenSSL `-x509_strict` and Node's `X509Certificate`.
 - `machine-tls.mjs` and `machine-tls.wasm`: the TLS server.
 - `machine-net.mjs`: port 443, the proxy on `10.0.2.2:3128`, the authority at the gateway, full requests and answers, and refusal of private hosts.
 - `test/machine-tls.test.mjs`: Node's TLS client against the page, covering TLS 1.3 and 1.2, CONNECT, chunked bodies and header handling.
-- `probe.mjs`: `NET=1 HTTPS=1` boots the root, trusts the authority, then runs curl and apt over https.
+- `https-check.mjs`: resumes a snapshot on this network and runs the acceptance from the guest.
+- `probe.mjs`: `NET=1 HTTPS=1` does the same after a boot. It has not been run, because no root built yet holds `holospace-trust`.
 - `root.sh`: installs `holospace-trust`, plus Firefox's policies in the desktop variant.
 
 ## Left for the browser
