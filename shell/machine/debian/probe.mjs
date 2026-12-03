@@ -198,7 +198,12 @@ if (process.env.DESKTOP) {
     console.log(`\n[probe: ${what} drawn after ${(drawn / 1e9).toFixed(1)} billion instructions, ${Math.round((performance.now() - started) / 1000)} s since boot]`);
   };
   await ask("(startx >/tmp/x.log 2>&1 &); echo started", "x");
-  await draw("the desktop", 0.99, 2e9);
+  // X is up when it answers (xset q), not when the screen is lit: a lean desktop's own pixels may be dark.
+  const xStarted = chunks;
+  await ask("for i in $(seq 1 600); do DISPLAY=:0 xset q >/dev/null 2>&1 && break; sleep 1; done; DISPLAY=:0 xset q >/dev/null 2>&1; echo x-up-$?; tail -3 /tmp/x.log", "xup");
+  console.log(`
+[probe: X answered ${((chunks - xStarted) * CHUNK / 1e9).toFixed(1)} billion instructions after startx]`);
+  await draw("the desktop", 0.5, 4e9);
   await shot("desktop");
   await ask("firefox-esr --version; (DISPLAY=:0 firefox-esr about:blank >/tmp/firefox.log 2>&1 &); echo opened", "firefox");
   const before = chunks;
