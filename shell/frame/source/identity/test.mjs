@@ -110,6 +110,7 @@ describe("the frame's checks", () => {
 function relayStandIn(origin) {
   const topics = new Map();
   const sockets = new Set();
+  const cursors = new WeakMap(); // page -> topic -> how many of the topic's messages that page has been given
   const nameOf = (url) => new URL(url).pathname.split("/")[1];
   const relay = {
     topics,
@@ -124,8 +125,16 @@ function relayStandIn(origin) {
         if (request.method() === "GET" && new URL(request.url()).pathname.endsWith("/sse")) {
           relay.requests -= 1; // listening is not a request of the relay's store, as a socket was not
           const kept = topics.get(name) ?? [];
-          const last = request.headers()["last-event-id"];
+          // Where this listener is: the id of the last event it had, as the browser says it; and, since not every
+          // browser build shows that header to a routed request, what this page was last given on this topic. A page
+          // that has navigated listens afresh.
+          const page = request.frame().page();
+          if (!cursors.has(page)) { cursors.set(page, new Map()); page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) cursors.get(page)?.clear(); }); }
+          const mine = cursors.get(page);
+          const said = (await request.allHeaders().catch(() => ({})))["last-event-id"];
+          const last = said !== undefined ? said : mine.has(name) ? String(mine.get(name)) : undefined;
           const from = last === undefined ? kept.length : Math.min(kept.length, Number(last) || 0);
+          mine.set(name, kept.length);
           const events = last === undefined ? [`id: ${from}
 data: ${JSON.stringify({ event: "open" })}
 

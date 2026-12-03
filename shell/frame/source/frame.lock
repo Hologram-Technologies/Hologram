@@ -171,7 +171,7 @@
     },
     {
       "path": "identity/test.mjs",
-      "sha256": "ba8182f81fb5d1a198718bbb778728dec6a16db0d042139c889f8583e9ca982c"
+      "sha256": "b4a3cab30ef37e777d2bd994ace5ffa4282b8cc03288b1afe1bc546ab194bb69"
     },
     {
       "path": "lighthouserc.json",
