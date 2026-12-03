@@ -17,19 +17,21 @@ const LABEL = /blake3:[0-9a-f]{64}/g;
 const sources = JSON.parse(await readFile(at("./sources.json"), "utf8"));
 const source = sources.sources[0];
 await mkdir(at("./dist/kappa"), { recursive: true });
-await mkdir(at("./release-kept"), { recursive: true });
+// KEPT=0: no second copy (a local run, where machine/dist/kappa is enough).
+const second = process.env.KEPT !== "0";
+if (second) await mkdir(at("./release-kept"), { recursive: true });
 
 /** An object by its label: kept already (and checked again), or fetched and checked; then in both folders. */
 async function object(label) {
   const hex = label.slice(7);
   const holds = (bytes) => bytes && `blake3:${blake3Hex(new Uint8Array(bytes))}` === label;
-  let bytes = await readFile(at(`./release-kept/${hex}`)).catch(() => null);
+  let bytes = second ? await readFile(at(`./release-kept/${hex}`)).catch(() => null) : null;
   if (!holds(bytes)) bytes = await readFile(at(`./dist/kappa/${hex}`)).catch(() => null);
   if (!holds(bytes)) {
     bytes = await fetchPinned(new URL(hex, source).href);
     if (!holds(bytes)) throw new Error(`${label} came back as other bytes`);
   }
-  await writeFile(at(`./release-kept/${hex}`), bytes);
+  if (second) await writeFile(at(`./release-kept/${hex}`), bytes);
   await writeFile(at(`./dist/kappa/${hex}`), bytes);
   return bytes;
 }

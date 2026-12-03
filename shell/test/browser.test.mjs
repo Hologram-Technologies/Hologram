@@ -2005,6 +2005,38 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   });
 }
 
+// Debian 13, as Debian ships it (its own 6.12 kernel, initrd and systemd), in the same catalog: #os=debian resumes it by
+// name at root's shell, and it answers as Debian does.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: holo-linux's Debian 13 resumes by name on its own 6.12 kernel, with systemd running`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      const opened = Date.now();
+      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian`);
+      await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 180_000 });
+      const state = await page.evaluate(() => ({ error: window.holospace.error, verdict: window.holospace.verdict, machine: window.holospace.machine, os: window.holospace.os }));
+      assert.equal(state.error, null);
+      assert.equal(state.verdict, "verified");
+      assert.equal(state.os?.id, "debian", "the link's #os picked the catalog's Debian");
+      assert.equal(state.machine?.name, state.os.machine, "the machine that runs is the one the catalog names");
+      assert.equal(state.machine.arch, "x86_64");
+      assert.equal(state.machine.byName, true, "the machine was resumed by name");
+      console.log(`# ${name}: holo-linux's Debian running ${Date.now() - opened} ms after the page was opened (machine: fetch ${state.machine.fetchMs}, emulator ${state.machine.loadMs}, hot pack and resume ${state.machine.resumeMs}; hot pack ${(state.machine.hotBytes / 1e6).toFixed(1)} MB)`);
+      const asked = Date.now();
+      const facts = await page.evaluate(() => window.holospace.ask(". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m; systemctl is-system-running"));
+      assert.equal(facts, "trixie\n6.12\nx86_64\nrunning");
+      console.log(`# ${name}: Debian's first answer in ${Date.now() - asked} ms`);
+      const kept = await page.evaluate(async () => { await window.holospace.ask("echo kept-$((6*7)) > /root/kept.txt"); return window.holospace.ask("cat /root/kept.txt"); });
+      assert.equal(kept, "kept-42", "the machine keeps what an earlier command did");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
 // replace(): a build is proved again here, by Lean's kernel from the package's pins, before it replaces what runs.
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: once another build replaces the app, the frame names that build, not the first`, async () => {

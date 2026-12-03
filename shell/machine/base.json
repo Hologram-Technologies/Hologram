@@ -219,6 +219,17 @@
       "license": "Various (Linux kernel: GPL-2.0-only)"
     },
     {
+      "id": "debian",
+      "name": "Debian",
+      "line": "Debian 13 (trixie) on its own 6.12 kernel with systemd, at its shell prompt.",
+      "from": "debian",
+      "source": [
+        "https://salsa.debian.org/kernel-team/linux/-/tree/debian/6.12/trixie",
+        "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/"
+      ],
+      "license": "Various (Linux kernel: GPL-2.0-only)"
+    },
+    {
       "id": "alpine-desktop",
       "name": "Alpine Linux desktop",
       "line": "The same Alpine with the Xfce desktop: windows, a panel, a terminal, a file manager.",
@@ -1016,7 +1027,7 @@
     ]
   },
   "debian": {
-    "comment": "Debian 13 (trixie) for x86-64 on Hologram's own x86-64 core, as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools initrd and systemd as PID 1, from Debian's snapshot archive of 2026-12-01 (machine/debian/root.sh, which makes the same bytes every time). machine/build-x64.mjs --debian boots it once with DEBIAN_ROOT naming root.sh's folder, each of its three files used only with its SHA-256 here, logs in as root, mounts the shared workspace, and snapshots the shell prompt. Its kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every Debian flavour), so the machine describes its virtio-mmio devices in ACPI before it runs (the emulator's describeDevicesInAcpi) and PCI is scanned without ACPI (pci=noacpi). The arch is x64's; it has no apk mirror. RAM is 1 GiB; init_on_free=1 zeroes freed pages so they are never published. Its emulator is pinned apart from x64's: Hologram's build with describeDevicesInAcpi (Hologram-Technologies/hologram, branch feat/x64-acpi-devices, c3ccd0f); until it is published, HOLOGRAM_PKG names a folder holding it, used only with the SHA-256 here.",
+    "comment": "Debian 13 (trixie) for x86-64 on Hologram's own x86-64 core, as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools initrd and systemd as PID 1, from Debian's snapshot archive of 2026-12-01 (machine/debian/root.sh, which makes the same bytes every time). machine/build-x64.mjs --debian boots it once with DEBIAN_ROOT naming root.sh's folder, each of its three files used only with its SHA-256 here, logs in as root, mounts the shared workspace, and snapshots the shell prompt. Its kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every Debian flavour), so the machine describes its virtio-mmio devices in ACPI before it runs (the emulator's describeDevicesInAcpi) and PCI is scanned without ACPI (pci=noacpi). The arch is x64's; it has no apk mirror. RAM is 1 GiB; init_on_free=1 zeroes freed pages so they are never published. Its emulator is pinned apart from x64's: Hologram's build with describeDevicesInAcpi (Hologram-Technologies/hologram, branch feat/x64-acpi-devices, a7a3f4f); until it is published, HOLOGRAM_PKG names a folder holding it, used only with the SHA-256 here.",
     "files": {
       "emulator.mjs": {
         "path": "pkg/holospaces_web.js",
@@ -1024,13 +1035,19 @@
       },
       "emulator.wasm": {
         "path": "pkg/holospaces_web_bg.wasm",
-        "sha256": "16a3d4136f3c91b183835aac49675fdfd4cee5c64221127eb021a1d9df282bea"
+        "sha256": "658f958ec14ffc1d4e9d3ef4d29ccebf1da7878154626e545ca58d58f50c29c0"
       }
     },
     "root": {
-      "vmlinuz": {},
-      "initrd.img": {},
-      "disk.img": {}
+      "vmlinuz": {
+        "sha256": "f080f76ab2012d27d408635dab803f4cda43f706639c8f98515702762df60b2d"
+      },
+      "initrd.img": {
+        "sha256": "0505be55428c42de2d37a6191be0154b153a82bc0ecf276010cb13a00ed24075"
+      },
+      "disk.img": {
+        "sha256": "a280bce5c6a99d4655ad675520e00516f923482b2682442d4cbdaf42a283fce2"
+      }
     },
     "ram": 1073741824,
     "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600",
@@ -1038,6 +1055,11 @@
       "ls",
       "cat /etc/debian_version; uname -r",
       "systemctl is-system-running"
-    ]
+    ],
+    "snapshot": {
+      "sha256": "9804999a78072c67e20e5ebf3fe8a2b20ea507ff12590ddbe5660fc8ed1d3425",
+      "bytes": 472781022,
+      "instructions": 9670000000
+    }
   }
 }
