@@ -75,7 +75,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, onChange
       if (path.endsWith(".lex.tex")) {
         const said = el("div", { class: "aside-said", role: "status", text: "LexLean is reading the model…" });
         parts.push(said);
-        check(path).then((result) => {
+        Promise.resolve().then(() => check(path)).then((result) => {
           if (tab.path !== path) return;
           if (!result?.checked) { said.textContent = `LexLean did not read it: ${result?.reason ?? "no result"}`; return; }
           const mine = result.diagnostics.filter((d) => d.path === path);
@@ -164,5 +164,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, onChange
     if (on) draw();
     onChange();
   }
-  return { toggle: () => show(root.hidden), open, refresh: () => { if (!root.hidden && tabs[active]?.kind === "file") draw(); }, isOpen: () => !root.hidden };
+  /** A file of the project in a File tab of its own (the one already showing it, when there is one). */
+  function openFile(path) {
+    const at = tabs.findIndex((tab) => tab.kind === "file" && tab.path === path);
+    if (at >= 0) active = at; else { tabs.push({ id: (seq += 1), kind: "file", title: path.split("/").pop(), path }); active = tabs.length - 1; }
+    if (root.hidden) show(true); else draw();
+  }
+  return { toggle: () => show(root.hidden), open, openFile, refresh: () => { if (!root.hidden && tabs[active]?.kind === "file") draw(); }, isOpen: () => !root.hidden };
 }

@@ -204,6 +204,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForSelector("#aside", { state: "hidden" });
       assert.equal(await page.getAttribute("#aside-toggle", "aria-pressed"), "false");
 
+      // Search finds a file of the open project and shows it in the panel; the chat it began is listed under its project.
+      await page.click("#side-find");
+      await page.waitForSelector("#find:not([hidden])");
+      assert.ok((await page.locator(".find-list h4").allTextContents()).includes("Chats"));
+      await page.keyboard.type("App.lex");
+      await page.waitForFunction(() => [...document.querySelectorAll(".find-row .name")].some((x) => x.textContent === "App.lex.tex"), null, { timeout: 30_000, polling: 100 });
+      await page.keyboard.press("Enter");
+      await page.waitForSelector("#aside:not([hidden]) .aside-code li");
+      assert.match(await page.textContent(".aside-path"), new RegExp(`^${MODEL.replace(/[.]/g, "\\.")} · read only`));
+      await page.click(".aside-tab.active .x");
+      // Back and forward walk the chats visited: to a new chat, back to the project, and forward again.
+      assert.equal(await page.isDisabled("#side-back"), true, "the project was begun in the first chat: nowhere to go back to");
+      await page.click("#new-chat");
+      for (let i = 0; i < 50 && (await page.inputValue("#start")) !== ""; i += 1) await page.waitForTimeout(100);
+      assert.deepEqual([await page.inputValue("#start"), await page.isDisabled("#side-back"), await page.isDisabled("#side-forward")], ["", false, true]);
+      await page.click("#side-back");
+      for (let i = 0; i < 100 && (await page.inputValue("#start")) !== made.id; i += 1) await page.waitForTimeout(100);
+      assert.deepEqual([await page.inputValue("#start"), await page.isDisabled("#side-forward")], [made.id, false]);
+
       // 100% browser native: no host of ours. The page asked its own origin, the toolchain's κ folder and the provider.
       const own = new URL(url).host;
       assert.deepEqual([...hosts].filter((host) => host !== own).sort(), ["api.anthropic.com", new URL(SOURCE).host].sort());

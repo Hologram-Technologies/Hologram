@@ -473,6 +473,8 @@
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.
     else if (m.type === "stop") { if (state.running) stop(); }
     else if (m.type === "cycle" && m.what === "mode") { nextMode(); }
+    // A mode chosen outside the panel (a host's search or menu): one of the panel's own, or nothing.
+    else if (m.type === "mode") { if (MODES.some((x) => x.id === m.id)) setMode(m.id); }
   });
 
   // ---- keys -------------------------------------------------------------------------------------------------------

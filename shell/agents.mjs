@@ -22,6 +22,7 @@ import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 import { aside } from "./agents-aside.mjs";
+import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
 import { projectIn } from "./toolchain.mjs";
 
@@ -43,7 +44,7 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { HOME, h: null, toolchain: null, vault: null, open: null, sent: 0, ready: false };
+const state = { HOME, h: null, toolchain: null, vault: null, open: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
 globalThis.holospaceHome = state;
 
 async function library() {
@@ -107,7 +108,9 @@ async function projectFor(id, firstWords) {
 // ---- the panel, served as the editor's extension serves it ----------------------------------------------------------
 const frame = () => $("chat").contentWindow;
 const post = (message) => frame().postMessage(message, location.origin);
-const door = (call, args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, notify: (value) => post({ type: "stream", ...value }) }, call, [args]);
+// (With no project open, a call is refused as a promise is, so whoever asked can catch it: while one project is being
+// left for another there is a moment with none.)
+const door = (call, args) => (!state.open ? Promise.reject(Object.assign(new Error("no project is open"), { code: "home.project" })) : answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, notify: (value) => post({ type: "stream", ...value }) }, call, [args]));
 
 async function review() {
   panel.refresh(); // what the agent's kept changes left in the project
@@ -128,6 +131,8 @@ function shown() {
   $("projects").replaceChildren(...list.flatMap((p) => {
     const row = Object.assign(document.createElement("button"), { type: "button", className: "row" });
     row.dataset.project = p.id;
+    // A dot while the agent is working in that project.
+    row.append(Object.assign(document.createElement("span"), { className: "dot", hidden: !state.working.has(p.id), title: "The agent is working" }));
     if (project?.id === p.id) row.setAttribute("aria-current", "true");
     row.append(Object.assign(document.createElement("span"), { className: "name", textContent: p.name }), Object.assign(document.createElement("span"), { className: "age", textContent: ageOf(p.at) }));
     row.addEventListener("click", () => choose(p.id));
@@ -139,10 +144,14 @@ function shown() {
   }));
   commands();
   panel.refresh();
+  $("side-back").disabled = state.at <= 0;
+  $("side-forward").disabled = state.at >= state.visited.length - 1;
   if (state.ready) post({ type: "history", chats: (list.find((p) => p.id === project?.id)?.chats ?? []).map((c) => ({ note: c.title, at: c.at })) });
 }
-async function choose(id) {
+async function choose(id, { visit = true } = {}) {
   if ((state.open?.id ?? "") === id) return;
+  // Back and forward walk the chats visited, as a browser does: a new visit drops what was ahead.
+  if (visit) { state.visited = [...state.visited.slice(0, state.at + 1), id].slice(-50); state.at = state.visited.length - 1; }
   state.open = null;
   if (id !== "") {
     say("Opening the project…");
@@ -182,7 +191,8 @@ async function fromPanel(m) {
     } else if (m.type === "send") {
       state.sent += 1;
       // The person's first message begins the project: from scratch, a new Prism app by init; else the one chosen.
-      if (!state.open) { state.open = await projectFor($("start").value, m.text); shown(); }
+      // (A project begun by the first message is where this visit now is, for back and forward.)
+      if (!state.open) { state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); }
       const project = state.open;
       say("");
       const files = (m.context ?? []).filter((c) => typeof c === "string");
@@ -191,9 +201,10 @@ async function fromPanel(m) {
       const list = remembered();
       const mine = list.find((p) => p.id === project.id);
       if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); shown(); }
-      const result = m.mode === "ask"
-        ? await door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) })
-        : await door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) });
+      state.working.add(project.id); shown();
+      const result = await (m.mode === "ask"
+        ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) })
+        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}) })).finally(() => { state.working.delete(project.id); shown(); });
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -253,6 +264,34 @@ const panel = aside({
   onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
 });
 $("aside-toggle").addEventListener("click", () => panel.toggle());
+
+// The sidebar's icons: hide it, search, and back and forward between the chats visited.
+const sideHidden = (on) => { document.body.classList.toggle("side-hidden", on); $("side-show").hidden = !on; };
+$("side-hide").addEventListener("click", () => sideHidden(true));
+$("side-show").addEventListener("click", () => sideHidden(false));
+const step = (by) => { const to = state.at + by; if (to < 0 || to >= state.visited.length) return; state.at = to; choose(state.visited[to], { visit: false }).then(shown); };
+$("side-back").addEventListener("click", () => step(-1));
+$("side-forward").addEventListener("click", () => step(1));
+const find = finder({
+  root: $("find"),
+  sources: () => ({
+    projects: remembered().map((p) => ({ name: p.name, age: ageOf(p.at), chats: (p.chats ?? []).map((c) => c.title), open: () => choose(p.id) })),
+    files: async () => {
+      if (!state.open) return [];
+      const skip = new Set(["node_modules", ".git", ".prism", ".claude", ".agents", "target"]);
+      return (await walk(state.open.space.workspace, { path: "", limit: 2000 })).filter((e) => !e.dir && !e.path.split("/").some((part) => skip.has(part))).map((e) => ({ path: e.path, open: () => panel.openFile(e.path) }));
+    },
+    actions: [
+      { name: "New chat", hint: "", run: () => choose("") },
+      { name: "Customize", hint: "keys, models, MCP servers", run: () => $("customize").click() },
+      { name: panel.isOpen() ? "Hide the panel" : "Show the panel", hint: "files, terminal, app", run: () => panel.toggle() },
+      { name: "Open a terminal", hint: "in the panel", run: () => panel.open("terminal") },
+      { name: "Open in the editor", hint: "IDE ↗", run: () => globalThis.open($("ide").href, "_blank", "noopener") },
+      ...[["plan", "Plan mode"], ["agent", "Agent mode"], ["debug", "Debug mode"], ["ask", "Ask mode"]].map(([id, name]) => ({ name, hint: "mode", run: () => { if (state.ready) post({ type: "mode", id }); } })),
+    ],
+  }),
+});
+$("side-find").addEventListener("click", () => find.open());
 $("start").addEventListener("change", () => choose($("start").value));
 
 // The pickers (docs/GROK-BUILD-OBSERVED.md): each opens a small panel under itself, with a search over what it lists.

@@ -47,6 +47,36 @@
   #pick .opt .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #pick .opt .age, #pick .none { color: var(--muted); font-size: 0.8125rem; }
   #pick .none { padding: 0.4rem 0.5rem; }
+  /* The sidebar's icons, hiding it, and the search palette (agents-find.mjs). */
+  #side-icons { display: flex; align-items: center; gap: 0.125rem; padding: 0 0.125rem 0.375rem; }
+  #side-icons .spacer { flex: 1; }
+  .side-icon { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; color: var(--text-2); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+  .side-icon:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+  .side-icon:disabled { color: var(--faint, #5c5c5c); cursor: default; }
+  .side-icon[hidden] { display: none; }
+  .side-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #top-left { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; }
+  body.side-hidden { grid-template-columns: minmax(0, 1fr); }
+  body.side-hidden.aside-open { grid-template-columns: minmax(0, 1fr) minmax(20rem, 42%); }
+  body.side-hidden.aside-wide { grid-template-columns: minmax(0, 1fr); }
+  body.side-hidden #side { display: none; }
+  #side .row .dot { width: 6px; height: 6px; border-radius: 50%; background: #e0a84f; flex: none; }
+  #side .row .dot[hidden] { display: none; }
+  #find { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: start; padding-top: 12vh; background: rgba(0, 0, 0, 0.35); }
+  #find[hidden] { display: none; }
+  .find-box { width: min(43rem, 100% - 2rem); max-height: 62vh; display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55); overflow: hidden; }
+  .find-input { font: inherit; font-size: 1rem; color: var(--text); background: none; border: 0; outline: 0; padding: 0.85rem 1rem 0.6rem; }
+  .find-tabs { display: flex; gap: 0.25rem; padding: 0 0.75rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .find-tabs button { font: inherit; color: var(--text-2); background: none; border: 0; border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
+  .find-tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
+  .find-list { overflow: auto; padding: 0.25rem 0.5rem 0.5rem; }
+  .find-list h4 { margin: 0.6rem 0.5rem 0.2rem; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+  .find-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-radius: 6px; padding: 0.4rem 0.5rem; cursor: pointer; }
+  .find-row.sub { padding-left: 1.25rem; color: var(--text-2); }
+  .find-row[aria-selected="true"] { background: var(--surface-2); }
+  .find-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .find-row .hint, .find-none { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
+  .find-none { padding: 0.5rem; }
   /* The right panel (agents-aside.mjs): beside the chat when open, alone when expanded. */
   body.aside-open { grid-template-columns: 17rem minmax(0, 1fr) minmax(20rem, 42%); }
   body.aside-wide { grid-template-columns: 17rem minmax(0, 1fr); }
@@ -117,13 +147,20 @@
 </head>
 <body>
 <nav id="side" aria-label="Projects and chats">
+  <div id="side-icons">
+    <button class="side-icon" id="side-hide" type="button" aria-label="Hide the sidebar" title="Hide the sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M9 5v14"/></svg></button>
+    <button class="side-icon" id="side-find" type="button" aria-label="Search" title="Search chats, files and actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4.5a6 6 0 1 0 0 12a6 6 0 0 0 0-12z"/><path d="M15 15l4.5 4.5"/></svg></button>
+    <span class="spacer"></span>
+    <button class="side-icon" id="side-back" type="button" aria-label="Back" title="Back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button>
+    <button class="side-icon" id="side-forward" type="button" aria-label="Forward" title="Forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+  </div>
   <button class="row" id="new-chat" type="button" aria-current="true">New chat</button>
   <button class="row" id="customize" type="button">Customize</button>
   <h2>Projects</h2>
   <div id="projects"></div>
 </nav>
 <main id="main">
-  <div id="top"><span id="title">New chat</span><span id="top-right"><a id="ide" href="./space.html#new" target="_blank" rel="noopener">IDE ↗</a><button id="aside-toggle" type="button" aria-label="Show the panel" aria-pressed="false" title="Files, terminal and the app, beside the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM14 5v14"/></svg></button></span></div>
+  <div id="top"><span id="top-left"><button class="side-icon" id="side-show" type="button" aria-label="Show the sidebar" title="Show the sidebar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M9 5v14"/></svg></button><span id="title">New chat</span></span><span id="top-right"><a id="ide" href="./space.html#new" target="_blank" rel="noopener">IDE ↗</a><button id="aside-toggle" type="button" aria-label="Show the panel" aria-pressed="false" title="Files, terminal and the app, beside the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM14 5v14"/></svg></button></span></div>
   <div id="where">
     <button class="picker" id="start-pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Where the chat starts"><span id="start-name">Start from scratch</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
     <button class="picker" id="run-pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Run on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span>This tab</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
@@ -146,6 +183,7 @@
   <iframe id="chat" title="Q"></iframe>
 </main>
 <aside id="aside" aria-label="Files, terminal and the app" hidden></aside>
+<div id="find" hidden></div>
 <section id="settings" aria-label="Customize" hidden>
   <button id="settings-close" type="button">Back to the chat</button>
   <div id="settings-root"></div>
