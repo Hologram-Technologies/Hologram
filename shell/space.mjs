@@ -270,9 +270,21 @@ const early = LABEL.test(asked.get("app") ?? "") && asked.get("holo")
   ? fetch(new URL(asked.get("holo"), location.href)).then((response) => (response.ok ? response.arrayBuffer() : null)).catch(() => null)
   : null;
 
-// The service worker keeps this page and Prism IDE's files. Opening an app needs neither, so it does not wait for it: on a first visit
-// the worker's install (every file of the release, kept ahead) would otherwise come before the app. Only the IDE waits for it.
-const worker = "serviceWorker" in navigator ? navigator.serviceWorker.register(scriptURL("./sw.js")).then(() => navigator.serviceWorker.ready).catch(() => {}) : Promise.resolve();
+// The service worker keeps this page's whole release for offline use: every kernel, Lean's and the toolchain, tens of
+// megabytes. The first screen needs none of that, so on a first visit the worker is registered only once that screen
+// is drawn (firstScreen(), below), or after OPEN_WAIT_MS if it never says so: its install then fetches behind what the
+// person is already looking at, not beside it. On a later visit the worker already controls the page, and registering
+// it again only looks for a new release.
+const OPEN_WAIT_MS = 20_000;
+let registered = null;
+const keepForOffline = () => (registered ??= "serviceWorker" in navigator ? navigator.serviceWorker.register(scriptURL("./sw.js")).then(() => navigator.serviceWorker.ready).catch(() => {}) : Promise.resolve());
+/** The first screen is drawn (the start page, the app's View, or the editor): what is kept for offline may begin. */
+let saidOpened;
+const whenOpened = new Promise((resolve) => { saidOpened = resolve; });
+const firstScreen = () => { clearTimeout(openWait); saidOpened(); keepForOffline(); };
+const openWait = setTimeout(firstScreen, OPEN_WAIT_MS);
+// A page a worker already controls is a later visit: nothing to wait for.
+if (globalThis.navigator?.serviceWorker?.controller) firstScreen();
 
 // Points of the open path a measurement reads (performance.getEntriesByName): the kernels open, the app's bytes in hand,
 // its verdict, and its View drawn.
@@ -577,6 +589,8 @@ async function begin() {
       removeEventListener("message", drawn);
       state.shown = true;
       mark("view");
+      // With the editor shown, the editor is the first screen, and says so itself (onDrawn).
+      if (!asked.has("edit")) firstScreen();
       report();
       lift();
     };
@@ -781,18 +795,19 @@ async function begin() {
         onShows: (shows) => { document.documentElement.classList.toggle("ide-previews", shows.includes("preview")); document.documentElement.classList.toggle("ide-terminals", shows.includes("terminal")); },
         // An editor that says when it has drawn is believed; one that does not is taken to have drawn a little after
         // its Explorer first lists a folder (live, below).
-        onDrawn: () => { state.ideDrawn = Math.round(performance.now() - opening); document.documentElement.classList.add("ide-live", "ide-said-drawn"); },
+        onDrawn: () => { state.ideDrawn = Math.round(performance.now() - opening); document.documentElement.classList.add("ide-live", "ide-said-drawn"); firstScreen(); },
         // On this machine, the project on disk may be edited outside the IDE: each change the server serves is read
         // into the workspace, and the IDE is told which files changed.
         onChanged: dev ? (listener) => followDisk(space.workspace, listener) : null,
         onRunning: (listener) => { runningListeners.add(listener); return () => runningListeners.delete(listener); },
       });
       opening = performance.now();
+      if (new URL(entry, location.href).origin === location.origin) firstScreen();
       frame.src = entry;
-      // An open IDE is where check and build are asked for: what the first one needs is fetched now, once the IDE's
-      // own files have had the network, so the first command waits on none of it. Nothing runs until it is asked.
-      const warmToolchain = () => toolchain.warm?.().catch(() => {});
-      if (typeof requestIdleCallback === "function") requestIdleCallback(warmToolchain, { timeout: 5000 }); else setTimeout(warmToolchain, 2000);
+      // An open IDE is where check and build are asked for: what the first one needs (Lean's kernel and its library,
+      // LexLean, prism-code's modules) is fetched once the editor is drawn, so it never takes the network from the
+      // editor's own files, and the first command still waits on none of it. Nothing runs until it is asked.
+      whenOpened.then(() => toolchain.warm?.().catch(() => {}));
       $("ide-mount").hidden = false;
       state.ide = { label: chosen.label, entry, origin: ideOrigin, walled: true };
       runtimeSaid();
@@ -1230,6 +1245,8 @@ if (document.documentElement.classList.contains("studio")) studio();
 relayRead({ relay: null, ice: [], kept: "unreadable" });
 await framed;
 state.ready = true;
+// The start page, or a page that stopped with an error, is as drawn as it will be.
+if (state.welcome === true || state.error !== null) firstScreen();
 
 // The divider between the IDE and the app's preview: dragged, or moved 32 px at a time by the arrow keys; between
 // 280 px and 70 percent of the window for the preview, and kept in this browser.
