@@ -5,7 +5,8 @@
 // and WebKit says so as an error of the page ("Cannot load …/sw.js due to access control checks."). Nothing failed:
 // the page was left, and the next one registers the worker itself. Chromium and Firefox say nothing. Before the
 // registration waited for the first screen it began as the page did and was done long before a test moved on.
-const LEFT_EARLY = /^Cannot load \S*\/sw\.js due to access control checks\.?$/;
+// The address is matched loosely: on the runner WebKit writes it as "http: /127.0.0.1:40045/sw.js", with a space.
+const LEFT_EARLY = /^(?:Error: )?Cannot load .*\/sw\.js due to access control checks\.?$/;
 
 /** Whether `error` is the worker's script cut short by the page being left: not an error of the page under test. */
 export const leftEarly = (error) => LEFT_EARLY.test(String(error?.message ?? error));
