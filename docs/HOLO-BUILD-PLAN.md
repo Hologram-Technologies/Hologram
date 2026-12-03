@@ -55,7 +55,7 @@ Gate 1: a recorded session in each engine (open, New app, ask the agent for a ru
 | 1.11 | Queue, send now, steer, stop; the context ring; compaction | `agent-session.mjs`, the panel | 1.6 | L |
 | 1.12 | The key table. Built: Cursor's meanings for Ctrl+L and Ctrl+Shift+L, cancel, the next mode, and Ctrl+Shift+J for the settings, with a test that holds every bound key to Cursor's | `ide-extension/package.json`, `extension.js`, `media/panel.js`; `test/ide-extension.test.mjs` | in pull request #45. The panel's and the page's own lines were not run (no browser here). Still out: chat keys a browser keeps (Q6), queue keys (needs `steer`), Ctrl+E (Q4) | S |
 | 1.13 | The settings window under Ctrl+Shift+J with Cursor's section names. Built: the key, and `ai.settings`, which shows the shell's own AI settings (#45). Not built: the sections under Cursor's names | `agent-panel.mjs` | the sections need a browser to verify | M |
-| 1.14 | Agents layout and chat tabs | the extension | Q4 | L |
+| 1.14 | Chat tabs in the panel: several chats open at once, a new chat tab, the previous and the next, close. The agents layout is not built: the owner chose the classic editor (Q4) | the extension's panel | Q6 for the keys a browser keeps (new tab, close); the tabs themselves nothing | M |
 | 1.15 | Edit to verdict inside 1,000 ms in each engine: land #32; give WebKit a kept worker or report the miss; a keystroke latency test | `toolchain.mjs`, `test/latency.browser.test.mjs` | #32 landed; Q13 if WebKit misses | M |
 | 1.15a | A LexLean check in the page inside 100 ms: today listing the model's folder through the store costs 160 to 2,100 ms per check, engine by engine. Keep the listing by the workspace's own label, or have the store answer a folder's listing once | `toolchain.mjs`, `workspace-store.mjs` | best done with #32, which holds project files by label | M |
 | 1.16 | Register CP-C28 to C30, C37, C38, CP-M1, M3, M4 at `open`; the planted defects in `agent/model/brief.toml`; `prism-code defects`, `brief`, `build`, `verify` | `agent/` | 1.6 | S |
@@ -98,4 +98,4 @@ Browsers: Playwright 1.56.1 and its three engines are installed globally on this
 
 ## 6. What only the owner can unblock
 
-In the order they hold work up: #26 landing (1.6 and everything after it); Q19b (1.8, and the agent's loop for any new capability); Q4, Q5, Q6 (the window); Q9 and Q10 (how words are amended and numbered); Q1a (the agent's terminal in a code project).
+In the order they hold work up: #26 landing (1.6 and everything after it); Q19b (1.8, and the agent's loop for any new capability); Q5, Q6 (the window's keys); Q9 and Q10 (how words are amended and numbered); Q1a (the agent's terminal in a code project).

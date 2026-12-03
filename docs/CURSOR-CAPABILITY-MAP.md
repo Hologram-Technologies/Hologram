@@ -6,7 +6,7 @@ It extends `docs/CURSOR-PARITY.md` (the plan for Phases 1 to 3, gap rows CP-C1 t
 
 ## 1. Answer
 
-Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 18 are absent, 9 are deliberately different and 5 are out of scope because they need a server. Beside them are 10 capabilities only Holospace has (section 4): 6 on `main`, 1 in an open pull request, 2 partial (LexLean embedded in the editor; any agent starting cold), and 1, projecting full programs from the model, not done.
+Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 17 are absent, 10 are deliberately different and 5 are out of scope because they need a server. Beside them are 10 capabilities only Holospace has (section 4): 6 on `main`, 1 in an open pull request, 2 partial (LexLean embedded in the editor; any agent starting cold), and 1, projecting full programs from the model, not done.
 
 The absent and partial ones need eight new kernel words (proposed HK-75 to HK-82) and two amended ones (HK-61 `ghost`, HK-71 `source`). Section 5 specifies each. Section 6 is the three-phase plan that closes them.
 
@@ -42,7 +42,7 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 | 1 | Editor window: a VS Code workbench with splits, explorer, search, command palette (Ctrl+Shift+P), quick open (Ctrl+P) | agent/agents-window | Prism IDE, pinned by `shell/ide.json`, framed from its own origin | `shell/ide-bridge.mjs`, `test/ide-bridge.test.mjs`, HK-09; tested. The file providers are not yet mounted in the IDE's page (`shell/README.md`, Known limits) | partial |
 | 2 | Start view on an empty project | home page, quickstart | Holo Build's start view: the H, HOLO BUILD, four cards | #30, `test/welcome.browser.test.mjs`; tested in three engines there | PR |
 | 3 | Agent side panel, toggled by Ctrl+I | agent/overview, reference/keyboard-shortcuts | The Agent panel in the secondary side bar | `shell/ide-extension/`, `test/ide-panel.browser.test.mjs`, CP-C3; tested | main |
-| 4 | Agents Window: one workspace across projects, a sidebar of chats by project, chat tabs, tiles, "Toggle Agent layout" (Ctrl+E) | agent/agents-window; cursor.com/changelog/3-0, 3-1 (read 11-30) | Past chats in the panel only | no layout, tabs or tiles found | absent |
+| 4 | Agents Window: one workspace across projects, a sidebar of chats by project, chat tabs, tiles, "Toggle Agent layout" (Ctrl+E) | agent/agents-window; cursor.com/changelog/3-0, 3-1 (read 11-30) | Past chats in the panel only | no layout or tiles: by the owner's answer to Q4, Holo Build matches the classic editor. Chat tabs in the panel are still to build | different |
 | 5 | Keyboard shortcuts (the reference table, 40 rows) | reference/keyboard-shortcuts | 12 bound in `shell/ide-extension/package.json`; Ctrl+L adds to chat, Ctrl+K edits a selection, Ctrl+Shift+L is New Agent | tested for those bound. Missing: Ctrl+E, Ctrl+., Ctrl+Alt+/, Ctrl+Shift+J, Ctrl+Enter force send, Ctrl+Right next word, Ctrl+N or R, T, [, ], W for chats. Differs: Ctrl+Shift+L (Cursor: add selection to the current chat) | partial |
 | 6 | Settings window (Ctrl+Shift+J) with Models, Agents (Approvals & Execution, Auto-Run, Inline Diffs), Tab, Indexing (Ignore Files), General (Privacy Mode), Customize (Rules, Plugins, MCP) | privacy page, run-modes, tab, ignore-file, rules, plugins | AI settings in the shell's own page | `agent-panel.mjs`, `agent-grants.mjs`, `test/agent-grants.test.mjs`; tested. Not Cursor's sections or shortcut | partial |
 | 7 | Import from VS Code in one click: extensions, themes, settings, keybindings | configuration/migrations/vscode | none | not done | absent |
@@ -157,8 +157,8 @@ Row 29 is out of scope because it needs a hosted model service of the vendor's; 
 | main | 3, 11, 12, 17, 22, 28, 30, 36, 39, 40, 46, 47, 50, 51, 52, 54, 57, 58, 62, 64, 70, 74 | 22 |
 | PR | 2, 24 | 2 |
 | partial | 1, 5, 6, 8, 15, 19, 21, 26, 32, 33, 41, 42, 44, 53, 55, 59, 60, 61, 63, 65, 71, 72 | 22 |
-| absent | 4, 7, 9, 10, 13, 14, 18, 20, 23, 25, 27, 31, 34, 43, 48, 49, 66, 73 | 18 |
-| different | 16, 35, 37, 38, 45, 56, 67, 68, 69 | 9 |
+| absent | 7, 9, 10, 13, 14, 18, 20, 23, 25, 27, 31, 34, 43, 48, 49, 66, 73 | 17 |
+| different | 4, 16, 35, 37, 38, 45, 56, 67, 68, 69 | 10 |
 | out | 29, 75, 76, 77, 78 | 5 |
 | total | | 78 |
 
@@ -453,7 +453,7 @@ None is assumed. Each blocks only the work named.
 - **Q1a. Opened by that answer: may an agent run commands in an open project?** A command can write files (`npm install`, a redirect), which the `source` word does not see. Options: no commands there; only commands the person runs; commands as today under HK-30. Blocks: the agent's terminal in open projects.
 - **Q2. What may be called projected, and when?** Until LexLean's Rust validation has a result, may any output be labelled projected, or only "bindings"? Is Rust first accepted as the only target for Phase 3? Blocks: HK-75's `target` gate.
 - **Q3. Certified Rust is produced by LexLean's native compiler; the LexLean in the tab is a check-only build that refuses a production build (LLC0205).** Whether a full build could run in a tab is untested. (#28's plan text gives "about 1.5 GB a module" for native Lean; the LexLean session says that figure is not its own and has no measurement behind it.) Is a run on the person's own device, as a background task, within "100% browser native", or does projection wait until it runs in the tab? Blocks: Phase 3.
-- **Q4. Which Cursor is the familiar one?** The classic Editor window with a side panel, or the Agents Window that Cursor now leads with. Blocks: row 4's layout.
+- **Q4. Which Cursor is the familiar one? Answered 2026-12-03: the classic editor.** The owner's answer, given in the session that wrote this map and recorded as stated, not through the Qortara runtime. Holo Build matches Cursor's Editor window: explorer on the left, editor tabs in the middle, the Agent panel on the right, terminal below. The Agents Window (a workspace across projects, a sidebar of chats by project, tiles, `Toggle Agent layout` on Ctrl+E) is not built: row 4 becomes deliberately different, and what is kept from it is what the classic editor's own panel has: several chats, chat tabs and past chats.
 - **Q5. Ctrl+K.** Follow Cursor today (the selection goes to the agent) or keep Edit Selection, which Cursor retired in 3.28?
 - **Q6. Shortcuts a browser keeps for itself.** Ctrl+N, Ctrl+T and Ctrl+W are Cursor's new chat, new chat tab and close chat; a page cannot take them in the engines I know, which the build session must confirm per engine. Accept other keys, or require an installed app window?
 - **Q7. Hooks.** Stay as signed policy only, with no person-written program run on an agent's events?
