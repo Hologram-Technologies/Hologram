@@ -8,6 +8,7 @@ import { checkPath } from "./workspace.mjs";
 import { machinePieces } from "./machine-pieces.mjs";
 import { machineNet } from "./machine-net.mjs";
 import { labelOf } from "./store.mjs";
+import { nextBand } from "./display-rows.mjs";
 
 const enc = new TextEncoder();
 const CURSOR_QUERY = "\u001b[6n";
@@ -92,8 +93,8 @@ function pumpNet() {
 let lazyStats = null;
 // How the machine has been run: milliseconds inside the emulator, slices, and slices that ended idle.
 const runStats = { ms: 0, slices: 0, idle: 0 };
-// The display's last frame handed to the page (RGBA), to hand over only what changed.
-let lastFrame = null;
+// The display as the page last drew it (the guest's own pixels, packed), to hand over only the rows that changed.
+const shown = { previous: null, width: 0, height: 0 };
 
 // Run the guest in slices of about SLICE_MS and yield between them, so input and messages are never
 // starved. The yield is a message to this worker itself, which no browser delays the way it delays a
@@ -320,10 +321,11 @@ const handlers = {
     return true;
   },
   /**
-   * What the machine's display shows, when it changed since the last frame asked for: { width, height,
-   * pixels } with pixels RGBA, handed over. Null without a display, or with nothing new.
+   * What changed on the machine's display since the last frame asked for: { width, height, y0, rows, pixels }, the
+   * band of rows from the first that changed to the last, pixels as the guest keeps them (B, G, R, unused), handed
+   * over. A new mode, or `full`, gives the whole screen. Null without a display, or with nothing new.
    */
-  frame() {
+  frame({ full = false } = {}) {
     // A legacy PC draws its text, CGA, EGA and VGA modes into a frame of its own on request; a machine
     // whose guest draws its frame itself has nothing to do here.
     machine?.refreshDisplay?.();
@@ -331,21 +333,17 @@ const handlers = {
     if (!mode) return null;
     const [width, height, bpp, line, first] = mode;
     if (bpp !== 32) return null;
-    // The framebuffer is a view of the emulator's memory: copied at once, as B, G, R, unused.
-    const raw = new Uint32Array(machine.framebuffer().slice().buffer, first * line * 4);
-    const pixels = new Uint32Array(width * height);
-    let changed = !lastFrame || lastFrame.length !== pixels.length;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0, s = y * line, d = y * width; x < width; x++) {
-        const p = raw[s + x];
-        const q = (0xff000000 | (p & 0xff00) | ((p >>> 16) & 0xff) | ((p & 0xff) << 16)) >>> 0;
-        if (!changed && lastFrame[d + x] !== q) changed = true;
-        pixels[d + x] = q;
-      }
-    }
-    if (!changed) return null;
-    lastFrame = pixels.slice();
-    return { width, height, pixels: pixels.buffer, transfer: [pixels.buffer] };
+    // The framebuffer is a view of the emulator's memory, read at once: compared where it is, and only the rows
+    // that changed are copied out (display-rows.mjs). A view not on a 4-byte boundary is copied first.
+    const fb = machine.framebuffer();
+    if (!fb) return null;
+    const start = first * line * 4;
+    const words = Math.floor((fb.byteLength - start) / 4);
+    if (words < (height - 1) * line + width) return null;
+    const raw = (fb.byteOffset + start) % 4 === 0 ? new Uint32Array(fb.buffer, fb.byteOffset + start, words) : new Uint32Array(fb.slice(start, start + words * 4).buffer);
+    if (full) shown.previous = null;
+    const band = nextBand(shown, raw, line, width, height);
+    return band && { ...band, transfer: [band.pixels] };
   },
   /** Keyboard and tablet events for the display's input: [device, kind, code, value] each (evdev's). */
   inputs({ events }) {

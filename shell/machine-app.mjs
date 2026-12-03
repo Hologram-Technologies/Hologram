@@ -245,12 +245,13 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       return { write: (text) => call("input", { text: String(text) }), close: () => { if (listeners.delete(listener)) terminals--; } };
     },
     /**
-     * The machine's display and its input (machine-display.mjs draws one): `frame()` resolves to
-     * { width, height, pixels } (RGBA) when the screen changed, else null; `send(events)` hands the
-     * keyboard (device 0) and tablet (1) evdev events, [device, kind, code, value] each.
+     * The machine's display and its input (machine-display.mjs draws one): `frame({ full })` resolves to
+     * { width, height, y0, rows, pixels } when the screen changed, else null: the rows y0 to y0 + rows that
+     * changed, pixels as the guest keeps them (B, G, R, unused); a new mode or `full` gives all of them.
+     * `send(events)` hands the keyboard (device 0) and tablet (1) evdev events, [device, kind, code, value] each.
      */
     display: {
-      frame: () => call("frame"),
+      frame: ({ full = false } = {}) => call("frame", { full }),
       send: (events) => call("inputs", { events }),
     },
     stop: () => { process.terminate(); URL.revokeObjectURL(moduleUrl); },

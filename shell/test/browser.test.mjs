@@ -2005,6 +2005,57 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   });
 }
 
+// A machine's screen (machine-display.mjs): holo-linux's FreeDOS, a legacy PC with a display, is drawn on the page's
+// canvas. The worker hands over only the rows that changed (display-rows.mjs): the whole screen once, then a band for
+// what the guest redraws (its blinking cursor, a typed line), nothing for a screen that stays the same.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a legacy PC's screen is drawn from the rows that changed, and keys typed on it reach the machine`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=freedos`);
+      await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 120_000 });
+      assert.equal(await page.evaluate(() => window.holospace.error), null);
+      await page.waitForFunction(() => window.holospace.displayStatus?.().frames >= 1, null, { timeout: 60_000 });
+      const { width, height } = await page.evaluate(() => window.holospace.machine.display);
+      const whole = width * height * 4;
+      const status = () => page.evaluate(() => window.holospace.displayStatus());
+      const first = await status();
+      assert.ok(["webgpu", "2d"].includes(first.backend), first.backend);
+      console.log(`# ${name}: the screen is drawn with ${first.backend}, ${width}x${height}, its first frame ${first.bytes} bytes`);
+
+      // A screen left alone: frames asked for once a display refresh, and only a blinking cursor's rows come back.
+      await new Promise((done) => setTimeout(done, 2000));
+      const idle = await status();
+      const idleFrames = idle.frames - first.frames;
+      const idleBytes = idle.bytes - first.bytes;
+      assert.ok(idle.requests - first.requests > 20, `frames are asked for once a display refresh (${idle.requests - first.requests} in 2 s)`);
+      if (idleFrames > 0) assert.ok(idleBytes / idleFrames < whole, `an idle screen's frames are bands, not the whole screen (${idleBytes / idleFrames} bytes)`);
+      console.log(`# ${name}: idle for 2 s: ${idle.requests - first.requests} asked, ${idleFrames} drawn, ${idleFrames ? Math.round(idleBytes / idleFrames) : 0} bytes a frame (the whole screen is ${whole})`);
+
+      // Keys typed on the canvas reach DOS, and what it echoes is drawn as bands.
+      await page.locator("#screen").click();
+      await page.keyboard.type("ver\n", { delay: 60 });
+      await page.waitForFunction((before) => window.holospace.displayStatus().frames > before + 2, idle.frames, { timeout: 30_000 });
+      await new Promise((done) => setTimeout(done, 1000));
+      const typed = await status();
+      const typedFrames = typed.frames - idle.frames;
+      const typedBytes = typed.bytes - idle.bytes;
+      assert.ok(typedBytes / typedFrames < whole, `a typed line's frames are bands (${typedBytes / typedFrames} bytes)`);
+      console.log(`# ${name}: typing "ver": ${typedFrames} frames drawn, ${Math.round(typedBytes / typedFrames)} bytes a frame`);
+      // On a 2D canvas the screen can be read back: DOS's text on its background, more than one color.
+      if (typed.backend === "2d") {
+        const colors = await page.evaluate(() => { const c = document.getElementById("screen"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; const seen = new Set(); for (let i = 0; i < d.length; i += 4) seen.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); return seen.size; });
+        assert.ok(colors > 1, "the screen shows something");
+      }
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
 // Debian 13, as Debian ships it (its own 6.12 kernel, initrd and systemd), in the same catalog: #os=debian resumes it by
 // name at root's shell, and it answers as Debian does.
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {

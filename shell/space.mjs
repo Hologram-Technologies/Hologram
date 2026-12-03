@@ -533,6 +533,8 @@ async function begin() {
         state.machine.display = { width: frame.width, height: frame.height };
       } });
       addEventListener("pagehide", () => screen.stop());
+      // How the screen is drawn, for a test or a look at it: "webgpu" or "2d", the frames drawn and their bytes.
+      window.holospace.displayStatus = () => ({ backend: screen.backend, frames: screen.frames, requests: screen.requests, bytes: screen.bytes, bytesPerFrame: screen.bytesPerFrame });
     }
   }
   const answer = machine !== null ? (request) => machine.run(request) : async (request) => (await runner.step(request)).at(-1) ?? "";
