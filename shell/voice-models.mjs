@@ -64,20 +64,20 @@ export const VOICE_STREAM = Object.freeze({ ...VOICE, name: "Pocket TTS (english
   streamDecoder: { label: "blake3:dec7919420bf39e1968468cdaffed5cd45fbb8201fd58678bcf731ef79f1feee", sources: [`${POCKET}mimi_decoder_int8.onnx`] },
   streamTokenizer: { label: "blake3:4258812f968aedbfc2a5c6f84b0da6f507eea1beeebdfb7bf05fff2c90dbb99e", sources: [`${POCKET}tokenizer.model`] },
   streamMeta: { label: "blake3:f8b67c051008c2ff6fe409d73e29a764f8fe857fb140c530962591c8db22496e", sources: [`${POCKET_DEMO}bundle.json`] },
-  // Q's voice, made in the tab by the export's own encoder from its recording: an unnamed speaker of the CSTR VCTK
-  // Corpus (p244, sentence 23, as Kyutai publishes it enhanced; kyutai/tts-voices at 323332d3), CC-BY-4.0. So a tab
-  // fetches this one recording, and not the export's voices file, which also holds voices it may not use.
+  // Q's voice, made in the tab by the export's own encoder from its recording: the voice actor Alba MacKenna's
+  // "casual" (kyutai/tts-voices at 323332d3, alba-mackenna/casual.wav), CC-BY-4.0. So a tab fetches this one
+  // recording, and not the export's voices file, which also holds voices it may not use.
   streamEncoder: { label: "blake3:c3b068351447ae7c3e629dcdbe77fe5c881102eb9d0afea016f462fa0a8e8580", sources: [`${POCKET}mimi_encoder_int8.onnx`] },
   streamBos: { label: "blake3:21498f1dc9494e8c35476493aa3cc6f6c8bbbccfbc371db531e950fafb7791dc", sources: [`${POCKET}bos_before_voice.npy`] },
-  streamClip: { label: "blake3:f2ead338d3481cfd822b4d146ef6e9bd0a4f8ef0e48571ffcff138013e80ad14", sources: [`${HF}kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/vctk/p244_023_enhanced.wav`] },
+  streamClip: { label: "blake3:bef6a4faedbc176e4c1416158f719423e37b8324540f98b613c40347c4a23c48", sources: [`${MANNERS}casual.wav`] },
 } });
 /** The export's eight voices in one file (52 MB): fetched only where a voice is asked for by name, on the test page. */
 export const VOICE_NAMED = Object.freeze({ ...VOICE, name: "Pocket TTS, its voices file", licence: "CC-BY-4.0, CC0; two of its voices CC-BY-NC-4.0 and never opened", files: {
   streamVoices: { label: "blake3:6b9ac1e01ddd339f593b76e1c4a82501146025b461fe71cc92db94485f8866d5", sources: [`${POCKET_DEMO}voices.bin`] },
 } });
 /**
- * The other manners of speaking of one of those voices (alba): two recordings of the same speaker, Alba MacKenna
- * (kyutai/tts-voices at 323332d3, CC-BY-4.0). Fetched only where that voice is the one asked for.
+ * The other manners of speaking of Q's voice (alba): two more recordings of the same speaker, Alba MacKenna
+ * (kyutai/tts-voices at 323332d3, CC-BY-4.0).
  */
 export const VOICE_MANNERS = Object.freeze({ ...VOICE, name: "Pocket TTS, manners of alba", licence: "CC-BY-4.0", files: {
   mannerGentle: { label: "blake3:cff6b78a5082ee0a45c93b0ab112325afea8312235025713e634424f56d8abd4", sources: [`${MANNERS}a-moment-by.wav`] },
@@ -103,7 +103,8 @@ export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch
   large ??= await largeHearingHere(kernels);
   stream ??= await streamingVoiceHere(kernels);
   // A page given the streaming voice fetches that one; the other is fetched later only if it does not speak rightly.
-  const sets = [VOICE, large ? HEAR_LARGE : HEAR_SMALL, stream ? VOICE_STREAM : gpu ? VOICE_GPU : VOICE_CPU];
+  // (With the streaming voice, its two other manners: Q's voice is the one that has them.)
+  const sets = [VOICE, large ? HEAR_LARGE : HEAR_SMALL, stream ? VOICE_STREAM : gpu ? VOICE_GPU : VOICE_CPU, ...(stream ? [VOICE_MANNERS] : [])];
   const model = { ...VOICE, files: Object.assign({}, ...sets.map((s) => s.files)) };
   const got = await openPinned({ kernels, store, fetch, approval, model, tables });
   if (got.answer !== "run") return { answer: got.answer, size: got.size };

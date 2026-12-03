@@ -27,7 +27,7 @@ export const FILES = Object.freeze({
   ttsFp32: "kokoro_fp32.onnx", ttsCpu: "kokoro_q8f16.onnx",
   streamConditioner: "pocket_conditioner.onnx", streamMain: "pocket_main.onnx", streamFlow: "pocket_flow.onnx", streamDecoder: "pocket_decoder.onnx",
   streamMeta: "pocket_bundle.json", streamTokenizer: "pocket_tokenizer.model", streamVoices: "pocket_voices.bin",
-  streamEncoder: "pocket_encoder.onnx", streamBos: "pocket_bos.npy", streamClip: "pocket_voice_fantine.wav", mannerGentle: "pocket_manner_gentle.wav", mannerLively: "pocket_manner_lively.wav",
+  streamEncoder: "pocket_encoder.onnx", streamBos: "pocket_bos.npy", streamClip: "pocket_voice_alba.wav", mannerGentle: "pocket_manner_gentle.wav", mannerLively: "pocket_manner_lively.wav",
   turn: "smart_turn.onnx",
   llm: "qwen2.5-0.5b-instruct-q4_0.gguf", llmWasm: "wllama.wasm", llmCompat: "wllama-compat.wasm", llmModule: "wllama.index.js",
 });
@@ -55,18 +55,18 @@ export const streamingVoiceHere = async (kernels, threads = threadsHere()) => (a
  * kyutai/pocket-tts-without-voice-cloning's README and kyutai/tts-voices):
  *   marius, javert   volunteers' donated voices, CC0 (voice-donations/Selfie.wav, Butter.wav)
  *   azelma, eponine, fantine   unnamed speakers of the VCTK corpus, CC-BY-4.0
- *   alba   the voice actor Alba MacKenna, CC-BY-4.0: a named person, so not Q's voice unless the owner says so
+ *   alba   the voice actor Alba MacKenna, CC-BY-4.0 (alba-mackenna/casual.wav): a named person, and Q's voice by the
+ *          owner's choice
  * The same file also holds cosette and jean, made from recordings licensed for non-commercial use only (Expresso,
  * EARS): they are never opened.
  */
-export const STREAM_VOICES = Object.freeze(["fantine", "eponine", "azelma", "marius", "javert", "alba"]);
+export const STREAM_VOICES = Object.freeze(["alba", "fantine", "eponine", "azelma", "marius", "javert"]);
 /**
- * Q's voice where it streams: an unnamed speaker of the VCTK corpus (p244), CC-BY-4.0. Of the voices of no named
- * person, the three from VCTK said every test sentence so that it was transcribed back word for word; the two
- * donated ones each lost words in one of four (docs/SPEECH-TO-SPEECH-TEST.md, section 19). The owner chose
- * this one of the three by ear (2026-12-03).
+ * Q's voice where it streams: alba, the voice actor Alba MacKenna's (CC-BY-4.0, credited on the page and in
+ * docs/SPEECH-TO-SPEECH.md). The owner chose it by ear from all six, knowing it is a named person's
+ * (2026-12-03; docs/SPEECH-TO-SPEECH-TEST.md, section 21). It is the one voice with other manners of speaking.
  */
-export const STREAM_VOICE = "fantine";
+export const STREAM_VOICE = "alba";
 /** The one voice with other manners of speaking: they are recordings of the same speaker, so no other voice has them. */
 const VOICE_WITH_MANNERS = "alba";
 

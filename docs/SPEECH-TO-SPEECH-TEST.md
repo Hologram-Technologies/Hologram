@@ -569,3 +569,11 @@ The export's voices file (52 MB) holds eight voices, two of them made from recor
 Also fixed, found by the pull request's own checks: two lists in `shell/test/browser.test.mjs` named the kernels and words a page loads and did not have the voice kernel's (its holo in `library.json`, and its words beside the agent's). Both had failed in all three browsers since the voice kernel went in.
 
 The owner listened and kept fantine as Q's voice (2026-12-03).
+
+## 21. Q's voice is Alba MacKenna's
+
+The owner listened to all six usable voices (`docs/speech-to-speech-test/voice-samples/index.html` in a checkout) and chose alba, knowing it is the voice of a named voice actor, Alba MacKenna (CC-BY-4.0, credited on the page and in `docs/SPEECH-TO-SPEECH.md`). This replaces section 19's fantine.
+
+* Made in the tab from her own recording ("Casual", `alba-mackenna/casual.wav`, 1 MB, pinned by BLAKE3), as section 20 made fantine's: the export's voices file is still not fetched for Q.
+* Her two other recordings are Q's gentle and lively manners again (section 18), fetched with the voice, since they are the same speaker.
+* The end-to-end test passes with it. In one run the editor's voice showed gaps of up to 1.2 s between parts of a long answer; two runs again gave none. The machine was loaded (68% CPU) by other work at the time; it is reported here and not explained.

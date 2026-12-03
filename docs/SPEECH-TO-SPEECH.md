@@ -104,7 +104,6 @@ Each is fetched only after the person's yes, from a pinned revision (a commit of
 | Moonshine Base (speech to text, small) | Useful Sensors | MIT | as pinned there |
 | Silero VAD | Silero | MIT | as pinned there |
 | Smart Turn v3.2 (whether a turn has ended) | Pipecat (Daily) | BSD-2-Clause | `pipecat-ai/smart-turn-v3` at `f766f81d` |
-| Q's streaming voice (speaker p244, unnamed; sentence 23), made in the tab from this one recording | CSTR VCTK Corpus, University of Edinburgh; published enhanced by Kyutai | CC-BY-4.0 | `kyutai/tts-voices` at `323332d3`, `vctk/p244_023_enhanced.wav` |
-| Two recordings, "A Moment By" and "Announcer" (gentle and lively manners, only where the voice "alba" is chosen) | voice-acted by Alba MacKenna, published by Kyutai | CC-BY-4.0 | `kyutai/tts-voices` at `323332d3`, `alba-mackenna/` |
+| Q's streaming voice, made in the tab from one recording ("Casual"), and its gentle and lively manners from two more ("A Moment By", "Announcer") | voice-acted by Alba MacKenna, published by Kyutai | CC-BY-4.0 | `kyutai/tts-voices` at `323332d3`, `alba-mackenna/` |
 
 CC-BY-4.0 asks that the maker be credited: this table is that credit in the documents, and `shell/voice.html` carries it on the page. The home and the editor do not show it yet; a line in their settings or about page is owed before voice ships there.

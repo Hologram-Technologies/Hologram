@@ -33,7 +33,7 @@ export const VOICE_FILES = [
   ["smart_turn.onnx", `${HF}pipecat-ai/smart-turn-v3/resolve/f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx`, 8679182, "2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f"],
   ["pocket_encoder.onnx", `${POCKET}mimi_encoder_int8.onnx`, 20779616, "abb46f1ad0b83c3840fe38c3652ab0eda7d1d97a63f1953bbbff5d04d8f4c855"],
   ["pocket_bos.npy", `${POCKET}bos_before_voice.npy`, 4224, "f46edf4f7007b7ba4ea58831f49d003e59e167b4641c44bb3addfe9231a780b1"],
-  ["pocket_voice_fantine.wav", `${HF}kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/vctk/p244_023_enhanced.wav`, 674852, "5f07d4e2a3f20a15572aae885156b43ef3fc12ef3812996fd135680d9956448b"],
+  ["pocket_voice_alba.wav", `${MANNERS}casual.wav`, 958542, "46264e83cb99115c3d210260e029117566d9c64f20266d10daa78107759ede3e"],
   ["pocket_manner_gentle.wav", `${MANNERS}a-moment-by.wav`, 958542, "a1805f0e3610f0d5985f4abb51979620a012899e810019960310944bbcba509d"],
   ["pocket_manner_lively.wav", `${MANNERS}announcer.wav`, 958542, "e8b55193435db043833dda62fb759ee2779ace195811340ee8d28c7c4a4ccc24"],
   ["pocket_conditioner.onnx", `${POCKET}text_conditioner_int8.onnx`, 16388384, "24c0642bff11a4e1435c004d0c2aa6c68e093fadfa35f0f0dba849ac67f25ac3"],
