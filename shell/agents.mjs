@@ -112,6 +112,7 @@ function shown() {
   const start = $("start");
   start.replaceChildren(new Option("Start from scratch", ""), ...list.map((p) => new Option(p.name, p.id)));
   start.value = project?.id ?? "";
+  $("start-name").textContent = project ? (list.find((p) => p.id === project.id)?.name ?? "This project") : "Start from scratch";
   $("projects").replaceChildren(...list.flatMap((p) => {
     const row = Object.assign(document.createElement("button"), { type: "button", className: "row" });
     row.dataset.project = p.id;
@@ -144,7 +145,21 @@ async function commands() {
   if (state.ready) post({ type: "commands", commands: list });
 }
 
+// Where the panel says an empty chat's composer is: the pickers are put just above it, and back in their row once
+// something has been said.
+function place(m) {
+  const where = $("where");
+  const floating = m.fresh === true && Number.isFinite(m.top) && Number.isFinite(m.left);
+  where.classList.toggle("floating", floating);
+  if (!floating) { where.style.top = where.style.left = where.style.width = ""; return; }
+  const frame = $("chat").getBoundingClientRect(), within = $("main").getBoundingClientRect();
+  where.style.left = `${frame.left - within.left + m.left}px`;
+  where.style.width = `${Math.max(0, frame.width - 2 * m.left)}px`;
+  where.style.top = `${Math.max(0, frame.top - within.top + m.top - where.offsetHeight - 4)}px`;
+}
+
 async function fromPanel(m) {
+  if (m.type === "layout") { place(m); return; }
   try {
     if (m.type === "ready") {
       state.ready = true;
@@ -203,6 +218,72 @@ window.addEventListener("message", (event) => {
 $("chat").src = "./agents-panel.html";
 $("new-chat").addEventListener("click", () => choose(""));
 $("start").addEventListener("change", () => choose($("start").value));
+
+// The pickers (docs/GROK-BUILD-OBSERVED.md): each opens a small panel under itself, with a search over what it lists.
+// What is chosen is kept in the page's two selects, as before; the panel is only how a person chooses.
+const SVG = "http://www.w3.org/2000/svg";
+const glyph = (d) => { const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS(SVG, "path"); p.setAttribute("d", d); s.append(p); return s; };
+const TICK = "M5 12.5l4.5 4.5L19 7.5", PLUS = "M12 5v14M5 12h14", FOLDER = "M4 7h6l2 2h8v9H4z", LAPTOP = "M5 6h14v9H5zM3 18h18";
+let picking = null;
+function closePick() {
+  if (!picking) return;
+  $("pick").hidden = true;
+  $("pick-back").hidden = true;
+  picking.setAttribute("aria-expanded", "false");
+  picking = null;
+}
+function openPick(button, { placeholder = null, groups }) {
+  if (picking === button) return closePick();
+  closePick();
+  picking = button;
+  button.setAttribute("aria-expanded", "true");
+  const search = $("pick-search");
+  search.hidden = placeholder === null;
+  search.placeholder = placeholder ?? "";
+  search.value = "";
+  const draw = () => {
+    const wanted = search.value.trim().toLowerCase();
+    const rows = [];
+    for (const group of groups()) {
+      const options = group.options.filter((o) => wanted === "" || o.name.toLowerCase().includes(wanted));
+      if (!options.length) continue;
+      rows.push(Object.assign(document.createElement("h4"), { textContent: group.title }));
+      for (const o of options) {
+        const row = Object.assign(document.createElement("button"), { type: "button", className: "opt" });
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", String(o.chosen === true));
+        row.append(glyph(o.icon), Object.assign(document.createElement("span"), { className: "name", textContent: o.name }));
+        if (o.age) row.append(Object.assign(document.createElement("span"), { className: "age", textContent: o.age }));
+        if (o.chosen) row.append(glyph(TICK));
+        row.addEventListener("click", () => { closePick(); o.pick(); });
+        rows.push(row);
+      }
+    }
+    $("pick-list").replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement("div"), { className: "none", textContent: "Nothing by that name." })]));
+  };
+  search.oninput = draw;
+  draw();
+  const pick = $("pick");
+  pick.hidden = false;
+  $("pick-back").hidden = false; // over the chat's frame, so a press there closes the panel and is not lost in the frame
+  const at = button.getBoundingClientRect(), within = $("main").getBoundingClientRect();
+  pick.style.left = `${Math.max(8, Math.min(at.left - within.left, within.width - pick.offsetWidth - 8))}px`;
+  pick.style.top = `${at.bottom - within.top + 6}px`;
+  (search.hidden ? pick.querySelector(".opt") : search)?.focus({ preventScroll: true });
+}
+$("start-pick").addEventListener("click", () => openPick($("start-pick"), {
+  placeholder: "Search projects…",
+  groups: () => [
+    { title: "Recents", options: [{ name: "Start from scratch", icon: PLUS, chosen: !state.open, pick: () => choose("") }] },
+    { title: "Projects", options: remembered().map((p) => ({ name: p.name, icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
+  ],
+}));
+$("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: () => [{ title: "Run on", options: [{ name: "This tab", icon: LAPTOP, chosen: true, pick: () => {} }] }] }));
+// Escape closes it. Focus is not held on the button: in Firefox a button of this page that keeps the focus stops the
+// next press on the chat's message box from focusing it, and the message box is where a person goes next.
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && picking) { event.preventDefault(); const was = picking; closePick(); was.blur(); } });
+document.addEventListener("pointerdown", (event) => { if (picking && !event.target.closest("#pick, .picker")) closePick(); });
+$("pick-back").addEventListener("pointerdown", closePick);
 // Customize: this page's own AI settings (keys, models, what an agent may do), which a new project begins with.
 let settingsOpened = null;
 $("customize").addEventListener("click", async () => {

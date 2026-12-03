@@ -42,10 +42,10 @@
   }
 
   const MODES = [
-    { id: "agent", name: "Agent", icon: "agent", hint: "Ctrl+I", placeholder: "Plan, @ for context, / for commands" },
-    { id: "plan", name: "Plan", icon: "plan", hint: "", placeholder: "Describe what to plan. Nothing is changed until you build it." },
-    { id: "debug", name: "Debug", icon: "debug", hint: "", placeholder: `Describe the bug. ${AGENT} reads, runs and checks.` },
-    { id: "ask", name: "Ask", icon: "ask", hint: "", placeholder: "Ask about your code. Nothing is changed." },
+    { id: "agent", name: "Agent", icon: "agent", hint: "Ctrl+I", placeholder: "Plan, Build, / for commands, @ for context" },
+    { id: "plan", name: "Plan", icon: "plan", hint: "", does: "Generate an implementation plan", placeholder: "Describe what to plan. Nothing is changed until you build it." },
+    { id: "debug", name: "Debug", icon: "debug", hint: "", does: "Pinpoint the root cause of an issue", placeholder: `Describe the bug. ${AGENT} reads, runs and checks.` },
+    { id: "ask", name: "Ask", icon: "ask", hint: "", does: "Answer questions without making edits", placeholder: "Ask about your code. Nothing is changed." },
   ];
   const COMMANDS = [
     { name: "/check", text: "Run prism.check on the app and fix what it reports until every theorem is proved." },
@@ -81,7 +81,20 @@
   const empty = el("div", { class: "empty" });
   const chips = el("div", { class: "chips" });
   const input = el("textarea", { rows: "3", "aria-label": `Message ${AGENT}`, spellcheck: "true" });
-  const modeBtn = el("button", { class: "pick mode", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modeMenu()) } });
+  // The composer as an agent window lays it out: a + at the left that holds the modes and what can be attached; the
+  // mode as a chip beside it only when it is not the default; the model and send at the right.
+  const setMode = (id) => { state.mode = id; persist(); paint(); input.focus(); };
+  const plusMenu = () => [
+    ...MODES.filter((m) => m.id !== "agent").map((m) => ({ name: m.name, icon: m.icon, hint: m.does, checked: m.id === state.mode, run: () => setMode(m.id === state.mode ? "agent" : m.id) })),
+    { label: "Add" },
+    { name: "Context", icon: "at", hint: "@", run: () => setTimeout(() => openMenu(plusBtn, contextMenu(""), { below: true }), 0) },
+    { name: "Search the web", icon: "globe", hint: "", run: () => addPill({ web: true }) },
+    { name: "Attach an image", icon: "image", hint: "paste or drop", run: () => notice("Paste or drop an image into the message.") },
+  ];
+  const plusBtn = el("button", { class: "icon plus", title: "Modes, context and attachments", "aria-label": "Add", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, plusMenu(), { below: true }) } }, icon("plus"));
+  const modeBtn = el("button", { class: "pick mode", "aria-haspopup": "menu", on: { click: (e) => (e.target.closest(".drop") ? setMode("agent") : openMenu(e.currentTarget, modeMenu())) } });
+  // The most likely next mode, one press away, under an empty chat's composer.
+  const suggest = el("button", { class: "suggest", title: "Plan first: nothing is changed until you build it (Shift+Tab)", on: { click: () => setMode("plan") } }, el("span", { text: "Plan New Idea" }), el("span", { class: "kbd", text: "⇧Tab" }));
   const modelBtn = el("button", { class: "pick", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modelMenu()) } });
   const send = el("button", { class: "send", "aria-label": "Send", title: "Send (Enter)", on: { click: () => (state.running ? stop() : submit()) } });
   // The context ring: how full the model's window was at the agent's last request, for the chat that is open.
@@ -94,6 +107,19 @@
   }
   const RING = 2 * Math.PI * 7;
   const PARTS = [["rules", "Rules"], ["files", "Files"], ["tools", "Tools"], ["pinned", "Your messages"], ["turns", `${AGENT}'s turns`], ["results", "Tool results"], ["summaries", "Summaries"]];
+  // Where the composer is, told to the host when it changes: a page that frames the panel lines its own controls up
+  // with it (the home's pickers sit just above an empty chat's composer).
+  let laid = "";
+  function told() {
+    requestAnimationFrame(() => {
+      const box = composer.getBoundingClientRect();
+      const now = `${app.classList.contains("fresh")}:${Math.round(box.top)}:${Math.round(box.left)}`;
+      if (now === laid) return;
+      laid = now;
+      vscode.postMessage({ type: "layout", fresh: app.classList.contains("fresh"), top: Math.round(box.top), left: Math.round(box.left) });
+    });
+  }
+  window.addEventListener("resize", told);
   function paintRing() {
     const c = state.tabs[state.tab].context;
     ring.hidden = !c || !(c.window > 0);
@@ -109,19 +135,19 @@
     ring.setAttribute("aria-label", said);
     ring.dataset.percent = String(Math.round(share * 100));
   }
-  const controls = el("div", { class: "controls" }, modeBtn, modelBtn, el("span", { class: "spacer" }), ring,
-    el("button", { class: "icon", title: "Add context (@)", "aria-label": "Add context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at")),
-    el("button", { class: "icon", title: "Search the web", "aria-label": "Search the web", on: { click: () => addPill({ web: true }) } }, icon("globe")),
-    el("button", { class: "icon", title: "Add an image (paste or drop)", "aria-label": "Add an image", on: { click: () => notice("Paste or drop an image into the message.") } }, icon("image")),
-    send);
+  const controls = el("div", { class: "controls" }, plusBtn, modeBtn, el("span", { class: "spacer" }), ring, modelBtn, send);
   const composer = el("div", { class: "composer" }, chips, input, controls);
-  app.append(head, thread, empty, composer);
+  app.append(head, thread, empty, composer, suggest);
 
   // ---- painting ---------------------------------------------------------------------------------------------------
   const ages = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${Math.max(m, 1)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
   function paint() {
     const mode = MODES.find((m) => m.id === state.mode);
-    modeBtn.replaceChildren(icon(mode.icon), el("span", { text: mode.name }), mode.hint ? el("span", { class: "kbd", text: mode.hint }) : null, icon("chev"));
+    modeBtn.replaceChildren(icon(mode.icon), el("span", { text: mode.name }), el("span", { class: "drop", role: "button", "aria-label": `Leave ${mode.name} mode`, title: "Back to the default mode", text: "×" }));
+    modeBtn.hidden = mode.id === "agent";
+    modeBtn.dataset.mode = mode.id;
+    composer.dataset.mode = mode.id;
+    suggest.hidden = !(state.thread.length === 0 && mode.id === "agent" && !state.running);
     modelBtn.replaceChildren(el("span", { text: state.model }), icon("chev"));
     input.placeholder = state.running ? "Enter to queue, Ctrl+Enter to send now" : state.thread.length ? "Add a follow-up" : mode.placeholder;
     paintRing();
@@ -134,9 +160,10 @@
     tabs.replaceChildren(...state.tabs.map((x, i) => el("div", { class: `tab${i === state.tab ? " active" : ""}${state.running != null && tabOf(state.running) === x ? " working" : ""}` },
       el("button", { class: i === state.tab ? "title" : "label", role: "tab", "aria-selected": String(i === state.tab), title: x.title, text: x.title, on: { click: () => show(i) } }),
       state.tabs.length > 1 ? el("button", { class: "close", "aria-label": `Close ${x.title}`, title: "Close", on: { click: () => closeTab(i) } }, "×") : null)));
-    chips.replaceChildren(el("button", { class: "chip add-context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at"), "Add Context"),
-      ...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
+    chips.hidden = state.pills.length === 0;
+    chips.replaceChildren(...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
     app.classList.toggle("fresh", state.thread.length === 0);
+    told();
     thread.hidden = state.thread.length === 0;
     empty.hidden = state.thread.length > 0;
     if (!state.thread.length) {
@@ -255,7 +282,7 @@
 
   // ---- menus ------------------------------------------------------------------------------------------------------
   function closeMenu() { state.menu?.node.remove(); state.menu = null; }
-  function openMenu(anchor, items, { above = true } = {}) {
+  function openMenu(anchor, items, { above = true, below = false } = {}) {
     closeMenu();
     const node = el("div", { class: "menu", role: "menu" });
     let active = items.findIndex((x) => !x.label);
@@ -266,7 +293,9 @@
     document.body.append(node);
     const r = anchor.getBoundingClientRect(), h = node.getBoundingClientRect().height;
     node.style.left = `${Math.max(6, Math.min(r.left, innerWidth - node.offsetWidth - 6))}px`;
-    node.style.top = `${above && r.top - h - 6 > 0 ? r.top - h - 6 : r.bottom + 6}px`;
+    // `below`: under the anchor when there is room there (an empty chat's composer mid-window), else over it.
+    const under = below ? r.bottom + h + 6 <= innerHeight : !(above && r.top - h - 6 > 0);
+    node.style.top = `${under ? r.bottom + 6 : Math.max(6, r.top - h - 6)}px`;
     state.menu = { node, items, move: (d) => { const n = items.length; for (let k = 0; k < n; k += 1) { active = (active + d + n) % n; if (!items[active].label) break; } draw(); }, pick: () => { const it = items[active]; if (it && !it.label) { closeMenu(); it.run(); } } };
   }
   const modeMenu = () => MODES.map((m) => ({ name: m.name, icon: m.icon, hint: m.hint, checked: m.id === state.mode, run: () => { state.mode = m.id; persist(); paint(); input.focus(); } }));
@@ -453,6 +482,8 @@
     const at = /(?:^|\s)@([^\s@]*)$/.exec(before), slash = /^\/([a-z]*)$/.exec(before);
     if (at) openMenu(input, contextMenu(at[1])); else if (slash) openMenu(input, commandMenu(slash[1])); else if (state.menu) closeMenu();
   });
+  // Escape closes an open menu wherever the focus is (a menu opened from a button leaves it on the button).
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.menu && document.activeElement !== input) { e.preventDefault(); closeMenu(); input.focus(); } });
   input.addEventListener("keydown", (e) => {
     if (state.menu) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); state.menu.move(e.key === "ArrowDown" ? 1 : -1); return; }

@@ -80,15 +80,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const shot = async (what) => { if (!shots) return; shooting = true; await p.screenshot({ path: `${shots}/${name}-${what}.png`, caret: "initial" }); await p.waitForTimeout(50); shooting = false; };
       await p.goto(url);
       await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
-      assert.equal(await p.getAttribute("textarea", "placeholder"), "Plan, @ for context, / for commands");
+      assert.equal(await p.getAttribute("textarea", "placeholder"), "Plan, Build, / for commands, @ for context");
       // A new chat as Cursor lays it out: the composer is the last thing in the panel, docked to its bottom edge, and
       // the past chats sit above it.
       const at = await p.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(); return { app: box(".app").bottom, composer: box(".composer").bottom, past: box(".past").bottom, top: box(".composer").top }; });
       assert.ok(at.app - at.composer <= 14, `the composer ends ${at.app - at.composer}px above the panel's bottom`);
       assert.ok(at.past <= at.top, "the past chats are above the composer");
-      // The mode menu: Agent, Plan, Debug, Ask, the current one checked.
-      await p.click(".pick.mode");
-      assert.deepEqual(await p.$$eval(".menu .item span:not(.hint)", (n) => n.map((x) => x.textContent).filter(Boolean)), ["Agent", "Plan", "Debug", "Ask"]);
+      // The + holds the modes other than the default, each with what it does, and what can be added. The default
+      // mode has no chip; a chosen mode is a chip beside the +, and its x goes back to the default.
+      assert.equal(await p.isHidden(".pick.mode"), true, "the default mode is not named in the composer");
+      await p.click(".icon.plus");
+      assert.deepEqual(await p.$$eval(".menu .item span:not(.hint)", (n) => n.map((x) => x.textContent).filter(Boolean)), ["Plan", "Debug", "Ask", "Context", "Search the web", "Attach an image"]);
+      assert.deepEqual(await p.$$eval(".menu .item .hint", (n) => n.map((x) => x.textContent).slice(0, 3)), ["Generate an implementation plan", "Pinpoint the root cause of an issue", "Answer questions without making edits"]);
+      await p.click(".menu >> text=Debug");
+      await p.waitForSelector(".pick.mode:not([hidden])");
+      assert.match(await p.textContent(".pick.mode"), /^Debug/);
+      await p.click(".pick.mode .drop");
+      await p.waitForSelector(".pick.mode", { state: "hidden" });
+      assert.equal(await p.getAttribute(".composer", "data-mode"), "agent");
+      await p.click(".icon.plus");
       await p.waitForTimeout(150);
       await shot("1-empty-modes");
       await p.keyboard.press("Escape"); await p.click("textarea");

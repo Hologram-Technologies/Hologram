@@ -29,8 +29,24 @@
   #ide { color: var(--text-2); text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 6px; white-space: nowrap; }
   #ide:hover { background: var(--surface-2); color: var(--text); }
   #where { display: flex; align-items: center; gap: 0.75rem; width: min(47.5rem, 100% - 2rem); margin: 0 auto; padding: 0.25rem 0; color: var(--text-2); }
-  #where select { font: inherit; color: var(--text-2); background: var(--bg); border: 1px solid transparent; border-radius: 6px; padding: 0.2rem 0.3rem; max-width: 16rem; }
-  #where select:hover, #where select:focus { border-color: var(--line-strong); color: var(--text); }
+  /* Over an empty chat the pickers sit just above the composer, where the panel says it is (agents.mjs). */
+  #main { position: relative; }
+  #where.floating { position: absolute; margin: 0; z-index: 2; }
+  .picker { display: inline-flex; align-items: center; gap: 0.3rem; font: inherit; color: var(--text-2); background: none; border: 0; border-radius: 6px; padding: 0.2rem 0.35rem; cursor: pointer; max-width: 18rem; }
+  .picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker:hover, .picker[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }
+  .picker svg, #pick svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #pick { position: absolute; z-index: 5; width: 19rem; max-width: calc(100% - 2rem); padding: 0.35rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); box-sizing: border-box; }
+  #pick[hidden], #pick-back[hidden] { display: none; }
+  #pick-back { position: absolute; inset: 0; z-index: 4; }
+  #pick input { width: 100%; box-sizing: border-box; font: inherit; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 0.4rem 0.5rem; outline: 0; }
+  #pick input[hidden] { display: none; }
+  #pick h4 { margin: 0.5rem 0.5rem 0.15rem; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+  #pick .opt { display: flex; align-items: center; gap: 0.5rem; width: 100%; font: inherit; text-align: left; color: var(--text); background: none; border: 0; border-radius: 6px; padding: 0.4rem 0.5rem; cursor: pointer; }
+  #pick .opt:hover, #pick .opt:focus-visible { background: var(--surface-2); outline: 0; }
+  #pick .opt .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pick .opt .age, #pick .none { color: var(--muted); font-size: 0.8125rem; }
+  #pick .none { padding: 0.4rem 0.5rem; }
   #link { flex: 0 0 auto; width: min(47.5rem, 100% - 2rem); margin: 0.5rem auto; padding: 0.75rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-sizing: border-box; }
   #link[hidden] { display: none; }
   #link h3 { margin: 0 0 0.4rem; font-size: 0.9375rem; font-weight: 600; }
@@ -60,10 +76,17 @@
 <main id="main">
   <div id="top"><span id="title">New chat</span><a id="ide" href="./space.html#new" target="_blank" rel="noopener">IDE ↗</a></div>
   <div id="where">
-    <label for="start" hidden>Where the chat starts</label>
-    <select id="start" aria-label="Where the chat starts"><option value="">Start from scratch</option></select>
-    <select id="run-on" aria-label="Run on"><option value="tab">This tab</option></select>
+    <button class="picker" id="start-pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Where the chat starts"><span id="start-name">Start from scratch</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+    <button class="picker" id="run-pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Run on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span>This tab</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+    <!-- What is chosen is kept in these, which the page's script reads; the buttons above are how a person chooses. -->
+    <select id="start" hidden><option value="">Start from scratch</option></select>
+    <select id="run-on" hidden><option value="tab">This tab</option></select>
     <span id="status" role="status"></span>
+  </div>
+  <div id="pick-back" hidden></div>
+  <div id="pick" role="dialog" aria-label="Choose" hidden>
+    <input id="pick-search" type="search" autocomplete="off" spellcheck="false">
+    <div id="pick-list"></div>
   </div>
   <section id="link" role="alertdialog" aria-labelledby="link-title" aria-describedby="link-detail" hidden>
     <h3 id="link-title"></h3>

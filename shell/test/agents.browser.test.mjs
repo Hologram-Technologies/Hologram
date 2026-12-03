@@ -108,13 +108,34 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await writeSettings(home.h.store, HOME, { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [], secrets: ["anthropic"], models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] });
       });
 
-      // One sentence, typed where a person types it. With nothing said yet, the question and the composer are in the
+      // One sentence, typed where a person types it. With nothing said yet, the composer is in the
       // middle of the window; once something is said, the composer is at the bottom, as in the editor.
       const chat = page.frameLocator("#chat");
       const placed = () => chat.locator(".composer").evaluate((c) => { const box = c.getBoundingClientRect(); return { middle: (box.top + box.bottom) / 2 / innerHeight, gap: innerHeight - box.bottom }; });
       const fresh = await placed();
       assert.ok(fresh.middle > 0.3 && fresh.middle < 0.65, `the composer of an empty chat is mid-window (${fresh.middle.toFixed(2)} of its height)`);
-      assert.equal(await chat.locator(".app.fresh").evaluate((app) => getComputedStyle(app, "::before").content), '"What do you want to build?"');
+      // Nothing over an empty chat's composer but the two pickers, just above it at its left edge.
+      assert.equal(await chat.locator(".app.fresh").evaluate((app) => getComputedStyle(app, "::before").content), "none");
+      const over = await page.evaluate(() => { const w = document.getElementById("where").getBoundingClientRect(), f = document.getElementById("chat").getBoundingClientRect(); const c = document.getElementById("chat").contentDocument.querySelector(".composer").getBoundingClientRect(); return { gap: f.top + c.top - w.bottom, left: w.left - (f.left + c.left), floating: document.getElementById("where").classList.contains("floating") }; });
+      assert.ok(over.floating && over.gap >= 0 && over.gap <= 12 && Math.abs(over.left) <= 2, JSON.stringify(over));
+      // Under the composer, one chip for the most likely next mode; it sets the mode, shown as a chip with an x.
+      assert.equal(await chat.locator(".suggest").isVisible(), true);
+      await chat.locator(".suggest").click();
+      assert.equal(await chat.locator(".composer").getAttribute("data-mode"), "plan");
+      assert.equal(await chat.locator(".suggest").isHidden(), true);
+      await chat.locator(".pick.mode .drop").click();
+      assert.equal(await chat.locator(".composer").getAttribute("data-mode"), "agent");
+      // The start picker: a panel under it with a search and what there is to start from; Escape closes it.
+      await page.click("#start-pick");
+      await page.waitForSelector("#pick:not([hidden])");
+      assert.equal(await page.getAttribute("#pick-search", "placeholder"), "Search projects…");
+      assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Recents", "Start from scratch"]);
+      assert.equal(await page.getAttribute("#pick .opt", "aria-selected"), "true");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#pick", { state: "hidden" });
+      await page.click("#run-pick");
+      assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Run on", "This tab"]);
+      await page.keyboard.press("Escape");
       await chat.locator("textarea").fill("Prove that answering a request twice gives the request back.");
       await chat.locator("textarea").press("Enter");
       await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 });
