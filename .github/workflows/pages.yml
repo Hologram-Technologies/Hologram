@@ -108,7 +108,7 @@ jobs:
           mkdir -p site/work && cp work/app/.prism/site/app.holo work/app/.prism/site/app.holo.json site/work/
           mkdir -p site/runtime && cp runtime/app/.prism/site/app.holo runtime/app/.prism/site/app.holo.json site/runtime/
           mkdir -p site/agent && cp agent/app/.prism/site/app.holo agent/app/.prism/site/app.holo.json site/agent/
-          open="./space.html#app=${address}&holo=https://hologram-technologies.github.io/holospace/app.holo"
+          open="./space.html#app=${address}&holo=https://hologram-technologies.github.io/Hologram/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
       - name: Sign the holo's build provenance
         if: github.event_name != 'pull_request'

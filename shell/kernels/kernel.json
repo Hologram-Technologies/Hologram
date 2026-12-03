@@ -3,8 +3,8 @@
  "blake3": "blake3:7a0fd9a8df6732dd84fde0a69b9b49e4f3a453e56bad0f031b7556a4af676358",
  "sha256": "sha256:0d8605c18aa8f53e86f20358de9154f9e846bdb6bce4a06a441e5ff644ce8c4a",
  "vectors": 93,
- "source": "https://hologram-technologies.github.io/holospace/app.holo",
- "repository": "https://github.com/Hologram-Technologies/holospace",
+ "source": "https://hologram-technologies.github.io/Hologram/app.holo",
+ "repository": "https://github.com/Hologram-Technologies/Hologram",
  "commit": "7c74d96",
  "onDemand": [
   {
@@ -23,7 +23,7 @@
    "blake3": "blake3:a9d43959a53e2aa07f5c602ffcac01553478843792cbb20ba591badab4bd7549",
    "sha256": "sha256:01cfd25f43e785b2f5f9ee3283a8a7476a6df804713752c77cff3694abe4d6fa",
    "vectors": 144,
-   "source": "https://hologram-technologies.github.io/holospace/work/app.holo"
+   "source": "https://hologram-technologies.github.io/Hologram/work/app.holo"
   },
   {
    "name": "runtime",
@@ -40,7 +40,7 @@
    "blake3": "blake3:f667663056ccfd4cf220b48a4896bbe503b8fc1fc15237a434678f41996c220e",
    "sha256": "sha256:57a6aa9f0330e9733d8d8236790624589e71d71104057e14fa66ac7e9a923a21",
    "vectors": 910,
-   "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
+   "source": "https://hologram-technologies.github.io/Hologram/runtime/app.holo"
   },
   {
    "name": "agent",
@@ -78,7 +78,7 @@
    "blake3": "blake3:d45c36867cc9f1e8bc61ea7df61aa1024c60768f718158e8e499191c5636decf",
    "sha256": "sha256:37afffe2ea89bc8c8d365305926acc0aa2ab3ac9c2e8138f4f674e16bf683a04",
    "vectors": 361,
-   "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
+   "source": "https://hologram-technologies.github.io/Hologram/agent/app.holo"
   }
  ]
 }

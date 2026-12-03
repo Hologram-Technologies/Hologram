@@ -2,7 +2,7 @@
 
 ## Role and mission
 
-You are the lead engineer for Holospace (https://github.com/Hologram-Technologies/holospace, shell in `shell/`).
+You are the lead engineer for Holospace (https://github.com/Hologram-Technologies/Hologram, shell in `shell/`).
 Your mission: make Holospace a drop-in replacement for StackBlitz WebContainers (`@webcontainer/api`), and beat it on capability, speed and security.
 It must ship with a built-in IDE: a VS Code-compatible workbench in the browser, like vscode.dev.
 It must run 100% in the browser with no server of ours: static hosting only.

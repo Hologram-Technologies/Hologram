@@ -78,7 +78,7 @@ Read 2026-11-30 at `phase1/webcontainers-parity` `51fedac` (the branch that carr
 | Store | `shell/store.mjs`, `kappa.mjs` | OPFS (Cache API fallback), kappa-registry layout, BLAKE3 labels, re-hash on read, 256 KiB chunks, pins. |
 | kappa-registry client | `shell/kappa-remote.mjs` | Pull across origins verified in three engines; push refused by the registry's CORS today (WEBCONTAINERS-PARITY.md). |
 | Derived cache | `shell/derived.mjs` | Pure steps keyed by input labels, sealed with a non-extractable HMAC key: the model for caching embeddings and prompt prefixes. |
-| Proof caching | Hologram-Technologies/holospace#16 (open, not merged) | `verdictKey`, `buildKey`, `imageKey`: check 7.5 s to 2.5 s and build 19.7 s to 4.7 s with the model unchanged, in the toolchain job hosted in Node, one desktop, one or two runs (Chess session note, 2026-11-30). This is the agent's inner check loop. |
+| Proof caching | Hologram-Technologies/Hologram#16 (open, not merged) | `verdictKey`, `buildKey`, `imageKey`: check 7.5 s to 2.5 s and build 19.7 s to 4.7 s with the model unchanged, in the toolchain job hosted in Node, one desktop, one or two runs (Chess session note, 2026-11-30). This is the agent's inner check loop. |
 | Processes, shell, terminal | `process.mjs`, `prism-shell.mjs` (HK-14, 15), `terminal.mjs` (xterm 6.0.0 on demand) | The agent's terminal tool, and Cursor's terminal Cmd-K. |
 | Diagnostics, events | `diagnostics.mjs`, `events.mjs`, View error forwarding | Lints and runtime errors fed back to the model. |
 | Device sync | `relay.mjs`, `device-sync.mjs` | Prism ID devices, sealed signals (relay ntfy.sh by default, a setting), WebRTC data channels with DTLS fingerprint bound to a signed session; no STUN/TURN unless set. |

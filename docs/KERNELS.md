@@ -19,7 +19,7 @@ A returning visit to the shell opened and checked the whole kernel before anythi
 
 ## Current state: one LexLean app, published (2026-11-20)
 
-The kernels are one hand-maintained LexLean app, started from the Prism SDK's `decision-app` starter (prism-code 0.10.1) and published from a Prism template instance: https://github.com/Hologram-Technologies/holospace, page https://hologram-technologies.github.io/holospace/. Everything below this section describes the earlier per-kernel builds and is kept as history.
+The kernels are one hand-maintained LexLean app, started from the Prism SDK's `decision-app` starter (prism-code 0.10.1) and published from a Prism template instance: https://github.com/Hologram-Technologies/Hologram, page https://hologram-technologies.github.io/Hologram/. Everything below this section describes the earlier per-kernel builds and is kept as history.
 
 One request is a kernel word followed by that kernel's fields; `Holospace::dispatch` routes on the word.
 

@@ -1,5 +1,5 @@
 // The Holospace kernel as running code: published, proved Prism holos
-// (https://github.com/Hologram-Technologies/holospace) that answer every
+// (https://github.com/Hologram-Technologies/Hologram) that answer every
 // decision. A request is a kernel word and that kernel's fields; nothing in
 // this file decides anything.
 //

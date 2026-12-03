@@ -40,7 +40,7 @@ npx prism-code@0.11.14 build --json    # check, then write app/.prism/build/holo
 npx prism-code@0.11.14 verify --json   # prove again, require the holo to be the build of the model, replay every vector
 ```
 
-The `pages` workflow runs `build` and `verify` on every push and pull request. On `main`, it publishes the Holospace kernel at https://hologram-technologies.github.io/holospace/app.holo and the work kernel at https://hologram-technologies.github.io/holospace/work/app.holo, each with signed build provenance.
+The `pages` workflow runs `build` and `verify` on every push and pull request. On `main`, it publishes the Holospace kernel at https://hologram-technologies.github.io/Hologram/app.holo and the work kernel at https://hologram-technologies.github.io/Hologram/work/app.holo, each with signed build provenance.
 
 ## Where things are
 

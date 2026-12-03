@@ -89,7 +89,7 @@ for (const path of LIBRARY_FILES) {
 }
 const library = {
   schema: "holospace/library/1",
-  repository: "https://github.com/Hologram-Technologies/holospace",
+  repository: "https://github.com/Hologram-Technologies/Hologram",
   // The commit the files were built from; `clean` is false when the tree held changes not in it.
   commit: git("rev-parse", "HEAD"),
   clean: git("status", "--porcelain") === "",
