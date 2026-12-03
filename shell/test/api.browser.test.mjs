@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -93,7 +94,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const context = await browser.newContext();
       const page = await context.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(url);
       const run = await page.evaluate(quickstart);
       t.diagnostic(`${name}: boot ${run.boot.toFixed(1)} ms; first spawn to exit ${Math.round(run.spawnToExit)} ms (kernels and jco opened on the way); zip ${run.zip} bytes`);
@@ -127,7 +128,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await (await browser.newContext()).newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(url);
       const kept = await page.evaluate(async () => {
         const { WebContainer } = await import("./api.mjs");

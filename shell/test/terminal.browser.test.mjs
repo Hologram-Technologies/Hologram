@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -34,7 +35,7 @@ for (const name of BROWSERS) {
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(`${url}process-test.html`);
       const out = await page.evaluate(async () => {
         const lib = await import("./holospace.mjs");
@@ -139,7 +140,7 @@ for (const name of BROWSERS) {
     try {
       const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const asked = [];
       page.on("request", (request) => asked.push(new URL(request.url()).pathname));
       await page.goto(`${url}space.html#app=${await labelOfFixture("fixtures/Calculator.v6.holo")}&holo=${encodeURIComponent(`${url}fixtures/Calculator.v6.holo`)}`);

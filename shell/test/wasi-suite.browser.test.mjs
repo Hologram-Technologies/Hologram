@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { ensureSuite } from "../fixtures/wasi-suite/build.mjs";
 import { lines, problems, tally } from "./wasi-suite-cases.mjs";
+import { noting } from "./page-errors.mjs";
 
 await ensureSuite();
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
@@ -31,32 +32,47 @@ const server = createServer(async (request, response) => {
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const url = `http://127.0.0.1:${server.address().port}/wasi-suite-test.html`;
 test.after(() => server.close());
+// How many cases one page runs before a fresh page takes the next.
+const AT_ONCE = 12;
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: the WASI test suite: every case passes, or is refused where the kernel must refuse it`, { timeout: 15 * 60 * 1000 }, async (t) => {
     const browser = await playwright[name].launch();
     try {
-      const page = await browser.newPage();
+      // A fresh page for every AT_ONCE cases: one page that ran all of them held every transpiled component at once,
+      // and WebKit closed it for memory on a shared runner. What is asked of each case is unchanged.
+      const pin = JSON.parse(await readFile(join(root, "fixtures/wasi-suite/suite.json"), "utf8"));
+      const names = Object.keys(pin.cases);
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
-      const outcome = await page.evaluate(async () => {
-        const wasi = await import("./wasi.mjs");
-        const { decideImports, memoryFolder } = await import("./test/wasi-cases.mjs");
-        const { runSuiteCase } = await import("./test/wasi-suite-cases.mjs");
-        const { workspaceProvider } = await import("./workspace.mjs");
-        const bytes = async (path) => new Uint8Array(await (await fetch(path)).arrayBuffer());
-        const pin = await (await fetch("./fixtures/wasi-suite/suite.json")).json();
-        const files = {};
-        for (const [lang, entries] of Object.entries(pin.trees)) files[lang] = await Promise.all(entries.map(async ([path, label]) => [path, label === null ? null : await bytes(`./fixtures/wasi-suite/cases/fs/${lang}/${path}`)]));
-        const context = { wasi, decide: decideImports, jspi: wasi.jspiAvailable(), folder: () => memoryFolder(workspaceProvider) };
-        const results = [];
-        for (const [caseName, entry] of Object.entries(pin.cases)) {
-          const component = await bytes(`./fixtures/wasi-suite/cases/${caseName.replace("/", "-")}.wasm`);
-          results.push({ name: caseName, ...(await runSuiteCase(entry, { ...context, bytes: component, files: files[caseName.split("/")[0]] ?? [] })) });
-        }
-        return { jspi: context.jspi, results, workers: wasi.wasiWorkers(), retried: wasi.wasiTranspileRetries() };
-      });
+      const outcome = { jspi: null, results: [], workers: 0, retried: 0 };
+      for (let from = 0; from < names.length; from += AT_ONCE) {
+        const page = await browser.newPage();
+        page.on("pageerror", (error) => errors.push(String(error)));
+        await page.goto(url);
+        const part = await page.evaluate(async (wanted) => {
+          const wasi = await import("./wasi.mjs");
+          const { decideImports, memoryFolder } = await import("./test/wasi-cases.mjs");
+          const { runSuiteCase } = await import("./test/wasi-suite-cases.mjs");
+          const { workspaceProvider } = await import("./workspace.mjs");
+          const bytes = async (path) => new Uint8Array(await (await fetch(path)).arrayBuffer());
+          const pin = await (await fetch("./fixtures/wasi-suite/suite.json")).json();
+          const files = {};
+          for (const lang of new Set(wanted.map((caseName) => caseName.split("/")[0]))) files[lang] = await Promise.all((pin.trees[lang] ?? []).map(async ([path, label]) => [path, label === null ? null : await bytes(`./fixtures/wasi-suite/cases/fs/${lang}/${path}`)]));
+          const context = { wasi, decide: decideImports, jspi: wasi.jspiAvailable(), folder: () => memoryFolder(workspaceProvider) };
+          const results = [];
+          for (const caseName of wanted) {
+            const component = await bytes(`./fixtures/wasi-suite/cases/${caseName.replace("/", "-")}.wasm`);
+            results.push({ name: caseName, ...(await runSuiteCase(pin.cases[caseName], { ...context, bytes: component, files: files[caseName.split("/")[0]] ?? [] })) });
+          }
+          return { jspi: context.jspi, results, workers: wasi.wasiWorkers(), retried: wasi.wasiTranspileRetries() };
+        }, names.slice(from, from + AT_ONCE));
+        outcome.jspi = part.jspi;
+        outcome.results.push(...part.results);
+        outcome.workers += part.workers;
+        outcome.retried += part.retried;
+        await page.close();
+      }
+      assert.equal(outcome.results.length, names.length, "every case was run");
       for (const line of lines(outcome.results)) t.diagnostic(line);
       t.diagnostic(`${name}, JSPI ${outcome.jspi}: ${JSON.stringify(tally(outcome.results))}`);
       t.diagnostic(`${name}: ${outcome.retried} transpile(s) were refused and asked a second time`);
