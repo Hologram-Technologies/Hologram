@@ -145,9 +145,13 @@ function ahead() {
 // shell prints for that (its echo, the marker, the next prompt) is not shown.
 const CLOCK_SET = /hs-clock-set\r?\n[^\n]*?[#$] /;
 let hiding = null;
+// What was typed while the clock was being set: held, and typed once its marker is back, so nothing a visitor or
+// an app types can land between the clock's command and its prompt, however slow the guest is.
+let held = [];
 function setDate() {
   if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") return;
-  hiding = { text: "", until: performance.now() + 15_000 };
+  // A long limit, for a guest that is slow to answer (an interpreter in a loaded browser): until then, input waits.
+  hiding = { text: "", until: performance.now() + 120_000 };
   machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; echo hs-clock-""set\n`));
 }
 const SLICE_MS = 8;
@@ -208,6 +212,7 @@ function pump() {
     if (set || performance.now() > hiding.until) {
       text = set ? hiding.text.slice(set.index + set[0].length) : hiding.text;
       hiding = null;
+      for (const bytes of held.splice(0)) machine.feed_input(bytes);
     }
   }
   if (text) {
@@ -332,7 +337,8 @@ const handlers = {
   },
   input({ text }) {
     if (!machine) refuse("machine.not-running", "the machine is not running");
-    machine.feed_input(enc.encode(text));
+    if (hiding !== null) held.push(enc.encode(text));
+    else machine.feed_input(enc.encode(text));
     // Do not wait out an idle gap: the next slice carries this key.
     busyUntil = performance.now() + QUIET_MS;
     soon();
