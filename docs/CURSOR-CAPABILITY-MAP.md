@@ -6,7 +6,7 @@ It extends `docs/CURSOR-PARITY.md` (the plan for Phases 1 to 3, gap rows CP-C1 t
 
 ## 1. Answer
 
-Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 17 are absent, 9 are deliberately different and 6 are out of scope because they need a server. Beside them are 9 capabilities only Holospace has (section 4): 4 on `main`, 3 in open pull requests, 1 partial (LexLean embedded in the editor), and 1, projecting full programs from the model, not done.
+Of 78 Cursor capabilities read today, 22 are on `main`, 2 are in open pull requests, 22 are partly present, 17 are absent, 9 are deliberately different and 6 are out of scope because they need a server. Beside them are 10 capabilities only Holospace has (section 4): 4 on `main`, 3 in open pull requests, 2 partial (LexLean embedded in the editor; any agent starting cold), and 1, projecting full programs from the model, not done.
 
 The absent and partial ones need eight new kernel words (proposed HK-72 to HK-79) and two amended ones (HK-61 `ghost`, HK-71 `source`). Section 5 specifies each. Section 6 is the three-phase plan that closes them.
 
@@ -141,7 +141,7 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 | 70 | Remote control of local agents from a phone | cursor.com/changelog/remote-control-local-agents | the Agent Inbox on any linked device | `test/agent-inbox.test.mjs`; tested | main |
 | 71 | CLI and headless runs (`grok -p`, three output formats) | build/cli/headless-scripting | `holospace-agent "<goal>"` through the bridge | `mcp-bridge/agent-cli.mjs`, `test/agent-cli.test.mjs`; CP-C19. One output format | partial |
 | 72 | Browser tool: navigate, click, type, screenshot, console, network; three approval modes | agent/tools/browser | View errors forwarded | CP-C24 | partial |
-| 73 | Design Mode: annotate elements in the browser, CSS inspector | agent/design-mode | none in the tab; prism-code's own `edit` verb changes an app's page where it runs, on a local port (section 9) | not done | absent |
+| 73 | Design Mode: annotate elements in the browser, CSS inspector | agent/design-mode | none in the tab; prism-code's own `edit` verb changes an app's page where it runs, on a local port (section 10) | not done | absent |
 | 74 | Canvases: interactive pages beside the chat, shared by link | agent/tools/canvas | a Prism app and its View, shared and re-proved by link | `test/share-reprove.browser.test.mjs`, CP-P11; measured | main |
 | 75 | Automations, Projects' coordinator, Rollouts, Slack, Linear, Jira and Teams bots | cloud-agent/automations, agent/projects; changelog | none | not done | out |
 | 76 | Live apps hosted by Cursor; Origin git hosting; the Agent SDK's deploys | cursor.com/changelog (Nov 5, Oct 20, Oct 13) | none | not done | out |
@@ -179,13 +179,15 @@ These are not Cursor capabilities. They are the edge, and each has its own evide
 
 | M9 | LexLean embedded in the editor: ready before the first keystroke, a verdict with no command, `.lex.tex` a first-class language (diagnostics as you type, hover with a theorem's state, definitions, format), one pinned LexLean everywhere | `toolchain.mjs` (`warm()`, the build made ahead on save, the kept worker), `diagnostics.mjs`, HK-39; language features in Prism IDE not checked | tested for warm, build ahead and the pin rule; measured: a remembered check 0.05 to 0.6 s in three engines (`shell/README.md`). Editor language features: not checked | partial |
 
-Counts: M3 to M6 on `main` (4); M1, M2 and M7 in open pull requests (3); M9 partial (1); M8 not done (1).
+| M10 | Any agent starts cold: lexlean-mcp's tool names in the tab and over MCP, a module assembled from data with no syntax written, the vocabulary looked up, each refusal carrying its explanation, the skill delivered to any agent | D24 (the names); `agent-tools.mjs` and `agent-prism.mjs` (prism-code's verbs); `agent-rules.mjs` (the skill as an always-rule); `agent-mcp.mjs` (outside agents) | tested for prism-code's verbs, the skill rule and the bridge. The `lexlean_*` tools, the draft and lexicon tools and self-explaining refusals: not found | partial |
+
+Counts: M3 to M6 on `main` (4); M1, M2 and M7 in open pull requests (3); M9 and M10 partial (2); M8 not done (1).
 
 What follows from M2 and M8, said plainly: today "all code is a projection of the model" is true of typed clients that call the verified guest, and of nothing else. A person who wants a React page or an Express server in Holo Build today gets it as hand-written code in an open project, not as a projection.
 
 ## 5. Specs for what is missing
 
-Each word below is specified, not written. It belongs to the agent kernel (`agent/`, the on-demand fourth holo) unless said otherwise, and follows the repository's own way: a rule table `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`), rendered by `tools/kernel-words/kgen.py`, placed by `agent_kernel.py`, its brief entry first (the Prism skill's order, section 9), its row in `agent/model/ids.toml`, its scenario in `agent/features/suites/holospace.feature`, its planted defect in `agent/model/brief.toml` (the file #26 adds) so `prism-code defects` replays it.
+Each word below is specified, not written. It belongs to the agent kernel (`agent/`, the on-demand fourth holo) unless said otherwise, and follows the repository's own way: a rule table `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`), rendered by `tools/kernel-words/kgen.py`, placed by `agent_kernel.py`, its brief entry first (the Prism skill's order, section 10), its row in `agent/model/ids.toml`, its scenario in `agent/features/suites/holospace.feature`, its planted defect in `agent/model/brief.toml` (the file #26 adds) so `prism-code defects` replays it.
 
 IDs: `main` runs to HK-68. #26 registers HK-69 `curate`; #28 registers HK-71 `source`. HK-70 appears in no branch read; whether it is reserved is not known. The proposals start at HK-72. Take the real next free ID from `agent/model/ids.toml` on `main` plus both pull requests at the moment of registering.
 
@@ -432,7 +434,7 @@ At level `open`, in the agent kernel's register, each with a scenario naming its
 
 Each phase ends at a gate: every row at its target, its tests passing in Chromium, Firefox and WebKit, its planted defects refused, its budget met or the miss explained by a measurement, and `prism-code check`, `build` and `verify` passing in every kernel.
 
-**Phase 1. Model first, and it feels like Cursor.** Land the base: #28 (HK-71), #32 with its speed-up, #30. Then: Q1 answered and HK-71 amended to match; HK-61's `check` field; derived files shown read-only with their label and the verdict that holds them; Tab, edit, chat and agent working on models. The window: agents layout, chat tabs, the settings window under Ctrl+Shift+J with Cursor's section names, the shortcut table, queue and steer (HK-73), the context ring and compaction (HK-74). LexLean embedded in the editor (M9). Rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7, M9. Budget: edit to verdict 1,000 ms median in each engine on the template app. A keystroke's check in 100 ms is a target only: LexLean has no per-file incremental check that its session knows of, and reads every module again per job.
+**Phase 1. Model first, and it feels like Cursor.** Land the base: #28 (HK-71), #32 with its speed-up, #30. Then: Q1 answered and HK-71 amended to match; HK-61's `check` field; derived files shown read-only with their label and the verdict that holds them; Tab, edit, chat and agent working on models. The window: agents layout, chat tabs, the settings window under Ctrl+Shift+J with Cursor's section names, the shortcut table, queue and steer (HK-73), the context ring and compaction (HK-74). LexLean embedded in the editor (M9), and any agent starting cold on lexlean-mcp's tools (M10). Rows 1, 4, 5, 6, 13, 15, 19, 21, 23, 26, M1, M7, M9, M10. Budget: edit to verdict 1,000 ms median in each engine on the template app. A keystroke's check in 100 ms is a target only: LexLean has no per-file incremental check that its session knows of, and reads every module again per job.
 
 **Phase 2. Feature complete.** What a Cursor project carries and a Cursor user reaches for: skills, custom agents, commands and plugins (HK-76); deeplinks (HK-75); MCP OAuth, resources and prompts (HK-79); source control, pull requests and review of them (HK-78); the browser tool and Design Mode on the app's own View (HK-77); VS Code import; images in a prompt; side chats and forks; the remaining partial rows. Rows 7 to 10, 14, 18, 20, 24, 27, 31 to 34, 41 to 44, 48, 49, 53, 55, 59 to 61, 63, 65, 66, 71 to 73. Budget: no new first-visit bytes; each new surface opens in 300 ms.
 
@@ -462,7 +464,8 @@ None is assumed. Each blocks only the work named.
 - **Q15. Confirm out of scope:** cloud VMs, automations, chat-tool and tracker bots, hosted apps, SSO and SCIM, voice.
 - **Q16. Where the new interface lives.** In the Holospace extension, or upstream in Prism IDE (D12 chose the extension for the panel).
 - **Q20. Which kernel is "the LexLean kernel embedded in the IDE"?** The pinned LexLean and Lean's kernel as WebAssembly, which the tab already loads, or the reference kernel of LexLean PR 651, which `docs/KERNELS.md` says has no browser form.
-- **Q17. The name.** The pages say Holo Build; #28 says Hologram IDE; the extension says Holospace Agent.
+- **Q21. A hosted LexLean gateway.** `docs/KERNELS.md` records one that keeps what it is sent, unlisted. May a person point Holo Build at one at all? Proposed: only as a host they granted, never by default, never for a local or private holospace.
+- **Q17. The name.** The pages say Holo Build; #28 says Hologram IDE; the extension says Holospace Agent. The owner wrote "Hologram IDE" and "Holospace IDE" on 2026-12-03.
 - **Q18. Is a word's `refuse` answer a public failure under R5?** If so each needs `failure`, `negative`, a `@rejects` scenario and a vector answered with its exact text. The agent kernel's 26 rows on `main` register none.
 - **Q19. May an agent write an app's page? Answered 2026-12-03: no, LexLean only.** The owner's answer, given in the session that wrote this map and recorded as stated, not through the Qortara runtime. `app/view/` is HTML and JavaScript inside a Prism project, and #28's `source` word lets an agent write it today; the amendment in section 5 refuses it. The page is the person's, by hand or with `prism-code edit`. What follows: Design Mode (row 73) and the browser tool can read and annotate a page for an agent, and the agent can change what the page shows only by changing the model; it cannot restyle or lay out the page.
 - **Q19a. Do the registers count? Answered 2026-12-03: an agent never writes code, only LexLean.** The owner's words, recorded as stated; this map reads them strictly, so an agent writes the `.lex.tex` modules and no other file: not the registers (`model/ids.toml`, `model/brief.toml`, scenarios), not `prism.toml` or `lexlean.toml`. What follows, said plainly: R3 asks for a registered ID and a scenario before the model, and an agent can no longer write them, so an agent cannot add a capability on its own. Someone or something else writes the registers first.
@@ -479,7 +482,23 @@ Its answers, as reported by that session and not audited here:
 - For an editor (row M9), read from the native compiler 0.4.0 and not yet called in the tab's check-only WebAssembly 0.4.3: diagnostics with code, file, line and column, and `fmt`, exist; hover and go to definition have no query, but `build` writes `declarations/<Module>.json` and `maps/<Module>.map.json`, which hold what both need; a module's κ is in no released LexLean.
 - Q20: the reference kernel slice of PR 651 has no browser form; one is planned in that plan's third phase, with no date. The pinned LexLean plus Lean's kernel is the right meaning of "the kernel" for what the IDE can build on now.
 
-## 9. Alignment with the Prism SDK
+## 9. The two MCP repositories (read 2026-12-03)
+
+| | UOR-Foundation/mcp | UOR-Foundation/lexlean-mcp |
+|---|---|---|
+| What it is | an MCP server protocol core (revision 2026-07-28) modeled in LexLean 1.2, stateless, exported to Rust | the LexLean tool layer over that core: a Rust gateway on the loopback interface |
+| State, in its own words | no release; "passing the independent MCP conformance suite is not established here" | v0.1.0 (2026-11-12); "the model is broader than the currently demonstrated executable functionality" |
+| Head | 2f307e2 (2026-11-24), the commit this repository measured on 2026-12-01 | bea7b6d (2026-11-24) |
+| Runs in a tab | no browser build in the repository; built here to wasm32 on 2026-12-01: 251,929 bytes gzipped, a 100 KB `tools/call` in 20.4 ms (plan D19) | no: it is a server process with a native engine host |
+| Use in Holo Build | D19 stands: own layer now; adopt on a release that meets D19's thresholds. Nothing changed upstream since that measurement | take the tool names, closed schemas and results (D24); serve them in the tab from the pinned LexLean. Not a dependency |
+
+Why lexlean-mcp matters for an agent that knows no LexLean: its draft tools let an agent hand over a module as data and have LexLean's SDK write the notation; its lexicon tools answer what the closed vocabulary holds; `lexlean_explain` says what a diagnostic code means; every schema is closed, so a wrong call is refused in words a model can read. Together they remove the need to know the syntax before starting.
+
+Not read: lexlean-mcp's `PROFILES.md`, `PRESENT.md`, `ATTESTATION.md`, `SECURITY.md` and source; the core's source. Not known: whether the tab's check-only LexLean carries the SDK calls the draft and lexicon tools rest on.
+
+No new kernel word is needed: a `lexlean_*` call is a tool call (HK-27), a module it lands is a write the `source` word decides (HK-71), the skill is an instruction (HK-33) under its pin (HK-39), and a hosted gateway is a host (HK-23). New gap row to register: CP-M4, the cold start, at `open`.
+
+## 10. Alignment with the Prism SDK
 
 Checked 2026-12-03 against `npx prism-code@latest --help`, a fresh `npx prism-code@latest init` in a scratch folder, and the Prism skill that init wrote.
 
