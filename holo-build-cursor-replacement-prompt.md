@@ -255,8 +255,8 @@ Listed as questions. Q1, Q19 and Q19a are answered; none of the others is assume
 16. **Q16.** Does the new interface live in the Holospace extension or upstream in Prism IDE?
 17. **Q17.** The product's name in the interface: Holo Build, Hologram IDE or Holospace Agent?
 18. **Q18.** Is a kernel word's `refuse` answer a public failure under R5, to be registered with `failure`, `negative` and a `@rejects` scenario? The agent kernel's rows on `main` register none.
-20. **Q20.** Does "the LexLean kernel embedded in the IDE" mean the pinned LexLean and Lean's kernel as WebAssembly (what this prompt builds on), or the reference kernel of LexLean PR 651, which has no browser form today?
 19. **Q19. Answered 2026-12-03: no, LexLean only.** An agent never writes an app's page (`app/view/`); it is designed in above. Given by the owner in the session that wrote this prompt; recorded as stated, not through the Qortara runtime. **Q19a, answered the same day:** an agent never writes code, only LexLean, read strictly: `.lex.tex` modules and no other file, the registers included. It opens **Q19b**: who writes the registers R3 requires before the model: the person by hand; the agent proposing a row and scenario that the person's yes writes (as a memory is saved under HK-62); or the toolchain deriving them from the model, which no prism-code verb does today?
+20. **Q20.** Does "the LexLean kernel embedded in the IDE" mean the pinned LexLean and Lean's kernel as WebAssembly (what this prompt builds on), or the reference kernel of LexLean PR 651, which has no browser form today?
 
 ## Done means
 
