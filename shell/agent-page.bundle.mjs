@@ -5427,6 +5427,7 @@ async function runJob(job, { mount, load = null, say = () => {
   const started = performance.now();
   const mountKey = job.toolchain ?? null;
   let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
+  if (!urlOf && !job.modules) throw Object.assign(new Error(`this worker does not hold prism-code's modules ${mountKey}`), { code: "toolchain.unheld" });
   if (!urlOf) {
     urlOf = await mount(withNodeStandIns(new Map(job.modules)));
     if (warm && mountKey) warm.mounted.set(mountKey, urlOf);
