@@ -15,6 +15,8 @@ import { openIndex } from "./agent-index.mjs";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const CLASS = Object.freeze(["read", "write", "network", "other"]);
+/** A LexLean diagnostic code, as LexLean writes one (LLP2003); toolchain-job.mjs holds explain to the same shape. */
+const LEXLEAN_CODE = /^LL[A-Z][0-9]{4}$/;
 const str = (description) => ({ type: "string", description });
 const obj = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
 const dirArg = { dir: str("the project folder, relative to the workspace (\".\" for the workspace itself)") };
@@ -42,6 +44,7 @@ export const TOOLS = Object.freeze({
   "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj({ holo: str("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...(a.holo ? [a.holo] : []), "--json"] },
   "prism.inspect": { effect: "read", description: "prism-code inspect --json: a holo's sections, digests, manifest and model, without running it.", schema: obj({ holo: str("the .holo") }), argv: (a) => ["inspect", a.holo, "--json"] },
   "prism.run": { effect: "write", description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj({ dir: str("project folder"), input: str("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...(a.input !== undefined ? ["--input", a.input] : [])] },
+  "lexlean_explain": { effect: "read", description: "LexLean's explain: what one or more of its diagnostic codes mean (LLP2003), each its registered entry. A failed prism.check already carries these for the codes it reports.", schema: obj({ codes: { type: "array", items: { type: "string" }, description: "diagnostic codes" } }, ["codes"]), argv: (a) => ["explain", "--json", ...(Array.isArray(a.codes) ? a.codes : []).filter((code) => LEXLEAN_CODE.test(String(code)))] },
   "prism.eval": { effect: "read", description: "prism-code eval --json: what the model answers each request before anything is built (proves nothing, writes nothing); with vectors, every acceptance vector it states is run too.", schema: obj({ dir: str("project folder"), requests: { type: "array", items: { type: "string" }, description: "requests to answer" }, vectors: { type: "boolean", description: "also run every stated acceptance vector" } }, ["dir"]), cd: (a) => a.dir ?? ".", argv: (a) => ["eval", ...(Array.isArray(a.requests) ? a.requests.map(String) : []), ...(a.vectors ? ["--vectors"] : []), "--json"] },
   "prism.lock": { effect: "write", description: "prism-code lock --json: write lexlean.lock again after lexlean.toml or a lexicon changed, only when LexLean accepts it; with check, only say whether it is current.", schema: obj({ dir: str("project folder"), check: { type: "boolean", description: "only say whether the lock is current" } }, ["dir"]), argv: (a) => ["lock", a.dir ?? ".", ...(a.check ? ["--check"] : []), "--json"] },
   "prism.defects": { effect: "write", description: "prism-code defects --json: plant each defect model/brief.toml names in a copy, run check and every stated example there, and require the model to refuse it; a defect it misses is a guarantee that does not bite.", schema: obj(dirArg, []), argv: (a) => ["defects", a.dir ?? ".", "--json"] },
@@ -144,7 +147,15 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (t.cd) await exec("cd /").catch(() => {});
       const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
       let report = null; try { report = JSON.parse(text); } catch { /* not --json */ }
-      return { status, ...(report ? { report } : { output: text.slice(0, 65536) }) };
+      // A refusal that teaches: what LexLean's own `explain` says of each of its codes in the report, in this one
+      // result, so an agent that has never seen LexLean does not need a second call to learn what a code means.
+      const codes = [...new Set((report?.diagnostics ?? []).map((d) => d?.code).filter((code) => LEXLEAN_CODE.test(code ?? "")))];
+      let explanations = null;
+      if (codes.length && name !== "lexlean_explain") {
+        const said = await exec(`explain --json ${codes.map(quote).join(" ")}`).catch(() => null);
+        try { explanations = JSON.parse(typeof said?.out === "string" ? said.out : dec.decode(said?.out ?? new Uint8Array())).explanations ?? null; } catch { /* the report stands without them */ }
+      }
+      return { status, ...(report ? { report } : { output: text.slice(0, 65536) }), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
     }
     return { error: "no such tool" };
   }

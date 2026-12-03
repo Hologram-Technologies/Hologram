@@ -459,6 +459,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   async function job(command, extra = {}) {
     const { prismCode, lexlean, evaluator, files: listed } = await read();
     if (command === "inspect" || command === "generate") return { command, version: prismCode.version, modules: await modules(), ...extra };
+    // explain needs LexLean and nothing else: no evaluator, no kernel.
+    if (command === "explain") return { command, version: prismCode.version, modules: await modules(), toolchain: pin.label, ...extra, lexlean: { bytes: await admit(lexlean.file), kappa: lexlean.kappa, encoding: lexlean.encoding } };
     const [mods, gz, guest, kernelBytes] = await Promise.all([modules(), admit(lexlean.file), admit(evaluator), kernelFiles()]);
     const plain = (p) => ({ kappa: p.kappa, url: p.url, encoding: p.encoding });
     // The page's own held bytes, not copies: no host transfers them (a worker is sent a copy, once, by label).
@@ -587,6 +589,20 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         if (parsed.options.json) say(1, `${JSON.stringify({ language, out: `/${out}`, files: Object.fromEntries(result.files.map(([name, , label]) => [name, label])) }, null, 2)}\n`);
         else say(1, `generate: ${result.files.length - 1} ${language} files and prism-generate.json in /${out}, derived from the app's model; edit the model, never these\n`);
         return { code: EXIT.OK };
+      }
+      // explain: LexLean's own command, for each code given. Not a verb of prism-code; no project is read.
+      if (command === "explain") {
+        const form = "explain <code>... [--json]";
+        const parsed = parseArgs(args, { values: [], flags: ["json"] });
+        if (parsed.error) return usage(parsed.error, form);
+        if (parsed.positional.length === 0) return usage("explain takes at least one diagnostic code, such as LLP2003", form);
+        const result = await run(await job("explain", { codes: parsed.positional }));
+        if (parsed.options.json) say(1, `${JSON.stringify({ explanations: result.explanations, unknown: result.unknown }, null, 2)}\n`);
+        else {
+          for (const text of Object.values(result.explanations)) say(1, `${text.trimEnd()}\n\n`);
+          for (const code of result.unknown) say(2, `explain: ${code} is not a diagnostic code LexLean knows\n`);
+        }
+        return { code: result.code };
       }
       // lock and eval: prism-code's own (model-cli.mjs modelLock, modelEval), run as jobs on the model's files.
       if (command === "lock" || command === "eval" || command === "defects" || command === "brief") {
