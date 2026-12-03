@@ -400,6 +400,8 @@
     else if (m.type === "pills") { for (const p of m.pills ?? []) addPill(p); }
     else if (m.type === "history") { state.chats = (m.chats ?? []).slice(0, 8).map((t) => ({ title: t.note, age: t.at ? ages(Date.now() - t.at) : "" })); paint(); }
     else if (m.type === "models") { state.models = ["Auto", ...(m.models ?? [])]; paint(); }
+    // A prompt handed over to be read before it is sent (a deeplink): it fills the box, and nothing is sent.
+    else if (m.type === "fill") { if (typeof m.text === "string") { input.value = m.text.slice(0, 10000); paint(); input.focus(); } }
     else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.
     else if (m.type === "stop") { if (state.running) stop(); }

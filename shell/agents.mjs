@@ -20,6 +20,7 @@ import { effectiveSettings } from "./agent-policy.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
+import { followLink, parseLink } from "./agent-link.mjs";
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
@@ -204,6 +205,29 @@ $("customize").addEventListener("click", async () => {
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
 });
 $("settings-close").addEventListener("click", () => { $("settings").hidden = true; });
+// A deeplink in this page's own address (agent-link.mjs): read once, taken out of the address so a reload does not
+// ask again, and followed only after the person says yes on the card. A prompt fills the message box; nothing is sent.
+const linked = parseLink(location.hash);
+if (linked) {
+  history.replaceState(null, "", location.pathname + location.search);
+  const consent = (link, words) => new Promise((answer) => {
+    $("link-title").textContent = words.title;
+    $("link-detail").textContent = words.detail;
+    $("link-note").textContent = words.note;
+    const done = (yes) => { $("link").hidden = true; $("link-yes").onclick = null; $("link-no").onclick = null; answer(yes); };
+    $("link-yes").onclick = () => done(true);
+    $("link-no").onclick = () => done(false);
+    $("link").hidden = false;
+    $("link-no").focus();
+  });
+  const whenReady = () => new Promise((go) => { const look = () => (state.ready ? go() : setTimeout(look, 50)); look(); });
+  state.link = followLink({ link: linked, source: "address", consent, add: { prompt: async (link) => { await whenReady(); post({ type: "fill", text: link.text }); } } }).then((done) => {
+    if (done.outcome === "refused") say(`This link was not followed: ${done.why}.`);
+    else if (done.outcome === "invalid") say(`This link could not be read: ${done.why}.`);
+    else if (done.outcome === "unsupported") say(`A link that adds a ${done.kind} is not followed here yet.`);
+    return done;
+  }, (error) => { say(`This link was not followed: ${error?.message ?? error}`); return { outcome: "failed" }; });
+}
 shown();
 // The library is opened ahead, so the first message does not wait for it.
-library().then(() => { say(""); }, (error) => say(`This page could not start: ${error?.message ?? error}`));
+library().then(() => { if (!linked) say(""); }, (error) => say(`This page could not start: ${error?.message ?? error}`));
