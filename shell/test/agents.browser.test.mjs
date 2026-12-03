@@ -116,7 +116,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.ok(fresh.middle > 0.3 && fresh.middle < 0.65, `the composer of an empty chat is mid-window (${fresh.middle.toFixed(2)} of its height)`);
       // Nothing over an empty chat's composer but the two pickers, just above it at its left edge.
       assert.equal(await chat.locator(".app.fresh").evaluate((app) => getComputedStyle(app, "::before").content), "none");
-      const over = await page.evaluate(() => { const w = document.getElementById("where").getBoundingClientRect(), f = document.getElementById("chat").getBoundingClientRect(); const c = document.getElementById("chat").contentDocument.querySelector(".composer").getBoundingClientRect(); return { gap: f.top + c.top - w.bottom, left: w.left - (f.left + c.left), floating: document.getElementById("where").classList.contains("floating") }; });
+      // (The chat's frame is sandboxed with an origin of its own: the composer's place is read in the frame.)
+      await page.evaluate((box) => { window.__composer = box; }, await chat.locator(".composer").evaluate((c) => { const b = c.getBoundingClientRect(); return { top: b.top, left: b.left }; }));
+      const over = await page.evaluate(() => { const w = document.getElementById("where").getBoundingClientRect(), f = document.getElementById("chat").getBoundingClientRect(); const c = window.__composer; return { gap: f.top + c.top - w.bottom, left: w.left - (f.left + c.left), floating: document.getElementById("where").classList.contains("floating") }; });
       assert.ok(over.floating && over.gap >= 0 && over.gap <= 12 && Math.abs(over.left) <= 2, JSON.stringify(over));
       // Under the composer, one chip for the most likely next mode; it sets the mode, shown as a chip with an x.
       assert.equal(await chat.locator(".suggest").isVisible(), true);

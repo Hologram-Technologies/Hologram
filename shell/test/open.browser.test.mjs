@@ -14,6 +14,7 @@ import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { noting } from "./page-errors.mjs";
 
 /** The most this site may send before the first screen is drawn, in kilobytes. Measured 2026-12-03: about 3,900. */
 export const BUDGET_KB = 5000;
@@ -47,7 +48,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage({ viewport: { width: 1389, height: 868 } });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       if (process.env.OPEN_PLANT === "1") await page.addInitScript(() => { if (location.pathname.endsWith("/space.html")) navigator.serviceWorker?.register("./sw.js"); });
       served = [];
       const started = Date.now();

@@ -103,3 +103,23 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// The home's state, its store and its vault are not a global of the page (security review of 2026-12-03): the chat's
+// frame is of the same origin, and a global put them one property away from any script that ever ran there. The
+// frame is not sandboxed: WebKit refuses a sandboxed page's own scripts and stylesheets under 'self'.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: away from a loopback address, the home's state is no global of the page`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1200, height: 860 } });
+      // The same site under a name that is not a loopback address: holo.test, answered by this test's server.
+      await context.route("http://holo.test/**", async (route) => { const at = new URL(route.request().url()); const r = await fetch(new URL(at.pathname + at.search, url)); await route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: Buffer.from(await r.arrayBuffer()) }); });
+      const page = await context.newPage();
+      await page.goto("http://holo.test/agents.html");
+      await page.frameLocator("#chat").locator("textarea").waitFor({ timeout: 60_000 });
+      assert.equal(await page.evaluate(() => typeof globalThis.holospaceHome), "undefined");
+      const frame = page.frames().find((f) => f.url().endsWith("/agents-panel.html"));
+      assert.equal(await frame.evaluate(() => typeof parent.holospaceHome), "undefined");
+    } finally { await browser.close(); }
+  });
+}
