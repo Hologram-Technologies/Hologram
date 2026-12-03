@@ -45,8 +45,7 @@ test("a request is answered from the mirror by name, and the next on the same co
   net.frame(frame(0x02, 1, enc.encode("GET /alpine/v3.24/main/x86_64/APKINDEX.tar.gz HTTP/1.1\r\nHost: dl-cdn.alpinelinux.org\r\n\r\nGET /alpine/v3.24/main/x86_64/htop-3.4.1-r0.apk HTTP/1.1\r\nHost: dl-cdn.alpinelinux.org\r\n\r\n")));
   await settle();
   const answer = received(1);
-  assert.match(answer, /^HTTP\/1\.1 200 OK\r\nContent-Length: 12\r\n[\s\S]*\r\n\r\nsigned index/);
-  assert.match(answer, /HTTP\/1\.1 200 OK\r\nContent-Length: 12\r\n[\s\S]*\r\n\r\nfrom outside$/);
+  assert.match(answer, /^HTTP\/1\.1 200 OK\r\n(.+\r\n)*Content-Length: 12\r\n(.+\r\n)*\r\nsigned indexHTTP\/1\.1 200 OK\r\n(.+\r\n)*Content-Length: 12\r\n(.+\r\n)*\r\nfrom outside$/);
   assert.deepEqual(asked, ["https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/htop-3.4.1-r0.apk"]);
   assert.equal(net.stats.fromMirror, 1);
   assert.equal(net.stats.fromOut, 1);
