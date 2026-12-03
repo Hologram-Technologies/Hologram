@@ -90,7 +90,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 
-  test(`${name}: the site's root opens a new, empty project, as the kernel answers New Project, and each visit to it is another`, async () => {
+  test(`${name}: the home's IDE link (space.html#new) opens a new, empty project, as the kernel answers New Project, and each visit to it is another`, async () => {
     const browser = await playwright[name].launch();
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -98,9 +98,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       page.on("pageerror", (error) => errors.push(String(error)));
       const visit = async () => {
         await page.goto("about:blank");
-        await page.goto(url);
+        // The bare root opens the agent-first home (home.mjs; held by test/agents.browser.test.mjs). #new is its IDE link.
+        await page.goto(`${url}space.html#new`);
         await page.waitForFunction(() => globalThis.holospace && (window.holospace.verdict != null || window.holospace.error != null), null, { timeout: 120_000 });
-        assert.equal(new URL(page.url()).pathname, "/space.html", "index.html sent the visit to space.html");
+        assert.equal(new URL(page.url()).pathname, "/space.html", "the link opens space.html");
         assert.deepEqual(await page.evaluate(() => [window.holospace.verdict, window.holospace.error, window.holospace.welcome ?? false]), ["verified", null, false]);
         assert.deepEqual(await page.evaluate(() => window.holospace.start), { asked: "nothing", setting: "shown", choice: "new", answer: "project" }, "the kernel said what a new project asked for by its link does");
         const asked = new URLSearchParams(new URL(page.url()).hash.slice(1));
