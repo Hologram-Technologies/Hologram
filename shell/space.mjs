@@ -184,6 +184,9 @@ const asked = holoLink?.label ? new URLSearchParams({ app: holoLink.label }) : n
 // project it was built in beside it as workspace.json, as `prism-code run` writes one: the editor shows that project.
 const launcher = !embedded && holoLink === null && [...asked.keys()].join() === "welcome";
 const blank = !embedded && holoLink === null && ([...asked.keys()].length === 0 || launcher);
+// A link that asks for a new project and names no app (#new): where the site's root sends a visit (home.mjs). It is the
+// start page's New Project, chosen by the link, so the editor opens on an empty project: Holo Build's start view.
+const fresh = !embedded && holoLink === null && [...asked.keys()].join() === "new";
 const STARTER = "./starter/app.holo";
 // Each new project is a holospace of its own, empty, as an editor opens a new window: named by an ID made for it here,
 // 32 random bytes as `prism-code init` makes one, kept in the link (#new=<id>) so the link opens that project again.
@@ -267,9 +270,21 @@ const early = LABEL.test(asked.get("app") ?? "") && asked.get("holo")
   ? fetch(new URL(asked.get("holo"), location.href)).then((response) => (response.ok ? response.arrayBuffer() : null)).catch(() => null)
   : null;
 
-// The service worker keeps this page and Prism IDE's files. Opening an app needs neither, so it does not wait for it: on a first visit
-// the worker's install (every file of the release, kept ahead) would otherwise come before the app. Only the IDE waits for it.
-const worker = "serviceWorker" in navigator ? navigator.serviceWorker.register(scriptURL("./sw.js")).then(() => navigator.serviceWorker.ready).catch(() => {}) : Promise.resolve();
+// The service worker keeps this page's whole release for offline use: every kernel, Lean's and the toolchain, tens of
+// megabytes. The first screen needs none of that, so on a first visit the worker is registered only once that screen
+// is drawn (firstScreen(), below), or after OPEN_WAIT_MS if it never says so: its install then fetches behind what the
+// person is already looking at, not beside it. On a later visit the worker already controls the page, and registering
+// it again only looks for a new release.
+const OPEN_WAIT_MS = 20_000;
+let registered = null;
+const keepForOffline = () => (registered ??= "serviceWorker" in navigator ? navigator.serviceWorker.register(scriptURL("./sw.js")).then(() => navigator.serviceWorker.ready).catch(() => {}) : Promise.resolve());
+/** The first screen is drawn (the start page, the app's View, or the editor): what is kept for offline may begin. */
+let saidOpened;
+const whenOpened = new Promise((resolve) => { saidOpened = resolve; });
+const firstScreen = () => { clearTimeout(openWait); saidOpened(); keepForOffline(); };
+const openWait = setTimeout(firstScreen, OPEN_WAIT_MS);
+// A page a worker already controls is a later visit: nothing to wait for.
+if (globalThis.navigator?.serviceWorker?.controller) firstScreen();
 
 // Points of the open path a measurement reads (performance.getEntriesByName): the kernels open, the app's bytes in hand,
 // its verdict, and its View drawn.
@@ -599,6 +614,8 @@ async function begin() {
       removeEventListener("message", drawn);
       state.shown = true;
       mark("view");
+      // With the editor shown, the editor is the first screen, and says so itself (onDrawn).
+      if (!asked.has("edit")) firstScreen();
       report();
       lift();
     };
@@ -803,18 +820,19 @@ async function begin() {
         onShows: (shows) => { document.documentElement.classList.toggle("ide-previews", shows.includes("preview")); document.documentElement.classList.toggle("ide-terminals", shows.includes("terminal")); },
         // An editor that says when it has drawn is believed; one that does not is taken to have drawn a little after
         // its Explorer first lists a folder (live, below).
-        onDrawn: () => { state.ideDrawn = Math.round(performance.now() - opening); document.documentElement.classList.add("ide-live", "ide-said-drawn"); },
+        onDrawn: () => { state.ideDrawn = Math.round(performance.now() - opening); document.documentElement.classList.add("ide-live", "ide-said-drawn"); firstScreen(); },
         // On this machine, the project on disk may be edited outside the IDE: each change the server serves is read
         // into the workspace, and the IDE is told which files changed.
         onChanged: dev ? (listener) => followDisk(space.workspace, listener) : null,
         onRunning: (listener) => { runningListeners.add(listener); return () => runningListeners.delete(listener); },
       });
       opening = performance.now();
+      if (new URL(entry, location.href).origin === location.origin) firstScreen();
       frame.src = entry;
-      // An open IDE is where check and build are asked for: what the first one needs is fetched now, once the IDE's
-      // own files have had the network, so the first command waits on none of it. Nothing runs until it is asked.
-      const warmToolchain = () => toolchain.warm?.().catch(() => {});
-      if (typeof requestIdleCallback === "function") requestIdleCallback(warmToolchain, { timeout: 5000 }); else setTimeout(warmToolchain, 2000);
+      // An open IDE is where check and build are asked for: what the first one needs (Lean's kernel and its library,
+      // LexLean, prism-code's modules) is fetched once the editor is drawn, so it never takes the network from the
+      // editor's own files, and the first command still waits on none of it. Nothing runs until it is asked.
+      whenOpened.then(() => toolchain.warm?.().catch(() => {}));
       $("ide-mount").hidden = false;
       state.ide = { label: chosen.label, entry, origin: ideOrigin, walled: true };
       runtimeSaid();
@@ -1278,6 +1296,7 @@ async function guest() {
     list();
     path();
     lift({ always: true });
+    firstScreen();
     const first = share.paths.includes("README.md") ? "README.md" : share.paths.slice().sort()[0];
     if (first) await show(first);
     state.guest.ms = performance.now() - began;
@@ -1303,14 +1322,35 @@ async function guest() {
   } catch (error) {
     state.error = error?.code ?? "share.failed";
     lift({ always: true });
+    firstScreen();
     $("guest-leave").hidden = true;
     said(WHY[error?.code] ?? `The project could not be opened: ${error?.message ?? error}`);
     tell("error", { code: state.error, message: String(error?.message ?? error) });
   }
 }
 
-async function start() {
-  try { await begin(); } catch (error) {
+/**
+ * A new project asked for by its link alone (fresh, above). The choice is put to the kernel as the start page puts it
+ * (HK-16), and only its answer is carried out: the starter is named in the link, as New Project names it, and opened.
+ */
+async function beginFresh() {
+  let setting = "shown";
+  try { if (localStorage.getItem("holospace-welcome") === "off") setting = "hidden"; } catch { /* shown */ }
+  const answer = await startWord("nothing", setting, "new");
+  if (answer !== "project") throw Object.assign(new Error(`a new project was asked for, and the kernel answered ${answer}`), { code: "space.start" });
+  const response = await fetch(STARTER);
+  if (!response.ok) throw Object.assign(new Error(`${STARTER} answered ${response.status}`), { code: "space.starter" });
+  handed = new Uint8Array(await response.arrayBuffer());
+  const id = asked.get("new");
+  asked.delete("new");
+  for (const [key, value] of Object.entries({ app: labelOf(handed), holo: STARTER, edit: "", new: id })) asked.set(key, value);
+  history.replaceState(null, "", linkOf(asked));
+  // Remembered as the start page remembers one: Recent, there, opens it again.
+  try { localStorage.setItem("holospace-recent", linkOf(asked)); } catch { /* not remembered */ }
+}
+
+async function start(before) {
+  try { if (before) await before(); await begin(); } catch (error) {
   state.error = error?.code ?? "space.failed";
   lift({ always: true });
   tell("error", { code: state.error, message: String(error?.message ?? error) });
@@ -1321,12 +1361,14 @@ async function start() {
 }
 // A share link (#share=..., share-link.mjs): this page is a guest's window, and opens no app.
 const guestLink = !embedded && holoLink === null && asked.has("share");
-if (guestLink) await guest(); else if (blank) await welcome(); else await start();
+if (guestLink) await guest(); else if (blank) await welcome(); else await start(fresh ? beginFresh : undefined);
 if (document.documentElement.classList.contains("studio")) studio();
 // A page that stopped before it read this browser's relay setting uses no relay: the choice is not guessed.
 relayRead({ relay: null, ice: [], kept: "unreadable" });
 await framed;
 state.ready = true;
+// The start page, or a page that stopped with an error, is as drawn as it will be.
+if (state.welcome === true || state.error !== null) firstScreen();
 
 // The divider between the IDE and the app's preview: dragged, or moved 32 px at a time by the arrow keys; between
 // 280 px and 70 percent of the window for the preview, and kept in this browser.
