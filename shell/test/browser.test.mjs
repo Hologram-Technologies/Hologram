@@ -205,12 +205,12 @@ const server = createServer(async (request, response) => {
     if (pathname === "/precache.json" && later) {
       const manifest = JSON.parse(await readFile(join(root, "precache.json"), "utf8"));
       response.setHeader("content-type", types[".json"]);
-      const { "./": _page, ...sums } = manifest.sums;
+      const { "./console.html": _page, ...sums } = manifest.sums;
       return response.end(JSON.stringify({ ...manifest, version: `${manifest.version}-later`, sums }));
     }
-    if (pathname === "/index.html" && later) {
+    if (pathname === "/console.html" && later) {
       response.setHeader("content-type", types[".html"]);
-      return response.end(`${await readFile(join(root, "index.html"), "utf8")}<meta name="holospace-release" content="later">`);
+      return response.end(`${await readFile(join(root, "console.html"), "utf8")}<meta name="holospace-release" content="later">`);
     }
     if (pathname.startsWith("/real-ide/")) {
       const path = pathname.slice("/real-ide/".length);
@@ -257,6 +257,8 @@ const server = createServer(async (request, response) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const url = `http://127.0.0.1:${server.address().port}/`;
+// The shell page, the kernel console. The root itself opens the start page (home.mjs; test/home.test.mjs).
+const shellUrl = `${url}console.html`;
 // The IDE's own site: another origin (another port), so the browser walls the IDE off from the holospace's page.
 // It serves a build as the site's service worker does, at /b/<label hex>/<path>: the stand-in IDE (/stand-in/), and
 // Prism IDE itself (/real/), whose listing and files are taken from its store by label (realIdeFile).
@@ -313,7 +315,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const kernels = await page.evaluate(() => window.holospace.kernels);
       // The Holospace, work and runtime kernels' words, and the agent kernel's (loaded when first asked), as kernel.json pins them.
@@ -382,7 +384,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
 
       const opened = await open(page, "./kernels/holospace-kernel.holo");
@@ -469,7 +471,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const space = () => page.evaluate(() => window.holospace.space);
       const settle = (check, arg) => page.waitForFunction(check, arg);
@@ -534,7 +536,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
 
       for (const fixture of ["./fixtures/Calculator.v5.holo", "./fixtures/PaymentApproval.v5.holo"]) {
@@ -590,7 +592,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
       const screenHas = (text) => page.waitForFunction((t) => window.holospace.linux.screen.includes(t), text, long);
@@ -668,7 +670,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
       const store = await page.evaluate(() => window.holospace.store);
@@ -751,7 +753,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 420_000 };
       const screenHas = (text) => page.waitForFunction((t) => window.holospace.linux.screen.includes(t), text, long);
@@ -836,7 +838,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       // Firefox boots v64's Alpine in about six minutes on a desktop (measured 353 s), more on CI's runners.
       const long = { timeout: name === "chromium" ? 600_000 : 1_200_000 };
@@ -905,7 +907,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 600_000 };
       const screenHas = (text) => page.waitForFunction((t) => window.holospace.linux.screen.includes(t), text, long);
@@ -983,7 +985,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const step = async (request) => {
         const before = await page.evaluate(() => window.holospace.answers.length);
@@ -1042,7 +1044,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
       await page.click("#linux-open");
@@ -1136,7 +1138,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const first = await open(page, "./fixtures/Calculator.holo");
       assert.match(await page.textContent("#built"), /Prism SDK built it.*not proved/);
@@ -1147,7 +1149,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The same browser, a new page, the link alone.
       const linked = await context.newPage();
       linked.on("pageerror", (error) => errors.push(String(error)));
-      await linked.goto(`${url}${href}`);
+      await linked.goto(`${shellUrl}${href}`);
       await linked.waitForFunction(() => window.holospace?.opened?.verdict !== undefined || window.holospace?.opened?.error !== undefined);
       const opened = await linked.evaluate(() => window.holospace.opened);
       assert.deepEqual([opened.verdict, opened.label, opened.admitted.trail[0].source], ["verified", first.label, "store"]);
@@ -1191,7 +1193,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await (await browser.newContext()).newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       await page.evaluate(() => navigator.serviceWorker.ready);
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -1248,7 +1250,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       for (const [fixture, title] of [["./fixtures/evaluator-loan.holo", "Loan approval"], ["./fixtures/evaluator-seat.holo", "Seat booking"]]) {
         await page.evaluate(() => { window.holospace.mounted = false; });
@@ -1765,7 +1767,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const browser = await playwright[name].launch();
     try {
       const page = await browser.newPage();
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       let slowest = 0;
       let mounted = 0;
@@ -1812,7 +1814,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      await page.goto(url);
+      await page.goto(shellUrl);
       await ready(page);
       const app = corpus.apps[3];
 
