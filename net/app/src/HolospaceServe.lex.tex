@@ -1,0 +1,255 @@
+\begin{lexlean}{HolospaceServe}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: servePartyDevice, parameters: [], result: Nat, body: 0}
+
+definition{name: servePartyGuest, parameters: [], result: Nat, body: 1}
+
+definition{name: servePartyGranted, parameters: [], result: Nat, body: 2}
+
+definition{name: serveKindObject, parameters: [], result: Nat, body: 0}
+
+definition{name: serveKindStream, parameters: [], result: Nat, body: 1}
+
+definition{name: serveWithinYes, parameters: [], result: Nat, body: 0}
+
+definition{name: serveWithinNo, parameters: [], result: Nat, body: 1}
+
+definition{name: serveModeRead, parameters: [], result: Nat, body: 0}
+
+definition{name: serveModeWrite, parameters: [], result: Nat, body: 1}
+
+definition{name: servePrivacyOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: servePrivacyPrivate, parameters: [], result: Nat, body: 1}
+
+definition{name: servePrivacyLocal, parameters: [], result: Nat, body: 2}
+
+definition{name: serveSecretNo, parameters: [], result: Nat, body: 0}
+
+definition{name: serveSecretYes, parameters: [], result: Nat, body: 1}
+
+definition{name: serveAnswerGive, parameters: [], result: Nat, body: 0}
+
+definition{name: serveAnswerRefuse, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: ServeRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: party, type: Nat},
+    {name: kind, type: Nat},
+    {name: within, type: Nat},
+    {name: mode, type: Nat},
+    {name: privacy, type: Nat},
+    {name: secret, type: Nat}
+  ]
+}
+
+definition{
+  name: serveByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveParseParty,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x646576696365 : Bool) then (ctor Option.some [Nat] (servePartyDevice)) else (if (prim equal value 0x6775657374 : Bool) then (ctor Option.some [Nat] (servePartyGuest)) else (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (servePartyGranted)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: serveParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f626a656374 : Bool) then (ctor Option.some [Nat] (serveKindObject)) else (if (prim equal value 0x73747265616d : Bool) then (ctor Option.some [Nat] (serveKindStream)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: serveParseWithin,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (serveWithinYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (serveWithinNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: serveParseMode,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72656164 : Bool) then (ctor Option.some [Nat] (serveModeRead)) else (if (prim equal value 0x7772697465 : Bool) then (ctor Option.some [Nat] (serveModeWrite)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: serveParsePrivacy,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (servePrivacyOpen)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (servePrivacyPrivate)) else (if (prim equal value 0x6c6f63616c : Bool) then (ctor Option.some [Nat] (servePrivacyLocal)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: serveParseSecret,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (serveSecretNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (serveSecretYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: serveSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: serveFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (serveByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (serveFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: serveDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option ServeRequest),
+  body: (let e : Nat := (serveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (serveParseSecret (serveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ServeRequest])
+    | Option.some v6 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ServeRequest] (record ServeRequest {party := v1, kind := v2, within := v3, mode := v4, privacy := v5, secret := v6})) else (ctor Option.none [ServeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option ServeRequest),
+  body: (let e : Nat := (serveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (serveParsePrivacy (serveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ServeRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (serveDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [ServeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ServeRequest),
+  body: (let e : Nat := (serveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (serveParseMode (serveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ServeRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (serveDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [ServeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ServeRequest),
+  body: (let e : Nat := (serveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (serveParseWithin (serveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ServeRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (serveDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ServeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ServeRequest),
+  body: (let e : Nat := (serveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (serveParseKind (serveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ServeRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (serveDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ServeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ServeRequest),
+  body: (let e : Nat := (serveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (serveParseParty (serveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ServeRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (serveDecodeField2 s (e + 1) v1) else (ctor Option.none [ServeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveRule1,
+  parameters: [request : ServeRequest],
+  result: Bool,
+  body: ((project request secret) =? (serveSecretYes))
+}
+
+definition{
+  name: serveRule2,
+  parameters: [request : ServeRequest],
+  result: Bool,
+  body: ((project request privacy) =? (servePrivacyLocal))
+}
+
+definition{
+  name: serveRule3,
+  parameters: [request : ServeRequest],
+  result: Bool,
+  body: ((project request within) =? (serveWithinNo))
+}
+
+definition{
+  name: serveRule4,
+  parameters: [request : ServeRequest],
+  result: Bool,
+  body: (((project request party) =? (servePartyGuest)) && ((project request mode) =? (serveModeWrite)))
+}
+
+definition{
+  name: serveRule5,
+  parameters: [request : ServeRequest],
+  result: Bool,
+  body: (((project request party) =? (servePartyGuest)) && ((project request privacy) =? (servePrivacyPrivate)))
+}
+
+definition{
+  name: serveRule6,
+  parameters: [request : ServeRequest],
+  result: Bool,
+  body: (((project request party) =? (servePartyGranted)) && ((project request mode) =? (serveModeWrite)))
+}
+
+definition{
+  name: serveJudge,
+  parameters: [request : ServeRequest],
+  result: Nat,
+  body: (if (serveRule1 request) then (serveAnswerRefuse) else (if (serveRule2 request) then (serveAnswerRefuse) else (if (serveRule3 request) then (serveAnswerRefuse) else (if (serveRule4 request) then (serveAnswerRefuse) else (if (serveRule5 request) then (serveAnswerRefuse) else (if (serveRule6 request) then (serveAnswerRefuse) else (serveAnswerGive)))))))
+}
+
+definition{
+  name: serveEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (serveAnswerGive)) then 0x67697665 else (if (code =? (serveAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))
+}
+
+definition{
+  name: serveDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (serveDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (serveEncodeAnswer (serveJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

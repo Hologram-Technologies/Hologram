@@ -130,6 +130,7 @@ ${line = String(line)}`;
 }
 
 export class WebContainer {
+  #listening = new Set(); #portWatchers = new Set();
   #vfs; #workdir; #events = new Map(); #torn = false; #kernels; #commands = new Map(); #previewScript = null; #options; #keeper = null; #resolveTable = null; #network; #installFrom; #githubFrom; #previews = null; #previewsReady = null; #onPreviewMessage = null;
 
   /**
@@ -194,6 +195,8 @@ export class WebContainer {
     }
     const local = (port) => `http://localhost:${port}`;
     this.#network = createNetwork({ onPort: (port, type) => {
+      if (type === "open") this.#listening.add(port); else if (type === "close") this.#listening.delete(port);
+      for (const told of this.#portWatchers) { try { told(port, type); } catch { /* the watcher's own */ } }
       if (!this.#previewsReady) { this.#emit("port", port, type, local(port)); if (type === "open") this.#emit("server-ready", port, local(port)); return; }
       if (type === "close") { const url = this.#previews?.urlOf(port) ?? local(port); this.#previews?.close(port); this.#emit("port", port, "close", url); return; }
       this.#previewsReady.then((host) => host.open(port)).then(
@@ -289,6 +292,37 @@ export class WebContainer {
   }
 
   get workdir() { this.#alive(); return this.#workdir; }
+  /**
+   * This container's ports, as a preview host reaches them: `fetchPort(port, path, init)` answers a request and
+   * `connectPort(port, handlers)` opens a connection. Holospace's own: what port-share.mjs shares with another of the
+   * person's devices over the link, so a preview there is answered from here.
+   */
+  /**
+   * Share every port this container listens on with the person's other devices, now and as each opens, and stop
+   * sharing one when its server ends: `ports` is the map a link answers streams from (device-sync.mjs's `ports`).
+   * A preview on another device is then answered from here (port-share.mjs `remotePorts`). Whether each stream is
+   * answered is still the net kernel's serve word's. Gives a function that ends every share.
+   */
+  async shareWith(ports) {
+    this.#alive();
+    const { sharePort } = await import("./port-share.mjs");
+    const access = this.portAccess();
+    const stops = new Map();
+    const told = (port, type) => {
+      if (type === "open" && !stops.has(port)) stops.set(port, sharePort(ports, port, access));
+      else if (type === "close") { stops.get(port)?.(); stops.delete(port); }
+    };
+    for (const port of this.#listening) told(port, "open");
+    this.#portWatchers.add(told);
+    return () => { this.#portWatchers.delete(told); for (const stop of stops.values()) stop(); stops.clear(); };
+  }
+  portAccess() {
+    this.#alive();
+    return {
+      fetchPort: (port, path, init) => this.holospace.fetch(port, path, init),
+      connectPort: (port, h) => { const peer = this.#network.connect(port, h); return peer ? { write: (b) => peer.data(b), end: () => peer.end(), destroy: () => peer.close() } : null; },
+    };
+  }
   get path() { this.#alive(); return "/bin:/usr/bin:/usr/local/bin"; }
 
   #alive() { if (this.#torn) throw failure("api.torn", "this WebContainer was torn down"); }
