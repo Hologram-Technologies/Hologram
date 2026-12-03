@@ -57,6 +57,17 @@ if (typeof machine.describeDevicesInAcpi === "function") machine.describeDevices
 else console.log("this emulator cannot describe its devices in ACPI: Debian's kernel will find no disk");
 // JIT_HEAT: the compiler tier on, code reached that many times run as WebAssembly (the page's own path).
 if (process.env.JIT_HEAT) machine.enableCompiledBlocks(Number(process.env.JIT_HEAT));
+// CENSUS=1: count, by why and by opcode, every instruction run outside a compiled block (the core's block census),
+// and write the ranking and the compiler tier's counts to census.json beside the console when the probe ends.
+if (process.env.CENSUS) machine.setBlockCensus(true);
+const census = async () => {
+  if (!process.env.CENSUS) return;
+  const rows = JSON.parse(machine.blockCensus());
+  const stats = JSON.parse(machine.blockStats());
+  await writeFile(process.env.CENSUS_OUT ?? join(folder, "census.json"), JSON.stringify({ stats, rows: rows.slice(0, 200) }, null, 1));
+  const total = rows.reduce((a, r) => a + r[2], 0);
+  console.log(`\n[probe: census: ${(stats.blockInsns / 1e9).toFixed(2)} billion instructions compiled of ${(stats.insns / 1e9).toFixed(2)}; outside blocks ${(total / 1e9).toFixed(2)} billion, top ${rows.slice(0, 12).map(([w, op, n]) => `${w}:${op.toString(16)}=${(100 * n / total).toFixed(1)}%`).join(" ")}]`);
+};
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
@@ -104,6 +115,8 @@ console.log(`\n[probe: login prompt after ${(login.instructions / 1e9).toFixed(1
 let mark = out.length;
 machine.feed_input(enc.encode("root\n"));
 await until("root's shell", mark, (o) => /\n[^\n]*# $/.test(o));
+// The clock, as the page sets it on resume: the guest starts in 1999, before Debian's signatures are valid.
+await ask(`date -s @${Math.floor(Date.now() / 1000)} >/dev/null`, "clock");
 await ask("stty cols 200; uname -r; uname -m; . /etc/os-release; echo $PRETTY_NAME $VERSION_CODENAME", "facts");
 await ask("systemctl is-system-running --wait", "verdict");
 await ask("systemctl --failed --no-pager --plain; for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do journalctl -b -u $u --no-pager | tail -15; done", "failed");
@@ -171,4 +184,5 @@ if (process.env.DESKTOP) {
   await ask("pgrep -a firefox | head -3; tail -5 /tmp/firefox.log; free -m; tail -3 /tmp/x.log", "after");
   await save();
 }
+await census();
 console.log(`\n[probe: done in ${Math.round((performance.now() - started) / 1000)} s, ${(chunks * CHUNK / 1e9).toFixed(1)} billion instructions]`);

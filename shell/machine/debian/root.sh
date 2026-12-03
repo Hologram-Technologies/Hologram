@@ -28,7 +28,7 @@ export E2FSPROGS_FAKE_TIME=$SOURCE_DATE_EPOCH
 variant=${VARIANT:-base}
 case "$variant" in
   base) size=${DISK_SIZE:-1536M}; extra= ;;
-  desktop) size=${DISK_SIZE:-3072M}
+  desktop) size=${DISK_SIZE:-fit}
     extra=,xserver-xorg-core,xserver-xorg-input-libinput,xinit,x11-xserver-utils,xfwm4,xfce4-panel,xfce4-terminal,dbus-x11,fonts-dejavu-core,adwaita-icon-theme,firefox-esr ;;
   *) echo "VARIANT is base or desktop"; exit 64 ;;
 esac
@@ -69,6 +69,13 @@ tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --numeric-owner --format=pax \
   --exclude='./dev/*' -C "$root" -cf "$out/root.tar" .
 mkdir -p "$root/run/disk"
 mv "$out/root.tar" "$root/run/disk/root.tar"
+# A disk of size `fit` holds what is in it, a quarter more, and 256 MiB free, in whole 64 MiB: the machine holds its
+# disk in WebAssembly memory beside its RAM, which together stay under 4 GiB, so a disk no larger than it needs to
+# be leaves the guest more RAM.
+if [ "$size" = fit ]; then
+  mib=$(( $(stat -c %s "$root/run/disk/root.tar") / 1048576 * 5 / 4 + 256 ))
+  size=$(( (mib + 63) / 64 * 64 ))M
+fi
 truncate -s "$size" "$root/run/disk/disk.img"
 chroot "$root" env E2FSPROGS_FAKE_TIME="$SOURCE_DATE_EPOCH" mke2fs -q -F -t ext4 -L root -U "$uuid" -E "hash_seed=$uuid" \
   -d /run/disk/root.tar /run/disk/disk.img

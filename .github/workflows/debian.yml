@@ -80,7 +80,7 @@ jobs:
             ${{ runner.temp }}/debian/console.log
             ${{ runner.temp }}/debian/SHA256SUMS
   # The desktop root (VARIANT=desktop): Xorg, Xfce's window manager, panel and terminal, and Firefox ESR, started from
-  # root's shell on the machine's display with 2 GiB of RAM. Kept: the console, and the screen once the desktop is
+  # root's shell on the machine's display with 1.5 GiB of RAM. Kept: the console, and the screen once the desktop is
   # drawn and once Firefox has run, as PNGs.
   desktop:
     runs-on: ubuntu-24.04
@@ -96,7 +96,7 @@ jobs:
         run: sudo VARIANT=desktop sh machine/debian/root.sh "$RUNNER_TEMP/desktop" && sudo chown -R "$USER" "$RUNNER_TEMP/desktop"
       - name: Boot it, start the desktop, open Firefox
         env:
-          RAM_MIB: "2048"
+          RAM_MIB: "1536"
           DESKTOP: "1"
           NET: "1"
           LIMIT_MIN: "280"
