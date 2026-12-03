@@ -711,9 +711,14 @@ var FIELDS = Object.freeze({
   weights: ["table", "pieces", "engine", "licence", "approval"],
   review: ["action", "target", "effect"],
   policy: ["signer", "signature", "change"],
-  delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"]
+  delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"],
+  ingest: ["source", "ignored", "kind", "format", "parser", "size"],
+  extract: ["extractor", "privacy", "budget", "consent"],
+  ground: ["cites", "held", "found", "by", "origin"],
+  cite: ["refs", "held", "quote", "base"],
+  publish: ["host", "privacy", "sealed", "consent"]
 });
-var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"] });
+var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"] });
 
 // agent-context.mjs
 var IGNORE_FILES = Object.freeze([".cursorignore", ".holoignore", ".gitignore"]);
