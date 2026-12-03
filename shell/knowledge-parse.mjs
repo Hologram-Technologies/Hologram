@@ -24,6 +24,7 @@ export function formatOf(path, bytes) {
   if (["md", "markdown", "mdx"].includes(ext)) return "markdown";
   if (["html", "htm", "xhtml"].includes(ext)) return "html";
   if (["csv", "tsv"].includes(ext)) return ext;
+  if (["srt", "vtt"].includes(ext)) return "subtitles";
   if (["txt", "text", "rst", "adoc", "org", "tex", "log"].includes(ext)) return "text";
   if (/^(m?[jt]sx?|cjs|py|rs|go|lean|java|c|h|cc|cpp|hpp|cs|rb|php|swift|kt|scala|sh|ps1|sql|toml|yaml|yml|json|css|scss|vue|svelte|zig|hs|ml|ex|exs|clj|r|jl|lua|dart)$/.test(ext)) return "code";
   // Text by content: valid UTF-8 with no NUL in its first 64 KiB.
@@ -193,6 +194,32 @@ function delimitedItems(text, sep) {
  * and mean, then its rows in batches of 40 with the header repeated, so a question about a column, a value or a row
  * each finds a chunk.
  */
+/**
+ * Subtitles and transcripts (SRT, WebVTT): RAG-Anything reads audio and video through a model; their text, where a
+ * recording comes with it, is read here. Cues are gathered into windows of about a minute, each item carrying the
+ * second it starts at, so a citation points to a moment of the recording.
+ */
+function subtitleItems(text) {
+  const b = builder();
+  const seconds = (t) => { const m = /(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/.exec(t); return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 1000 : null; };
+  const clock = (s) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  let window = null;
+  const flush = () => { if (window?.lines.length) b.add("text", `[${clock(window.start)}] ${window.lines.join(" ")}`, { time: Math.floor(window.start) }); window = null; };
+  for (const block of text.replace(/\r/g, "").split(/\n\s*\n/)) {
+    const lines = block.split("\n").filter((l) => l.trim() && !/^WEBVTT\b/.test(l) && !/^NOTE\b/.test(l) && !/^\d+$/.test(l.trim()));
+    const timing = lines.findIndex((l) => l.includes("-->"));
+    if (timing < 0) continue;
+    const start = seconds(lines[timing].split("-->")[0]);
+    if (start === null) continue;
+    const words = lines.slice(timing + 1).join(" ").replace(/<[^>]+>/g, "").trim();
+    if (!words) continue;
+    if (!window || start - window.start >= 60) { flush(); window = { start, lines: [] }; }
+    window.lines.push(words);
+  }
+  flush();
+  return b;
+}
+
 function tableItems(b, rows, where) {
   if (!rows.length) return;
   const [header, ...body] = rows;
@@ -395,6 +422,7 @@ export async function parse(path, bytes, { figureOf = null, pdf = null } = {}) {
   if (format === "markdown") b = markdownItems(dec.decode(bytes));
   else if (format === "text") b = textItems(dec.decode(bytes));
   else if (format === "code") b = codeItems(dec.decode(bytes));
+  else if (format === "subtitles") b = subtitleItems(dec.decode(bytes));
   else if (format === "csv" || format === "tsv") b = delimitedItems(dec.decode(bytes), format === "csv" ? "," : "\t");
   else if (format === "html") b = await htmlItems(dec.decode(bytes), { figureOf });
   else if (format === "pdf") { if (!pdf) throw Object.assign(new Error("no PDF reader is open"), { code: "parse.pdf" }); b = builder(); await pdf(bytes, b); }
