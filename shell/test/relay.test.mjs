@@ -27,8 +27,10 @@ test("the default relay is the frame's PRISM_RELAY, and space.html admits it and
   assert.equal(/export const PRISM_RELAY = "([^"]+)"/.exec(frame)[1], RELAY_DEFAULT);
   assert.equal(policyAdmits(spacePolicy, RELAY_DEFAULT), true);
   for (const relay of ["http://127.0.0.1:2586", "http://localhost:8080/ntfy"]) assert.equal(policyAdmits(spacePolicy, relay), true, relay);
-  // connect-src has https: for the app's stores, but not wss:, so a relay on another host would fetch and never listen.
-  assert.equal(policyAdmits(spacePolicy, "https://relay.example"), false);
+  // The relay is listened to by server-sent events at its own https address, so any https relay the person names is
+  // admitted by the https: the policy already had for an app's stores, and no socket source names a relay.
+  assert.equal(policyAdmits(spacePolicy, "https://relay.example"), true);
+  assert.equal(policyAdmits("default-src 'none'; connect-src 'self' https://ntfy.sh", "https://relay.example"), false, "a policy that names its hosts admits only those");
   const connect = /connect-src([^;]*)/.exec(spacePolicy)[1].trim().split(/\s+/);
   for (const source of RELAY_LOOPBACK) assert.ok(connect.includes(source), source);
   assert.ok(!connect.some((source) => source === "wss:" || source === "ws:" || source === "*" || source === "http:"), "no scheme-wide socket or http source");
@@ -55,7 +57,7 @@ test("the setting is kept in the store: default, chosen, off; a relay the policy
   assert.deepEqual(await readRelay(store), { kind: "holospace/relay-setting/1", relay: RELAY_DEFAULT, ice: [], kept: "default" });
   await keepRelay(store, { relay: "http://127.0.0.1:2586", ice: ["stun:127.0.0.1:3478"] }, { policy: spacePolicy });
   assert.deepEqual(await readRelay(store), { kind: "holospace/relay-setting/1", relay: "http://127.0.0.1:2586", ice: [{ urls: "stun:127.0.0.1:3478" }], kept: "chosen" });
-  await assert.rejects(keepRelay(store, { relay: "https://relay.example" }, { policy: spacePolicy }), code("relay.policy"));
+  await assert.rejects(keepRelay(store, { relay: "https://relay.example" }, { policy: "default-src 'none'; connect-src 'self' https://ntfy.sh" }), code("relay.policy"));
   assert.equal((await readRelay(store)).relay, "http://127.0.0.1:2586", "the refused choice changed nothing");
   await keepRelay(store, { relay: null }, { policy: spacePolicy });
   assert.deepEqual(await readRelay(store), { kind: "holospace/relay-setting/1", relay: null, ice: [], kept: "chosen" });

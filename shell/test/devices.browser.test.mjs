@@ -62,9 +62,23 @@ function relayStub() {
         const message = Buffer.concat(chunks).toString("utf8");
         topics.set(name, [...(topics.get(name) ?? []), message]);
         const event = JSON.stringify({ event: "message", message });
-        for (const socket of sockets) if (socket.name === name) socket.raw.write(frameOf(event));
+        for (const socket of sockets) if (socket.name === name) socket.raw.write(socket.sse ? event : frameOf(event));
         response.writeHead(200, { ...cors, "content-type": "application/json" }).end("{}");
       });
+      return;
+    }
+    // ntfy's server-sent events: the stream the frame listens on (RelayEvents). Each new message is one event.
+    if (request.method === "GET" && at.pathname.endsWith("/sse")) {
+      response.writeHead(200, { ...cors, "content-type": "text/event-stream", "cache-control": "no-cache" });
+      response.write(`event: open
+data: ${JSON.stringify({ event: "open" })}
+
+`);
+      const socket = { name, raw: { write: (event) => response.write(`data: ${event}
+
+`), destroy: () => response.destroy() }, sse: true };
+      sockets.add(socket);
+      request.on("close", () => sockets.delete(socket));
       return;
     }
     if (request.method === "GET" && at.pathname.endsWith("/json")) {

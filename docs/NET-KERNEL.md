@@ -88,7 +88,7 @@ So verifying is not the limit: the reader checks about forty times faster than C
 
 - A first visit: the net kernel's holo is among the files the service worker keeps at install, as every kernel's is, so 1.24 MB (95 KB gzipped) is fetched in the background. Nothing opens it until a word is asked.
 - The page's own modules grew by about 3.7 KB gzipped (`device-sync.mjs` 6,790 to 9,749; `space.mjs`, `relay.mjs`, `kernel.mjs` the rest). The link, its streams and the asker (9.5 KB gzipped together) are loaded when device sync starts and are listed as later files in `precache.json`. So "zero bytes on a first visit" is not met: it is about 3.7 KB in the page and 95 KB in the background.
-- The page policy: unchanged. No directive was touched.
+- The page policy: narrower by one source. `wss://ntfy.sh` left `connect-src`; nothing was added.
 
 ## Finished since the first cut (2026-12-03, later the same day)
 
@@ -105,7 +105,7 @@ Measured in the page, same machine, loopback, median of five (one run of the tes
 
 | | Chromium | Firefox | WebKit | Target |
 |---|---|---|---|---|
-| Connect to a linked device, from sync started again to the direct path open | 253 ms | 664 ms | no WebRTC in Playwright's build | 1,000 ms |
+| Connect to a linked device, from sync started again to the direct path open (a second run, after the relay moved to server-sent events: 344 and 732 ms) | 253 ms | 664 ms | no WebRTC in Playwright's build | 1,000 ms |
 | A 4 KiB object asked for by label, asked to kept | 14 ms | 69 ms | not run | 1,000 ms for a first file |
 | No route: both devices say "relayed", from sync started again on both, one after the other | 4,869 ms | 1,090 ms | 1,651 ms | 4,000 ms from one device's start |
 | 4 MiB by label, second object | 17.5 MB/s | 5.4 MB/s | not run | none set |
@@ -114,7 +114,7 @@ The fallback figure is not the budget's measure: it starts when the first of two
 
 ## What Phase 1 still owes
 
-1. Listening to the relay by `EventSource`. Examined, not built. It is possible without touching the vendored identity: `createRelayBus` (`frame/source/identity/prism-id.mjs`) takes its `WebSocket` as an argument, and the one call is in `frame/source/frame/panels.mjs`. It was left because it lets any https host be a relay, where today only hosts fixed in the page's policy can be, and because `panels.mjs` is held by `frame.lock`. That is the owner's to allow.
+1. Done on the owner's word (2026-12-03, "Yes, allow it", given in the session, not through the Qortara runtime): the relay is listened to by server-sent events. `frame/source/frame/panels.mjs` hands stitch's `createRelayBus` a `RelayEvents` in place of a WebSocket; the vendored identity is untouched and still matches its lock; `frame.lock` was rewritten by `frame-sync.mjs --lock` and checks. `space.html`'s `connect-src` lost `wss://ntfy.sh` and gained nothing, so the policy is narrower, and any https address the person names can now be a relay. Held in Chromium, Firefox and WebKit by `test/devices.browser.test.mjs`, whose relay stub now serves `/sse`; not tried against ntfy.sh itself.
 2. The first file of a project, measured in a page. It is measured in Node only (31 ms); the page figure above is one object, not a project's list and first file.
 3. A fallback figure measured from one device's start.
 4. The project opened on another device is fetched whole into its folder, since a workspace's files are read synchronously. The library fetches on first read; the IDE does not yet.

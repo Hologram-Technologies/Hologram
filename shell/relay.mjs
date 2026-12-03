@@ -74,14 +74,16 @@ export const stunOf = (setting) => (setting?.stun === false ? [] : setting?.ice?
 const sourceAdmits = (source, url) =>
   source === url.protocol || source === url.origin || (source.endsWith(":*") && source.slice(0, -2) === `${url.protocol}//${url.hostname}`);
 
-/** Whether a policy's connect-src (or default-src) admits the relay: both its address and its WebSocket's. */
+/**
+ * Whether a policy's connect-src (or default-src) admits the relay's address. The relay is published to by fetch and
+ * listened to by server-sent events at that same address (the frame's RelayEvents), so no socket source is needed.
+ */
 export function policyAdmits(policy, relay) {
   const directive = (name) => policy.split(";").map((part) => part.trim().split(/\s+/)).find(([key]) => key?.toLowerCase() === name)?.slice(1);
   const sources = directive("connect-src") ?? directive("default-src");
   if (sources === undefined) return true;
   const url = new URL(relay);
-  const socket = new URL(relay.replace(/^http/, "ws"));
-  return [url, socket].every((u) => sources.some((source) => sourceAdmits(source, u)));
+  return sources.some((source) => sourceAdmits(source, url));
 }
 
 /** The page's own policy: every <meta> Content-Security-Policy, joined. */
@@ -113,7 +115,7 @@ export async function readRelay(store) {
 export async function keepRelay(store, choice, { policy = pagePolicy() } = {}) {
   const setting = relaySetting(choice);
   if (setting.relay !== null && !policyAdmits(policy, setting.relay)) {
-    refuse("relay.policy", `this page's policy does not admit ${setting.relay}: a page's policy is fixed when it loads, so a relay is the default or one on this machine's loopback`);
+    refuse("relay.policy", `this page's policy does not admit ${setting.relay}: a relay is an https address, or one on this machine's loopback`);
   }
   const bytes = new TextEncoder().encode(JSON.stringify(setting));
   const { label } = await store.putBlob(bytes);

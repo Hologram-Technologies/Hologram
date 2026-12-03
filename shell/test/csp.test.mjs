@@ -143,7 +143,9 @@ test("space.html: the frame, the containers, the IDE and the players, and nothin
   // a store on GitHub), so https: as a scheme; and the origins the frame checks for by name before it uses them.
   const connect = d["connect-src"];
   assert.deepEqual(connect.slice(0, 2), ["'self'", "https:"]);
-  for (const origin of ["https://registry.uor.foundation", "https://prism-unsplash.trinity-03d.workers.dev", "https://ntfy.sh", "wss://ntfy.sh"]) assert.ok(connect.includes(origin), origin);
+  for (const origin of ["https://registry.uor.foundation", "https://prism-unsplash.trinity-03d.workers.dev"]) assert.ok(connect.includes(origin), origin);
+  // The relay is listened to by server-sent events over https: no wss: source is in the policy, for any host.
+  assert.ok(!connect.some((source) => source.startsWith("wss:")), "no secure socket source");
   for (const host of CATALOGUE_HOSTS) assert.ok(connect.includes("https:") || connect.includes(`https://${host}`), `the catalogue ${host}`);
   const frame = await text("frame/source/frame/frame.mjs");
   for (const [, origin] of frame.matchAll(/^(?:export )?const (?:REGISTRY|UNSPLASH_PROXY|PRISM_RELAY) = "([^"]+)"/gm)) assert.ok(connect.includes(new URL(origin).origin), `the frame's ${origin}`);
