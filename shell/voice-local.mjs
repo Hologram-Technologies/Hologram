@@ -50,8 +50,25 @@ export const largeHearingHere = async (kernels) => (await ask(kernels, "hear", {
  * little slower (3.3 s), and the sound would break, so such a page keeps the voice that makes a piece whole.
  */
 export const streamingVoiceHere = async (kernels, threads = threadsHere()) => (await ask(kernels, "speak", { threads: threads >= 4 ? "four" : "fewer", check: "untried" })) === "try";
-/** The streaming voice's own voices: alba, azelma, cosette, eponine, fantine, javert, jean, marius. */
-export const STREAM_VOICE = "alba";
+/**
+ * The streaming voice's voices that may be used, by where each recording comes from (Kyutai's own list of them, in
+ * kyutai/pocket-tts-without-voice-cloning's README and kyutai/tts-voices):
+ *   marius, javert   volunteers' donated voices, CC0 (voice-donations/Selfie.wav, Butter.wav)
+ *   azelma, eponine, fantine   unnamed speakers of the VCTK corpus, CC-BY-4.0
+ *   alba   the voice actor Alba MacKenna, CC-BY-4.0: a named person, so not Q's voice unless the owner says so
+ * The same file also holds cosette and jean, made from recordings licensed for non-commercial use only (Expresso,
+ * EARS): they are never opened.
+ */
+export const STREAM_VOICES = Object.freeze(["fantine", "eponine", "azelma", "marius", "javert", "alba"]);
+/**
+ * Q's voice where it streams: an unnamed speaker of the VCTK corpus (p244), CC-BY-4.0. Of the voices of no named
+ * person, the three from VCTK said every test sentence so that it was transcribed back word for word; the two
+ * donated ones each lost words in one of four (docs/SPEECH-TO-SPEECH-TEST.md, section 19). Which of the three is a
+ * choice for a person's ear; this one speaks at about the pace the first voice did.
+ */
+export const STREAM_VOICE = "fantine";
+/** The one voice with other manners of speaking: they are recordings of the same speaker, so no other voice has them. */
+const VOICE_WITH_MANNERS = "alba";
 
 /** What this machine offers: threads (D22: several only where the page is isolated), and the GPU with its features. */
 export async function hardware() {
@@ -236,10 +253,12 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
     let made = null;
     try {
       const names = { conditioner: "streamConditioner", main: "streamMain", flow: "streamFlow", decoder: "streamDecoder", meta: "streamMeta", tokenizer: "streamTokenizer", voices: "streamVoices" };
+      if (!STREAM_VOICES.includes(streamVoice)) throw new Error(`${streamVoice} is not a voice that may be used`);
       const pocket = { voice: streamVoice };
       for (const [part, file] of Object.entries(names)) pocket[part] = await bytes(file);
-      // Its other manners, if their files are there: without them it speaks in its own manner throughout.
-      try { pocket.encoder = await bytes("streamEncoder"); pocket.bos = await bytes("streamBos"); pocket.manners = { gentle: await bytes("mannerGentle"), lively: await bytes("mannerLively") }; }
+      // Its other manners, where this voice has them and their files are there: without them it speaks in its own
+      // manner throughout (the manner word is then told none is loaded).
+      if (streamVoice === VOICE_WITH_MANNERS) try { pocket.encoder = await bytes("streamEncoder"); pocket.bos = await bytes("streamBos"); pocket.manners = { gentle: await bytes("mannerGentle"), lively: await bytes("mannerLively") }; }
       catch { delete pocket.encoder; delete pocket.manners; plan.notes.push("the voice's other manners are not here; it speaks in its own"); }
       voiceLabel = `Pocket ${streamVoice} ${labelOf(pocket.tokenizer)}`;
       made = await workerVoice({ pocket, turn: turnBytes, ort: await bytes("ort"), wasm: await bytes("ortWasm"), glue: await bytes("ortGlue"), threads: hw.threads }, (words) => words);

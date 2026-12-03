@@ -537,3 +537,22 @@ The test page's own small model is now told to answer the way a person speaks an
 * `end` and `manner` are words of the voice kernel, built and verified with prism-code 0.11.14: 56 theorems declared and verified by Lean's kernel, 98 acceptance vectors replayed. Among them: a pause alone never ends a turn; a long silence always does; a manner that is not loaded is never spoken in; a plain sentence is never made lively or gentle.
 * Five more files pinned by BLAKE3 (31 MB): the turn-end model, the encoder, its mark, the two recordings. Manners are for the streaming voice (a page with four threads); turn-taking is for every page, the home's included (checked there on one thread).
 * Not run: Firefox and WebKit. Not judged: how any of it sounds.
+
+## 19. Whose voice Q's is
+
+Asked: whether Q should speak in a voice made from a named person's recordings. The owner's answer was to go on with a voice of no named person. Before changing it, where each of the export's eight voices comes from was read from Kyutai's own list (the README of `kyutai/pocket-tts-without-voice-cloning`, and `kyutai/tts-voices`):
+
+| Voice | Made from | Licence | Used |
+|---|---|---|---|
+| alba | the voice actor Alba MacKenna (`alba-mackenna/casual.wav`) | CC-BY-4.0 | only if asked for by name on the test page |
+| fantine, eponine, azelma | unnamed speakers of the VCTK corpus (p244, p262, p303) | CC-BY-4.0 | fantine is Q's voice |
+| marius, javert | volunteers' donated voices (`voice-donations/Selfie.wav`, `Butter.wav`) | CC0 | by name on the test page |
+| cosette, jean | Expresso and EARS recordings | CC-BY-NC-4.0, non-commercial | never: refused by name in `shell/voice-local.mjs` |
+
+Two things this found. The file the voices come in holds two made from recordings licensed for non-commercial use only; they were selectable on the test page since section 16 and no longer are. And the donated voices, the ones first recommended, are the less clear: of four test sentences, transcribed back, marius lost words in two ("Sir, here's a short story", "Sorry, but I cannot do that" for "I am sorry…") and javert in one ("I am sorry, but I cannot."); each of the three VCTK voices was transcribed word for word in all four. That is one run of four sentences each, so it ranks them weakly; it is the only measure there is without an ear.
+
+So Q's streaming voice is now fantine: no named person, an attribution licence (credited on the page and in `docs/SPEECH-TO-SPEECH.md`), and about the pace the first voice had (1.9 s for "The capital of France is Paris."). The end-to-end test passes with it. Which of the three sounds best is for a person's ear: samples of five voices are in `docs/speech-to-speech-test/voice-samples/` (`q-voice-<name>-1..4.wav`, not committed), and the test page takes `?voice=eponine` and the others.
+
+What this costs: the gentle and lively manners of section 18 are recordings of Alba MacKenna, so they belong to her voice only. With another voice they would change who is speaking from one sentence to the next, so they are loaded only where alba is the voice asked for; Q's own voice has one manner, and the manner word is told none is loaded. Manners for Q's voice need recordings of its own speaker in several manners under a licence that allows it, and none were found.
+
+One more variation, seen in this run: the sentence spoken with three pauses was heard as three turns with two interruptions, where section 18's run heard two turns with none (and silence alone gave four with three). The model's answer at each pause is near its threshold for this recording, so the count moves between runs.

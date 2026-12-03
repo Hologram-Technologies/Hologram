@@ -4,9 +4,8 @@
 // Add ?cpu to the address to run everything on the CPU, for comparison.
 import { onDemandOf, openKernels } from "./kernel.mjs";
 import { openVoice } from "./voice.mjs";
-import { FILES, openLocalVoice } from "./voice-local.mjs";
+import { FILES, STREAM_VOICES, openLocalVoice } from "./voice-local.mjs";
 // ?voice=kokoro compares the voice that makes a piece whole; ?voice=<one of these> picks the streaming voice's own.
-const STREAM_VOICES = ["alba", "azelma", "cosette", "eponine", "fantine", "javert", "jean", "marius"];
 import { openAudio, openMicrophone, openSpeaker } from "./voice-audio.mjs";
 import { echoGuard } from "./voice-echo.mjs";
 import { labelOf } from "./store.mjs";
