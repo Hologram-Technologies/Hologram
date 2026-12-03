@@ -335,3 +335,38 @@ Two defects found on the way, both fixed with a test:
 About 1.25 s to stop is now set by the detector, not by a busy page: over the answer it wants 320 ms of clear speech, and this recording is recognised as speech late.
 
 Not finished, stated plainly: the last runs were cut short when drive C: filled (other work on the machine) and one browser ran out of memory. Chrome with WebGPU and Chromium passed in full with the worker. Not rerun after the hand-over fix: Chrome with WebGPU under `space.html`'s policy. Not rerun at all with the worker: Firefox. WebKit's full run failed for lack of memory, after its echo scenarios had passed.
+
+## 12. Voice on the home page, and what the browser's microphone does to speech
+
+Branch `voice/home`: PR #46's branch with the agent-first home (`shell/agents.html`, PR #52) merged in, and the voice wired into it. The pinned Prism IDE still ships the panel without the microphone (section 5); the home frames this repository's own panel, so there the button is real.
+
+What was added: in `shell/agents.mjs`, the panel's `voice` message goes through the same door as in the editor (`ai.voice`), `shell/ide-voice.mjs` is loaded at the first press (the home's bundle does not carry the engines: 1.5 MB, and no engine code in it), and a spoken message is sent marked as spoken so its answer is spoken. The home's policy is unchanged. One fix in the panel: a card in a chat with nothing said yet was hidden with the empty thread, so the download card never showed on a new chat.
+
+`shell/test/agents-voice.browser.test.mjs` runs the real page in Chromium with a recording as its microphone (Chromium's own fake capture device), so the browser's capture path is in the loop for the first time:
+
+| Step | Result |
+|---|---|
+| Before the first press | No voice module loaded |
+| First press | The card: "The speech models download once (177 MB)". Nothing fetched before the yes. |
+| On yes | 176.6 MB fetched in 1 MiB pieces, each admitted by its BLAKE3 label, from the three published hosts (answered locally in the test) |
+| Listening | 11.4 s after the first press on the CPU; engines loaded in 4.8 s, the voice in its worker |
+| With WebGPU | The voice on WebGPU, in its worker, on a page that is not isolated and under the home's policy |
+| Heard | "And so my fellow-american," sent to the agent as the person's spoken message |
+| The home's policy | No violation |
+
+Not run: Firefox and WebKit (neither has a fake microphone that plays a file), a real model answering on the home, and a live microphone.
+
+### Automatic gain is what the browser gets wrong
+
+The same recording transcribes word for word when given to the transcriber as a file. Through the browser's microphone path it did not. Three runs for each setting, the 22 words of the Kennedy sentence, words heard wrong:
+
+| Asked of the microphone | Wrong words of 22, three runs | What was lost |
+|---|---|---|
+| Echo cancellation, noise suppression, automatic gain (as before) | 6, 4, 6 | The first words of the second phrase, every run ("What your country" heard as "One free", "Your", or nothing) |
+| Automatic gain off | 3, 3, 3 | The two-word phrase "Ask not", and one plural |
+| Automatic gain and noise suppression off | 3, 15, 4 | One run lost most of it |
+| All three off | 3, 1, 2 | Least, but with no echo cancellation the answer's own voice is heard |
+
+The microphone is now asked for echo cancellation and noise suppression, and not for automatic gain (`shell/voice-audio.mjs`, held by a test). The transcriber does not need the level raised: 30 dB quieter cost it no words (section 9).
+
+This is the first measured cause of wrong words that involves the real capture path. It was measured in Chromium with one recording, so it is strong for that case and unproved for a person's own microphone.

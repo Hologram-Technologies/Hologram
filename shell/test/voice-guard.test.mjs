@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { echoGuard, isEcho, withoutEchoAtStart } from "../voice-echo.mjs";
 import { PREROLL_MS, PREROLL_OVER_ANSWER_MS, openVoice } from "../voice.mjs";
+import { MICROPHONE } from "../voice-audio.mjs";
 import { kernels } from "./helpers.mjs";
 
 const SAID = "The capital of France is Paris. It lies on the river Seine, in the north of the country.";
@@ -103,4 +104,8 @@ test("a recording is kept only on the person's yes: the voice word's keep", asyn
     if (yes) assert.equal(saved[0][1], "Where is Redwood copied?");
     await voice.release();
   }
+});
+
+test("the microphone is asked for echo cancellation and noise suppression, and not for automatic gain", () => {
+  assert.deepEqual({ ...MICROPHONE }, { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 });
 });

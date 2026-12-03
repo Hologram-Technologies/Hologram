@@ -30,6 +30,15 @@ async function addCapture(ctx) {
 }
 
 /**
+ * What is asked of the microphone: the browser's echo cancellation and noise suppression, and not its automatic gain.
+ * Measured through Chromium's own capture path with a recording for its microphone (test/agents-voice.browser.test.mjs,
+ * docs/SPEECH-TO-SPEECH-TEST.md section 12): with automatic gain 4 to 6 of 22 words were heard wrong, the first words
+ * of each phrase lost while the gain settled; without it 3, every run. The transcriber does not need the level raised
+ * (30 dB quieter, no more words wrong: section 9). A page may set globalThis.holospaceMicrophone to compare others.
+ */
+export const MICROPHONE = Object.freeze({ echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 });
+
+/**
  * The microphone, frames to `onFrame` in order (each awaited before the next): { close(), rate }.
  * It is captured in an audio context of its own at 16 kHz, so the browser's own resampler makes the 16 kHz the
  * engines take (band-limited, as the worklet's averaging of every three samples is not). Where a browser will not
@@ -37,7 +46,7 @@ async function addCapture(ctx) {
  */
 export async function openMicrophone(ctx, onFrame) {
   await ctx.resume();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...MICROPHONE, ...(globalThis.holospaceMicrophone ?? {}) } });
   let own = null, source = null;
   try {
     own = new AudioContext({ sampleRate: 16000 });

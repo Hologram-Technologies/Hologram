@@ -103,9 +103,12 @@
     mic.setAttribute("aria-label", v.on ? "Stop talking" : "Talk to the agent");
     chips.replaceChildren(el("button", { class: "chip add-context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at"), "Add Context"),
       ...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
-    app.classList.toggle("fresh", state.thread.length === 0);
-    thread.hidden = state.thread.length === 0;
-    empty.hidden = state.thread.length > 0;
+    // A chat with nothing said may still hold a card or a notice (the voice's one download, asked before any message):
+    // it is shown, not hidden with the empty thread.
+    const bare = state.thread.length === 0 && thread.childElementCount === 0;
+    app.classList.toggle("fresh", bare);
+    thread.hidden = bare;
+    empty.hidden = !bare;
     if (!state.thread.length) {
       empty.replaceChildren(
         el("div", { class: "past-head" }, el("span", { text: "Past Chats" }), icon("chev")),
