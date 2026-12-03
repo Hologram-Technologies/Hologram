@@ -322,7 +322,10 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
   const mountKey = job.toolchain ?? null;
   let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
-  if (!urlOf) { urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
+  // A page that was told this worker holds a thing by its label sends the label alone (toolchain.mjs job()). What the
+  // worker does not hold after all (a new worker took its place) is asked for whole: toolchain.cold, and the page sends it.
+  const cold = (what) => Object.assign(new Error(`this worker does not hold ${what}`), { code: "toolchain.cold" });
+  if (!urlOf) { if (!job.modules) throw cold("prism-code's modules"); urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
   if (job.command === "inspect") {
     const [inspection, archive] = await Promise.all([imp("inspect.mjs"), imp("archive.mjs")]);
@@ -342,12 +345,15 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
   let admitted = warm ? warm.lexlean.get(job.lexlean.kappa) : null;
   if (!admitted) {
+    if (!job.lexlean.bytes) throw cold("LexLean");
     admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
     if (warm) warm.lexlean.set(job.lexlean.kappa, admitted);
   }
   job = { ...job, admitted: admitted.module };
+  // The kernel's files are put in its store, each hashed to its label, only when a kernel is opened from them: a
+  // kernel kept open needs none of them.
   const kernelStore = toolchain.memoryStore();
-  for (const bytes of job.kernel.files) await kernelStore.put(bytes);
+  const kernelFiles = async () => { if (!job.kernel.files) throw cold("Lean's kernel"); for (const bytes of job.kernel.files) await kernelStore.put(bytes); };
   // Lean's kernel, opened for this job alone, each of its files held to its pin again: only once LexLean has checked
   // the model and no verdict was remembered for it, so such a model costs no kernel. Given the image of a kernel that
   // loaded this library, it resumes from that (prism-code's openKernel probes it and sets it aside if it does not
@@ -356,10 +362,10 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   let keptImage = null;
   const image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
   const pinsKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
-  const open = () => prove.openKernelFrom(job.kernel.pins, {
+  const open = () => kernelFiles().then(() => prove.openKernelFrom(job.kernel.pins, {
     store: kernelStore, fetch: null, load: load ?? prove.loaderFromBlob, resettable: warm !== null,
     image, keepImage: image ? null : (bytes) => { keptImage = bytes; },
-  }).then((k) => {
+  })).then((k) => {
     if (k.resumed) say(2, "Lean's kernel resumed from its kept image\n");
     if (k.setAside) { say(2, `the kept kernel image was set aside (${k.setAside}); the library was loaded\n`); keptImage = null; }
     return k;
@@ -602,6 +608,8 @@ async function evalJob(job, m, { admitted, lexlean, done }) {
 
 /** What a worker keeps open between its jobs: see runJob's `warm`. */
 export const keptOpen = () => ({ mounted: new Map(), lexlean: new Map(), kernel: null });
+/** What a kept worker holds, by label: the page's next job leaves those bytes out (toolchain.mjs job()). */
+export const holdsOf = (warm) => ({ mounted: [...warm.mounted.keys()], lexlean: [...warm.lexlean.keys()], kernel: warm.kernel?.key ?? null });
 
 // In a worker: one job at a time, the worker kept for the next (workerHost), its modules, LexLean and kernel open.
 // The page ends it when a job is killed, runs out of time or fails, and a new worker starts from nothing.
@@ -610,7 +618,7 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
   globalThis.onmessage = async ({ data }) => {
     try {
       const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
-      globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
+      globalThis.postMessage({ done: result, holds: holdsOf(warm) }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });
     }

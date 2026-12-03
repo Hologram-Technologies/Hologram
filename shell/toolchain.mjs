@@ -74,9 +74,34 @@ async function rootEntries(workspace, dir, { limit = 20000, skip = true } = {}) 
 }
 
 /** Every file of the project at `dir`, as [[path relative to dir, bytes]], leaving out the folders no gate reads. */
-async function rootFiles(workspace, dir, options = {}) {
+async function rootFiles(workspace, dir, options = {}, held = null) {
   const entries = await rootEntries(workspace, dir, options);
-  return Promise.all(entries.map(async (entry) => [entry.rel, await workspace.readFile(entry.path)]));
+  return Promise.all(entries.map(async (entry) => [entry.rel, held ? await held.read(entry.label, () => workspace.readFile(entry.path)) : await workspace.readFile(entry.path)]));
+}
+
+/**
+ * Files' bytes held in memory by their BLAKE3 label, for the files a workspace's listing names by label: after an
+ * edit, a job reads only the files that changed. Bytes are held only once they hash to the label they were listed
+ * under, so a file that changed between the listing and the read is never held under the wrong name. What is held is
+ * this map's own copy, and what is given is a copy of it. At most `limit` bytes; when over, the oldest go.
+ */
+export function heldFiles(limit = 32 * 1024 * 1024) {
+  const kept = new Map();
+  let size = 0;
+  return {
+    async read(label, read) {
+      if (!/^blake3:[0-9a-f]{64}$/.test(label ?? "")) return read();
+      const hit = kept.get(label);
+      // A copy out and a copy in: a caller may hand its bytes to a worker, which empties them here.
+      if (hit) { kept.delete(label); kept.set(label, hit); return hit.slice(); }
+      const bytes = await read();
+      if (labelOf(bytes) !== label || bytes.length > limit) return bytes;
+      kept.set(label, bytes.slice());
+      size += bytes.length;
+      for (const [old, value] of kept) { if (size <= limit) break; kept.delete(old); size -= value.length; }
+      return bytes;
+    },
+  };
 }
 
 /**
@@ -143,10 +168,14 @@ const webKitOnly = () => {
 export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.url), keep = !webKitOnly() } = {}) {
   let live = 0;
   let idle = null;
+  // What the worker kept open said it holds, by label, when its last job ended: null with no such worker.
+  let held = null;
   let queue = Promise.resolve();
   return Object.freeze({
     get live() { return live; },
     keeps: keep,
+    /** What the next job's worker already holds ({ mounted, lexlean, kernel }, by label), or null: toolchain.mjs job() leaves those bytes out. */
+    holds: () => (keep && idle !== null ? held : null),
     start(job, options = {}) {
       // One job at a time: the next waits for the one before it to settle.
       // A job killed while it waits never starts.
@@ -164,6 +193,7 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
   });
   function startNow(job, { say = () => {}, timeoutMs = TOOLCHAIN_TIMEOUT_MS } = {}) {
       const reused = keep && idle !== null;
+      if (!reused) held = null;
       const worker = reused ? idle : new Worker(scriptURL(entry), { type: "module" });
       idle = null;
       if (!reused) live += 1;
@@ -177,17 +207,17 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
         clearTimeout(timer);
         worker.onmessage = null;
         worker.onerror = null;
-        if (keep && ok) idle = worker; else { worker.terminate(); live -= 1; }
+        if (keep && ok) idle = worker; else { worker.terminate(); live -= 1; held = null; }
         fn();
       };
       const timer = setTimeout(() => end(() => settle.reject(Object.assign(new Error(`the job did not end within ${timeoutMs} ms`), { code: "engine.time" }))), timeoutMs);
       worker.onmessage = ({ data }) => {
         if (data?.say) return say(data.say.fd, data.say.text);
-        if (data?.done) return end(() => settle.resolve(data.done), { ok: true });
+        if (data?.done) { held = data.holds ?? null; return end(() => settle.resolve(data.done), { ok: true }); }
         if (data?.failed) end(() => settle.reject(Object.assign(new Error(data.failed.message), { code: data.failed.code })));
       };
       worker.onerror = (event) => { event.preventDefault?.(); end(() => settle.reject(Object.assign(new Error(event.message || "the toolchain's worker failed"), { code: "engine.trap" }))); };
-      const transfer = [job.lexlean?.bytes.buffer, job.evaluator?.buffer, job.kernelImage?.buffer, job.built?.holo?.buffer, ...(job.kernel?.files ?? []).map((bytes) => bytes.buffer)].filter(Boolean);
+      const transfer = [job.lexlean?.bytes?.buffer, job.evaluator?.buffer, job.kernelImage?.buffer, job.built?.holo?.buffer, ...(job.kernel?.files ?? []).map((bytes) => bytes.buffer)].filter(Boolean);
       worker.postMessage({ job }, transfer);
       return { done, kill: () => end(() => settle.reject(Object.assign(new Error("killed"), { code: "engine.killed" }))) };
   }
@@ -270,6 +300,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   if (!LABEL.test(pin?.label ?? "")) refuse("toolchain.pin", `${JSON.stringify(pin?.label)} is not the BLAKE3 label of a toolchain`);
   if (!kernel?.loader || !kernel?.kernel || !kernel?.library) refuse("toolchain.kernel", "the toolchain proves with Lean's kernel, and was given no pins for it");
   const source = pin.source.endsWith("/") ? pin.source : `${pin.source}/`;
+  // A project's files as they were last read, by label: a job after an edit reads only what changed (heldFiles).
+  const fileBytes = heldFiles();
   const hexOf = (kappa) => kappa.slice("blake3:".length);
   const addressOf = (kappa, own) => (own ? new URL(`${pin.kept}${hexOf(kappa)}`, base).href : `${source}${pin.store}${hexOf(kappa)}`);
   const get = fetchBytes ?? (async (url) => { const response = await globalThis.fetch(url); if (!response.ok) refuse("toolchain.fetch", `${url} answered ${response.status}`); return new Uint8Array(await response.arrayBuffer()); });
@@ -430,16 +462,25 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   const keepImage = async (raw) => keepTagged(IMAGES, imageKey(hashing, kernelLabels), await through(raw, new CompressionStream("gzip")));
 
   /** Everything a job is given, each part held to its label. */
-  async function job(command, extra = {}) {
+  /** The three pins of Lean's kernel as one name: what a worker that keeps a kernel open says it holds (toolchain-job.mjs). */
+  const kernelKey = () => [kernel.loader, kernel.kernel, kernel.library].map((p) => p.kappa).join(" ");
+  /**
+   * A job for the worker. `holds` is what the worker that will run it said it holds, by label (the host's holds()):
+   * prism-code's modules, LexLean and Lean's kernel are then named and not sent, so a job after the first carries the
+   * project's files and little else. A worker that does not hold them after all answers toolchain.cold, and the job
+   * is made again whole (compute).
+   */
+  async function job(command, extra = {}, holds = null) {
     const { prismCode, lexlean, evaluator } = await read();
     if (command === "inspect") return { command, version: prismCode.version, modules: await modules(), ...extra };
-    const [mods, gz, guest, kernelBytes] = await Promise.all([modules(), admit(lexlean.file), admit(evaluator), kernelFiles()]);
+    const has = { modules: holds?.mounted?.includes(pin.label) === true, lexlean: holds?.lexlean?.includes(lexlean.kappa) === true, kernel: holds?.kernel === kernelKey() };
+    const [mods, gz, guest, kernelBytes] = await Promise.all([has.modules ? null : modules(), has.lexlean ? null : admit(lexlean.file), admit(evaluator), has.kernel ? null : kernelFiles()]);
     const plain = (p) => ({ kappa: p.kappa, url: p.url, encoding: p.encoding });
     return {
       command, version: prismCode.version, modules: mods, toolchain: pin.label, ...extra,
-      lexlean: { bytes: gz.slice(), kappa: lexlean.kappa, encoding: lexlean.encoding },
+      lexlean: { ...(gz ? { bytes: gz.slice() } : {}), kappa: lexlean.kappa, encoding: lexlean.encoding },
       evaluator: guest.slice(),
-      kernel: { pins: { loader: plain(kernel.loader), kernel: plain(kernel.kernel), library: plain(kernel.library) }, files: kernelBytes.map((bytes) => bytes.slice()) },
+      kernel: { pins: { loader: plain(kernel.loader), kernel: plain(kernel.kernel), library: plain(kernel.library) }, ...(kernelBytes ? { files: kernelBytes.map((bytes) => bytes.slice()) } : {}) },
     };
   }
 
@@ -582,7 +623,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       const model = project.model;
       const shownAs = shownFrom(target);
       const sources = options["no-sources"] !== true;
-      const result = await compute(command, { labels, readFiles: () => rootFiles(workspace, target), model, shownAs, sources, run, say });
+      const result = await compute(command, { labels, readFiles: () => rootFiles(workspace, target, {}, fileBytes), model, shownAs, sources, run, say });
       const modelAt = joined(target, model);
       for (const [path, bytes] of result.writes ?? []) await workspace.writeFile(joined(target, path), new Uint8Array(bytes));
       if (command === "check") return answer(result.code, result.summary, result.diagnostics, options.json);
@@ -682,13 +723,19 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     const read = files.map(([path, bytes]) => [path, labelOf(bytes)]);
     if (JSON.stringify(read) !== JSON.stringify([...labels].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))) inputs.labels = read;
     // verify proves and builds again: nothing kept is given it.
+    // A worker that keeps Lean's kernel open resumes from nothing: its image (tens of megabytes) is not read for it.
+    const holds = host.holds?.() ?? null;
     const [kept, kernelImage, known] = await Promise.all([
       command === "verify" ? { verdicts: [], built: null } : recalled(files, model, { sources }).catch(() => ({ verdicts: [], built: null })),
-      recallImage().catch(() => null),
+      holds?.kernel === kernelKey() ? null : recallImage().catch(() => null),
       recallKnown().catch(() => []),
     ]);
     const given = { project: { files, model, shownAs: shownAs === "" ? "" : `${shownAs}/` }, sources, remembered: kept.verdicts, known: command === "verify" ? [] : known, ...(command === "build" && kept.built ? { built: kept.built } : {}), kernelImage };
-    const result = await run(await job(command, given));
+    const result = await run(await job(command, given, holds)).catch(async (error) => {
+      if (error?.code !== "toolchain.cold") throw error;
+      // The worker that held them is gone: the job again, whole, with the kernel's image.
+      return run(await job(command, { ...given, kernelImage: await recallImage().catch(() => null) }));
+    });
     // Kept for the next job; a store that cannot keep them costs only the time they would have saved.
     if (result.remember) await keepVerdict(result.remember).catch(() => {});
     if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
@@ -736,7 +783,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     const project = await projectIn(workspace, dir);
     if (project.error) return null;
     const labels = await rootLabels(workspace, dir);
-    const inputs = { labels, readFiles: () => rootFiles(workspace, dir), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
+    const inputs = { labels, readFiles: () => rootFiles(workspace, dir, {}, fileBytes), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
     const result = await compute("build", inputs);
     // And the check of the same files, which the build's kept verdict answers but for LexLean: a check asked for next
     // is answered whole.
@@ -784,12 +831,14 @@ export async function inProcessHost({ dir, keep = false }) {
   const load = async (bytes) => { const file = join(dir, `lean-kernel-${(loaders += 1)}.mjs`); await mkdir(dir, { recursive: true }); await writeFile(file, bytes); return (await import(pathToFileURL(file).href)).default; };
   // With `keep`, the process keeps LexLean and Lean's kernel open between jobs, as a page's worker does, and runs one
   // job at a time; a job that fails drops what was kept.
-  const { keptOpen } = await import("./toolchain-job.mjs");
+  const { keptOpen, holdsOf } = await import("./toolchain-job.mjs");
   let warm = keep ? keptOpen() : null;
   let queue = Promise.resolve();
   return Object.freeze({
     live: 0,
     keeps: keep,
+    /** What the kept process holds, by label, as a page's kept worker says it (workerHost holds()). */
+    holds: () => (warm ? holdsOf(warm) : null),
     start(job, { say = () => {} } = {}) {
       let killed = false;
       const run = () => runJob(job, { mount, load, say, warm }).catch((error) => { if (keep) warm = keptOpen(); throw error; });
