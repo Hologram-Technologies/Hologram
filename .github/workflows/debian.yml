@@ -38,7 +38,9 @@ jobs:
           sudo sh machine/debian/root.sh "$RUNNER_TEMP/a" > /dev/null
           sudo sh machine/debian/root.sh "$RUNNER_TEMP/b" > /dev/null
           cat "$RUNNER_TEMP/a/SHA256SUMS"
+          sudo chown -R "$USER" "$RUNNER_TEMP/a"
           python3 -I machine/debian/tar-manifest.py "$RUNNER_TEMP/a/root.tar" > "$RUNNER_TEMP/a/manifest.txt"
+          echo "built on $(uname -n)"
           diff "$RUNNER_TEMP/a/SHA256SUMS" "$RUNNER_TEMP/b/SHA256SUMS"
       # Every file of the root as made here, to compare with a root made anywhere else (tar-manifest.py).
       - name: Keep the root's manifest
