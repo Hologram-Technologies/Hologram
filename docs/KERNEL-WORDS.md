@@ -39,3 +39,7 @@ This table stops at HK-22, as the old README did. The complete registers, with e
 Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06 and HK-16), `work/` for the work kernel (HK-07 to HK-15), `runtime/` for the runtime kernel and `agent/` for the agent kernel. In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
 
 What each proved statement does and does not cover, guarantee by guarantee, is in [`KERNELS.md`](KERNELS.md).
+
+## Published
+
+From the old README, unchanged: the `pages` workflow runs `build` and `verify` on every push and pull request. On `main`, it publishes the Holospace kernel at https://hologram-technologies.github.io/holospace/app.holo and the work kernel at https://hologram-technologies.github.io/holospace/work/app.holo, each with signed build provenance.
