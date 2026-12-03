@@ -343,6 +343,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
   const mountKey = job.toolchain ?? null;
   let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
+  if (!urlOf && !job.modules) throw Object.assign(new Error(`this worker does not hold prism-code's modules ${mountKey}`), { code: "toolchain.unheld" });
   if (!urlOf) { urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
   if (job.command === "inspect") {
