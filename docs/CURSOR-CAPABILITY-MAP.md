@@ -141,7 +141,7 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 | 70 | Remote control of local agents from a phone | cursor.com/changelog/remote-control-local-agents | the Agent Inbox on any linked device | `test/agent-inbox.test.mjs`; tested | main |
 | 71 | CLI and headless runs (`grok -p`, three output formats) | build/cli/headless-scripting | `holospace-agent "<goal>"` through the bridge | `mcp-bridge/agent-cli.mjs`, `test/agent-cli.test.mjs`; CP-C19. One output format | partial |
 | 72 | Browser tool: navigate, click, type, screenshot, console, network; three approval modes | agent/tools/browser | View errors forwarded | CP-C24 | partial |
-| 73 | Design Mode: annotate elements in the browser, CSS inspector | agent/design-mode | none | not done | absent |
+| 73 | Design Mode: annotate elements in the browser, CSS inspector | agent/design-mode | none in the tab; prism-code's own `edit` verb changes an app's page where it runs, on a local port (section 8) | not done | absent |
 | 74 | Canvases: interactive pages beside the chat, shared by link | agent/tools/canvas | a Prism app and its View, shared and re-proved by link | `test/share-reprove.browser.test.mjs`, CP-P11; measured | main |
 | 75 | Automations, Projects' coordinator, Rollouts, Slack, Linear, Jira and Teams bots | cloud-agent/automations, agent/projects; changelog | none | not done | out |
 | 76 | Live apps hosted by Cursor; Origin git hosting; the Agent SDK's deploys | cursor.com/changelog (Nov 5, Oct 20, Oct 13) | none | not done | out |
@@ -183,7 +183,7 @@ What follows from M2 and M8, said plainly: today "all code is a projection of th
 
 ## 5. Specs for what is missing
 
-Each word below is specified, not written. It belongs to the agent kernel (`agent/`, the on-demand fourth holo) unless said otherwise, and follows the repository's own way: a rule table `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`), rendered by `tools/kernel-words/kgen.py`, placed by `agent_kernel.py`, its row in `agent/model/ids.toml`, its scenario in `agent/features/suites/holospace.feature`, its planted defect in `agent/model/brief.toml` (the file #26 adds) so `prism-code defects` replays it.
+Each word below is specified, not written. It belongs to the agent kernel (`agent/`, the on-demand fourth holo) unless said otherwise, and follows the repository's own way: a rule table `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`), rendered by `tools/kernel-words/kgen.py`, placed by `agent_kernel.py`, its brief entry first (the Prism skill's order, section 8), its row in `agent/model/ids.toml`, its scenario in `agent/features/suites/holospace.feature`, its planted defect in `agent/model/brief.toml` (the file #26 adds) so `prism-code defects` replays it.
 
 IDs: `main` runs to HK-68. #26 registers HK-69 `curate`; #28 registers HK-71 `source`. HK-70 appears in no branch read; whether it is reserved is not known. The proposals start at HK-72. Take the real next free ID from `agent/model/ids.toml` on `main` plus both pull requests at the moment of registering.
 
@@ -433,7 +433,7 @@ Each phase ends at a gate: every row at its target, its tests passing in Chromiu
 
 **Phase 2. Feature complete.** What a Cursor project carries and a Cursor user reaches for: skills, custom agents, commands and plugins (HK-76); deeplinks (HK-75); MCP OAuth, resources and prompts (HK-79); source control, pull requests and review of them (HK-78); the browser tool and Design Mode on the app's own View (HK-77); VS Code import; images in a prompt; side chats and forks; the remaining partial rows. Rows 7 to 10, 14, 18, 20, 24, 27, 31 to 34, 41 to 44, 48, 49, 53, 55, 59 to 61, 63, 65, 66, 71 to 73. Budget: no new first-visit bytes; each new surface opens in 300 ms.
 
-**Phase 3. Projection, and proof of replacement.** HK-72 `project`, with a validation gate per target and Rust first, started only when the LexLean session's validation has a result. Then the evidence that a Cursor user can switch: a Cursor project opened unchanged, the shortcut table replayed key by key, the whole flow with the network off, a security review, and the three-engine suite on a second machine and on Safari itself. Rows M2, M8 and the closing evidence. Budget: a projection of the template app in 5 s; every Phase 1 and 2 budget held.
+**Phase 3. Projection, and proof of replacement.** HK-72 `project`, with a validation gate per target and Rust first, started only when the LexLean session's validation has a result; a target's builds are made in LexLean's repository and arrive pinned by label, since no outside compiler runs here. Then the evidence that a Cursor user can switch: a Cursor project opened unchanged, the shortcut table replayed key by key, the whole flow with the network off, a security review, and the three-engine suite on a second machine and on Safari itself. Rows M2, M8 and the closing evidence. Budget: a projection of the template app in 5 s; every Phase 1 and 2 budget held.
 
 Out of scope in all three, because each needs a server of ours: rows 25, 29, 75 to 78. Kept different on purpose: rows 16, 35, 37, 38, 45, 56, 67, 68, 69.
 
@@ -459,3 +459,25 @@ None is assumed. Each blocks only the work named.
 - **Q15. Confirm out of scope:** cloud VMs, automations, chat-tool and tracker bots, hosted apps, SSO and SCIM, voice.
 - **Q16. Where the new interface lives.** In the Holospace extension, or upstream in Prism IDE (D12 chose the extension for the panel).
 - **Q17. The name.** The pages say Holo Build; #28 says Hologram IDE; the extension says Holospace Agent.
+- **Q18. Is a word's `refuse` answer a public failure under R5?** If so each needs `failure`, `negative`, a `@rejects` scenario and a vector answered with its exact text. The agent kernel's 26 rows on `main` register none.
+- **Q19. May an agent write an app's page?** `app/view/` is HTML and JavaScript inside a Prism project, so #28's `source` word counts it as the model and lets an agent write it. "The AI writes only LexLean" read strictly forbids it, leaving the page to the person and to `prism-code edit`.
+
+## 8. Alignment with the Prism SDK
+
+Checked 2026-12-03 against `npx prism-code@latest --help`, a fresh `npx prism-code@latest init` in a scratch folder, and the Prism skill that init wrote.
+
+| Checked | Found |
+|---|---|
+| The release | `latest` is 0.11.14, published 2026-12-01, the release this repository pins. A bare `npx prism-code` on this machine runs an installed 0.11.13; name the version. |
+| The template | init wrote 58 files of `UOR-Foundation/template`. Its `AGENTS.md`, `template.lock`, `TEMPLATE-CONTRACT.md` and `template-contract.json` are byte for byte this repository's and `agent/`'s. |
+| Where the skill lands | `.claude/skills/prism` and `.agents/skills/prism`. The second is a folder Cursor reads skills from (row 32), so a Prism project is already a Cursor-shaped project; HK-76 `extend` must load that skill only when `prism-code skill verify` holds (HK-39 today). |
+| Claim levels | `build`, `some-true`, `open`. This map's "proved" is `build`; "tested" and "measured" are `open`. Cursor's facts are quoted with their page, not registered. |
+| Order of work | The skill puts a brief (`model/brief.toml`) before the model, and `manifest` before `build`. Section 5 now names the brief; the prompt gives the order. |
+| Refusals | R5 asks each public failure to be registered. Section 5's words answer `refuse` and register no `failure` row, as the existing words do. Q18. |
+| Verbs named in these documents | All ship in 0.11.14: `init`, `manifest`, `check`, `eval`, `build`, `verify`, `vectors`, `run`, `record`, `replay`, `lock`, `brief`, `defects`, `generate`, `inspect`, `design`, `skill verify`, `push`. `audit` is the shell's own, not prism-code's. |
+| Projection | No verb projects a full program. `generate` writes "bindings and a typed client"; `export` writes a browser export. So M8 and HK-72's `certified` kind rest on LexLean alone, outside the SDK. |
+| Outside compilers | The skill forbids one in a Prism project. A Rust target's wasm and ARM builds therefore cannot be made here; Phase 3 takes that evidence from LexLean's repository, pinned by label. |
+| Design Mode (row 73) | prism-code has `edit`: it changes an app's page where it runs and writes each change to `view/`. That is the SDK's own answer to Design Mode, on a local port today; whether it runs in the tab was not checked. |
+| An app's page | Built from the SDK's design system; `check` refuses `design.` violations. It is code inside a Prism project. Q19. |
+
+Not checked: the skill's `design.md` and the six example apps were not read; `prism-code edit` and `dev` were not run.
