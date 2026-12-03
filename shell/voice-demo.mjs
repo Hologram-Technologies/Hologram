@@ -27,7 +27,7 @@ async function main() {
   }
   const engines = await openLocalVoice({ kernels, bytes: (k) => fetchBytes(M + FILES[k]), status, prefer: new URLSearchParams(location.search).has("cpu") ? "cpu" : "best" });
   const { plan } = engines;
-  $("engines").textContent = `Voice activity and speech to text: ${plan.stt}, ${plan.threads} thread${plan.threads > 1 ? "s" : ""}. Voice: ${plan.tts}. Answer: ${plan.llm}. Loaded in ${(plan.loadMs / 1000).toFixed(1)} s.`;
+  $("engines").textContent = `Voice activity and speech to text: ${plan.stt}, ${plan.threads} thread${plan.threads > 1 ? "s" : ""}. Voice: ${plan.tts}, in ${plan.ttsIn}. Answer: ${plan.llm}. Loaded in ${(plan.loadMs / 1000).toFixed(1)} s.`;
   for (const n of plan.notes) line("note", n);
 
   // The speaker and the microphone (voice-audio.mjs, as the IDE's voice uses them).

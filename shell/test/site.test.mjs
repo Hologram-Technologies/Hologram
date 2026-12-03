@@ -41,4 +41,7 @@ test("every module the published pages and public modules reach is published", (
   // models/, which no import names: without the folder the weights word never answers run on the published site.
   assert.ok(seen.has("ide-voice.mjs") && seen.has("voice-models.mjs"), "the walk reaches the voice's modules");
   assert.ok(published("models/x.json"), "models/ (the piece tables of every pinned model) is published");
+  // The voice's worker is started by its address, which no import names either; and what it imports must be there too.
+  assert.ok(published("voice-tts-worker.mjs"), "the voice's worker is published");
+  for (const path of importsOf("voice-tts-worker.mjs")) assert.ok(published(path), `${path}, which the voice's worker imports, is published`);
 });

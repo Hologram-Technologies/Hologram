@@ -314,3 +314,24 @@ Read 2026-12-03. Q's loop is Silero v5, Moonshine Base (Tiny on small devices), 
 Q's own stated figures are in code comments, not measurements: 280 ms to transcribe warm, first audio 240 to 900 ms from pocket-tts.
 
 The first runs' results are in `docs/speech-to-speech-test/`; the runs after section 10's changes are in `docs/speech-to-speech-test/after/`.
+
+## 11. The voice in a worker of its own
+
+Built after section 10 (`shell/voice-tts-worker.mjs`, started from `shell/voice-local.mjs`; tests in `shell/test/voice-worker.test.mjs` and the end-to-end test). The page phonemizes and asks; the worker holds Kokoro, on the GPU or the CPU as the place word says, and makes one sentence at a time. Where a worker will not start, or the voice will not open in it, the voice is made on the page as before, and the page says so.
+
+| | Voice on the page (section 10) | Voice in its worker |
+|---|---|---|
+| Stopping the answer when spoken over, Chromium CPU, 4 threads | 3,745 ms | 1,249 ms |
+| The same, Chrome WebGPU | 1,250 ms | 1,250 ms |
+| One-thread page under `space.html`'s policy, Chromium: "Stop, that is not what I asked for." over the answer | Not noticed, or heard as "The cabble" | Heard word for word, with and without echo |
+| The same in WebKit | Not run | Heard word for word, with and without echo |
+| Silence between sentences | 0 ms | 0 ms (one 745 ms gap on the one-thread page, where the voice is slower than speech) |
+
+Two defects found on the way, both fixed with a test:
+
+* Two sentences asked for at once (after an interruption) never came back from the GPU, and the loop hung. The worker now answers one request at a time.
+* Copying the GPU's 326 MB model to the worker failed on a page with little memory ("Data cannot be cloned, out of memory"). It is now handed over without a copy, and handed back if the voice does not open there.
+
+About 1.25 s to stop is now set by the detector, not by a busy page: over the answer it wants 320 ms of clear speech, and this recording is recognised as speech late.
+
+Not finished, stated plainly: the last runs were cut short when drive C: filled (other work on the machine) and one browser ran out of memory. Chrome with WebGPU and Chromium passed in full with the worker. Not rerun after the hand-over fix: Chrome with WebGPU under `space.html`'s policy. Not rerun at all with the worker: Firefox. WebKit's full run failed for lack of memory, after its echo scenarios had passed.

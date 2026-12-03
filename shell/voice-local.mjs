@@ -13,6 +13,7 @@ import { ask } from "./agent-kernel.mjs";
 import { needsCompat, threadsHere } from "./agent-local.mjs";
 import { kokoroForGpu } from "./voice-kokoro-gpu.mjs";
 import * as E from "./voice-engines.mjs";
+import { scriptURL } from "./trusted-types.mjs";
 
 const blobUrl = (b, type = "text/javascript") => URL.createObjectURL(new Blob([b], { type }));
 export const FILES = Object.freeze({
@@ -28,6 +29,34 @@ export const FILES = Object.freeze({
 export async function hardware() {
   const adapter = await globalThis.navigator?.gpu?.requestAdapter?.({ powerPreference: "high-performance" }).catch(() => null);
   return { threads: threadsHere(), gpu: Boolean(adapter), f16: Boolean(adapter?.features?.has("shader-f16")), cores: globalThis.navigator?.hardwareConcurrency ?? 1 };
+}
+
+const HAND_OVER = 128 << 20; // a model larger than this is handed to the worker, not copied to it
+
+/**
+ * The voice in a worker of its own (voice-tts-worker.mjs), so making a sentence does not keep the page from hearing:
+ * tts(text, opts) → { samples, rate, phonemes }, with close(). Throws if the worker does not start or Kokoro does not
+ * load in it (the caller then makes the voice on the page, as before).
+ */
+export async function workerVoice(open, phonemize, { start = () => new Worker(scriptURL(new URL("./voice-tts-worker.mjs", import.meta.url)), { type: "module" }) } = {}) {
+  const worker = start();
+  const waiting = new Map();
+  let next = 1, broken = null;
+  const fail = (error) => { broken = error; for (const [, w] of waiting) w.reject(error); waiting.clear(); };
+  worker.onmessage = ({ data }) => { const w = waiting.get(data.id); if (!w) return; waiting.delete(data.id); if (data.error) w.reject(Object.assign(new Error(data.error), data.model ? { model: data.model } : {})); else w.resolve(data); };
+  worker.onerror = (e) => { e.preventDefault?.(); fail(new Error(`the voice's worker failed: ${e.message ?? "it did not start"}`)); };
+  const call = (message, transfer = []) => (broken ? Promise.reject(broken) : new Promise((resolve, reject) => { const id = next++; waiting.set(id, { resolve, reject }); worker.postMessage({ id, ...message }, transfer); }));
+  // A large model that is the whole of its buffer is handed over, not copied: copying the GPU's 326 MB failed outright
+  // on a page with little memory to spare ("Data cannot be cloned, out of memory", measured). If the voice does not
+  // open in the worker the model comes back on the error (`error.model`).
+  const m = open.model, whole = m?.buffer && !(m.buffer instanceof (globalThis.SharedArrayBuffer ?? class {})) && m.byteOffset === 0 && m.byteLength === m.buffer.byteLength && m.byteLength > HAND_OVER;
+  try { await call({ open }, whole ? [m.buffer] : []); } catch (error) { worker.terminate(); throw error; }
+  const tts = async (text, opts = {}) => {
+    const phonemes = phonemize(text);
+    const { samples, rate } = await call({ say: phonemes, opts });
+    return { samples, rate, phonemes };
+  };
+  return Object.assign(tts, { close: () => { fail(new Error("the voice was closed")); worker.terminate(); } });
 }
 
 const SYSTEM = "You are the voice of Holospace. Answer in English, in one to three short spoken sentences, plainly, with no lists or markup.";
@@ -60,13 +89,13 @@ export function textStream({ onCancel = () => {} } = {}) {
  * whether to load the loop's own language model (false where something else answers, as the IDE's agent does).
  * `kernels` holds the voice kernel: the place word decides where each engine runs.
  */
-export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer = "best", hw = null, answer = true }) {
+export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer = "best", hw = null, answer = true, worker = true }) {
   hw ??= await hardware();
   const gpu = hw.gpu && prefer !== "cpu";
   const place = (engine, canary = "untried") => ask(kernels, "place", { engine, gpu: gpu ? "yes" : "no", canary });
   for (const engine of ["vad", "stt"]) if ((await place(engine)) !== "cpu") throw new Error(`the place word put ${engine} on a GPU this loop has no path for`);
   const text = async (f) => new TextDecoder().decode(await bytes(f));
-  const plan = { threads: hw.threads, gpu: hw.gpu, f16: hw.f16, vad: "WebAssembly", stt: "WebAssembly", tts: "WebAssembly", llm: "WebAssembly", notes: [] };
+  const plan = { threads: hw.threads, gpu: hw.gpu, f16: hw.f16, vad: "WebAssembly", stt: "WebAssembly", tts: "WebAssembly", ttsIn: "the page", llm: "WebAssembly", notes: [] };
   const t0 = performance.now();
 
   status(`Loading speech recognition (${hw.threads} thread${hw.threads > 1 ? "s" : ""})…`);
@@ -89,9 +118,21 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
   const vb = await bytes("ttsVoice");
   const voice = new Float32Array(vb.buffer.slice(vb.byteOffset, vb.byteOffset + vb.byteLength));
   const heardRight = async (tts) => { const s = await tts(TTS_CANARY.text); return s.samples.every(Number.isFinite) && TTS_CANARY.heard.test(await stt(E.to16k([s.samples], s.rate))); };
+  // The voice is made in a worker of its own wherever one starts, on the GPU or the CPU as the place word says; where
+  // none does (`worker: false`, or a browser that will not start it), on the page as before.
+  const inWorker = async (onGpu) => {
+    if (!worker) throw new Error("not asked for");
+    const made = await workerVoice({ gpu: onGpu, ort: await bytes(onGpu ? "ortGpu" : "ort"), wasm: await bytes(onGpu ? "ortGpuWasm" : "ortWasm"), glue: await bytes(onGpu ? "ortGpuGlue" : "ortGlue"), model: await bytes(onGpu ? "ttsFp32" : "ttsCpu"), vocab, voice, threads: hw.threads }, phonemize);
+    return made;
+  };
+  const onPage = (why) => { if (worker) plan.notes.push(`the voice's worker did not open (${String(why?.message ?? why).slice(0, 80)}); the voice is made on the page`); };
   let tts = null;
   if ((await place("tts")) === "try") {
+    let candidate = null, where = "a worker";
+    let returned = null; // the GPU's model, handed back by a worker in which it did not open
+    try { candidate = await inWorker(true); } catch (why) { returned = why?.model ?? null; onPage(why); where = "the page"; }
     try {
+      if (!candidate) {
       const ortGpu = await import(blobUrl(await bytes("ortGpu")));
       const gw = await bytes("ortGpuWasm");
       // The WebAssembly is handed over as bytes, not as a blob: URL to fetch: space.html's policy lets a page connect
@@ -99,14 +140,18 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
       ortGpu.env.wasm.wasmBinary = gw.buffer.slice(gw.byteOffset, gw.byteOffset + gw.byteLength);
       ortGpu.env.wasm.wasmPaths = { mjs: blobUrl(await bytes("ortGpuGlue")) };
       ortGpu.env.wasm.numThreads = 1;
-      const s = await ortGpu.InferenceSession.create(kokoroForGpu(await bytes("ttsFp32")), { executionProviders: ["webgpu"], graphOptimizationLevel: "all" });
-      const candidate = E.openKokoro(ortGpu, s, { vocab, voice, phonemize });
-      if ((await place("tts", (await heardRight(candidate)) ? "pass" : "fail")) === "gpu") { tts = candidate; plan.tts = "WebGPU"; }
-      else plan.notes.push("the GPU voice failed its canary; the CPU voice instead");
-    } catch (e) { plan.notes.push(`the GPU voice did not open (${String(e?.message ?? e).slice(0, 80)}); the CPU voice instead`); }
+      const s = await ortGpu.InferenceSession.create(kokoroForGpu(returned ?? (await bytes("ttsFp32"))), { executionProviders: ["webgpu"], graphOptimizationLevel: "all" });
+      candidate = E.openKokoro(ortGpu, s, { vocab, voice, phonemize });
+      }
+      if ((await place("tts", (await heardRight(candidate)) ? "pass" : "fail")) === "gpu") { tts = candidate; plan.tts = "WebGPU"; plan.ttsIn = where; }
+      else { candidate.close?.(); plan.notes.push("the GPU voice failed its canary; the CPU voice instead"); }
+    } catch (e) { candidate?.close?.(); plan.notes.push(`the GPU voice did not open (${String(e?.message ?? e).slice(0, 80)}); the CPU voice instead`); }
   }
-  if (!tts) { tts = E.openKokoro(ort, await cpuSession("ttsCpu"), { vocab, voice, phonemize }); await tts("Ready."); }
-  if (!answer) { plan.llm = null; plan.loadMs = performance.now() - t0; return { vad, bargeVad, stt, tts, llm: null, plan, exit: async () => {} }; }
+  if (!tts) {
+    try { tts = await inWorker(false); await tts("Ready."); plan.ttsIn = "a worker"; }
+    catch (why) { if (plan.tts !== "WebGPU" && !plan.notes.some((n) => n.startsWith("the voice's worker"))) onPage(why); tts?.close?.(); tts = E.openKokoro(ort, await cpuSession("ttsCpu"), { vocab, voice, phonemize }); await tts("Ready."); }
+  }
+  if (!answer) { plan.llm = null; plan.loadMs = performance.now() - t0; return { vad, bargeVad, stt, tts, llm: null, plan, exit: async () => { tts.close?.(); } }; }
 
   status("Loading the language model…");
   const { Wllama } = await import(blobUrl(await bytes("llmModule")));
@@ -147,5 +192,5 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
       async *[Symbol.asyncIterator]() { for (;;) { const v = queue.length ? queue.shift() : await new Promise((r) => waiters.push(r)); if (v.done) return; yield v.value; } },
     };
   }
-  return { vad, bargeVad, stt, tts, llm, plan, exit: () => wllama.exit() };
+  return { vad, bargeVad, stt, tts, llm, plan, exit: async () => { tts.close?.(); await wllama.exit(); } };
 }

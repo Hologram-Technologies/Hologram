@@ -353,7 +353,7 @@ for (const name of NAMES) {
       // connect-src does not name.
       result.load = await call("load", { prefer: PREFER, answer: !AS_SPACE });
       const { plan, hw } = result.load;
-      console.log(`# ${name} ${result.version}: isolated ${result.load.isolated}, ${hw.threads} thread(s), GPU ${hw.gpu}; VAD ${plan.vad}, STT ${plan.stt}, voice ${plan.tts}, answer ${plan.llm}; loaded in ${(result.load.totalMs / 1000).toFixed(1)} s (${(Object.values(result.load.files).reduce((a, b) => a + b, 0) / 1e6).toFixed(0)} MB read); notes ${JSON.stringify(plan.notes)}`);
+      console.log(`# ${name} ${result.version}: isolated ${result.load.isolated}, ${hw.threads} thread(s), GPU ${hw.gpu}; VAD ${plan.vad}, STT ${plan.stt}, voice ${plan.tts} in ${plan.ttsIn}, answer ${plan.llm}; loaded in ${(result.load.totalMs / 1000).toFixed(1)} s (${(Object.values(result.load.files).reduce((a, b) => a + b, 0) / 1e6).toFixed(0)} MB read); notes ${JSON.stringify(plan.notes)}`);
       // REPLAY=file: the recordings a person kept on the test page ("Keep what the microphone hears", then Save),
       // each through the transcriber as it is now, beside what was heard at the time. Nothing else is run.
       if (process.env.REPLAY) {

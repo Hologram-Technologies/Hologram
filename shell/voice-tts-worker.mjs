@@ -1,0 +1,47 @@
+// The voice, in a worker of its own (docs/SPEECH-TO-SPEECH-TEST.md, section 10). Made on the page's thread, a sentence
+// kept that thread busy for as long as it took, and the microphone's frames waited behind it: speech over the answer
+// was noticed late (1.25 to 3.7 s measured, against 0.7 s) or not at all. Here the page stays free to listen.
+//
+// Messages: { id, open: { gpu, ort, wasm, glue, model, vocab, voice, threads } } → { id, ok } once Kokoro is loaded;
+// { id, say: phonemes, opts } → { id, samples, rate }. A failure answers { id, error }. The page phonemizes (it holds
+// the dictionaries); the place word, asked by the page, decided whether this is the GPU's voice or the CPU's.
+import * as E from "./voice-engines.mjs";
+import { kokoroForGpu } from "./voice-kokoro-gpu.mjs";
+
+const blobUrl = (b, type = "text/javascript") => URL.createObjectURL(new Blob([b], { type }));
+let tts = null;
+
+async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads }) {
+  const ort = await import(blobUrl(bundle));
+  ort.env.wasm.wasmBinary = wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength);
+  ort.env.wasm.numThreads = gpu ? 1 : threads;
+  if (gpu) ort.env.wasm.wasmPaths = { mjs: blobUrl(glue) };
+  else if (threads > 1) ort.env.wasm.wasmPaths = { mjs: blobUrl(glue), wasm: blobUrl(wasm, "application/wasm") };
+  const session = await ort.InferenceSession.create(gpu ? kokoroForGpu(model) : model, gpu ? { executionProviders: ["webgpu"], graphOptimizationLevel: "all" } : { graphOptimizationLevel: "all" });
+  tts = E.openKokoro(ort, session, { vocab, voice, phonemize: (phonemes) => phonemes });
+}
+
+// One at a time, in the order asked. After an interruption the page may ask for the next answer's first sentence while
+// the old answer's last is still being made, and two runs at once on the GPU never came back (measured: the loop hung).
+let last = Promise.resolve();
+self.onmessage = ({ data }) => { last = last.then(() => answer(data)); };
+
+async function answer(data) {
+  const { id } = data;
+  try {
+    if (data.open) {
+      // The model came whole, not as a copy (326 MB for the GPU's): if it does not open here it is handed back, so the
+      // page can still make the voice itself.
+      try { await open(data.open); } catch (error) {
+        const model = data.open.model, whole = model?.buffer?.byteLength > 0;
+        self.postMessage({ id, error: String(error?.message ?? error), ...(whole ? { model } : {}) }, whole ? [model.buffer] : []);
+        return;
+      }
+      self.postMessage({ id, ok: true });
+      return;
+    }
+    const made = await tts(data.say, data.opts ?? {});
+    const samples = new Float32Array(made.samples); // its own buffer, handed over whole
+    self.postMessage({ id, samples, rate: made.rate }, [samples.buffer]);
+  } catch (error) { self.postMessage({ id, error: String(error?.message ?? error) }); }
+}
