@@ -405,7 +405,8 @@ Planted defect: a differing state kept. Body test: the page sees the one-time co
 Amending a proved word re-proves it and re-pins the agent kernel. Whether to amend or to add a word beside it is Q9.
 
 - **HK-61 `ghost`**: add field `check` (passes, fails, skipped): LexLean's own check of the file with the suggestion applied, for a model file; `skipped` for any other file. New rule placement: `show` also requires that check is not fails. New guarantee: never when check is fails then show. Planted defect: a suggestion LexLean refuses is shown. This is what Tab becomes when the thing edited is a model: it never offers text the model's language refuses.
-- **HK-71 `source`**: Q1 is answered (section 7): in a project whose files are code, an agent only reads. So one rule is added before the last: when principal is agent and mode is open then refuse. New guarantee: never when principal is agent and mode is open then write. With rule 3 this leaves an agent exactly one write: the model, in a Prism project. Planted defect: an agent's write lands in an open project.
+- **HK-71 `source`**: Q1 is answered (section 7): in a project whose files are code, an agent only reads. So one rule is added before the last: when principal is agent and mode is open then refuse. New guarantee: never when principal is agent and mode is open then write. Planted defect: an agent's write lands in an open project.
+  Q19 is answered too: an agent never writes an app's page. So `path` gains a value, `page` (the project's `view/` folder: HTML, JavaScript, styles), with one more rule before the last: when principal is agent and path is page then refuse. New guarantee: never when principal is agent and path is page then write. Planted defect: an agent's write lands in `app/view/`. Together these leave an agent exactly one write: the model, in a Prism project. "The model" here is the LexLean modules and the registers the Prism contract makes an author write with them (`model/*.toml`, `features/suites/*.feature`, `prism.toml`, `lexlean.toml`); `lexlean.lock` is written only by `prism-code lock`. Whether the registers count as "LexLean only" is Q19a.
 
 ### No new word needed
 
@@ -460,7 +461,8 @@ None is assumed. Each blocks only the work named.
 - **Q16. Where the new interface lives.** In the Holospace extension, or upstream in Prism IDE (D12 chose the extension for the panel).
 - **Q17. The name.** The pages say Holo Build; #28 says Hologram IDE; the extension says Holospace Agent.
 - **Q18. Is a word's `refuse` answer a public failure under R5?** If so each needs `failure`, `negative`, a `@rejects` scenario and a vector answered with its exact text. The agent kernel's 26 rows on `main` register none.
-- **Q19. May an agent write an app's page?** `app/view/` is HTML and JavaScript inside a Prism project, so #28's `source` word counts it as the model and lets an agent write it. "The AI writes only LexLean" read strictly forbids it, leaving the page to the person and to `prism-code edit`.
+- **Q19. May an agent write an app's page? Answered 2026-12-03: no, LexLean only.** The owner's answer, given in the session that wrote this map and recorded as stated, not through the Qortara runtime. `app/view/` is HTML and JavaScript inside a Prism project, and #28's `source` word lets an agent write it today; the amendment in section 5 refuses it. The page is the person's, by hand or with `prism-code edit`. What follows: Design Mode (row 73) and the browser tool can read and annotate a page for an agent, and the agent can change what the page shows only by changing the model; it cannot restyle or lay out the page.
+- **Q19a. Opened by that answer: do the registers count?** R3 makes an author write `model/ids.toml`, a scenario in `features/suites/` and `model/brief.toml` before the model. They are TOML and Gherkin, not LexLean and not code. If an agent may not write them, it cannot follow the Prism workflow on its own and the person must register every capability. This map assumes it may; say if not.
 
 ## 8. Checked with the LexLean session (2026-12-03)
 
@@ -487,6 +489,6 @@ Checked 2026-12-03 against `npx prism-code@latest --help`, a fresh `npx prism-co
 | Projection | No verb projects a full program. `generate` writes "bindings and a typed client"; `export` writes a browser export. So M8 and HK-72's `certified` kind rest on LexLean alone, outside the SDK. |
 | Outside compilers | The skill forbids one in a Prism project. A Rust target's wasm and ARM builds therefore cannot be made here; Phase 3 takes that evidence from LexLean's repository, pinned by label. |
 | Design Mode (row 73) | prism-code has `edit`: it changes an app's page where it runs and writes each change to `view/`. That is the SDK's own answer to Design Mode, on a local port today; whether it runs in the tab was not checked. |
-| An app's page | Built from the SDK's design system; `check` refuses `design.` violations. It is code inside a Prism project. Q19. |
+| An app's page | Built from the SDK's design system; `check` refuses `design.` violations. It is code inside a Prism project, and by Q19's answer an agent never writes it. |
 
 Not checked: the skill's `design.md` and the six example apps were not read; `prism-code edit` and `dev` were not run.
