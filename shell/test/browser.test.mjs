@@ -318,7 +318,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const kernels = await page.evaluate(() => window.holospace.kernels);
       // The Holospace, work and runtime kernels' words, and the agent kernel's (loaded when first asked), as kernel.json pins them.
       const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.find((k) => k.name === "agent").words;
-      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "tree", ...agentWords].sort());
+      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "substitute", "tree", ...agentWords].sort());
 
       const good = await open(page, "./fixtures/Calculator.holo");
       assert.equal(good.verdict, "verified");

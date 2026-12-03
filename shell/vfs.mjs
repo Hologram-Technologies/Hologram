@@ -87,7 +87,8 @@ export function createVfs({ now = () => Date.now() } = {}) {
 
   function statOf(n) {
     const kind = n.type === "dir" ? S_IFDIR : n.type === "file" ? S_IFREG : S_IFLNK;
-    const size = n.type === "file" ? n.data.length : n.type === "link" ? enc.encode(n.target).length : 4096;
+    // A file not yet read (its bytes still a Blob, see restore) is not read for its size.
+    const size = n.type === "file" ? (n.blobSize ?? n.data.length) : n.type === "link" ? enc.encode(n.target).length : 4096;
     return {
       dev: 1, ino: n.ino, mode: kind | n.mode, nlink: n.nlink, uid: 1000, gid: 1000, rdev: 0, size, blksize: 4096, blocks: Math.ceil(size / 512),
       atimeMs: n.atime, mtimeMs: n.mtime, ctimeMs: n.ctime, birthtimeMs: n.birthtime,
@@ -108,6 +109,8 @@ export function createVfs({ now = () => Date.now() } = {}) {
       const copy = n.data.slice();
       return encoding && encoding !== "buffer" ? new TextDecoder(encoding === "utf-8" ? "utf8" : encoding).decode(copy) : copy;
     },
+    /** A file's bytes as held, not a copy: for a reader that takes a part at a time (a descriptor's read). Not to be changed. */
+    view(path) { const { node: n } = existing(path, "open"); if (n.type === "dir") throw fsError("EISDIR", "read", path); n.atime = now(); return n.data; },
     writeFile(path, data, { encoding, mode = 0o644, flag = "w" } = {}) {
       const found = walk(path, "open");
       if (!found.parent && found.node === root) throw fsError("EISDIR", "open", path);
@@ -284,7 +287,7 @@ export function createVfs({ now = () => Date.now() } = {}) {
   function restore(data) {
     if (data?.version !== 1 || !Array.isArray(data.inodes) || data.inodes[0]?.type !== "dir") throw fsError("EINVAL", "restore", "/");
     inodes = 0;
-    const made = data.inodes.map((e) => { const n = node(e.type, e.mode); Object.assign(n, { atime: e.atime, mtime: e.mtime, ctime: e.ctime, birthtime: e.birthtime }); if (e.type === "file") n.data = new Uint8Array(e.data); if (e.type === "link") n.target = e.target; return n; });
+    const made = data.inodes.map((e) => { const n = node(e.type, e.mode); Object.assign(n, { atime: e.atime, mtime: e.mtime, ctime: e.ctime, birthtime: e.birthtime }); if (e.type === "file") { if (isBlob(e.data)) lazyBytes(n, e.data); else n.data = new Uint8Array(e.data); } if (e.type === "link") n.target = e.target; return n; });
     for (const n of made) if (n.type === "file" || n.type === "link") n.nlink = 0;
     data.inodes.forEach((e, i) => { if (e.type === "dir") for (const [name, id] of e.children) { made[i].children.set(name, made[id]); if (made[id].type === "dir") made[i].nlink += 1; else made[id].nlink += 1; } });
     root = made[0];
@@ -292,6 +295,36 @@ export function createVfs({ now = () => Date.now() } = {}) {
   }
 
   return { fs, tree, mount, snapshot, restore };
+}
+
+// A file whose bytes came as a Blob (shared by reference, not copied, when a tree is sent to a worker): read when first
+// used, with FileReaderSync (a worker's synchronous read of a Blob), and from then on held as bytes; written, it holds
+// what was written. Its size is the Blob's until then.
+const isBlob = (x) => typeof Blob === "function" && x instanceof Blob;
+function lazyBytes(n, blob) {
+  n.blobSize = blob.size;
+  const hold = (bytes) => { delete n.blobSize; Object.defineProperty(n, "data", { value: bytes, writable: true, enumerable: true, configurable: true }); return bytes; };
+  Object.defineProperty(n, "data", {
+    get: () => hold(new Uint8Array(new FileReaderSync().readAsArrayBuffer(blob))),
+    set: (bytes) => { hold(bytes); },
+    enumerable: true, configurable: true,
+  });
+}
+
+/**
+ * A tree as a worker takes it, cheaply: its snapshot with each file's bytes as a Blob, made once per version of the
+ * file (the same bytes give the same Blob), so a tree sent to many workers is held once, not once per worker.
+ */
+const blobs = new WeakMap();
+export function sharedSnapshot(vfs) {
+  const data = vfs.snapshot({ copy: false });
+  for (const entry of data.inodes) {
+    if (entry.type !== "file" || entry.data.length < 1024) continue;
+    let blob = blobs.get(entry.data);
+    if (!blob) { blob = new Blob([entry.data]); blobs.set(entry.data, blob); }
+    entry.data = blob;
+  }
+  return data;
 }
 
 function concat(a, b) { const out = new Uint8Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; }
