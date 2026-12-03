@@ -81,15 +81,17 @@ export const epub = () => zip({
 export function pdf() {
   const page = (lines) => lines.map(([size, y, t]) => `BT /F1 ${size} Tf 72 ${y} Td (${t}) Tj ET`).join("\n");
   const s1 = page([[24, 720, "Orion Service"], [12, 690, "The Orion service keeps its sessions in Redwood."], [12, 676, "Sessions expire after thirty minutes."], [12, 620, "A second paragraph about Orion and its owners."]]);
-  const s2 = page([[12, 720, "Every night Redwood is copied to the Glacier vault in Oslo."]]);
+  const s2 = page([[12, 720, "Every night Redwood is copied to the Glacier vault in Oslo."], [12, 380, "Figure 1: the Glacier vault"]]) + "\nq 100 0 0 100 72 400 cm /Im1 Do Q";
   const objs = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 7 0 R >> >> >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> /XObject << /Im1 8 0 R >> >> >>",
     `<< /Length ${s1.length} >>\nstream\n${s1}\nendstream`,
     `<< /Length ${s2.length} >>\nstream\n${s2}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    // A 64 by 64 picture (raw RGB, a diagonal gradient): what the PDF reader must keep as a figure.
+    `<< /Type /XObject /Subtype /Image /Width 64 /Height 64 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${64 * 64 * 3} >>\nstream\n${Array.from({ length: 64 * 64 }, (_, i) => String.fromCharCode((i % 64) * 4, Math.floor(i / 64) * 4, 128)).join("")}\nendstream`,
   ];
   let out = "%PDF-1.4\n";
   const at = [];
@@ -97,5 +99,5 @@ export function pdf() {
   const xref = out.length;
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((a) => `${String(a).padStart(10, "0")} 00000 n \n`).join("")}`;
   out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return enc.encode(out);
+  return Uint8Array.from(out, (c) => c.charCodeAt(0)); // byte for byte: the image's samples are not UTF-8
 }
