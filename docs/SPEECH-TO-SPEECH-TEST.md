@@ -567,3 +567,5 @@ The export's voices file (52 MB) holds eight voices, two of them made from recor
 * A first use on a four-thread page fetches 30 MB less than with the voices file.
 
 Also fixed, found by the pull request's own checks: two lists in `shell/test/browser.test.mjs` named the kernels and words a page loads and did not have the voice kernel's (its holo in `library.json`, and its words beside the agent's). Both had failed in all three browsers since the voice kernel went in.
+
+The owner listened and kept fantine as Q's voice (2026-12-03).

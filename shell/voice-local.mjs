@@ -63,8 +63,8 @@ export const STREAM_VOICES = Object.freeze(["fantine", "eponine", "azelma", "mar
 /**
  * Q's voice where it streams: an unnamed speaker of the VCTK corpus (p244), CC-BY-4.0. Of the voices of no named
  * person, the three from VCTK said every test sentence so that it was transcribed back word for word; the two
- * donated ones each lost words in one of four (docs/SPEECH-TO-SPEECH-TEST.md, section 19). Which of the three is a
- * choice for a person's ear; this one speaks at about the pace the first voice did.
+ * donated ones each lost words in one of four (docs/SPEECH-TO-SPEECH-TEST.md, section 19). The owner chose
+ * this one of the three by ear (2026-12-03).
  */
 export const STREAM_VOICE = "fantine";
 /** The one voice with other manners of speaking: they are recordings of the same speaker, so no other voice has them. */
