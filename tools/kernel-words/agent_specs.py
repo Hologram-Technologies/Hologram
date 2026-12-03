@@ -918,6 +918,43 @@ spec("speak", "HK-89", "Whether the voice gives its sound as it is made",
  [("four untried", "try"), ("four pass", "stream"), ("four fail", "whole"), ("fewer untried", "whole"), ("fewer pass", "whole")],
  "The answer is spoken as its sound is made wherever the page has four threads and the streaming voice said its check's words, and by the voice that makes each piece whole otherwise")
 
+# When the person's turn has ended, and in which manner a sentence is spoken (docs/SPEECH-TO-SPEECH-TEST.md, section 18).
+spec("end", "HK-90", "When the person's turn has ended",
+ "decide whether the person has finished speaking, from how long they have been quiet and whether what they said sounds finished",
+ [("quiet", ["pause", "silence", "long"], "how long the person has been quiet: a pause (a fifth of a second), a silence (half a second), or a long silence (a second and a half)"),
+  ("sounds", ["finished", "unfinished", "unknown"], "whether what they said sounds finished, by a model of how turns end: it does, it does not, or it has not answered")],
+ ["end", "wait"],
+ [([("quiet", "long")], "end", "nobody is kept waiting through a long silence"),
+  ([("sounds", "finished")], "end", "what sounds finished is answered at once, at the first pause"),
+  ([("quiet", "silence"), ("sounds", "unknown")], "end", "with nothing known of how it sounds, a silence ends the turn as it always did")],
+ "wait", "a person who pauses in the middle of a thought is not cut off",
+ [("always", [("quiet", "long")], "end", "a long silence always ends the turn"),
+  ("always", [("sounds", "finished")], "end", "what sounds finished always ends it"),
+  ("always", [("quiet", "silence"), ("sounds", "unknown")], "end", "a silence ends it where nothing is known of how it sounds"),
+  ("never", [("quiet", "pause"), ("sounds", "unknown")], "end", "a pause alone never ends a turn"),
+  ("never", [("quiet", "pause"), ("sounds", "unfinished")], "end", "nor a pause after what sounds unfinished"),
+  ("never", [("quiet", "silence"), ("sounds", "unfinished")], "end", "nor a silence after it: only a long one does")],
+ [("pause finished", "end"), ("pause unfinished", "wait"), ("pause unknown", "wait"), ("silence unknown", "end"), ("silence unfinished", "wait"), ("long unfinished", "end")],
+ "The person's turn ends at the first pause after what sounds finished, at a silence where nothing is known of how it sounds, and only at a long silence after what sounds unfinished")
+
+spec("manner", "HK-91", "In which manner a sentence is spoken",
+ "decide whether a sentence of the answer is spoken in the voice's own manner, a lively one, or a gentle one",
+ [("cue", ["plain", "glad", "sorry"], "how the sentence opens: plainly, with good news, or with an apology or bad news"),
+  ("loaded", ["yes", "no"], "whether the voice has its other manners: recordings of the same speaker, each made into a way of speaking")],
+ ["own", "lively", "gentle"],
+ [([("loaded", "no")], "own", "a manner that is not there is not spoken in"),
+  ([("cue", "glad")], "lively", "good news is spoken in a lively manner"),
+  ([("cue", "sorry")], "gentle", "an apology or bad news in a gentle one")],
+ "own", "everything else in the voice's own manner",
+ [("never", [("loaded", "no")], "lively", "no lively manner where none is loaded"),
+  ("never", [("loaded", "no")], "gentle", "nor a gentle one"),
+  ("never", [("cue", "plain")], "lively", "a plain sentence is never made lively"),
+  ("never", [("cue", "plain")], "gentle", "nor gentle"),
+  ("always", [("cue", "glad"), ("loaded", "yes")], "lively", "good news is always lively where the manner is there"),
+  ("always", [("cue", "sorry"), ("loaded", "yes")], "gentle", "and an apology always gentle")],
+ [("plain yes", "own"), ("glad yes", "lively"), ("sorry yes", "gentle"), ("glad no", "own"), ("sorry no", "own")],
+ "A sentence is spoken in a lively manner when it opens with good news and in a gentle one when it opens with an apology, wherever the voice has those manners, and in the voice's own manner otherwise")
+
 
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

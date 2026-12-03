@@ -501,3 +501,39 @@ Two choices this work had left as rules in the page are now words of the voice k
 Built and verified with the pinned `prism-code` 0.11.14: 44 theorems declared, 44 verified by Lean's kernel; 77 acceptance vectors replayed, 77 passed; the holo is pinned by its BLAKE3 label, pinned in `shell/kernels/kernel.json`. The page (`shell/voice-local.mjs`, `shell/voice-models.mjs`) asks the words and no longer decides: what is fetched first, what is opened, and what serves after its check are each an answer. The generated models are the generator's output byte for byte (`tools/kernel-words/check.py --kernel voice`).
 
 One choice is still the page's: where the `place` word allows the GPU's voice, the CPU's is used if it measures faster. The word allows both, so nothing it forbids is done; the measurement is not yet a fact it is asked with.
+
+## 18. Turn-taking by how it sounds, and manners of speaking
+
+Two things asked for so the voice feels alive: that it knows when a person has finished, and that it does not say everything the same way.
+
+### When the turn has ended
+
+Until now a turn ended at 500 ms of silence, whatever had been said. Now Pipecat's Smart Turn v3.2 (BSD-2-Clause, 8.7 MB) reads the last eight seconds of sound at the first pause and says how likely it is that the person is done (`shell/voice-turn.mjs`). The `end` word (HK-90) decides: finished ends the turn at that pause; unfinished is waited out, and only a silence of 1.5 s ends it; with no answer from the model, a silence ends it as before.
+
+* Its input is Whisper's log-mel features, computed here. Held to the reference's own numbers: the same features to 0.00003, the same answers on seven cuts of a recording.
+* On those cuts it tells them apart: the whole sentence 0.85, cut after "my fellow Americans" 0.95, cut in the middle of a word or phrase 0.01 to 0.09.
+* It runs in the voice's worker, which is idle while the person speaks: 100 to 190 ms on four threads, 210 to 340 ms on one. On the page it held the transcriber back (the transcript came 180 ms later, measured), so it was moved.
+
+Measured in the loop, Chrome on this machine:
+
+| | Silence alone (section 16) | By how it sounds |
+|---|---|---|
+| The Kennedy sentence, spoken with pauses of 1.1 s, 0.84 s and 0.34 s | heard as four turns, with three interruptions of the answer | heard as two turns ("And so my fellow Americans" / "…what your country can do for you. Ask what you can do for your country."), no interruption |
+| A finished question: first sound after the end of speech | 850 to 1,160 ms | 820 to 1,140 ms |
+| A phrase that is not finished ("What your country can do for you", more follows) | answered 0.5 s after it | waited for: answered 0.93 to 1.02 s after it |
+
+So it does not make the answer come sooner here: the transcript is ready about half a second after the end of speech either way, and the answer cannot begin before it. What it changes is that a person who pauses in the middle of a thought is not answered in the middle of it. The cost is on the other side: where it takes a finished sentence for an unfinished one, the answer waits up to 1.5 s.
+
+### Manners of speaking
+
+The streaming voice takes its manner from a recording of someone speaking. Kyutai publishes four recordings of one voice actor, Alba MacKenna, in different characters (CC-BY-4.0); the recordings with emotions proper (Expresso, EARS) are licensed for non-commercial use only and are not used. Two are made into voices in the tab by the export's own encoder (21 MB): "A Moment By" as the gentle manner and "Announcer" as the lively one. The `manner` word (HK-91) decides by how a sentence opens: good news lively, an apology or bad news gentle, everything else the voice's own; asked at a sentence's first piece and kept to its end.
+
+Measured: the same sentence ("I am sorry, but I cannot do that. Let us try another way.") lasts 3.4 s in the voice's own manner, 5.8 s in the gentle one and 5.3 s in the lively one, and each is transcribed back word for word. So the manners differ and stay intelligible. Whether "gentle" sounds gentle and "lively" lively is not something measured here: the names are a guess from the recordings' descriptions. Ten samples are in `docs/speech-to-speech-test/voice-samples/` of this checkout (`q-manner-*.wav`, not committed), the casual and merchant recordings among them, for a person to choose by ear.
+
+The test page's own small model is now told to answer the way a person speaks and to open with a word of feeling where it fits, so the manners have something to act on. The product's agent has its own instructions, which are not changed here.
+
+### What was built and proved
+
+* `end` and `manner` are words of the voice kernel, built and verified with prism-code 0.11.14: 56 theorems declared and verified by Lean's kernel, 98 acceptance vectors replayed. Among them: a pause alone never ends a turn; a long silence always does; a manner that is not loaded is never spoken in; a plain sentence is never made lively or gentle.
+* Five more files pinned by BLAKE3 (31 MB): the turn-end model, the encoder, its mark, the two recordings. Manners are for the streaming voice (a page with four threads); turn-taking is for every page, the home's included (checked there on one thread).
+* Not run: Firefox and WebKit. Not judged: how any of it sounds.

@@ -29,7 +29,7 @@ async function main() {
   }
   const engines = await openLocalVoice({ kernels, bytes: (k) => fetchBytes(M + FILES[k]), status, prefer: new URLSearchParams(location.search).has("cpu") ? "cpu" : "best", stream: new URLSearchParams(location.search).get("voice") === "kokoro" ? false : "auto", ...(STREAM_VOICES.includes(new URLSearchParams(location.search).get("voice")) ? { streamVoice: new URLSearchParams(location.search).get("voice") } : {}) });
   const { plan } = engines;
-  $("engines").textContent = `Hearing: ${plan.hears}, ${plan.stt}, ${plan.threads} thread${plan.threads > 1 ? "s" : ""}. Voice: ${plan.voice}, ${plan.tts}, in ${plan.ttsIn}. Answer: ${plan.llm}. Loaded in ${(plan.loadMs / 1000).toFixed(1)} s.`;
+  $("engines").textContent = `Hearing: ${plan.hears}, ${plan.stt}, ${plan.threads} thread${plan.threads > 1 ? "s" : ""}. Voice: ${plan.voice}, ${plan.tts}, in ${plan.ttsIn}${plan.manners?.length ? `, also ${plan.manners.join(" and ")}` : ""}. Turn ends ${plan.turn}. Answer: ${plan.llm}. Loaded in ${(plan.loadMs / 1000).toFixed(1)} s.`;
   for (const n of plan.notes) line("note", n);
 
   // The speaker and the microphone (voice-audio.mjs, as the IDE's voice uses them).
@@ -60,7 +60,7 @@ async function main() {
   const v = openVoice({
     kernels, privacy: "local",
     vad: (frame) => (v?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
-    stt: guard.stt, tts: guard.tts, audio, keep,
+    stt: guard.stt, tts: guard.tts, audio, keep, ended: engines.ended,
     llm: (q) => engines.llm(q, { first: (ms) => { $("t-token").textContent = `${ms.toFixed(0)} ms`; } }),
     onEvent: (e) => {
       if (e.type === "state") { $("state").textContent = e.state; document.body.dataset.state = e.state; if (e.state === "thinking") { answerLine = line("answer", ""); $("t-token").textContent = "…"; } }

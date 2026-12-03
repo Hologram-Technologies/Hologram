@@ -16,6 +16,8 @@ export const PREROLL_MS = 500; // audio kept from before speech was detected, so
 export const PREROLL_OVER_ANSWER_MS = 1500;
 export const MAX_QUESTION_S = 30;
 export const KEPT_AT_ANSWER_MS = 200;
+export const LONG_SILENCE_MS = 1500; // the silence after which a turn ends even if what was said sounds unfinished
+export const SOUNDS_FINISHED = 0.5; // the turn-end model's likelihood from which what was said sounds finished
 export const ENDED_WITH_ANSWER_MS = 300; // sound over the answer that stops this soon after the answer was stopped stopped with it // what is kept of the sound before the answer's first, when the answer begins
 
 /**
@@ -76,6 +78,14 @@ export function sentencer({ min = 12, lead = 3, long = 120, grow = [48, 80], sla
 }
 
 /**
+ * How a sentence opens, for the manner word (HK-91): "glad" (good news), "sorry" (an apology or bad news), or "plain".
+ * Told from its first words, because those are spoken before the rest of the sentence is written.
+ */
+const GLAD = /^(great|wonderful|excellent|congratulations|well done|awesome|fantastic|perfect|brilliant|good news)\b/i;
+const SORRY = /^(sorry|i['’]?m sorry|i am sorry|unfortunately|i['’]?m afraid|i am afraid|oh no|my apologies|i apologi[sz]e)\b/i;
+export const cueOf = (sentence) => { const s = String(sentence).trim(); return GLAD.test(s) ? "glad" : SORRY.test(s) ? "sorry" : "plain"; };
+
+/**
  * A piece's sound with the quiet at its edges cut to `head` and `tail` milliseconds. The voice leaves a pause at each
  * end of whatever it makes; between two pieces of one sentence that pause would be heard as a break.
  */
@@ -95,8 +105,13 @@ export function trimmed(sound, { head = null, tail = null, floor = 0.01 } = {}) 
  */
 // `keep`, if given, is { consent() → whether the person said yes to keeping recordings, save(samples, text) }: what
 // was heard is kept only when the voice word allows it.
-export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio, remote = { stt: false, tts: false }, keep = null, onEvent = () => {}, now = () => performance.now(), endMs = 500 }) {
+export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio, remote = { stt: false, tts: false }, keep = null, ended = null, onEvent = () => {}, now = () => performance.now(), endMs = 500 }) {
   // `endMs`: the silence the detector waits for before it says a turn has ended (voice-engines.mjs openVad).
+  // `ended`, if given: (samples) → how likely it is that what was said is finished (voice-turn.mjs). With it the end
+  // word (HK-90) says when the turn is over: at the first pause after what sounds finished, and only at a long
+  // silence after what does not. Without it a turn ends at the detector's silence, as before.
+  let sounds = "unknown", asking = 0, holding = false, heldMs = 0;
+  const forget = () => { sounds = "unknown"; asking += 1; holding = false; heldMs = 0; };
   let state = "idle";
   let consent = false;
   let heard = [], preroll = [], prerollSamples = 0, heardSamples = 0;
@@ -122,6 +137,7 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     if (next === "hearing" && (from === "speaking" || from === "thinking")) { generation += 1; stopAnswer(); marks.cut = now(); emit("barge-in", { from }); }
     if (next === "hearing") { heard = [...preroll]; heardSamples = prerollSamples; marks.speech = now(); overAnswer = from === "speaking"; ahead = null; }
     if (next === "idle") ahead = null;
+    if (next !== from) forget();
     // What was heard before the answer's first sound is the turn that is over: with the answer now beginning within
     // a second, the end of the person's own question was still held, and was transcribed again as if said over the
     // answer ("What is the capital of", measured).
@@ -171,11 +187,17 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     // A voice that gives its sound as it is made (tts.stream): each part is played as it comes, the next asked of the
     // speaker while the one before it plays, so the first sound waits for the first 240 ms of it and not for the piece.
     let tail = null; // the last sound given to the speaker
+    // The manner a sentence is spoken in is the manner word's to say, asked at the sentence's first piece (by how it
+    // opens) and kept to its end, so a sentence is not spoken in two manners.
+    let mannerNow = Promise.resolve(null);
     const sayAsMade = (sentence) => {
       const box = { parts: [], over: false, wake: null };
       const off = () => cancelled || turn !== generation;
+      if (!open) mannerNow = ask(kernels, "manner", { cue: cueOf(sentence), loaded: tts.manners?.length ? "yes" : "no" }).then((m) => (m === "own" || m === "invalid" ? null : m), () => null);
+      open = !ENDS.test(sentence);
+      const inManner = mannerNow;
       const made = (making = making.then(async () => {
-        try { if (!off() && speakAllowed) for await (const part of tts.stream(sentence, { stopped: off })) { if (off()) break; box.parts.push(part); box.wake?.(); } }
+        try { if (!off() && speakAllowed) for await (const part of tts.stream(sentence, { stopped: off, manner: await inManner })) { if (off()) break; box.parts.push(part); box.wake?.(); } }
         finally { box.over = true; box.wake?.(); }
       }));
       made.catch((e) => { if (!off()) emit("error", { stage: "tts", message: String(e?.message ?? e) }); });
@@ -258,8 +280,32 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
       while (prerollSamples - preroll[0].length > most) prerollSamples -= preroll.shift().length;
     }
     if (state === "hearing" && !overAnswer) {
-      if (v === "pause") { const samples = gathered(); ahead = { text: engineAllowed("transcribe", remote.stt).then((yes) => (yes ? transcribeOnce(samples, { overAnswer: false }) : null)) }; ahead.text.catch(() => {}); }
-      else if (v === "resume") ahead = null;
+      if (v === "pause") {
+        const samples = gathered();
+        ahead = { text: engineAllowed("transcribe", remote.stt).then((yes) => (yes ? transcribeOnce(samples, { overAnswer: false }) : null)) }; ahead.text.catch(() => {});
+        if (ended) {
+          // How what was said sounds, asked while the detector waits: if finished, the turn ends now, at the pause.
+          const mine = (asking += 1);
+          sounds = "unknown";
+          Promise.resolve().then(() => ended(samples)).then(async (likely) => {
+            if (mine !== asking || state !== "hearing") return;
+            sounds = likely >= SOUNDS_FINISHED ? "finished" : "unfinished";
+            emit("turn-end", { likely, sounds, quiet: "pause" });
+            if ((await ask(kernels, "end", { quiet: "pause", sounds })) === "end" && mine === asking && state === "hearing") await step("silence");
+          }).catch((e) => emit("error", { stage: "turn-end", message: String(e?.message ?? e) }));
+        }
+      } else if (v === "resume" || v === "speech") { ahead = null; forget(); }
+      else if (v === "silence" && ended) {
+        // The detector's silence ends the turn unless what was said sounds unfinished: then it is waited out.
+        if ((await ask(kernels, "end", { quiet: "silence", sounds })) === "end") return step("silence");
+        holding = true; heldMs = 0;
+        emit("turn-end", { sounds, quiet: "silence", waiting: true });
+        return state;
+      } else if (holding) {
+        heldMs += (frame.length / RATE) * 1000;
+        if (endMs + heldMs >= LONG_SILENCE_MS) { holding = false; if ((await ask(kernels, "end", { quiet: "long", sounds })) === "end") return step("silence"); }
+        return state;
+      }
     }
     if (v === "speech") return step("speech");
     if (v === "silence") return step("silence");

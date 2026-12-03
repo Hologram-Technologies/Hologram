@@ -57,6 +57,8 @@ export const SPECS = {
   place: "./specs/place.json",
   hear: "./specs/hear.json",
   speak: "./specs/speak.json",
+  end: "./specs/end.json",
+  manner: "./specs/manner.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

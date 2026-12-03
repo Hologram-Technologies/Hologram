@@ -592,7 +592,7 @@
   {
    "name": "voice",
    "holo": "kernels/holospace-voice-kernel.holo",
-   "blake3": "blake3:303bdabfb963dba28ed805cdfaa05a8bd3b4a8b542a6322df6836beac40ea794",
+   "blake3": "blake3:70858f594b5377cbdfb8cda9a9470d4b0ff160e2534efc79c0997fd56706b499",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -606,6 +606,16 @@
      "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
     },
     {
+     "name": "HolospaceEnd",
+     "kappa": "blake3:10c8f2862949942746685c44a57f52df1a570dc1619a13228778cbc319069551",
+     "linked": "blake3:84a0e2e38d6503ec769690365bc4dd2e5af0a20b5564a913a384eadf8aaba03a"
+    },
+    {
+     "name": "HolospaceEndProofs",
+     "kappa": "blake3:a6b3d44cefbb61f406d78b6eae81240da4d3905678d25353484466c4f78d881a",
+     "linked": "blake3:4c5d0095bb5db714959e10dbcf6f1e10d11560d4cc2fcee60722cd2b91f0f674"
+    },
+    {
      "name": "HolospaceHear",
      "kappa": "blake3:8635a3924544146504a6cb51b8ac1c229b128cad63c57965dde4319fa1332526",
      "linked": "blake3:71fccf58675768bd1d0aba5a94177fe7a76141b8cdcbb41abdae2a9661b912d2"
@@ -614,6 +624,16 @@
      "name": "HolospaceHearProofs",
      "kappa": "blake3:52ef206553dc14fbf3f416e9274be7c66e2b2e8e5330ee53ad171ec4b04946d5",
      "linked": "blake3:fd3d3a023878f9c773fea2ef10fb37e80e6c19d2bfb81658c60ccaf9ad828a25"
+    },
+    {
+     "name": "HolospaceManner",
+     "kappa": "blake3:645e0452cf0f01a94ff2fc7d12360a76c9056d80acdf8afbecfcc46f784b5283",
+     "linked": "blake3:3e5fba2856679b3e589cf51cba42e22a4d02b965c15ff6b372880cdb9d7c345f"
+    },
+    {
+     "name": "HolospaceMannerProofs",
+     "kappa": "blake3:8d64e653fcd7cc37c0af8119f60f6ef322e4e42ffda86ec0f80127cfd0816adc",
+     "linked": "blake3:2e903e0a4af36b5ef28afa0900f427f15ec080a83cb39e9ab8f3b7f3540595ea"
     },
     {
      "name": "HolospacePlace",
@@ -662,8 +682,8 @@
     },
     {
      "name": "HolospaceVoiceKernel",
-     "kappa": "blake3:0b91a537064c3ea91237ec1c573570ddc529ae1f861747e39ccd03547ce520c5",
-     "linked": "blake3:26aa6d23aef7945e55060ff8b327be7667fa4d96a1ce03d9e95800555a142203"
+     "kappa": "blake3:e59b2f6f1da199716d9133cf3829f52b7bafa093e4a86d6c2a9f99d742cdf6d9",
+     "linked": "blake3:7ff55cf1fddd73d06f6043f93366fc19f6ad13937e2f7c62a92fc3b51ef1534a"
     },
     {
      "name": "HolospaceVoiceProofs",

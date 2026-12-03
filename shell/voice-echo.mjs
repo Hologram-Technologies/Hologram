@@ -100,7 +100,7 @@ export function echoGuard({ tts, stt, windowMs = 30000, onEcho = () => {}, now =
   let said = []; // [at, sentence]
   const noted = (text) => { const t = now(); said = said.filter(([at]) => t - at < windowMs); said.push([t, text]); };
   return {
-    tts: Object.assign((text, opts) => { noted(text); return tts(text, opts); }, typeof tts.stream === "function" ? { stream: (text, opts) => { noted(text); return tts.stream(text, opts); } } : {}),
+    tts: Object.assign((text, opts) => { noted(text); return tts(text, opts); }, typeof tts.stream === "function" ? { stream: (text, opts) => { noted(text); return tts.stream(text, opts); }, manners: tts.manners ?? [] } : {}),
     stt: async (samples, opts = {}) => {
       const text = await stt(samples, opts);
       if (!opts.overAnswer) return text;

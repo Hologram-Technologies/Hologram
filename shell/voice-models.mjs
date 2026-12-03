@@ -19,6 +19,8 @@ export const VOICE = Object.freeze({
   name: "Silero VAD, Kokoro 82M (af_heart), misaki", licence: "MIT, Apache-2.0, Apache-2.0", engine: "onnxruntime-web@1.31.1 (MIT)",
   files: {
     ort: EMBEDDER.files.bundle, ortWasm: EMBEDDER.files.wasm, ortGlue: EMBEDDER.files.glue,
+    // Whether a turn has ended, by how it sounds: Pipecat's Smart Turn v3.2 (BSD-2-Clause, 8.7 MB).
+    turn: { label: "blake3:5309332bf68557913f87524a8403f43e245b1c98c4ee2d6f3861240dd6ebd29b", sources: [`${HF}pipecat-ai/smart-turn-v3/resolve/f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx`] },
     vad: { label: "blake3:6a57043ba67a056681c1358f0bd8655d086967ae20548d0a67e4877c8eb4b958", sources: [`${HF}onnx-community/silero-vad/resolve/e71cae966052b992a7eca6b17738916ce0eca4ec/onnx/model.onnx`] },
     gold: { label: "blake3:5cba391e3b928a3c24759a98d343d68e4f27b6716f9ebc3d95da7f2dd3a6253d", sources: [`${MISAKI}us_gold.json`] },
     silver: { label: "blake3:a52b4e569234a420b8fb6b80a5e29a5343f4bd89d42680c00ca705876137a466", sources: [`${MISAKI}us_silver.json`] },
@@ -53,6 +55,7 @@ export const VOICE_CPU = Object.freeze({ ...VOICE, files: { ttsCpu: { label: "bl
  * them, at d0c0c79b). 178 MB, of which the eight voices are 52 MB. For a page with four threads (voice-local.mjs).
  */
 const POCKET = `${HF}KevinAHM/pocket-tts-onnx/resolve/58a6d00cf13d239b6748cb0769f35c580a8f606c/onnx/english_2026-04/`;
+const MANNERS = `${HF}kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/alba-mackenna/`;
 const POCKET_DEMO = `${HF}spaces/KevinAHM/pocket-tts-web/resolve/d0c0c79b7712256a32d691c67f20b8ae2e020d00/onnx/english_2026-04/`;
 export const VOICE_STREAM = Object.freeze({ ...VOICE, name: "Pocket TTS (english_2026-04, int8)", licence: "CC-BY-4.0", files: {
   streamConditioner: { label: "blake3:e7717bef96269807640c4d38d8bb89557915f24bc96901c48c779e0fb2dd9868", sources: [`${POCKET}text_conditioner_int8.onnx`] },
@@ -61,6 +64,12 @@ export const VOICE_STREAM = Object.freeze({ ...VOICE, name: "Pocket TTS (english
   streamDecoder: { label: "blake3:dec7919420bf39e1968468cdaffed5cd45fbb8201fd58678bcf731ef79f1feee", sources: [`${POCKET}mimi_decoder_int8.onnx`] },
   streamTokenizer: { label: "blake3:4258812f968aedbfc2a5c6f84b0da6f507eea1beeebdfb7bf05fff2c90dbb99e", sources: [`${POCKET}tokenizer.model`] },
   streamMeta: { label: "blake3:f8b67c051008c2ff6fe409d73e29a764f8fe857fb140c530962591c8db22496e", sources: [`${POCKET_DEMO}bundle.json`] },
+  // Its other manners of speaking: two recordings of the same speaker, Alba MacKenna (kyutai/tts-voices at 323332d3,
+  // CC-BY-4.0), each made into a voice in the tab by the export's own encoder.
+  streamEncoder: { label: "blake3:c3b068351447ae7c3e629dcdbe77fe5c881102eb9d0afea016f462fa0a8e8580", sources: [`${POCKET}mimi_encoder_int8.onnx`] },
+  streamBos: { label: "blake3:21498f1dc9494e8c35476493aa3cc6f6c8bbbccfbc371db531e950fafb7791dc", sources: [`${POCKET}bos_before_voice.npy`] },
+  mannerGentle: { label: "blake3:cff6b78a5082ee0a45c93b0ab112325afea8312235025713e634424f56d8abd4", sources: [`${MANNERS}a-moment-by.wav`] },
+  mannerLively: { label: "blake3:f03afa4cd0ac350104f58ce6819aa4b4f23f663a06e9e7f6a59e0e59a4b837ea", sources: [`${MANNERS}announcer.wav`] },
   streamVoices: { label: "blake3:6b9ac1e01ddd339f593b76e1c4a82501146025b461fe71cc92db94485f8866d5", sources: [`${POCKET_DEMO}voices.bin`] },
 } });
 export const VOICE_GPU = Object.freeze({

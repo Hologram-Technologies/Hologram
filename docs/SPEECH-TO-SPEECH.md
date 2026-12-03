@@ -38,6 +38,8 @@ Nothing in these modules decides on its own: they ask. The voice kernel (`voice/
 | HK-74 place | where each engine runs: GPU, try the GPU, or CPU | a GPU path never serves before its canary, or after failing it; the voice and the answer run on the GPU wherever it answers right |
 | HK-88 hear | which transcriber hears: the larger, or the smaller | a phone or tablet is never given the larger one; one that did not open never hears |
 | HK-89 speak | whether the voice gives its sound as it is made | never with fewer than four threads; never before its check or after failing it |
+| HK-90 end (provisional number) | when the person's turn has ended | a pause alone never ends a turn; a long silence always does |
+| HK-91 manner (provisional number) | in which manner a sentence is spoken | a manner that is not loaded is never spoken in; a plain sentence is never made lively or gentle |
 
 `shell/test/kernels.test.mjs` holds the built kernel to each word's rule table on every request.
 
@@ -101,5 +103,7 @@ Each is fetched only after the person's yes, from a pinned revision (a commit of
 | Kokoro-82M (the voice that makes a piece whole) | hexgrad | Apache-2.0 | as pinned in `shell/voice-models.mjs` |
 | Moonshine Base (speech to text, small) | Useful Sensors | MIT | as pinned there |
 | Silero VAD | Silero | MIT | as pinned there |
+| Smart Turn v3.2 (whether a turn has ended) | Pipecat (Daily) | BSD-2-Clause | `pipecat-ai/smart-turn-v3` at `f766f81d` |
+| Two recordings, "A Moment By" and "Announcer" (the voice's gentle and lively manners) | voice-acted by Alba MacKenna, published by Kyutai | CC-BY-4.0 | `kyutai/tts-voices` at `323332d3`, `alba-mackenna/` |
 
 CC-BY-4.0 asks that the maker be credited: this table is that credit in the documents, and `shell/voice.html` carries it on the page. The home and the editor do not show it yet; a line in their settings or about page is owed before voice ships there.

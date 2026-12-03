@@ -73,3 +73,17 @@ level = "build"
 suite = "holospace"
 statement = "The answer is spoken as its sound is made wherever the page has four threads and the streaming voice said its check's words, and by the voice that makes each piece whole otherwise"
 theorems = ["HolospaceSpeakProofs.speakInv001Holds", "HolospaceSpeakProofs.speakInv002Holds", "HolospaceSpeakProofs.speakInv003Holds", "HolospaceSpeakProofs.speakInv004Holds", "HolospaceSpeakProofs.speakInv005Holds", "HolospaceSpeakProofs.speakInv006Holds"]
+
+[[id]]
+id = "HK-90"
+level = "build"
+suite = "holospace"
+statement = "The person's turn ends at the first pause after what sounds finished, at a silence where nothing is known of how it sounds, and only at a long silence after what sounds unfinished"
+theorems = ["HolospaceEndProofs.endInv001Holds", "HolospaceEndProofs.endInv002Holds", "HolospaceEndProofs.endInv003Holds", "HolospaceEndProofs.endInv004Holds", "HolospaceEndProofs.endInv005Holds", "HolospaceEndProofs.endInv006Holds"]
+
+[[id]]
+id = "HK-91"
+level = "build"
+suite = "holospace"
+statement = "A sentence is spoken in a lively manner when it opens with good news and in a gentle one when it opens with an apology, wherever the voice has those manners, and in the voice's own manner otherwise"
+theorems = ["HolospaceMannerProofs.mannerInv001Holds", "HolospaceMannerProofs.mannerInv002Holds", "HolospaceMannerProofs.mannerInv003Holds", "HolospaceMannerProofs.mannerInv004Holds", "HolospaceMannerProofs.mannerInv005Holds", "HolospaceMannerProofs.mannerInv006Holds"]

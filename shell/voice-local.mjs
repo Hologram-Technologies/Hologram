@@ -15,6 +15,7 @@ import { kokoroForGpu } from "./voice-kokoro-gpu.mjs";
 import * as E from "./voice-engines.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { labelOf } from "./store.mjs";
+import { openTurnEnd } from "./voice-turn.mjs";
 
 const blobUrl = (b, type = "text/javascript") => URL.createObjectURL(new Blob([b], { type }));
 export const FILES = Object.freeze({
@@ -26,6 +27,8 @@ export const FILES = Object.freeze({
   ttsFp32: "kokoro_fp32.onnx", ttsCpu: "kokoro_q8f16.onnx",
   streamConditioner: "pocket_conditioner.onnx", streamMain: "pocket_main.onnx", streamFlow: "pocket_flow.onnx", streamDecoder: "pocket_decoder.onnx",
   streamMeta: "pocket_bundle.json", streamTokenizer: "pocket_tokenizer.model", streamVoices: "pocket_voices.bin",
+  streamEncoder: "pocket_encoder.onnx", streamBos: "pocket_bos.npy", mannerGentle: "pocket_manner_gentle.wav", mannerLively: "pocket_manner_lively.wav",
+  turn: "smart_turn.onnx",
   llm: "qwen2.5-0.5b-instruct-q4_0.gguf", llmWasm: "wllama.wasm", llmCompat: "wllama-compat.wasm", llmModule: "wllama.index.js",
 });
 
@@ -75,7 +78,10 @@ export async function workerVoice(open, phonemize, { start = () => new Worker(sc
   // on a page with little memory to spare ("Data cannot be cloned, out of memory", measured). If the voice does not
   // open in the worker the model comes back on the error (`error.model`).
   const m = open.model, whole = m?.buffer && !(m.buffer instanceof (globalThis.SharedArrayBuffer ?? class {})) && m.byteOffset === 0 && m.byteLength === m.buffer.byteLength && m.byteLength > HAND_OVER;
-  try { await call({ open }, whole ? [m.buffer] : []); } catch (error) { worker.terminate(); throw error; }
+  let manners = [], turn = false;
+  try { const opened = await call({ open }, whole ? [m.buffer] : []); manners = opened.manners ?? []; turn = opened.turn === true; } catch (error) { worker.terminate(); throw error; }
+  // Whether a turn has ended, asked of the worker where its model opened there: the last eight seconds are enough.
+  const ended = async (samples) => (await call({ ended: samples.length > 128000 ? samples.slice(samples.length - 128000) : samples })).likely;
   const tts = async (text, opts = {}) => {
     const phonemes = phonemize(text);
     const { samples, rate } = await call({ say: phonemes, opts });
@@ -90,7 +96,7 @@ export async function workerVoice(open, phonemize, { start = () => new Worker(sc
     const id = next++;
     const told = () => { wake?.(); wake = null; };
     waiting.set(id, { chunk: (d) => { parts.push({ samples: d.chunk, rate: d.rate }); told(); }, resolve: () => { over = true; told(); }, reject: (e) => { failed = e; over = true; told(); } });
-    worker.postMessage({ id, say: phonemize(text), opts: { speed: opts.speed }, stream: true });
+    worker.postMessage({ id, say: phonemize(text), opts: { speed: opts.speed, manner: opts.manner ?? null }, stream: true });
     try {
       for (;;) {
         if (parts.length) { yield parts.shift(); continue; }
@@ -100,7 +106,7 @@ export async function workerVoice(open, phonemize, { start = () => new Worker(sc
       }
     } finally { if (!over) { waiting.delete(id); worker.postMessage({ cancel: id }); } }
   };
-  return Object.assign(tts, { close: () => { fail(new Error("the voice was closed")); worker.terminate(); } }, open.pocket ? { stream } : {});
+  return Object.assign(tts, { close: () => { fail(new Error("the voice was closed")); worker.terminate(); } }, open.pocket ? { stream, manners } : {}, turn ? { ended } : {});
 }
 
 const TTS_PROBE = ["The capital of France", "It lies on the river Seine."];
@@ -114,7 +120,7 @@ const TTS_PROBE = ["The capital of France", "It lies on the river Seine."];
 export function keptPhrases(tts, { voice = "", most = 24e6 } = {}) {
   const kept = new Map();
   let held = 0, hits = 0;
-  const keyOf = (text, opts) => labelOf(new TextEncoder().encode(["holospace/voice-phrase/1", voice, opts.speed ?? 1, text].join(String.fromCharCode(10))));
+  const keyOf = (text, opts) => labelOf(new TextEncoder().encode(["holospace/voice-phrase/1", voice, opts.speed ?? 1, opts.manner ?? "", text].join(String.fromCharCode(10))));
   const had = (key) => { const have = kept.get(key); if (have) { hits += 1; kept.delete(key); kept.set(key, have); } return have; };
   const keep = (key, made) => {
     const size = made?.samples?.byteLength ?? 0;
@@ -141,10 +147,11 @@ export function keptPhrases(tts, { voice = "", most = 24e6 } = {}) {
     for await (const part of tts.stream(text, opts)) { parts.push(part.samples); rate = part.rate; yield part; }
     if (parts.length) { const samples = new Float32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { samples.set(p, at); at += p.length; } keep(key, { samples, rate }); }
   };
-  return Object.assign(said, { close: () => tts.close?.(), kept: () => ({ phrases: kept.size, bytes: held, hits }) }, typeof tts.stream === "function" ? { stream } : {});
+  return Object.assign(said, { close: () => tts.close?.(), kept: () => ({ phrases: kept.size, bytes: held, hits }) }, typeof tts.stream === "function" ? { stream, manners: tts.manners ?? [] } : {});
 }
 
-const SYSTEM = "You are Q, the voice of Hologram. Answer in English, in one to three short spoken sentences, plainly, with no lists or markup.";
+// Written to be said aloud: the voice takes its intonation from the words and their punctuation.
+const SYSTEM = "You are Q, the voice of Hologram, talking with someone out loud. Answer in English, in one to three short sentences, the way a person speaks: contractions, plain words, no lists or markup. Open with a word of feeling where it fits (Great, Sorry, Hmm).";
 const chat = (history, question) => `<|im_start|>system\n${SYSTEM}<|im_end|>\n${history.slice(-6).map(([u, a]) => `<|im_start|>user\n${u}<|im_end|>\n<|im_start|>assistant\n${a}<|im_end|>\n`).join("")}<|im_start|>user\n${question}<|im_end|>\n<|im_start|>assistant\n`;
 /** A fixed question whose greedy answer the CPU gives: a GPU that does not give it is not used. */
 const LLM_CANARY = Object.freeze({ question: "What is the capital of France? Answer with one word.", answer: /paris/i });
@@ -211,6 +218,11 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
   }
   if (!stt) { const [enc, dec] = [await cpuSession("sttEncoder"), await cpuSession("sttDecoder")]; stt = E.openMoonshine(ort, enc, dec, await text("sttTokenizer")); }
   const vad = E.openVad(ort, vadS);
+  // Whether a turn has ended, by how what was said sounds (voice-turn.mjs): where its model is here and opens.
+  // In the voice's worker where there is one (the voice is idle while the person speaks); on the page otherwise.
+  let ended = null, turnBytes = null;
+  try { turnBytes = await bytes("turn"); ended = openTurnEnd(ort, await ort.InferenceSession.create(turnBytes, { graphOptimizationLevel: "all" })); plan.turn = "by how it sounds (Smart Turn)"; }
+  catch (why) { plan.turn = "by silence"; plan.notes.push(`the turn-end model did not open (${String(why?.message ?? why).slice(0, 60)}); a turn ends at a silence`); }
   // While the answer is spoken, barge-in needs clearer, longer speech: the answer's own echo should not interrupt it.
   // The same detector, asked strictly: what it finds then is ended by the silence it hears after.
   const bargeVad = (frame) => vad(frame, true);
@@ -226,10 +238,13 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
       const names = { conditioner: "streamConditioner", main: "streamMain", flow: "streamFlow", decoder: "streamDecoder", meta: "streamMeta", tokenizer: "streamTokenizer", voices: "streamVoices" };
       const pocket = { voice: streamVoice };
       for (const [part, file] of Object.entries(names)) pocket[part] = await bytes(file);
+      // Its other manners, if their files are there: without them it speaks in its own manner throughout.
+      try { pocket.encoder = await bytes("streamEncoder"); pocket.bos = await bytes("streamBos"); pocket.manners = { gentle: await bytes("mannerGentle"), lively: await bytes("mannerLively") }; }
+      catch { delete pocket.encoder; delete pocket.manners; plan.notes.push("the voice's other manners are not here; it speaks in its own"); }
       voiceLabel = `Pocket ${streamVoice} ${labelOf(pocket.tokenizer)}`;
-      made = await workerVoice({ pocket, ort: await bytes("ort"), wasm: await bytes("ortWasm"), glue: await bytes("ortGlue"), threads: hw.threads }, (words) => words);
+      made = await workerVoice({ pocket, turn: turnBytes, ort: await bytes("ort"), wasm: await bytes("ortWasm"), glue: await bytes("ortGlue"), threads: hw.threads }, (words) => words);
       const right = await canary(made);
-      if (stream === true ? right : (await speaks(right ? "pass" : "fail")) === "stream") { tts = made; plan.voice = `Pocket TTS (${streamVoice}), as it is made`; plan.ttsIn = "a worker"; }
+      if (stream === true ? right : (await speaks(right ? "pass" : "fail")) === "stream") { tts = made; plan.manners = made.manners ?? []; plan.voice = `Pocket TTS (${streamVoice}), as it is made`; plan.ttsIn = "a worker"; }
       else { made.close?.(); plan.notes.push("the streaming voice failed its canary; the other voice instead"); }
     } catch (why) { made?.close?.(); plan.notes.push(`the streaming voice did not open (${String(why?.message ?? why).slice(0, 80)}); the other voice instead`); }
   }
@@ -244,7 +259,7 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
   // none does (`worker: false`, or a browser that will not start it), on the page as before.
   const inWorker = async (onGpu) => {
     if (!worker) throw new Error("not asked for");
-    const made = await workerVoice({ gpu: onGpu, ort: await bytes(onGpu ? "ortGpu" : "ort"), wasm: await bytes(onGpu ? "ortGpuWasm" : "ortWasm"), glue: await bytes(onGpu ? "ortGpuGlue" : "ortGlue"), model: await bytes(onGpu ? "ttsFp32" : "ttsCpu"), vocab, voice, threads: hw.threads }, phonemize);
+    const made = await workerVoice({ gpu: onGpu, turn: turnBytes, ort: await bytes(onGpu ? "ortGpu" : "ort"), wasm: await bytes(onGpu ? "ortGpuWasm" : "ortWasm"), glue: await bytes(onGpu ? "ortGpuGlue" : "ortGlue"), model: await bytes(onGpu ? "ttsFp32" : "ttsCpu"), vocab, voice, threads: hw.threads }, phonemize);
     return made;
   };
   const onPage = (why) => { if (worker) plan.notes.push(`the voice's worker did not open (${String(why?.message ?? why).slice(0, 80)}); the voice is made on the page`); };
@@ -289,9 +304,10 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
     catch (why) { if (plan.tts !== "WebGPU" && !plan.notes.some((n) => n.startsWith("the voice's worker"))) onPage(why); tts?.close?.(); tts = E.openKokoro(ort, await cpuSession("ttsCpu"), { vocab, voice, phonemize }); await tts("Ready."); }
   }
   }
+  if (ended && tts.ended) ended = tts.ended;
   // What it makes is kept by content address, so the same words are made once.
   tts = keptPhrases(tts, { voice: `${plan.tts} ${voiceLabel}` });
-  if (!answer) { plan.llm = null; plan.loadMs = performance.now() - t0; return { vad, bargeVad, stt, tts, llm: null, plan, exit: async () => { tts.close?.(); } }; }
+  if (!answer) { plan.llm = null; plan.loadMs = performance.now() - t0; return { vad, bargeVad, stt, tts, ended, llm: null, plan, exit: async () => { tts.close?.(); } }; }
 
   status("Loading the language model…");
   const { Wllama } = await import(blobUrl(await bytes("llmModule")));
@@ -332,5 +348,5 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
       async *[Symbol.asyncIterator]() { for (;;) { const v = queue.length ? queue.shift() : await new Promise((r) => waiters.push(r)); if (v.done) return; yield v.value; } },
     };
   }
-  return { vad, bargeVad, stt, tts, llm, plan, exit: async () => { tts.close?.(); await wllama.exit(); } };
+  return { vad, bargeVad, stt, tts, ended, llm, plan, exit: async () => { tts.close?.(); await wllama.exit(); } };
 }

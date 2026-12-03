@@ -16,6 +16,7 @@ const MOONSHINE = `${HF}onnx-community/moonshine-base-ONNX/resolve/b1e9b6aae3c3c
 const MOONSHINE_TOKENS = `${HF}onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95/`;
 const PARAKEET = `${HF}istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce/`;
 const POCKET = `${HF}KevinAHM/pocket-tts-onnx/resolve/58a6d00cf13d239b6748cb0769f35c580a8f606c/onnx/english_2026-04/`;
+const MANNERS = `${HF}kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/alba-mackenna/`;
 const POCKET_DEMO = `${HF}spaces/KevinAHM/pocket-tts-web/resolve/d0c0c79b7712256a32d691c67f20b8ae2e020d00/onnx/english_2026-04/`;
 const MISAKI = "https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data/";
 
@@ -29,6 +30,11 @@ export const VOICE_FILES = [
   ["parakeet_decoder.onnx", `${PARAKEET}decoder_joint-model.int8.onnx`, 18202004, "eea7483ee3d1a30375daedc8ed83e3960c91b098812127a0d99d1c8977667a70"],
   ["parakeet_features.onnx", `${PARAKEET}nemo128.onnx`, 139764, "a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f"],
   ["parakeet_vocab.txt", `${PARAKEET}vocab.txt`, 93939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"],
+  ["smart_turn.onnx", `${HF}pipecat-ai/smart-turn-v3/resolve/f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx`, 8679182, "2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f"],
+  ["pocket_encoder.onnx", `${POCKET}mimi_encoder_int8.onnx`, 20779616, "abb46f1ad0b83c3840fe38c3652ab0eda7d1d97a63f1953bbbff5d04d8f4c855"],
+  ["pocket_bos.npy", `${POCKET}bos_before_voice.npy`, 4224, "f46edf4f7007b7ba4ea58831f49d003e59e167b4641c44bb3addfe9231a780b1"],
+  ["pocket_manner_gentle.wav", `${MANNERS}a-moment-by.wav`, 958542, "a1805f0e3610f0d5985f4abb51979620a012899e810019960310944bbcba509d"],
+  ["pocket_manner_lively.wav", `${MANNERS}announcer.wav`, 958542, "e8b55193435db043833dda62fb759ee2779ace195811340ee8d28c7c4a4ccc24"],
   ["pocket_conditioner.onnx", `${POCKET}text_conditioner_int8.onnx`, 16388384, "24c0642bff11a4e1435c004d0c2aa6c68e093fadfa35f0f0dba849ac67f25ac3"],
   ["pocket_main.onnx", `${POCKET}flow_lm_main_int8.onnx`, 76341079, "f9bd8106b79a0192c1c43399ab938fb24900a95c1c599870d75a884e99000116"],
   ["pocket_flow.onnx", `${POCKET}flow_lm_flow_int8.onnx`, 9962530, "3dd781ee5abee9e195320bf0106bebd6372a852b3b36352524ee78b40554635d"],

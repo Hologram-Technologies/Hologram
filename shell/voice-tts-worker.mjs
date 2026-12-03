@@ -7,13 +7,17 @@
 // the dictionaries); the place word, asked by the page, decided whether this is the GPU's voice or the CPU's.
 import * as E from "./voice-engines.mjs";
 import { kokoroForGpu } from "./voice-kokoro-gpu.mjs";
-import { openPocket, parseVoices, sentencePiece } from "./voice-pocket.mjs";
+import { openTurnEnd } from "./voice-turn.mjs";
+import { clipAt, openPocket, parseNpy, parseVoices, sentencePiece, voiceFromClip } from "./voice-pocket.mjs";
 
 const blobUrl = (b, type = "text/javascript") => URL.createObjectURL(new Blob([b], { type }));
-let tts = null;
+let tts = null, turnEnd = null;
 
-async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads, pocket = null }) {
+async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads, pocket = null, turn = null }) {
   const ort = await import(blobUrl(bundle));
+  // Whether a turn has ended, by how it sounds (voice-turn.mjs), is asked here too: the voice is idle while the person
+  // speaks, and on the page this model's work held back the transcriber's (measured: the transcript came 180 ms later).
+  const withTurn = async () => { if (turn) try { turnEnd = openTurnEnd(ort, await ort.InferenceSession.create(turn, { executionProviders: ["wasm"], graphOptimizationLevel: "all" })); } catch { turnEnd = null; } };
   if (pocket) {
     // The voice that streams (voice-pocket.mjs), on the CPU's threads: { conditioner, main, flow, decoder, meta, tokenizer, voices, voice }.
     ort.env.wasm.wasmBinary = wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength);
@@ -23,8 +27,20 @@ async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads
     const sessions = { conditioner: await session(pocket.conditioner), main: await session(pocket.main), flow: await session(pocket.flow), decoder: await session(pocket.decoder) };
     const record = parseVoices(pocket.voices)[pocket.voice];
     if (!record) throw new Error(`no voice named ${pocket.voice}`);
-    tts = openPocket(ort, sessions, JSON.parse(new TextDecoder().decode(pocket.meta)), sentencePiece(pocket.tokenizer), record);
-    return;
+    const meta = JSON.parse(new TextDecoder().decode(pocket.meta));
+    // Its other manners of speaking: each a recording of the same speaker, made into a state the voice speaks from.
+    // A manner that cannot be made is left out; the voice then has its own manner for it.
+    const manners = {};
+    if (pocket.encoder && pocket.manners) {
+      try {
+        const encoder = await session(pocket.encoder), bos = pocket.bos ? parseNpy(pocket.bos) : null;
+        for (const [name, clip] of Object.entries(pocket.manners)) manners[name] = await voiceFromClip(ort, { encoder, main: sessions.main }, meta, bos, clipAt(clip, meta.sample_rate));
+        await encoder.release?.();
+      } catch { for (const name of Object.keys(manners)) delete manners[name]; }
+    }
+    tts = openPocket(ort, sessions, meta, sentencePiece(pocket.tokenizer), record, { manners });
+    await withTurn();
+    return tts.manners;
   }
   ort.env.wasm.wasmBinary = wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength);
   ort.env.wasm.numThreads = gpu ? 1 : threads;
@@ -32,6 +48,7 @@ async function open({ gpu, ort: bundle, wasm, glue, model, vocab, voice, threads
   else if (threads > 1) ort.env.wasm.wasmPaths = { mjs: blobUrl(glue), wasm: blobUrl(wasm, "application/wasm") };
   const session = await ort.InferenceSession.create(gpu ? kokoroForGpu(model) : model, gpu ? { executionProviders: ["webgpu"], graphOptimizationLevel: "all" } : { graphOptimizationLevel: "all" });
   tts = E.openKokoro(ort, session, { vocab, voice, phonemize: (phonemes) => phonemes });
+  await withTurn();
 }
 
 // One at a time, in the order asked. After an interruption the page may ask for the next answer's first sentence while
@@ -47,14 +64,16 @@ async function answer(data) {
     if (data.open) {
       // The model came whole, not as a copy (326 MB for the GPU's): if it does not open here it is handed back, so the
       // page can still make the voice itself.
-      try { await open(data.open); } catch (error) {
+      let manners = [];
+      try { manners = (await open(data.open)) ?? []; } catch (error) {
         const model = data.open.model, whole = model?.buffer?.byteLength > 0;
         self.postMessage({ id, error: String(error?.message ?? error), ...(whole ? { model } : {}) }, whole ? [model.buffer] : []);
         return;
       }
-      self.postMessage({ id, ok: true });
+      self.postMessage({ id, ok: true, manners, turn: turnEnd !== null });
       return;
     }
+    if (data.ended) { self.postMessage({ id, likely: await turnEnd(data.ended) }); return; }
     if (data.stream) {
       // As it is made: { id, chunk, rate } for each part, then { id, done }.
       try {

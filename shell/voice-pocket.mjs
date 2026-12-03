@@ -144,6 +144,52 @@ export function voiceState(ort, manifest, record) {
   return state;
 }
 
+/** A NumPy file of 32-bit floats: { data, shape }. */
+export function parseNpy(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes[0] !== 0x93 || String.fromCharCode(...bytes.subarray(1, 6)) !== "NUMPY") throw new Error("not a NumPy file");
+  const wide = bytes[6] !== 1, length = wide ? view.getUint32(8, true) : view.getUint16(8, true), at = (wide ? 12 : 10) + length;
+  const header = new TextDecoder().decode(bytes.subarray(wide ? 12 : 10, at));
+  const shape = (/\(([0-9,\s]*)\)/.exec(header)?.[1] ?? "").split(",").map((d) => d.trim()).filter(Boolean).map(Number);
+  return { data: new Float32Array(bytes.slice(at).buffer), shape };
+}
+
+/** A WAV file (16-bit PCM) as mono samples at `rate`: channels averaged, each sample the mean of its span. */
+export function clipAt(bytes, rate = 24000) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let at = 12, fmt = null, data = null;
+  while (at + 8 <= bytes.length) {
+    const id = String.fromCharCode(...bytes.subarray(at, at + 4)), size = view.getUint32(at + 4, true);
+    if (id === "fmt ") fmt = { format: view.getUint16(at + 8, true), channels: view.getUint16(at + 10, true), rate: view.getUint32(at + 12, true), bits: view.getUint16(at + 22, true) };
+    if (id === "data") { data = [at + 8, Math.min(size, bytes.length - at - 8)]; break; }
+    at += 8 + size + (size & 1);
+  }
+  if (!fmt || !data || fmt.bits !== 16) throw new Error("not a 16-bit WAV file");
+  const frames = Math.floor(data[1] / (2 * fmt.channels)), mono = new Float32Array(frames);
+  for (let i = 0; i < frames; i += 1) { let s = 0; for (let c = 0; c < fmt.channels; c += 1) s += view.getInt16(data[0] + (i * fmt.channels + c) * 2, true); mono[i] = s / fmt.channels / 32768; }
+  if (fmt.rate === rate) return mono;
+  const ratio = fmt.rate / rate, out = new Float32Array(Math.floor(frames / ratio));
+  for (let i = 0; i < out.length; i += 1) { const a = Math.floor(i * ratio), b = Math.min(frames, Math.max(a + 1, Math.floor((i + 1) * ratio))); let s = 0; for (let j = a; j < b; j += 1) s += mono[j]; out[i] = s / (b - a); }
+  return out;
+}
+
+/**
+ * The language model's state once it has heard a clip of someone speaking: the voice it then speaks in, and the
+ * manner (the model takes how the clip is spoken along with who speaks it). `encoder` turns the clip into what the
+ * model hears; `bos` is the export's mark that comes before a voice.
+ */
+export async function voiceFromClip(ort, { encoder, main }, meta, bos, samples) {
+  const heard = (await encoder.run({ audio: new ort.Tensor("float32", samples, [1, 1, samples.length]) }))[encoder.outputNames[0]];
+  const C = meta.conditioning_dim, frames = heard.data.length / C;
+  const before = meta.insert_bos_before_voice && bos ? bos.data : new Float32Array(0);
+  const all = new Float32Array(before.length + heard.data.length);
+  all.set(before); all.set(heard.data, before.length);
+  const state = startState(ort, meta.flow_lm_state_manifest);
+  const out = await main.run({ sequence: new ort.Tensor("float32", new Float32Array(0), [1, 0, meta.latent_dim]), text_embeddings: new ort.Tensor("float32", all, [1, before.length / C + frames, C]), ...state });
+  for (const e of meta.flow_lm_state_manifest) state[e.input_name] = out[e.output_name];
+  return state;
+}
+
 /** The words as the model is given them: one line, a capital first, a full stop if it ends in a letter or digit. */
 export function prepared(text) {
   let s = String(text).replace(/\s+/g, " ").trim();
@@ -167,7 +213,9 @@ export const nextSize = (frames, frameMs, costMs, most = 12) => Math.max(2, Math
  * tts.stream(text, { stopped }) → an async iterator of { samples, rate } as the sound is made. `stopped()` is asked
  * before each frame: true ends it (the person spoke over the answer).
  */
-export function openPocket(ort, sessions, meta, tokenizer, voice, { first = 3, most = 12, temperature = 0.7, maxFrames = 500, random = Math.random, now = () => performance.now() } = {}) {
+// `manners`: { name: state } of other manners of speaking (voiceFromClip); stream(text, { manner }) speaks in one of
+// them, and in the voice's own where it is not named or not there.
+export function openPocket(ort, sessions, meta, tokenizer, voice, { first = 3, most = 12, temperature = 0.7, maxFrames = 500, random = Math.random, now = () => performance.now(), manners = {} } = {}) {
   const { conditioner, main, flow, decoder } = sessions;
   const L = meta.latent_dim, C = meta.conditioning_dim, rate = meta.sample_rate, frameMs = (meta.samples_per_frame / rate) * 1000;
   const T = (type, data, dims) => new ort.Tensor(type, data, dims);
@@ -178,7 +226,8 @@ export function openPocket(ort, sessions, meta, tokenizer, voice, { first = 3, m
   const normal = () => { let u = 0, v = 0; while (u === 0) u = random(); while (v === 0) v = random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const keep = (state, out, manifest) => { for (const e of manifest) state[e.input_name] = out[e.output_name]; };
 
-  async function* stream(text, { stopped = () => false } = {}) {
+  async function* stream(text, { stopped = () => false, manner = null } = {}) {
+    const spoken = (manner && manners[manner]) || heard;
     const { text: words, words: count } = prepared(text);
     if (!words) return;
     const ids = tokenizer.encode(words);
@@ -186,7 +235,7 @@ export function openPocket(ort, sessions, meta, tokenizer, voice, { first = 3, m
     const afterEnd = meta.model_recommended_frames_after_eos ?? (count <= 4 ? 3 : 1);
     const room = meta.max_token_per_chunk ?? 50;
     for (let from = 0; from < ids.length; from += room) {
-      const state = { ...heard }, sound = startState(ort, meta.mimi_state_manifest);
+      const state = { ...spoken }, sound = startState(ort, meta.mimi_state_manifest);
       let emb = (await conditioner.run({ token_ids: T("int64", BigInt64Array.from(ids.slice(from, from + room).map(BigInt)), [1, Math.min(room, ids.length - from)]) }))[conditioner.outputNames[0]];
       if (emb.dims.length === 2) emb = T("float32", emb.data, [1, emb.dims[0], emb.dims[1]]);
       keep(state, await main.run({ sequence: noSound, text_embeddings: emb, ...state }), meta.flow_lm_state_manifest);
@@ -230,5 +279,5 @@ export function openPocket(ort, sessions, meta, tokenizer, voice, { first = 3, m
     let at = 0; for (const p of parts) { samples.set(p, at); at += p.length; }
     return { samples, rate };
   };
-  return Object.assign(tts, { stream, rate });
+  return Object.assign(tts, { stream, rate, manners: Object.keys(manners) });
 }

@@ -126,7 +126,7 @@ window.onset = async (name) => {
 window.pauses = async (name) => {
   const spk = speaker(), events = [];
   let v = null;
-  v = openVoice({ kernels, privacy: "local", vad: (frame) => (v?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)), stt: engines.stt, tts: engines.tts, audio: spk, llm: (q) => engines.llm(q), onEvent: (e) => events.push(e) });
+  v = openVoice({ kernels, privacy: "local", vad: (frame) => (v?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)), stt: engines.stt, tts: engines.tts, audio: spk, ended: engines.ended, llm: (q) => engines.llm(q), onEvent: (e) => events.push(e) });
   await v.press();
   const mic = microphone(recordings[name], (f) => v.feed(f));
   await wait(recordings[name].length / 16 + 4000);
@@ -151,7 +151,7 @@ window.turn = async (name, { bargeAfterMs = null, bargeWith = null, timeoutMs = 
   v = openVoice({
     kernels, privacy: "local",
     vad: (frame) => (v?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
-    stt: engines.stt, tts: engines.tts, audio: spk,
+    stt: engines.stt, tts: engines.tts, audio: spk, ended: engines.ended,
     llm: (q) => { m.asked = performance.now(); return engines.llm(q, { first: () => { m.firstToken = performance.now(); } }); },
     onEvent: (e) => events.push(e),
   });
@@ -210,7 +210,7 @@ window.echo = async ({ person = null, afterMs = 900, gain = 0.3, guard = true })
   v = openVoice({
     kernels, privacy: "local",
     vad: (frame) => (v?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
-    stt: g.stt, tts: g.tts, audio: spk,
+    stt: g.stt, tts: g.tts, audio: spk, ended: engines.ended,
     llm: (q) => { asked.push(q); let off = false; return { cancel: () => { off = true; }, async *[Symbol.asyncIterator]() { if (asked.length > 1) return; for (const w of ANSWER.split(/(?<= )/)) { if (off) return; yield w; await wait(25); } } }; },
     onEvent: (e) => events.push(e),
   });

@@ -45,7 +45,7 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
     loop = openVoice({
       kernels, privacy,
       vad: (frame) => (loop?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
-      stt: guard.stt, tts: guard.tts, audio: speaker,
+      stt: guard.stt, tts: guard.tts, audio: speaker, ended: engines.ended ?? null,
       // What was heard goes to the IDE, which sends it to the agent as the person's own message; the agent's answer
       // comes back through speak(), into this stream.
       llm: (question) => {

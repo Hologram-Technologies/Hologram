@@ -46,3 +46,17 @@ Feature: holospace
     When prism-code check proves its 6 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with speak are answered by the voice kernel, by HolospaceSpeak
+
+  @HK-90 @build
+  Scenario: The person's turn ends at the first pause after what sounds finished, at a silence where nothing is known of how it sounds, and only at a long silence after what sounds unfinished
+    Given the model in app/src/HolospaceEndProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with end are answered by the voice kernel, by HolospaceEnd
+
+  @HK-91 @build
+  Scenario: A sentence is spoken in a lively manner when it opens with good news and in a gentle one when it opens with an apology, wherever the voice has those manners, and in the voice's own manner otherwise
+    Given the model in app/src/HolospaceMannerProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with manner are answered by the voice kernel, by HolospaceManner
