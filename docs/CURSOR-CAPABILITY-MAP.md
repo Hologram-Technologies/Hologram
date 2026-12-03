@@ -500,6 +500,21 @@ What the tab's LexLean can back, as the LexLean session read from the source (re
 
 No new kernel word is needed: a `lexlean_*` call is a tool call (HK-27), a module it lands is a write the `source` word decides (HK-71), the skill is an instruction (HK-33) under its pin (HK-39), and a hosted gateway is a host (HK-23). New gap row to register: CP-M4, the cold start, at `open`.
 
+### 9.1 Requests to upstream, so "no syntax to begin" rests on LexLean itself
+
+Proposed 2026-12-03 and passed to the LexLean session as feedback; none is filed as an issue, which is the owner's step. Recommended route: LexLean gains commands for what its SDK already does, prism-code pins that LexLean, and the tab serves lexlean-mcp's tool names over them. One reader of the language, the same bytes in the tab and under `npx`, nothing reimplemented here.
+
+| # | Request | Why | Unblocks |
+|---|---|---|---|
+| U1 | Commands (or exports) in the check-only build for `assemble`, `read_module`, `write_module`, `declaration_spans` | they are library functions today; a command-line WebAssembly module cannot reach them | `lexlean_draft_assemble`, `lexlean_draft_read`: a module handed over as data |
+| U2 | A command that searches and reads a profile's lexicon | the vocabulary is closed and a guessed form is refused; no command reads it | `lexlean_lexicon_search`, `lexlean_lexicon_read` |
+| U3 | `check`'s JSON diagnostics able to carry each code's `explain` entry | one result an agent can repair from, with no second call | self-explaining refusals |
+| U4 | A check of one changed module that does not read every module again | the 100 ms keystroke target has nothing under it | Tab's `check` field, diagnostics as you type |
+| U5 | `declarations` and `maps` available without a full build, or `build` confirmed in the check-only module with its cost | hover and go to definition need them | row M9 |
+| U6 | `production verify-artifact` confirmed in the check-only module, and a projection bundle's format and size | what a tab can check of a projection made elsewhere | HK-72, Phase 3 |
+
+What the data form does and does not remove: it removes spelling, since LexLean writes the notation. It does not remove modelling: an agent must still say which declarations, types and theorems it wants. The rest of the cold start is examples and feedback: the skill's reference and example apps, rule tables for decision words, and refusals that explain themselves.
+
 ## 10. Alignment with the Prism SDK
 
 Checked 2026-12-03 against `npx prism-code@latest --help`, a fresh `npx prism-code@latest init` in a scratch folder, and the Prism skill that init wrote.
