@@ -102,6 +102,20 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#agent-ipfs-clear");
       await page.waitForFunction(() => /nothing is published/.test(document.getElementById("agent-status").textContent));
       assert.equal((await page.evaluate(() => globalThis.panel.settings())).publish, undefined);
+      // Cursor's sections, in its order, and under Agents the run mode a Cursor user looks for: how the agent's
+      // commands run, and the names that run at once. A name that is not a command's name is not kept.
+      assert.deepEqual(await page.$$eval("#root h2.agent-section", (nodes) => nodes.map((n) => n.textContent)), ["Models", "Agents", "Customize", "Publishing"]);
+      assert.equal(await page.inputValue("#agent-run-mode"), "ask", "asked every time until the person says otherwise");
+      await page.selectOption("#agent-run-mode", "allowlist");
+      await page.fill("#agent-allowlist", "check, build  verify");
+      await page.click("#agent-limits button[type=submit]");
+      await page.waitForFunction(() => document.getElementById("agent-status").textContent === "Saved.");
+      const ran = await page.evaluate(() => globalThis.panel.settings());
+      assert.deepEqual([ran.runMode, ran.allowlist], ["allowlist", ["check", "build", "verify"]]);
+      await page.fill("#agent-allowlist", "check ls;rm");
+      await page.click("#agent-limits button[type=submit]");
+      await page.waitForFunction(() => /Not saved/.test(document.getElementById("agent-status").textContent));
+      assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).allowlist, ["check", "build", "verify"], "what was kept is unchanged");
       assert.deepEqual(violations, []);
     } finally { await browser.close(); }
   });
