@@ -66,6 +66,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const { storedAuthority, pemOf } = await import("./machine-ca.mjs");
         const authority = await storedAuthority("blake3:test-space");
         const again = await storedAuthority("blake3:test-space");
+        // The authority as the worker gets it (a structured clone, as postMessage makes): its key still signs there.
+        const cloned = structuredClone(authority);
+        const signs = (await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, cloned.privateKey, new Uint8Array(8))).byteLength === 64 && cloned.privateKey.extractable === false;
         const module = await WebAssembly.compile(await (await fetch("./machine-tls.wasm")).arrayBuffer());
         const server = await guestTls(module, authority);
         window.asked = [];
@@ -95,10 +98,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         } catch (e) {
           workerLoaded = `error: ${e.message}`;
         }
-        return { pem: pemOf(authority.cert), kept: pemOf(again.cert) === pemOf(authority.cert), extractable: authority.privateKey.extractable, workerLoaded };
+        return { pem: pemOf(authority.cert), kept: pemOf(again.cert) === pemOf(authority.cert), extractable: authority.privateKey.extractable, signs, workerLoaded };
       });
       assert.equal(ready.extractable, false, "the authority's key cannot be exported");
       assert.ok(ready.kept, "the authority is kept: asked again, the same one");
+      assert.ok(ready.signs, "a clone of the authority, as a worker is given it, still signs and still cannot be exported");
       assert.equal(ready.workerLoaded, "answered", "the machine's worker loads, the TLS module among its imports");
 
       // The guest stand-in: Node's TLS client over the page's frames, trusting only the holospace's authority.
