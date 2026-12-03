@@ -30,10 +30,17 @@ export async function mirrorOf(workspace, { root = "/workspace", limit = 20000 }
   return live;
 }
 
-/** A session on `branch` under `settings` (already narrowed as the caller needs): its tools, memo, model and budget. */
-export function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace" }) {
+/**
+ * A session on `branch` under `settings` (already narrowed as the caller needs): its tools, memo, model and budget.
+ * `execFor(branch)` gives the Prism shell's line runner for that branch (agent-prism.mjs prismExec over a project
+ * holospace of the agent's own), made at the first verb the agent runs: without it prism-code's and LexLean's verbs
+ * answer that no Prism shell is attached, which is all an agent could do in the page before this was given.
+ */
+export function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace", execFor = null }) {
   const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
-  const tools = agentTools({ kernels, branch, store, root, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] });
+  let made = null;
+  const exec = execFor ? async (line) => (await (made ??= Promise.resolve(execFor(branch)).catch((error) => { made = null; throw error; })))(line) : null;
+  const tools = agentTools({ kernels, branch, store, root, exec, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] });
   return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session, root,
     model: granted ? { provider: granted.provider, grant: granted.grant } : { provider: null, grant: null },
     settings: { ...(settings ?? {}), allowed: settings?.allowed ?? "read", budget: dailyBudget(settings) } });
@@ -41,12 +48,12 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
 
 /**
  * The page's agent for the IDE: { ai, live }. `workspace` is the holospace's gated workspace; `settings()` gives the
- * effective settings or null. `ai.branch.promote` also writes each accepted change to `workspace`.
+ * effective settings or null. `ai.branch.promote` also writes each accepted change to `workspace`. `execFor` as sessionOn takes it.
  */
-export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace" }) {
+export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null }) {
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
-  const s = sessionOn({ kernels, vault, store, live, branch, settings: await settings(), session, root });
+  const s = sessionOn({ kernels, vault, store, live, branch, settings: await settings(), session, root, execFor });
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {
@@ -55,5 +62,6 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
     }
     return out;
   };
-  return { ai: Object.freeze({ ...s, branch: Object.freeze({ ...s.branch, promote }) }), live };
+  // `check` is the editor's LexLean (agent-lexlean.mjs editorCheck), over the person's own workspace, not the branch.
+  return { ai: Object.freeze({ ...s, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote }) }), live };
 }

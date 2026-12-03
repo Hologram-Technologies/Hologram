@@ -1,86 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <title>Holospace</title>
-<link rel="stylesheet" href="./shell.css">
-<link rel="stylesheet" href="./vendor/xterm/xterm.css">
+<script type="module" src="./home.mjs"></script>
 </head>
 <body>
-<main>
-  <h1>Holospace</h1>
-  <p id="status" data-state="wait">Opening the kernels</p>
-  <form id="open">
-    <label for="source">A <code>.holo</code> to open: a URL, or a name followed by its sources</label>
-    <input id="source" autocomplete="off" spellcheck="false" placeholder="./fixtures/Calculator.holo">
-    <input id="file" type="file" accept=".holo" aria-label="Open a .holo file from this device">
-    <button type="submit">Open</button>
-  </form>
-  <section id="registry">
-    <h2>Registered apps</h2>
-    <p><button id="registry-load" type="button" disabled>List the apps in the Prism registry</button></p>
-    <p id="registry-state" data-state="wait"></p>
-    <ul id="registry-list"></ul>
-  </section>
-  <section id="verdict" hidden>
-    <h2 id="app-name"></h2>
-    <ul id="facts"></ul>
-    <p id="verdict-line"></p>
-    <p id="built"></p>
-    <p id="app-link" hidden><a id="app-link-a" href="#">Link to this app</a> <span id="app-link-note"></span></p>
-  </section>
-  <section id="space" hidden>
-    <h2>Holospace</h2>
-    <p id="space-id"></p>
-    <p id="space-state" data-state="wait"></p>
-    <p>
-      <label for="arch">Architecture</label>
-      <select id="arch"><option>riscv64</option><option>aarch64</option><option>x86_64</option></select>
-    </p>
-    <p id="life">
-      <button type="button" data-action="start">Start</button>
-      <button type="button" data-action="suspend">Suspend</button>
-      <button type="button" data-action="resume">Resume</button>
-      <button type="button" data-action="terminate">Terminate</button>
-    </p>
-    <output id="life-answer" aria-live="polite"></output>
-  </section>
-  <section id="mount" hidden>
-    <h2 id="view-title">The app's own View</h2>
-    <iframe id="view" allow="clipboard-write" title="The opened app" referrerpolicy="no-referrer"></iframe>
-  </section>
-  <form id="ask" hidden>
-    <label for="request">Raw request</label>
-    <input id="request" autocomplete="off" spellcheck="false">
-    <button type="submit">Ask</button>
-    <output id="answer" aria-live="polite"></output>
-  </form>
-  <section id="linux">
-    <h2>Linux</h2>
-    <p>A riscv64 Linux machine. Boot Holo Linux to start Debian in this tab and watch the kernel come up, or open the small published machine, resumed at its prompt. Or boot x86-64 Linux: Alpine from its official ISO, on v64, which compiles the guest's code to WebAssembly. Or open Alpine Linux on Hologram's own x86-64 core: Alpine's official root filesystem, resumed at its prompt from a published snapshot.</p>
-    <p><button id="linux-boot" type="button" disabled>Boot Holo Linux</button> <button id="linux-open" type="button" disabled>Open the small machine</button> <button id="linux-v64" type="button" disabled>Boot x86-64 Linux (v64)</button> <button id="linux-x64" type="button" disabled>Open Alpine Linux</button></p>
-    <p id="linux-state" data-state="wait"></p>
-    <div id="linux-running" hidden>
-      <div id="term" aria-live="off" tabindex="0"></div>
-      <form id="term-form">
-        <label for="term-in">Type a command</label>
-        <input id="term-in" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <button type="submit">Send</button>
-      </form>
-      <p id="linux-life">
-        <button type="button" data-action="suspend">Suspend</button>
-        <button type="button" data-action="resume">Resume</button>
-        <button type="button" data-action="terminate">Terminate</button>
-        <button type="button" id="term-interrupt">Ctrl-C</button>
-      </p>
-      <output id="linux-answer" aria-live="polite"></output>
-    </div>
-  </section>
-  <p id="release" hidden>A newer release of this shell is ready. <button type="button" id="release-reload">Reload to use it</button></p>
-  <p id="offline" hidden>Offline. Everything here still works.</p>
-</main>
-<script type="module" src="./shell.mjs"></script>
+<p><a href="./agents.html">Open Holospace</a></p>
 </body>
 </html>

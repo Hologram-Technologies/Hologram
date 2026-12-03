@@ -164,6 +164,53 @@ function activate(context) {
     clearTimeout(nextTimer);
     nextTimer = setTimeout(() => askNext(doc).catch(() => {}), vscode.workspace.getConfiguration("holospace").get("tab.nextEditMs", 300));
   }));
+  // ---- LexLean, as the person types -----------------------------------------------------------------------------
+  // What LexLean says of a module is asked of the holospace (ai.check) a moment after the last keystroke, with the
+  // text as the editor has it, and drawn as the editor draws any problem. The latest answer wins: one for a document
+  // that moved while LexLean read it is dropped. Nothing is decided here, and no model is called.
+  const lexProblems = vscode.languages.createDiagnosticCollection?.("lexlean") ?? null;
+  const lexItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 98);
+  sub(lexItem);
+  if (lexProblems) sub(lexProblems);
+  const isLex = (doc) => relOf(doc.uri) !== null && doc.uri.path.endsWith(".lex.tex");
+  let lexTimer = null;
+  let lexShown = [];
+  const paintLex = (state, n = 0) => {
+    lexItem.text = state === "checking" ? "$(sync~spin) LexLean" : state === "ok" ? "$(check) LexLean" : state === "problems" ? `$(error) LexLean: ${n}` : "$(circle-slash) LexLean";
+    lexItem.tooltip = state === "ok" ? "LexLean reads this model without complaint. It proves nothing: Lean's kernel proves on check and build."
+      : state === "problems" ? `LexLean refuses this model in ${n} place${n === 1 ? "" : "s"}: see Problems.`
+      : state === "checking" ? "LexLean is reading the model…" : "LexLean is not here for this file.";
+    lexItem.show();
+  };
+  async function checkLex(doc) {
+    if (!lexProblems || !isLex(doc)) return;
+    const version = doc.version;
+    paintLex("checking");
+    let out;
+    try { out = await call("ai.check", { path: relOf(doc.uri), text: doc.getText() }); } catch { out = { checked: false }; }
+    if (doc.version !== version) return;
+    for (const uri of lexShown) lexProblems.delete(uri);
+    lexShown = [];
+    if (!out?.checked) { paintLex("none"); return; }
+    const byPath = new Map();
+    for (const d of out.diagnostics) {
+      const from = [d.line - 1, d.column - 1];
+      const to = d.endLine === d.line && d.endColumn <= d.column ? [d.line - 1, d.column] : [d.endLine - 1, d.endColumn - 1];
+      // The code's own entry, without its heading: one line under LexLean's message, so the squiggle says what it means.
+      const meaning = d.explanation ? d.explanation.split("\n").map((line) => line.trim()).find((line) => line !== "" && !line.startsWith("#")) : null;
+      const item = new vscode.Diagnostic(new vscode.Range(from[0], from[1], to[0], to[1]), meaning && meaning !== d.message ? `${d.message}\n${meaning}` : d.message, d.severity === "warning" ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error);
+      item.source = "LexLean";
+      item.code = d.code;
+      byPath.set(d.path, [...(byPath.get(d.path) ?? []), item]);
+    }
+    for (const [path, items] of byPath) { const uri = liveUri(path); lexProblems.set(uri, items); lexShown.push(uri); }
+    paintLex(out.diagnostics.length ? "problems" : "ok", out.diagnostics.length);
+  }
+  const lexSoon = (doc) => { clearTimeout(lexTimer); lexTimer = setTimeout(() => checkLex(doc).catch(() => {}), vscode.workspace.getConfiguration("holospace").get("lexlean.checkMs", 150)); };
+  sub(vscode.workspace.onDidChangeTextDocument((ev) => { if (isLex(ev.document) && ev.contentChanges.length) lexSoon(ev.document); }));
+  if (vscode.workspace.onDidOpenTextDocument) sub(vscode.workspace.onDidOpenTextDocument((doc) => { if (isLex(doc)) lexSoon(doc); }));
+  if (vscode.window.onDidChangeActiveTextEditor) sub(vscode.window.onDidChangeActiveTextEditor((editor) => { if (editor && isLex(editor.document)) lexSoon(editor.document); else lexItem.hide(); }));
+
   async function askNext(doc) {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document !== doc) return;
@@ -269,6 +316,22 @@ function activate(context) {
   reg("holospace.toggleAgent", () => focusAgent());
   // Talk to the agent (Ctrl/Cmd+Shift+Space): the panel's microphone button, from anywhere in the editor.
   reg("holospace.talk", async () => { await focusAgent(); if (view && panelReady) view.webview.postMessage({ type: "talk" }); });
+  // Cursor's keys (its keyboard-shortcuts reference): Ctrl/Cmd+L puts the selection in a new chat, Ctrl/Cmd+Shift+L
+  // adds it to the chat that is open, Ctrl/Cmd+Shift+Backspace cancels what is running, Ctrl/Cmd+. moves to the next
+  // mode, and Ctrl/Cmd+Shift+J opens the AI settings, which are the shell's own page: no key is ever typed in the IDE.
+  reg("holospace.addToNewChat", async () => {
+    const p = selectionPill();
+    await focusAgent();
+    const messages = [{ type: "new" }, ...(p ? [{ type: "pills", pills: [p] }] : [])];
+    if (p) pills.push(p);
+    if (view && panelReady) for (const m of messages) view.webview.postMessage(m); else heldNew = messages[0];
+  });
+  reg("holospace.stop", () => { view?.webview.postMessage({ type: "stop" }); });
+  reg("holospace.nextMode", async () => { await focusAgent(); view?.webview.postMessage({ type: "cycle", what: "mode" }); });
+  reg("holospace.settings", async () => {
+    try { await call("ai.settings", {}); }
+    catch (error) { vscode.window.showWarningMessage(`The AI settings are the holospace's own page: ${error?.message ?? error}`); }
+  });
   reg("holospace.addToChat", async () => { const p = selectionPill(); if (p) { pills.push(p); view?.webview.postMessage({ type: "pills", pills: [p] }); } await focusAgent(); });
   reg("holospace.inlineEdit", async () => {
     const e = vscode.window.activeTextEditor; const path = e && relOf(e.document.uri);

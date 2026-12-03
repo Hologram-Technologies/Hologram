@@ -22,7 +22,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.check": "ai", "ai.settings": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
@@ -46,7 +46,7 @@ const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETT
  * the holospace the IDE was opened on, `{ workspace, storage }`; `build` is `{ replace, open, dispatch, close }`.
  * Gives the call's value, or throws its typed error.
  */
-export async function answer({ kernels, walled, space, build, terminal = null, ai = null, voice = null, notify = null }, call, args = []) {
+export async function answer({ kernels, walled, space, build, terminal = null, ai = null, voice = null, notify = null, showSettings = null }, call, args = []) {
   // A secret is never the IDE's or an extension's (3.6; HK-24 secret): a call that asks for one (ai.secret.*, secret.*)
   // is put to the secret word as the principal it comes from, which holds no secret, and refused with its answer. Keys
   // stay sealed in the secret worker; an extension reaches a model only through the agent session's own calls.
@@ -120,6 +120,12 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
+    // The AI settings are the shell's own page (keys are typed there and nowhere else): the editor may ask for them
+    // to be shown, and is told whether they were. Nothing of them crosses this channel.
+    if (call === "ai.settings") { if (typeof showSettings !== "function") refuse("ide.refused", "this holospace shows no AI settings"); showSettings(); return true; }
+    // LexLean's word on a module as the editor has it (agent-lexlean.mjs): the person's own file, checked where it
+    // is; no model is called and nothing is written. A session with no checker says so.
+    if (call === "ai.check") return typeof ai.check === "function" ? ai.check({ path: String(o.path ?? ""), text: typeof o.text === "string" ? o.text.slice(0, 1 << 20) : null }) : { checked: false, reason: "this holospace gave the editor no LexLean" };
     if (call === "ai.docs") return typeof ai.docs === "function" ? ai.docs() : [];
     if (call === "ai.review") return ai.review.files();
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
@@ -287,7 +293,7 @@ function plain(value) {
  * as { event: "running", value: { label, name, holo } }, so an IDE that previews the running app can open it again
  * (run.open of those bytes answers RUNNING). Returns the remover.
  */
-export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, voice = null, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
+export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, voice = null, terminal: terminalFor = null, connect, showSettings = null, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
   let port = null;
   // What the shell writes is sent as an event on the channel the IDE holds now: { event: "terminal", value: { id, text } }.
   const terminal = terminalFor ? terminalFor((id, text) => port?.postMessage({ event: "terminal", value: { id, text } })) : null;
@@ -307,7 +313,7 @@ export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, v
     port.onmessage = async ({ data }) => {
       const { id, call, args } = data ?? {};
       try {
-        const value = await answer({ kernels, walled, space, build, terminal, ai, voice, notify: (value) => port?.postMessage({ event: "ai", value: plain(value) }) }, call, Array.isArray(args) ? args : []);
+        const value = await answer({ kernels, walled, space, build, terminal, ai, voice, showSettings, notify: (value) => port?.postMessage({ event: "ai", value: plain(value) }) }, call, Array.isArray(args) ? args : []);
         port.postMessage({ id, ok: true, value: plain(value) });
       } catch (error) {
         port.postMessage({ id, ok: false, error: { code: error?.code ?? "ide.failed", message: String(error?.message ?? error) } });

@@ -15,7 +15,7 @@ import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const text = (path) => readFile(join(root, path), "utf8");
-const SHELL_PAGES = ["index.html", "space.html", "project.html"];
+const SHELL_PAGES = ["console.html", "space.html", "project.html", "agents.html"];
 
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
@@ -54,7 +54,7 @@ function policyOf(html) {
 
 test("every page the site publishes opens its head with its policy", async () => {
   const pages = await publishedPages();
-  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["index.html", "project.html", "space.html", "view.html"]);
+  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agents-panel.html", "agents.html", "console.html", "index.html", "project.html", "space.html", "view.html"]);
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);
@@ -110,8 +110,34 @@ test("project.html: the page @holospace/sdk runs a project in reaches HTTPS and 
   assert.doesNotMatch(await text("project.mjs"), /\.innerHTML\s*=|insertAdjacentHTML|document\.write/, "its DOM is built by DOM calls, never from markup");
 });
 
-test("index.html: the shell page fetches, frames and starts workers from its own origin only, and runs no WebAssembly itself", async () => {
-  const { directives: d } = policyOf(await text("index.html"));
+test("agents.html: the agent-first home reaches the person's model provider and the toolchain over HTTPS, an outside agent on the loopback, and frames only its own pages", async () => {
+  const { directives: d } = policyOf(await text("agents.html"));
+  // The library, the toolchain's jobs (LexLean and Lean's kernel, WebAssembly the page compiles: 'wasm-unsafe-eval')
+  // and the secret worker are the site's own files; blob: is the Trusted Types policy's script address for a worker
+  // made from held bytes. The provider and the toolchain's κ folder are any HTTPS host the person's grants and the pin
+  // name; the kernels decide which (HK-23), the policy only bounds it. ws://127.0.0.1 is the bridge to an outside agent.
+  assert.deepEqual(d["script-src"], ["'self'", "blob:", "'wasm-unsafe-eval'"]);
+  assert.deepEqual(d["connect-src"], ["'self'", "https:", "ws://127.0.0.1:*"]);
+  assert.deepEqual(d["frame-src"], ["'self'"], "the chat panel's page, and nothing of another origin");
+  assert.deepEqual(d["worker-src"], ["'self'", "blob:"]);
+  assert.deepEqual(d["img-src"], ["'self'", "data:"]);
+  assert.deepEqual(d["form-action"], ["'none'"]);
+  assert.deepEqual(d["trusted-types"], ["holospace"]);
+  assert.doesNotMatch(await text("agents.mjs"), /\.innerHTML\s*=|insertAdjacentHTML|document\.write/, "its DOM is built by DOM calls, never from markup");
+});
+
+test("agents-panel.html: the chat panel the home frames loads the editor extension's own panel files, reaches no host, and speaks to its parent's origin alone", async () => {
+  const html = await text("agents-panel.html");
+  const { directives: d } = policyOf(html);
+  assert.deepEqual(d, { "default-src": ["'none'"], "style-src": ["'self'"], "script-src": ["'self'"], "img-src": ["'self'", "data:"], "font-src": ["'self'"], "base-uri": ["'none'"], "form-action": ["'none'"] });
+  assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['src="./agents-panel-shim.js"', ""], ['src="./ide-extension/media/panel.js"', ""]]);
+  const shim = await text("agents-panel-shim.js");
+  assert.match(shim, /event\.source !== host \|\| event\.origin !== location\.origin\) event\.stopImmediatePropagation\(\)/, "a message from any other window or origin is stopped");
+  assert.match(shim, /host\.postMessage\(\{ holospacePanel: 1, message \}, location\.origin\)/, "and it posts to its own origin only");
+});
+
+test("console.html: the shell page fetches, frames and starts workers from its own origin only, and runs no WebAssembly itself", async () => {
+  const { directives: d } = policyOf(await text("console.html"));
   // The shell's worker (worker.bundle.mjs) and the machine's (machine-worker.mjs) are files of the site: started by
   // address, each is under its own response's policy (GitHub Pages sends none), not this page's. They fetch the
   // registry and the snapshot, and run the guests and the emulator's WebAssembly; the page itself does none of it.

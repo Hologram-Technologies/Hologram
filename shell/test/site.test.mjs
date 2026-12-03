@@ -12,7 +12,7 @@ const shell = fileURLToPath(new URL("../", import.meta.url));
 const workflow = readFileSync(join(shell, "..", ".github", "workflows", "pages.yml"), "utf8");
 // Every `cp -r <names> _site/...` of the assemble step: what it names is published.
 const copied = new Set([...workflow.matchAll(/cp -r ([^\n]*?) _site\/\S*/g)].flatMap((m) => m[1].split(/\s+/)));
-const ENTRIES = ["index.html", "space.html", "project.html", "api.mjs", "sdk.mjs", "project.mjs"];
+const ENTRIES = ["index.html", "console.html", "space.html", "project.html", "api.mjs", "sdk.mjs", "project.mjs"];
 
 function importsOf(file) {
   const text = readFileSync(join(shell, file), "utf8");

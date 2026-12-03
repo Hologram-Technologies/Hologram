@@ -329,6 +329,8 @@
 
   function stop() { state.running = null; state.thread = state.thread.filter((m) => m.role !== "thinking"); state.thread.push({ role: "error", text: "Stopped. What the agent wrote so far is on its branch, for you to keep or undo." }); paint(); drawThread(); }
 
+  function nextMode() { const i = MODES.findIndex((m) => m.id === state.mode); state.mode = MODES[(i + 1) % MODES.length].id; persist(); paint(); }
+
   window.addEventListener("message", ({ data: m }) => {
     if (m.type === "answer" || m.type === "error") {
       if (state.running !== m.id) return; // a stopped request's late answer is not shown
@@ -358,6 +360,9 @@
     else if (m.type === "history") { state.chats = (m.chats ?? []).slice(0, 8).map((t) => ({ title: t.note, age: t.at ? ages(Date.now() - t.at) : "" })); paint(); }
     else if (m.type === "models") { state.models = ["Auto", ...(m.models ?? [])]; paint(); }
     else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
+    // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.
+    else if (m.type === "stop") { if (state.running) stop(); }
+    else if (m.type === "cycle" && m.what === "mode") { nextMode(); }
   });
 
   // ---- keys -------------------------------------------------------------------------------------------------------
@@ -374,7 +379,9 @@
       if (e.key === "Escape") { e.preventDefault(); closeMenu(); return; }
     }
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
-    else if (e.key === "Tab" && e.shiftKey) { e.preventDefault(); const i = MODES.findIndex((m) => m.id === state.mode); state.mode = MODES[(i + 1) % MODES.length].id; persist(); paint(); }
+    else if (e.key === "Tab" && e.shiftKey) { e.preventDefault(); nextMode(); }
+    else if (e.key === "." && (e.ctrlKey || e.metaKey)) { e.preventDefault(); nextMode(); }
+    else if (e.key === "Backspace" && e.shiftKey && (e.ctrlKey || e.metaKey) && state.running) { e.preventDefault(); stop(); }
     else if (e.key === "/" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const i = state.models.indexOf(state.model); state.model = state.models[(i + 1) % state.models.length]; persist(); paint(); }
     else if (e.key === "Escape" && state.running) stop();
     else if (e.key === " " && e.shiftKey && (e.ctrlKey || e.metaKey)) { e.preventDefault(); talk(); }
