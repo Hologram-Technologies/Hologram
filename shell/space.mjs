@@ -33,7 +33,7 @@ import { learnStore, learnedStores, pageStores, parseHoloLink, storeSync, storeU
 import { bestBacking, openStore } from "./store.mjs";
 import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel } from "./relay.mjs";
 import { deviceSync } from "./device-sync.mjs";
-import { fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
+import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
@@ -44,6 +44,19 @@ const $ = (id) => document.getElementById(id);
 const say = (id, text) => { $(id).textContent = text; };
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const state = (window.holospace = { ready: false, error: null, app: null, verdict: null, ide: null, replaced: [], frame: null, events: [] });
+/**
+ * Every holospace loads on one quiet screen, Hologram's H on the editor's tone (space.html, #holo-loading). It lifts
+ * when there is something to show: the start page and a drawn editor lift it by their own classes; this lifts it
+ * for the app's page and for a refusal. A holospace opened to edit waits for its editor (ide-live) unless `always`:
+ * its app's page is under the editor, and showing it first would be one more screen.
+ */
+function lift({ always = false } = {}) {
+  const root = document.documentElement;
+  if (!always && root.classList.contains("studio") && new URLSearchParams(location.hash.slice(1)).has("edit") && state.ideChoice !== null) return;
+  root.classList.add("loaded");
+}
+// Whatever happens, the screen is not left blank for good.
+setTimeout(() => lift({ always: true }), 60_000);
 
 // The frame every Prism app opens in (frame/): the template's bar over the app, with its verdict, the address bar
 // that finds and opens any app the Prism index lists, the IDE and the theme. It is drawn as soon as it loads,
@@ -471,14 +484,11 @@ async function begin() {
     const listed = await fetch("./machine/sources.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const places = [...(asked.get("kappa") ? [asked.get("kappa")] : []), ...(Array.isArray(listed?.sources) ? listed.sources : []), "./machine/dist/kappa/"]
       .map((place) => new URL(place.endsWith("/") ? place : `${place}/`, location.href).href);
-    let from = null;
-    let parts = null;
-    for (const place of places) {
-      parts = await fetchMachine(machineName, { from: place }).catch(() => null);
-      if (parts) { from = place; break; }
-    }
-    if (!parts) parts = await fetchMachine(machineName, { from: places.at(-1) });
-    from ??= places.at(-1);
+    // Every part is asked of every place in turn (fetchAcross): a gateway that throttles or lacks a part is passed
+    // over for the next, and only once all have is the round waited out and tried again.
+    const across = fetchAcross(places);
+    const from = places[0];
+    let parts = await fetchMachine(machineName, { from, fetchBytes: across });
     state.source = from;
     let named = machineName;
     // An app that offers several machines (a catalog): the one the link names (#os=<id>), else the one the
@@ -491,7 +501,7 @@ async function begin() {
       state.os = { id: chosen.id, name: chosen.name, machine: chosen.machine, offered: parts.catalog.map((m) => m.id) };
       named = chosen.machine;
       say("run-state", `It runs ${chosen.name}: fetching its parts by label.`);
-      parts = await fetchMachine(named, { from });
+      parts = await fetchMachine(named, { from, fetchBytes: across });
       if (parts.catalog) throw Object.assign(new Error("a catalog names a catalog, not a machine"), { code: "machine.record" });
     }
     const started = performance.now();
@@ -566,6 +576,7 @@ async function begin() {
       state.shown = true;
       mark("view");
       report();
+      lift();
     };
     addEventListener("message", drawn);
     // The View's own page (view.html), under the View's policy alone: a srcdoc would take this page's policy too.
@@ -584,6 +595,7 @@ async function begin() {
   } else {
     state.shown = true;
     report();
+    lift();
   }
   tell("ready", { label: address, name: opened.name ?? null });
   // A request the app refuses (out of time, out of memory, a trap) is said by name, not swallowed.
@@ -687,6 +699,8 @@ async function begin() {
   }).catch(() => { try { return JSON.parse(localStorage.getItem(KEPT_IDE)); } catch { return null; } });
   const chosen = chooseIde({ label: asked.get("ide"), source: asked.get("source"), store: asked.get("store") }, pageDefault);
   state.ideChoice = chosen;
+  // With no editor to wait for, the app's own page is what this holospace shows.
+  if (chosen === null && state.shown) lift({ always: true });
   // The host's bar may have been told before the IDE was chosen: tell it again, now that it is known.
   report();
   const edit = $("edit");
@@ -786,6 +800,7 @@ async function begin() {
       say("ide-state", `The IDE ${chosen.label.slice(0, 19)}… is open on this app, from ${ideOrigin}, walled off from this page: it reaches this app's files, builds and its own settings only, as the holospace's kernel allows.`);
       $("ide-state").dataset.state = "good";
     } catch (error) {
+      lift({ always: true });
       state.ide = { error: error?.code ?? "ide.failed", message: String(error?.message ?? error) };
       say("ide-state", `The IDE was not opened: ${state.ide.message}`);
       $("ide-state").dataset.state = "bad";
@@ -1027,7 +1042,9 @@ function ahead({ toolchain, workspace, projectOf, wait = 400, tell = () => {} })
       for (const dir of dirs) {
         const started = performance.now();
         const code = await toolchain.prepare({ workspace, dir }).catch(() => null);
-        tell({ dir, code, ms: Math.round(performance.now() - started) });
+        // And what is derived from the model (its clients in each language), written beside it once it builds.
+        const derived = code === 0 && toolchain.derive ? await toolchain.derive({ workspace, dir }).catch(() => null) : null;
+        tell({ dir, code, derived: derived?.written?.length ?? 0, ms: Math.round(performance.now() - started) });
       }
     })();
     await running;
@@ -1036,6 +1053,8 @@ function ahead({ toolchain, workspace, projectOf, wait = 400, tell = () => {} })
   };
   return {
     async changed(paths) {
+      // What the toolchain derives (under .prism/) is not a change of the model: it starts no build.
+      paths = paths.filter((path) => !String(path).split("/").includes(".prism"));
       for (const path of paths) { const dir = await projectOf(path).catch(() => null); if (dir !== null) pending.add(dir); }
       if (!pending.size) return;
       clearTimeout(timer);
@@ -1179,6 +1198,7 @@ async function welcome() {
 async function start() {
   try { await begin(); } catch (error) {
   state.error = error?.code ?? "space.failed";
+  lift({ always: true });
   tell("error", { code: state.error, message: String(error?.message ?? error) });
   say("verdict", `Not opened: ${error?.message ?? error}`);
   frame.setAttribute("verdict-label", $("verdict").textContent);

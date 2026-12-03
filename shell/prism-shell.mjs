@@ -39,7 +39,6 @@ export const NOT_SUPPORTED = Object.freeze({
   attest: "it signs with a key on this machine",
   "verify-attestation": "it checks signatures with sigstore's packages",
   export: "it writes a release's browser export to disk",
-  generate: "it writes bindings and a client to disk",
   "publish-model": "it writes the model beside its page on disk",
   manifest: "it lints prism.toml with its overlay, on disk",
   providers: "it starts providers on this machine",
@@ -53,9 +52,9 @@ export const NOT_SUPPORTED = Object.freeze({
 });
 export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** prism-code's verbs that run its toolchain as a program (toolchain.mjs), each resolved to the toolchain's κ. */
-export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects", "brief"]);
+export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects", "brief", "generate"]);
 /** prism-code's verbs the shell answers, and the shell's own `test` (vectors) and `share` (push's link, with no server). */
-export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "vectors", "test", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
+export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "generate", "vectors", "test", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** The status a line ends with when it is refused, a name is not found, a verb is not carried out here, or a process ends without a code. */
 export const STATUS = Object.freeze({ refused: 126, notfound: 127, notsupported: 69, killed: 130, time: 124, memory: 137, trap: 134 });
 /** Options of prism-code's verbs whose value is not a path. */
@@ -94,9 +93,7 @@ export async function readLine(line, { read, env = {}, status = 0 } = {}) {
   if (typeof read !== "function") refuse("shell.read", "the shell needs the kernel's line word, read(line)");
   const answer = String(await read(line));
   if (!answer.startsWith("ok")) unread(answer.startsWith("refuse ") ? answer.slice(7) : "long", answer);
-  const given = (text) => text.replaceAll("\u001d", "").split("\u001e")
-    .map((part, i) => (i % 2 === 0 ? part : part === "?" ? String(status) : Object.hasOwn(env, part) ? String(env[part]) : ""))
-    .join("");
+  const given = (text) => valueOf(text, env, status);
   const tokens = [];
   for (const token of answer.slice(2).split("\u001f").slice(1)) {
     if (token[0] === "O") { tokens.push({ op: token.slice(1) }); continue; }
@@ -107,57 +104,87 @@ export async function readLine(line, { read, env = {}, status = 0 } = {}) {
       const at = text.indexOf("\u001c");
       const name = text.slice(0, at);
       const value = given(text.slice(at + 2));
-      tokens.push({ word: `${name}=${value}`, role, name, value, gone: false });
+      tokens.push({ word: `${name}=${value}`, role, name, value, gone: false, raw: text.slice(at + 2) });
       continue;
     }
-    const word = given(text.replaceAll("\u001c", ""));
-    tokens.push({ word, role, gone: word === "" && !text.includes("\u001d") });
+    const raw = text.replaceAll("\u001c", "");
+    const word = given(raw);
+    tokens.push({ word, role, gone: word === "" && !raw.includes("\u001d"), raw });
   }
   return tokens;
 }
 
+// A word as the kernel read it, given the variables' values: its quoted parts marked, its variables named.
+const valueOf = (text, env, status) => text.replaceAll("\u001d", "").split("\u001e")
+  .map((part, i) => (i % 2 === 0 ? part : part === "?" ? String(status) : Object.hasOwn(env, part) ? String(env[part]) : ""))
+  .join("");
+
 /**
- * A line as a list: [{ op (null for the first, else "&&", "||" or ";"), pipeline: [command] }], each command
+ * A command of parse()'s list with the variables' values as they are now, as bash gives each command its values when
+ * it runs (parse gives them as they were when the line was read): { assigns, argv, redirects }, a word that came to
+ * nothing dropped, and a redirection whose file came to nothing given path null.
+ */
+export function bindCommand(command, { env = {}, status = 0 } = {}) {
+  const out = { assigns: [], argv: [], redirects: [] };
+  for (const part of command.source ?? []) {
+    if (part.op) { out.redirects.push({ op: part.op, path: null }); continue; }
+    const word = valueOf(part.raw, env, status);
+    if (part.role === "assignment") out.assigns.push([part.name, word]);
+    else if (part.role === "file") out.redirects.at(-1).path = word === "" && !part.raw.includes("\u001d") ? null : word;
+    else if (!(word === "" && !part.raw.includes("\u001d"))) out.argv.push(word);
+  }
+  return out;
+}
+
+/**
+ * A line as a list: [{ op (null for the first, else "&&", "||" or ";"), pipeline: [command], background }], each command
  * { assigns: [[name, value]], argv: [words], redirects: [{ op: ">" | ">>" | "<", path }] }. The kernel has said what
  * each word is and refused a line that does not group; this only follows it. One thing is left to do here, because
  * only here are the variables' values known: a word that came to nothing is no word, so a command left with nothing
- * to run, or a redirection left with no file, is refused as the kernel refuses one written so.
+ * to run, or a redirection left with no file, is refused as the kernel refuses one written so. With `lazy`, that is
+ * left to whoever gives each command its values later (bindCommand, from each command's `source`).
  */
 export async function parse(line, context) {
   const tokens = await readLine(line, context);
+  const lazy = Boolean(context?.lazy);
   const list = [];
   let op = null;
   let pipeline = [];
   let command = null;
+  const fresh = () => Object.defineProperty({ assigns: [], argv: [], redirects: [] }, "source", { value: [], enumerable: false });
   const close = () => {
     if (command === null) return;
-    prismCalled(command);
-    if (command.argv.length === 0 && command.redirects.length > 0) unread("redirect");
-    if (command.argv.length === 0 && command.assigns.length === 0) unread("empty");
+    // In the Prism shell, `npx prism-code <verb>` is its pinned verb; jsh (lazy) runs npx itself.
+    if (!lazy) prismCalled(command);
+    if (!lazy && command.argv.length === 0 && command.redirects.length > 0) unread("redirect");
+    if (!lazy && command.argv.length === 0 && command.assigns.length === 0) unread("empty");
     pipeline.push(command);
     command = null;
   };
   for (const token of tokens) {
     if (token.op === undefined) {
-      command ??= { assigns: [], argv: [], redirects: [] };
+      command ??= fresh();
+      command.source.push({ role: token.role, raw: token.raw, name: token.name });
       if (token.role === "assignment") command.assigns.push([token.name, token.value]);
-      else if (token.role === "file") { if (token.gone) unread("target"); command.redirects.at(-1).path = token.word; }
+      else if (token.role === "file") { if (token.gone && !lazy) unread("target"); command.redirects.at(-1).path = token.word; }
       else if (!token.gone) command.argv.push(token.word);
       continue;
     }
     if (token.op === ">" || token.op === ">>" || token.op === "<") {
-      command ??= { assigns: [], argv: [], redirects: [] };
+      command ??= fresh();
+      command.source.push({ op: token.op });
       command.redirects.push({ op: token.op, path: null });
       continue;
     }
     close();
     if (token.op === "|") continue;
-    list.push({ op, pipeline });
+    // `&` ends a list item as `;` does, and says it runs in the background.
+    list.push({ op, pipeline, background: token.op === "&" });
     pipeline = [];
-    op = token.op;
+    op = token.op === "&" ? ";" : token.op;
   }
   close();
-  if (pipeline.length > 0) list.push({ op, pipeline });
+  if (pipeline.length > 0) list.push({ op, pipeline, background: false });
   return list;
 }
 
@@ -294,6 +321,12 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
       err(`prism-shell: ${error.message} (shell.syntax)\n`);
       state.status = 2;
       return { status: 2, refused: false, answers: [], error: "shell.syntax" };
+    }
+    // The kernel reads `&`; this shell runs nothing in the background (jsh.mjs does).
+    if (list.some((item) => item.background)) {
+      err(`prism-shell: ${UNREAD.background} (shell.syntax)\n`);
+      state.status = 2;
+      return { status: 2, refused: false, answers: [], error: "shell.syntax", reason: "background" };
     }
     // Every command is asked before anything runs, with each directory the line could be in when it runs.
     const answers = [];
@@ -690,7 +723,7 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const opened = await prism.open(bytes, { prove: false });
     if (opened.verdict !== "verified") { err(`share: /${target}: ${label} is not shared: the launch verdict is ${opened.verdict}\n`); return 1; }
     const version = prism.version ?? "latest";
-    const page = prism.page ?? "https://hologram-technologies.github.io/holospace/space.html";
+    const page = prism.page ?? "https://uor.foundation/prism/holospace/space.html";
     const result = { schema: "prism/share-result/1", label, size: bytes.length, file, published: false, store: null, holo: null, link: `${page}#app=${label}`, run: null, downloaded: false, publish: `npx prism-code@${version} push ${file} github:<you>/<repo>` };
     // A publisher is given as it is, or as a function asked now (prism-ipfs.mjs publisherOf: the person's settings).
     const publisher = typeof prism.publish === "function" ? await prism.publish() : prism.publish;

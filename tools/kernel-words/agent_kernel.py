@@ -8,7 +8,7 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate"]
+WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate", "source"]
 PREFIX = "PrismHolospaceAgentKernel"
 # The gap table's rows (docs/CURSOR-PARITY.md section 5) at the level each has: open, measured and reported, never
 # asserted. Each names the tests that measure it (shell/test/) and, where there is one, the number, with its engine.
@@ -84,31 +84,6 @@ def router(ks):
         "inputLabel := \"Request: kernel word, then its fields\", submitLabel := \"Decide\", outputLabel := \"Answer\", "
         "inputError := \"Invalid request\", responseError := \"Invalid response\"})})\n}\n"
         "\\end{semanticmodule}\n\\end{lexlean}\n"), words
-
-# RAG-Anything parity (docs/RAG-ANYTHING.md, HKUDS/RAG-Anything 7346539 and LightRAG c7a0056): each capability at the
-# level it has here, open, measured and reported, never asserted; the words that decide it are their own build rows.
-RAG = [
- ("RA-1", "Documents of every kind parsed in the tab: text, Markdown, code, CSV, HTML, EPUB, DOCX, PPTX, XLSX, OpenDocument, subtitles and PDF (pdf.js pinned, its figures kept as PNG named by label); a failed parse named, never decoded as text", "knowledge.test.mjs, knowledge.browser.test.mjs"),
- ("RA-2", "A ready content list in RAG-Anything's own format (insert_content_list) taken as a document", "knowledge.test.mjs"),
- ("RA-3", "Multimodal items: tables as schema, statistics and rows; equations; figures as chunks named by their image's BLAKE3 label, linked by caption and context", "knowledge.test.mjs"),
- ("RA-4", "A knowledge graph of entities and relations, built without a model, every node and edge in the chunk it came from; a change costs the change", "agent-graph.test.mjs, knowledge.test.mjs"),
- ("RA-5", "Model extraction on the person's yes, row by row grounded in its chunk, behind a fence the document cannot close", "knowledge.test.mjs"),
- ("RA-6", "Figure descriptions by a granted vision model on a yes, kept marked as the model's words", "knowledge.test.mjs"),
- ("RA-7", "LightRAG's query modes local, global, hybrid, naive, mix and bypass", "knowledge.test.mjs"),
- ("RA-8", "A question with an image, table or equation (aquery_with_multimodal)", "knowledge.test.mjs"),
- ("RA-9", "The cited figures handed to a vision model as image parts, in Anthropic's, OpenAI-compatible and Gemini's own form (aquery_vlm_enhanced)", "knowledge.test.mjs"),
- ("RA-10", "Vectors in the tab: bge-small on WebGPU where it holds, else WebAssembly, in the background; int8 search by Hologram's kernel, 100,000 rows in 2 to 17 ms", "vectors.test.mjs, knowledge-meaning.browser.test.mjs"),
- ("RA-11", "Answers grounded: every citation and quote checked against the chunks the model was given", "knowledge.test.mjs"),
- ("RA-12", "Incremental insert and delete, nothing parsed or embedded twice, by attribute address", "knowledge.test.mjs, agent-graph.test.mjs"),
- ("RA-13", "Entity merge, hide and restore (amerge_entities, adelete_by_entity) on the person's word", "knowledge.test.mjs"),
- ("RA-14", "A pack budget (max_total_tokens) for what a search hands the model", "knowledge.test.mjs"),
- ("RA-15", "Storage and sharing: the base as one OCI object of BLAKE3 labels, pushed to and pulled from a kappa-registry, re-derived on pull", "knowledge-kappa.test.mjs"),
- ("RA-16", "Reranking by a granted provider (Cohere, Jina or Voyage) through the vault, only on the extract word's yes, never from a private holospace", "knowledge.test.mjs"),
- ("RA-17", "Audio and video: their subtitles and transcripts (SRT, WebVTT) as time-coded chunks; speech to text is open", "knowledge.test.mjs"),
- ("RA-19", "A reload reopens the base from its snapshot with no parse and no embedding; shared to the person's other devices signed and sealed by device sync, its vectors adopted only as the memo word allows", "knowledge.test.mjs"),
- ("RA-18", "OCR of figures and scanned pages in the tab: tesseract.js and its English data pinned by piece table, run only on the weights word (D27); Chromium, Firefox and WebKit", "knowledge-ocr.browser.test.mjs"),
-]
-OPEN = OPEN + RAG
 
 def main(repo):
     repo = pathlib.Path(repo)

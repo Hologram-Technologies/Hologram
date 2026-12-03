@@ -86,10 +86,14 @@ export interface BootOptions {
   forwardPreviewErrors?: boolean | "exceptions-only";
   /** Restore the tree kept under `name` and keep every change (persist.mjs), in `store` or the browser's best. */
   persist?: { name: string; store?: unknown };
+  /** Where previews are served: zones tried in order, each held to the pinned preview files (preview-host.mjs). */
+  preview?: { zones: (string | { zone: string; scheme?: "https" | "http" })[] };
   /** Kernels already opened (kernel.mjs's openKernels); otherwise the pinned ones are opened. */
   kernels?: unknown;
   /** Open the kernels and transpile commands early (default true). */
   warm?: boolean;
+  /** The version `node` reports (vMAJOR.MINOR.PATCH); its behaviour is Node 22's, whatever it reports. */
+  nodeVersion?: string;
 }
 
 /** What Holospace adds to a WebContainer. */
@@ -98,6 +102,9 @@ export interface HolospaceExtras {
   readonly commands: { add(name: string, bytes: Uint8Array | ArrayBuffer): void; remove(name: string): boolean; list(): string[] };
   readonly persist: { flush(): Promise<string>; label(): string | null };
   install(options?: { cwd?: string; registry?: string; platform?: { os: string; cpu: string } }): Promise<{ packages: number; fetched: number; fromStore: number; fromLockfile: boolean; skipped: { name: string; reason: string }[]; scripts: string[]; ms: number }>;
+  fetch(port: number, input?: string | URL | Request, init?: RequestInit): Promise<Response>;
+  ports(): number[];
+  importGitHub(source: string, options?: { ref?: string; path?: string; into?: string; token?: string }): Promise<{ owner: string; repo: string; ref: string; commit: string; files: number; fetched: number; fromStore: number; skipped: { path: string; reason: string }[]; bytes: number; ms: number }>;
   snapshot(): unknown;
   restore(data: unknown): void;
   readonly options: Readonly<{ coep: string; forwardPreviewErrors: boolean | "exceptions-only"; apiKey: string | null }>;

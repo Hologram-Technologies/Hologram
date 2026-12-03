@@ -276,12 +276,12 @@ test("share: into a store the person chose, push's lines; with none, the file ha
   assert.equal(kept.get(label)?.length, holo.length);
   assert.ok(published.out.includes(`holo: holo://${label}?from=${store}\n`), published.out);
   assert.ok(published.out.includes(`run:  npx prism-code@${TOOLCHAIN.prismCode} run "holo://${label}?from=${store}"\n`));
-  assert.ok(published.out.includes(`open: https://hologram-technologies.github.io/holospace/space.html#app=${label}&from=${encodeURIComponent(store)}\n`));
+  assert.ok(published.out.includes(`open: https://uor.foundation/prism/holospace/space.html#app=${label}&from=${encodeURIComponent(store)}\n`));
   const plain = p.shell({ toolchain: tool, download: async (name, bytes) => { downloads.push([name, bytes.length]); } });
   const handed = await line(plain, "share app.holo --json");
   assert.equal(handed.status, 0, handed.err);
   const result = JSON.parse(handed.out);
-  assert.deepEqual([result.published, result.downloaded, result.link], [false, true, `https://hologram-technologies.github.io/holospace/space.html#app=${label}`]);
+  assert.deepEqual([result.published, result.downloaded, result.link], [false, true, `https://uor.foundation/prism/holospace/space.html#app=${label}`]);
   assert.equal(result.publish, `npx prism-code@${TOOLCHAIN.prismCode} push app.holo github:<you>/<repo>`);
   assert.deepEqual(downloads, [["app.holo", holo.length]]);
 });

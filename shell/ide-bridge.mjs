@@ -63,6 +63,16 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
   const [first, ...rest] = args;
   if (call.startsWith("workspace.")) {
     const method = call.slice("workspace.".length);
+    // What is derived from the model (under .prism/) is written only by the toolchain (HK-71 source): the IDE's edit,
+    // the person's, is refused, with the source word's answer. Change the model; it is derived again on save.
+    if (["writeFile", "writeFiles", "delete", "rename"].includes(method)) {
+      const paths = method === "writeFiles" ? Object.keys(first ?? {}) : method === "rename" ? [first, rest[0]] : [first];
+      for (const path of paths) {
+        if (!String(path ?? "").split("/").includes(".prism")) continue;
+        const said = await ask(kernels, "source", { path: "derived", principal: "person", mode: "modelfirst" });
+        if (said !== "write") refuse("ide.refused", `${path} is derived from the model and is never edited by hand (the source word answered ${said}): change the model, and it is derived again`);
+      }
+    }
     if (method === "label") return space.workspace.label ? space.workspace.label() : null;
     // The protocol's entries are [name, type], with type as the editor's file-type bits (1 a file, 2 a folder).
     if (method === "readDirectory") return (await space.workspace.readDirectory(first)).map((entry) => [entry.name, entry.dir ? 2 : 1]);
