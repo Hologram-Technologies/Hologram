@@ -1782,7 +1782,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         slowest = Math.max(slowest, opened.ms);
         // Its own View mounts, and what it would ask the app comes back through the shell with the stated answer.
         await page.waitForFunction(() => window.holospace.mounted === true, null, { timeout: 30_000 });
-        const frame = viewFrame(page);
+        // The View's own frame is made by view.html once it has loaded, which Firefox can do a moment after the
+        // shell says the View is mounted: it is waited for, not taken to be there.
+        // The frame is looked for inside the View element as it is now: a frame of an earlier app's View, gone or going,
+        // is no answer.
+        const current = async () => (await (await page.$("#view"))?.contentFrame())?.childFrames().find((f) => !f.isDetached()) ?? null;
+        let frame = await current();
+        for (const started = Date.now(); !frame && Date.now() - started < 30_000; frame = await current()) await page.waitForTimeout(100);
+        assert.ok(frame, `${app.name}: its View's frame appears within 30 s of the View being mounted`);
         const viaView = await frame.evaluate(async (payload) => {
           const response = await fetch("/_hologram/intent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ version: 1, name: "application.invoke", payload }) });
           return (await response.json()).outputs?.[0];
