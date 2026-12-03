@@ -38,7 +38,7 @@ export function machinePieces(named, from, fetched = {}) {
   const where = new Map(); // label → { pack, offset, size }
   const inPack = new Map(); // pack label → its pieces' labels, in order
   const packs = new Map(Object.entries(fetched).map(([l, b]) => [l, new Uint8Array(b)])); // pack label → bytes, a pack held whole
-  const stats = { hotBytes: 0, streamedBytes: 0, demanded: 0, demandedBytes: 0, cacheHits: 0 };
+  const stats = { hotBytes: 0, streamedBytes: 0, demanded: 0, demandedBytes: 0, demandedMs: 0, cacheHits: 0 };
   let order = [];
   let hotList = [];
   let warmList = [];
@@ -140,6 +140,7 @@ export function machinePieces(named, from, fetched = {}) {
     const whole = packs.get(w.pack);
     if (whole) return whole.subarray(w.offset, w.offset + w.size);
     stats.demanded++;
+    const asked = performance.now();
     const members = inPack.get(w.pack) ?? [label];
     const first = w.offset / SIZE;
     const ahead = members.slice(first, first + (w.pack === named.warm?.pack ? AHEAD_WARM : AHEAD_COLD));
@@ -160,6 +161,8 @@ export function machinePieces(named, from, fetched = {}) {
       const until = performance.now() + 250 * 2 ** ((attempt + 1) / places.length - 1);
       while (performance.now() < until) { /* waiting out the gateways */ }
     }
+    // The machine stood still meanwhile: time its run is charged that its instructions are not.
+    stats.demandedMs += Math.round(performance.now() - asked);
     if (x.status === 206) {
       const bytes = new Uint8Array(x.response);
       stats.demandedBytes += bytes.length;

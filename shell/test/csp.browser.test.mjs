@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { reloadOffline, restore } from "./offline-reload.mjs";
 import { labelOf } from "../store.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -69,7 +70,7 @@ async function browse(name) {
   await context.addInitScript(RECORD);
   const page = await context.newPage();
   const errors = [];
-  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("pageerror", noting(errors));
   return { browser, context, page, errors };
 }
 // A View's own frame: the sandboxed one view.html makes inside the page's #view (view.mjs, mountView).

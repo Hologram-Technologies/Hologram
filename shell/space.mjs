@@ -277,7 +277,10 @@ const early = LABEL.test(asked.get("app") ?? "") && asked.get("holo")
 // it again only looks for a new release.
 const OPEN_WAIT_MS = 20_000;
 let registered = null;
-const keepForOffline = () => (registered ??= "serviceWorker" in navigator ? navigator.serviceWorker.register(scriptURL("./sw.js")).then(() => navigator.serviceWorker.ready).catch(() => {}) : Promise.resolve());
+// A page that is being left registers nothing: the fetch of sw.js would only be cut short, and the next page does it.
+let leaving = false;
+addEventListener("pagehide", () => { leaving = true; });
+const keepForOffline = () => (leaving ? Promise.resolve() : registered ??= "serviceWorker" in navigator ? navigator.serviceWorker.register(scriptURL("./sw.js")).then(() => navigator.serviceWorker.ready).catch(() => {}) : Promise.resolve());
 /** The first screen is drawn (the start page, the app's View, or the editor): what is kept for offline may begin. */
 let saidOpened;
 const whenOpened = new Promise((resolve) => { saidOpened = resolve; });

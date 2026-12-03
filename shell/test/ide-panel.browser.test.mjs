@@ -143,13 +143,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.waitForTimeout(100);
       assert.ok(!(await p.textContent(".thread")).includes("LATE"));
       // Streaming: the tool card while it runs, then its result, then the text as it arrives, each drawn within a frame.
+      await p.evaluate(() => {
+        window.drawn = new Promise((done) => {
+          const thread = document.querySelector(".thread");
+          const seen = new MutationObserver(() => {
+            if (!thread.textContent.includes("All three theorems are proved.")) return;
+            seen.disconnect();
+            requestAnimationFrame(() => done(performance.now() - window.sentAt));
+          });
+          seen.observe(thread, { childList: true, subtree: true, characterData: true });
+        });
+      });
       await p.fill("textarea", "stream please"); await p.keyboard.press("Enter");
       await p.waitForSelector(".thread .name.shimmer >> text=Ran prism.check app");
       await p.waitForSelector(".thread .detail >> text=passed");
-      await p.waitForFunction(() => document.querySelector(".thread").textContent.includes("All three theorems are proved."));
-      const drawn = await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(performance.now() - window.sentAt))));
+      // Timed in the page: from the last piece's arrival to the frame after the thread holds the whole text. The test's
+      // own polling from outside is no part of it, so a busy runner does not fail a panel that drew in time.
+      const drawn = await p.evaluate(() => window.drawn);
       console.log(`${name}: streamed text drawn ${drawn.toFixed(1)} ms after it arrived`);
-      assert.ok(drawn < 100, `streamed text drawn ${drawn} ms after it arrived (an upper bound: it includes the test's polling)`);
+      assert.ok(drawn < 100, `streamed text drawn ${drawn} ms after it arrived`);
       await p.waitForFunction(() => !document.querySelector(".send.stop"));
       // An approval card: what the agent wants to run, and the person's Run goes back as consent for that call.
       await p.fill("textarea", "install left-pad"); await p.keyboard.press("Enter");
