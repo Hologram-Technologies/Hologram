@@ -192,6 +192,8 @@ window.turn = async (name, { bargeAfterMs = null, bargeWith = null, timeoutMs = 
       firstToken: m.firstToken ? m.firstToken - end : null, firstClause: firstSentence ? firstSentence - end : null, firstAudio: firstAudio ? firstAudio - end : null,
     },
     audioS: spk.played.reduce((a, p) => a + p.sound.samples.length / p.sound.rate, 0), sounds: spk.played.length, gapsMs: gaps, heardBack: heardBack.join(" "),
+    transcripts: events.filter((e) => e.type === "transcript").map((e) => ({ text: e.text, ahead: e.ahead, seconds: e.seconds, ms: Math.round(e.ms) })),
+    turnEnds: events.filter((e) => e.type === "turn-end").map((e) => [e.quiet, e.sounds, e.likely === undefined ? null : +e.likely.toFixed(2)]),
     states: events.filter((e) => e.type === "state").map((e) => e.state), errors: events.filter((e) => e.type === "error" || e.type === "refused"), barge,
     pcm: bargeAfterMs === null ? pcm(spk.played.map((p) => p.sound)) : null,
   };
@@ -399,7 +401,7 @@ for (const name of NAMES) {
           assert.equal(t.pressed, "allow");
           assert.deepEqual(t.errors, []);
           // (0.2 s: the recording goes on, and may be speaking over the answer after its first quarter-second part.)
-          assert.ok(t.reply.length > 0 && t.sounds > 0 && t.audioS > 0.2, `an answer was made and spoken: ${t.sounds} sound(s), ${t.audioS.toFixed(2)} s; heard ${JSON.stringify(t.transcript)}; said ${JSON.stringify(t.reply.slice(0, 80))}; states ${t.states.join(">")}`);
+          assert.ok(t.reply.length > 0 && t.sounds > 0 && t.audioS > 0.2, `an answer was made and spoken: ${t.sounds} sound(s), ${t.audioS.toFixed(2)} s; heard ${JSON.stringify(t.transcript)}; said ${JSON.stringify(t.reply.slice(0, 80))}; states ${t.states.join(">")}; transcript events ${JSON.stringify(t.transcripts)}; turn-end ${JSON.stringify(t.turnEnds)}`);
           assert.deepEqual(t.states.slice(0, 5), ["listening", "hearing", "transcribing", "thinking", "speaking"]);
         }
         const m = (k) => median(turns.map((t) => t.ms[k]));

@@ -63,12 +63,17 @@ export const streamingVoiceHere = async (kernels, threads = threadsHere()) => (a
 export const STREAM_VOICES = Object.freeze(["alba", "fantine", "eponine", "azelma", "marius", "javert"]);
 /**
  * Q's voice where it streams: alba, the voice actor Alba MacKenna's (CC-BY-4.0, credited on the page and in
- * docs/SPEECH-TO-SPEECH.md). The owner chose it by ear from all six, knowing it is a named person's
- * (2026-12-03; docs/SPEECH-TO-SPEECH-TEST.md, section 21). It is the one voice with other manners of speaking.
+ * docs/SPEECH-TO-SPEECH.md), made from her "Casual" recording. The owner chose it by ear from all six, knowing it is a
+ * named person's (2026-12-03; docs/SPEECH-TO-SPEECH-TEST.md, section 21), and asked for one tone, clear and
+ * confident: of her recordings, "Casual" was the clearer and quicker (section 23).
  */
 export const STREAM_VOICE = "alba";
-/** The one voice with other manners of speaking: they are recordings of the same speaker, so no other voice has them. */
+/**
+ * The voice with other manners of speaking (recordings of the same speaker), and whether they are used: not, by the
+ * owner's choice, so Q speaks in one tone, clear and confident (docs/SPEECH-TO-SPEECH-TEST.md, section 23).
+ */
 const VOICE_WITH_MANNERS = "alba";
+export const ONE_TONE = true;
 
 /** What this machine offers: threads (D22: several only where the page is isolated), and the GPU with its features. */
 export async function hardware() {
@@ -261,7 +266,7 @@ export async function openLocalVoice({ kernels, bytes, status = () => {}, prefer
       for (const [part, file] of Object.entries(names)) pocket[part] = await bytes(file);
       // Its other manners, where this voice has them and their files are there: without them it speaks in its own
       // manner throughout (the manner word is then told none is loaded).
-      if (streamVoice === VOICE_WITH_MANNERS) try { pocket.encoder = await bytes("streamEncoder"); pocket.bos = await bytes("streamBos"); pocket.manners = { gentle: await bytes("mannerGentle"), lively: await bytes("mannerLively") }; }
+      if (!ONE_TONE && streamVoice === VOICE_WITH_MANNERS) try { pocket.encoder = await bytes("streamEncoder"); pocket.bos = await bytes("streamBos"); pocket.manners = { gentle: await bytes("mannerGentle"), lively: await bytes("mannerLively") }; }
       catch { delete pocket.encoder; delete pocket.manners; plan.notes.push("the voice's other manners are not here; it speaks in its own"); }
       voiceLabel = `Pocket ${streamVoice} ${labelOf(pocket.tokenizer)}`;
       made = await workerVoice({ pocket, turn: turnBytes, ort: await bytes("ort"), wasm: await bytes("ortWasm"), glue: await bytes("ortGlue"), threads: hw.threads }, (words) => words);

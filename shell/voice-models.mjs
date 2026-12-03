@@ -106,8 +106,8 @@ export async function openPinnedVoice({ kernels, store, fetch = globalThis.fetch
   large ??= await largeHearingHere(kernels);
   stream ??= await streamingVoiceHere(kernels);
   // A page given the streaming voice fetches that one; the other is fetched later only if it does not speak rightly.
-  // (With the streaming voice, its two other manners: Q's voice is the one that has them.)
-  const sets = [VOICE, large ? HEAR_LARGE : HEAR_SMALL, stream ? VOICE_STREAM : gpu ? VOICE_GPU : VOICE_CPU, ...(stream ? [VOICE_MANNERS] : [])];
+  // Q speaks in one tone (the owner's choice): the voice's other manners are not fetched.
+  const sets = [VOICE, large ? HEAR_LARGE : HEAR_SMALL, stream ? VOICE_STREAM : gpu ? VOICE_GPU : VOICE_CPU];
   const model = { ...VOICE, files: Object.assign({}, ...sets.map((s) => s.files)) };
   const first = [VOICE, HEAR_SMALL, VOICE_CPU];
   const staged = quick && approval && sets.some((set) => !first.includes(set)) && (await openPinned({ kernels, store, fetch, approval: false, model, tables })).answer === "ask";

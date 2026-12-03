@@ -599,3 +599,16 @@ Measured on the home page, Chromium, one thread, files served locally: listening
 ### Live words: built, and off
 
 While the person speaks, the words so far can be transcribed and told (`partial`), at most every 1.2 s, never while a pause is pending, and only where the last transcription took under a quarter of that. With it on, the end-to-end test lost a turn twice in two runs (once a transcript came back empty, once the echo check let a word through); with it off, two runs of the same test passed. The cause is not found. So it is off (`partials: false` in `shell/voice.mjs`), the code and its unit tests kept, and the panel is not asked to show it yet.
+
+## 23. One tone, clear and confident
+
+The owner asked that Q speak in one tone, clear and confident, and confirmed "Casual" as the default. The gentle and lively manners are no longer fetched or loaded (`ONE_TONE` in `shell/voice-local.mjs`); the manner word is told none is loaded, so every sentence is in the one voice.
+
+Of Alba MacKenna's recordings, "Casual" (in use) and "Announcer" were compared on eight sentences, each transcribed back:
+
+| Recording | Words heard wrong | Pace |
+|---|---|---|
+| Casual | 1 ("passed" as "past", which sounds the same) | 1.8 to 4.6 s a sentence |
+| Announcer | 3 ("bill", "change", "proves") | 20 to 50% slower |
+
+Samples: `docs/speech-to-speech-test/voice-samples/q-tone-*.wav` in a checkout. A first use on a four-thread page fetches 2 MB less (the two recordings) and opens the voice without making two more states.
