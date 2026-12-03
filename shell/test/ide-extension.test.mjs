@@ -249,7 +249,7 @@ async function lexWorld(t) {
   const root = new URL("../", import.meta.url);
   const kernelFetch = async (url) => new Response(await readFile(fileURLToPath(url)));
   const h = await openHolospace({ base: root, fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: memoryBacking(), locks: null });
-  const toolchain = h.toolchain({ fetchBytes: mirrored, kernelFetch, host: await inProcessHost({ dir: join(disk, ".jobs") }) });
+  const toolchain = h.toolchain({ fetchBytes: mirrored, kernelFetch, host: await inProcessHost({ dir: join(disk, ".jobs"), keep: true }) }); // LexLean kept open between checks, as the page's worker keeps it
   const p = await h.project({ files: { "prism.project": new TextEncoder().encode(`id = "${"a9".repeat(32)}"\n`) } });
   assert.equal((await p.shell({ toolchain }).run("init . --name editor", { out: () => {}, err: () => {} })).status, 0);
   const asked = [];
@@ -324,10 +324,11 @@ test("LexLean as you type: an answer for a document that moved is dropped; other
   assert.equal(direct.ok, false);
   assert.equal(direct.diagnostics[0].path, w.MODEL);
   assert.equal(typeof direct.diagnostics[0].explanation, "string");
-  // Measured, never asserted: one keystroke's check through the holospace, LexLean alone, in Node.
+  // Measured, never asserted: one keystroke's check through the holospace, LexLean alone and kept open, in Node.
+  // (With LexLean compiled again for every check, as a host that keeps nothing does, the same check took 255 to 278 ms.)
   const times = [];
   for (let i = 0; i < 7; i += 1) { const at = performance.now(); await w.check({ path: w.MODEL, text: w.saved + " ".repeat(i) }); times.push(performance.now() - at); }
-  t.diagnostic(`a keystroke's LexLean check: median ${Math.round([...times].sort((x, y) => x - y)[3])} ms of 7 (Node, the template app, in-process host)`);
+  t.diagnostic(`a keystroke's LexLean check: median ${Math.round([...times].sort((x, y) => x - y)[3])} ms of 7 (Node, the template app, LexLean kept open)`);
 });
 
 // Cursor's keys (docs/HOLO-BUILD-PLAN.md, step 1.12), read from its keyboard-shortcuts reference on 2026-12-03: what
