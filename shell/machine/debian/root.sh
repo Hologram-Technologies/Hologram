@@ -13,7 +13,11 @@
 # The desktop variant adds what the Grok box's desktop runs, and no more: Xorg on the machine's bochs display
 # (modesetting, no acceleration, no GLX) with libinput for its keyboard and tablet as udev finds them, Xfce's
 # window manager, panel and terminal (not its session), and Firefox ESR. root's ~/.xinitrc starts those three, so
-# `startx` from root's shell draws the desktop.
+# `startx` from root's shell draws the desktop. Firefox's policies (desktop/policies.json) trust the holospace's
+# authority and keep names on the machine's own DNS.
+#
+# HTTPS: the page ends the guest's TLS with certificates from the holospace's own authority (machine-net.mjs, HTTPS.md);
+# /usr/local/sbin/holospace-trust (net/) trusts it, run by the page at resume, as it sets the clock.
 #
 # writes <out-folder>/vmlinuz, initrd.img and disk.img, and SHA256SUMS for the three.
 #
@@ -47,7 +51,8 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   --customize-hook='sed -i -e "s/^MODULES=.*/MODULES=list/" -e "s/^COMPRESS=.*/COMPRESS=lz4/" "$1/etc/initramfs-tools/initramfs.conf"' \
   --customize-hook='chroot "$1" systemctl mask apt-daily.timer apt-daily-upgrade.timer fstrim.timer e2scrub_all.timer dpkg-db-backup.timer' \
   --customize-hook='install -m 644 "'"$here"'/net/resolv.conf" "$1/etc/resolv.conf" && install -D -m 644 "'"$here"'/net/10-holospace.network" "$1/etc/systemd/network/10-holospace.network" && chroot "$1" systemctl enable systemd-networkd.service' \
-  --customize-hook='[ "'"$variant"'" != desktop ] || { install -D -m 644 "'"$here"'/desktop/10-holospace.conf" "$1/etc/X11/xorg.conf.d/10-holospace.conf" && install -m 644 "'"$here"'/desktop/xinitrc" "$1/root/.xinitrc"; }' \
+  --customize-hook='install -D -m 755 "'"$here"'/net/holospace-trust" "$1/usr/local/sbin/holospace-trust"' \
+  --customize-hook='[ "'"$variant"'" != desktop ] || { install -D -m 644 "'"$here"'/desktop/10-holospace.conf" "$1/etc/X11/xorg.conf.d/10-holospace.conf" && install -m 644 "'"$here"'/desktop/xinitrc" "$1/root/.xinitrc" && install -D -m 644 "'"$here"'/desktop/policies.json" "$1/etc/firefox/policies/policies.json"; }' \
   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
   --customize-hook='chroot "$1" update-initramfs -u -k all' \

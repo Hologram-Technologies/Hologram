@@ -1,0 +1,24 @@
+#!/bin/bash
+# Trusts the certificate authority of the holospace this machine runs in, as the page gives it: from the gateway,
+# http://10.0.2.2/holospace/ca.pem (machine-net.mjs). The page ends the guest's HTTPS itself, with certificates
+# from that authority; each holospace has its own, so it comes at boot and at every resume, never in the image.
+#
+# It goes into /usr/local/share/ca-certificates (where update-ca-certificates finds it) and straight into
+# /etc/ssl/certs/ca-certificates.crt, the bundle curl, apt, wget and Python read: update-ca-certificates
+# would rebuild the bundle, minutes of an emulated machine's time at each resume. Firefox ESR installs it from
+# the same file (policies.json). Nothing changes when the authority is the one already trusted.
+set -eu
+ca=/usr/local/share/ca-certificates/holospace-machine.crt
+bundle=/etc/ssl/certs/ca-certificates.crt
+exec 3<>/dev/tcp/10.0.2.2/80
+printf 'GET /holospace/ca.pem HTTP/1.0\r\nHost: 10.0.2.2\r\n\r\n' >&3
+pem=$(sed -n '/^-----BEGIN CERTIFICATE-----/,/^-----END CERTIFICATE-----/p' <&3)
+exec 3<&-
+[ -n "$pem" ] || { echo "holospace-trust: the page gave no authority" >&2; exit 1; }
+[ "$pem" = "$(cat "$ca" 2>/dev/null)" ] && grep -qx "$(sed -n 2p "$ca")" "$bundle" && exit 0
+mkdir -p "${ca%/*}"
+printf '%s\n' "$pem" > "$ca"
+# The bundle keeps Debian's authorities and one of the holospace's: the one before is taken out.
+sed -i '/^# holospace-machine$/,/^-----END CERTIFICATE-----$/d' "$bundle"
+{ echo "# holospace-machine"; cat "$ca"; } >> "$bundle"
+echo "holospace-trust: $(sed -n 2p "$ca" | cut -c1-16)… trusted"

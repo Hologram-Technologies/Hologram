@@ -10,6 +10,8 @@ import * as zlib from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { fetchPinned, inlineSnippets, vmlinuxOf } from "../build-x64.mjs";
 import { machineNet } from "../../machine-net.mjs";
+import { guestTls } from "../../machine-tls.mjs";
+import { makeAuthority, pemOf } from "../../machine-ca.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -72,11 +74,19 @@ const census = async () => {
 const dec = new TextDecoder();
 const enc = new TextEncoder();
 // The machine's network as a page carries it (machine-net.mjs): HTTP on port 80, each request fetched over HTTPS
-// (Node minds no CORS, as the router extension does not). No mirror: Debian's archive is signed, apt checks it.
+// (Node minds no CORS, as the router extension does not), and HTTPS on port 443 ended by the page as each name, with
+// a certificate from this run's own authority (machine-ca.mjs, machine-tls.mjs), which the guest trusts once it runs
+// holospace-trust. No mirror: Debian's archive is signed, apt checks it.
+const authority = await makeAuthority();
 const net = typeof machine.egress_outbound === "function" ? machineNet({
   send: (frame) => machine.egress_inbound(frame),
   object: async () => { throw new Error("no mirror"); },
-  fetchOut: async (url) => { const r = await fetch(url, { signal: AbortSignal.timeout(120_000) }); return { status: r.status, body: new Uint8Array(await r.arrayBuffer()) }; },
+  fetchOut: async (url, { method = "GET", headers, body } = {}) => {
+    const r = await fetch(url, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(120_000) });
+    return { status: r.status, statusText: r.statusText, headers: r.headers, body: new Uint8Array(await r.arrayBuffer()) };
+  },
+  tls: await guestTls(await readFile(at("../../machine-tls.wasm")), authority),
+  authority: pemOf(authority.cert),
 }) : null;
 const pumpNet = async () => {
   if (!net) return;
@@ -129,6 +139,18 @@ await save();
 if (process.env.NET) {
   await ask("networkctl --no-pager status eth0 2>/dev/null | grep -E 'State|Address|Gateway' ; ip -br addr", "addr");
   await ask("apt-get update -q 2>&1 | tail -3; echo apt-update-$?; apt-get install -y -q --no-install-recommends hello >/tmp/apt.log 2>&1; echo apt-install-$?; hello", "apt");
+  console.log(`
+[probe: network ${JSON.stringify(net?.stats)}]`);
+  await save();
+}
+
+// HTTPS=1 (with NET=1): the guest trusts the page's authority (holospace-trust, as at resume), then HTTPS to the web,
+// curl's own timings for each stage, and apt from Debian's archive over https.
+if (process.env.NET && process.env.HTTPS) {
+  await ask("holospace-trust; apt-get install -y -q --no-install-recommends curl >/tmp/curl.log 2>&1; echo curl-install-$?", "trust");
+  await ask("curl -sS https://example.com/ | head -c 200; echo; curl -sS -o /dev/null -w '%{http_code}\\n' https://deb.debian.org/debian/", "https");
+  await ask("curl -sS -o /dev/null -w 'connect %{time_connect} tls %{time_appconnect} first-byte %{time_starttransfer} total %{time_total}\\n' https://deb.debian.org/debian/", "timing");
+  await ask("sed -i 's#http://#https://#' /etc/apt/sources.list; apt-get update -q 2>&1 | tail -3; echo apt-https-$?", "apt-https");
   console.log(`
 [probe: network ${JSON.stringify(net?.stats)}]`);
   await save();
