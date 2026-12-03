@@ -46,7 +46,7 @@ function isEmpty(bytes) {
 }
 
 // The backings live in backing.mjs, and are the store's to name too.
-export { bestBacking, cacheBacking, memoryBacking, opfsBacking, serveBacking, workerBacking } from "./backing.mjs";
+export { bestBacking, cacheBacking, idbBacking, memoryBacking, opfsBacking, serveBacking, workerBacking } from "./backing.mjs";
 
 /** The store over a backing. `kernels.admission` decides what a read may return. */
 /**

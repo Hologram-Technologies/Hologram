@@ -15,7 +15,7 @@ import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const text = (path) => readFile(join(root, path), "utf8");
-const SHELL_PAGES = ["console.html", "space.html"];
+const SHELL_PAGES = ["console.html", "space.html", "project.html"];
 
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
@@ -54,7 +54,7 @@ function policyOf(html) {
 
 test("every page the site publishes opens its head with its policy", async () => {
   const pages = await publishedPages();
-  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["console.html", "index.html", "space.html", "view.html"]);
+  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["console.html", "index.html", "project.html", "space.html", "view.html"]);
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);
@@ -95,6 +95,20 @@ for (const page of SHELL_PAGES) {
     assert.doesNotMatch(html, /\sstyle="/, "no style attribute");
   });
 }
+
+test("project.html: the page @holospace/sdk runs a project in reaches HTTPS and the loopback's preview zones, and nothing else outside", async () => {
+  const { directives: d } = policyOf(await text("project.html"));
+  // A project installs from the npm registry and imports from GitHub's API and raw content, which may be any HTTPS host
+  // a registry or a mirror names; previews are framed from whichever preview zones the page is given (any host
+  // serving the pinned preview site, held to its hashes first, or one on this machine). Its scripts, workers and
+  // images are still the site's own files.
+  assert.deepEqual(d["connect-src"], ["'self'", "https:", "http://*.localhost:*"]);
+  assert.deepEqual(d["frame-src"], ["'self'", "https:", "http://*.localhost:*"]);
+  assert.deepEqual(d["script-src"], ["'self'", "blob:"]);
+  for (const name of ["worker-src", "img-src"]) assert.deepEqual(d[name], ["'self'"], name);
+  assert.deepEqual(d["trusted-types"], ["holospace"]);
+  assert.doesNotMatch(await text("project.mjs"), /\.innerHTML\s*=|insertAdjacentHTML|document\.write/, "its DOM is built by DOM calls, never from markup");
+});
 
 test("console.html: the shell page fetches, frames and starts workers from its own origin only, and runs no WebAssembly itself", async () => {
   const { directives: d } = policyOf(await text("console.html"));

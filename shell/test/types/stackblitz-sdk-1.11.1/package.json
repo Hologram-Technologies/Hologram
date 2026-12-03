@@ -1,0 +1,6 @@
+{
+  "name": "@stackblitz/sdk",
+  "version": "1.11.1",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

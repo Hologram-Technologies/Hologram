@@ -44,7 +44,7 @@ definition{
   name: lineBreaksInv002,
   parameters: [s : Nat, c : Nat],
   result: Bool,
-  body: ((((((s <? 17) || (s =? 19)) && (c <? 21)) && (9 <=? (HolospaceLine::lineAction s c))) && ((HolospaceLine::lineAction s c) <=? 15)) && ((1 <? s) && (s <? 14)))
+  body: (((((s <? 17) || (s =? 19)) && (c <? 21)) && (((9 <=? (HolospaceLine::lineAction s c)) && ((HolospaceLine::lineAction s c) <=? 15)) || ((HolospaceLine::lineAction s c) =? 17))) && ((1 <? s) && (s <? 14)))
 }
 
 definition{
