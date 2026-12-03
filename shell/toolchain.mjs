@@ -459,8 +459,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   async function job(command, extra = {}) {
     const { prismCode, lexlean, evaluator, files: listed } = await read();
     if (command === "inspect" || command === "generate") return { command, version: prismCode.version, modules: await modules(), ...extra };
-    // explain needs LexLean and nothing else: no evaluator, no kernel.
-    if (command === "explain") return { command, version: prismCode.version, modules: await modules(), toolchain: pin.label, ...extra, lexlean: { bytes: await admit(lexlean.file), kappa: lexlean.kappa, encoding: lexlean.encoding } };
+    // explain and lexlean need LexLean and nothing else: no evaluator, no kernel.
+    if (command === "explain" || command === "lexlean") return { command, version: prismCode.version, modules: await modules(), toolchain: pin.label, ...extra, lexlean: { bytes: await admit(lexlean.file), kappa: lexlean.kappa, encoding: lexlean.encoding } };
     const [mods, gz, guest, kernelBytes] = await Promise.all([modules(), admit(lexlean.file), admit(evaluator), kernelFiles()]);
     const plain = (p) => ({ kappa: p.kappa, url: p.url, encoding: p.encoding });
     // The page's own held bytes, not copies: no host transfers them (a worker is sent a copy, once, by label).
@@ -602,6 +602,17 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
           for (const text of Object.values(result.explanations)) say(1, `${text.trimEnd()}\n\n`);
           for (const code of result.unknown) say(2, `explain: ${code} is not a diagnostic code LexLean knows\n`);
         }
+        return { code: result.code };
+      }
+      // lexlean: LexLean itself, with its own arguments, over the model of the project the shell is in. Not a verb of
+      // prism-code. What it prints and the code it exits with are LexLean's, unchanged.
+      if (command === "lexlean") {
+        const target = resolvePath("/" + cwd, ".");
+        const project = target === null ? { error: "outside" } : await projectAt(target, undefined);
+        const given = project.error ? null : { files: await rootFiles(workspace, target), model: project.model };
+        const result = await run(await job("lexlean", { args, project: given }));
+        if (result.stdout) say(1, result.stdout);
+        if (result.stderr) say(2, result.stderr);
         return { code: result.code };
       }
       // lock and eval: prism-code's own (model-cli.mjs modelLock, modelEval), run as jobs on the model's files.

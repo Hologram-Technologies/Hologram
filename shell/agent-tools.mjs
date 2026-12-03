@@ -15,6 +15,32 @@ import { openIndex } from "./agent-index.mjs";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const CLASS = Object.freeze(["read", "write", "network", "other"]);
+/** lexlean-mcp's selection of modules (its TOOLS.md): the project, and either the files named or all of them. */
+const SELECTION = {
+  project: { type: "string", description: "the project folder, the one that holds prism.toml" },
+  files: { type: "array", items: { type: "string" }, description: "modules to select, as paths from the model folder (src/App.lex.tex); none selects the entrypoints" },
+  all: { type: "boolean", description: "every module beneath every source root; not with files" },
+};
+const selected = (a) => (a.all === true ? ["--all"] : (Array.isArray(a.files) ? a.files.map(String) : []));
+/**
+ * lexlean-mcp's tools that are not carried out here, each with why and what to use instead. They are answered when
+ * called by name, so an agent that knows them from a gateway is told plainly, and they are not offered in the list.
+ */
+export const UNSUPPORTED = Object.freeze({
+  lexlean_format_rewrite: "lexlean_format rewrites nothing here: the LexLean in this tab runs no command that changes a project (LLV7010; UOR-Foundation/lexlean#669). Call it with check_only: true to learn whether a module is canonical.",
+  lexlean_build: "LexLean's own build writes the project, which the LexLean in this tab does not do (LLV7010; UOR-Foundation/lexlean#669). prism.build builds the app here.",
+  lexlean_verify: "LexLean's own verify writes the project, which the LexLean in this tab does not do (LLV7010). prism.check proves every theorem with Lean's kernel here, and prism.verify judges a build.",
+  lexlean_verify_control: "there is no verification task to control here: prism.check and prism.verify answer when they are done.",
+  lexlean_draft_write: "there is no draft store here: a module is a file of your branch. Write it with write_file, then call lexlean_format and lexlean_check.",
+  lexlean_draft_read: "there is no draft store here: read a module with read_file. A module read as data needs LexLean's SDK within reach (UOR-Foundation/lexlean#666).",
+  lexlean_draft_assemble: "a module assembled from its data needs LexLean's SDK within reach, which this LexLean does not give (UOR-Foundation/lexlean#666). Write the module as text with write_file, then call lexlean_format and lexlean_check.",
+  lexlean_lexicon_search: "no command of this LexLean reads a lexicon (UOR-Foundation/lexlean#667). The lexicons a project uses are its own files under language/: use search and read_file.",
+  lexlean_lexicon_read: "no command of this LexLean reads a lexicon (UOR-Foundation/lexlean#667). The lexicons a project uses are its own files under language/: use read_file.",
+  lexlean_profiles: "profiles are a gateway's; here the project's own lexlean.toml says its language and lexicons: use read_file.",
+  lexlean_present: "presenting an attested rendering is a gateway's; here prism.audit reads a holo's proof record.",
+  lexlean_attestation: "attestations here are a holo's own: prism.inspect and prism.audit read them.",
+  lexlean_export: "LexLean's production export needs its full compiler and Lean, which do not run in a tab (LLC0205).",
+});
 /** A LexLean diagnostic code, as LexLean writes one (LLP2003); toolchain-job.mjs holds explain to the same shape. */
 const LEXLEAN_CODE = /^LL[A-Z][0-9]{4}$/;
 const str = (description) => ({ type: "string", description });
@@ -44,6 +70,9 @@ export const TOOLS = Object.freeze({
   "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj({ holo: str("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...(a.holo ? [a.holo] : []), "--json"] },
   "prism.inspect": { effect: "read", description: "prism-code inspect --json: a holo's sections, digests, manifest and model, without running it.", schema: obj({ holo: str("the .holo") }), argv: (a) => ["inspect", a.holo, "--json"] },
   "prism.run": { effect: "write", description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj({ dir: str("project folder"), input: str("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...(a.input !== undefined ? ["--input", a.input] : [])] },
+  "lexlean_check": { effect: "read", description: "LexLean's check alone, in milliseconds: the model read, typed and linked, with LexLean's diagnostics (code, file, line, column) and what each code means. It proves nothing: prism.check also has Lean's kernel prove every theorem.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "check", ...selected(a)] },
+  "lexlean_snapshot": { effect: "read", description: "LexLean's semantic snapshot of the selection, when it checks; check's diagnostics when it does not.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "snapshot", ...selected(a)] },
+  "lexlean_format": { effect: "read", description: "LexLean's fmt --check: whether each selected module is in LexLean's one canonical spelling. Here check_only must be true: this LexLean does not rewrite a file.", schema: obj({ ...SELECTION, check_only: { type: "boolean", description: "compare only; must be true here" } }, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "fmt", "--check", ...selected(a)], unless: (a) => (a.check_only === true ? null : UNSUPPORTED.lexlean_format_rewrite) },
   "lexlean_explain": { effect: "read", description: "LexLean's explain: what one or more of its diagnostic codes mean (LLP2003), each its registered entry. A failed prism.check already carries these for the codes it reports.", schema: obj({ codes: { type: "array", items: { type: "string" }, description: "diagnostic codes" } }, ["codes"]), argv: (a) => ["explain", "--json", ...(Array.isArray(a.codes) ? a.codes : []).filter((code) => LEXLEAN_CODE.test(String(code)))] },
   "prism.eval": { effect: "read", description: "prism-code eval --json: what the model answers each request before anything is built (proves nothing, writes nothing); with vectors, every acceptance vector it states is run too.", schema: obj({ dir: str("project folder"), requests: { type: "array", items: { type: "string" }, description: "requests to answer" }, vectors: { type: "boolean", description: "also run every stated acceptance vector" } }, ["dir"]), cd: (a) => a.dir ?? ".", argv: (a) => ["eval", ...(Array.isArray(a.requests) ? a.requests.map(String) : []), ...(a.vectors ? ["--vectors"] : []), "--json"] },
   "prism.lock": { effect: "write", description: "prism-code lock --json: write lexlean.lock again after lexlean.toml or a lexicon changed, only when LexLean accepts it; with check, only say whether it is current.", schema: obj({ dir: str("project folder"), check: { type: "boolean", description: "only say whether the lock is current" } }, ["dir"]), argv: (a) => ["lock", a.dir ?? ".", ...(a.check ? ["--check"] : []), "--json"] },
@@ -88,11 +117,13 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   };
   // Remote MCP servers' tools (agent-mcp-client.mjs), each with the class the person gave it, "other" if none.
   const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
-  const effectOf = (name) => TOOLS[name]?.effect ?? remote().get(name)?.effect ?? "other";
+  // A lexlean-mcp tool not carried out here only reads: it is answered with why, and what to use instead.
+  const effectOf = (name) => TOOLS[name]?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
   const rel = (p) => String(p ?? "").replace(/^\/+/, "");
   async function runOne(name, input) {
     const far = remote().get(name);
     if (far) { const out = await far.server.call(name, input); await taintBy("thirdparty"); return out; }
+    if (!TOOLS[name] && Object.hasOwn(UNSUPPORTED, name)) return { error: "notsupported", message: UNSUPPORTED[name] };
     const t = TOOLS[name];
     if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
     if (name === "list_files") { const all = [...filesOf(branch.vfs, root).keys()]; const d = rel(input.dir); return all.filter((p) => !d || p.startsWith(`${d}/`)).sort(); }
@@ -141,6 +172,9 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     if (name === "restore") return branch.restore(input.n);
     if (t.argv) {
       if (!exec) return { error: "no Prism shell is attached to this branch" };
+      const refused = t.unless?.(input) ?? null;
+      if (refused) return { error: "notsupported", message: refused };
+      if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(input).map(quote).join(" ");
       // A verb run in its project folder leaves the shell where it was: the next call's paths are the workspace's.
       const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words);
