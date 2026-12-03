@@ -133,7 +133,7 @@ test("from an empty workspace to a second proved capability, an agent writing no
     // The register changed, so CONFORMANCE.md is no longer its generation, and check says so by name (R1) until build,
     // the toolchain's, writes it again.
     const stale = await call("prism.check", { dir: "app" });
-    assert.deepEqual(stale.result.report.diagnostics.map((d) => d.code), ["contract.conformance"]);
+    assert.deepEqual(stale.result.report?.diagnostics?.map((d) => d.code), ["contract.conformance"], JSON.stringify(stale.result).slice(0, 3000));
     const built = await call("prism.build", { dir: "app" });
     assert.equal(built.result.status, 0, JSON.stringify(built.result).slice(0, 3000));
     // prism-code's own check takes the registers as written: two IDs, two scenarios, both theorems proved, no violation.
