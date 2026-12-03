@@ -95,7 +95,7 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   const x64 = desktop
     ? { ...base.x64, ...own, mirror: { ...base.x64.mirror, list: own.mirrorList, packages: [...base.x64.mirror.packages, ...own.packages] } }
     : rooted
-      ? { ...base.x64, ...own, snapshot: own.snapshot ?? null, mirror: null, files: { "emulator.mjs": base.x64.files["emulator.mjs"], "emulator.wasm": base.x64.files["emulator.wasm"], ...own.root } }
+      ? { ...base.x64, ...own, snapshot: own.snapshot ?? null, mirror: null, files: { ...(own.files ?? { "emulator.mjs": base.x64.files["emulator.mjs"], "emulator.wasm": base.x64.files["emulator.wasm"] }), ...own.root } }
       : own;
   await mkdir(at("./cache"), { recursive: true });
   await mkdir(at("./dist"), { recursive: true });
@@ -150,6 +150,9 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   } else if (rooted) {
     const kernel = vmlinuxOf(new Uint8Array(files.vmlinuz));
     machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, new Uint8Array(files["initrd.img"]), new Uint8Array(files["disk.img"]), x64.cmdline, x64.ram);
+    // Debian's kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every flavour), so
+    // the machine describes its devices in ACPI, as firmware does, before its first instruction.
+    machine.describeDevicesInAcpi();
   } else {
     const iso = new Uint8Array(files["alpine.iso"]);
     const kernel = vmlinuxOf(isoFile(iso, "boot/vmlinuz-virt"));

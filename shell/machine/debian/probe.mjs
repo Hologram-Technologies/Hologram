@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { fetchPinned, vmlinuxOf } from "../build-x64.mjs";
+import { fetchPinned, inlineSnippets, vmlinuxOf } from "../build-x64.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -30,17 +30,28 @@ for (const name of ["emulator.mjs", "emulator.wasm"]) {
   }
   files[name] = bytes;
 }
-const emulator = await import(pathToFileURL(at("../cache/x64-emulator.mjs")).href);
-await emulator.default({ module_or_path: files["emulator.wasm"] });
+// HOLOGRAM_PKG: an emulator build of one's own (wasm-pack's folder), to try a change before it is pinned.
+let emulator;
+if (process.env.HOLOGRAM_PKG) {
+  const js = await inlineSnippets(await readFile(join(process.env.HOLOGRAM_PKG, "holospaces_web.js"), "utf8"), process.env.HOLOGRAM_PKG);
+  await writeFile(at("../cache/probe-emulator.mjs"), js);
+  emulator = await import(pathToFileURL(at("../cache/probe-emulator.mjs")).href);
+  await emulator.default({ module_or_path: await readFile(join(process.env.HOLOGRAM_PKG, "holospaces_web_bg.wasm")) });
+} else {
+  emulator = await import(pathToFileURL(at("../cache/x64-emulator.mjs")).href);
+  await emulator.default({ module_or_path: files["emulator.wasm"] });
+}
 
 const kernel = vmlinuxOf(new Uint8Array(await readFile(join(folder, "vmlinuz"))));
 const initrd = new Uint8Array(await readFile(join(folder, "initrd.img")));
 const disk = new Uint8Array(await readFile(join(folder, "disk.img")));
-const devices = "virtio_mmio.device=0x200@0xd0000000:11 virtio_mmio.device=0x200@0xd0000200:10 virtio_mmio.device=0x200@0xd0000400:12";
-const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 ${devices} random.trust_cpu=on nmi_watchdog=0 systemd.show_status=1`;
+const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 systemd.show_status=1`;
 console.log(`kernel ${kernel.length} bytes, initrd ${initrd.length}, disk ${disk.length}, RAM ${ram >> 20} MiB\ncmdline: ${cmdline}`);
 // The display variant takes the RAM size; its bochs display is unused on a serial console.
 const machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, initrd, disk, cmdline, ram);
+// Debian's kernel finds virtio-mmio devices only in ACPI (it ignores virtio_mmio.device=).
+if (typeof machine.describeDevicesInAcpi === "function") machine.describeDevicesInAcpi();
+else console.log("this emulator cannot describe its devices in ACPI: Debian's kernel will find no disk");
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();

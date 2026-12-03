@@ -1016,14 +1016,14 @@
     ]
   },
   "debian": {
-    "comment": "Debian 13 (trixie) for x86-64 on Hologram's own x86-64 core, as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools initrd and systemd as PID 1, from Debian's snapshot archive of 2026-12-01 (machine/debian/root.sh, which makes the same bytes every time). machine/build-x64.mjs --debian boots it once with DEBIAN_ROOT naming root.sh's folder, each of its three files used only with its SHA-256 here, logs in as root, mounts the shared workspace, and snapshots the shell prompt. Everything else (the emulator, the arch) is x64's; it has no apk mirror. RAM is 1 GiB; init_on_free=1 zeroes freed pages so they are never published.",
+    "comment": "Debian 13 (trixie) for x86-64 on Hologram's own x86-64 core, as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools initrd and systemd as PID 1, from Debian's snapshot archive of 2026-12-01 (machine/debian/root.sh, which makes the same bytes every time). machine/build-x64.mjs --debian boots it once with DEBIAN_ROOT naming root.sh's folder, each of its three files used only with its SHA-256 here, logs in as root, mounts the shared workspace, and snapshots the shell prompt. Its kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every Debian flavour), so the machine describes its virtio-mmio devices in ACPI before it runs (the emulator's describeDevicesInAcpi) and PCI is scanned without ACPI (pci=noacpi). The arch is x64's; it has no apk mirror. RAM is 1 GiB; init_on_free=1 zeroes freed pages so they are never published.",
     "root": {
       "vmlinuz": {},
       "initrd.img": {},
       "disk.img": {}
     },
     "ram": 1073741824,
-    "cmdline": "root=/dev/vda rw console=ttyS0 virtio_mmio.device=0x200@0xd0000000:11 virtio_mmio.device=0x200@0xd0000200:10 virtio_mmio.device=0x200@0xd0000400:12 random.trust_cpu=on nmi_watchdog=0 init_on_free=1",
+    "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1",
     "warm": [
       "ls",
       "cat /etc/debian_version; uname -r",
