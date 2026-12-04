@@ -32,7 +32,11 @@ export E2FSPROGS_FAKE_TIME=$SOURCE_DATE_EPOCH
 variant=${VARIANT:-base}
 case "$variant" in
   base) size=${DISK_SIZE:-1536M}; extra= ;;
+  # The desktop leaves out documentation, manual and info pages and every translation but English (dpkg's
+  # path-exclude, as Debian's own slim images do): its disk, its RAM and their named copies must fit the emulator's
+  # 4 GiB together when it is suspended by name, and these are a tenth of the root that nothing on the screen reads.
   desktop) size=${DISK_SIZE:-fit}
+    slim="--dpkg-opt=path-exclude=/usr/share/doc/* --dpkg-opt=path-include=/usr/share/doc/*/copyright --dpkg-opt=path-exclude=/usr/share/man/* --dpkg-opt=path-exclude=/usr/share/info/* --dpkg-opt=path-exclude=/usr/share/locale/* --dpkg-opt=path-include=/usr/share/locale/en* --dpkg-opt=path-include=/usr/share/locale/locale.alias"
     extra=,xserver-xorg-core,xserver-xorg-input-libinput,xinit,x11-xserver-utils,xfwm4,xfce4-panel,xfce4-terminal,dbus-x11,fonts-dejavu-core,adwaita-icon-theme,firefox-esr ;;
   *) echo "VARIANT is base or desktop"; exit 64 ;;
 esac
@@ -41,7 +45,10 @@ uuid=0f0e0d0c-0b0a-4908-8706-050403020100
 root=$(mktemp -d)
 mkdir -p "$out"
 
-mmdebstrap --variant=minbase --architectures=amd64 \
+# The desktop's path-excludes are passed as words, never as globs of this host's own files.
+set -f
+# shellcheck disable=SC2086
+mmdebstrap --variant=minbase --architectures=amd64 ${slim:-} \
   --aptopt='Acquire::Check-Valid-Until "false"' \
   --include=systemd-sysv,udev,lz4,e2fsprogs,libarchive13t64,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion$extra \
   --customize-hook='echo holo-debian > "$1/etc/hostname"' \
@@ -62,6 +69,7 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian/$snapshot trixie main" \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian/$snapshot trixie-updates main" \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian-security/$snapshot trixie-security main"
+set +f
 
 # The disk from a tarball, not the folder: mke2fs copies a folder's access and change times, which are whenever
 # this ran. The tarball has its names sorted, no access or change times, and every modification time set to
@@ -74,11 +82,12 @@ tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --numeric-owner --format=pax \
   --exclude='./dev/*' -C "$root" -cf "$out/root.tar" .
 mkdir -p "$root/run/disk"
 mv "$out/root.tar" "$root/run/disk/root.tar"
-# A disk of size `fit` holds what is in it, a quarter more, and 256 MiB free, in whole 64 MiB: the machine holds its
-# disk in WebAssembly memory beside its RAM, which together stay under 4 GiB, so a disk no larger than it needs to
-# be leaves the guest more RAM.
+# A disk of size `fit` holds what is in it, a tenth more, and 192 MiB free, in whole 64 MiB: the machine holds its
+# disk in WebAssembly memory beside its RAM, and suspended by name it holds a copy of every block in use as well, all
+# under 4 GiB, so a disk no larger than it needs to be is what lets it be suspended at all. Files of one's own belong
+# in /workspace, which is the holospace's and takes no room here.
 if [ "$size" = fit ]; then
-  mib=$(( $(stat -c %s "$root/run/disk/root.tar") / 1048576 * 5 / 4 + 256 ))
+  mib=$(( $(stat -c %s "$root/run/disk/root.tar") / 1048576 * 11 / 10 + 192 ))
   size=$(( (mib + 63) / 64 * 64 ))M
 fi
 truncate -s "$size" "$root/run/disk/disk.img"
