@@ -21,6 +21,8 @@ const refuse = (code, message) => { throw Object.assign(new Error(message), { co
  */
 export const CATALOG = Object.freeze({
   page: { tag: "main", kids: true },
+  // A plain container, for a screen drawn inside a page that already has its <main> (a settings pane, a dialog's body).
+  group: { tag: "div", kids: true, plain: true },
   toolbar: { tag: "header", kids: true },
   card: { tag: "section", kids: true, attr: "data-variant", variants: ["default", "muted"] },
   "card-header": { tag: "div", kids: true },
@@ -41,7 +43,11 @@ export const CATALOG = Object.freeze({
   empty: { tag: "div", text: true, kids: true },
   separator: { tag: "hr" },
   heading: { tag: "h2", text: true, plain: true },
+  subheading: { tag: "h3", text: true, plain: true },
   text: { tag: "p", text: true, plain: true },
+  // Where the page's host draws what it owns and the model does not yet hold (a live form, a list of the person's
+  // keys): the surface places it, names it by its id, and never draws into it; a redraw leaves what is in it alone.
+  region: { tag: "div", plain: true },
 });
 
 const ID = /^[a-z][a-z0-9-]{0,47}$/;

@@ -124,7 +124,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal((await page.evaluate(() => globalThis.panel.settings())).publish, undefined);
       // Cursor's sections, in its order, and under Agents the run mode a Cursor user looks for: how the agent's
       // commands run, and the names that run at once. A name that is not a command's name is not kept.
-      assert.deepEqual(await page.$$eval("#root h2.agent-section", (nodes) => nodes.map((n) => n.textContent)), ["Agents", "Models", "Customize", "Publishing"]);
+      assert.deepEqual(await page.$$eval("#root h2", (nodes) => nodes.map((n) => n.textContent)), ["Agents", "Models", "Customize", "Publishing"]);
+      assert.equal(await page.getAttribute("#root > div", "data-surface-id"), "settings", "the screen is drawn from Hologram's interface model");
       assert.equal(await page.inputValue("#agent-run-mode"), "ask", "asked every time until the person says otherwise");
       await page.selectOption("#agent-run-mode", "allowlist");
       await page.fill("#agent-allowlist", "check, build  verify");
@@ -136,6 +137,24 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#agent-limits button[type=submit]");
       await page.waitForFunction(() => /Not saved/.test(document.getElementById("agent-status").textContent));
       assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).allowlist, ["check", "build", "verify"], "what was kept is unchanged");
+      // A change to the model (as Q's surface.patch makes one) redraws the screen around the live controls: the words
+      // change, Customize moves above Models, and what the person was typing stays where it was, with the focus.
+      await page.fill("#agent-model-id", "half-typed");
+      await page.focus("#agent-model-id");
+      const redrawn = await page.evaluate(async () => {
+        const { SURFACES } = await import("./ui-surfaces.mjs");
+        const { applyPatch } = await import("./surface.mjs");
+        const next = applyPatch(SURFACES.AiSettingsSurface, [{ set: "intro", field: "text", value: "Changed by the model." }, ...["customize", "mcp-title", "mcp-form", "mcp-list", "web-title", "web-form", "web-list", "search-title", "search-form"].reverse().map((id) => ({ move: id, parent: "settings", after: "bridge" }))]);
+        const drawn = globalThis.panel.surface(next);
+        return { drawn, intro: document.querySelector('[data-surface-id="intro"]').textContent, headings: [...document.querySelectorAll("#root h2")].map((n) => n.textContent), titles: [...document.querySelectorAll("#root h2, #root h3")].map((n) => n.textContent).join(" | "), order: JSON.stringify([...document.querySelectorAll("#root [data-surface-id]")].map((n) => n.getAttribute("data-surface-id"))) === JSON.stringify(next.map((e) => e.id)), value: document.getElementById("agent-model-id").value, focused: document.activeElement?.id };
+      });
+      assert.equal(redrawn.intro, "Changed by the model.");
+      assert.deepEqual(redrawn.headings, ["Agents", "Customize", "Models", "Publishing"]);
+      assert.ok(redrawn.order, "the page's elements are in the model's order");
+      assert.match(redrawn.titles, /^Agents \| Approvals and execution \| (Outside agents \| )?Customize \| MCP servers \| Web pages \| Web search \| Models \| Keys \| Models \| Publishing$/);
+      assert.equal(redrawn.value, "half-typed");
+      assert.equal(redrawn.focused, "agent-model-id");
+      assert.equal(redrawn.drawn.created, 0, "nothing made again: the screen was changed in place");
       assert.deepEqual(violations, []);
     } finally { await browser.close(); }
   });

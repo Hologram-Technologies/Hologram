@@ -370,7 +370,32 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
   `app/view/app.js`. This needs the build to hand the surface to the page, which is a prism-code change.
 - **(c)** Voice on top: `ide-voice.mjs` already sends the heard words to Q, so this is a prompt and a demo, not new
   plumbing.
-- **(d)** Hologram's own screens as surfaces, starting with the AI settings panel.
+- **(d) Started in this PR: Hologram's own screens as surfaces, with the AI settings screen first.**
+  - **The model:** `ui/` is a new Prism project made by `npx prism-code init`, beside `agent/` and `voice/`.
+    `ui/app/src/AiSettingsSurface.lex.tex` holds the screen: its words, its sections in Cursor's order, and a
+    `region` for each live control. It builds and verifies with the pinned prism-code, and CI now builds and verifies
+    it and checks its CONFORMANCE.md like the other projects.
+  - **The projection:** `shell/ui-sync.mjs` projects every surface of `ui/app/src` into `shell/ui-surfaces.mjs`.
+    That file is derived and never edited by hand; `test/ui-surfaces.test.mjs` fails if it is not exactly the
+    projection of the model as it is.
+  - **Drawing:** `agent-panel.mjs` draws the screen from the projection with the one renderer, and mounts its live
+    controls into the model's regions. It owns only those controls now (forms, the lists of keys and models). The
+    screen around them is the model's.
+  - **Live change:** a change to the model redraws the screen in place, around the controls. In Chromium, Firefox and
+    WebKit the panel's test changes the words and moves Customize above Models: nothing is made again, the page
+    follows the model's order, and a half-typed field keeps its text and focus.
+  - **Q edits it:** the module sits in a Prism project's model, so the source rule lets Q change it through
+    `surface.patch`, and the IDE's preview shows the change live.
+  - **Walk-through in the built-in browser:** the real home page's settings screen drew from the model and looked as
+    it did before. After a change to the model, `ui-sync`, and a rebuild of the bundles (about 4 s), the page showed
+    the model's new words and order, element for element.
+  - **Two new kinds in the catalogue:** `group`, a plain container for a screen inside a page that already has its
+    `<main>`, and `subheading`.
+  - **Next:**
+    - The forms become model too, which needs field, input and select in the catalogue and the panel's rules in
+      LexLean.
+    - Then the other screens: the agent panel's chrome, the home page, the IDE's own views.
+    - The projection on save rather than by a command.
 - **(e)** Evaluating `surface` in the tab from the model itself, rather than by reading the writer's form.
   - **The supported route** (LexLean session, 2026-12-04) is CL-39, LexLean's next PR. `serve` answers any media type
     through a production root `facet : Bytes -> Bytes -> Bytes`, run by the reference interpreter in the check-only

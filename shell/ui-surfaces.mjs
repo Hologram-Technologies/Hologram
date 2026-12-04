@@ -1,0 +1,33 @@
+// Derived from ui/app/src (Hologram's interface model, LexLean) by ui-sync.mjs. Never edit this file: change the
+// model and run `node ui-sync.mjs` again. test/ui-surfaces.test.mjs holds it equal to the model.
+export const SURFACES = Object.freeze({
+  AiSettingsSurface: Object.freeze([
+    Object.freeze({"id":"settings","parent":"","slot":"group","text":"","variant":"","action":""}),
+    Object.freeze({"id":"intro","parent":"settings","slot":"text","text":"Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again.","variant":"","action":""}),
+    Object.freeze({"id":"agents","parent":"settings","slot":"heading","text":"Agents","variant":"","action":""}),
+    Object.freeze({"id":"approvals","parent":"settings","slot":"subheading","text":"Approvals and execution","variant":"","action":""}),
+    Object.freeze({"id":"limits","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"bridge","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"models","parent":"settings","slot":"heading","text":"Models","variant":"","action":""}),
+    Object.freeze({"id":"keys","parent":"settings","slot":"subheading","text":"Keys","variant":"","action":""}),
+    Object.freeze({"id":"key-form","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"key-list","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"models-title","parent":"settings","slot":"subheading","text":"Models","variant":"","action":""}),
+    Object.freeze({"id":"model-form","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"model-list","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"customize","parent":"settings","slot":"heading","text":"Customize","variant":"","action":""}),
+    Object.freeze({"id":"mcp-title","parent":"settings","slot":"subheading","text":"MCP servers","variant":"","action":""}),
+    Object.freeze({"id":"mcp-form","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"mcp-list","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"web-title","parent":"settings","slot":"subheading","text":"Web pages","variant":"","action":""}),
+    Object.freeze({"id":"web-form","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"web-list","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"search-title","parent":"settings","slot":"subheading","text":"Web search","variant":"","action":""}),
+    Object.freeze({"id":"search-form","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"publishing","parent":"settings","slot":"heading","text":"Publishing","variant":"","action":""}),
+    Object.freeze({"id":"ipfs-now","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"ipfs-form","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"github-form","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+    Object.freeze({"id":"status","parent":"settings","slot":"region","text":"","variant":"","action":""}),
+  ]),
+});

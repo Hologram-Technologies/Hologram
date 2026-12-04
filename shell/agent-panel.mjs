@@ -13,6 +13,8 @@ import { remoteMcp } from "./agent-mcp-client.mjs";
 import { ipfsApi } from "./prism-ipfs.mjs";
 import { githubTarget } from "./prism-github.mjs";
 import { BRIDGE_PORT } from "./agent-bridge.mjs";
+import { renderSurface } from "./surface-render.mjs";
+import { SURFACES } from "./ui-surfaces.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 export { bridgeLink } from "./agent-bridge.mjs";
 
@@ -52,7 +54,7 @@ const nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g
  * holospace's κ the settings are for. `fetchTools(server)` is how a remote server is reached (remoteMcp over the
  * vault by default). Gives { settings(), refresh() }.
  */
-export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null }) {
+export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null, surface = SURFACES.AiSettingsSurface }) {
   let settings = (await readSettings(store, space)) ?? structuredClone(EMPTY);
   const status = el("p", { id: "agent-status", role: "status" });
   const tell = (text) => { status.textContent = text; };
@@ -281,24 +283,26 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     bridgeForm, bridgePair, bridgeStatus, bridgeOff,
   ] : [];
 
-  root.replaceChildren(
-    el("p", { text: "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again." }),
-    // Cursor's own sections, in the order its settings list them (Agents, Models, Customize, as seen in the installed
-    // app on 2026-12-03: docs/cursor-parity-sources/cursor-ux.md section 9), so a person who knows its settings finds
-    // these; Publishing is Holospace's own. No section is shown that has nothing in it.
-    el("h2", { class: "agent-section", text: "Agents" }),
-    el("h3", { text: "Approvals and execution" }), limits,
-    ...bridgeSection,
-    el("h2", { class: "agent-section", text: "Models" }),
-    el("h3", { text: "Keys" }), keyForm, keyList,
-    el("h3", { text: "Models" }), modelForm, modelList,
-    el("h2", { class: "agent-section", text: "Customize" }),
-    el("h3", { text: "MCP servers" }), mcpForm, mcpList,
-    el("h3", { text: "Web pages" }), webForm, webList,
-    el("h3", { text: "Web search" }), searchForm,
-    el("h2", { class: "agent-section", text: "Publishing" }), ipfsNow, ipfsForm, githubForm,
-    status,
-  );
+  // The screen itself is Hologram's interface model (ui/app/src/AiSettingsSurface.lex.tex, projected into
+  // ui-surfaces.mjs): its words, its sections in Cursor's order (Agents, Models, Customize, as the installed app showed
+  // them on 2026-12-03: docs/cursor-parity-sources/cursor-ux.md section 9; Publishing is Holospace's own) and where
+  // each live control goes. This module owns only the live controls, mounted into the regions the model places; a
+  // change to the model (by hand, or Q's surface.patch) redraws the screen around them with nothing typed lost.
+  const mounts = {
+    limits: [limits], bridge: bridgeSection, "key-form": [keyForm], "key-list": [keyList], "model-form": [modelForm], "model-list": [modelList],
+    "mcp-form": [mcpForm], "mcp-list": [mcpList], "web-form": [webForm], "web-list": [webList], "search-form": [searchForm],
+    "ipfs-now": [ipfsNow], "ipfs-form": [ipfsForm], "github-form": [githubForm], status: [status],
+  };
+  const draw = (elements) => {
+    const drawn = renderSurface(root, elements);
+    for (const [id, nodes] of Object.entries(mounts)) {
+      const region = root.querySelector(`[data-surface-id="${id}"]`);
+      // A region the model no longer places takes its controls with it: they are kept here, and come back with it.
+      if (region && nodes.some((n) => n.parentNode !== region)) region.replaceChildren(...nodes);
+    }
+    return drawn;
+  };
+  draw(surface);
   paint();
-  return Object.freeze({ settings: () => structuredClone(settings), refresh: paint });
+  return Object.freeze({ settings: () => structuredClone(settings), refresh: paint, surface: draw });
 }

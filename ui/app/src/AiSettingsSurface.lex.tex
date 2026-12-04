@@ -1,0 +1,28 @@
+\begin{lexlean}{AiSettingsSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "settings", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "intro", parent := "settings", slot := "text", text := "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again.", variant := "", action := ""}) (cons (record SurfaceElement {id := "agents", parent := "settings", slot := "heading", text := "Agents", variant := "", action := ""}) (cons (record SurfaceElement {id := "approvals", parent := "settings", slot := "subheading", text := "Approvals and execution", variant := "", action := ""}) (cons (record SurfaceElement {id := "limits", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "bridge", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "models", parent := "settings", slot := "heading", text := "Models", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys", parent := "settings", slot := "subheading", text := "Keys", variant := "", action := ""}) (cons (record SurfaceElement {id := "key-form", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "key-list", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "models-title", parent := "settings", slot := "subheading", text := "Models", variant := "", action := ""}) (cons (record SurfaceElement {id := "model-form", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "model-list", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "customize", parent := "settings", slot := "heading", text := "Customize", variant := "", action := ""}) (cons (record SurfaceElement {id := "mcp-title", parent := "settings", slot := "subheading", text := "MCP servers", variant := "", action := ""}) (cons (record SurfaceElement {id := "mcp-form", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "mcp-list", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "web-title", parent := "settings", slot := "subheading", text := "Web pages", variant := "", action := ""}) (cons (record SurfaceElement {id := "web-form", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "web-list", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "search-title", parent := "settings", slot := "subheading", text := "Web search", variant := "", action := ""}) (cons (record SurfaceElement {id := "search-form", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "publishing", parent := "settings", slot := "heading", text := "Publishing", variant := "", action := ""}) (cons (record SurfaceElement {id := "ipfs-now", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "ipfs-form", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "github-form", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "status", parent := "settings", slot := "region", text := "", variant := "", action := ""}) (nil SurfaceElement))))))))))))))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}
