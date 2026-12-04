@@ -1,36 +1,32 @@
-// A person's account on this computer, as a passkey: no email, no password, and no server of ours.
+// A person's account on this computer: their Prism ID, unlocked by the device's own fingerprint, face or PIN. No
+// email, no password, no server, and no company's cloud in between.
 //
-// Creating an account asks for a name, then for the device's own unlock (Windows Hello, Touch ID, Face ID, a phone's
-// fingerprint). The passkey's PRF extension gives a secret that only that unlock releases; the account's signing key
-// (Ed25519) and its sealing key (AES-GCM) are derived from it on every unlock and never stored. Because the platform
-// syncs passkeys between a person's devices (iCloud Keychain, Google Password Manager, Windows), the same passkey on
-// another device derives the same keys: the account is there, with nothing to link and nothing to recover.
+// The account is the Prism ID this site's pages share (the frame's, in this origin's IndexedDB `prism-id`): keys the
+// browser makes and never exports, a signed log of the id's devices, and a recovery kit. This site gets a persona of
+// the id (Prism ID's ensurePersona), and the persona's device here is bound to a passkey made on this device's own
+// secure hardware (`presence`). Unlocking is that device signing one action, "hologram/unlock/1", which only the
+// person's verified fingerprint, face or PIN approves: the passkey's assertion covers exactly that action, and Prism
+// ID's verifyAction with requirePresence checks it, as anyone shown the action could.
 //
-// A browser whose passkeys give no PRF secret still gets an account, kept on this device: its key is made here, kept
-// unexportable in IndexedDB, and used only after the device's unlock. The account says which it is (`synced`).
-//
-// The same approach as Hologram OS's sign-in (usr/lib/holo/holo-webauthn.mjs): a fixed PRF label, user verification
-// required. What this page keeps in localStorage is public: the account's name, its passkey's id and its public key.
+// Nothing about the account depends on a passkey being synced anywhere: the id lives in the person's own devices,
+// joins another device by Prism ID's link (a QR code and six digits), and comes back from its recovery kit.
+// What this page keeps in localStorage is public: the account's name, its Prism ID and its passkey's id.
 
 const RECORD = "holo.account";
 const SESSION = "holo.unlocked";
-const PRF_LABEL = new TextEncoder().encode("hologram:account:prf:v1");
+const ACTION = "hologram/unlock/1";
+const ONE_PAPER_SHARE = { threshold: 1, guardians: [{ paper: true }] };
 const enc = new TextEncoder();
 const dec = new TextDecoder();
+
+let module = null;
+/** Prism ID itself, the module the frame pins (frame/source/identity/prism-id.mjs, from stitch, stitch.lock). */
+export const prismId = () => (module ??= import("./frame/source/identity/prism-id.mjs").catch((error) => { module = null; throw error; }));
 
 export const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export const unb64u = (text) => Uint8Array.from(atob(String(text).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-/** What the device's unlock is called here, as its owner knows it. */
-export function unlockName(platform = globalThis.navigator?.userAgentData?.platform ?? globalThis.navigator?.platform ?? "", agent = globalThis.navigator?.userAgent ?? "") {
-  if (/iPhone|iPad|iPod/i.test(agent)) return "Face ID";
-  if (/Mac/i.test(platform) || /Macintosh/i.test(agent)) return "Touch ID";
-  if (/Win/i.test(platform)) return "Windows Hello";
-  if (/Android/i.test(agent)) return "your fingerprint";
-  return "your device";
-}
-
-/** A person's name as kept in the passkey: 16 random bytes, then the name (at most 48 bytes of it), as user.id. */
+/** A person's name as kept in the passkey's user handle: 16 random bytes, then the name (at most 48 bytes of it). */
 export function userHandle(name, random = crypto.getRandomValues(new Uint8Array(16))) {
   const text = enc.encode(name);
   let cut = Math.min(text.length, 48);
@@ -42,125 +38,124 @@ export function userHandle(name, random = crypto.getRandomValues(new Uint8Array(
 }
 export const nameOfHandle = (handle) => dec.decode(new Uint8Array(handle).slice(16)) || "Account";
 
-/** A soft colour for the account's avatar, from its public key. */
-export const hueOf = (publicKey) => (new Uint8Array(publicKey)[0] * 360 / 256) | 0;
+/** A soft colour for the account's avatar, from its Prism ID. */
+export const hueOf = (prism) => (Number.parseInt(String(prism).replace(/^sha256:/, "").slice(0, 2), 16) * 360 / 256) | 0;
 export const initials = (name) => (String(name).trim().split(/\s+/).map((w) => [...w][0] ?? "").slice(0, 2).join("") || "·").toUpperCase();
 
-/** The account's keys from its PRF secret: an Ed25519 signing key and an AES-GCM sealing key, the same on any device. */
-export async function keysOf(secret) {
-  const base = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits", "deriveKey"]);
-  const info = (label) => ({ name: "HKDF", hash: "SHA-256", salt: PRF_LABEL, info: enc.encode(label) });
-  const seed = new Uint8Array(await crypto.subtle.deriveBits(info("signing key"), base, 256));
-  // PKCS #8 for an Ed25519 private key is a fixed header and the 32-byte seed (RFC 8410).
-  const pkcs8 = new Uint8Array([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20, ...seed]);
-  const signing = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, true, ["sign"]);
-  const jwk = await crypto.subtle.exportKey("jwk", signing);
-  const privateKey = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, false, ["sign"]);
-  const sealing = await crypto.subtle.deriveKey(info("sealing key"), base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  return { privateKey, publicKey: unb64u(jwk.x), sealing };
-}
-
-const prfOf = (credential) => {
-  const out = credential?.getClientExtensionResults?.().prf;
-  return out?.results?.first ? new Uint8Array(out.results.first) : null;
-};
-
-// This device's own key, for a browser whose passkeys give no PRF secret: unexportable, in IndexedDB.
-const DB = "holo-account";
-const idb = (mode, fn) => new Promise((resolve, reject) => {
-  const open = indexedDB.open(DB, 1);
-  open.onupgradeneeded = () => open.result.createObjectStore("keys");
-  open.onerror = () => reject(open.error);
+// This origin's Prism ID store, shared with the frame: "self" is the device and its view of the id, "kit" the
+// recovery kit until it is saved. IndexedDB keeps CryptoKeys as they are, so a non-extractable key stays one.
+const store = (mode, work) => new Promise((done, fail) => {
+  const open = indexedDB.open("prism-id", 1);
+  open.onupgradeneeded = () => open.result.createObjectStore("prism");
+  open.onerror = () => fail(open.error);
   open.onsuccess = () => {
-    const tx = open.result.transaction("keys", mode);
-    const req = fn(tx.objectStore("keys"));
-    tx.oncomplete = () => { open.result.close(); resolve(req?.result); };
-    tx.onerror = () => reject(tx.error);
+    const tx = open.result.transaction("prism", mode);
+    const request = work(tx.objectStore("prism"));
+    tx.oncomplete = () => (open.result.close(), done(request?.result));
+    tx.onerror = () => (open.result.close(), fail(tx.error));
   };
 });
+const loadDevice = () => store("readonly", (s) => s.get("self")).catch(() => null);
+const saveDevice = (held) => store("readwrite", (s) => s.put(held, "self"));
+export const loadKit = () => store("readonly", (s) => s.get("kit")).catch(() => null);
+export const forgetKit = () => store("readwrite", (s) => s.delete("kit"));
 
 export const saved = (storage = globalThis.localStorage) => { try { return JSON.parse(storage.getItem(RECORD) ?? "null"); } catch { return null; } };
-const keep = (record, storage = globalThis.localStorage) => { try { storage.setItem(RECORD, JSON.stringify(record)); } catch { /* shown, not kept */ } };
+const keep = (record) => { try { localStorage.setItem(RECORD, JSON.stringify(record)); } catch { /* shown, not kept */ } };
 
-/** Whether this browser can make an account here at all, and whether a platform unlock is there. */
+/** Whether this device can unlock an account with its own fingerprint, face or PIN. */
 export async function support() {
-  const webauthn = typeof globalThis.PublicKeyCredential === "function" && globalThis.isSecureContext;
+  const webauthn = typeof globalThis.PublicKeyCredential === "function" && globalThis.isSecureContext && location.protocol === "https:";
   const platform = webauthn ? await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false) : false;
   return { webauthn, platform };
 }
 
-const publicKeyOptions = () => ({ challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: location.hostname, userVerification: "required", timeout: 120_000 });
-
-/** Make an account: a passkey for `name`, then its keys. Gives the account and its session. */
-export async function create(name) {
-  const clean = String(name).trim().replace(/\s+/g, " ").slice(0, 60);
-  if (!clean) throw Object.assign(new Error("Type your name."), { code: "account.name" });
-  const handle = userHandle(clean);
-  const credential = await navigator.credentials.create({ publicKey: {
-    ...publicKeyOptions(),
-    rp: { name: "Hologram", id: location.hostname },
-    user: { id: handle, name: clean, displayName: clean },
-    pubKeyCredParams: [{ type: "public-key", alg: -8 }, { type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-    authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "required" },
-    extensions: { prf: { eval: { first: PRF_LABEL } } },
-  } });
-  const id = b64u(credential.rawId);
-  // Some authenticators answer PRF only when the passkey is used, not when it is made: one unlock finds out.
-  let secret = prfOf(credential);
-  if (!secret && credential.getClientExtensionResults?.().prf?.enabled !== false) {
-    const used = await navigator.credentials.get({ publicKey: { ...publicKeyOptions(), allowCredentials: [{ type: "public-key", id: credential.rawId }], extensions: { prf: { eval: { first: PRF_LABEL } } } } }).catch(() => null);
-    secret = prfOf(used);
-  }
-  return finish({ id, name: clean, secret });
+/** A passkey's P-256 public key as the JWK Prism ID binds ({kty, crv, x, y}). */
+export async function credentialKey(spki) {
+  const key = await crypto.subtle.importKey("spki", spki, { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"]);
+  const { kty, crv, x, y } = await crypto.subtle.exportKey("jwk", key);
+  return { kty, crv, x, y };
 }
 
-async function finish({ id, name, secret }) {
-  let keys;
-  if (secret) keys = await keysOf(secret);
-  else {
-    // This device only: a key made here, kept where script cannot export it.
-    const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"]);
-    await idb("readwrite", (store) => store.put(pair, id));
-    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
-    keys = { privateKey: pair.privateKey, publicKey: raw, sealing: null };
-  }
-  const record = { v: 1, credential: id, name, publicKey: b64u(keys.publicKey), synced: Boolean(secret), hue: hueOf(keys.publicKey), created: saved()?.credential === id ? saved().created : Date.now() };
-  keep(record);
-  try { sessionStorage.setItem(SESSION, id); } catch { /* this tab asks again */ }
-  return { account: record, keys };
+/** The person's approval of one action: the passkey's assertion over the challenge Prism ID gives. */
+const approve = (credential) => async (challenge) => {
+  const answer = await navigator.credentials.get({ publicKey: {
+    challenge, rpId: location.hostname, userVerification: "required", timeout: 120_000,
+    allowCredentials: credential ? [{ type: "public-key", id: unb64u(credential) }] : [],
+  } });
+  return { authenticatorData: b64u(answer.response.authenticatorData), clientDataJSON: b64u(answer.response.clientDataJSON), signature: b64u(answer.response.signature) };
+};
+
+/** Sign the unlock action with this site's persona, approved by the person, and check it as anyone would. */
+async function signIn(Prism, held, record) {
+  const audience = location.origin;
+  const envelope = await Prism.signPersonaAction(held, audience, ACTION, { name: record.name }, { now: Date.now(), presence: approve(record.credential) });
+  const { persona, records } = await Prism.personaFor(held, audience);
+  const verdict = await Prism.verifyAction(persona, await Prism.logFromRecords(records), envelope, { audience, now: Date.now(), requirePresence: true });
+  if (!verdict.allowed) throw Object.assign(new Error("Your device didn't confirm it's you. Try again."), { code: "account.refused" });
+  try { sessionStorage.setItem(SESSION, record.prism); } catch { /* this tab asks again */ }
+  return { account: record, envelope, persona };
 }
 
 /**
- * Unlock: the device's unlock for the passkey this browser knows, or, with `any`, for whichever passkey the person
- * picks (one made on another of their devices and synced here). Gives the account and its keys.
+ * Make an account: a passkey on this device's own hardware, then this site's persona of the person's Prism ID (made
+ * now if this browser has none) bound to it, then the first unlock. Gives the account.
  */
-export async function unlock({ any = false } = {}) {
-  const known = saved();
-  const allow = !any && known ? [{ type: "public-key", id: unb64u(known.credential) }] : [];
-  const credential = await navigator.credentials.get({ publicKey: { ...publicKeyOptions(), allowCredentials: allow, extensions: { prf: { eval: { first: PRF_LABEL } } } } });
-  const id = b64u(credential.rawId);
-  const secret = prfOf(credential);
-  const handle = credential.response.userHandle;
-  const name = handle ? nameOfHandle(handle) : known?.credential === id ? known.name : "Account";
-  if (!secret) {
-    // A passkey without PRF opens only the account this device made with it.
-    if (known?.credential !== id || known.synced) throw Object.assign(new Error("This passkey can't open your account in this browser. Try another browser, or continue as a guest."), { code: "account.prf" });
-    const pair = await idb("readonly", (store) => store.get(id));
-    if (!pair) throw Object.assign(new Error("This browser no longer holds this account's key."), { code: "account.lost" });
-    try { sessionStorage.setItem(SESSION, id); } catch { /* asks again */ }
-    return { account: known, keys: { privateKey: pair.privateKey, publicKey: unb64u(known.publicKey), sealing: null } };
+export async function create(name) {
+  const clean = String(name).trim().replace(/\s+/g, " ").slice(0, 60);
+  if (!clean) throw Object.assign(new Error("Type your name."), { code: "account.name" });
+  if (location.protocol !== "https:") throw Object.assign(new Error("Accounts need a secure page (https)."), { code: "account.insecure" });
+  const Prism = await prismId();
+  // This browser's id already has this site's persona: its passkey is here, so this is an unlock, not a new account.
+  const existing = await loadDevice();
+  if (existing?.personaDevices?.has?.(location.origin)) {
+    const record = saved()?.prism === existing.prism ? saved() : { v: 2, prism: existing.prism, name: clean, credential: null, hue: hueOf(existing.prism), created: Date.now() };
+    keep(record);
+    return signIn(Prism, existing, record);
   }
-  return finish({ id, name, secret });
+  const credential = await navigator.credentials.create({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    rp: { name: "Hologram", id: location.hostname },
+    user: { id: userHandle(clean), name: clean, displayName: clean },
+    // Prism ID binds a P-256 credential key.
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" },
+    attestation: "none",
+    timeout: 120_000,
+  } });
+  const key = await credentialKey(credential.response.getPublicKey());
+  let held = existing;
+  if (!held) {
+    // A new Prism ID, as the frame makes one: its device here, and a recovery kit waiting to be saved.
+    const made = await Prism.createRecovery(await Prism.createPrism({ deviceClass: "browser", protection: "software" }), ONE_PAPER_SHARE);
+    held = made.session;
+    await saveDevice(held);
+    await store("readwrite", (s) => s.put({ kind: "prism/recovery-kit/1", prism: held.prism, share: made.shares[0], records: [...held.log.values()] }, "kit"));
+  }
+  held = await Prism.ensurePersona(held, location.origin, { presence: { rp: location.hostname, origin: location.origin, key } });
+  await saveDevice(held);
+  const record = { v: 2, prism: held.prism, name: clean, credential: b64u(credential.rawId), hue: hueOf(held.prism), created: Date.now() };
+  keep(record);
+  return signIn(Prism, held, record);
 }
 
-/** Whether this tab already unlocked the account (it asks again in a new tab, as a computer does after sign-out). */
-export const unlockedHere = () => { try { return Boolean(saved()) && sessionStorage.getItem(SESSION) === saved()?.credential; } catch { return false; } };
+/** Unlock the account this browser holds: the person approves, the persona's device signs, Prism ID checks. */
+export async function unlock() {
+  const record = saved();
+  if (!record) throw Object.assign(new Error("There's no account on this device yet."), { code: "account.none" });
+  const Prism = await prismId();
+  const held = await loadDevice();
+  if (!held || held.prism !== record.prism) throw Object.assign(new Error("This browser no longer holds your account. Use your recovery kit, or add this device from another one."), { code: "account.lost" });
+  return signIn(Prism, held, record);
+}
+
+/** Whether this tab already unlocked the account (a new tab asks again, as a computer does after it starts). */
+export const unlockedHere = () => { try { return Boolean(saved()) && sessionStorage.getItem(SESSION) === saved()?.prism; } catch { return false; } };
 export const lock = () => { try { sessionStorage.removeItem(SESSION); } catch { /* nothing kept */ } };
 
-/** Forget the account in this browser. The passkey stays with the device; signing in again finds it. */
-export function signOut() {
-  const known = saved();
-  lock();
-  try { localStorage.removeItem(RECORD); } catch { /* nothing kept */ }
-  if (known && !known.synced) idb("readwrite", (store) => store.delete(known.credential)).catch(() => {});
+/** The recovery kit, as a file to keep somewhere safe, while this browser still holds it. */
+export async function recoveryKit() {
+  const kit = await loadKit();
+  if (!kit) return null;
+  return new Blob([JSON.stringify(kit, null, 1)], { type: "application/json" });
 }

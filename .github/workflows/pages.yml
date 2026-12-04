@@ -130,6 +130,8 @@ jobs:
           mkdir -p _site/machine && cp -r machine/base.json machine/sources.json machine/dist _site/machine/
           # The frame every holospace shows (frame/build.mjs, run by npm run precache): its loader and what it published.
           mkdir -p _site/frame && cp -r frame/mount.mjs frame/published _site/frame/
+          # Prism ID, which the homepage's account uses (account.mjs), at the path it is imported from.
+          mkdir -p _site/frame/source/identity && cp frame/source/identity/prism-id.mjs _site/frame/source/identity/
           # The default IDE of space.html, when the repository names one.
           if [ -f ide.json ]; then cp ide.json _site/; fi
           # One origin per holospace, when the shell is published at a domain that serves every subdomain.

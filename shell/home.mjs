@@ -263,7 +263,7 @@ function boot() {
         ["Boot steps", `${tally.ok} OK${tally.fail ? `, ${tally.fail} failed` : ""}${tally.info ? `, ${tally.info} notes` : ""}`, tally.fail ? "fail" : "ok"],
         ["Started in", tally.greeter ? `${(tally.greeter / 1000).toFixed(2)} s` : "starting"],
         ["Verification", proof.text ?? "Waiting", proof.state === "ok" ? "ok" : proof.state === "fail" ? "fail" : ""],
-        ["Account", login.state().signedIn ? `${login.state().account.name}${login.state().account.synced ? "" : " (this device)"}` : "Guest"],
+        ["Account", login.state().signedIn ? login.state().account.name : "Guest"],
         ["Browser", brandName],
         ["Processors", String(navigator.hardwareConcurrency || 1)],
         ...(navigator.deviceMemory ? [["Memory", `${navigator.deviceMemory} GB or more`]] : []),

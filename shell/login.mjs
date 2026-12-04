@@ -1,7 +1,7 @@
 // The sign-in screen and the account menu: what a person sees of account.mjs. After the boot, someone this browser
-// knows sees their name and one Unlock button; someone new types a name and makes an account with the device's own
-// unlock; someone with an account on another of their devices picks its passkey; anyone may continue as a guest.
-// Lock (the power menu or the account menu) locks for real: coming back asks for the device's unlock again.
+// knows sees their name and one Unlock button; someone new types a name and makes an account with their fingerprint,
+// face or device PIN; anyone may continue as a guest. Lock (the power menu or the account menu) locks for real:
+// coming back asks for the fingerprint, face or PIN again. No company's name appears: it is the person's own device.
 import * as account from "./account.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -28,14 +28,14 @@ export function reasonOf(error) {
   if (error?.code?.startsWith?.("account.")) return error.message;
   if (name === "NotAllowedError" || name === "AbortError") return "That didn't go through. Try again when you're ready.";
   if (name === "InvalidStateError") return "This device already has an account here. Unlock it instead.";
+  if (name === "NotReadableError" || name === "UnknownError") return "Your device couldn't confirm it's you. Try again.";
   if (name === "SecurityError") return "Sign-in needs a secure page (https).";
-  if (name === "NotSupportedError") return "This browser can't make passkeys. You can continue as a guest.";
+  if (name === "NotSupportedError") return "This device can't unlock with a fingerprint, face or PIN here. You can continue as a guest.";
   return "Something went wrong. Try again, or continue as a guest.";
 }
 
 export function startLogin({ onChange = () => {} } = {}) {
   const screen = $("login");
-  const unlockWord = account.unlockName();
   let busy = false;
   let state = { account: account.saved(), signedIn: account.unlockedHere() };
 
@@ -45,9 +45,9 @@ export function startLogin({ onChange = () => {} } = {}) {
     paintAvatar($("me-avatar"), me);
     paintAvatar($("me-big"), me);
     $("me-name").textContent = me ? me.name : "Guest";
-    $("me-kind").textContent = me ? (me.synced ? "On all your devices with this passkey" : "On this device") : "Not signed in";
+    $("me-kind").textContent = me ? "Unlocked with your fingerprint, face or PIN" : "Not signed in";
     $("me-lock").parentElement.hidden = !me;
-    $("me-out").parentElement.hidden = !me;
+    account.loadKit().then((kit) => { $("me-kit").parentElement.hidden = !(me && kit); });
     $("me-in").hidden = Boolean(me);
     $("me-btn").setAttribute("aria-label", me ? `Account: ${me.name}` : "Account: guest");
     onChange(state);
@@ -59,12 +59,12 @@ export function startLogin({ onChange = () => {} } = {}) {
     const returning = mode === "unlock" && known;
     paintAvatar($("login-avatar"), returning ? known : null);
     $("login-title").textContent = returning ? known.name : "Welcome";
-    $("login-sub").textContent = returning ? `Use ${unlockWord} to unlock.` : `Make an account with ${unlockWord}. No email, no password.`;
+    $("login-sub").textContent = returning ? "Use your fingerprint, face or PIN." : "Your account stays on your devices, unlocked by your fingerprint, face or PIN. No email, no password.";
     $("login-new").hidden = Boolean(returning);
     $("login-unlock").hidden = !returning;
-    $("login-unlock").textContent = `Unlock with ${unlockWord}`;
+    $("login-unlock").textContent = "Unlock";
     $("login-create").textContent = "Create account";
-    $("login-other").textContent = returning ? "Not you?" : "I have an account";
+    $("login-other").hidden = true;
     screen.hidden = false;
     screen.classList.remove("leaving");
     document.body.classList.add("signing");
@@ -91,10 +91,6 @@ export function startLogin({ onChange = () => {} } = {}) {
 
   $("login-new").addEventListener("submit", (event) => { event.preventDefault(); run(() => account.create($("login-name").value)); });
   $("login-unlock").addEventListener("click", () => run(() => account.unlock()));
-  $("login-other").addEventListener("click", () => {
-    if (!$("login-unlock").hidden) { show("new"); return; }
-    run(() => account.unlock({ any: true }));
-  });
   $("login-guest").addEventListener("click", () => {
     try { sessionStorage.setItem(GUEST, "1"); } catch { /* asks again next time */ }
     state = { account: account.saved(), signedIn: false };
@@ -111,7 +107,17 @@ export function startLogin({ onChange = () => {} } = {}) {
   $("lock-btn").addEventListener("click", () => { if (state.signedIn) lockNow(); });
   // The clock screen gone, a locked account asks for its unlock.
   document.addEventListener("desktop:unlocked", () => { if (account.saved() && !state.signedIn) show("unlock"); });
-  $("me-out").addEventListener("click", () => { $("me").hidePopover(); account.signOut(); state = { account: null, signedIn: false }; menu(); show("new"); });
+  // The recovery kit: the one file that brings the account back if every device is lost. Saved once, then forgotten here.
+  $("me-kit").addEventListener("click", async () => {
+    const file = await account.recoveryKit();
+    if (!file) return;
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: "recovery-kit.json" });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    await account.forgetKit();
+    $("me").hidePopover();
+    menu();
+  });
   $("me-in").addEventListener("click", () => { $("me").hidePopover(); show(account.saved() ? "unlock" : "new"); });
 
   menu();
