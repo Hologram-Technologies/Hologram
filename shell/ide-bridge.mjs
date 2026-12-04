@@ -23,7 +23,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.check": "ai", "ai.settings": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
@@ -49,7 +49,28 @@ const settingsPath = (path) => (typeof path === "string" && path.startsWith(SETT
  * the holospace the IDE was opened on, `{ workspace, storage }`; `build` is `{ replace, open, dispatch, close }`.
  * Gives the call's value, or throws its typed error.
  */
-export async function answer({ kernels, walled, space, build, terminal = null, ai = null, notify = null }, call, args = []) {
+/**
+ * Tab in a LexLean module (docs/HOLO-BUILD-PLAN.md, step 1.10): whether a suggestion may be shown, by LexLean's own
+ * word on the file with the suggestion laid over it. A person's half-typed module is often already refused, so the
+ * measure is not "LexLean accepts it" but "the suggestion adds nothing LexLean refuses": shown when the file with it
+ * is accepted, or has no more errors than the file without it. A file that is not a LexLean module, a holospace that
+ * gave the editor no LexLean, or a check that could not be made is not judged here (the ghost word's `check: skipped`).
+ * Nothing is written and no model is called.
+ */
+async function lexleanKeeps(ai, path, before, after) {
+  if (typeof ai?.check !== "function" || !path.endsWith(".lex.tex")) return true;
+  const errorsIn = (result) => result.diagnostics.filter((d) => d.severity === "error").length;
+  try {
+    const now = await ai.check({ path, text: after });
+    if (!now?.checked) return true;
+    if (now.ok) return true;
+    const was = await ai.check({ path, text: before });
+    if (!was?.checked) return true;
+    return errorsIn(now) <= errorsIn(was);
+  } catch { return true; }
+}
+
+export async function answer({ kernels, walled, space, build, terminal = null, ai = null, notify = null, showSettings = null }, call, args = []) {
   // A secret is never the IDE's or an extension's (3.6; HK-24 secret): a call that asks for one (ai.secret.*, secret.*)
   // is put to the secret word as the principal it comes from, which holds no secret, and refused with its answer. Keys
   // stay sealed in the secret worker; an extension reaches a model only through the agent session's own calls.
@@ -105,15 +126,37 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       const c = o.cursor ?? {};
       const recent = Array.isArray(o.recent) ? o.recent.slice(-5).map((e) => ({ path: String(e?.path ?? ""), line: Number(e?.line) || 0, before: String(e?.before ?? "").slice(0, 400), after: String(e?.after ?? "").slice(0, 400) })) : [];
       const diagnostics = Array.isArray(o.diagnostics) ? o.diagnostics.slice(0, 20).map((d) => ({ line: Number(d?.line) || 0, message: String(d?.message ?? "").slice(0, 200) })) : [];
-      return ai.next({ path: String(o.path ?? ""), text: String(o.text ?? "").slice(0, 262144), cursor: { line: Math.max(1, Number(c.line) | 0), character: Math.max(0, Number(c.character) | 0) }, recent, diagnostics });
+      const text = String(o.text ?? "").slice(0, 262144);
+      const nextOf = () => ai.next({ path: String(o.path ?? ""), text, cursor: { line: Math.max(1, Number(c.line) | 0), character: Math.max(0, Number(c.character) | 0) }, recent, diagnostics });
+      const edit = await nextOf();
+      if (!edit || typeof edit.old !== "string" || typeof edit.new !== "string") return edit;
+      // The edit laid over the text where it says it goes; an edit that cannot be placed is left to the editor's own check.
+      let from = 0;
+      for (let line = 1; line < (edit.line | 0) && from >= 0; line += 1) from = text.indexOf("\n", from) < 0 ? -1 : text.indexOf("\n", from) + 1;
+      const at = from < 0 ? -1 : text.indexOf(edit.old, from);
+      if (at < 0) return edit;
+      return (await lexleanKeeps(ai, String(o.path ?? ""), text, text.slice(0, at) + edit.new + text.slice(at + edit.old.length))) ? edit : null;
     }
-    if (call === "ai.complete") return ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
+    if (call === "ai.complete") {
+      const suggestion = await ai.complete({ path: String(o.path ?? ""), prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""), files: Array.isArray(o.files) ? o.files.map(String) : [] });
+      // In a LexLean module the editor also hands over the whole text and where the cursor is, so the suggestion can
+      // be put to LexLean before it is shown.
+      if (typeof suggestion !== "string" || suggestion === "" || typeof o.text !== "string" || !Number.isInteger(o.offset) || o.offset < 0 || o.offset > o.text.length) return suggestion;
+      const text = o.text.slice(0, 1 << 20);
+      return (await lexleanKeeps(ai, String(o.path ?? ""), text, text.slice(0, o.offset) + suggestion + text.slice(o.offset))) ? suggestion : "";
+    }
     // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
     // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).
     const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); });
     if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
+    // The AI settings are the shell's own page (keys are typed there and nowhere else): the editor may ask for them
+    // to be shown, and is told whether they were. Nothing of them crosses this channel.
+    if (call === "ai.settings") { if (typeof showSettings !== "function") refuse("ide.refused", "this holospace shows no AI settings"); showSettings(); return true; }
+    // LexLean's word on a module as the editor has it (agent-lexlean.mjs): the person's own file, checked where it
+    // is; no model is called and nothing is written. A session with no checker says so.
+    if (call === "ai.check") return typeof ai.check === "function" ? ai.check({ path: String(o.path ?? ""), text: typeof o.text === "string" ? o.text.slice(0, 1 << 20) : null }) : { checked: false, reason: "this holospace gave the editor no LexLean" };
     if (call === "ai.docs") return typeof ai.docs === "function" ? ai.docs() : [];
     if (call === "ai.review") return ai.review.files();
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
@@ -322,7 +365,7 @@ function plain(value) {
  * as { event: "running", value: { label, name, holo } }, so an IDE that previews the running app can open it again
  * (run.open of those bytes answers RUNNING). Returns the remover.
  */
-export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, terminal: terminalFor = null, connect, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
+export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, terminal: terminalFor = null, connect, showSettings = null, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
   let port = null;
   // What the shell writes is sent as an event on the channel the IDE holds now: { event: "terminal", value: { id, text } }.
   const terminal = terminalFor ? terminalFor((id, text) => port?.postMessage({ event: "terminal", value: { id, text } })) : null;
@@ -342,7 +385,7 @@ export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, t
     port.onmessage = async ({ data }) => {
       const { id, call, args } = data ?? {};
       try {
-        const value = await answer({ kernels, walled, space, build, terminal, ai, notify: (value) => port?.postMessage({ event: "ai", value: plain(value) }) }, call, Array.isArray(args) ? args : []);
+        const value = await answer({ kernels, walled, space, build, terminal, ai, showSettings, notify: (value) => port?.postMessage({ event: "ai", value: plain(value) }) }, call, Array.isArray(args) ? args : []);
         port.postMessage({ id, ok: true, value: plain(value) });
       } catch (error) {
         port.postMessage({ id, ok: false, error: { code: error?.code ?? "ide.failed", message: String(error?.message ?? error) } });

@@ -174,3 +174,96 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// Cursor's keys that are the panel's to carry out (docs/HOLO-BUILD-PLAN.md, step 1.12): the next mode and cancel,
+// when the extension says a key was pressed elsewhere, and when the key is pressed in the panel itself.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: the next mode and cancel, told by the extension and by the panel's own keys`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      const mode = () => p.textContent(".pick.mode");
+      const moved = (was) => p.waitForFunction((before) => document.querySelector(".pick.mode").textContent !== before, was);
+      const first = await mode();
+      assert.match(first, /Agent/);
+      await p.evaluate(() => window.postMessage({ type: "cycle", what: "mode" }, "*"));
+      await moved(first);
+      const second = await mode();
+      assert.match(second, /Plan/, "the extension's Ctrl+. moves to the next mode");
+      await p.click("textarea");
+      await p.keyboard.press("Control+.");
+      await moved(second);
+      assert.match(await mode(), /Debug/, "the same key in the panel does the same");
+      // Cancel: told by the extension, then by the key in the panel. A request that is not running is not touched.
+      await p.evaluate(() => window.postMessage({ type: "stop" }, "*"));
+      await p.waitForTimeout(80);
+      assert.ok(!(await p.textContent(".app")).includes("Stopped."), "nothing was running, so nothing is said to have stopped");
+      await p.fill("textarea", "a slow request"); await p.keyboard.press("Enter");
+      await p.waitForSelector(".send.stop");
+      await p.evaluate(() => window.postMessage({ type: "stop" }, "*"));
+      await p.waitForFunction(() => !document.querySelector(".send.stop"));
+      assert.match(await p.textContent(".thread"), /Stopped\./);
+      await p.fill("textarea", "another slow request"); await p.keyboard.press("Enter");
+      await p.waitForSelector(".send.stop");
+      await p.click("textarea");
+      await p.keyboard.press("Control+Shift+Backspace");
+      await p.waitForFunction(() => !document.querySelector(".send.stop"));
+      assert.equal((await p.textContent(".thread")).split("Stopped.").length - 1, 2, "each of the two requests was stopped once");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+// Chat tabs (docs/HOLO-BUILD-PLAN.md, step 1.14): each chat a tab titled by its first message, a plus for a new one,
+// the clock listing the open ones, and an answer shown in the chat that asked even when another is in front.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: chats are tabs: a new one beside the first, each keeps its own thread, and a late answer lands in the chat that asked`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+      await p.goto(url);
+      await p.waitForSelector(".past");
+      const labels = () => p.$$eval(".tab [role=tab]", (n) => n.map((x) => [x.textContent, x.getAttribute("aria-selected")]));
+      assert.deepEqual(await labels(), [["New Chat", "true"]]);
+      assert.equal(await p.$(".tab .close"), null, "the only chat cannot be closed");
+      // New Chat on an empty chat makes no second tab.
+      await p.click('[aria-label="New Chat"]');
+      assert.equal((await labels()).length, 1);
+      // The first chat, answered; then a new one beside it.
+      await p.fill("textarea", "first chat"); await p.keyboard.press("Enter");
+      await p.waitForSelector(".changes >> text=Keep all");
+      await p.click('[aria-label="New Chat"]');
+      assert.deepEqual(await labels(), [["first chat", "false"], ["New Chat", "true"]]);
+      assert.ok(await p.isVisible(".past"), "the new chat is empty: past chats and the composer");
+      // The second chat asks something slow; with the first in front, its progress and answer still reach it.
+      await p.fill("textarea", "a slow request in the second"); await p.keyboard.press("Enter");
+      const id = await p.evaluate(() => window.posted.filter((m) => m.type === "send").at(-1).id);
+      await p.click(".tab .label >> text=first chat");
+      assert.deepEqual((await labels()).map(([, selected]) => selected), ["true", "false"]);
+      assert.match(await p.textContent(".thread"), /first chat/);
+      assert.ok(!(await p.textContent(".thread")).includes("a slow request"), "each chat shows its own thread");
+      assert.equal(await p.$$eval(".tab.working", (n) => n.length), 1, "the chat that is working says so");
+      await p.evaluate((id) => window.postMessage({ type: "answer", id, result: { answer: "ANSWER FOR THE SECOND" } }, "*"), id);
+      await p.waitForFunction(() => !document.querySelector(".tab.working"));
+      assert.ok(!(await p.textContent(".thread")).includes("ANSWER FOR THE SECOND"), "not in the chat that did not ask");
+      // The clock lists the open chats; choosing one goes to it.
+      await p.click('[aria-label="Chats"]');
+      assert.deepEqual(await p.$$eval(".menu .label", (n) => n.map((x) => x.textContent)), ["Open", "Past Chats"]);
+      await p.click(".menu .item >> text=a slow request in the second");
+      assert.match(await p.textContent(".thread"), /ANSWER FOR THE SECOND/);
+      // Closing a chat leaves the other in front.
+      await p.click(".tab.active .close");
+      assert.deepEqual(await labels(), [["first chat", "true"]]);
+      assert.match(await p.textContent(".thread"), /first chat/);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
