@@ -8,6 +8,13 @@
   window.addEventListener("message", (event) => {
     if (event.source !== host || event.origin !== location.origin) event.stopImmediatePropagation();
   }, true);
+  // Ctrl/Cmd+Shift+Space talks, as in the editor, when the keys are in this frame: the panel is told "talk" as its
+  // host would tell it (agents.mjs does the same when the keys are in the page).
+  window.addEventListener("keydown", (event) => {
+    if (!((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space")) return;
+    event.preventDefault();
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "talk" }, origin: location.origin, source: host }));
+  });
   window.acquireVsCodeApi = () => ({
     getState: () => kept,
     setState: (value) => { kept = value; },

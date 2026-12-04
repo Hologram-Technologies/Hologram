@@ -1,0 +1,201 @@
+\begin{lexlean}{HolospaceSpeakProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSpeak}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: speakBreaksInv001,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  result: Bool,
+  body: (((((project request threads) <? 2) && ((project request check) <? 3)) && ((project request threads) =? (HolospaceSpeak::speakThreadsFewer))) && ((HolospaceSpeak::speakJudge request) =? (HolospaceSpeak::speakAnswerStream)))
+}
+
+theorem{
+  name: speakInv001Holds,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  statement: ((speakBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSpeak::speakAnswerStream,
+      HolospaceSpeak::speakAnswerTry,
+      HolospaceSpeak::speakAnswerWhole,
+      HolospaceSpeak::speakCheckFail,
+      HolospaceSpeak::speakCheckPass,
+      HolospaceSpeak::speakCheckUntried,
+      HolospaceSpeak::speakJudge,
+      HolospaceSpeak::speakRule1,
+      HolospaceSpeak::speakRule2,
+      HolospaceSpeak::speakRule3,
+      HolospaceSpeak::speakRule4,
+      HolospaceSpeak::speakThreadsFewer,
+      HolospaceSpeak::speakThreadsFour,
+      speakBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: speakBreaksInv002,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  result: Bool,
+  body: (((((project request threads) <? 2) && ((project request check) <? 3)) && ((project request threads) =? (HolospaceSpeak::speakThreadsFewer))) && ((HolospaceSpeak::speakJudge request) =? (HolospaceSpeak::speakAnswerTry)))
+}
+
+theorem{
+  name: speakInv002Holds,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  statement: ((speakBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSpeak::speakAnswerStream,
+      HolospaceSpeak::speakAnswerTry,
+      HolospaceSpeak::speakAnswerWhole,
+      HolospaceSpeak::speakCheckFail,
+      HolospaceSpeak::speakCheckPass,
+      HolospaceSpeak::speakCheckUntried,
+      HolospaceSpeak::speakJudge,
+      HolospaceSpeak::speakRule1,
+      HolospaceSpeak::speakRule2,
+      HolospaceSpeak::speakRule3,
+      HolospaceSpeak::speakRule4,
+      HolospaceSpeak::speakThreadsFewer,
+      HolospaceSpeak::speakThreadsFour,
+      speakBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: speakBreaksInv003,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  result: Bool,
+  body: (((((project request threads) <? 2) && ((project request check) <? 3)) && ((project request check) =? (HolospaceSpeak::speakCheckFail))) && ((HolospaceSpeak::speakJudge request) =? (HolospaceSpeak::speakAnswerStream)))
+}
+
+theorem{
+  name: speakInv003Holds,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  statement: ((speakBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSpeak::speakAnswerStream,
+      HolospaceSpeak::speakAnswerTry,
+      HolospaceSpeak::speakAnswerWhole,
+      HolospaceSpeak::speakCheckFail,
+      HolospaceSpeak::speakCheckPass,
+      HolospaceSpeak::speakCheckUntried,
+      HolospaceSpeak::speakJudge,
+      HolospaceSpeak::speakRule1,
+      HolospaceSpeak::speakRule2,
+      HolospaceSpeak::speakRule3,
+      HolospaceSpeak::speakRule4,
+      HolospaceSpeak::speakThreadsFewer,
+      HolospaceSpeak::speakThreadsFour,
+      speakBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: speakBreaksInv004,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  result: Bool,
+  body: (((((project request threads) <? 2) && ((project request check) <? 3)) && ((project request check) =? (HolospaceSpeak::speakCheckUntried))) && ((HolospaceSpeak::speakJudge request) =? (HolospaceSpeak::speakAnswerStream)))
+}
+
+theorem{
+  name: speakInv004Holds,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  statement: ((speakBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSpeak::speakAnswerStream,
+      HolospaceSpeak::speakAnswerTry,
+      HolospaceSpeak::speakAnswerWhole,
+      HolospaceSpeak::speakCheckFail,
+      HolospaceSpeak::speakCheckPass,
+      HolospaceSpeak::speakCheckUntried,
+      HolospaceSpeak::speakJudge,
+      HolospaceSpeak::speakRule1,
+      HolospaceSpeak::speakRule2,
+      HolospaceSpeak::speakRule3,
+      HolospaceSpeak::speakRule4,
+      HolospaceSpeak::speakThreadsFewer,
+      HolospaceSpeak::speakThreadsFour,
+      speakBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: speakBreaksInv005,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  result: Bool,
+  body: ((((((project request threads) <? 2) && ((project request check) <? 3)) && ((project request threads) =? (HolospaceSpeak::speakThreadsFour))) && ((project request check) =? (HolospaceSpeak::speakCheckPass))) && (not ((HolospaceSpeak::speakJudge request) =? (HolospaceSpeak::speakAnswerStream))))
+}
+
+theorem{
+  name: speakInv005Holds,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  statement: ((speakBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSpeak::speakAnswerStream,
+      HolospaceSpeak::speakAnswerTry,
+      HolospaceSpeak::speakAnswerWhole,
+      HolospaceSpeak::speakCheckFail,
+      HolospaceSpeak::speakCheckPass,
+      HolospaceSpeak::speakCheckUntried,
+      HolospaceSpeak::speakJudge,
+      HolospaceSpeak::speakRule1,
+      HolospaceSpeak::speakRule2,
+      HolospaceSpeak::speakRule3,
+      HolospaceSpeak::speakRule4,
+      HolospaceSpeak::speakThreadsFewer,
+      HolospaceSpeak::speakThreadsFour,
+      speakBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: speakBreaksInv006,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  result: Bool,
+  body: ((((((project request threads) <? 2) && ((project request check) <? 3)) && ((project request threads) =? (HolospaceSpeak::speakThreadsFour))) && ((project request check) =? (HolospaceSpeak::speakCheckUntried))) && (not ((HolospaceSpeak::speakJudge request) =? (HolospaceSpeak::speakAnswerTry))))
+}
+
+theorem{
+  name: speakInv006Holds,
+  parameters: [request : HolospaceSpeak::SpeakRequest],
+  statement: ((speakBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSpeak::speakAnswerStream,
+      HolospaceSpeak::speakAnswerTry,
+      HolospaceSpeak::speakAnswerWhole,
+      HolospaceSpeak::speakCheckFail,
+      HolospaceSpeak::speakCheckPass,
+      HolospaceSpeak::speakCheckUntried,
+      HolospaceSpeak::speakJudge,
+      HolospaceSpeak::speakRule1,
+      HolospaceSpeak::speakRule2,
+      HolospaceSpeak::speakRule3,
+      HolospaceSpeak::speakRule4,
+      HolospaceSpeak::speakThreadsFewer,
+      HolospaceSpeak::speakThreadsFour,
+      speakBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

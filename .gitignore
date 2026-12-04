@@ -16,3 +16,6 @@
 # The SDK build of template contract 1 left these; nothing reads them now.
 app/target/
 .prism-proof/
+
+# The voice loop's pinned files, fetched by shell/voice-fetch.mjs for tests on this machine (955 MB): never committed.
+shell/test/.models/*

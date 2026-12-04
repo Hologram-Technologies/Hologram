@@ -1,0 +1,255 @@
+{
+ "browser": "firefox",
+ "version": "142.0.1",
+ "prefer": "best",
+ "gpuAsked": false,
+ "runs": 5,
+ "load": {
+  "kernelMs": 141.58000000000004,
+  "totalMs": 43084.48,
+  "hw": {
+   "threads": 4,
+   "gpu": false,
+   "f16": false,
+   "cores": 24
+  },
+  "plan": {
+   "threads": 4,
+   "gpu": false,
+   "f16": false,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebAssembly",
+   "llm": "WebAssembly",
+   "notes": [],
+   "loadMs": 41976.38
+  },
+  "stages": [
+   [
+    "Loading speech recognition (4 threads)…",
+    1108.1
+   ],
+   [
+    "Loading the voice…",
+    3495.96
+   ],
+   [
+    "Loading the language model…",
+    23364.76
+   ]
+  ],
+  "files": {
+   "kernels/holospace-kernel.holo": 1932141,
+   "kernels/holospace-voice-kernel.holo": 1049455,
+   "test/.models/ort.wasm.bundle.min.mjs": 77024,
+   "test/.models/ort-wasm-simd-threaded.wasm": 14848852,
+   "test/.models/ort-wasm-simd-threaded.mjs": 24738,
+   "test/.models/silero_vad.onnx": 2243022,
+   "test/.models/moonshine_encoder.onnx": 7937661,
+   "test/.models/moonshine_decoder.onnx": 20243286,
+   "test/.models/moonshine_tokenizer.json": 3761754,
+   "test/.models/misaki_us_gold.json": 3000469,
+   "test/.models/misaki_us_silver.json": 3099517,
+   "test/.models/kokoro_tokenizer.json": 3497,
+   "test/.models/kokoro_af_heart.bin": 522240,
+   "test/.models/kokoro_q8f16.onnx": 86033585,
+   "test/.models/wllama.index.js": 196172,
+   "test/.models/wllama.wasm": 10838652,
+   "test/.models/wllama-compat.wasm": 17641894,
+   "test/.models/qwen2.5-0.5b-instruct-q4_0.gguf": 428730208
+  },
+  "isolated": true,
+  "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:142.0) Gecko/20100101 Firefox/142.0"
+ },
+ "stages": {
+  "jfk": {
+   "vadMsPerFrame": 4.9404081632653,
+   "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+   "sttMs": 3961.2999999999884,
+   "audioS": 11,
+   "ttsMs": 32316.78,
+   "ttsAudioS": 4,
+   "ttsRtf": 8.079195
+  },
+  "question": {
+   "vadMsPerFrame": 3.025373134328315,
+   "text": "What is the capital of France?",
+   "sttMs": 779.679999999993,
+   "audioS": 2.175,
+   "ttsMs": 28759.98000000001,
+   "ttsAudioS": 4,
+   "ttsRtf": 7.189995000000002
+  }
+ },
+ "onset": {
+  "question": {
+   "vad": 480,
+   "bargeVad": 640
+  },
+  "jfk": {
+   "vad": 576,
+   "bargeVad": 768
+  }
+ },
+ "turns": {
+  "question": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 549.1399999999849,
+      "transcript": 1231.8800000000047,
+      "sttAlone": 682.6999999999825,
+      "firstToken": 8504.100000000006,
+      "firstClause": 9841.359999999986,
+      "firstAudio": 25247.25999999998
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 504.69999999998254,
+      "transcript": 1123.4400000000023,
+      "sttAlone": 618.7200000000012,
+      "firstToken": 3878.859999999986,
+      "firstClause": 5176.879999999976,
+      "firstAudio": 20724.75999999998
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 513.0200000000186,
+      "transcript": 1144.2799999999988,
+      "sttAlone": 631.2399999999907,
+      "firstToken": 3948.7000000000116,
+      "firstClause": 5340.059999999998,
+      "firstAudio": 20775.320000000007
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 506.22000000000116,
+      "transcript": 1157.5799999999872,
+      "sttAlone": 651.3399999999965,
+      "firstToken": 4028.75999999998,
+      "firstClause": 5385.919999999984,
+      "firstAudio": 21094.29999999999
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 522.8800000000047,
+      "transcript": 1177.2600000000093,
+      "sttAlone": 654.3600000000151,
+      "firstToken": 4078.5599999999977,
+      "firstClause": 5392.520000000019,
+      "firstAudio": 20636.29999999999
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 513.0200000000186,
+    "transcript": 1157.5799999999872,
+    "sttAlone": 651.3399999999965,
+    "firstToken": 4028.75999999998,
+    "firstClause": 5385.919999999984,
+    "firstAudio": 20775.320000000007,
+    "gap": null,
+    "audioS": 2.3
+   }
+  }
+ }
+}
