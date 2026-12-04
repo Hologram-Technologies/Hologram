@@ -43,7 +43,7 @@ const url = `http://127.0.0.1:${server.address().port}/`;
 test.after(() => server.close());
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
-  test(`${name}: a first visit to the root asks for only what its first screen needs, and keeps the rest once that screen is drawn`, { timeout: 300_000 }, async (t) => {
+  test(`${name}: a first visit to a new project (space.html#new) asks for only what its first screen needs, and keeps the rest once that screen is drawn`, { timeout: 300_000 }, async (t) => {
     const browser = await playwright[name].launch();
     try {
       const page = await browser.newPage({ viewport: { width: 1389, height: 868 } });
@@ -52,7 +52,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       if (process.env.OPEN_PLANT === "1") await page.addInitScript(() => { if (location.pathname.endsWith("/space.html")) navigator.serviceWorker?.register("./sw.js"); });
       served = [];
       const started = Date.now();
-      await page.goto(url);
+      // The bare root now opens the agent-first home (home.mjs; held by test/agents.browser.test.mjs), which this
+      // test does not measure yet. What it measures is the page it always did, by the home's own IDE link.
+      await page.goto(`${url}space.html#new`);
       // The first screen: the app's View has said its height (space.mjs's "view" mark).
       await page.waitForFunction(() => performance.getEntriesByName("holospace:view").length > 0 || window.holospace?.error != null, null, { timeout: 120_000, polling: 25 });
       const drawnAt = Date.now();

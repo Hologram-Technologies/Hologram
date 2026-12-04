@@ -8,6 +8,12 @@
 # dpkg's backup) are masked: an idle guest then runs nothing, so a visitor's CPU and the hot pack stay small.
 #
 #   sudo sh machine/debian/root.sh <out-folder>
+#   sudo SPLASH=1 sh machine/debian/root.sh <out-folder>
+#
+# SPLASH=1 adds Debian's plymouth with Hologram's own theme (shell/plymouth/hologram, the files the website's
+# splash plays, or the folder SPLASH_THEME names) as its default, and the bochs DRM driver in the initrd, so
+# plymouthd draws the theme on the machine's display from the initrd on when the kernel is told `splash`
+# (machine/debian/splash/install.sh).
 #
 # writes <out-folder>/vmlinuz, initrd.img and disk.img, and SHA256SUMS for the three.
 #
@@ -20,13 +26,21 @@ snapshot=${SNAPSHOT:-20261201T000000Z}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1796083200}
 export E2FSPROGS_FAKE_TIME=$SOURCE_DATE_EPOCH
 size=${DISK_SIZE:-1536M}
+here=$(cd "$(dirname "$0")" && pwd)
+splash=${SPLASH:-}
+theme=${SPLASH_THEME:-$here/../../plymouth/hologram}
+extra=
+if [ -n "$splash" ]; then
+  [ -f "$theme/hologram.plymouth" ] || { echo "SPLASH=1: no hologram.plymouth in $theme (SPLASH_THEME names the theme's folder)"; exit 66; }
+  extra=,plymouth,plymouth-themes
+fi
 uuid=0f0e0d0c-0b0a-4908-8706-050403020100
 root=$(mktemp -d)
 mkdir -p "$out"
 
 mmdebstrap --variant=minbase --architectures=amd64 \
   --aptopt='Acquire::Check-Valid-Until "false"' \
-  --include=systemd-sysv,udev,lz4,e2fsprogs,libarchive13t64,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion \
+  --include=systemd-sysv,udev,lz4,e2fsprogs,libarchive13t64,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion$extra \
   --customize-hook='echo holo-debian > "$1/etc/hostname"' \
   --customize-hook='printf "127.0.0.1 localhost\n127.0.1.1 holo-debian\n" > "$1/etc/hosts"' \
   --customize-hook='printf "UUID='"$uuid"' / ext4 rw,relatime,errors=remount-ro 0 1\n" > "$1/etc/fstab"' \
@@ -36,7 +50,7 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   --customize-hook='printf "# The machine'"'"'s network writes its name servers here.\n" > "$1/etc/resolv.conf"' \
   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
-  --customize-hook='chroot "$1" update-initramfs -u -k all' \
+  --customize-hook='[ -z "'"$splash"'" ] || sh "'"$here"'/splash/install.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" update-initramfs -u -k all' \
   --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && cp "$1"/boot/initrd.img-* "'"$out"'/initrd.img"' \
   --customize-hook='chroot "$1" dpkg-query -W -f "\${Package} \${Version}\n" > "'"$out"'/packages.txt"' \
   trixie "$root" \

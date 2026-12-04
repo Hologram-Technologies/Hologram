@@ -112,6 +112,25 @@ for (const name of BROWSERS) {
       const broken = await run("check && build && run");
       assert.equal(broken.status, 2, broken.screen);
       assert.equal(await page.evaluate(() => window.holospace.replaced.length), count);
+      // LexLean itself, as lines of the page's terminal, through the page's own worker (kept open in Chromium and
+      // Firefox, a fresh one in WebKit): what it says of the broken model, what its code means, and its version.
+      const lex = await run("lexlean --diagnostic-format json check");
+      assert.equal(lex.status, 1, lex.screen);
+      const code = /"code":"(LL[A-Z][0-9]{4})"/.exec(lex.screen.replace(/\s+/g, ""))?.[1];
+      assert.ok(code, lex.screen);
+      const meant = await run(`explain ${code}`);
+      assert.equal(meant.status, 0, meant.screen);
+      assert.ok(meant.screen.includes(code), meant.screen);
+      const version = await run("lexlean --version");
+      assert.equal(version.status, 0, version.screen);
+      assert.match(version.screen, /lexlean \d+\.\d+\.\d+/);
+      // The same check again with nothing changed, as after a keystroke the editor has not saved: the workspace is at
+      // the same label, so no folder is listed and no file is read again (step 1.15a). Reported, and held only to
+      // being the same answer.
+      const repeats = [];
+      for (let i = 0; i < 5; i += 1) { const once = await run("lexlean --diagnostic-format json check"); assert.equal(once.status, 1, once.screen); repeats.push(once.ms); }
+      repeats.sort((x, y) => x - y);
+      console.log(`${name}: in the page's terminal, lexlean check ${lex.ms} ms first, then a median of ${repeats[2]} ms (${repeats[0]} to ${repeats[4]}) over 5 with nothing changed; explain ${meant.ms} ms, lexlean --version ${version.ms} ms`);
       assert.deepEqual(await page.evaluate(() => window.violations), [], "nothing the page's policy refuses was asked for");
       assert.equal(await page.evaluate(() => window.holospace.terminal.processes()), 0);
       assert.deepEqual(errors, []);

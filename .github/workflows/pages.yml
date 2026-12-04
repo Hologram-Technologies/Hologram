@@ -4,29 +4,53 @@
 # One prism-code version for the whole repository: the one the shell's toolchain pins (shell/toolchain-pin.mjs,
 # recorded in shell/toolchain/listing.json). The kernels are built with the same release the shell runs in the page.
 #
-# The site is the shell at the root, and the root opens Holospace on its start page (shell/home.mjs); console.html is the kernel console. Beside it are app.holo, work/app.holo and runtime/app.holo at the
+# The site is the shell at the root, and the root opens Holospace on its agent-first home (shell/home.mjs, agents.html); console.html is the kernel console. Beside it are app.holo, work/app.holo and runtime/app.holo at the
 # addresses the shell pins (shell/kernels/kernel.json, `source` and each on-demand kernel's `source`), with the signed
 # provenance of the run that built them, and kernel.html, which opens the Holospace kernel in a holospace by its label.
 name: pages
 
+# On a pull request this runs only when what it alone proves has changed: a kernel's model or registers, the tools
+# that write them, the pinned kernels and toolchain, or this workflow. The shell's own tests are `shell test`'s, and a
+# pull request that changes only the shell or documents does not build four unchanged kernels again. A draft is not
+# built; marking it ready builds it. On main every push builds and publishes.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "app/**"
+      - "work/**"
+      - "runtime/**"
+      - "agent/**"
+      - "net/**"
+      - "model/**"
+      - "features/**"
+      - "tools/**"
+      - "prism.toml"
+      - "CONFORMANCE.md"
+      - "shell/kernels/**"
+      - "shell/kernel-modules.json"
+      - "shell/toolchain-pin.mjs"
+      - "shell/toolchain/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A pull request's newer head takes the place of the run of the head before it. On main nothing running is cut
+# short: a deploy finishes, and of the pushes waiting behind it only the newest is built.
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: both kernels and the shell; sign the kernels' provenance
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       # contents: write only for the library release below, which runs on main and nowhere else.
       contents: write
@@ -93,7 +117,7 @@ jobs:
           npm run precache
           npm run machine
           mkdir _site
-          cp -r index.html home.mjs favicon.svg console.html space.html space-start.mjs view.html trusted-types.mjs space.bundle.mjs space.mjs player.mjs adopt.mjs source.mjs ide.mjs ide-bridge.mjs reprove.mjs stores.mjs origin.mjs hash.mjs hash receipt.mjs lean-kernel shell.css shell.mjs worker.bundle.mjs holospace.mjs holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs library.json worker.mjs kernel.mjs open.mjs host.mjs view.mjs store.mjs kappa.mjs hologram.mjs store-worker.mjs session.mjs workspace.mjs workspace-store.mjs workbench.mjs machine-worker.mjs machine-pieces.mjs machine-net.mjs router-extension.mjs machine-v64-worker.mjs machine-app.mjs machine-display.mjs sw.js precache.json kernels vendor fixtures dev.mjs events.mjs signatures.mjs trust process.mjs prism-shell.mjs http.mjs wasi.mjs wasi-host.mjs wasi-http.mjs wasi-worker.bundle.mjs wasi-jco.bundle.mjs wasi terminal.mjs terminal-session.mjs terminal worker-start.mjs backing.mjs toolchain-pin.mjs toolchain.mjs toolchain-job.mjs toolchain-init.mjs toolchain starter relay.mjs device-sync.mjs link.mjs kappa-stream.mjs net-kernel.mjs open-elsewhere.mjs port-share.mjs mcp-peer.mjs agent-net.mjs share-link.mjs net-reach.mjs diagnostics.mjs blocking.mjs derived.mjs vfs.mjs api.mjs semver.mjs resolve.mjs tree.mjs wc-snapshot.mjs persist.mjs install.mjs kappa-remote.mjs kernel-worker.bundle.mjs agent-panel.bundle.mjs agent-page.bundle.mjs secret-worker.bundle.mjs ide-extension agent-context.mjs agent-grants.mjs agent-kernel.mjs agent-providers.mjs agent-secrets.mjs prism-audit.mjs prism-github.mjs prism-ipfs.mjs api.d.ts github.mjs jsh.mjs network.mjs node node-host.mjs node-worker.bundle.mjs npm.mjs preview preview-host.mjs project.html project.mjs sdk.d.ts sdk.mjs ws-client.mjs _site/
+          cp -r index.html home.mjs favicon.svg console.html agents.html agents-start.mjs agents.bundle.mjs agents-panel.html agents-panel.css agents-panel-shim.js space.html space-start.mjs view.html trusted-types.mjs space.bundle.mjs space.mjs player.mjs adopt.mjs source.mjs ide.mjs ide-bridge.mjs reprove.mjs stores.mjs origin.mjs hash.mjs hash receipt.mjs lean-kernel shell.css shell.mjs worker.bundle.mjs holospace.mjs holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs library.json worker.mjs kernel.mjs open.mjs host.mjs view.mjs store.mjs kappa.mjs hologram.mjs store-worker.mjs session.mjs workspace.mjs workspace-store.mjs workbench.mjs machine-worker.mjs machine-pieces.mjs machine-net.mjs router-extension.mjs machine-v64-worker.mjs machine-app.mjs machine-display.mjs sw.js precache.json kernels vendor fixtures dev.mjs events.mjs signatures.mjs trust process.mjs prism-shell.mjs http.mjs wasi.mjs wasi-host.mjs wasi-http.mjs wasi-worker.bundle.mjs wasi-jco.bundle.mjs wasi terminal.mjs terminal-session.mjs terminal worker-start.mjs backing.mjs toolchain-pin.mjs toolchain.mjs toolchain-job.mjs toolchain-init.mjs toolchain starter relay.mjs device-sync.mjs link.mjs kappa-stream.mjs net-kernel.mjs open-elsewhere.mjs port-share.mjs mcp-peer.mjs agent-net.mjs share-link.mjs net-reach.mjs diagnostics.mjs blocking.mjs derived.mjs vfs.mjs api.mjs semver.mjs resolve.mjs tree.mjs wc-snapshot.mjs persist.mjs install.mjs kappa-remote.mjs kernel-worker.bundle.mjs agent-panel.bundle.mjs agent-page.bundle.mjs secret-worker.bundle.mjs ide-extension agent-context.mjs agent-grants.mjs agent-kernel.mjs agent-providers.mjs agent-secrets.mjs prism-audit.mjs prism-github.mjs prism-ipfs.mjs api.d.ts github.mjs jsh.mjs network.mjs node node-host.mjs node-worker.bundle.mjs npm.mjs preview preview-host.mjs project.html project.mjs sdk.d.ts sdk.mjs ws-client.mjs _site/
           # The WASI test suite's cases and tools are made by npm test, for the tests only: the site does not carry them.
           rm -rf _site/fixtures/wasi-suite/cases _site/fixtures/wasi-suite/tools
           mkdir -p _site/machine && cp -r machine/base.json machine/sources.json machine/dist _site/machine/

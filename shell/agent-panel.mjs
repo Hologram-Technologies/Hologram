@@ -12,7 +12,9 @@ import { SEARCH } from "./agent-search.mjs";
 import { remoteMcp } from "./agent-mcp-client.mjs";
 import { ipfsApi } from "./prism-ipfs.mjs";
 import { githubTarget } from "./prism-github.mjs";
+import { BRIDGE_PORT } from "./agent-bridge.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
+export { bridgeLink } from "./agent-bridge.mjs";
 
 /** Where each provider's key goes (its host, header and prefix). */
 export const PROVIDERS = Object.freeze({
@@ -21,6 +23,8 @@ export const PROVIDERS = Object.freeze({
   gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "" },
 });
 const CLASSES = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
+/** Cursor's run modes, by the names the exec word takes (agent-grants.mjs holds the setting to these four). */
+const RUN_MODES = [["ask", "only when you say Run"], ["allowlist", "at once when listed below; else ask"], ["auto", "at once while off the network; else ask"], ["everything", "at once, always"]];
 export const EMPTY = Object.freeze({ schema: SETTINGS_SCHEMA, models: [], privacy: "private", allowed: "write", budget: { perDay: 200000 }, mcp: [], secrets: [] });
 
 function el(tag, props = {}, ...children) {
@@ -43,7 +47,7 @@ const nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g
  * holospace's κ the settings are for. `fetchTools(server)` is how a remote server is reached (remoteMcp over the
  * vault by default). Gives { settings(), refresh() }.
  */
-export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }) }) {
+export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null }) {
   let settings = (await readSettings(store, space)) ?? structuredClone(EMPTY);
   const status = el("p", { id: "agent-status", role: "status" });
   const tell = (text) => { status.textContent = text; };
@@ -88,11 +92,16 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   const privacy = select("agent-privacy", [["open", "open: any granted model"], ["private", "private: only models that keep nothing"], ["local", "local: never leaves this device"]], settings.privacy);
   const allowed = select("agent-allowed", CLASSES, settings.allowed);
   const budget = el("input", { id: "agent-budget", type: "number", min: "0", step: "1000", value: String(settings.budget.perDay) });
+  // How an agent's commands run (Cursor's run modes; the exec word decides each command from this): asked every
+  // time, at once when its name is on the list, at once while it stays off the network, or everything at once.
+  const runMode = select("agent-run-mode", RUN_MODES, settings.runMode ?? "ask");
+  const allowlist = el("input", { id: "agent-allowlist", type: "text", placeholder: "check build verify", autocomplete: "off", spellcheck: false, value: (settings.allowlist ?? []).join(" ") });
   const limits = el("form", { id: "agent-limits", on: { submit: async (event) => {
     event.preventDefault();
     const perDay = Number(budget.value);
-    await save({ ...settings, privacy: privacy.value, allowed: allowed.value, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
-  } } }, field("agent-privacy", "Your code", privacy), field("agent-allowed", "The agent may", allowed), field("agent-budget", "Tokens a day", budget), el("button", { type: "submit", text: "Save" }));
+    const names = allowlist.value.split(/[\s,]+/).filter(Boolean);
+    await save({ ...settings, privacy: privacy.value, allowed: allowed.value, runMode: runMode.value, allowlist: names, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
+  } } }, field("agent-allowed", "The agent may", allowed), field("agent-run-mode", "Its commands run", runMode), field("agent-allowlist", "Commands that run at once", allowlist), field("agent-privacy", "Your code", privacy), field("agent-budget", "Tokens a day", budget), el("button", { type: "submit", text: "Save" }));
 
   // Remote MCP servers: the host granted with no key, each tool classed by the person; an unclassed tool is refused.
   const mcpName = el("input", { id: "agent-mcp-name", type: "text", placeholder: "docs", autocomplete: "off", spellcheck: false });
@@ -192,6 +201,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     ipfsUrl.value = settings.publish?.ipfs ?? "";
     ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : settings.publish?.github ? `share publishes to github:${settings.publish.github}.` : "share hands the holo over as a file: nowhere to publish is named.";
     privacy.value = settings.privacy; allowed.value = settings.allowed; budget.value = String(settings.budget.perDay);
+    runMode.value = settings.runMode ?? "ask"; allowlist.value = (settings.allowlist ?? []).join(" ");
     mcpList.replaceChildren(...settings.mcp.map((m) => el("fieldset", { "data-server": m.name }, el("legend", { text: `${m.name}: ${m.url}` }),
       (m.tools ?? []).map((t) => field(`agent-mcp-${m.name}-${t}`, t, (() => {
         const s = select(`agent-mcp-${m.name}-${t}`, [["", "not allowed"], ...CLASSES], m.classes?.[t] ?? "");
@@ -204,15 +214,68 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       el("button", { type: "button", text: "Remove server", on: { click: async () => { await secrets.revoke(m.grant).catch(() => {}); save({ ...settings, mcp: settings.mcp.filter((x) => x.name !== m.name), secrets: (settings.secrets ?? []).filter((n) => n !== m.grant) }, `${m.name} removed.`); } } }))));
   }
 
+  // Outside agents (agent-bridge.mjs): an agent on this machine, through the bridge program the person runs. This
+  // page connects to that program on this machine alone, shows its fingerprint in full, and pairs only on the
+  // person's own press, with the class they choose. Shown only where the page offers a bridge.
+  const bridgePort = el("input", { id: "agent-bridge-port", type: "number", min: "1024", max: "65535", value: String(BRIDGE_PORT) });
+  const bridgeStatus = el("p", { id: "agent-bridge-status", role: "status" });
+  const bridgePair = el("div", { id: "agent-bridge-pair", hidden: true });
+  const bridgeOff = el("button", { id: "agent-bridge-disconnect", type: "button", text: "Disconnect", hidden: true, on: { click: () => bridge.close() } });
+  let bridgeAnswer = null;
+  const answerBridge = (value) => { const settle = bridgeAnswer; bridgeAnswer = null; bridgePair.hidden = true; bridgePair.replaceChildren(); settle?.(value); };
+  const askBridge = (fp) => new Promise((resolve) => {
+    bridgeAnswer = resolve;
+    bridgePair.replaceChildren(
+      el("p", { text: "A bridge on this machine asks to pair. Compare this with the fingerprint it printed when it started:" }),
+      el("code", { id: "agent-bridge-fingerprint", text: fp.match(/.{1,8}/g).join(" ") }),
+      el("p", {},
+        el("button", { id: "agent-bridge-read", type: "button", text: "Allow, read only", on: { click: () => answerBridge({ allowed: "read" }) } }),
+        el("button", { id: "agent-bridge-write", type: "button", text: "Allow to edit its branch", on: { click: () => answerBridge({ allowed: "write" }) } }),
+        el("button", { id: "agent-bridge-refuse", type: "button", text: "Refuse", on: { click: () => answerBridge(null) } })),
+    );
+    bridgePair.hidden = false;
+  });
+  const BRIDGE_SAYS = {
+    off: () => "Not connected.",
+    connecting: (s) => `Connecting to this machine's port ${s.port}…`,
+    unreachable: (s) => `Nothing answers on this machine's port ${s.port}. Start holospace-mcp-bridge, then connect.`,
+    pairing: () => "Waiting for your answer.",
+    paired: (s) => `Paired with ${s.bridge.slice(0, 16)}…: it may ${s.allowed === "write" ? "read, and edit its own branch for you to review" : "read only"}.`,
+    refused: (s) => `Not paired${s.reason ? `: ${s.reason}` : ""}.`,
+  };
+  const paintBridge = (s) => {
+    bridgeStatus.textContent = (BRIDGE_SAYS[s.at] ?? BRIDGE_SAYS.off)(s);
+    bridgeOff.hidden = !(s.at === "paired" || s.at === "pairing" || s.at === "connecting");
+    if (s.at !== "pairing" && bridgeAnswer) answerBridge(null); // the connection went away while the person was asked
+  };
+  const bridgeForm = el("form", { id: "agent-bridge-form", on: { submit: async (event) => {
+    event.preventDefault();
+    try { await bridge.connect(bridgePort.value, { approve: askBridge }); }
+    catch (error) { if (bridge.state().at === "off" || bridge.state().at === "connecting") bridgeStatus.textContent = `Not connected: ${error?.message ?? error}.`; }
+  } } }, field("agent-bridge-port", "Port on this machine", bridgePort), el("button", { id: "agent-bridge-connect", type: "submit", text: "Connect" }));
+  if (bridge) { bridge.onState(paintBridge); paintBridge(bridge.state()); }
+  const bridgeSection = bridge ? [
+    el("h3", { text: "Outside agents" }),
+    el("p", { text: "An agent on this machine, such as Claude Code or any MCP client, can work in this holospace through holospace-mcp-bridge, a program you run. This page connects to it on this machine only. Every call it makes is decided here, and what it writes lands on the agent's branch for you to review." }),
+    bridgeForm, bridgePair, bridgeStatus, bridgeOff,
+  ] : [];
+
   root.replaceChildren(
     el("p", { text: "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again." }),
+    // Cursor's own sections, in the order its settings list them (Agents, Models, Customize, as seen in the installed
+    // app on 2026-12-03: docs/cursor-parity-sources/cursor-ux.md section 9), so a person who knows its settings finds
+    // these; Publishing is Holospace's own. No section is shown that has nothing in it.
+    el("h2", { class: "agent-section", text: "Agents" }),
+    el("h3", { text: "Approvals and execution" }), limits,
+    ...bridgeSection,
+    el("h2", { class: "agent-section", text: "Models" }),
     el("h3", { text: "Keys" }), keyForm, keyList,
     el("h3", { text: "Models" }), modelForm, modelList,
-    el("h3", { text: "Limits" }), limits,
+    el("h2", { class: "agent-section", text: "Customize" }),
     el("h3", { text: "MCP servers" }), mcpForm, mcpList,
     el("h3", { text: "Web pages" }), webForm, webList,
     el("h3", { text: "Web search" }), searchForm,
-    el("h3", { text: "Publishing" }), ipfsNow, ipfsForm, githubForm,
+    el("h2", { class: "agent-section", text: "Publishing" }), ipfsNow, ipfsForm, githubForm,
     status,
   );
   paint();
