@@ -18,7 +18,7 @@ import { startWindows } from "./wm.mjs";
 import { startDesk } from "./desk.mjs";
 import { startQ } from "./q.mjs";
 import { desktopLocks } from "./polite-locks.mjs";
-import { startLockScreen, welcome } from "./lockscreen.mjs";
+import { startTray, welcome } from "./lockscreen.mjs";
 import { paintAvatar } from "./login.mjs";
 import { startPanels, PANELS } from "./panels.mjs";
 import { device, deviceRows } from "./device.mjs";
@@ -232,11 +232,8 @@ function boot() {
     }
   })();
 
-  // Where the mark rests: on the lock screen, where a computer shows its clock; once woken, in the account picture.
-  // Moving between them is the mark's own glide, so boot, lock screen and sign-in are one movement.
   const place = () => {
-    const target = body.classList.contains("locked") ? document.getElementById("ls-slot") ?? slot : slot;
-    const box = target.getBoundingClientRect();
+    const box = slot.getBoundingClientRect();
     mark.style.setProperty("--x", `${box.left + box.width / 2 - innerWidth / 2}px`);
     mark.style.setProperty("--y", `${box.top + box.height / 2 - innerHeight / 2}px`);
     mark.style.setProperty("--size", `${box.width}px`);
@@ -276,8 +273,6 @@ function boot() {
       setTimeout(() => { const where = desktopKey(); if (where && where !== restoredFor) { restoredFor = where; windows.restore(); } }, 900);
     });
     addEventListener("resize", place);
-    let wasLocked = body.classList.contains("locked");
-    new MutationObserver(() => { const now = body.classList.contains("locked"); if (now !== wasLocked) { wasLocked = now; place(); } }).observe(body, { attributes: true, attributeFilter: ["class"] });
     // Right after first paint: the runtime verifies the boot app and answers every decision the boot just made.
     const later = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
     later(() => verifyBoot([...decisions.values()], write, document.getElementById("proof")));
@@ -300,10 +295,8 @@ function boot() {
   const desktopKey = () => keyOf(who);
   const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
-  // Before anyone is in, the homepage is a computer's lock screen, then its sign-in screen (lockscreen.mjs).
-  body.classList.add("locked");
-  document.getElementById("lockscreen").hidden = false;
-  startLockScreen();
+  // Before anyone is in: one sign-in page over the wallpaper, with a computer's tray at the bottom right.
+  startTray();
   let wasIn = null;
   // The desktop's icons: apps, folders and a Trash, kept per account like the windows (desk.mjs).
   const desk = startDesk({
@@ -330,9 +323,8 @@ function boot() {
         welcome({ name: now.signedIn ? now.account.name : "Guest", paint: (el) => paintAvatar(el, now.signedIn ? now.account : null) });
       }
       wasIn = inSession;
-      if (inSession) { body.classList.remove("locked"); document.getElementById("lockscreen").hidden = true; }
       document.body.classList.toggle("in-session", inSession);
-      // The wallpaper is there from the lock screen on: sharp there, blurred behind sign-in, sharp again on the desktop.
+      // The wallpaper is there from the sign-in page on, and stays for the desktop.
       wallpaper.session(true);
       desk.load();
       const where = keyOf(now);

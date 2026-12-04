@@ -93,9 +93,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // met as its own page, as its window shows it.
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
-      // The homepage opens on its lock screen; a key wakes it to sign-in, as on a computer.
-      await page.keyboard.press("Space");
-      await page.waitForFunction(() => !document.body.classList.contains("locked"), null, { timeout: 10_000 });
       await page.click("#cta-guest");
       await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
       // From here on, what the agent's own page reaches is counted: the desktop before it asks only for its wallpaper.
