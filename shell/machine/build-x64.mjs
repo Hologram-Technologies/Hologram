@@ -19,6 +19,11 @@
 //                                       as machine/debian/root.sh makes them into <folder>, each used only
 //                                       with its pinned SHA-256; systemd boots it to a login prompt, and the
 //                                       snapshot is taken at root's shell as Alpine's is
+//   DEBIAN_ROOT=<folder> node machine/build-x64.mjs --debian-splash [--pin]
+//                                       Debian 13 with plymouth (base.json's debianSplash, root.sh's SPLASH=1):
+//                                       booted with `splash`, and the snapshot taken once plymouthd draws its
+//                                       theme on the display, early in the boot, so a page that resumes it
+//                                       sees the splash at once and boots the rest itself
 //
 // machine/build.mjs runs this as its last step. Run on its own, it adds its part to the manifest
 // machine/dist/machine.json already holds and leaves the rest as it is.
@@ -95,12 +100,13 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   const x64 = desktop
     ? { ...base.x64, ...own, mirror: { ...base.x64.mirror, list: own.mirrorList, packages: [...base.x64.mirror.packages, ...own.packages] } }
     : rooted
-      ? { ...base.x64, ...own, snapshot: own.snapshot ?? null, mirror: null, files: { ...(own.files ?? { "emulator.mjs": base.x64.files["emulator.mjs"], "emulator.wasm": base.x64.files["emulator.wasm"] }), ...own.root } }
+      ? { ...base.x64, ...own, snapshot: own.snapshot ?? null, mirror: null, files: { ...(own.files ?? base[own.emulatorOf]?.files ?? { "emulator.mjs": base.x64.files["emulator.mjs"], "emulator.wasm": base.x64.files["emulator.wasm"] }), ...own.root } }
       : own;
   await mkdir(at("./cache"), { recursive: true });
   await mkdir(at("./dist"), { recursive: true });
-  // An emulator pinned apart from x64's (own.files) is cached under the variant's name, so neither overwrites the other.
-  const prefix = rooted && own.files ? variant : "x64";
+  // An emulator pinned apart from x64's (own.files) is cached under the variant's name, so neither overwrites the other;
+  // one that is another variant's (own.emulatorOf) under that one's.
+  const prefix = rooted && own.files ? variant : rooted && own.emulatorOf ? own.emulatorOf : "x64";
   const files = {};
   for (const [name, { path, url, sha256: want }] of Object.entries(x64.files)) {
     // The root's files are read from the folder root.sh made (DEBIAN_ROOT), never copied into the cache.
@@ -203,6 +209,16 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
     const previous = JSON.parse(await readFile(at("./dist/machine.json"), "utf8").catch(() => "{}"));
     out = "\n" + (previous[variant]?.prompt ?? "");
     chunks = Math.round((x64.snapshot.instructions ?? 0) / CHUNK);
+  } else if (own.splash) {
+    // Not to a prompt: until plymouthd has drawn its theme in the middle of the screen, then `settle` more
+    // instructions of its animation. The rest of the boot is the page's to run.
+    for (let i = 1; ; i++) {
+      await until("plymouthd's splash", out.length, () => true);
+      if (i % 10 === 0 && drawnInMiddle(machine) >= own.splash.drawn) break;
+    }
+    console.log(`x86-64 splash: drawn after ${(chunks * CHUNK / 1e9).toFixed(1)} billion instructions, ${Math.round((performance.now() - started) / 1000)} s`);
+    for (let i = 0; i < own.splash.settle / CHUNK; i++) await until("plymouthd's splash", out.length, () => true);
+    await writeFile(at(`./dist/${variant}-splash.png`), screenPng(machine));
   } else {
   await until("Alpine's login prompt", 0, (o) => /login: $/.test(o));
   let mark = out.length;
@@ -272,12 +288,15 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   await writeFile(at("./dist/x64-emulator.mjs"), files["emulator.mjs"]);
   await writeFile(at("./dist/x64-emulator.wasm"), files["emulator.wasm"]);
   console.log(`machine/dist: ${snapshotFile} ${packed.length} bytes`);
-  const prompt = (out.match(/\n([^\n]*?# )$/) ?? [, ""])[1];
+  // A machine snapshotted mid-boot has no prompt yet: a page then types nothing at it (not even the date).
+  const prompt = own.splash ? null : (out.match(/\n([^\n]*?# )$/) ?? [, ""])[1];
   // The screen's place in RAM: the display's framebuffer is the top 8 MiB, its first line at `first`.
-  const mode = desktop ? machine.displayMode() : null;
-  const screen = mode ? { from: desktop.ram - 8 * 1024 * 1024 + mode[4] * mode[3] * 4, bytes: mode[1] * mode[3] * 4 } : null;
-  const named = await namedForm(emulator, machine, dec, enc, mirror, screen, x64.warm);
-  const display = desktop ? { width: desktop.width, height: desktop.height } : null;
+  const screened = desktop ?? (own.splash ? x64 : null);
+  const mode = screened ? machine.displayMode() : null;
+  const screen = mode ? { from: screened.ram - 8 * 1024 * 1024 + mode[4] * mode[3] * 4, bytes: mode[1] * mode[3] * 4 } : null;
+  const named = await namedForm(emulator, machine, dec, enc, mirror, screen, x64.warm, own.splash ? { hot: own.splash.hot / CHUNK, until: /login: $/, limit: LIMIT } : null);
+  if (own.splash) await splashBooted(machine, { until, enc, mark: () => out.length, out: () => out, variant });
+  const display = desktop ? { width: desktop.width, height: desktop.height } : own.splash ? { width: mode[0], height: mode[1] } : null;
   const record = await writeMachineRecord({ arch: x64.arch, module: files["emulator.mjs"], wasm: files["emulator.wasm"], packed, sha256: found.sha256, bytes: found.bytes, prompt, named, mirror: mirror?.label ?? null, display });
   console.log(`machine/dist/kappa: the machine is ${record}`);
   return {
@@ -425,7 +444,7 @@ const TRAIN_HEAT = Number(process.env.TRAIN_HEAT ?? 64);
  * piece, in the order the emulator lists names, PACK_PIECES to a pack). The page derives which pack holds
  * a piece from that same order, so no index is published.
  */
-async function namedForm(emulator, machine, dec, enc, mirror, screen = null, warmLines = null) {
+async function namedForm(emulator, machine, dec, enc, mirror, screen = null, warmLines = null, boot = null) {
   const [manifest, labels, pieces] = machine.suspendNamed();
   const byLabel = new Map(labels.map((l, i) => [l, pieces[i]]));
   const order = [];
@@ -458,7 +477,8 @@ async function namedForm(emulator, machine, dec, enc, mirror, screen = null, war
       if (until(out)) return;
     }
   };
-  await run(25);
+  // A machine snapshotted mid-boot (`boot`): its hot pack is its first `boot.hot` chunks, what the splash needs.
+  await run(boot?.hot ?? 25);
   // A machine with a screen: the pages its screen is drawn in are what a visitor sees first, but an idle
   // guest never reads them, so they are put in the hot pack by hand (RAM pages, kind 0, from the display's
   // first line to its last).
@@ -470,8 +490,13 @@ async function namedForm(emulator, machine, dec, enc, mirror, screen = null, war
     }
   }
   const idle = order.length;
-  // The first commands a visitor types, the system's own (base.json's `warm`), else Alpine's.
-  for (const line of warmLines ?? ["ls", "cat /etc/alpine-release; uname -m", "apk --version"]) {
+  // The first commands a visitor types, the system's own (base.json's `warm`), else Alpine's. A machine
+  // snapshotted mid-boot has none: its warm pack is the rest of its boot, to the login prompt.
+  if (boot) {
+    const begun = performance.now();
+    await run(Infinity, (o) => boot.until.test(o) || performance.now() - begun > boot.limit);
+    if (!boot.until.test(out)) throw new Error("the machine resumed by name did not finish booting:\n" + out.slice(-600));
+  } else for (const line of warmLines ?? ["ls", "cat /etc/alpine-release; uname -m", "apk --version"]) {
     probe.feed_input(enc.encode(line + "\n"));
     await run(150);
   }
@@ -513,6 +538,62 @@ async function namedForm(emulator, machine, dec, enc, mirror, screen = null, war
   };
 }
 
+// The share of the middle ninth of the screen that differs from its bottom-right corner: a splash drawn there,
+// where the console's cursor (top left) never reaches.
+function drawnInMiddle(machine) {
+  const mode = machine.displayMode();
+  if (!mode) return 0;
+  const [w, h, , line, first] = mode;
+  const fb = new Uint32Array(machine.framebuffer().slice().buffer);
+  const back = fb[(first + h - 1) * line + w - 1] & 0xffffff;
+  let differ = 0, all = 0;
+  for (let y = Math.floor(h / 3); y < (2 * h) / 3; y += 2) for (let x = Math.floor(w / 3); x < (2 * w) / 3; x += 2) {
+    all++;
+    if ((fb[(first + y) * line + x] & 0xffffff) !== back) differ++;
+  }
+  return differ / all;
+}
+
+/** The machine's screen as a PNG (RGB, 8 bits). */
+export function screenPng(machine) {
+  const [w, h, , line, first] = machine.displayMode();
+  const fb = new Uint32Array(machine.framebuffer().slice().buffer);
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = fb[(first + y) * line + x], o = y * (w * 3 + 1) + 1 + x * 3;
+    raw[o] = (p >> 16) & 255; raw[o + 1] = (p >> 8) & 255; raw[o + 2] = p & 255;
+  }
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(8); head.writeUInt32BE(data.length, 0); head.write(type, 4, "latin1");
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(Buffer.concat([head.subarray(4), data])) >>> 0, 0);
+    return Buffer.concat([head, data, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
+}
+
+/**
+ * The splash machine, after its snapshot: booted on to its login prompt, root logged in on the serial console, and
+ * asked whether plymouthd ran the Hologram theme and quit for the console, as the page will see it. The screen at
+ * the end is kept beside the splash's as <variant>-booted.png.
+ */
+async function splashBooted(machine, { until, enc, mark, out, variant }) {
+  let from = mark();
+  await until("the login prompt after the splash", from, (o) => /login: $/.test(o));
+  await writeFile(at(`./dist/${variant}-booted.png`), screenPng(machine));
+  from = mark();
+  machine.feed_input(enc.encode("root\n"));
+  await until("root's shell", from, (o) => /\n[^\n]*# $/.test(o));
+  from = mark();
+  machine.feed_input(enc.encode("cat /proc/cmdline; plymouth-set-default-theme; systemctl show -p Id -p ActiveState -p Result plymouth-start.service plymouth-quit-wait.service; journalctl -b -o cat -u plymouth-start.service | tail -3; echo splash-asked\n"));
+  await until("plymouth's state", from, (o) => /splash-asked\r?\n[^]*# $/.test(o));
+  const said = out().slice(from);
+  console.log(`x86-64 splash: after the boot\n${said}`);
+  if (!/\bsplash\b/.test(said) || !/^hologram\r?$/m.test(said) || !/Id=plymouth-start\.service\r?\nActiveState=(inactive|active)\r?\nResult=success/.test(said)) {
+    throw new Error("plymouthd did not run the Hologram theme in this boot:\n" + said);
+  }
+}
+
 export async function writeMachineRecord({ arch, module, wasm, packed, sha256: whole, bytes, prompt, named, mirror = null, display = null }) {
   await mkdir(at("./dist/kappa"), { recursive: true });
   const put = async (content) => { const name = label(content); await writeFile(at(`./dist/kappa/${name.slice(7)}`), content); return name; };
@@ -546,7 +627,7 @@ export async function writeMachineRecord({ arch, module, wasm, packed, sha256: w
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const pinning = process.argv.includes("--pin");
-  const variant = process.argv.includes("--desktop") ? "x64desktop" : process.argv.includes("--debian") ? "debian" : "x64";
+  const variant = process.argv.includes("--desktop") ? "x64desktop" : process.argv.includes("--debian-splash") ? "debianSplash" : process.argv.includes("--debian") ? "debian" : "x64";
   const base = JSON.parse(await readFile(at("./base.json"), "utf8"));
   const part = await buildX64(base, { pinning, variant });
   if (pinning) {
