@@ -82,7 +82,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       });
       assert.deepEqual(out.first, { created: 7, changed: 0, moved: 6, removed: 0, kept: 0 });
       assert.match(out.html, /<main data-slot="page" data-surface-id="home">/);
-      assert.match(out.html, /<button data-slot="button" data-surface-id="add" type="button" data-variant="brand">Add habit<\/button>/);
+      assert.match(out.html, /<button data-slot="button" data-surface-id="add" id="add" type="button" data-variant="brand">Add habit<\/button>/, "a control's element id is its DOM id too");
       assert.match(out.html, /<h2 data-surface-id="title">Habits<\/h2>/, "a plain heading carries no slot");
       assert.match(out.html, /<ul data-slot="list" data-surface-id="habits"><li data-slot="list-item" data-surface-id="walk">Walk<\/li>/);
       assert.deepEqual(out.second, { created: 0, changed: 1, moved: 0, removed: 0, kept: 6 });
