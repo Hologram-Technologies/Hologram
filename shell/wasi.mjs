@@ -131,6 +131,8 @@ const transpilerLabel = async () => (transpiler ??= (async () => {
   return `blake3:${blake3Hex(new TextEncoder().encode(JSON.stringify([JCO.version, JCO.files])))}`;
 })());
 let transpileRetries = 0;
+// How long to wait before asking a trapped transpile again, in ms: one entry for each further ask.
+const TRANSPILE_PAUSES = [250, 1000, 3000];
 /** How many transpiles were asked a second time because the first was refused. */
 export const wasiTranspileRetries = () => transpileRetries;
 /** A component's bytes to { js, modules, imports, exports }, from this page's memory or a worker that runs jco. */
@@ -172,11 +174,18 @@ export async function transpileComponent(bytes, { jspi = jspiAvailable(), worker
     return out;
   } finally { await port.end(); }
   };
-  const out = await once().catch((error) => {
-    if (error?.code !== "wasi.component") throw error;
-    transpileRetries += 1;
-    return once();
-  });
+  // A transpile is a function of the bytes alone, so asking again is safe. WebKit traps inside jco when the memory of
+  // the workers before this one is not yet given back (seen in streaks, each on a component it transpiles a moment
+  // later), so a trap is asked again after a pause, a little longer each time.
+  let out;
+  for (let turn = 0; ; turn += 1) {
+    try { out = await once(); break; } catch (error) {
+      const again = error?.code === "wasi.component" ? turn < 1 : error?.code === "engine.trap" && turn < TRANSPILE_PAUSES.length;
+      if (!again) throw error;
+      transpileRetries += 1;
+      if (error.code === "engine.trap") await new Promise((done) => setTimeout(done, TRANSPILE_PAUSES[turn]));
+    }
+  }
   const kept = Object.freeze({ js: out.js, modules: out.modules, imports: Object.freeze(out.imports), exports: Object.freeze(out.exports), address: key.split(":jspi")[0] });
   transpiled.set(key, kept);
   while (transpiled.size > CACHE_ENTRIES) transpiled.delete(transpiled.keys().next().value);

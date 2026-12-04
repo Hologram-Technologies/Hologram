@@ -11,6 +11,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { reloadOffline, restore } from "./offline-reload.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -303,7 +304,9 @@ async function open(page, source) {
   await page.fill("#source", source);
   await page.evaluate(() => { window.holospace.opened = null; });
   await page.click("#open button");
-  await page.waitForFunction(() => window.holospace.opened !== null);
+  // 90 s, not the default 30: on a runner under load WebKit has taken longer than 30 s to open one app of 27, and the
+  // test then failed on the wait and not on anything the page said. A page that never answers still fails.
+  await page.waitForFunction(() => window.holospace.opened !== null, null, { timeout: 90_000 });
   return page.evaluate(() => window.holospace.opened);
 }
 
@@ -314,7 +317,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const context = await browser.newContext();
       const page = await context.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const kernels = await page.evaluate(() => window.holospace.kernels);
@@ -383,7 +386,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
 
@@ -470,7 +473,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const space = () => page.evaluate(() => window.holospace.space);
@@ -535,7 +538,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
 
@@ -591,7 +594,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
@@ -669,7 +672,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
@@ -752,7 +755,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 420_000 };
@@ -837,7 +840,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       // Firefox boots v64's Alpine in about six minutes on a desktop (measured 353 s), more on CI's runners.
@@ -906,7 +909,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 600_000 };
@@ -984,7 +987,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const step = async (request) => {
@@ -1043,7 +1046,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
@@ -1137,7 +1140,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const context = await browser.newContext();
       const page = await context.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const first = await open(page, "./fixtures/Calculator.holo");
@@ -1148,7 +1151,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // The same browser, a new page, the link alone.
       const linked = await context.newPage();
-      linked.on("pageerror", (error) => errors.push(String(error)));
+      linked.on("pageerror", noting(errors));
       await linked.goto(`${shellUrl}${href}`);
       await linked.waitForFunction(() => window.holospace?.opened?.verdict !== undefined || window.holospace?.opened?.error !== undefined);
       const opened = await linked.evaluate(() => window.holospace.opened);
@@ -1192,7 +1195,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await (await browser.newContext()).newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       await page.evaluate(() => navigator.serviceWorker.ready);
@@ -1226,7 +1229,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.reload();
       await ready(page);
       assert.equal(await marked(), "later");
-      await page.waitForFunction(async (expected) => { const held = (await caches.keys()).filter((key) => key.startsWith("holospace-shell-")); return held.length === 1 && held[0] === expected; }, `${first[0]}-later`);
+      // Asked until it is so. Not page.waitForFunction with an async function: that is given a promise, takes it for a
+      // yes at once, and so waits for nothing.
+      const heldReleases = () => page.evaluate(async () => (await caches.keys()).filter((key) => key.startsWith("holospace-shell-")));
+      let heldNow = await heldReleases();
+      for (let i = 0; i < 100 && !(heldNow.length === 1 && heldNow[0] === `${first[0]}-later`); i++) { await page.waitForTimeout(100); heldNow = await heldReleases(); }
+      assert.deepEqual(heldNow, [`${first[0]}-later`], "the earlier release is gone and the later one is the only one held");
       assert.equal(await page.isVisible("#release"), false);
 
       // With no network at all, the visit still opens and still verifies an app it holds.
@@ -1249,7 +1257,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       for (const [fixture, title] of [["./fixtures/evaluator-loan.holo", "Loan approval"], ["./fixtures/evaluator-seat.holo", "Seat booking"]]) {
@@ -1314,7 +1322,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const holo = new Uint8Array(await readFile(join(root, "fixtures/evaluator-loan.holo")));
       const address = standIn.labelOf(holo);
       const link = `${url}space.html#app=${address}&holo=./fixtures/evaluator-loan.holo&ide=${standIn.label}&source=${ideUrl}stand-in/`;
@@ -1465,7 +1473,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const holo = new Uint8Array(await readFile(join(root, "fixtures/Calculator.v6.holo")));
       const sha = createHash("sha256").update(holo).digest("hex");
       const ready = () => page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
@@ -1492,7 +1500,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(`${url}other-page.html`);
       await page.waitForFunction(() => window.library !== undefined);
       const run = await page.evaluate(async () => {
@@ -1569,7 +1577,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(`${url}other-page.html`);
       await page.waitForFunction(() => window.library !== undefined);
       const run = await page.evaluate(async () => {
@@ -1598,7 +1606,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       const tab = async () => {
         const page = await context.newPage();
-        page.on("pageerror", (error) => errors.push(String(error)));
+        page.on("pageerror", noting(errors));
         await page.goto(`${url}other-page.html`);
         await page.waitForFunction(() => window.library !== undefined);
         await page.evaluate(async () => { window.h = await window.library.openHolospace(); window.heard = []; window.h.store.onWritable((now) => window.heard.push(now)); });
@@ -1661,7 +1669,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage();
       const errors = [];
       const missing = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       page.on("response", (response) => { if (response.status() === 404) missing.push(new URL(response.url()).pathname); });
       await page.goto(`${url}carried/page.html`);
       await page.waitForFunction(() => window.library !== undefined);
@@ -1706,7 +1714,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(`${url}other-page.html`);
       await page.waitForFunction(() => window.library !== undefined);
       const result = await page.evaluate(async () => {
@@ -1772,7 +1780,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       let slowest = 0;
       let mounted = 0;
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       for (const app of corpus.apps) {
         const opened = await open(page, `sha256:${app.sha256} ./corpus/holos/${app.sha256}.holo`);
         assert.equal(opened.verdict, "verified", `${app.name}${opened.error ? `: ${opened.error}` : ""}`);
@@ -1813,7 +1821,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const app = corpus.apps[3];
@@ -1866,7 +1874,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const file = join(root, "fixtures/evaluator-loan.holo");
       const address = standIn.labelOf(new Uint8Array(await readFile(file)));
       await page.goto(`${url}space.html#app=${address}`);
@@ -1904,7 +1912,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/SessionProbe.holo"))));
       const n = (count) => "hex:" + count.toString(16).padStart(8, "0");
       await page.goto(`${url}space.html#app=${address}&holo=./fixtures/SessionProbe.holo`);
@@ -1932,7 +1940,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
       const opened = Date.now();
       // holo-linux names a catalog of machines; #os=alpine opens its Alpine Linux without the picker.
@@ -2015,8 +2023,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      page.on("crash", () => console.log(`# ${name}: the page crashed ${Date.now() - opened} ms after it was opened`));
       const opened = Date.now();
       await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 180_000 });
@@ -2028,6 +2037,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(state.machine.arch, "x86_64");
       assert.equal(state.machine.byName, true, "the machine was resumed by name");
       console.log(`# ${name}: holo-linux's Debian running ${Date.now() - opened} ms after the page was opened (machine: fetch ${state.machine.fetchMs}, emulator ${state.machine.loadMs}, hot pack and resume ${state.machine.resumeMs}; hot pack ${(state.machine.hotBytes / 1e6).toFixed(1)} MB)`);
+      // The machine's counts as the questions start: its instructions since boot are not this page's.
+      const before = await page.evaluate(() => window.holospace.machineStatus());
       const asked = Date.now();
       // What the console showed meanwhile and how the machine stood, said if the answer is not Debian's.
       await page.evaluate(() => { window.__seen = ""; window.holospace.terminal((text) => { window.__seen += text; }); });
@@ -2041,6 +2052,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       console.log(`# ${name}: systemd's verdict ${Date.now() - asked} ms after the first question`);
       const kept = await page.evaluate(async () => { await window.holospace.ask("echo kept-$((6*7)) > /root/kept.txt"); return window.holospace.ask("cat /root/kept.txt"); });
       assert.equal(kept, "kept-42", "the machine keeps what an earlier command did");
+      // How the published compiled code came in (fetched, unpacked, compiled by the browser, installed) and how much
+      // of the guest ran compiled: the figures that decide how fast the machine is in this browser.
+      const run = await page.evaluate(() => window.holospace.machineStatus());
+      const insns = (run.run?.insns ?? 0) - (before.run?.insns ?? 0);
+      const compiledInsns = (run.blocks?.blockInsns ?? 0) - (before.blocks?.blockInsns ?? 0);
+      // The emulator's own time: a part of RAM fetched on the spot stalls it, and that is the network's, not its speed.
+      const stalled = (run.demandedMs ?? 0) - (before.demandedMs ?? 0);
+      const ms = (run.run?.ms ?? 0) - (before.run?.ms ?? 0) - stalled;
+      console.log(`# ${name}: Debian's compiled code: fetched ${run.compiledFetchedAt ?? "-"} ms, unpacked ${run.compiledUnpackedAt ?? "-"}, module ${run.compiledModuleAt ?? "-"}, installed ${run.compiledAt ?? "-"}${run.compiledError ? `, error ${run.compiledError}` : ""}`);
+      console.log(`# ${name}: while asked: ${(insns / 1e6).toFixed(0)} M instructions, ${(100 * compiledInsns / Math.max(1, insns)).toFixed(1)}% of them compiled, ${(insns / Math.max(1, ms) / 1e3).toFixed(1)} M/s running; ${stalled} ms stalled on ${(run.demanded ?? 0) - (before.demanded ?? 0)} parts fetched on the spot (${(run.retries ?? 0) - (before.retries ?? 0)} refused)`);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
@@ -2071,7 +2092,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/template.proof.holo"))));
       await page.goto(`${url}space.html#app=${address}&holo=./fixtures/template.proof.holo`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
@@ -2175,7 +2196,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const proved = new Uint8Array(await readFile(join(root, "fixtures/template.proof.holo")));
       const address = standIn.labelOf(proved);
       const unproved = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/loan.v6.holo"))));
@@ -2262,7 +2283,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const ready = () => page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
       await page.goto(`${url}space.html#bundle=${bundle}&from=${url}store/`);
       await ready();
@@ -2293,7 +2314,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const context = await browser.newContext();
       const page = await context.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const seen = (p) => p.evaluate(() => ({ error: window.holospace.error, verdict: window.holospace.verdict, app: window.holospace.app?.address, store: window.holospace.store }));
       await page.goto(`${url}space.html#holo://${label}?from=${url}store/`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
@@ -2334,7 +2355,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const ready = (target) => target.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
       // From the shell's own origin, the page goes to the app's.
       await page.goto(`http://localhost:${port}/space.html#app=${loan}&holo=./fixtures/loan.v6.holo`);
@@ -2367,7 +2388,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await (await browser.newContext({ colorScheme: "light" })).newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/evaluator-loan.holo"))));
       await page.goto(`${url}space.html#app=${address}&holo=./fixtures/evaluator-loan.holo`);
       await page.waitForFunction(() => window.holospace?.ready === true && document.documentElement.classList.contains("framed"), null, { timeout: 60_000 });
@@ -2419,7 +2440,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const visit = async () => {
         await page.goto(`${url}other-page.html`);
         await page.waitForFunction(() => window.library !== undefined);
@@ -2460,7 +2481,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await (await browser.newContext()).newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const holo = await readFile(join(root, "fixtures/old-toolchain/app.holo"));
       const sha256 = createHash("sha256").update(holo).digest("hex");
       const ide = `&ide=${realIde.label}&source=${ideUrl}real/`;

@@ -17,6 +17,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { servePreview } from "../preview/serve.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -91,7 +92,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const a = await context.newPage();
       const b = await context.newPage();
       const errors = [];
-      for (const page of [a, b]) page.on("pageerror", (error) => errors.push(String(error)));
+      for (const page of [a, b]) page.on("pageerror", noting(errors));
       for (const page of [a, b]) await page.goto(`http://127.0.0.1:${app.address().port}/app.html`);
 
       // Join the two pages.

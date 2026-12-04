@@ -278,7 +278,10 @@ const early = LABEL.test(asked.get("app") ?? "") && asked.get("holo")
 // it again only looks for a new release.
 const OPEN_WAIT_MS = 20_000;
 let registered = null;
-const keepForOffline = () => (registered ??= "serviceWorker" in navigator ? navigator.serviceWorker.register(scriptURL("./sw.js")).then(() => navigator.serviceWorker.ready).catch(() => {}) : Promise.resolve());
+// A page that is being left registers nothing: the fetch of sw.js would only be cut short, and the next page does it.
+let leaving = false;
+addEventListener("pagehide", () => { leaving = true; });
+const keepForOffline = () => (leaving ? Promise.resolve() : registered ??= "serviceWorker" in navigator ? navigator.serviceWorker.register(scriptURL("./sw.js")).then(() => navigator.serviceWorker.ready).catch(() => {}) : Promise.resolve());
 /** The first screen is drawn (the start page, the app's View, or the editor): what is kept for offline may begin. */
 let saidOpened;
 const whenOpened = new Promise((resolve) => { saidOpened = resolve; });
@@ -400,7 +403,9 @@ async function begin() {
   mark("verdict");
   say("verdict", opened.verdict === "verified" ? `Verified: ${opened.replay.passed} of ${opened.replay.total} of its own examples give their recorded answer.` : `Not run: judged ${opened.verdict}${opened.error ? ` (${opened.error})` : ""}.`);
   $("verdict").dataset.state = opened.verdict === "verified" ? "good" : "bad";
-  if (opened.name) { say("name", opened.name); document.title = opened.name; }
+  // The tab is named for the app it opened. A new project has no app of its own yet (it opens the starter, named
+  // "app"), so its tab keeps the page's own name, Hologram.
+  if (opened.name) { say("name", opened.name); if (!asked.has("new")) document.title = opened.name; }
   // The frame says the same: the app's name, its address, and the verdict on its bytes and examples.
   if (opened.name) frame.setAttribute("name", opened.name);
   frame.setAttribute("live", location.href);

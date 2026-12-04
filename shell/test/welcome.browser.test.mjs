@@ -11,6 +11,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { labelOf } from "../store.mjs";
+import { noting } from "./page-errors.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -52,7 +53,9 @@ const fitted = () => {
 };
 
 // A page opened anew at an address: a link that differs only after the # does not load the page again by itself.
-const fresh = async (page, address) => { await page.goto("about:blank"); await page.goto(address); };
+// 90 s for the load, not the default 30: WebKit on a runner under load has timed out here on three runs of three
+// different pull requests, and passed when run again.
+const fresh = async (page, address) => { await page.goto("about:blank"); await page.goto(address, { timeout: 90_000 }); };
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: a holospace with no app named opens on an editor's start page that fits the window and is never scrolled`, async () => {
@@ -60,7 +63,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       await page.goto(`${url}space.html`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
       assert.deepEqual(await page.evaluate(() => [window.holospace.welcome, window.holospace.error, document.getElementById("welcome").hidden]), [true, null, false]);
@@ -95,7 +98,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", noting(errors));
       const visit = async () => {
         await page.goto("about:blank");
         // The bare root opens the agent-first home (home.mjs; held by test/agents.browser.test.mjs). #new is its IDE link.
