@@ -301,9 +301,11 @@ body.in-session #wall::after { background: linear-gradient(180deg, rgba(0, 0, 0,
 #on-btn:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.4); }
 #on-btn .ic { width: 22px; height: 22px; }
 .login { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 20px 4vh; }
-.slot { width: 96px; height: 96px; margin-bottom: 40px; flex: 0 0 auto; }
+.slot { width: 96px; height: 96px; margin-bottom: 42px; flex: 0 0 auto; }
 h1 { margin: 0; font-size: clamp(44px, 7vw, 92px); line-height: 0.98; font-weight: 600; letter-spacing: -0.05em; background: linear-gradient(180deg, #fff 35%, rgba(255, 255, 255, 0.6)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.lede { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6); margin: 26px 0 36px; max-width: 26em; font-size: clamp(15px, 1.3vw, 18px); color: var(--ink-2); }
+.lede { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6); margin: 16px 0 42px; max-width: 26em; font-size: clamp(15px, 1.4vw, 18px); font-weight: 450; letter-spacing: 0.01em; color: rgba(255, 255, 255, 0.68); }
+/* The wordmark: HOLOGRAM in capitals, widely spaced, under the H. Its size is the mark's divided by φ. */
+.wordmark { font-size: clamp(26px, 3.4vw, 46px); line-height: 1; font-weight: 600; letter-spacing: 0.38em; text-transform: uppercase; margin-right: -0.38em; background: linear-gradient(180deg, #fff 30%, rgba(255, 255, 255, 0.72)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 /* The two ways in, side by side and the same size: one bright, one glass, both crisp at any pixel density. */
 .cta .btn { width: 200px; height: 48px; border-radius: 12px; font: 500 15px/1 var(--sans); letter-spacing: -0.01em; transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.25s ease, transform 0.12s ease; }
