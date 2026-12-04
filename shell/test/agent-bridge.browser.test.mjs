@@ -45,6 +45,8 @@ const open = (page) => page.evaluate(async () => {
   const kernels = await openKernels({ holoBytes: await bytes(pinned.holo), pin: pinned.blake3, sha256: pinned.sha256, vectors: pinned.vectors, onDemand: onDemandOf(pinned, bytes) });
   const store = openStore(memoryBacking(new Map()), kernels);
   const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true }); live.fs.writeFile("/workspace/hello.txt", "hi\n");
+  // A Prism project, the person's: an agent writes only its LexLean modules (HK-71).
+  live.fs.mkdir("/workspace/app", { recursive: true }); live.fs.writeFile("/workspace/app/prism.toml", "[app]\nname = \"app\"\n"); live.fs.writeFile("/workspace/app/model.lex.tex", "% a model\n");
   const branch = await openBranch({ kernels, store, live, session: "bridge-ui" });
   const tools = agentTools({ kernels, branch, store });
   const enc = new TextEncoder();
@@ -120,10 +122,13 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       await page.waitForSelector("#agent-bridge-fingerprint");
       await page.click("#agent-bridge-write");
       await says(/Paired with .*edit its own branch/);
-      const write = await call({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "write_file", arguments: { path: "hello.txt", content: "changed\n" } } });
+      const write = await call({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "write_file", arguments: { path: "app/model.lex.tex", content: "% changed\n" } } });
       assert.equal(write.result.isError, false, JSON.stringify(write));
-      const files = await page.evaluate(() => { const d = new TextDecoder(); return [d.decode(globalThis.branch.vfs.fs.readFile("/workspace/hello.txt")), d.decode(globalThis.live.fs.readFile("/workspace/hello.txt"))]; });
-      assert.deepEqual(files, ["changed\n", "hi\n"], "the branch has the change; the person's file does not");
+      const files = await page.evaluate(() => { const d = new TextDecoder(); return [d.decode(globalThis.branch.vfs.fs.readFile("/workspace/app/model.lex.tex")), d.decode(globalThis.live.fs.readFile("/workspace/app/model.lex.tex"))]; });
+      assert.deepEqual(files, ["% changed\n", "% a model\n"], "the branch has the change; the person's file does not");
+      // Anything but a LexLean module is refused to the agent, whatever its pairing (HK-71).
+      const other = await call({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "write_file", arguments: { path: "hello.txt", content: "no\n" } } });
+      assert.equal(other.result.isError, true, JSON.stringify(other));
 
       // A refusal pairs nothing, and the bridge is told.
       await page.click("#agent-bridge-disconnect");
