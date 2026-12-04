@@ -15,7 +15,7 @@
 // Browser access, checked 2026-12-01 by a preflight from https://hologram-technologies.github.io and a keyless POST:
 // api.anthropic.com allows any origin, and answers a POST with Access-Control-Allow-Origin only when the request
 // carries anthropic-dangerous-direct-browser-access (sent below); api.openai.com and generativelanguage.googleapis.com
-// allow the origin with their key headers. So all three are reached directly, with no relay (D6).
+// allow the origin with their key headers. All three answered the same preflight from https://gethologram.ai on 2026-12-04. So all three are reached directly, with no relay (D6).
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
