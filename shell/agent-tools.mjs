@@ -12,6 +12,7 @@ import { filesOf } from "./agent-branch.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { openIndex } from "./agent-index.mjs";
 import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surface.mjs";
+import { reachOf } from "./agent-plugins.mjs";
 
 /** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
 const COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...(c.variants ? { variants: c.variants } : {}), ...(c.text ? { text: true } : {}), ...(c.kids ? { children: true } : {}), ...(c.action ? { action: true } : {}) }]));
@@ -70,6 +71,9 @@ export const TOOLS = Object.freeze({
   // written back as the module's canonical LexLean on the branch. One renderer draws every surface in Prism's catalogue.
   "surface.read": { effect: "read", description: "Read an interface: a surface module of the model (app/src/<Name>Surface.lex.tex) as the tree the person sees, each element's id, component (slot), text, variant and action, with the components a surface may use and their variants. Change it with surface.patch, never with write_file.", schema: obj({ path: str("the surface module, relative to the workspace") }) },
   "surface.patch": { effect: "write", description: "Change an interface, or start one, by patches applied in order: {set: id, field: text|variant|action|slot, value}, {add: {id, parent, slot, text?, variant?, action?}, after?: id}, {move: id, parent, after?: id}, {remove: id}. The module is written again on your branch as canonical LexLean; a patch that would break the surface is refused and nothing changes. Every element names its slot (a component surface.read lists). To start one, give module (its LexLean name, e.g. HomeSurface) and add the root first with parent \"\", in one call: {module: \"HomeSurface\", path: \"app/src/HomeSurface.lex.tex\", patches: [{add: {id: \"home\", parent: \"\", slot: \"page\"}}, {add: {id: \"title\", parent: \"home\", slot: \"heading\", text: \"Habits\"}}, {add: {id: \"add\", parent: \"home\", slot: \"button\", text: \"Add habit\", variant: \"brand\", action: \"habit add\"}}]}. An action is a request line the app's model answers.", schema: obj({ path: str("the surface module, relative to the workspace"), patches: { type: "array", items: { type: "object" }, description: "the patches, in order" }, module: str("the module's name, only when starting a new surface") }, ["path", "patches"]) },
+  // Plugins (agent-plugins.mjs): Q may propose installing a holo of the workspace as a plugin; the extend word decides,
+  // and it waits for the person's yes. The installed plugins' own tools are offered beside these, each with its class.
+  "plugins.install": { effect: "write", description: "Propose installing a Prism app (.holo) of the workspace as one of your plugins: it must verify with every vector replayed, offer only what the person granted, and the person says yes before it is installed. Its tools are offered to you from your next turn.", schema: obj({ holo: str("the .holo, relative to the workspace") }) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
@@ -108,7 +112,10 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null }) {
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null }) {
+  // The person's plugins' tools (agent-plugins.mjs), read again before each request that offers tools (refresh).
+  let pluginTools = new Map();
+  const refresh = async () => { pluginTools = new Map(plugins ? (await plugins.tools()).filter((t) => !TOOLS[t.name]).map((t) => [t.name, t]) : []); };
   // The knowledge base over the branch (knowledge.mjs): brought to the branch's files before each search; a file it
   // has seen is not read again (its digest is found by its address). The hits of this request are kept for citing.
   let base = knowledge;
@@ -126,9 +133,50 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   // Remote MCP servers' tools (agent-mcp-client.mjs), each with the class the person gave it, "other" if none.
   const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
   // A lexlean-mcp tool not carried out here only reads: it is answered with why, and what to use instead.
-  const effectOf = (name) => TOOLS[name]?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
+  const effectOf = (name) => TOOLS[name]?.effect ?? pluginTools.get(name)?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
   const rel = (p) => String(p ?? "").replace(/^\/+/, "");
+  /** A surface module on the branch, patched and written again as canonical LexLean (surface.patch and plugins). */
+  async function patchSurface(path, patches, module = "") {
+    if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
+    const at = `${root}/${path}`;
+    const held = branch.vfs.fs.exists(at) ? readSurface(dec.decode(branch.vfs.fs.readFile(at))) : null;
+    const name = held?.module ?? String(module ?? "");
+    const elements = applyPatch(held?.elements ?? [], Array.isArray(patches) ? patches : []);
+    await branch.write(path, writeSurface({ module: name, elements }));
+    return { written: path, module: name, elements: elements.length };
+  }
+  const candidates = new Map();
+  /** A holo of the branch read as a plugin, once per request: what install is judged on and what it installs. */
+  const candidate = async (holo) => {
+    const path = rel(holo);
+    if (!candidates.has(path)) {
+      const at = `${root}/${path}`;
+      if (!path.endsWith(".holo") || !branch.vfs.fs.exists(at)) return null;
+      const bytes = branch.vfs.fs.readFile(at);
+      candidates.set(path, { bytes, read: await plugins.read(bytes) });
+    }
+    return candidates.get(path);
+  };
   async function runOne(name, input) {
+    const own = pluginTools.get(name);
+    if (own) {
+      const answer = await plugins.call(own.plugin, name, input);
+      if (own.effect !== "write") return answer;
+      // A write tool answers surface patches; "$parent" is the element the call named. They land on the branch as
+      // LexLean, through the one writer, and a patch that would break the surface is refused with nothing written.
+      let patches;
+      try { patches = JSON.parse(answer); } catch { return { error: "plugin.answer", message: `${name} answered no patches` }; }
+      const parent = String(input.parent ?? "");
+      const fill = (v) => (v === "$parent" ? parent : v);
+      return patchSurface(rel(input.path), patches.map((p) => (p?.add ? { ...p, add: Object.fromEntries(Object.entries(p.add).map(([k, v]) => [k, fill(v)])) } : p)));
+    }
+    if (name === "plugins.install") {
+      if (!plugins) return { error: "this session has no plugins" };
+      const c = await candidate(input.holo);
+      if (!c) return { error: "plugins.install", message: "give a .holo of the workspace" };
+      const out = await plugins.install(c.bytes, { origin: "agent", consent: true });
+      return out.answer === "load" ? { installed: out.manifest.name, label: out.label, tools: out.manifest.tools.map((t) => `${t.name} (${t.class})`) } : { error: `extend ${out.answer}`, message: out.why ?? "the plugin was not installed" };
+    }
     const far = remote().get(name);
     if (far) { const out = await far.server.call(name, input); await taintBy("thirdparty"); return out; }
     if (!TOOLS[name] && Object.hasOwn(UNSUPPORTED, name)) return { error: "notsupported", message: UNSUPPORTED[name] };
@@ -163,13 +211,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     if (name === "surface.read" || name === "surface.patch") {
       const path = rel(input.path);
       if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
+      if (name === "surface.patch") return patchSurface(path, input.patches, input.module);
       const at = `${root}/${path}`;
       const held = branch.vfs.fs.exists(at) ? readSurface(dec.decode(branch.vfs.fs.readFile(at))) : null;
-      if (name === "surface.read") return held ? { module: held.module, tree: treeOf(held.elements), components: COMPONENTS } : { error: "not found" };
-      const module = held?.module ?? String(input.module ?? "");
-      const elements = applyPatch(held?.elements ?? [], Array.isArray(input.patches) ? input.patches : []);
-      await branch.write(path, writeSurface({ module, elements }));
-      return { written: path, module, elements: elements.length };
+      return held ? { module: held.module, tree: treeOf(held.elements), components: COMPONENTS } : { error: "not found" };
     }
     if (name === "delete_file") { await branch.remove(rel(input.path)); return { deleted: rel(input.path) }; }
     if (name === "read_rule") {
@@ -233,6 +278,15 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         answers[i] = said === "save" ? "ok" : said === "ask" ? "ask" : `remember ${said}`;
         continue;
       }
+      if (answers[i] === "ok" && c.name === "plugins.install" && plugins) {
+        // A plugin Q proposes is the extend word's (HK-79): verified, within the grant, and on the person's yes.
+        const found = await candidate(c.input?.holo);
+        if (!found) continue;
+        const s = await (plugins.settings?.() ?? {});
+        const said = await askAll(kernels, [["extend", { kind: "plugin", origin: "agent", pin: "held", trust: s.trust === "not" ? "not" : "granted", reach: found.read.manifest ? reachOf(found.read.manifest, s) : "wider", proof: found.read.proof, consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+        answers[i] = said === "load" ? "ok" : said === "ask" ? "ask" : `extend ${said}`;
+        continue;
+      }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
       const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(runMode) ? runMode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
@@ -253,6 +307,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
 
   /** The knowledge sources this request was given, and whether an answer is grounded in them (HK-67). */
   const grounding = async (answer) => (hits.length && base ? { ...(await base.cite(answer, hits)), sources: hits.map((h) => ({ n: h.n, path: h.path, ...(h.page ? { page: h.page } : {}), ...(h.line ? { line: h.line } : {}), ...(h.marked ? { marked: h.marked } : {}) })) } : null);
-  const sourcesReset = () => { hits.length = 0; };
-  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, list: () => [...toolList(), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))], session });
+  const sourcesReset = () => { hits.length = 0; candidates.clear(); };
+  const all = () => [...toolList(), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
+  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, list: all, effectOf, session });
 }

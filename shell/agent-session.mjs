@@ -73,6 +73,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   }
   async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [], named = {}, use: chosen = model } = {}) {
     system = [system, await rules(files, named)].filter(Boolean).join("\n\n");
+    if (withTools) await tools.refresh?.();
     const out = await callModel({ kernels, vault, store, provider: chosen.provider, grant: chosen.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });
     budget.left -= out.usage.input + out.usage.output;
     if (p.pack.untrusted) await tools.taintBy?.("remote");

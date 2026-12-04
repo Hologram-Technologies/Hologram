@@ -124,9 +124,17 @@ jobs:
       - name: Verify the interface model
         working-directory: ui
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # Q's first plugin, in plugins/surface-kit/ (made by npx prism-code init): its manifest and tools are its model's
+      # answers (docs/Q-HARNESS.md). The shell ships its holo in shell/plugins/; installing it verifies it again.
+      - name: Build the surface-kit plugin
+        working-directory: plugins/surface-kit
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the surface-kit plugin
+        working-directory: plugins/surface-kit
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # build writes CONFORMANCE.md from model/ids.toml; the committed bytes must be that output (R1).
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md
+        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md plugins/surface-kit/CONFORMANCE.md
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
       - name: Collect the shell's compatibility corpus
         working-directory: shell
