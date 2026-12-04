@@ -98,7 +98,8 @@ export function placeNew(count, area) {
 }
 
 export function startWindows({ layer, dock, onChange = () => {}, key = () => null }) {
-  const area = () => ({ x: 8, y: TOP + 8, w: innerWidth - 16, h: innerHeight - TOP - DOCK - 16 });
+  // The space windows use: the screen below the bar, with a thin 4px margin.
+  const area = () => ({ x: 4, y: TOP + 4, w: innerWidth - 8, h: innerHeight - TOP - DOCK - 8 });
   const open = new Map(); // id -> { el, frame, box, max, min, snap }
   let z = 10;
   const narrow = () => innerWidth < 720;
