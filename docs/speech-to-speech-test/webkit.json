@@ -1,0 +1,504 @@
+{
+ "browser": "webkit",
+ "version": "26.0",
+ "prefer": "best",
+ "gpuAsked": false,
+ "runs": 5,
+ "load": {
+  "kernelMs": 121.42000000000002,
+  "totalMs": 15054.580000000002,
+  "hw": {
+   "threads": 1,
+   "gpu": false,
+   "f16": false,
+   "cores": 8
+  },
+  "plan": {
+   "threads": 1,
+   "gpu": false,
+   "f16": false,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebAssembly",
+   "llm": "WebAssembly",
+   "notes": [],
+   "loadMs": 14888.94
+  },
+  "stages": [
+   [
+    "Loading speech recognition (1 thread)…",
+    165.64
+   ],
+   [
+    "Loading the voice…",
+    1924.6200000000003
+   ],
+   [
+    "Loading the language model…",
+    7171.74
+   ]
+  ],
+  "files": {
+   "kernels/holospace-kernel.holo": 1932141,
+   "kernels/holospace-voice-kernel.holo": 1049455,
+   "test/.models/ort.wasm.bundle.min.mjs": 77024,
+   "test/.models/ort-wasm-simd-threaded.wasm": 14848852,
+   "test/.models/silero_vad.onnx": 2243022,
+   "test/.models/moonshine_encoder.onnx": 7937661,
+   "test/.models/moonshine_decoder.onnx": 20243286,
+   "test/.models/moonshine_tokenizer.json": 3761754,
+   "test/.models/misaki_us_gold.json": 3000469,
+   "test/.models/misaki_us_silver.json": 3099517,
+   "test/.models/kokoro_tokenizer.json": 3497,
+   "test/.models/kokoro_af_heart.bin": 522240,
+   "test/.models/kokoro_q8f16.onnx": 86033585,
+   "test/.models/wllama.index.js": 196172,
+   "test/.models/wllama.wasm": 10838652,
+   "test/.models/wllama-compat.wasm": 17641894,
+   "test/.models/qwen2.5-0.5b-instruct-q4_0.gguf": 428730208
+  },
+  "isolated": true,
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+ },
+ "stages": {
+  "jfk": {
+   "vadMsPerFrame": 0.48244897959183547,
+   "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+   "sttMs": 767.760000000002,
+   "audioS": 11,
+   "ttsMs": 6095.579999999998,
+   "ttsAudioS": 4,
+   "ttsRtf": 1.5238949999999996
+  },
+  "question": {
+   "vadMsPerFrame": 0.43880597014927547,
+   "text": "What is the capital of France?",
+   "sttMs": 149.13999999999942,
+   "audioS": 2.175,
+   "ttsMs": 6313.700000000001,
+   "ttsAudioS": 4,
+   "ttsRtf": 1.5784250000000002
+  }
+ },
+ "onset": {
+  "question": {
+   "vad": 480,
+   "bargeVad": 640
+  },
+  "jfk": {
+   "vad": 576,
+   "bargeVad": 768
+  }
+ },
+ "turns": {
+  "question": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 554.8799999999974,
+      "transcript": 722.4800000000032,
+      "sttAlone": 166.6999999999971,
+      "firstToken": 3094.519999999997,
+      "firstClause": 3546.5,
+      "firstAudio": 7102.6600000000035
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 550.739999999998,
+      "transcript": 690.2200000000012,
+      "sttAlone": 139.41999999999825,
+      "firstToken": 1610.7200000000012,
+      "firstClause": 2077.3399999999965,
+      "firstAudio": 5505.299999999996
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 555.9000000000015,
+      "transcript": 712.4199999999983,
+      "sttAlone": 156.5,
+      "firstToken": 1693.1599999999962,
+      "firstClause": 2159.019999999997,
+      "firstAudio": 5639.3399999999965
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 539.1399999999849,
+      "transcript": 681.9799999999959,
+      "sttAlone": 142.36000000000058,
+      "firstToken": 1537.9199999999983,
+      "firstClause": 1990.1199999999808,
+      "firstAudio": 5442.099999999991
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 544.7599999999948,
+      "transcript": 724.6999999999971,
+      "sttAlone": 179.8399999999965,
+      "firstToken": 1729.6600000000035,
+      "firstClause": 2205.0599999999977,
+      "firstAudio": 5861.3399999999965
+     },
+     "audioS": 2.3,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 550.739999999998,
+    "transcript": 712.4199999999983,
+    "sttAlone": 156.5,
+    "firstToken": 1693.1599999999962,
+    "firstClause": 2159.019999999997,
+    "firstAudio": 5639.3399999999965,
+    "gap": null,
+    "audioS": 2.3
+   }
+  },
+  "jfk": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "I can provide information about the capital of France, but I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "firstClause": "I can provide information about the capital of France,",
+     "ms": {
+      "endpoint": 92.94000000000233,
+      "transcript": 312.4800000000105,
+      "sttAlone": 219.54000000000815,
+      "firstToken": 1297.8800000000192,
+      "firstClause": 2040.9200000000128,
+      "firstAudio": 7431.880000000019
+     },
+     "audioS": 11.7,
+     "sounds": 3,
+     "gapsMs": [
+      5611.299999999988,
+      6650.5
+     ],
+     "heardBack": " But I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "I can provide information about the capital of France, but I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "firstClause": "I can provide information about the capital of France,",
+     "ms": {
+      "endpoint": 92.63999999999942,
+      "transcript": 294.61999999999534,
+      "sttAlone": 201.50000000001455,
+      "firstToken": 1375.2400000000052,
+      "firstClause": 2104.8399999999965,
+      "firstAudio": 7361.419999999998
+     },
+     "audioS": 11.7,
+     "sounds": 3,
+     "gapsMs": [
+      5656.779999999999,
+      6584.219999999972
+     ],
+     "heardBack": " But I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "I can provide information about the capital of France, but I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "firstClause": "I can provide information about the capital of France,",
+     "ms": {
+      "endpoint": 92.90000000002328,
+      "transcript": 268.27999999999884,
+      "sttAlone": 174.8399999999965,
+      "firstToken": 6218.080000000016,
+      "firstClause": 7032.679999999993,
+      "firstAudio": 12540.100000000006
+     },
+     "audioS": 11.7,
+     "sounds": 3,
+     "gapsMs": [
+      5992.919999999984,
+      6885.399999999994
+     ],
+     "heardBack": " But I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "I can provide information about the capital of France, but I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "firstClause": "I can provide information about the capital of France,",
+     "ms": {
+      "endpoint": 31.380000000004657,
+      "transcript": 191.79999999998836,
+      "sttAlone": 159.61999999999534,
+      "firstToken": 9030.779999999999,
+      "firstClause": 9939.959999999992,
+      "firstAudio": 15645.700000000012
+     },
+     "audioS": 11.7,
+     "sounds": 3,
+     "gapsMs": [
+      6120.380000000034,
+      6831.079999999987
+     ],
+     "heardBack": " But I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "I can provide information about the capital of France, but I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "firstClause": "I can provide information about the capital of France,",
+     "ms": {
+      "endpoint": 31.140000000043074,
+      "transcript": 225.48000000001048,
+      "sttAlone": 193.55999999999767,
+      "firstToken": 11639.320000000007,
+      "firstClause": 12518.900000000052,
+      "firstAudio": 17998.880000000005
+     },
+     "audioS": 11.7,
+     "sounds": 3,
+     "gapsMs": [
+      6002.200000000012,
+      6509.040000000037
+     ],
+     "heardBack": " But I don't have the capability to do any actions for you. If you need help with something related to France, I'd be happy to help.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 92.63999999999942,
+    "transcript": 268.27999999999884,
+    "sttAlone": 193.55999999999767,
+    "firstToken": 6218.080000000016,
+    "firstClause": 7032.679999999993,
+    "firstAudio": 12540.100000000006,
+    "gap": 6314.7100000000355,
+    "audioS": 11.7
+   }
+  }
+ },
+ "pauses": {
+  "heard": [
+   "I saw my fellow Americans.",
+   "As not.",
+   "What your country can do for you",
+   "What ask what you can do for your country?"
+  ],
+  "bargeIns": 3,
+  "states": [
+   "listening",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "idle"
+  ]
+ },
+ "barge": {
+  "fired": true,
+  "msFromSecondSpeechStart": 712.2999999999884,
+  "answerHadLeftMs": 712.1199999999953,
+  "stops": 1,
+  "cutSound": true,
+  "playedAfterCut": 0,
+  "stateAfter": "hearing"
+ },
+ "ide": {
+  "asked": {
+   "answer": "ask",
+   "size": 135000000
+  },
+  "started": "listening",
+  "stopped": "stopped",
+  "heard": "What is the capital of France?",
+  "typedSpoken": false,
+  "plan": {
+   "threads": 1,
+   "gpu": false,
+   "f16": false,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebAssembly",
+   "llm": null,
+   "notes": [],
+   "loadMs": 6815.4400000000605
+  },
+  "ms": {
+   "heard": 716.859999999986,
+   "firstToken": 1131.0999999999767,
+   "firstAudio": 6508.879999999946
+  },
+  "sounds": 3,
+  "gapsMs": [
+   5276.0800000000745,
+   2773.359999999986
+  ],
+  "heardBack": "The build passed and all three theorems approved. The Move Word refuses an occupied square. Nothing else changed.",
+  "states": [
+   "listening",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "speaking",
+   "listening",
+   "idle"
+  ]
+ },
+ "errors": []
+}

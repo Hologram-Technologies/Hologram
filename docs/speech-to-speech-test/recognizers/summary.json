@@ -1,0 +1,156 @@
+{
+ "distil-small.en": {
+  "key": "distil-small.en",
+  "model": "distil-whisper/distil-small.en",
+  "opts": {
+   "device": "webgpu",
+   "dtype": "fp32"
+  },
+  "loadS": 44.2,
+  "wer": 26.1,
+  "errs": 250,
+  "total": 958,
+  "exact": 6,
+  "utterances": 67,
+  "rtf": 0.508,
+  "medianMs": 2476,
+  "p90Ms": 3284,
+  "meanSeconds": 5.1
+ },
+ "moonshine-base-q8": {
+  "key": "moonshine-base-q8",
+  "model": "onnx-community/moonshine-base-ONNX",
+  "opts": {
+   "device": "wasm",
+   "dtype": "q8"
+  },
+  "loadS": 20.1,
+  "wer": 33.5,
+  "errs": 321,
+  "total": 958,
+  "exact": 4,
+  "utterances": 67,
+  "rtf": 0.064,
+  "medianMs": 281,
+  "p90Ms": 570,
+  "meanSeconds": 5.1
+ },
+ "parakeet-native-t4": {
+  "key": "parakeet-native",
+  "model": "parakeet (voice-engines.mjs, onnxruntime-web 1.31.1)",
+  "opts": {
+   "threads": 4
+  },
+  "loadS": 4.4,
+  "wer": 20.6,
+  "errs": 197,
+  "total": 958,
+  "exact": 13,
+  "utterances": 67,
+  "rtf": 0.094,
+  "medianMs": 421,
+  "p90Ms": 829,
+  "meanSeconds": 5.1
+ },
+ "parakeet-v3-wasm-int8-1thread": {
+  "key": "parakeet-v3-wasm-int8",
+  "model": "parakeet-tdt-0.6b-v3",
+  "opts": {
+   "backend": "wasm",
+   "encoderQuant": "int8",
+   "decoderQuant": "int8"
+  },
+  "loadS": 29.6,
+  "wer": 20.8,
+  "errs": 199,
+  "total": 958,
+  "exact": 13,
+  "utterances": 67,
+  "rtf": 0.241,
+  "medianMs": 1127,
+  "p90Ms": 2023,
+  "meanSeconds": 5.1
+ },
+ "parakeet-v3-wasm-int8": {
+  "key": "parakeet-v3-wasm-int8",
+  "model": "parakeet-tdt-0.6b-v3",
+  "opts": {
+   "backend": "wasm",
+   "encoderQuant": "int8",
+   "decoderQuant": "int8"
+  },
+  "loadS": 47,
+  "wer": 20.8,
+  "errs": 199,
+  "total": 958,
+  "exact": 13,
+  "utterances": 67,
+  "rtf": 0.13,
+  "medianMs": 586,
+  "p90Ms": 1020,
+  "meanSeconds": 5.1
+ },
+ "whisper-base.en": {
+  "key": "whisper-base.en",
+  "model": "onnx-community/whisper-base.en",
+  "opts": {
+   "device": "webgpu",
+   "dtype": {
+    "encoder_model": "fp32",
+    "decoder_model_merged": "q4"
+   }
+  },
+  "loadS": 44.4,
+  "wer": 30.8,
+  "errs": 295,
+  "total": 958,
+  "exact": 6,
+  "utterances": 67,
+  "rtf": 0.106,
+  "medianMs": 503,
+  "p90Ms": 738,
+  "meanSeconds": 5.1
+ },
+ "whisper-large-v3-turbo": {
+  "key": "whisper-large-v3-turbo",
+  "model": "onnx-community/whisper-large-v3-turbo",
+  "opts": {
+   "device": "webgpu",
+   "dtype": {
+    "encoder_model": "fp16",
+    "decoder_model_merged": "q4f16"
+   }
+  },
+  "loadS": 93.3,
+  "wer": 20.7,
+  "errs": 198,
+  "total": 958,
+  "exact": 11,
+  "utterances": 67,
+  "rtf": 0.426,
+  "medianMs": 2110,
+  "p90Ms": 2715,
+  "meanSeconds": 5.1
+ },
+ "whisper-small.en": {
+  "key": "whisper-small.en",
+  "model": "onnx-community/whisper-small.en",
+  "opts": {
+   "device": "webgpu",
+   "dtype": {
+    "encoder_model": "fp32",
+    "decoder_model_merged": "q4"
+   }
+  },
+  "loadS": 36.4,
+  "wer": 27.8,
+  "errs": 266,
+  "total": 958,
+  "exact": 8,
+  "utterances": 67,
+  "rtf": 0.239,
+  "medianMs": 1166,
+  "p90Ms": 1589,
+  "meanSeconds": 5.1
+ }
+}

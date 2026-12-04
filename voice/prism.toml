@@ -1,0 +1,11 @@
+[application]
+name = "holospace-voice-kernel"
+version = "0.1.0"
+description = "The Holospace voice kernel: what the voice loop may do (microphone, transcription, speech, recordings), its turn-taking, what the IDE's voice relays, and where each engine runs, loaded when the person first presses the microphone."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]
