@@ -126,10 +126,21 @@ jobs:
       - name: The shell's kernels, open path, host and compatibility
         working-directory: shell
         run: npm test
+      # Where the site is published: the custom domain when the repository has one (gethologram.ai), else its github.io
+      # address. The frame and kernel.html name it absolutely, and github.io's redirect to a custom domain carries no CORS
+      # header, so they must name the address the site is served at. A pull request is not published: github.io stands in.
+      - name: Configure Pages
+        id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - name: The site's address
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: echo "SITE=${BASE_URL:-https://hologram-technologies.github.io/holospace}" >> "$GITHUB_ENV"
       - name: Assemble the shell
         working-directory: shell
         run: |
-          npm run precache
+          PRISM_FRAME_HOST="${SITE}/frame/published/" npm run precache
           npm run machine
           mkdir _site
           cp -r index.html home.mjs home.css desktop.mjs wallpaper.mjs account.mjs login.mjs qr.mjs wm.mjs desk.mjs q.mjs q device.mjs panels.mjs polite-locks.mjs enterprise.mjs feedback.mjs plymouth.mjs plymouth favicon.svg console.html agents.html agents-start.mjs agents.bundle.mjs agents-panel.html agents-panel.css agents-panel-shim.js space.html space-start.mjs view.html trusted-types.mjs space.bundle.mjs space.mjs player.mjs adopt.mjs source.mjs ide.mjs ide-bridge.mjs reprove.mjs stores.mjs origin.mjs hash.mjs hash receipt.mjs lean-kernel shell.css shell.mjs worker.bundle.mjs holospace.mjs holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs library.json worker.mjs kernel.mjs open.mjs host.mjs view.mjs store.mjs kappa.mjs hologram.mjs store-worker.mjs session.mjs workspace.mjs workspace-store.mjs workbench.mjs machine-worker.mjs machine-pieces.mjs machine-net.mjs router-extension.mjs machine-v64-worker.mjs machine-app.mjs machine-display.mjs sw.js precache.json kernels vendor fixtures dev.mjs events.mjs signatures.mjs trust process.mjs prism-shell.mjs http.mjs wasi.mjs wasi-host.mjs wasi-http.mjs wasi-worker.bundle.mjs wasi-jco.bundle.mjs wasi terminal.mjs terminal-session.mjs terminal worker-start.mjs backing.mjs toolchain-pin.mjs toolchain.mjs toolchain-job.mjs toolchain-init.mjs toolchain starter relay.mjs device-sync.mjs link.mjs kappa-stream.mjs net-kernel.mjs open-elsewhere.mjs port-share.mjs mcp-peer.mjs agent-net.mjs share-link.mjs net-reach.mjs diagnostics.mjs blocking.mjs derived.mjs vfs.mjs api.mjs semver.mjs resolve.mjs tree.mjs wc-snapshot.mjs persist.mjs install.mjs kappa-remote.mjs kernel-worker.bundle.mjs agent-panel.bundle.mjs agent-page.bundle.mjs secret-worker.bundle.mjs ide-extension agent-context.mjs agent-grants.mjs agent-kernel.mjs agent-providers.mjs agent-secrets.mjs prism-audit.mjs prism-github.mjs prism-ipfs.mjs api.d.ts github.mjs jsh.mjs network.mjs node node-host.mjs node-worker.bundle.mjs npm.mjs preview preview-host.mjs project.html project.mjs sdk.d.ts sdk.mjs ws-client.mjs agent-embed.mjs agent-local.mjs agent-models.mjs agent-pieces.mjs ide-voice.mjs voice.mjs voice-audio.mjs voice-echo.mjs voice-engines.mjs voice-kokoro-gpu.mjs voice-local.mjs voice-pocket.mjs voice-turn.mjs voice-models.mjs voice-tts-worker.mjs models _site/
@@ -161,7 +172,7 @@ jobs:
           mkdir -p site/home && cp home/app/.prism/site/app.holo home/app/.prism/site/app.holo.json site/home/
           # The theme's builder is a build step, not a page.
           rm -f site/plymouth/build.mjs
-          open="./space.html#app=${address}&holo=https://hologram-technologies.github.io/holospace/app.holo"
+          open="./space.html#app=${address}&holo=${SITE}/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
       - name: Sign the holo's build provenance
         if: github.event_name != 'pull_request'
@@ -192,9 +203,6 @@ jobs:
               --notes "The Holospace library as published from commit ${GITHUB_SHA}: library.json names each file by its BLAKE3 label and size. Asset names are flat; library.json gives each file's path (kernel.json and the kernel holos belong in kernels/). These addresses do not change." \
               library.json holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs kernels/kernel.json kernels/*.holo
           fi
-      - name: Configure Pages
-        if: github.event_name != 'pull_request'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
       - name: Upload the page
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9

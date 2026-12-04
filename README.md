@@ -7,11 +7,11 @@ AI editors write code and hope the tests catch what is wrong. Cursor, the one th
 
 Hologram is an AI-first IDE that runs whole in one browser tab, with no backend of ours. Its agent does not edit code. It edits a model of your app, written in LexLean (a language whose claims Lean can prove), and Lean's kernel (the small program that checks a proof) judges that model in the tab before anything is shown. Code is derived from the model and is never edited by hand or by an agent.
 
-To see it, open [the published page](https://hologram-technologies.github.io/holospace/space.html) and choose New Project. Nothing is installed.
+To see it, open [the published page](https://gethologram.ai/space.html) and choose New Project. Nothing is installed.
 
 Status: early, and not a product yet. What is proved, tested, measured and not done is kept apart [below](#status).
 
-On the name: the product is Hologram and its IDE is Holo Build. This repository is still named `holospace`, and the code, the page and the older documents say Holospace. The repository will be renamed; until then every address here is the one that works today.
+On the name: the product is Hologram and its IDE is Holo Build. This repository is still named `holospace`, and the code, the page and the older documents say Holospace. The repository will be renamed. The site is published at https://gethologram.ai/, which does not change with the repository's name; its GitHub Pages address, https://hologram-technologies.github.io/holospace/, redirects there.
 
 [Try it](#try-it) · [Why it is different](#why-it-is-different) · [How it fits together](#how-it-fits-together) · [Check and build](#check-and-build-this-repository) · [Measured](#measured) · [Status](#status) · [Where things are](#where-things-are) · [Security and governance](#security-and-governance) · [Licence](#licence)
 
@@ -19,13 +19,13 @@ On the name: the product is Hologram and its IDE is Holo Build. This repository 
 
 In the tab, with nothing installed:
 
-1. Open <https://hologram-technologies.github.io/holospace/space.html>.
+1. Open <https://gethologram.ai/space.html>.
 2. Choose New Project. Holo Build opens on an empty workspace.
 3. Open its Terminal and type `prism-code init`.
 
 The starter app's files appear and its model, `app/src/App.lex.tex`, opens. The status bar reads `1/1 proved · 1/1 examples`: Lean's kernel proved the model's one theorem in your tab. From there `prism-code check`, `build`, `verify` and `run` are the verbs you would type on a machine; [shell/README.md](shell/README.md) lists where the two differ. Seen on the published page on 2026-12-03, in one Chromium browser on Windows.
 
-The site's root, <https://hologram-technologies.github.io/holospace/>, opens the kernel console today: open any `.holo` (a Prism app, one self-verifying archive), list the registered apps, or boot Linux in the tab.
+The site's root, <https://gethologram.ai/>, opens the kernel console today: open any `.holo` (a Prism app, one self-verifying archive), list the registered apps, or boot Linux in the tab.
 
 On your own machine, with Node.js 22 or later, the same toolchain starts a new Prism app:
 
