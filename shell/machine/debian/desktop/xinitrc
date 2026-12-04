@@ -1,0 +1,7 @@
+#!/bin/sh
+# The desktop the Grok box runs, and no more: Xfce's panel and terminal, under its window manager, on a
+# background of its own colour (no desktop program draws one).
+xsetroot -solid "#2b3440"
+xfce4-panel &
+xfce4-terminal &
+exec xfwm4

@@ -7,8 +7,12 @@
 //   kept        { label, reason, why? }          a build was not taken: the reason the judgement gave
 //   error       { code, message, label? }        something failed that is not a decision: typed by its code
 //   view-error  { kind, message, stack?, path }  the View's page threw, rejected or logged an error (view.mjs)
+//   machine:progress  { phase, fraction }        an app's machine came that far: record, fetch, resume, stream, ready; 0 to 1
+//   machine:screen    { width, height }          its screen drew its first frame
+//   machine:ready     { answered }               its shell answers at its prompt (answered: false if not in time)
+//   workspace-error   { message }                its /workspace could not be kept as the holospace's (machine-workspace.mjs)
 
-export const SPACE_EVENTS = Object.freeze(["ready", "replace", "kept", "error", "view-error"]);
+export const SPACE_EVENTS = Object.freeze(["ready", "replace", "kept", "error", "view-error", "machine:progress", "machine:screen", "machine:ready", "workspace-error"]);
 
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 
