@@ -20,7 +20,7 @@ import { startQ } from "./q.mjs";
 import { desktopLocks } from "./polite-locks.mjs";
 import { welcome } from "./lockscreen.mjs";
 import { paintAvatar } from "./login.mjs";
-import { startPanels, PANELS } from "./panels.mjs";
+import { startPanels, PANELS, BEFORE_SESSION } from "./panels.mjs";
 import { device, deviceRows } from "./device.mjs";
 import { startEnterprise } from "./enterprise.mjs";
 import { startFeedback } from "./feedback.mjs";
@@ -293,7 +293,7 @@ function boot() {
   let who = null; // the login state, as login.mjs last told it
   const keyOf = (now) => (now?.signedIn && now.account?.prism ? `holo.windows:${now.account.prism}` : null);
   const desktopKey = () => keyOf(who);
-  const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
+  const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, bar: () => (document.body.classList.contains("in-session") ? 32 : 0), onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
   let wasIn = null;
   // The desktop's icons: apps, folders and a Trash, kept per account like the windows (desk.mjs).
@@ -391,7 +391,7 @@ function boot() {
   startDesktop({ showLog: () => toggle(true), status: systemFacts });
   // The menus' own items open in windows of their own once the desktop is the person's (panels.mjs).
   const panels = startPanels({ windows, facts: systemFacts, prepare: { wallpaper: () => wallpaper.prepare() } });
-  const pop = (id) => { if (document.body.classList.contains("in-session") && PANELS[id]) panels.open(id); else try { document.getElementById(id).showPopover(); } catch { /* open */ } };
+  const pop = (id) => { if (PANELS[id] && (document.body.classList.contains("in-session") || BEFORE_SESSION.includes(id))) panels.open(id); else try { document.getElementById(id).showPopover(); } catch { /* open */ } };
   // Q, the voice assistant: its orb in the corner, and the desktop's acts in its hands (q.mjs).
   startQ({
     desktop: { windows, desk, wallpaper, panels, facts: systemFacts, pop, click: (selector) => document.querySelector(selector)?.click() },
