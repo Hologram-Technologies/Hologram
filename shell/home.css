@@ -539,16 +539,6 @@ body:not(.in-session) .login { text-shadow: 0 2px 22px rgba(0, 0, 0, 0.45); }
 .who { margin: 0; font-size: calc(var(--b) * 1.618); font-weight: 600; letter-spacing: -0.01em; color: #fff; }
 .who[hidden], .login .wordmark[hidden] { display: none; }
 #greeter { background: transparent; }
-/* The tray before the desktop: the network, the battery, power, at the bottom right. */
-.pre-tray { position: fixed; right: 22px; bottom: 18px; z-index: 5; display: flex; align-items: center; gap: 18px; color: #fff; font-size: 13px; opacity: 0; transition: opacity 0.6s ease; }
-body.up:not(.in-session) .pre-tray { opacity: 1; }
-body.in-session .pre-tray { pointer-events: none; }
-.pre-tray .ic { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; }
-.pre-tray #pt-net.off { opacity: 0.45; }
-.pre-tray #pt-bat { display: inline-flex; align-items: center; gap: 6px; }
-.pre-tray #pt-bat[hidden] { display: none; }
-.pre-tray button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: #fff; cursor: pointer; }
-.pre-tray button:hover { background: rgba(255, 255, 255, 0.12); }
 /* Welcome: the person's picture and name, the dots going round, then the desktop. */
 #welcome { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 14vh; gap: 14px; color: #fff; background: rgba(0, 0, 0, 0.2); backdrop-filter: blur(44px) saturate(1.2); -webkit-backdrop-filter: blur(44px) saturate(1.2); transition: opacity 0.6s ease; }
 #welcome[hidden] { display: none; }

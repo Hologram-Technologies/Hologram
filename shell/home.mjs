@@ -18,7 +18,7 @@ import { startWindows } from "./wm.mjs";
 import { startDesk } from "./desk.mjs";
 import { startQ } from "./q.mjs";
 import { desktopLocks } from "./polite-locks.mjs";
-import { startTray, welcome } from "./lockscreen.mjs";
+import { welcome } from "./lockscreen.mjs";
 import { paintAvatar } from "./login.mjs";
 import { startPanels, PANELS } from "./panels.mjs";
 import { device, deviceRows } from "./device.mjs";
@@ -295,8 +295,6 @@ function boot() {
   const desktopKey = () => keyOf(who);
   const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
-  // Before anyone is in: one sign-in page over the wallpaper, with a computer's tray at the bottom right.
-  startTray();
   let wasIn = null;
   // The desktop's icons: apps, folders and a Trash, kept per account like the windows (desk.mjs).
   const desk = startDesk({

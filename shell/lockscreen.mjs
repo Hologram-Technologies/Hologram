@@ -1,5 +1,4 @@
-// What a computer shows before the desktop, on the homepage's one sign-in page: the tray at the bottom right (the
-// network, the battery and power) and, once the person is in, a moment of Welcome before the desktop.
+// What a computer shows once the person is in, before the desktop: a moment of Welcome.
 
 /** The clock's words: "21:50" and "Friday, 4 December", in the visitor's own locale. */
 export function clockText(now = new Date(), locale = undefined) {
@@ -7,18 +6,6 @@ export function clockText(now = new Date(), locale = undefined) {
     time: now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
     date: now.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }),
   };
-}
-
-/** The tray before the desktop: the network, the battery, and power. */
-export function startTray() {
-  const $ = (id) => document.getElementById(id);
-  const net = () => { $("pt-net").classList.toggle("off", !navigator.onLine); };
-  addEventListener("online", net); addEventListener("offline", net); net();
-  navigator.getBattery?.().then((b) => {
-    const paint = () => { $("pt-bat").hidden = false; $("pt-bat-pct").textContent = `${Math.round(b.level * 100)}%`; };
-    b.addEventListener("levelchange", paint); paint();
-  }).catch(() => {});
-  $("pt-power").addEventListener("click", () => $("off-btn")?.click());
 }
 
 /** A moment of Welcome, as a computer shows once the person is in: their picture and name, then the desktop. */
