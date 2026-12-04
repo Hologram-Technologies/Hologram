@@ -555,60 +555,65 @@ body:not(.in-session) .login { text-shadow: 0 2px 22px rgba(0, 0, 0, 0.45); }
 @keyframes orbit { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .spinner i { animation: none; } }
 
-/* The sign-in page, as Hologram Technologies' own site has it: the Earth turning on the right, the H and the name top
-   left, the headline and one way in on the left, the © line at the foot. Archivo is the site's face (SIL OFL). */
-@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("./media/archivo-latin.woff2") format("woff2"); }
-body:not(.in-session) { --page: oklch(0.19 0.004 60); --fg: oklch(0.97 0.002 60); --muted: oklch(0.72 0.004 60); background: var(--page); }
+/* The sign-in page, in the manner of spacex.com: the Earth turning full height on the right, the H and the HOLOGRAM
+   wordmark top left with the site's links beside them in small bold capitals, the headline low on the left, one
+   outlined way in, monochrome. D-DIN (Datto, SIL OFL) is the face, self-hosted with its licence. */
+@font-face { font-family: "D-DIN"; font-style: normal; font-weight: 400; font-display: swap; src: url("./media/d-din.woff2") format("woff2"); }
+@font-face { font-family: "D-DIN"; font-style: normal; font-weight: 700; font-display: swap; src: url("./media/d-din-bold.woff2") format("woff2"); }
+body:not(.in-session) { --page: #000; --fg: rgb(240, 240, 250); --muted: rgba(240, 240, 250, 0.7); --line: rgba(240, 240, 250, 0.35); --din: "D-DIN", Arial, Verdana, sans-serif; background: var(--page); }
 body.up:not(.in-session) #wall { opacity: 0; }
-body:not(.in-session) #credit, body:not(.in-session) .foot-links { display: none; }
+body:not(.in-session) #credit { display: none; }
 body:not(.in-session) #greeter::before { display: none; }
-#earth { position: fixed; top: 0; bottom: 0; right: 0; z-index: 0; width: 100%; overflow: hidden; background: var(--page) url("./media/earth-poster.jpg") 55% 30% / cover no-repeat; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+#earth { position: fixed; top: 0; bottom: 0; right: 0; z-index: 0; width: 100%; overflow: hidden; background: #000 url("./media/earth-poster.jpg") 55% 30% / cover no-repeat; opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
 body.up:not(.in-session) #earth { opacity: 1; }
 body.in-session #earth { visibility: hidden; }
 #signin-video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 55% 30%; transform: scale(1.08); }
 #earth::before, #earth::after { content: ""; position: absolute; inset: 0; }
-#earth::before { background: linear-gradient(30deg, var(--page) 0%, var(--page) 24%, oklch(0.19 0.004 60 / 0.85) 40%, oklch(0.19 0.004 60 / 0.48) 60%, oklch(0.19 0.004 60 / 0.18) 80%, oklch(0.19 0.004 60 / 0.05) 94%, transparent 100%); }
-.login { position: fixed; inset: 0; display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-start; text-align: left; padding: 64px 20px 80px; font-family: "Archivo", var(--sans); color: var(--fg); }
-.lockup { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 20px; display: flex; align-items: center; gap: 8px; }
-.login .lockup .slot { width: 32px; height: 32px; margin: 0; }
-.lockup-name { font: 600 18px/1.5 "Archivo", var(--sans); letter-spacing: 0.22em; text-transform: uppercase; color: var(--fg); }
-.login > .guest { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 20px; height: 32px; display: flex; align-items: center; font: 400 14px "Archivo", var(--sans); color: var(--muted); text-decoration: none; transition: color 0.15s; }
-.login > .guest:hover { color: var(--fg); }
+#earth::before { background: linear-gradient(30deg, #000 0%, #000 22%, rgba(0, 0, 0, 0.82) 40%, rgba(0, 0, 0, 0.4) 62%, rgba(0, 0, 0, 0.1) 84%, transparent 100%); }
+.login { position: fixed; inset: 0; display: block; padding: 0; text-align: left; font-family: var(--din); color: var(--fg); }
+/* The bar: the H and the wordmark, the links, and the way in as a guest at the right, as spacex.com's bar is laid out. */
+/* The H stands φ times the wordmark's capitals, centred on them. The capitals, stroke included, are 0.8375 of the
+   wordmark's height (its viewBox pads 4 of 48 units each side, less half the stroke); the dots' ink is 0.96 of the H's box. */
+.lockup { --wm: 17px; position: fixed; top: 24px; left: 20px; display: flex; align-items: center; gap: calc(var(--wm) * 0.75); height: 19px; }
+.login .lockup .slot { width: calc(var(--wm) * 0.8375 * 1.618 / 0.96); height: calc(var(--wm) * 0.8375 * 1.618 / 0.96); margin: 0; }
+.lockup-wm { display: block; height: var(--wm); width: auto; color: var(--fg); overflow: visible; }
+/* No glide from the boot: the H is simply there, top left, as the page appears. */
+body.up .mark { transition: none; }
+/* The bar does not rise into place with the rest, so the H lands exactly where the slot will stay. */
+body .login > .lockup { transform: none; }
+.login > .guest { position: fixed; top: 14px; right: 20px; display: flex; align-items: center; height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 4px; background: rgba(0, 0, 0, 0.35); font: 400 12px var(--din); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); text-decoration: none; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.login > .guest:hover { background: var(--fg); color: #000; border-color: var(--fg); }
 .login > .guest[hidden] { display: none; }
-.hero { display: flex; flex-direction: column; align-items: flex-start; margin-top: 16px; }
-.wordmark.headline { margin: 0; max-width: 16ch; font: 700 clamp(2.5rem, 10.5vw, 5rem)/1.06 "Archivo", var(--sans); letter-spacing: -0.03em; text-transform: none; color: var(--fg); background: none; -webkit-text-fill-color: currentColor; }
-.wordmark.headline .accent { color: #e93b01; }
-.wordmark.headline br { display: none; }
-.who { margin: 0; font: 700 clamp(2.5rem, 7vw, 5rem)/1.04 "Archivo", var(--sans); letter-spacing: -0.03em; color: var(--fg); }
-.lede { margin: 18px 0 0; font: 400 18px/1.5 "Archivo", var(--sans); color: var(--muted); }
-.lede[hidden], .who[hidden] { display: none; }
-.cta { display: block; margin-top: 32px; }
-.cta .btn.solid { display: inline-flex; align-items: center; gap: 12px; width: auto; min-height: 44px; height: auto; padding: 12px 24px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 0; background: transparent; box-shadow: none; color: #fff; font: 400 18px/1.5 "Archivo", var(--sans); text-transform: uppercase; transition: background 0.15s; }
-.cta .btn.solid::after { content: "→"; font-size: 1.05em; line-height: 1; }
-.cta .btn.solid:hover { background: rgba(255, 255, 255, 0.1); }
-.copyright { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); text-align: center; font: 400 13px "Archivo", var(--sans); color: var(--muted); }
-@media (min-width: 640px) {
-  .login { align-items: center; padding: 80px 24px; }
-  .lockup { left: 24px; gap: 12px; } .login .lockup .slot { width: 40px; height: 40px; }
-  .lockup-name { font-size: 24px; letter-spacing: 0.3em; }
-  .login > .guest { right: 24px; font-size: 17px; height: 40px; }
-  .wordmark.headline { max-width: 28ch; line-height: 1.02; }
-  .wordmark.headline br { display: block; }
-  .cta .btn.solid { padding: 14px 28px; font-size: 20px; }
-  .copyright { font-size: 17px; }
+body:not(.in-session) .foot-links { display: none; }
+/* The headline, low on the left. */
+.hero { position: absolute; left: 20px; right: 20px; bottom: 15vh; display: flex; flex-direction: column; align-items: flex-start; }
+.wordmark.headline { margin: 0; font: 700 clamp(34px, 9vw, 60px)/1.2 var(--din); letter-spacing: 0.02em; text-transform: uppercase; color: var(--fg); background: none; -webkit-text-fill-color: currentColor; }
+.hero-line { margin: 20px 0 0; max-width: 40em; font: 400 16px/24px var(--din); letter-spacing: 0.02em; color: var(--fg); }
+.who { margin: 0; font: 700 clamp(34px, 8vw, 60px)/1.2 var(--din); letter-spacing: 0.02em; text-transform: uppercase; color: var(--fg); }
+.lede { margin: 20px 0 0; font: 400 16px/24px var(--din); letter-spacing: 0.02em; color: var(--fg); }
+.lede[hidden], .who[hidden], .wordmark.headline[hidden] { display: none; }
+.who:not([hidden]) ~ .hero-line, .wordmark.headline[hidden] + .hero-line { display: none; }
+.cta { display: block; margin-top: 30px; }
+.cta .btn.solid { display: inline-flex; align-items: center; gap: 14px; width: auto; height: 50px; min-height: 0; padding: 0 20px; border: 1px solid var(--line); border-radius: 4px; background: rgba(0, 0, 0, 0.5); box-shadow: none; color: var(--fg); font: 400 12px var(--din); letter-spacing: 0.08em; text-transform: uppercase; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.cta .btn.solid::after { content: ""; width: 0; height: 0; border-left: 8px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.cta .btn.solid:hover { background: var(--fg); color: #000; border-color: var(--fg); }
+.copyright { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 20px; text-align: center; font: 400 11px var(--din); letter-spacing: 0.1em; text-transform: uppercase; color: rgba(240, 240, 250, 0.5); }
+/* A phone: the way in as a guest sits under Log in, the bar keeps only the H and the wordmark. */
+@media (max-width: 767px) {
+  .hero { bottom: calc(15vh + 64px); }
+  .login > .guest { top: auto; right: auto; left: 20px; bottom: 15vh; height: 50px; padding: 0 20px; background: none; border-color: transparent; padding-left: 0; }
 }
 @media (min-width: 768px) {
-  #earth { width: 64%; background-position: 28% center; }
+  #earth { width: 72%; background-position: 28% center; }
   #signin-video { transform: none; object-position: 28% center; }
-  #earth::before { background: linear-gradient(90deg, var(--page) 0%, var(--page) 14%, oklch(0.19 0.004 60 / 0.72) 34%, transparent 66%); }
-  #earth::after { background: linear-gradient(180deg, oklch(0.19 0.004 60 / 0.6) 0%, transparent 24%, transparent 76%, oklch(0.19 0.004 60 / 0.7) 100%); }
-  .login { padding: 80px max(40px, calc((100vw - 1400px) / 2 + 40px)); }
-  .hero { margin-top: 32px; }
-  .lockup { top: calc(20px + env(safe-area-inset-top)); left: max(40px, calc((100vw - 1400px) / 2 + 40px)); } .login .lockup .slot { width: 44px; height: 44px; }
-  .lockup-name { font-size: 30px; }
-  .login > .guest { top: calc(20px + env(safe-area-inset-top)); right: max(40px, calc((100vw - 1400px) / 2 + 40px)); font-size: 20px; height: 44px; }
-  .wordmark.headline { font-size: clamp(2.5rem, 5.8vw, 5rem); }
-  .cta { margin-top: 48px; }
-  .copyright { padding: 20px 40px; font-size: 20px; }
+  #earth::before { background: linear-gradient(90deg, #000 0%, #000 6%, rgba(0, 0, 0, 0.7) 26%, transparent 60%); }
+  #earth::after { background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 22%, transparent 70%, rgba(0, 0, 0, 0.75) 100%); }
+  .lockup { left: 40px; }
+  .login > .guest { right: 40px; }
+  /* The site's links beside the logo, as spacex.com's are. */
+  body:not(.in-session) .foot-links { display: flex; position: fixed; top: 24px; left: 328px; bottom: auto; transform: none; gap: 36px; opacity: 1; }
+  body:not(.in-session) .foot-links button { font: 700 13px/19px var(--din); letter-spacing: 0.09em; text-transform: uppercase; color: rgba(240, 240, 250, 0.9); }
+  body:not(.in-session) .foot-links button:hover { color: #fff; }
+  .hero { left: 60px; bottom: 22.9vh; }
 }
 @media (prefers-reduced-motion: reduce) { #signin-video { visibility: hidden; } }
