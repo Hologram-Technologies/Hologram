@@ -36,7 +36,7 @@ case "$variant" in
   # path-exclude, as Debian's own slim images do): its disk, its RAM and their named copies must fit the emulator's
   # 4 GiB together when it is suspended by name, and these are a tenth of the root that nothing on the screen reads.
   desktop) size=${DISK_SIZE:-fit}
-    slim="--dpkg-opt=path-exclude=/usr/share/doc/* --dpkg-opt=path-include=/usr/share/doc/*/copyright --dpkg-opt=path-exclude=/usr/share/man/* --dpkg-opt=path-exclude=/usr/share/info/* --dpkg-opt=path-exclude=/usr/share/locale/* --dpkg-opt=path-include=/usr/share/locale/en* --dpkg-opt=path-include=/usr/share/locale/locale.alias"
+    slim="--dpkgopt=path-exclude=/usr/share/doc/* --dpkgopt=path-include=/usr/share/doc/*/copyright --dpkgopt=path-exclude=/usr/share/man/* --dpkgopt=path-exclude=/usr/share/info/* --dpkgopt=path-exclude=/usr/share/locale/* --dpkgopt=path-include=/usr/share/locale/en* --dpkgopt=path-include=/usr/share/locale/locale.alias"
     extra=,xserver-xorg-core,xserver-xorg-input-libinput,xinit,x11-xserver-utils,xfwm4,xfce4-panel,xfce4-terminal,dbus-x11,fonts-dejavu-core,adwaita-icon-theme,firefox-esr ;;
   *) echo "VARIANT is base or desktop"; exit 64 ;;
 esac
