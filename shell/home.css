@@ -525,3 +525,7 @@ body.in-session:not(.q-open) .q-corner { opacity: 1; visibility: visible; transf
 :root[data-theme="light"] .q-ask button { background: #141416; color: #fff; }
 @media (max-width: 560px) { .q-corner { right: 14px; bottom: 14px; width: 48px; height: 48px; } .q-bottom { bottom: var(--s4); } }
 @media (prefers-reduced-motion: reduce) { .q-sheet, .q-sheet .q-orb, .q-halo, .q-reply, .q-ask { animation: none; } }
+/* The homepage (before Log in or guest): the bar's left holds the H alone; the name and the menus come with the desktop. */
+body:not(.in-session) .brand-btn span, body:not(.in-session) .menubar { display: none; }
+body:not(.in-session) .brand-btn { padding: 0 8px; }
+body:not(.in-session) .brand-btn .mini { width: 20px; height: 20px; }
