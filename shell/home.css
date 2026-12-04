@@ -531,14 +531,15 @@ body:not(.in-session) .brand-btn { padding: 0 8px; }
 body:not(.in-session) .brand-btn .mini { width: 20px; height: 20px; }
 
 /* A computer's own screens before the desktop (lockscreen.mjs). The lock screen: the wallpaper, the time and the date. */
-#lockscreen { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; padding-top: 13vh; color: #fff; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35); transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.6s ease; }
+#lockscreen { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; padding-top: 12vh; color: #fff; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35); transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.6s ease; }
 #lockscreen[hidden] { display: none; }
-#lockscreen time { font-family: "Segoe UI Variable Display", "Segoe UI", var(--sans); font-size: clamp(88px, 13.5vmin, 168px); font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-#lockscreen p { margin: 14px 0 0; font-size: clamp(18px, 2.2vmin, 24px); font-weight: 500; }
-body:not(.locked) #lockscreen { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+.ls-slot { width: clamp(120px, 17vmin, 196px); height: clamp(120px, 17vmin, 196px); }
+body:not(.locked) #lockscreen { opacity: 0; pointer-events: none; }
 body.booting #lockscreen, body:not(.up) #lockscreen { opacity: 0; }
 /* Locked, nothing of sign-in shows; the wallpaper is sharp. Unlocked, it blurs behind the way in. */
-body.locked .login, body.locked .foot-links, body.locked #stage, body.locked #greeter::before { opacity: 0 !important; visibility: hidden; }
+body.locked .login, body.locked .foot-links, body.locked #greeter::before { opacity: 0 !important; visibility: hidden; }
+/* On the lock screen the mark stands above it, where the clock would be. */
+body.locked #stage { z-index: 5; }
 body:not(.in-session) .panel { opacity: 0 !important; pointer-events: none; }
 #wall { transition: opacity 1.2s ease, background-image 0.6s ease, filter 0.7s ease, transform 0.7s ease; }
 body.up:not(.in-session) #wall { opacity: 1; }

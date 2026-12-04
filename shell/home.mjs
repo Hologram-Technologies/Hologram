@@ -232,8 +232,11 @@ function boot() {
     }
   })();
 
+  // Where the mark rests: on the lock screen, where a computer shows its clock; once woken, in the account picture.
+  // Moving between them is the mark's own glide, so boot, lock screen and sign-in are one movement.
   const place = () => {
-    const box = slot.getBoundingClientRect();
+    const target = body.classList.contains("locked") ? document.getElementById("ls-slot") ?? slot : slot;
+    const box = target.getBoundingClientRect();
     mark.style.setProperty("--x", `${box.left + box.width / 2 - innerWidth / 2}px`);
     mark.style.setProperty("--y", `${box.top + box.height / 2 - innerHeight / 2}px`);
     mark.style.setProperty("--size", `${box.width}px`);
@@ -273,6 +276,8 @@ function boot() {
       setTimeout(() => { const where = desktopKey(); if (where && where !== restoredFor) { restoredFor = where; windows.restore(); } }, 900);
     });
     addEventListener("resize", place);
+    let wasLocked = body.classList.contains("locked");
+    new MutationObserver(() => { const now = body.classList.contains("locked"); if (now !== wasLocked) { wasLocked = now; place(); } }).observe(body, { attributes: true, attributeFilter: ["class"] });
     // Right after first paint: the runtime verifies the boot app and answers every decision the boot just made.
     const later = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
     later(() => verifyBoot([...decisions.values()], write, document.getElementById("proof")));

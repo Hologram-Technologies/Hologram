@@ -1,5 +1,5 @@
-// The homepage as a computer's own screens: first the lock screen (the wallpaper, the time and the date, nothing
-// else), which any click, key, swipe or scroll lifts; under it the sign-in screen (the wallpaper blurred, the account
+// The homepage as a computer's own screens: first the lock screen (the wallpaper and the H, which lands there from
+// the boot animation where a computer shows its clock), which any click, key, swipe or scroll lifts; under it the sign-in screen (the wallpaper blurred, the account
 // picture, the name and one way in); and once in, a moment of Welcome before the desktop. Esc on the sign-in screen
 // goes back to the lock screen, as it does on a computer.
 
@@ -17,9 +17,6 @@ export function startLockScreen() {
   const lockedNow = () => body.classList.contains("locked");
   const inSession = () => body.classList.contains("in-session");
 
-  const tick = () => { const { time, date } = clockText(); $("ls-time").textContent = time; $("ls-date").textContent = date; };
-  tick();
-  setInterval(tick, 5000);
 
   const lock = () => { if (!inSession()) { body.classList.add("locked"); $("lockscreen").hidden = false; } };
   const wake = () => {
