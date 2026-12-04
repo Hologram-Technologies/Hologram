@@ -80,7 +80,8 @@ test("the bridge process: another site's page is refused; the person's holospace
     const call = (msg) => { child.stdin.write(`${JSON.stringify(msg)}\n`); return new Promise((resolve) => { const t = setInterval(() => { const a = out.find((m) => m.id === msg.id); if (a) { clearInterval(t); resolve(a); } }, 10); }); };
     assert.equal((await call({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {} } })).result.serverInfo.name, "holospace-mcp-bridge");
     const read = await call({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "read_file", arguments: { path: "hello.txt" } } });
-    assert.equal(read.result.isError, false);
+    // On failure, what the call answered and what the bridge said: a pairing that never happened is otherwise silent.
+    assert.equal(read.result.isError, false, `the call answered ${JSON.stringify(read.result.content?.[0]?.text ?? read).slice(0, 300)}; the bridge said: ${err.slice(-800)}`);
     assert.equal(JSON.parse(read.result.content[0].text), "hi\n");
     socket.close();
   } finally { child.kill(); }

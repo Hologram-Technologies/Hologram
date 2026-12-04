@@ -1,0 +1,193 @@
+\begin{lexlean}{HolospacePlace}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: placeEngineVad, parameters: [], result: Nat, body: 0}
+
+definition{name: placeEngineStt, parameters: [], result: Nat, body: 1}
+
+definition{name: placeEngineTts, parameters: [], result: Nat, body: 2}
+
+definition{name: placeEngineLlm, parameters: [], result: Nat, body: 3}
+
+definition{name: placeGpuYes, parameters: [], result: Nat, body: 0}
+
+definition{name: placeGpuNo, parameters: [], result: Nat, body: 1}
+
+definition{name: placeCanaryUntried, parameters: [], result: Nat, body: 0}
+
+definition{name: placeCanaryPass, parameters: [], result: Nat, body: 1}
+
+definition{name: placeCanaryFail, parameters: [], result: Nat, body: 2}
+
+definition{name: placeAnswerGpu, parameters: [], result: Nat, body: 0}
+
+definition{name: placeAnswerTry, parameters: [], result: Nat, body: 1}
+
+definition{name: placeAnswerCpu, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: PlaceRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: engine, type: Nat},
+    {name: gpu, type: Nat},
+    {name: canary, type: Nat}
+  ]
+}
+
+definition{
+  name: placeByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeParseEngine,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x766164 : Bool) then (ctor Option.some [Nat] (placeEngineVad)) else (if (prim equal value 0x737474 : Bool) then (ctor Option.some [Nat] (placeEngineStt)) else (if (prim equal value 0x747473 : Bool) then (ctor Option.some [Nat] (placeEngineTts)) else (if (prim equal value 0x6c6c6d : Bool) then (ctor Option.some [Nat] (placeEngineLlm)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: placeParseGpu,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (placeGpuYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (placeGpuNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: placeParseCanary,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x756e7472696564 : Bool) then (ctor Option.some [Nat] (placeCanaryUntried)) else (if (prim equal value 0x70617373 : Bool) then (ctor Option.some [Nat] (placeCanaryPass)) else (if (prim equal value 0x6661696c : Bool) then (ctor Option.some [Nat] (placeCanaryFail)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: placeSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: placeFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (placeByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (placeFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: placeDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option PlaceRequest),
+  body: (let e : Nat := (placeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (placeParseCanary (placeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PlaceRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [PlaceRequest] (record PlaceRequest {engine := v1, gpu := v2, canary := v3})) else (ctor Option.none [PlaceRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option PlaceRequest),
+  body: (let e : Nat := (placeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (placeParseGpu (placeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PlaceRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (placeDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [PlaceRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option PlaceRequest),
+  body: (let e : Nat := (placeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (placeParseEngine (placeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PlaceRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (placeDecodeField2 s (e + 1) v1) else (ctor Option.none [PlaceRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeRule1,
+  parameters: [request : PlaceRequest],
+  result: Bool,
+  body: ((project request gpu) =? (placeGpuNo))
+}
+
+definition{
+  name: placeRule2,
+  parameters: [request : PlaceRequest],
+  result: Bool,
+  body: ((project request canary) =? (placeCanaryFail))
+}
+
+definition{
+  name: placeRule3,
+  parameters: [request : PlaceRequest],
+  result: Bool,
+  body: ((project request engine) =? (placeEngineVad))
+}
+
+definition{
+  name: placeRule4,
+  parameters: [request : PlaceRequest],
+  result: Bool,
+  body: ((project request engine) =? (placeEngineStt))
+}
+
+definition{
+  name: placeRule5,
+  parameters: [request : PlaceRequest],
+  result: Bool,
+  body: ((project request canary) =? (placeCanaryUntried))
+}
+
+definition{
+  name: placeRule6,
+  parameters: [request : PlaceRequest],
+  result: Bool,
+  body: ((project request canary) =? (placeCanaryPass))
+}
+
+definition{
+  name: placeJudge,
+  parameters: [request : PlaceRequest],
+  result: Nat,
+  body: (if (placeRule1 request) then (placeAnswerCpu) else (if (placeRule2 request) then (placeAnswerCpu) else (if (placeRule3 request) then (placeAnswerCpu) else (if (placeRule4 request) then (placeAnswerCpu) else (if (placeRule5 request) then (placeAnswerTry) else (if (placeRule6 request) then (placeAnswerGpu) else (placeAnswerCpu)))))))
+}
+
+definition{
+  name: placeEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (placeAnswerGpu)) then 0x677075 else (if (code =? (placeAnswerTry)) then 0x747279 else (if (code =? (placeAnswerCpu)) then 0x637075 else 0x696e76616c6964)))
+}
+
+definition{
+  name: placeDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (placeDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (placeEncodeAnswer (placeJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -216,18 +216,36 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   const prompt = typeof machine.record.prompt === "string" ? plain(machine.record.prompt) : null;
   let queue = Promise.resolve();
 
+  // The echo of a command typed at `from`, then what it printed, then the prompt again.
+  const backAfter = (from, line) => {
+    const seen = plain(printed.slice(from));
+    const echoed = echoEnd(seen, line);
+    const back = typeof prompt === "string" && prompt !== "" ? seen.lastIndexOf(prompt) : -1;
+    return { seen, echoed, back, done: echoed >= 0 && back > echoed };
+  };
+  // A command that outlived its answer's time is still running: until its prompt is back, what is typed next would be
+  // echoed ahead of its output (a terminal echoes type-ahead at once) and taken for the next answer, every answer
+  // after it one behind. So the next command waits for that prompt first (four times as long as an answer), then is typed.
+  let behind = null;
   async function answer(command) {
     const line = String(command).replace(/\r?\n+$/, "").replace(/\r?\n/g, " ; ");
+    if (behind !== null) {
+      const until = performance.now() + 4 * timeoutMs;
+      while (!backAfter(behind.from, behind.line).done && performance.now() < until) await new Promise((done) => setTimeout(done, 15));
+      behind = null;
+    }
     const from = printed.length;
     await call("input", { text: line + "\n" });
     const deadline = performance.now() + timeoutMs;
     for (;;) {
-      const seen = plain(printed.slice(from));
-      // The echo of the command, then what it printed, then the prompt again.
-      const echoed = echoEnd(seen, line);
-      const back = typeof prompt === "string" && prompt !== "" ? seen.lastIndexOf(prompt) : -1;
-      if (echoed >= 0 && back > echoed) return clip(answerBetween(seen, echoed, back));
-      if (performance.now() > deadline) return clip(echoed >= 0 ? seen.slice(echoed + 1) : seen);
+      const { seen, echoed, back, done } = backAfter(from, line);
+      if (done) return clip(answerBetween(seen, echoed, back));
+      // Out of time: what it has printed so far, its line endings dropped as an answer's are (the prompt may be a
+      // moment away: a slow guest in a slow browser), and the next command waits for that prompt.
+      if (performance.now() > deadline) {
+        behind = { from, line };
+        return clip((echoed >= 0 ? seen.slice(echoed + 1) : seen).replace(/\n+$/, ""));
+      }
       await new Promise((done) => setTimeout(done, 15));
     }
   }

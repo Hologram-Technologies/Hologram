@@ -1,0 +1,599 @@
+{
+ "browser": "chromium",
+ "version": "158.0.8127.89",
+ "as": "isolated, no policy",
+ "prefer": "best",
+ "gpuAsked": true,
+ "runs": 3,
+ "load": {
+  "kernelMs": 81.3049999922514,
+  "totalMs": 10287.560000002384,
+  "hw": {
+   "threads": 4,
+   "gpu": true,
+   "f16": true,
+   "cores": 24
+  },
+  "plan": {
+   "threads": 4,
+   "gpu": true,
+   "f16": true,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebGPU",
+   "llm": "WebGPU",
+   "notes": [],
+   "loadMs": 9888.739999994636
+  },
+  "stages": [
+   [
+    "Loading speech recognition (4 threads)…",
+    398.8100000023842
+   ],
+   [
+    "Loading the voice…",
+    1623.5849999934435
+   ],
+   [
+    "Loading the language model…",
+    6893.545000001788
+   ]
+  ],
+  "files": {
+   "kernels/holospace-kernel.holo": 1932141,
+   "kernels/holospace-voice-kernel.holo": 1049455,
+   "test/.models/ort.wasm.bundle.min.mjs": 77024,
+   "test/.models/ort-wasm-simd-threaded.wasm": 14848852,
+   "test/.models/ort-wasm-simd-threaded.mjs": 24738,
+   "test/.models/silero_vad.onnx": 2243022,
+   "test/.models/moonshine_base_encoder.onnx": 20513063,
+   "test/.models/moonshine_base_decoder.onnx": 42498870,
+   "test/.models/moonshine_tokenizer.json": 3761754,
+   "test/.models/misaki_us_gold.json": 3000469,
+   "test/.models/misaki_us_silver.json": 3099517,
+   "test/.models/kokoro_tokenizer.json": 3497,
+   "test/.models/kokoro_af_heart.bin": 522240,
+   "test/.models/ort.webgpu.bundle.min.mjs": 122491,
+   "test/.models/ort-wasm-simd-threaded.asyncify.wasm": 28747738,
+   "test/.models/ort-wasm-simd-threaded.asyncify.mjs": 53457,
+   "test/.models/kokoro_fp32.onnx": 325532232,
+   "test/.models/wllama.index.js": 196172,
+   "test/.models/wllama.wasm": 10838652,
+   "test/.models/qwen2.5-0.5b-instruct-q4_0.gguf": 428730208
+  },
+  "isolated": true,
+  "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+ },
+ "stages": {
+  "jfk": {
+   "vadMsPerFrame": 0.2677842565423893,
+   "text": "And so my fellow Americans ask not what your country can do for you ask what you can do for your country",
+   "sttMs": 445.29999999701977,
+   "audioS": 11,
+   "ttsMs": 1094.7950000017881,
+   "ttsAudioS": 3.9,
+   "ttsRtf": 0.28071666666712514
+  },
+  "question": {
+   "vadMsPerFrame": 0.2867910448294967,
+   "text": "What is the capital of France?",
+   "sttMs": 109.18500000238419,
+   "audioS": 2.175,
+   "ttsMs": 975.6799999922514,
+   "ttsAudioS": 3.9,
+   "ttsRtf": 0.25017435897237217
+  }
+ },
+ "onset": {
+  "question": {
+   "vad": 480,
+   "bargeVad": 672
+  },
+  "jfk": {
+   "vad": 576,
+   "bargeVad": 928
+  }
+ },
+ "turns": {
+  "question": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 544.3850000053644,
+      "transcript": 643.390000000596,
+      "sttAlone": 98.78499999642372,
+      "firstToken": 854.2300000041723,
+      "firstClause": 1002.484999999404,
+      "firstAudio": 1668.1300000101328
+     },
+     "audioS": 2.275,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 544.1700000017881,
+      "transcript": 641.109999999404,
+      "sttAlone": 96.92000000178814,
+      "firstToken": 809.5050000101328,
+      "firstClause": 916.2100000083447,
+      "firstAudio": 1484.2700000107288
+     },
+     "audioS": 2.275,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 542.1550000011921,
+      "transcript": 635.8799999952316,
+      "sttAlone": 93.71500000357628,
+      "firstToken": 865.9699999988079,
+      "firstClause": 981.7450000047684,
+      "firstAudio": 1613.4150000065565
+     },
+     "audioS": 2.275,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 544.1700000017881,
+    "transcript": 641.109999999404,
+    "sttAlone": 96.92000000178814,
+    "firstToken": 854.2300000041723,
+    "firstClause": 981.7450000047684,
+    "firstAudio": 1613.4150000065565,
+    "gap": null,
+    "audioS": 2.275
+   }
+  },
+  "jfk": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you?",
+     "reply": "As an AI, I can assist with a wide range of tasks, including answering questions, providing information, performing tasks, and even writing short stories.",
+     "firstClause": "As an AI, I can assist with a wide range of tasks,",
+     "ms": {
+      "endpoint": 32.08500000834465,
+      "transcript": 145.7900000065565,
+      "sttAlone": 113.69999998807907,
+      "firstToken": 326.15000000596046,
+      "firstClause": 600.609999999404,
+      "firstAudio": 1588.4300000071526
+     },
+     "audioS": 10.55,
+     "sounds": 2,
+     "gapsMs": [
+      0.019999995827674866
+     ],
+     "heardBack": "As an AI, I can assist with a wide range of tasks. Including answering questions, providing information, performing tasks, and even writing short stories.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you?",
+     "reply": "As an AI, I can assist with a wide range of tasks, including answering questions, providing information, performing tasks, and even writing short stories.",
+     "firstClause": "As an AI, I can assist with a wide range of tasks,",
+     "ms": {
+      "endpoint": 28.29000000655651,
+      "transcript": 131.64499999582767,
+      "sttAlone": 103.3449999988079,
+      "firstToken": 295.7699999958277,
+      "firstClause": 519.8100000023842,
+      "firstAudio": 1414.0049999952316
+     },
+     "audioS": 10.55,
+     "sounds": 2,
+     "gapsMs": [
+      0.02000001072883606
+     ],
+     "heardBack": "As an AI, I can assist with a wide range of tasks. Including answering questions, providing information, performing tasks, and even writing short stories.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you?",
+     "reply": "As an AI, I can assist with a wide range of tasks, including answering questions, providing information, performing tasks, and even writing short stories.",
+     "firstClause": "As an AI, I can assist with a wide range of tasks,",
+     "ms": {
+      "endpoint": 38,
+      "transcript": 153.79500000178814,
+      "sttAlone": 115.78499999642372,
+      "firstToken": 349.1599999964237,
+      "firstClause": 603.1649999916553,
+      "firstAudio": 1528.719999998808
+     },
+     "audioS": 10.55,
+     "sounds": 2,
+     "gapsMs": [
+      0.030000001192092896
+     ],
+     "heardBack": "As an AI, I can assist with a wide range of tasks. Including answering questions, providing information, performing tasks, and even writing short stories.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 32.08500000834465,
+    "transcript": 145.7900000065565,
+    "sttAlone": 113.69999998807907,
+    "firstToken": 326.15000000596046,
+    "firstClause": 600.609999999404,
+    "firstAudio": 1528.719999998808,
+    "gap": 0.02000001072883606,
+    "audioS": 10.55
+   }
+  }
+ },
+ "pauses": {
+  "heard": [
+   "And so my fellow Americans.",
+   "Ask not.",
+   "What your country can do for you?",
+   "What ask what you can do for your country?"
+  ],
+  "bargeIns": 3,
+  "states": [
+   "listening",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "speaking",
+   "idle"
+  ]
+ },
+ "barge": {
+  "fired": true,
+  "msFromSecondSpeechStart": 1250.2450000047684,
+  "answerHadLeftMs": 1250.140000000596,
+  "stops": 1,
+  "cutSound": true,
+  "playedAfterCut": 0,
+  "stateAfter": "hearing"
+ },
+ "echo": {
+  "echo alone, unguarded": {
+   "states": [
+    "idle>listening:press@-1"
+   ],
+   "plays": [],
+   "bargeIns": 0,
+   "heard": [],
+   "asked": [],
+   "echoes": [],
+   "cut": false,
+   "sounds": 0,
+   "spokenToTheEnd": false
+  },
+  "echo alone, guarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@449",
+    "hearing>transcribing:silence@2273",
+    "transcribing>thinking:text@2441",
+    "thinking>speaking:first@3698",
+    "speaking>hearing:speech@4673",
+    "hearing>transcribing:silence@5185",
+    "transcribing>listening:error@5321"
+   ],
+   "plays": [
+    [
+     3698,
+     4673,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    ""
+   ],
+   "asked": [
+    "What is the capital of France?"
+   ],
+   "echoes": [
+    "The capital of France."
+   ],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "loud echo alone (as loud as played), unguarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@482",
+    "hearing>transcribing:silence@2273",
+    "transcribing>thinking:text@2425",
+    "thinking>speaking:first@3414",
+    "speaking>hearing:speech@4354",
+    "hearing>transcribing:silence@4866",
+    "transcribing>thinking:text@4934",
+    "thinking>listening:error@4934"
+   ],
+   "plays": [
+    [
+     3414,
+     4354,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    "The capital frame"
+   ],
+   "asked": [
+    "What is the capital of France?",
+    "The capital frame"
+   ],
+   "echoes": [],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "loud echo alone, guarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@514",
+    "hearing>transcribing:silence@2273",
+    "transcribing>thinking:text@2400",
+    "thinking>speaking:first@3446",
+    "speaking>hearing:speech@4673",
+    "hearing>transcribing:silence@5185",
+    "transcribing>listening:error@5282"
+   ],
+   "plays": [
+    [
+     3446,
+     4673,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    ""
+   ],
+   "asked": [
+    "What is the capital of France?"
+   ],
+   "echoes": [
+    "The capital of France"
+   ],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "the person over the echo, unguarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@512",
+    "hearing>transcribing:silence@2279",
+    "transcribing>thinking:text@2391",
+    "thinking>speaking:first@3361",
+    "speaking>hearing:speech@4300",
+    "hearing>transcribing:silence@6786",
+    "transcribing>thinking:text@7016",
+    "thinking>listening:error@7016"
+   ],
+   "plays": [
+    [
+     3361,
+     4300,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    "The capital of France. Stop. That is not what I asked for."
+   ],
+   "asked": [
+    "What is the capital of France?",
+    "The capital of France. Stop. That is not what I asked for."
+   ],
+   "echoes": [],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "the person over the echo, guarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@480",
+    "hearing>transcribing:silence@2275",
+    "transcribing>thinking:text@2402",
+    "thinking>speaking:first@3435",
+    "speaking>hearing:speech@4426",
+    "hearing>transcribing:silence@6849",
+    "transcribing>thinking:text@7102",
+    "thinking>listening:error@7102"
+   ],
+   "plays": [
+    [
+     3435,
+     4426,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    "stop. That is not what I asked for."
+   ],
+   "asked": [
+    "What is the capital of France?",
+    "stop. That is not what I asked for."
+   ],
+   "echoes": [
+    "The capital of France,"
+   ],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  },
+  "the person, no echo, guarded": {
+   "states": [
+    "idle>listening:press@0",
+    "listening>hearing:speech@449",
+    "hearing>transcribing:silence@2283",
+    "transcribing>thinking:text@2405",
+    "thinking>speaking:first@3378",
+    "speaking>hearing:speech@5312",
+    "hearing>transcribing:silence@6785",
+    "transcribing>thinking:text@6938",
+    "thinking>listening:error@6938"
+   ],
+   "plays": [
+    [
+     3378,
+     5312,
+     true
+    ]
+   ],
+   "bargeIns": 1,
+   "heard": [
+    "What is the capital of France?",
+    "Stop, that is not what I asked for."
+   ],
+   "asked": [
+    "What is the capital of France?",
+    "Stop, that is not what I asked for."
+   ],
+   "echoes": [],
+   "cut": true,
+   "sounds": 1,
+   "spokenToTheEnd": false
+  }
+ },
+ "ide": {
+  "asked": {
+   "answer": "ask",
+   "size": 135000000
+  },
+  "started": "listening",
+  "stopped": "stopped",
+  "heard": "What is the capital of France?",
+  "typedSpoken": false,
+  "plan": {
+   "threads": 4,
+   "gpu": true,
+   "f16": true,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebGPU",
+   "llm": null,
+   "notes": [],
+   "loadMs": 6908.930000007153
+  },
+  "ms": {
+   "heard": 709.9750000089407,
+   "firstToken": 1125.015000000596,
+   "firstAudio": 3287.5
+  },
+  "sounds": 3,
+  "gapsMs": [
+   0.02000001072883606,
+   0.07500000298023224
+  ],
+  "heardBack": "The build passed and all three theorems approved. The move word refuses an occupied square. Nothing else changed",
+  "states": [
+   "listening",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "speaking",
+   "listening",
+   "idle"
+  ]
+ },
+ "errors": []
+}

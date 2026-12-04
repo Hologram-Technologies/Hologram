@@ -15,6 +15,7 @@
     up: ["M12 19V5M6 11l6-6 6 6"], stop: ["M8 8h8v8H8z"], file: ["M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z", "M14 3v4h4"],
     eye: ["M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z", "circle:12,12,2.5"], edit: ["M4 20h4L19 9l-4-4L4 16z"], term: ["M4 6l5 6-5 6M11 18h9"],
     check: ["M5 12.5l4.5 4.5L19 7.5"], search: ["circle:10.5,10.5,6", "M15 15l5 5"], shield: ["M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"],
+    mic: ["M12 3.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3z", "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"],
     restore: ["M4 12a8 8 0 1 0 2.4-5.7", "M4 4v4h4"], x: ["M6 6l12 12M18 6L6 18"], copy: ["M8 8h11v11H8z", "M5 16V5h11"], cube: ["M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z", "M12 12 20 7.4M12 12v9.2M12 12 4 7.4"],
   };
   function icon(name) {
@@ -55,10 +56,11 @@
     { name: "/review", text: null },
   ];
   const saved = vscode.getState() ?? {};
+  // voice: the holospace listens while it is on; its phase is the voice loop's state (the turn word's).
   // Each open chat is a tab with its own thread and title (Cursor's chat tabs). state.thread and state.title are the
   // open tab's; a request is found again by its id, so a chat that is not in front still takes its answer.
   const newTab = () => ({ title: "New Chat", thread: [] });
-  const state = { mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, files: null, review: [], chats: [], menu: null, next: 1 };
+  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, files: null, review: [], chats: [], menu: null, next: 1 };
   Object.defineProperty(state, "thread", { get: () => state.tabs[state.tab].thread, set: (v) => { state.tabs[state.tab].thread = v; } });
   Object.defineProperty(state, "title", { get: () => state.tabs[state.tab].title, set: (v) => { state.tabs[state.tab].title = v; } });
   const tabOf = (id) => state.tabs.find((x) => x.thread.some((m) => m.id === id)) ?? null;
@@ -77,12 +79,13 @@
   const input = el("textarea", { rows: "3", "aria-label": "Message the agent", spellcheck: "true" });
   const modeBtn = el("button", { class: "pick mode", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modeMenu()) } });
   const modelBtn = el("button", { class: "pick", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modelMenu()) } });
+  const mic = el("button", { class: "icon mic", "aria-pressed": "false", on: { click: () => talk() } }, icon("mic"));
   const send = el("button", { class: "send", "aria-label": "Send", title: "Send (Enter)", on: { click: () => (state.running ? stop() : submit()) } });
   const controls = el("div", { class: "controls" }, modeBtn, modelBtn, el("span", { class: "spacer" }),
     el("button", { class: "icon", title: "Add context (@)", "aria-label": "Add context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at")),
     el("button", { class: "icon", title: "Search the web", "aria-label": "Search the web", on: { click: () => addPill({ web: true }) } }, icon("globe")),
     el("button", { class: "icon", title: "Add an image (paste or drop)", "aria-label": "Add an image", on: { click: () => notice("Paste or drop an image into the message.") } }, icon("image")),
-    send);
+    mic, send);
   const composer = el("div", { class: "composer" }, chips, input, controls);
   app.append(head, thread, empty, composer);
 
@@ -101,11 +104,21 @@
     tabs.replaceChildren(...state.tabs.map((x, i) => el("div", { class: `tab${i === state.tab ? " active" : ""}${state.running != null && tabOf(state.running) === x ? " working" : ""}` },
       el("button", { class: i === state.tab ? "title" : "label", role: "tab", "aria-selected": String(i === state.tab), title: x.title, text: x.title, on: { click: () => show(i) } }),
       state.tabs.length > 1 ? el("button", { class: "close", "aria-label": `Close ${x.title}`, title: "Close", on: { click: () => closeTab(i) } }, "×") : null)));
+    const v = state.voice;
+    const VOICE_SAYS = { off: "Talk to the agent (Ctrl+Shift+Space)", loading: "Getting the voice ready…", listening: "Listening: speak, then pause", hearing: "Hearing you", transcribing: "Writing down what you said", thinking: "The agent is answering", speaking: "Speaking: talk to interrupt" };
+    mic.classList.toggle("on", v.on); mic.dataset.phase = v.phase;
+    mic.setAttribute("aria-pressed", String(v.on));
+    mic.title = v.on ? `${VOICE_SAYS[v.phase] ?? "Listening"} · click to stop` : VOICE_SAYS[v.pending ? "loading" : "off"];
+    mic.setAttribute("aria-label", v.on ? "Stop talking" : "Talk to the agent");
     chips.replaceChildren(el("button", { class: "chip add-context", on: { click: (e) => openMenu(e.currentTarget, contextMenu("")) } }, icon("at"), "Add Context"),
       ...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
-    app.classList.toggle("fresh", state.thread.length === 0);
-    thread.hidden = state.thread.length === 0;
-    empty.hidden = state.thread.length > 0;
+    // A chat with nothing said may still hold a card or a notice (the voice's one download, asked before any message):
+    // it is shown, not hidden with the empty thread.
+    // Only those: the changes card is drawn in every chat, and a tab left for another still has its own in the thread.
+    const bare = state.thread.length === 0 && ![...thread.children].some((c) => c.classList.contains("notice") || c.dataset.loose === "voice");
+    app.classList.toggle("fresh", bare);
+    thread.hidden = bare;
+    empty.hidden = !bare;
     if (!state.thread.length) {
       empty.replaceChildren(
         el("div", { class: "past-head" }, el("span", { text: "Past Chats" }), icon("chev")),
@@ -289,7 +302,39 @@
     state.tab = Math.min(i < state.tab ? state.tab - 1 : state.tab, state.tabs.length - 1);
     closeMenu(); paint(); drawThread(); input.focus();
   }
-  function submit() {
+  // Talking: the holospace holds the microphone and the speech models; this button only asks it to listen or stop.
+  function talk({ approval = false } = {}) {
+    if (state.voice.pending) return;
+    state.voice.pending = true;
+    vscode.postMessage({ type: "voice", action: state.voice.on ? "stop" : "start", approval });
+    paint();
+  }
+  function voiceAnswered(r) {
+    state.voice.pending = false;
+    if (r?.answer === "listening") { state.voice.on = true; state.voice.phase = "listening"; }
+    else if (r?.answer === "stopped") { state.voice.on = false; state.voice.phase = "off"; }
+    else if (r?.answer === "ask") {
+      const mb = Math.max(1, Math.round((r.size ?? 0) / 1e6));
+      thread.hidden = false;
+      const card = el("div", { class: "approve", role: "group", "aria-label": "Download the voice", "data-loose": "voice" },
+        el("div", { class: "approve-head" }, icon("mic"), el("span", { text: "Talk to the agent" })),
+        el("div", { class: "approve-text", text: `The speech models download once (${mb} MB) and stay on this device: everything you say is heard and spoken here, offline.` }),
+        el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => card.remove() } }, "Not now"), el("button", { class: "btn primary", on: { click: () => { card.remove(); talk({ approval: true }); } } }, "Download and talk")));
+      thread.append(card); thread.scrollTop = thread.scrollHeight;
+    } else notice(r?.message ?? `The voice is not available here (${r?.answer ?? "no answer"}).`);
+    paint();
+  }
+  function onVoice(m) {
+    if (m.event === "heard" && typeof m.text === "string" && m.text.trim()) {
+      if (state.running) stop();
+      input.value = m.text; submit({ voice: true });
+    } else if (m.event === "state" && state.voice.on) { state.voice.phase = m.state === "idle" ? "off" : m.state; if (m.state === "idle") state.voice.on = false; }
+    else if (m.event === "loading") { state.voice.phase = "loading"; mic.title = m.text; }
+    else if (m.event === "error") notice(`Voice: ${m.message}`);
+    paint();
+  }
+
+  function submit({ voice = false } = {}) {
     const text = input.value.trim();
     if (!text || state.running) return;
     const id = state.next++;
@@ -297,7 +342,7 @@
     state.thread.push({ role: "user", text, pills, id }, { role: "thinking", id, text: state.mode === "ask" ? "Thinking" : "Working", streamed: "", calls: [] });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
     state.running = id; state.pills = []; input.value = "";
-    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, context: pills.map((p) => mentionOf(p, text)) });
+    vscode.postMessage({ type: "send", id, text, voice, mode: state.mode, model: state.model, context: pills.map((p) => mentionOf(p, text)) });
     paint(); drawThread();
   }
   // The answer's sources from the knowledge base and the cite word's judgement (HK-67), as one quiet line: the badge,
@@ -327,6 +372,9 @@
       if (m.type === "error") at.thread.push({ role: "error", text: m.message });
       else at.thread.push({ role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null });
       paint(); drawThread();
+    } else if (m.type === "stream" && m.kind === "voice") { onVoice(m);
+    } else if (m.type === "voice") { voiceAnswered(m.result);
+    } else if (m.type === "talk") { talk();
     } else if (m.type === "stream") {
       const live = tabOf(m.stream)?.thread.find((x) => x.role === "thinking" && x.id === m.stream);
       if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
@@ -367,6 +415,7 @@
     else if (e.key === "Backspace" && e.shiftKey && (e.ctrlKey || e.metaKey) && state.running) { e.preventDefault(); stop(); }
     else if (e.key === "/" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const i = state.models.indexOf(state.model); state.model = state.models[(i + 1) % state.models.length]; persist(); paint(); }
     else if (e.key === "Escape" && state.running) stop();
+    else if (e.key === " " && e.shiftKey && (e.ctrlKey || e.metaKey)) { e.preventDefault(); talk(); }
   });
   document.addEventListener("click", (e) => { if (state.menu && !state.menu.node.contains(e.target) && !e.target.closest?.(".pick,.icon,.add-context")) closeMenu(); });
 
