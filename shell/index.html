@@ -46,34 +46,77 @@
     <symbol id="i-chev" viewBox="0 0 16 16"><path d="m4.5 6 3.5 3.5L11.5 6" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
     <div class="panel-left">
-      <button class="pbtn" id="apps-btn" type="button" popovertarget="apps" aria-label="Applications"><svg class="ic"><use href="#i-grid"/></svg><span>Applications</span></button>
-      <nav id="dock" aria-label="Open apps">
-        <button type="button" class="dock-app" data-app="assistant" title="Assistant" aria-label="Assistant"><svg class="dock-ic"><use href="#i-spark"/></svg></button>
-        <button type="button" class="dock-app" data-app="editor" title="Code Editor" aria-label="Code Editor"><svg class="dock-ic"><use href="#i-code"/></svg></button>
-        <button type="button" class="dock-app" data-app="projects" title="Projects" aria-label="Projects"><svg class="dock-ic"><use href="#i-folder"/></svg></button>
-        <button type="button" class="dock-app" data-app="console" title="System Console" aria-label="System Console"><svg class="dock-ic"><use href="#i-terminal"/></svg></button>
+      <button class="pbtn brand-btn" type="button" popovertarget="m-holo"><svg class="mini" viewBox="-104 -104 208 208" aria-hidden="true"><g><circle class="s" cx="0.20" cy="-97.39" r="2.61"/><circle class="s" cx="-22.86" cy="-86.55" r="2.71"/><circle class="s" cx="22.54" cy="-86.32" r="2.81"/><circle class="s" cx="-0.03" cy="-76.01" r="2.71"/><circle class="b" cx="45.26" cy="-75.92" r="7.80"/><circle class="s" cx="-45.82" cy="-75.86" r="2.61"/><circle class="b" cx="68.34" cy="-65.13" r="7.70"/><circle class="s" cx="-68.83" cy="-65.00" r="2.61"/><circle class="s" cx="-22.91" cy="-64.90" r="2.61"/><circle class="s" cx="22.71" cy="-64.88" r="2.51"/><circle class="s" cx="91.24" cy="-54.34" r="2.61"/><circle class="b" cx="-45.94" cy="-54.25" r="7.83"/><circle class="s" cx="-91.17" cy="-54.19" r="2.71"/><circle class="s" cx="-0.03" cy="-54.19" r="2.71"/><circle class="b" cx="45.35" cy="-54.19" r="7.80"/><circle class="s" cx="-22.86" cy="-43.64" r="2.71"/><circle class="s" cx="22.71" cy="-43.49" r="2.51"/><circle class="b" cx="68.29" cy="-43.47" r="7.73"/><circle class="b" cx="-68.60" cy="-43.37" r="7.73"/><circle class="b" cx="-45.85" cy="-32.63" r="7.77"/><circle class="b" cx="45.36" cy="-32.60" r="7.80"/><circle class="s" cx="-91.26" cy="-32.55" r="2.71"/><circle class="s" cx="0.10" cy="-32.51" r="2.61"/><circle class="s" cx="91.24" cy="-32.51" r="2.61"/><circle class="b" cx="68.22" cy="-21.95" r="7.83"/><circle class="b" cx="22.67" cy="-21.84" r="7.87"/><circle class="s" cx="-22.86" cy="-21.82" r="2.71"/><circle class="b" cx="-68.57" cy="-21.80" r="7.80"/><circle class="b" cx="45.45" cy="-11.06" r="7.73"/><circle class="b" cx="-0.19" cy="-11.04" r="7.87"/><circle class="s" cx="91.35" cy="-11.01" r="2.81"/><circle class="s" cx="-91.54" cy="-10.97" r="2.51"/><circle class="b" cx="-45.87" cy="-10.87" r="7.73"/><circle class="b" cx="22.71" cy="-0.27" r="8.06"/><circle class="b" cx="-22.89" cy="-0.21" r="7.90"/><circle class="b" cx="68.28" cy="-0.15" r="7.87"/><circle class="b" cx="-68.62" cy="-0.11" r="8.00"/><circle class="b" cx="-0.06" cy="10.98" r="7.87"/><circle class="b" cx="45.54" cy="11.00" r="7.83"/><circle class="b" cx="-45.85" cy="11.02" r="7.77"/><circle class="s" cx="-91.26" cy="11.10" r="2.71"/><circle class="s" cx="91.24" cy="11.13" r="2.61"/><circle class="s" cx="22.71" cy="21.64" r="2.71"/><circle class="b" cx="-68.74" cy="21.66" r="7.87"/><circle class="b" cx="-22.86" cy="21.67" r="7.87"/><circle class="b" cx="68.28" cy="21.67" r="7.87"/><circle class="s" cx="-91.54" cy="32.46" r="2.61"/><circle class="s" cx="0.15" cy="32.46" r="2.71"/><circle class="b" cx="-45.72" cy="32.50" r="7.73"/><circle class="b" cx="45.54" cy="32.59" r="7.83"/><circle class="s" cx="91.35" cy="32.63" r="2.81"/><circle class="s" cx="-23.01" cy="43.23" r="2.61"/><circle class="b" cx="68.25" cy="43.31" r="7.83"/><circle class="b" cx="-68.71" cy="43.34" r="7.83"/><circle class="s" cx="22.71" cy="43.37" r="2.90"/><circle class="s" cx="91.39" cy="53.92" r="2.71"/><circle class="b" cx="45.48" cy="53.95" r="7.87"/><circle class="b" cx="-45.86" cy="53.97" r="7.80"/><circle class="s" cx="-91.34" cy="53.99" r="2.61"/><circle class="s" cx="0.20" cy="54.09" r="2.61"/><circle class="b" cx="-68.57" cy="64.90" r="7.80"/><circle class="s" cx="-22.86" cy="64.92" r="2.71"/><circle class="s" cx="68.28" cy="64.92" r="2.71"/><circle class="s" cx="22.54" cy="65.15" r="2.81"/><circle class="b" cx="-45.88" cy="75.56" r="7.80"/><circle class="s" cx="0.10" cy="75.62" r="2.61"/><circle class="s" cx="45.32" cy="75.62" r="2.61"/><circle class="s" cx="22.53" cy="86.47" r="2.71"/><circle class="s" cx="-22.86" cy="86.75" r="2.71"/><circle class="s" cx="-0.03" cy="97.29" r="2.71"/></g></svg><span>Hologram</span></button>
+      <nav class="menubar" aria-label="Menus">
+        <button class="pbtn menu-btn" id="apps-btn" type="button" popovertarget="apps">Apps</button>
+        <button class="pbtn menu-btn" type="button" popovertarget="m-window">Window</button>
+        <button class="pbtn menu-btn" type="button" popovertarget="m-view">View</button>
+        <button class="pbtn menu-btn" type="button" popovertarget="m-help">Help</button>
       </nav>
     </div>
-    <button class="pbtn panel-clock" id="clock-btn" type="button" popovertarget="calendar"><time id="clock"></time></button>
+    <span class="panel-middle" aria-hidden="true"></span>
     <div class="panel-tray">
       <button class="pbtn" id="proof" type="button" popovertarget="status" data-state="idle" aria-label="System status"><svg class="ic"><use href="#i-shield"/></svg></button>
-      <button class="pbtn" id="wall-btn" type="button" popovertarget="wallpaper" aria-label="Wallpaper"><svg class="ic"><use href="#i-image"/></svg></button>
       <button class="pbtn" id="net-btn" type="button" popovertarget="network" aria-label="Network"><svg class="ic" id="net-icon"><use href="#i-wifi"/></svg></button>
       <button class="pbtn" id="bat-btn" type="button" popovertarget="power-info" aria-label="Battery" hidden><svg class="ic bat"><use href="#i-battery"/><rect id="bat-fill" x="3" y="6" width="8.5" height="4" rx=".6"/></svg><span id="bat-pct"></span></button>
-      <button class="pbtn" id="full-btn" type="button" aria-label="Full screen"><svg class="ic"><use href="#i-expand"/></svg></button>
       <button class="pbtn" id="me-btn" type="button" popovertarget="me" aria-label="Account"><span class="avatar small" id="me-avatar"></span></button>
-      <button class="pbtn" id="power-btn" type="button" popovertarget="power" aria-label="Power"><svg class="ic"><use href="#i-power"/></svg><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      <button class="pbtn panel-clock" id="clock-btn" type="button" popovertarget="calendar"><time id="clock"></time></button>
+      <button class="pbtn" id="power-btn" type="button" popovertarget="power" aria-label="Power"><svg class="ic"><use href="#i-power"/></svg></button>
     </div>
   </header>
 
-  <div id="apps" class="pop pop-left" popover>
+  <div id="m-holo" class="pop pop-menu" popover>
+    <ul class="menu">
+      <li><button type="button" data-do="about-computer"><b>About this computer</b></button></li>
+      <li><button type="button" data-do="wallpaper"><b>Wallpaper…</b></button></li>
+      <li class="sep"></li>
+      <li><button type="button" data-do="lock"><b>Lock</b></button></li>
+      <li><button type="button" data-do="restart"><b>Restart</b></button></li>
+      <li><button type="button" data-do="shutdown"><b>Shut down</b></button></li>
+    </ul>
+  </div>
+
+  <div id="m-window" class="pop pop-menu" popover>
+    <ul class="menu" id="window-menu">
+      <li><button type="button" data-win="minimise"><b>Minimise</b></button></li>
+      <li><button type="button" data-win="maximise"><b>Maximise</b></button></li>
+      <li><button type="button" data-win="left"><b>Snap left</b></button></li>
+      <li><button type="button" data-win="right"><b>Snap right</b></button></li>
+      <li><button type="button" data-win="close"><b>Close</b></button></li>
+      <li class="sep"></li>
+      <li><button type="button" data-win="desktop"><b>Show desktop</b></button></li>
+      <li class="sep" id="window-list-sep"></li>
+    </ul>
+    <ul class="menu" id="window-list"></ul>
+  </div>
+
+  <div id="m-view" class="pop pop-menu" popover>
+    <ul class="menu">
+      <li><button type="button" data-do="fullscreen" id="full-btn"><b>Full screen</b></button></li>
+      <li><button type="button" data-do="wallpaper"><b>Wallpaper…</b></button></li>
+      <li><button type="button" data-win="desktop"><b>Show desktop</b></button></li>
+    </ul>
+  </div>
+
+  <div id="m-help" class="pop pop-menu" popover>
+    <ul class="menu">
+      <li><button type="button" popovertarget="about"><b>About Hologram</b></button></li>
+      <li><button type="button" popovertarget="pricing"><b>Pricing</b></button></li>
+      <li><button type="button" data-do="boot-log"><b>Boot log</b></button></li>
+      <li class="sep"></li>
+      <li><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener"><b>Source code</b></a></li>
+      <li><a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md" target="_blank" rel="noopener"><b>Security</b></a></li>
+      <li><a href="https://github.com/Hologram-Technologies/holospace/issues/new" target="_blank" rel="noopener"><b>Send feedback</b></a></li>
+    </ul>
+  </div>
+
+  <div id="apps" class="pop pop-menu" popover>
     <input id="app-search" type="search" placeholder="Search applications" autocomplete="off" spellcheck="false" aria-label="Search applications">
     <ul id="app-list" class="menu">
       <li><a href="./agents.html" data-app="assistant" data-terms="build assistant ai agent new project chat"><b>Assistant</b><small>Describe what to build</small></a></li>
       <li><a href="./space.html#new" data-app="editor" data-terms="editor code ide project files"><b>Code Editor</b><small>Models, files and diffs</small></a></li>
       <li><a href="./space.html" data-app="projects" data-terms="projects recent files open"><b>Projects</b><small>Open a recent project</small></a></li>
       <li><a href="./console.html" data-app="console" data-terms="console system kernel apps open holo"><b>System Console</b><small>Open and run apps</small></a></li>
-      <li><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener" data-terms="source github code repository"><b>Source Code</b><small>On GitHub</small></a></li>
     </ul>
     <p id="app-none" class="empty" hidden>No applications match.</p>
   </div>

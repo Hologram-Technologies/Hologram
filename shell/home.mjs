@@ -279,7 +279,7 @@ function boot() {
   let who = null; // the login state, as login.mjs last told it
   const keyOf = (now) => (now?.signedIn && now.account?.prism ? `holo.windows:${now.account.prism}` : null);
   const desktopKey = () => keyOf(who);
-  const windows = startWindows({ layer: document.getElementById("windows"), dock: document.getElementById("dock"), key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
+  const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
   const login = startLogin({
     openApp: (id) => windows.launch(id),
@@ -289,6 +289,38 @@ function boot() {
       if (where && where !== restoredFor && document.body.classList.contains("up")) { restoredFor = where; windows.restore(); }
     },
   });
+  // The Window menu: the window in front (minimise, maximise, snap, close), Show desktop, and every open window.
+  const windowMenu = document.getElementById("m-window");
+  windowMenu.addEventListener("beforetoggle", (event) => {
+    if (event.newState !== "open") return;
+    const none = !windows.front();
+    for (const item of windowMenu.querySelectorAll("[data-win]")) item.disabled = item.dataset.win === "desktop" ? windows.count() === 0 : none;
+    const list = document.getElementById("window-list");
+    list.replaceChildren(...windows.list().map((w) => {
+      const li = document.createElement("li");
+      const button = Object.assign(document.createElement("button"), { type: "button", className: w.front ? "front" : "" });
+      button.append(Object.assign(document.createElement("b"), { textContent: w.title }));
+      button.addEventListener("click", () => { windowMenu.hidePopover(); windows.launch(w.id); });
+      li.append(button);
+      return li;
+    }));
+    document.getElementById("window-list-sep").hidden = windows.count() === 0;
+  });
+  windowMenu.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-win]");
+    if (!item) return;
+    windowMenu.hidePopover();
+    const id = windows.front();
+    const act = item.dataset.win;
+    if (act === "desktop") windows.showDesktop();
+    else if (!id) return;
+    else if (act === "minimise") windows.minimise(id);
+    else if (act === "maximise") windows.toggleMax(id);
+    else if (act === "close") windows.close(id);
+    else windows.snapTo(id, act);
+  });
+  // View's Show desktop is the same act.
+  document.querySelector('#m-view [data-win="desktop"]').addEventListener("click", () => { document.getElementById("m-view").hidePopover(); windows.showDesktop(); });
   for (const link of document.querySelectorAll("#app-list a[data-app]")) {
     link.addEventListener("click", (event) => {
       event.preventDefault();

@@ -97,7 +97,7 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     try { localStorage.setItem(where, JSON.stringify(kept)); } catch { /* not kept: still open */ }
   };
   const paintDock = () => {
-    for (const button of dock.querySelectorAll("[data-app]")) {
+    for (const button of dock?.querySelectorAll("[data-app]") ?? []) {
       const win = open.get(button.dataset.app);
       button.classList.toggle("running", Boolean(win));
       button.classList.toggle("front", Boolean(win && !win.min && Number(win.el.style.zIndex) === z));
@@ -295,7 +295,7 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     focus(id);
   };
 
-  dock.addEventListener("click", (event) => {
+  dock?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-app]");
     if (!button) return;
     const id = button.dataset.app;
@@ -323,5 +323,22 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
 
   try { localStorage.removeItem(UNOWNED); } catch { /* nothing kept */ }
   paintDock();
-  return { launch, close, minimise, restore, isOpen: (id) => open.has(id), count: () => open.size };
+  /** The window in front, or null. */
+  const front = () => [...open.entries()].filter(([, w]) => !w.min).sort((a, b) => Number(b[1].el.style.zIndex) - Number(a[1].el.style.zIndex))[0]?.[0] ?? null;
+  /** Put a window in a snap (left, right, …) or back to its own size (null). */
+  const snapTo = (id, name) => {
+    const win = open.get(id);
+    if (!win) return;
+    win.max = name === "full";
+    win.snap = name && name !== "full" ? name : null;
+    focus(id);
+  };
+  /** Every open window, in front-to-back order: { id, title, min, front }. */
+  const list = () => {
+    const top = front();
+    return [...open.entries()].sort((a, b) => Number(b[1].el.style.zIndex) - Number(a[1].el.style.zIndex)).map(([id, w]) => ({ id, title: appOf(id).title, min: w.min, front: id === top }));
+  };
+  const showDesktop = () => { for (const id of open.keys()) minimise(id); };
+
+  return { launch, close, minimise, restore, front, snapTo, list, showDesktop, toggleMax, isOpen: (id) => open.has(id), count: () => open.size };
 }

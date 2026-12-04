@@ -31,6 +31,34 @@ export const matches = (text, query) => String(query).toLowerCase().split(/\s+/)
 
 export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
   const close = (id) => { try { $(id).hidePopover(); } catch { /* already closed */ } };
+  const openPop = (id) => { try { $(id).showPopover(); } catch { /* already open */ } };
+
+  // The bar's menus drop down under their own titles.
+  for (const title of document.querySelectorAll(".panel [popovertarget]")) {
+    const menu = $(title.getAttribute("popovertarget"));
+    if (!menu?.classList.contains("pop-menu")) continue;
+    menu.addEventListener("beforetoggle", (event) => {
+      if (event.newState !== "open") return;
+      const left = Math.max(6, Math.min(title.getBoundingClientRect().left, innerWidth - 240));
+      menu.style.left = `${left}px`;
+    });
+  }
+  // What the menus' plain items do: each is the same as the control it names elsewhere on the desktop.
+  const actions = {
+    "about-computer": () => openPop("status"),
+    wallpaper: () => openPop("wallpaper"),
+    lock: () => $("lock-btn").click(),
+    restart: () => $("restart-btn").click(),
+    shutdown: () => $("off-btn").click(),
+    "boot-log": () => showLog(),
+    fullscreen: () => {}, // the item's own listener (below) does it; the menu only closes
+  };
+  document.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-do]");
+    if (!item || !actions[item.dataset.do]) return;
+    for (const menu of document.querySelectorAll(".pop-menu:popover-open")) menu.hidePopover();
+    actions[item.dataset.do]();
+  });
 
   // Applications: type to filter, Enter opens the first match.
   const search = $("app-search");
@@ -57,7 +85,8 @@ export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
 
   // Clock and calendar.
   const clock = $("clock");
-  const short = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  // The bar shows the day and the time, as a desktop's does; the calendar gives the date.
+  const short = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
   const tick = () => { clock.textContent = short.format(new Date()).replace(",", ""); };
   tick();
   setInterval(tick, 15_000);
