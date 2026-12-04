@@ -44,14 +44,16 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { HOME, h: null, toolchain: null, vault: null, open: null, voice: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
+const state = { HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
 // The page's state is not offered as a global: the chat's frame is a page of this same origin, and a global would
 // put the vault and the store one property away from any script that ever ran there. A test on a loopback address
 // is given it, to read what the page did.
 if (/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) globalThis.holospaceHome = state;
 
 async function library() {
-  state.h ??= await openHolospace({ reprove: "pinned" });
+  // One opening, however many ask at once: two would each open the store, and the second would be left read only.
+  state.opening ??= openHolospace({ reprove: "pinned" });
+  state.h ??= await state.opening;
   state.toolchain ??= state.h.toolchain();
   if (!state.vault) {
     const secrets = secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" }));
@@ -62,8 +64,15 @@ async function library() {
 
 /** The settings an agent in `space` works under: the person's own for it, with each team policy applied (HK-35). */
 async function settingsFor(h, space) {
-  const own = await readSettings(h.store, space);
+  let own = await readSettings(h.store, space);
   if (!own) return null;
+  // The models and keys the person grants in Customize are theirs everywhere: a project, which kept a copy of them when
+  // it began, also has every one granted since (and keeps its own).
+  if (space !== HOME) {
+    const home = await readSettings(h.store, HOME);
+    const union = (a = [], b = [], key = (x) => x) => [...new Map([...b, ...a].map((x) => [key(x), x])).values()];
+    if (home) own = { ...own, models: union(own.models, home.models, (m) => m.model), secrets: union(own.secrets, home.secrets) };
+  }
   return (await effectiveSettings({ kernels: h.kernels, store: h.store, space, settings: own, verify: async () => { throw new Error("no Prism ID"); }, origin: location.origin })).settings;
 }
 
@@ -175,7 +184,7 @@ async function choose(id, { visit = true } = {}) {
   state.open = null;
   if (id !== "") {
     say("Opening the project…");
-    try { state.open = await projectFor(id, ""); say(""); } catch (error) { say(`Not opened: ${error?.message ?? error}`); }
+    try { state.open = await projectFor(id, ""); say(""); offerModels().catch(() => {}); } catch (error) { say(`Not opened: ${error?.message ?? error}`); }
   } else say("");
   post({ type: "new" });
   shown();
@@ -216,6 +225,18 @@ function place(m) {
   where.style.top = `${Math.max(0, frame.top - within.top + m.top - where.offsetHeight - 4)}px`;
 }
 
+// Cursor's model picker: Auto, then every model granted in the AI settings, offered when the panel is ready and again
+// when the settings close (a model granted a moment ago is there). The one picked goes with each request; the session
+// calls it with its own key, or refuses a name it has no grant for.
+const picked = (m) => (typeof m.model === "string" && m.model !== "Auto" ? { model: m.model } : {});
+async function offerModels() {
+  // In a project, the models its own session may call (what the menu offers is what a request reaches); before one is
+  // open, the person's own grants.
+  const models = state.open?.ai?.models ? await state.open.ai.models().catch(() => [])
+    : ((await settingsFor(await library(), HOME).catch(() => null))?.models ?? []);
+  post({ type: "models", models: models.map((x) => x.model) });
+}
+
 async function fromPanel(m) {
   if (m.type === "layout") { place(m); return; }
   try {
@@ -223,13 +244,12 @@ async function fromPanel(m) {
       state.ready = true;
       shown();
       askFromAddress();
-      const mine = state.h ? await settingsFor(state.h, state.open?.id ?? HOME).catch(() => null) : null;
-      if (mine?.models?.length) post({ type: "models", models: mine.models.map((x) => x.model) });
+      await offerModels();
     } else if (m.type === "send") {
       state.sent += 1;
       // The person's first message begins the project: from scratch, a new Prism app by init; else the one chosen.
       // (A project begun by the first message is where this visit now is, for back and forward.)
-      if (!state.open) { state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); }
+      if (!state.open) { state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); offerModels().catch(() => {}); }
       const project = state.open;
       say("");
       const files = (m.context ?? []).filter((c) => typeof c === "string");
@@ -240,8 +260,8 @@ async function fromPanel(m) {
       if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); shown(); }
       state.working.add(project.id); shown();
       const result = await (m.mode === "ask"
-        ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
-        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })).finally(() => { state.working.delete(project.id); shown(); });
+        ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })
+        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })).finally(() => { state.working.delete(project.id); shown(); });
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -414,7 +434,7 @@ $("customize").addEventListener("click", async () => {
     return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME });
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
 });
-$("settings-close").addEventListener("click", () => { $("settings").hidden = true; });
+$("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); });
 // A deeplink in this page's own address (agent-link.mjs): read once, taken out of the address so a reload does not
 // ask again, and followed only after the person says yes on the card. A prompt fills the message box; nothing is sent.
 const linked = parseLink(location.hash);

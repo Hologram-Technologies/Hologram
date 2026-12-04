@@ -209,6 +209,45 @@ This is the IDE side of the slice, done after the surfaces.
   developing Hologram from inside Hologram (sections 1 and 5).
 - **Not tried yet:** a real key against a live provider; that needs your key in the AI settings.
 
+## 6b. Live in the built-in browser, with a real key (2026-12-04)
+
+Hologram's home page (`agents.html`) was served locally from this branch, and the person entered a Featherless key in
+the AI settings. Everything else was driven in the browser.
+
+- **The flow.**
+  - Keying Featherless turned the model form to it with its key selected; granting a model was one choice and a
+    click.
+  - Q's model menu then listed it, and a model granted later appeared in an open project's menu too.
+  - The first message created a new Prism app in the tab with `init`, and Q answered.
+- **Speed, in Ask mode** (from send to first text, then to the end):
+
+  | Model | First text | End | Note |
+  | --- | --- | --- | --- |
+  | `zai-org/GLM-5.3-Flash` | 2.1 s | 3.5 s | the default suggestion now |
+  | `Qwen/Qwen3-Coder-Next` | 2.8 s | 3.1 s | |
+  | `zai-org/GLM-5.3` | 21 s | 21 s | silent reasoning first; too slow for a Cursor feel |
+
+  Claude (`claude-opus-5-5`) was not measured: no Anthropic key was entered.
+- **Agent mode, GLM-5.3-Flash:**
+  - Explaining the project's source rule took 12 tool calls (rules, searches, reads) and gave an answer grounded in
+    them.
+  - "Create a home screen surface with `surface.patch`" put a canonical LexLean `HomeSurface` on Q's branch: page,
+    heading, list, three items, and a brand button with action `habit add`. Q read it back.
+  - It took six patches: the first ones were refused (one root had no component) and Q corrected itself from the
+    refusals. The tool's description now carries a worked example.
+- **Three defects found and fixed:**
+  1. The home page dropped the model picked: requests went to the session's default. Now the pick goes with each
+     request.
+  2. A project kept a copy of the person's grants from when it began, so models granted later were neither offered
+     nor callable there. Now a project has the person's grants plus its own, and the menu asks the project's own
+     session what it can call. Before that, the menu also showed only Auto, because the store was read with a bare id.
+  3. A race in `library()`: two callers at once opened the store twice, and the second was left read only ("the store
+     is open for writing in another tab"). Now there is one opening.
+- **Not yet:**
+  - Claude live.
+  - Q editing Hologram's own `ui/` from the tab, which needs this repository opened as the project.
+  - Q coordinating several agents with roles (section 9).
+
 ## 7. What VerdantUI teaches (read: afflom/VerdantUI at 0ba406c, v0.18.31)
 
 VerdantUI models only its rules in LexLean: 16 modules compiled into one proved Wasm guest with no capabilities. Its
@@ -464,5 +503,19 @@ All of it is independent of `ts-std`, because a surface is data the model holds,
 5. **Surfaces as data:** do interfaces become LexLean data drawn by one renderer, which retires hand-written
    `app/view/app.js` (section 8)? Who sets the element vocabulary: the owner with the LexLean session? Recommended:
    yes, a small fixed set first.
-6. **The Featherless key that was pasted into a chat:** rotate it. Then enter the new key yourself in Hologram's AI
+7. **Q as the one coordinator of other agents** (proposed next, not built). Q's own tool `agents.start` would start a
+   helper with a role and a model, for example:
+   - an explorer on GLM-5.3-Flash, reading only;
+   - a modeller on Claude Opus 5.5 or GLM-5.3, writing only `.lex.tex`;
+   - a reviewer that runs `prism.check` and reads diffs.
+
+   Each helper would get:
+   - its own branch and transcript;
+   - its class, which may only narrow Q's own;
+   - the same kernel words over every call.
+
+   Q would merge or discard each helper's branch, and the person still promotes Q's. What exists today:
+   `agent-parallel.mjs` (best of N candidates), the delegate word (background runs on another device), and custom
+   agents by name (`use`). Decide whether to build this next.
+8. **The Featherless key that was pasted into a chat:** rotate it. Then enter the new key yourself in Hologram's AI
    settings, where it is sealed in the secret worker. No key belongs in a file, a test, a commit or a log.

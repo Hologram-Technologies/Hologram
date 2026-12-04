@@ -21,13 +21,14 @@ export { bridgeLink } from "./agent-bridge.mjs";
 /**
  * Where each provider's key goes (its host, header and prefix), and the models offered as the person types one (any
  * other name may still be typed). Featherless's are those its /v1/models listed on 2026-12-04 with tool use and at
- * least 32K tokens of context, the ones an agent loop can drive (docs/AGENTS-INSIDE.md).
+ * least 32K tokens of context, the ones an agent loop can drive, fastest first as measured in Hologram that day
+ * (GLM-5.3-Flash about 2 s to first text, Qwen3-Coder-Next about 3 s, GLM-5.3 about 21 s: docs/AGENTS-INSIDE.md).
  */
 export const PROVIDERS = Object.freeze({
   anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "", models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] },
   openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
   gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
-  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3", "moonshotai/Kimi-K3", "Qwen/Qwen3-Coder-Next", "MiniMaxAI/MiniMax-M3.1-Flash", "zai-org/GLM-5.3-Flash"] },
+  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] },
 });
 const CLASSES = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 /** Cursor's run modes, by the names the exec word takes (agent-grants.mjs holds the setting to these four). */
