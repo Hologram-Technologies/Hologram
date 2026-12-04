@@ -189,7 +189,14 @@ export async function shareProject({ kernels, net, store, live, root = "/workspa
   }]]);
   const sync = deviceSync({
     ...options, identity, channel: sealedChannel(transportOf(transport, keys), keys), store, admit: admitWith(kernels), net, origin, privacy, ports, party: "guest",
-    invite: (device) => (revoked || invite.expires <= now() ? "expired" : guest !== null && device !== null && device !== guest ? "spent" : "live"),
+    // The invite is spent by the first device it admits, as that device is admitted: a second holder asking before the
+    // first's session reports its path is refused all the same. Only a device whose signal passed every check claims it.
+    invite: (device, found = {}) => {
+      if (revoked || invite.expires <= now()) return "expired";
+      if (device === null) return "live";
+      if (guest === null && Object.keys(found).length === 0) guest = device;
+      return guest === null || device === guest ? "live" : "spent";
+    },
     given: async ({ kind, label, port }) => ({ within: !revoked && (kind === "object" ? within.has(label) : ports.has(port)) ? "yes" : "no", privacy, secret: "no", mode: "read" }),
   });
   sync.on("peer", (event) => { if (guest === null && event.path !== "off") guest = event.device; });
