@@ -44,7 +44,7 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
   // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
   assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in<\/button>/);
-  assert.match(html, /<a class="btn ghost" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
+  assert.match(html, /<a class="guest" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
   const space = await text("space.mjs");
   assert.match(space, /if \(blank\) await welcome\(\); else await start\(fresh \? beginFresh : undefined\);/);
