@@ -32,7 +32,14 @@ export const CATALOG = Object.freeze({
   "card-footer": { tag: "div", kids: true },
   list: { tag: "ul", kids: true },
   "list-item": { tag: "li", text: true, kids: true },
-  button: { tag: "button", text: true, action: true, attr: "data-variant", variants: ["default", "destructive", "outline", "secondary", "ghost", "link", "brand"] },
+  button: { tag: "button", text: true, action: true, dom: true, attr: "data-variant", variants: ["default", "destructive", "outline", "secondary", "ghost", "link", "brand"] },
+  // Forms: the page's controls in the catalogue's words. A control's element id is its DOM id too, so a label, a test
+  // or the host finds it by name. A button with no action inside a form submits that form; the host answers the submit.
+  form: { tag: "form", kids: true, plain: true, dom: true },
+  label: { tag: "label", text: true, kids: true },
+  input: { tag: "input", text: true, placeholder: true, dom: true, attr: "type", variants: ["text", "password", "number", "url", "search"] },
+  select: { tag: "select", kids: true, dom: true, only: "option" },
+  option: { tag: "option", text: true, action: true, value: true, plain: true, within: "select" },
   badge: { tag: "span", text: true, attr: "data-variant", variants: ["default", "secondary", "destructive", "outline", "ghost", "link", "success", "brand", "chip"] },
   stat: { tag: "div", kids: true, attr: "data-tone", variants: ["default", "success", "destructive", "brand"] },
   "stat-label": { tag: "p", text: true },
@@ -74,6 +81,8 @@ export function checkSurface(elements) {
     const c = CATALOG[e.slot] ?? refuse("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
     if (i === 0 ? e.parent !== "" : !seen.has(e.parent)) refuse("surface.parent", i === 0 ? "the first element is the root, with no parent" : `${e.id}'s parent ${JSON.stringify(e.parent)} is not before it`);
     if (i > 0 && !CATALOG[seen.get(e.parent).slot].kids) refuse("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds no elements`);
+    if (i > 0 && CATALOG[seen.get(e.parent).slot].only && CATALOG[seen.get(e.parent).slot].only !== e.slot) refuse("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen.get(e.parent).slot].only}s`);
+    if (c.within && seen.get(e.parent)?.slot !== c.within) refuse("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
     if (e.text !== "" && !c.text) refuse("surface.text", `${e.slot} ${e.id} holds no text`);
     if (e.text.length > TEXT_MOST) refuse("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
     if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);

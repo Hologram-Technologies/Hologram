@@ -15,7 +15,16 @@ test("the AI settings screen is drawn from the model: its sections in Cursor's o
   const settings = SURFACES.AiSettingsSurface;
   assert.ok(settings && checkSurface(settings));
   assert.deepEqual(settings.filter((e) => e.slot === "heading").map((e) => e.text), ["Agents", "Models", "Customize", "Publishing"]);
-  // The panel mounts its live controls into these regions (agent-panel.mjs); a region the panel needs must be there.
+  // The panel draws only what the model does not hold yet into these regions (agent-panel.mjs).
   const regions = settings.filter((e) => e.slot === "region").map((e) => e.id);
-  for (const id of ["limits", "bridge", "key-form", "key-list", "model-form", "model-list", "mcp-form", "mcp-list", "web-form", "web-list", "search-form", "ipfs-now", "ipfs-form", "github-form", "status"]) assert.ok(regions.includes(id), id);
+  for (const id of ["bridge", "key-list", "model-list", "model-suggest", "mcp-list", "web-list", "ipfs-now", "status"]) assert.ok(regions.includes(id), id);
+  // Every form, field and choice is the model's; the panel answers them by these ids.
+  const ids = new Set(settings.map((e) => e.id));
+  for (const id of ["agent-limits", "agent-key-form", "agent-model-form", "agent-mcp-form", "agent-web-form", "agent-search-form", "agent-ipfs-form", "agent-github-form", "agent-key-provider", "agent-key-name", "agent-key-value", "agent-model-provider", "agent-model-id", "agent-model-key", "agent-model-class", "agent-allowed", "agent-run-mode", "agent-allowlist", "agent-privacy", "agent-budget", "agent-search-provider", "agent-search-key", "agent-ipfs-api", "agent-ipfs-clear", "agent-github-repo", "agent-github-token"]) assert.ok(ids.has(id), id);
+  // The providers offered are exactly those the panel knows how to key (agent-panel.mjs PROVIDERS): one list, held to the other.
+  const offered = (select) => settings.filter((e) => e.parent === select).map((e) => e.action);
+  return import("../agent-panel.mjs").then(({ PROVIDERS }) => {
+    assert.deepEqual(offered("agent-key-provider"), Object.keys(PROVIDERS));
+    assert.deepEqual(offered("agent-model-provider"), Object.keys(PROVIDERS));
+  });
 });

@@ -144,7 +144,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const redrawn = await page.evaluate(async () => {
         const { SURFACES } = await import("./ui-surfaces.mjs");
         const { applyPatch } = await import("./surface.mjs");
-        const next = applyPatch(SURFACES.AiSettingsSurface, [{ set: "intro", field: "text", value: "Changed by the model." }, ...["customize", "mcp-title", "mcp-form", "mcp-list", "web-title", "web-form", "web-list", "search-title", "search-form"].reverse().map((id) => ({ move: id, parent: "settings", after: "bridge" }))]);
+        const next = applyPatch(SURFACES.AiSettingsSurface, [{ set: "intro", field: "text", value: "Changed by the model." }, ...["customize", "mcp-title", "agent-mcp-form", "mcp-list", "web-title", "agent-web-form", "web-list", "search-title", "agent-search-form"].reverse().map((id) => ({ move: id, parent: "settings", after: "bridge" }))]);
         const drawn = globalThis.panel.surface(next);
         return { drawn, intro: document.querySelector('[data-surface-id="intro"]').textContent, headings: [...document.querySelectorAll("#root h2")].map((n) => n.textContent), titles: [...document.querySelectorAll("#root h2, #root h3")].map((n) => n.textContent).join(" | "), order: JSON.stringify([...document.querySelectorAll("#root [data-surface-id]")].map((n) => n.getAttribute("data-surface-id"))) === JSON.stringify(next.map((e) => e.id)), value: document.getElementById("agent-model-id").value, focused: document.activeElement?.id };
       });

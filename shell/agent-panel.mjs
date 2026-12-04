@@ -56,151 +56,139 @@ const nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g
  */
 export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null, surface = SURFACES.AiSettingsSurface }) {
   let settings = (await readSettings(store, space)) ?? structuredClone(EMPTY);
+  // The screen and its forms are Hologram's interface model (ui/app/src/AiSettingsSurface.lex.tex, projected into
+  // ui-surfaces.mjs): words, sections in Cursor's order (Agents, Models, Customize, as the installed app showed them on
+  // 2026-12-03: docs/cursor-parity-sources/cursor-ux.md section 9; Publishing is Holospace's own), every field, label,
+  // choice and button. This module answers them: a form's submit, a choice's change, a button's request line, each by
+  // the control's id, delegated from the root so a redraw of the model never loses an answer. It draws only what the
+  // model does not hold yet, into the model's regions: the lists of what the person granted, the status line, the
+  // suggestions for a model's name, and the bridge's pairing.
+  const $ = (id) => root.querySelector(`#${id}`);
+  const value = (id) => $(id)?.value ?? "";
   const status = el("p", { id: "agent-status", role: "status" });
   const tell = (text) => { status.textContent = text; };
   const save = async (next, said) => {
     try { await writeSettings(store, space, next); settings = next; tell(said); paint(); } catch (error) { tell(`Not saved: ${error?.message ?? error}`); }
   };
-
-  // Keys: given once, sealed in the secret worker, listed by name and host only.
-  const keyProvider = select("agent-key-provider", Object.entries(PROVIDERS).map(([k, p]) => [k, p.label]), "anthropic");
-  const keyName = el("input", { id: "agent-key-name", type: "text", placeholder: "anthropic", autocomplete: "off", spellcheck: false });
-  keyProvider.addEventListener("change", () => { keyName.placeholder = keyProvider.value; });
-  const keyValue = el("input", { id: "agent-key-value", type: "password", autocomplete: "off", spellcheck: false });
-  const keyForm = el("form", { id: "agent-key-form", on: { submit: async (event) => {
-    event.preventDefault();
-    const p = PROVIDERS[keyProvider.value];
-    const name = nameOf(keyName.value || keyProvider.value);
-    const value = keyValue.value;
-    keyValue.value = ""; // the key leaves the page's field at once, whatever happens next
-    if (!value) return tell("Not kept: no key was typed.");
-    try {
-      await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value });
-      // The model form turns to the provider just keyed, so its models are offered next.
-      modelProvider.value = keyProvider.value; nextKey = name;
-      await save({ ...settings, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `Kept sealed as ${name}, for ${p.host} only. It is never shown again.`);
-    } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
-  } } }, field("agent-key-provider", "Provider", keyProvider), field("agent-key-name", "Name", keyName), field("agent-key-value", "Key", keyValue), el("button", { type: "submit", text: "Keep sealed" }));
   const keyList = el("ul", { id: "agent-keys" });
-
-  // Models: which may be called, through which key, at which provider class.
-  const modelId = el("input", { id: "agent-model-id", type: "text", placeholder: "claude-opus-5-5", autocomplete: "off", spellcheck: false, list: "agent-model-suggest" });
+  const modelList = el("ul", { id: "agent-models" });
   const modelSuggest = el("datalist", { id: "agent-model-suggest" });
-  const modelKey = el("select", { id: "agent-model-key" });
+  const mcpList = el("div", { id: "agent-mcp" });
+  const webList = el("ul", { id: "agent-web" });
+  const ipfsNow = el("p", { id: "agent-ipfs-now" });
+  let nextKey = null;
+
   // Choosing a provider offers its models and picks the key kept under its name, when there is one: as Cursor's
   // model picker, a model is one choice and a click.
-  let nextKey = null;
   const offer = () => {
-    const p = PROVIDERS[modelProvider.value];
+    const p = PROVIDERS[value("agent-model-provider")] ?? PROVIDERS.anthropic;
     modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
-    modelId.placeholder = p.models[0] ?? "model name";
-    if ((settings.secrets ?? []).includes(modelProvider.value)) modelKey.value = modelProvider.value;
+    $("agent-model-id")?.setAttribute("placeholder", p.models[0] ?? "model name");
+    if ((settings.secrets ?? []).includes(value("agent-model-provider")) && $("agent-model-key")) $("agent-model-key").value = value("agent-model-provider");
   };
-  const modelProvider = el("select", { id: "agent-model-provider", on: { change: offer } }, Object.entries(PROVIDERS).map(([k, p]) => el("option", { value: k, text: p.label, selected: k === "anthropic" })));
-  const modelClass = select("agent-model-class", [["standard", "may keep requests"], ["noretention", "keeps nothing (zero retention agreed)"]], "standard");
-  const modelForm = el("form", { id: "agent-model-form", on: { submit: async (event) => {
-    event.preventDefault();
-    const model = modelId.value.trim();
-    if (!model || !modelKey.value) return tell("Not granted: a model needs its name and a key.");
-    const others = settings.models.filter((m) => m.model !== model);
-    await save({ ...settings, models: [...others, { model, provider: modelProvider.value, secret: modelKey.value, providerClass: modelClass.value }] }, `${model} may be called in this holospace.`);
-    modelId.value = "";
-  } } }, field("agent-model-provider", "Provider", modelProvider), field("agent-model-id", "Model", modelId), modelSuggest, field("agent-model-key", "Key", modelKey), field("agent-model-class", "Provider keeps", modelClass), el("button", { type: "submit", text: "Grant" }));
-  const modelList = el("ul", { id: "agent-models" });
 
-  // What the agent may do, what leaves the tab, and how much a day.
-  const privacy = select("agent-privacy", [["open", "open: any granted model"], ["private", "private: only models that keep nothing"], ["local", "local: never leaves this device"]], settings.privacy);
-  const allowed = select("agent-allowed", CLASSES, settings.allowed);
-  const budget = el("input", { id: "agent-budget", type: "number", min: "0", step: "1000", value: String(settings.budget.perDay) });
-  // How an agent's commands run (Cursor's run modes; the exec word decides each command from this): asked every
-  // time, at once when its name is on the list, at once while it stays off the network, or everything at once.
-  const runMode = select("agent-run-mode", RUN_MODES, settings.runMode ?? "ask");
-  const allowlist = el("input", { id: "agent-allowlist", type: "text", placeholder: "check build verify", autocomplete: "off", spellcheck: false, value: (settings.allowlist ?? []).join(" ") });
-  const limits = el("form", { id: "agent-limits", on: { submit: async (event) => {
-    event.preventDefault();
-    const perDay = Number(budget.value);
-    const names = allowlist.value.split(/[\s,]+/).filter(Boolean);
-    await save({ ...settings, privacy: privacy.value, allowed: allowed.value, runMode: runMode.value, allowlist: names, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
-  } } }, field("agent-allowed", "The agent may", allowed), field("agent-run-mode", "Its commands run", runMode), field("agent-allowlist", "Commands that run at once", allowlist), field("agent-privacy", "Your code", privacy), field("agent-budget", "Tokens a day", budget), el("button", { type: "submit", text: "Save" }));
-
-  // Remote MCP servers: the host granted with no key, each tool classed by the person; an unclassed tool is refused.
-  const mcpName = el("input", { id: "agent-mcp-name", type: "text", placeholder: "docs", autocomplete: "off", spellcheck: false });
-  const mcpUrl = el("input", { id: "agent-mcp-url", type: "url", placeholder: "https://mcp.example.com/mcp", autocomplete: "off", spellcheck: false });
-  const mcpForm = el("form", { id: "agent-mcp-form", on: { submit: async (event) => {
-    event.preventDefault();
-    let url; try { url = new URL(mcpUrl.value); } catch { return tell("Not added: that is not an address."); }
-    if (url.protocol !== "https:") return tell("Not added: a remote server is reached only over HTTPS.");
-    const name = nameOf(mcpName.value || url.hostname.split(".")[0]);
-    const grant = `mcp-${name}`.slice(0, 63);
-    try {
-      await secrets.grantHost({ name: grant, host: url.host, route: url.pathname });
-      const server = { name, url: url.href, grant, classes: {} };
-      const remote = connect(server);
-      const count = await remote.connect();
-      const tools = remote.tools().map((t) => t.name.slice(`mcp.${name}.`.length));
-      await save({ ...settings, mcp: [...settings.mcp.filter((m) => m.name !== name), { ...server, tools }], secrets: [...new Set([...(settings.secrets ?? []), grant])] }, `${name}: ${count} tools found. Give each a class to let the agent use it.`);
-    } catch (error) { tell(`Not added: ${error?.message ?? error}`); }
-  } } }, field("agent-mcp-name", "Name", mcpName), field("agent-mcp-url", "Server", mcpUrl), el("button", { type: "submit", text: "Add" }));
-  const mcpList = el("div", { id: "agent-mcp" });
-
-  // Web pages for @Web and @Docs (agent-web.mjs): a host granted here is the only one a page is read from, over HTTPS,
-  // with nothing of yours sent; a page with a name is offered as @Docs. What a page says is never an instruction.
-  const webName = el("input", { id: "agent-web-name", type: "text", placeholder: "React docs (optional)", autocomplete: "off", spellcheck: false });
-  const webUrl = el("input", { id: "agent-web-url", type: "url", placeholder: "https://react.dev/reference/react", autocomplete: "off", spellcheck: false });
-  const webForm = el("form", { id: "agent-web-form", on: { submit: async (event) => {
-    event.preventDefault();
-    let url; try { url = new URL(webUrl.value); } catch { return tell("Not added: that is not an address."); }
-    if (url.protocol !== "https:") return tell("Not added: a page is read only over HTTPS.");
-    const web = settings.web ?? { hosts: [], docs: [] };
-    const name = webName.value.trim().replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 64);
-    const next = { hosts: [...new Set([...(web.hosts ?? []), url.host])], docs: name ? [...(web.docs ?? []).filter((d) => d.name !== name), { name, url: url.href }] : web.docs ?? [] };
-    await save({ ...settings, web: next }, name ? `@Docs ${name}: ${url.host} may be read.` : `${url.host} may be read for @Web.`);
-  } } }, field("agent-web-name", "Name", webName), field("agent-web-url", "Page or site", webUrl), el("button", { type: "submit", text: "Grant" }));
-  const webList = el("ul", { id: "agent-web" });
-
-  // Web search for @Web: a key for one provider, sealed like a model's, sent only to that provider's host.
-  const searchProvider = select("agent-search-provider", [["tavily", "Tavily"], ["exa", "Exa"]], "tavily");
-  const searchKey = el("input", { id: "agent-search-key", type: "password", autocomplete: "off", spellcheck: false });
-  const searchForm = el("form", { id: "agent-search-form", on: { submit: async (event) => {
-    event.preventDefault();
-    const provider = searchProvider.value, p = SEARCH[provider], value = searchKey.value;
-    searchKey.value = "";
-    if (!p || !value) return tell("Not kept: no key was typed.");
-    const name = `search-${provider}`;
-    try {
-      await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value });
+  const submit = {
+    // Keys: given once, sealed in the secret worker, listed by name and host only.
+    "agent-key-form": async () => {
+      const provider = value("agent-key-provider"), p = PROVIDERS[provider];
+      const name = nameOf(value("agent-key-name") || provider);
+      const typed = value("agent-key-value");
+      $("agent-key-value").value = ""; // the key leaves the page's field at once, whatever happens next
+      if (!typed) return tell("Not kept: no key was typed.");
+      try {
+        await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed });
+        // The model form turns to the provider just keyed, so its models are offered next.
+        $("agent-model-provider").value = provider; nextKey = name;
+        await save({ ...settings, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `Kept sealed as ${name}, for ${p.host} only. It is never shown again.`);
+      } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
+    },
+    // Models: which may be called, through which key, at which provider class.
+    "agent-model-form": async () => {
+      const model = value("agent-model-id").trim();
+      if (!model || !value("agent-model-key")) return tell("Not granted: a model needs its name and a key.");
+      const others = settings.models.filter((m) => m.model !== model);
+      await save({ ...settings, models: [...others, { model, provider: value("agent-model-provider"), secret: value("agent-model-key"), providerClass: value("agent-model-class") }] }, `${model} may be called in this holospace.`);
+      $("agent-model-id").value = "";
+    },
+    // What the agent may do, how its commands run (Cursor's run modes; the exec word decides each command), what leaves
+    // the tab, and how much a day.
+    "agent-limits": async () => {
+      const perDay = Number(value("agent-budget"));
+      const names = value("agent-allowlist").split(/[\s,]+/).filter(Boolean);
+      await save({ ...settings, privacy: value("agent-privacy"), allowed: value("agent-allowed"), runMode: value("agent-run-mode"), allowlist: names, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
+    },
+    // Remote MCP servers: the host granted with no key, each tool classed by the person; an unclassed tool is refused.
+    "agent-mcp-form": async () => {
+      let url; try { url = new URL(value("agent-mcp-url")); } catch { return tell("Not added: that is not an address."); }
+      if (url.protocol !== "https:") return tell("Not added: a remote server is reached only over HTTPS.");
+      const name = nameOf(value("agent-mcp-name") || url.hostname.split(".")[0]);
+      const grant = `mcp-${name}`.slice(0, 63);
+      try {
+        await secrets.grantHost({ name: grant, host: url.host, route: url.pathname });
+        const server = { name, url: url.href, grant, classes: {} };
+        const remote = connect(server);
+        const count = await remote.connect();
+        const tools = remote.tools().map((t) => t.name.slice(`mcp.${name}.`.length));
+        await save({ ...settings, mcp: [...settings.mcp.filter((m) => m.name !== name), { ...server, tools }], secrets: [...new Set([...(settings.secrets ?? []), grant])] }, `${name}: ${count} tools found. Give each a class to let the agent use it.`);
+      } catch (error) { tell(`Not added: ${error?.message ?? error}`); }
+    },
+    // Web pages for @Web and @Docs (agent-web.mjs): a host granted here is the only one a page is read from, over HTTPS,
+    // with nothing of yours sent; a page with a name is offered as @Docs. What a page says is never an instruction.
+    "agent-web-form": async () => {
+      let url; try { url = new URL(value("agent-web-url")); } catch { return tell("Not added: that is not an address."); }
+      if (url.protocol !== "https:") return tell("Not added: a page is read only over HTTPS.");
       const web = settings.web ?? { hosts: [], docs: [] };
-      await save({ ...settings, web: { ...web, search: { provider, secret: name } }, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `Web search by ${provider}: the key is sealed, for ${p.host} only. What comes back is read as untrusted.`);
-    } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
-  } } }, field("agent-search-provider", "Provider", searchProvider), field("agent-search-key", "Key", searchKey), el("button", { type: "submit", text: "Keep sealed" }));
-
-  // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API's origin. Only the holo shared
-  // goes there, each request judged by the egress word; the node must allow this page's origin in its API headers.
-  const ipfsUrl = el("input", { id: "agent-ipfs-api", type: "url", placeholder: "http://127.0.0.1:5001", autocomplete: "off", spellcheck: false });
-  const ipfsNow = el("p", { id: "agent-ipfs-now" });
-  const ipfsForm = el("form", { id: "agent-ipfs-form", on: { submit: async (event) => {
+      const name = value("agent-web-name").trim().replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 64);
+      const next = { hosts: [...new Set([...(web.hosts ?? []), url.host])], docs: name ? [...(web.docs ?? []).filter((d) => d.name !== name), { name, url: url.href }] : web.docs ?? [] };
+      await save({ ...settings, web: next }, name ? `@Docs ${name}: ${url.host} may be read.` : `${url.host} may be read for @Web.`);
+    },
+    // Web search for @Web: a key for one provider, sealed like a model's, sent only to that provider's host.
+    "agent-search-form": async () => {
+      const provider = value("agent-search-provider"), p = SEARCH[provider], typed = value("agent-search-key");
+      $("agent-search-key").value = "";
+      if (!p || !typed) return tell("Not kept: no key was typed.");
+      const name = `search-${provider}`;
+      try {
+        await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed });
+        const web = settings.web ?? { hosts: [], docs: [] };
+        await save({ ...settings, web: { ...web, search: { provider, secret: name } }, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `Web search by ${provider}: the key is sealed, for ${p.host} only. What comes back is read as untrusted.`);
+      } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
+    },
+    // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API's origin. Only the holo shared
+    // goes there, each request judged by the egress word; the node must allow this page's origin in its API headers.
+    "agent-ipfs-form": async () => {
+      let api; try { api = ipfsApi(value("agent-ipfs-api").trim()); } catch (error) { return tell(`Not kept: ${error.message}.`); }
+      await save({ ...settings, publish: { ipfs: api } }, `share publishes to the IPFS node at ${api}. Allow ${location.origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).`);
+    },
+    // Or a public GitHub repository, as prism-code push github: writes one (prism-github.mjs): the token is sealed like
+    // a model's key, for api.github.com's /repos/ alone, and never shown again.
+    "agent-github-form": async () => {
+      const typed = value("agent-github-token");
+      $("agent-github-token").value = "";
+      let target; try { target = githubTarget(value("agent-github-repo").trim()); } catch (error) { return tell(`Not kept: ${error.message}.`); }
+      if (!typed) return tell("Not kept: no token was typed.");
+      const name = "github-publish";
+      try {
+        await secrets.grant({ name, host: "api.github.com", route: "/repos/", header: "authorization", prefix: "Bearer ", value: typed });
+        const github = `${target.owner}/${target.repo}${target.branch ? `@${target.branch}` : ""}`;
+        await save({ ...settings, publish: { github, secret: name }, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `share publishes to github:${github}; the token is sealed, for api.github.com only.`);
+      } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
+    },
+  };
+  // A button's request line, as the model wrote it.
+  const requests = {
+    "publishing stop": () => { const { publish, ...rest } = settings; return save(rest, "share hands the holo over as a file again; nothing is published."); },
+  };
+  root.addEventListener("submit", (event) => {
+    const answer = submit[event.target?.id];
+    if (!answer) return; // a form this module drew itself (the bridge's) answers its own
     event.preventDefault();
-    let api; try { api = ipfsApi(ipfsUrl.value.trim()); } catch (error) { return tell(`Not kept: ${error.message}.`); }
-    await save({ ...settings, publish: { ipfs: api } }, `share publishes to the IPFS node at ${api}. Allow ${location.origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).`);
-  } } }, field("agent-ipfs-api", "IPFS node API", ipfsUrl), el("button", { type: "submit", text: "Use" }),
-  el("button", { type: "button", id: "agent-ipfs-clear", text: "Stop publishing", on: { click: () => { const { publish, ...rest } = settings; return save(rest, "share hands the holo over as a file again; nothing is published."); } } }));
-  // Or a public GitHub repository, as prism-code push github: writes one (prism-github.mjs): the token is sealed like a
-  // model's key, for api.github.com's /repos/ alone, and never shown again.
-  const githubRepo = el("input", { id: "agent-github-repo", type: "text", placeholder: "you/apps", autocomplete: "off", spellcheck: false });
-  const githubToken = el("input", { id: "agent-github-token", type: "password", autocomplete: "off", spellcheck: false });
-  const githubForm = el("form", { id: "agent-github-form", on: { submit: async (event) => {
-    event.preventDefault();
-    const value = githubToken.value;
-    githubToken.value = "";
-    let target; try { target = githubTarget(githubRepo.value.trim()); } catch (error) { return tell(`Not kept: ${error.message}.`); }
-    if (!value) return tell("Not kept: no token was typed.");
-    const name = "github-publish";
-    try {
-      await secrets.grant({ name, host: "api.github.com", route: "/repos/", header: "authorization", prefix: "Bearer ", value });
-      const github = `${target.owner}/${target.repo}${target.branch ? `@${target.branch}` : ""}`;
-      await save({ ...settings, publish: { github, secret: name }, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `share publishes to github:${github}; the token is sealed, for api.github.com only.`);
-    } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
-  } } }, field("agent-github-repo", "GitHub repository", githubRepo), field("agent-github-token", "Token", githubToken), el("button", { type: "submit", text: "Use" }));
+    answer();
+  });
+  root.addEventListener("change", (event) => {
+    if (event.target?.id === "agent-key-provider") $("agent-key-name")?.setAttribute("placeholder", event.target.value);
+    if (event.target?.id === "agent-model-provider") offer();
+  });
 
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
@@ -215,16 +203,17 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
         await secrets.revoke(k.name);
         await save({ ...settings, secrets: names.filter((n) => n !== k.name), models: settings.models.filter((m) => m.secret !== k.name) }, `${k.name} removed, and every model that used it.`);
       } } }))));
-      modelKey.replaceChildren(...held.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
+      $("agent-model-key")?.replaceChildren(...held.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
       offer();
-      if (nextKey && held.some((k) => k.name === nextKey)) modelKey.value = nextKey;
+      if (nextKey && held.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
       nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
     modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
-    ipfsUrl.value = settings.publish?.ipfs ?? "";
+    const set = (id, v) => { if ($(id)) $(id).value = v; };
+    set("agent-ipfs-api", settings.publish?.ipfs ?? "");
     ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : settings.publish?.github ? `share publishes to github:${settings.publish.github}.` : "share hands the holo over as a file: nowhere to publish is named.";
-    privacy.value = settings.privacy; allowed.value = settings.allowed; budget.value = String(settings.budget.perDay);
-    runMode.value = settings.runMode ?? "ask"; allowlist.value = (settings.allowlist ?? []).join(" ");
+    set("agent-privacy", settings.privacy); set("agent-allowed", settings.allowed); set("agent-budget", String(settings.budget.perDay));
+    set("agent-run-mode", settings.runMode ?? "ask"); set("agent-allowlist", (settings.allowlist ?? []).join(" "));
     mcpList.replaceChildren(...settings.mcp.map((m) => el("fieldset", { "data-server": m.name }, el("legend", { text: `${m.name}: ${m.url}` }),
       (m.tools ?? []).map((t) => field(`agent-mcp-${m.name}-${t}`, t, (() => {
         const s = select(`agent-mcp-${m.name}-${t}`, [["", "not allowed"], ...CLASSES], m.classes?.[t] ?? "");
@@ -283,23 +272,16 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     bridgeForm, bridgePair, bridgeStatus, bridgeOff,
   ] : [];
 
-  // The screen itself is Hologram's interface model (ui/app/src/AiSettingsSurface.lex.tex, projected into
-  // ui-surfaces.mjs): its words, its sections in Cursor's order (Agents, Models, Customize, as the installed app showed
-  // them on 2026-12-03: docs/cursor-parity-sources/cursor-ux.md section 9; Publishing is Holospace's own) and where
-  // each live control goes. This module owns only the live controls, mounted into the regions the model places; a
-  // change to the model (by hand, or Q's surface.patch) redraws the screen around them with nothing typed lost.
-  const mounts = {
-    limits: [limits], bridge: bridgeSection, "key-form": [keyForm], "key-list": [keyList], "model-form": [modelForm], "model-list": [modelList],
-    "mcp-form": [mcpForm], "mcp-list": [mcpList], "web-form": [webForm], "web-list": [webList], "search-form": [searchForm],
-    "ipfs-now": [ipfsNow], "ipfs-form": [ipfsForm], "github-form": [githubForm], status: [status],
-  };
+  // What the model places and this module draws into: the regions of the screen.
+  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
   const draw = (elements) => {
-    const drawn = renderSurface(root, elements);
+    const drawn = renderSurface(root, elements, { onAction: (line) => requests[line]?.() });
     for (const [id, nodes] of Object.entries(mounts)) {
       const region = root.querySelector(`[data-surface-id="${id}"]`);
       // A region the model no longer places takes its controls with it: they are kept here, and come back with it.
       if (region && nodes.some((n) => n.parentNode !== region)) region.replaceChildren(...nodes);
     }
+    $("agent-model-id")?.setAttribute("list", "agent-model-suggest");
     return drawn;
   };
   draw(surface);

@@ -391,9 +391,20 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
     the model's new words and order, element for element.
   - **Two new kinds in the catalogue:** `group`, a plain container for a screen inside a page that already has its
     `<main>`, and `subheading`.
+  - **The forms are model too** (done next, in this PR):
+    - Every form, label, field, choice and button of the screen is in `AiSettingsSurface.lex.tex`: 101 elements.
+    - The catalogue gained Prism's `form`, `label`, `input` (its type is its variant, its text the placeholder),
+      `select` and `option` (whose value is its action).
+    - A control's element id is its DOM id. A button with no action inside a form submits it.
+    - The panel now only answers: each form's submit, each choice's change and the one request line ("publishing
+      stop") by id, delegated from the root, so a redraw never loses an answer. It draws only the live lists, the
+      status line, the model-name suggestions and the bridge's pairing, into the model's regions.
+    - A test holds the providers the model offers to the panel's own table.
+    - The panel's test passes in three browsers. So do the home page's flow and the security-policy pages under a
+      full CI build; one Firefox offline test failed once, then passed twice on its own.
   - **Next:**
-    - The forms become model too, which needs field, input and select in the catalogue and the panel's rules in
-      LexLean.
+    - The panel's rules (what a submit saves, the settings checks) in LexLean, projected through `ts-std` when it is
+      pinned.
     - Then the other screens: the agent panel's chrome, the home page, the IDE's own views.
     - The projection on save rather than by a command.
 - **(e)** Evaluating `surface` in the tab from the model itself, rather than by reading the writer's form.
