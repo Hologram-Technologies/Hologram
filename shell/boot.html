@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https:; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Hologram boot</title>
+<style>
+  /* The machine's screen is the page: black around it, scaled to fit the window, its own pixels' shape kept. */
+  html, body { margin: 0; height: 100%; background: #000; color: #8a93a3; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  body { display: flex; flex-direction: column; }
+  #mount { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #screen { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; outline: none; cursor: default; }
+  #screen:not([width]) { visibility: hidden; }
+  #state { margin: 0; padding: 6px 16px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div id="mount"><canvas id="screen" aria-label="The machine's screen"></canvas></div>
+<p id="state" role="status">Fetching the machine.</p>
+<script type="module" src="./boot.mjs"></script>
+</body>
+</html>

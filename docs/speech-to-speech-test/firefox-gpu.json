@@ -1,0 +1,430 @@
+{
+ "browser": "firefox",
+ "version": "142.0.1",
+ "as": "isolated, no policy",
+ "prefer": "best",
+ "gpuAsked": true,
+ "runs": 5,
+ "load": {
+  "kernelMs": 90.5,
+  "totalMs": 37785.280000000006,
+  "hw": {
+   "threads": 4,
+   "gpu": true,
+   "f16": true,
+   "cores": 24
+  },
+  "plan": {
+   "threads": 4,
+   "gpu": true,
+   "f16": true,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebGPU",
+   "llm": "WebAssembly",
+   "notes": [
+    "the GPU language model failed its canary; CPU threads instead"
+   ],
+   "loadMs": 37483.159999999996
+  },
+  "stages": [
+   [
+    "Loading speech recognition (4 threads)…",
+    302.1
+   ],
+   [
+    "Loading the voice…",
+    3106.72
+   ],
+   [
+    "Loading the language model…",
+    23047.079999999998
+   ]
+  ],
+  "files": {
+   "kernels/holospace-kernel.holo": 1932141,
+   "kernels/holospace-voice-kernel.holo": 1049455,
+   "test/.models/ort.wasm.bundle.min.mjs": 77024,
+   "test/.models/ort-wasm-simd-threaded.wasm": 14848852,
+   "test/.models/ort-wasm-simd-threaded.mjs": 24738,
+   "test/.models/silero_vad.onnx": 2243022,
+   "test/.models/moonshine_encoder.onnx": 7937661,
+   "test/.models/moonshine_decoder.onnx": 20243286,
+   "test/.models/moonshine_tokenizer.json": 3761754,
+   "test/.models/misaki_us_gold.json": 3000469,
+   "test/.models/misaki_us_silver.json": 3099517,
+   "test/.models/kokoro_tokenizer.json": 3497,
+   "test/.models/kokoro_af_heart.bin": 522240,
+   "test/.models/ort.webgpu.bundle.min.mjs": 122491,
+   "test/.models/ort-wasm-simd-threaded.asyncify.wasm": 28747738,
+   "test/.models/ort-wasm-simd-threaded.asyncify.mjs": 53457,
+   "test/.models/kokoro_fp32.onnx": 325532232,
+   "test/.models/wllama.index.js": 196172,
+   "test/.models/wllama.wasm": 10838652,
+   "test/.models/wllama-compat.wasm": 17641894,
+   "test/.models/qwen2.5-0.5b-instruct-q4_0.gguf": 428730208
+  },
+  "isolated": true,
+  "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:142.0) Gecko/20100101 Firefox/142.0"
+ },
+ "stages": {
+  "jfk": {
+   "vadMsPerFrame": 2.739241982507282,
+   "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+   "sttMs": 2878.959999999999,
+   "audioS": 11,
+   "ttsMs": 2898.1399999999994,
+   "ttsAudioS": 3.9,
+   "ttsRtf": 0.7431128205128203
+  },
+  "question": {
+   "vadMsPerFrame": 3.4000000000000434,
+   "text": "What is the capital of France?",
+   "sttMs": 695.2200000000012,
+   "audioS": 2.175,
+   "ttsMs": 2549.939999999995,
+   "ttsAudioS": 3.9,
+   "ttsRtf": 0.653830769230768
+  }
+ },
+ "onset": {
+  "question": {
+   "vad": 480,
+   "bargeVad": 640
+  },
+  "jfk": {
+   "vad": 576,
+   "bargeVad": 736
+  }
+ },
+ "turns": {
+  "question": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 536.8199999999997,
+      "transcript": 1167.9400000000023,
+      "sttAlone": 631.0400000000009,
+      "firstToken": 8086.720000000001,
+      "firstClause": 9369.44000000001,
+      "firstAudio": 11339.620000000003
+     },
+     "audioS": 2.275,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 519.1199999999953,
+      "transcript": 1236,
+      "sttAlone": 716.8199999999924,
+      "firstToken": 4589.960000000006,
+      "firstClause": 6004.8399999999965,
+      "firstAudio": 8000.039999999994
+     },
+     "audioS": 2.275,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 514.4400000000023,
+      "transcript": 1116.3199999999924,
+      "sttAlone": 601.8399999999965,
+      "firstToken": 3791.5800000000017,
+      "firstClause": 5102.459999999992,
+      "firstAudio": 7123.459999999992
+     },
+     "audioS": 2.275,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 513.820000000007,
+      "transcript": 1154.9800000000105,
+      "sttAlone": 641.0200000000041,
+      "firstToken": 4063.0599999999977,
+      "firstClause": 5422.279999999999,
+      "firstAudio": 7518.040000000008
+     },
+     "audioS": 2.275,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What is the capital of France?",
+     "reply": "The capital of France is Paris.",
+     "firstClause": "The capital of France is Paris.",
+     "ms": {
+      "endpoint": 511.24000000000524,
+      "transcript": 1137.9600000000064,
+      "sttAlone": 626.4799999999959,
+      "firstToken": 4124.740000000005,
+      "firstClause": 5403.399999999994,
+      "firstAudio": 7360.240000000005
+     },
+     "audioS": 2.275,
+     "sounds": 1,
+     "gapsMs": [],
+     "heardBack": "The capital of France is Paris.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 514.4400000000023,
+    "transcript": 1154.9800000000105,
+    "sttAlone": 631.0400000000009,
+    "firstToken": 4124.740000000005,
+    "firstClause": 5422.279999999999,
+    "firstAudio": 7518.040000000008,
+    "gap": null,
+    "audioS": 2.275
+   }
+  },
+  "jfk": {
+   "turns": [
+    {
+     "pressed": "allow",
+     "transcript": "We can do for you.",
+     "reply": "I'm glad to help! How can I assist you today?",
+     "firstClause": "I'm glad to help!",
+     "ms": {
+      "endpoint": 3.3000000000029104,
+      "transcript": 504.08000000000175,
+      "sttAlone": 500.7600000000093,
+      "firstToken": 3190.5599999999977,
+      "firstClause": 4546.080000000002,
+      "firstAudio": 6449.319999999992
+     },
+     "audioS": 3.925,
+     "sounds": 2,
+     "gapsMs": [
+      1977.1800000000076
+     ],
+     "heardBack": "I'm glad to help. How can I assist you today?",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "I can help you with any information you need, any task you ask, and any problem you face.",
+     "firstClause": "I can help you with any information you need,",
+     "ms": {
+      "endpoint": 33.44000000000233,
+      "transcript": 657.2200000000012,
+      "sttAlone": 623.7799999999988,
+      "firstToken": 3491.3399999999965,
+      "firstClause": 5562.920000000013,
+      "firstAudio": 7835.360000000015
+     },
+     "audioS": 6.125,
+     "sounds": 2,
+     "gapsMs": [
+      2234.24000000002
+     ],
+     "heardBack": "I can help you with any information you need. Any task you ask, and any problem you face.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "That your country can do for you.",
+     "reply": "I'm glad to help! How can I assist you today?",
+     "firstClause": "I'm glad to help!",
+     "ms": {
+      "endpoint": 33.81999999997788,
+      "transcript": 694.4199999999837,
+      "sttAlone": 660.6000000000058,
+      "firstToken": 12243.459999999992,
+      "firstClause": 13598.5,
+      "firstAudio": 15435.279999999999
+     },
+     "audioS": 3.925,
+     "sounds": 2,
+     "gapsMs": [
+      1824.5799999999872
+     ],
+     "heardBack": "I'm glad to help. How can I assist you today?",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you.",
+     "reply": "I can help you with any information you need, any task you ask, and any problem you face.",
+     "firstClause": "I can help you with any information you need,",
+     "ms": {
+      "endpoint": 34.04000000000815,
+      "transcript": 701.9800000000105,
+      "sttAlone": 667.7799999999988,
+      "firstToken": 16689.600000000006,
+      "firstClause": 18878.559999999998,
+      "firstAudio": 21365.48000000001
+     },
+     "audioS": 6.125,
+     "sounds": 2,
+     "gapsMs": [
+      2186.2000000000116
+     ],
+     "heardBack": "I can help you with any information you need. Any task you ask, and any problem you face.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    },
+    {
+     "pressed": "allow",
+     "transcript": "What your country can do for you",
+     "reply": "I can help you with any information you need, any task you ask, and any problem you face.",
+     "firstClause": "I can help you with any information you need,",
+     "ms": {
+      "endpoint": 34.79999999998836,
+      "transcript": 721.679999999993,
+      "sttAlone": 686.859999999986,
+      "firstToken": 21666.179999999993,
+      "firstClause": 23891.28,
+      "firstAudio": 26434.22
+     },
+     "audioS": 6.125,
+     "sounds": 2,
+     "gapsMs": [
+      2464.8400000000256
+     ],
+     "heardBack": "I can help you with any information you need. Any task you ask, and any problem you face.",
+     "states": [
+      "listening",
+      "hearing",
+      "transcribing",
+      "thinking",
+      "speaking",
+      "listening",
+      "idle"
+     ],
+     "errors": [],
+     "barge": null
+    }
+   ],
+   "median": {
+    "endpoint": 33.81999999997788,
+    "transcript": 694.4199999999837,
+    "sttAlone": 660.6000000000058,
+    "firstToken": 12243.459999999992,
+    "firstClause": 13598.5,
+    "firstAudio": 15435.279999999999,
+    "gap": 2186.2000000000116,
+    "audioS": 6.125
+   }
+  }
+ }
+}

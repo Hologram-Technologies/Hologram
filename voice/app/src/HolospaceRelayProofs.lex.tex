@@ -1,0 +1,305 @@
+\begin{lexlean}{HolospaceRelayProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceRelay}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: relayBreaksInv001,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  result: Bool,
+  body: ((((((((project request step) <? 2) && ((project request mark) <? 2)) && ((project request waiting) <? 2)) && ((project request text) <? 2)) && ((project request step) =? (HolospaceRelay::relayStepAnswer))) && ((project request mark) =? (HolospaceRelay::relayMarkTyped))) && ((HolospaceRelay::relayJudge request) =? (HolospaceRelay::relayAnswerSpeak)))
+}
+
+theorem{
+  name: relayInv001Holds,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  statement: ((relayBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRelay::relayAnswerDrop,
+      HolospaceRelay::relayAnswerSend,
+      HolospaceRelay::relayAnswerSpeak,
+      HolospaceRelay::relayJudge,
+      HolospaceRelay::relayMarkTyped,
+      HolospaceRelay::relayMarkVoice,
+      HolospaceRelay::relayRule1,
+      HolospaceRelay::relayRule2,
+      HolospaceRelay::relayRule3,
+      HolospaceRelay::relayRule4,
+      HolospaceRelay::relayRule5,
+      HolospaceRelay::relayRule6,
+      HolospaceRelay::relayStepAnswer,
+      HolospaceRelay::relayStepHeard,
+      HolospaceRelay::relayTextEmpty,
+      HolospaceRelay::relayTextSome,
+      HolospaceRelay::relayWaitingNo,
+      HolospaceRelay::relayWaitingYes,
+      relayBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayBreaksInv002,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  result: Bool,
+  body: (((((((project request step) <? 2) && ((project request mark) <? 2)) && ((project request waiting) <? 2)) && ((project request text) <? 2)) && ((project request waiting) =? (HolospaceRelay::relayWaitingNo))) && ((HolospaceRelay::relayJudge request) =? (HolospaceRelay::relayAnswerSpeak)))
+}
+
+theorem{
+  name: relayInv002Holds,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  statement: ((relayBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRelay::relayAnswerDrop,
+      HolospaceRelay::relayAnswerSend,
+      HolospaceRelay::relayAnswerSpeak,
+      HolospaceRelay::relayJudge,
+      HolospaceRelay::relayMarkTyped,
+      HolospaceRelay::relayMarkVoice,
+      HolospaceRelay::relayRule1,
+      HolospaceRelay::relayRule2,
+      HolospaceRelay::relayRule3,
+      HolospaceRelay::relayRule4,
+      HolospaceRelay::relayRule5,
+      HolospaceRelay::relayRule6,
+      HolospaceRelay::relayStepAnswer,
+      HolospaceRelay::relayStepHeard,
+      HolospaceRelay::relayTextEmpty,
+      HolospaceRelay::relayTextSome,
+      HolospaceRelay::relayWaitingNo,
+      HolospaceRelay::relayWaitingYes,
+      relayBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayBreaksInv003,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  result: Bool,
+  body: (((((((project request step) <? 2) && ((project request mark) <? 2)) && ((project request waiting) <? 2)) && ((project request text) <? 2)) && ((project request waiting) =? (HolospaceRelay::relayWaitingNo))) && ((HolospaceRelay::relayJudge request) =? (HolospaceRelay::relayAnswerSend)))
+}
+
+theorem{
+  name: relayInv003Holds,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  statement: ((relayBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRelay::relayAnswerDrop,
+      HolospaceRelay::relayAnswerSend,
+      HolospaceRelay::relayAnswerSpeak,
+      HolospaceRelay::relayJudge,
+      HolospaceRelay::relayMarkTyped,
+      HolospaceRelay::relayMarkVoice,
+      HolospaceRelay::relayRule1,
+      HolospaceRelay::relayRule2,
+      HolospaceRelay::relayRule3,
+      HolospaceRelay::relayRule4,
+      HolospaceRelay::relayRule5,
+      HolospaceRelay::relayRule6,
+      HolospaceRelay::relayStepAnswer,
+      HolospaceRelay::relayStepHeard,
+      HolospaceRelay::relayTextEmpty,
+      HolospaceRelay::relayTextSome,
+      HolospaceRelay::relayWaitingNo,
+      HolospaceRelay::relayWaitingYes,
+      relayBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayBreaksInv004,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  result: Bool,
+  body: (((((((project request step) <? 2) && ((project request mark) <? 2)) && ((project request waiting) <? 2)) && ((project request text) <? 2)) && ((project request text) =? (HolospaceRelay::relayTextEmpty))) && ((HolospaceRelay::relayJudge request) =? (HolospaceRelay::relayAnswerSend)))
+}
+
+theorem{
+  name: relayInv004Holds,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  statement: ((relayBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRelay::relayAnswerDrop,
+      HolospaceRelay::relayAnswerSend,
+      HolospaceRelay::relayAnswerSpeak,
+      HolospaceRelay::relayJudge,
+      HolospaceRelay::relayMarkTyped,
+      HolospaceRelay::relayMarkVoice,
+      HolospaceRelay::relayRule1,
+      HolospaceRelay::relayRule2,
+      HolospaceRelay::relayRule3,
+      HolospaceRelay::relayRule4,
+      HolospaceRelay::relayRule5,
+      HolospaceRelay::relayRule6,
+      HolospaceRelay::relayStepAnswer,
+      HolospaceRelay::relayStepHeard,
+      HolospaceRelay::relayTextEmpty,
+      HolospaceRelay::relayTextSome,
+      HolospaceRelay::relayWaitingNo,
+      HolospaceRelay::relayWaitingYes,
+      relayBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayBreaksInv005,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  result: Bool,
+  body: (((((((project request step) <? 2) && ((project request mark) <? 2)) && ((project request waiting) <? 2)) && ((project request text) <? 2)) && ((project request step) =? (HolospaceRelay::relayStepHeard))) && ((HolospaceRelay::relayJudge request) =? (HolospaceRelay::relayAnswerSpeak)))
+}
+
+theorem{
+  name: relayInv005Holds,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  statement: ((relayBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRelay::relayAnswerDrop,
+      HolospaceRelay::relayAnswerSend,
+      HolospaceRelay::relayAnswerSpeak,
+      HolospaceRelay::relayJudge,
+      HolospaceRelay::relayMarkTyped,
+      HolospaceRelay::relayMarkVoice,
+      HolospaceRelay::relayRule1,
+      HolospaceRelay::relayRule2,
+      HolospaceRelay::relayRule3,
+      HolospaceRelay::relayRule4,
+      HolospaceRelay::relayRule5,
+      HolospaceRelay::relayRule6,
+      HolospaceRelay::relayStepAnswer,
+      HolospaceRelay::relayStepHeard,
+      HolospaceRelay::relayTextEmpty,
+      HolospaceRelay::relayTextSome,
+      HolospaceRelay::relayWaitingNo,
+      HolospaceRelay::relayWaitingYes,
+      relayBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayBreaksInv006,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  result: Bool,
+  body: (((((((project request step) <? 2) && ((project request mark) <? 2)) && ((project request waiting) <? 2)) && ((project request text) <? 2)) && ((project request step) =? (HolospaceRelay::relayStepAnswer))) && ((HolospaceRelay::relayJudge request) =? (HolospaceRelay::relayAnswerSend)))
+}
+
+theorem{
+  name: relayInv006Holds,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  statement: ((relayBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRelay::relayAnswerDrop,
+      HolospaceRelay::relayAnswerSend,
+      HolospaceRelay::relayAnswerSpeak,
+      HolospaceRelay::relayJudge,
+      HolospaceRelay::relayMarkTyped,
+      HolospaceRelay::relayMarkVoice,
+      HolospaceRelay::relayRule1,
+      HolospaceRelay::relayRule2,
+      HolospaceRelay::relayRule3,
+      HolospaceRelay::relayRule4,
+      HolospaceRelay::relayRule5,
+      HolospaceRelay::relayRule6,
+      HolospaceRelay::relayStepAnswer,
+      HolospaceRelay::relayStepHeard,
+      HolospaceRelay::relayTextEmpty,
+      HolospaceRelay::relayTextSome,
+      HolospaceRelay::relayWaitingNo,
+      HolospaceRelay::relayWaitingYes,
+      relayBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayBreaksInv007,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  result: Bool,
+  body: ((((((((((project request step) <? 2) && ((project request mark) <? 2)) && ((project request waiting) <? 2)) && ((project request text) <? 2)) && ((project request step) =? (HolospaceRelay::relayStepHeard))) && ((project request mark) =? (HolospaceRelay::relayMarkVoice))) && ((project request waiting) =? (HolospaceRelay::relayWaitingYes))) && ((project request text) =? (HolospaceRelay::relayTextSome))) && (not ((HolospaceRelay::relayJudge request) =? (HolospaceRelay::relayAnswerSend))))
+}
+
+theorem{
+  name: relayInv007Holds,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  statement: ((relayBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRelay::relayAnswerDrop,
+      HolospaceRelay::relayAnswerSend,
+      HolospaceRelay::relayAnswerSpeak,
+      HolospaceRelay::relayJudge,
+      HolospaceRelay::relayMarkTyped,
+      HolospaceRelay::relayMarkVoice,
+      HolospaceRelay::relayRule1,
+      HolospaceRelay::relayRule2,
+      HolospaceRelay::relayRule3,
+      HolospaceRelay::relayRule4,
+      HolospaceRelay::relayRule5,
+      HolospaceRelay::relayRule6,
+      HolospaceRelay::relayStepAnswer,
+      HolospaceRelay::relayStepHeard,
+      HolospaceRelay::relayTextEmpty,
+      HolospaceRelay::relayTextSome,
+      HolospaceRelay::relayWaitingNo,
+      HolospaceRelay::relayWaitingYes,
+      relayBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayBreaksInv008,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  result: Bool,
+  body: ((((((((((project request step) <? 2) && ((project request mark) <? 2)) && ((project request waiting) <? 2)) && ((project request text) <? 2)) && ((project request step) =? (HolospaceRelay::relayStepAnswer))) && ((project request mark) =? (HolospaceRelay::relayMarkVoice))) && ((project request waiting) =? (HolospaceRelay::relayWaitingYes))) && ((project request text) =? (HolospaceRelay::relayTextSome))) && (not ((HolospaceRelay::relayJudge request) =? (HolospaceRelay::relayAnswerSpeak))))
+}
+
+theorem{
+  name: relayInv008Holds,
+  parameters: [request : HolospaceRelay::RelayRequest],
+  statement: ((relayBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRelay::relayAnswerDrop,
+      HolospaceRelay::relayAnswerSend,
+      HolospaceRelay::relayAnswerSpeak,
+      HolospaceRelay::relayJudge,
+      HolospaceRelay::relayMarkTyped,
+      HolospaceRelay::relayMarkVoice,
+      HolospaceRelay::relayRule1,
+      HolospaceRelay::relayRule2,
+      HolospaceRelay::relayRule3,
+      HolospaceRelay::relayRule4,
+      HolospaceRelay::relayRule5,
+      HolospaceRelay::relayRule6,
+      HolospaceRelay::relayStepAnswer,
+      HolospaceRelay::relayStepHeard,
+      HolospaceRelay::relayTextEmpty,
+      HolospaceRelay::relayTextSome,
+      HolospaceRelay::relayWaitingNo,
+      HolospaceRelay::relayWaitingYes,
+      relayBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

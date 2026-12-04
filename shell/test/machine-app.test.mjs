@@ -1,15 +1,26 @@
 // What a command line answers, read from what Alpine's shell printed for it (machine-app.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { echoEnd, fetchAcross, plain } from "../machine-app.mjs";
+import { answerBetween, echoEnd, fetchAcross, plain } from "../machine-app.mjs";
 import { labelOf } from "../store.mjs";
 
-// What the shell answered after a command: past its echo, up to the prompt.
+// What the shell answered after a command: past its echo, up to the prompt, as run() reads it.
 const answerOf = (printed, line, prompt = "localhost:/workspace# ") => {
   const seen = plain(printed);
-  const echoed = echoEnd(seen, line);
-  return seen.slice(echoed + 1, seen.lastIndexOf(prompt)).replace(/\n$/, "");
+  return answerBetween(seen, echoEnd(seen, line), seen.lastIndexOf(prompt));
 };
+
+// Debian's bash, as Firefox has seen it: the answer, then a line ending and the next prompt's own (bracketed paste
+// on, a fresh line) arriving apart, so two line endings stand before the prompt. The answer is the same either way.
+test("an answer is the same however many line endings stand before the prompt", () => {
+  const prompt = "root@holo-debian:~# ";
+  const line = "systemctl is-system-running";
+  assert.equal(answerOf(`${line}\r\n\u001b[?2004lrunning\r\n\u001b[?2004h${prompt}`, line, prompt), "running");
+  assert.equal(answerOf(`${line}\r\n\u001b[?2004lrunning\r\n\r\n\u001b[?2004h${prompt}`, line, prompt), "running");
+  assert.equal(answerOf(`${line}\r\n\u001b[?2004lrunning\r\n\r\r\n\u001b[?2004h${prompt}`, line, prompt), "running");
+  // Blank lines inside an answer are the answer's own.
+  assert.equal(answerOf(`${line}\r\none\r\n\r\ntwo\r\n${prompt}`, line, prompt), "one\n\ntwo");
+});
 
 test("a command line longer than the terminal is wide answers without a piece of its echo", () => {
   // Alpine's shell, as it printed these (the line editor breaks its echo with "\r\r\n").
@@ -81,4 +92,49 @@ test("a machine's part is asked of the next place when one throttles, lacks it o
     globalThis.fetch = async () => new Response("no", { status: 403 });
     await assert.rejects(fetchAcross(["https://busy.test/x/"], { rounds: 1 })(`https://busy.test/x/${hex}`), { code: "machine.fetch" });
   } finally { globalThis.fetch = real; }
+});
+
+// A command that outlives its answer's time: what it printed so far is its answer, line endings dropped, and the next
+// command is typed only once its prompt is back, so each answer after is its own.
+test("after a command outlives its answer's time, its answer is trimmed, the next waits for its prompt, and every answer is its own", async () => {
+  const PROMPT = "root@holo-debian:~# ";
+  // A shell behind a terminal: what is typed is echoed at once (type-ahead included); lines run one at a time. "slow"
+  // prints "running" at once and its prompt 300 ms later; any other prints "<line>-out".
+  class FakeWorker {
+    constructor() { this.lines = []; this.busy = false; }
+    print(text) { setTimeout(() => this.onmessage?.({ data: { kind: "output", text } }), 0); }
+    next() {
+      if (this.busy || this.lines.length === 0) return;
+      const line = this.lines.shift();
+      this.busy = true;
+      if (line === "slow") this.print("running\r\n");
+      setTimeout(() => { this.print(`${line === "slow" ? "" : `${line}-out\r\n`}${PROMPT}`); this.busy = false; this.next(); }, line === "slow" ? 300 : 5);
+    }
+    postMessage(message) {
+      const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
+      if (message.kind === "start") return reply({ loadMs: 0, resumeMs: 0 });
+      if (message.kind === "input") {
+        this.print(message.text.replace(/\n/g, "\r\n"));
+        for (const line of message.text.split("\n").filter(Boolean)) this.lines.push(line);
+        this.next();
+        return reply(true);
+      }
+      reply(null);
+    }
+    terminate() {}
+  }
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = FakeWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 100 });
+    assert.equal(await machine.run("slow"), "running", "what it printed when its time was up, without the line ending");
+    assert.equal(await machine.run("fast"), "fast-out");
+    assert.equal(await machine.run("again"), "again-out");
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
 });

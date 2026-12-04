@@ -12,7 +12,9 @@ const shell = fileURLToPath(new URL("../", import.meta.url));
 const workflow = readFileSync(join(shell, "..", ".github", "workflows", "pages.yml"), "utf8");
 // Every `cp -r <names> _site/...` of the assemble step: what it names is published.
 const copied = new Set([...workflow.matchAll(/cp -r ([^\n]*?) _site\/\S*/g)].flatMap((m) => m[1].split(/\s+/)));
-const ENTRIES = ["index.html", "console.html", "space.html", "project.html", "api.mjs", "sdk.mjs", "project.mjs"];
+// ide-voice.mjs is an entry of its own: the home (agents.mjs) loads it at the first press, by an address its bundle
+// does not carry, so no import names it there.
+const ENTRIES = ["index.html", "console.html", "space.html", "project.html", "api.mjs", "sdk.mjs", "project.mjs", "ide-voice.mjs"];
 
 function importsOf(file) {
   const text = readFileSync(join(shell, file), "utf8");
@@ -37,4 +39,11 @@ test("every module the published pages and public modules reach is published", (
   for (const entry of ENTRIES) walk(entry);
   assert.deepEqual(missing.sort(), [], `left off pages.yml's list: ${missing.join(", ")}`);
   assert.ok(seen.has("node-host.mjs") && seen.has("jsh.mjs") && seen.has("network.mjs"), "the walk reaches the Node runtime's modules");
+  // The voice (ide-voice.mjs) is reached from space.html, and its pinned files are fetched by the piece tables in
+  // models/, which no import names: without the folder the weights word never answers run on the published site.
+  assert.ok(seen.has("ide-voice.mjs") && seen.has("voice-models.mjs"), "the walk reaches the voice's modules");
+  assert.ok(published("models/x.json"), "models/ (the piece tables of every pinned model) is published");
+  // The voice's worker is started by its address, which no import names either; and what it imports must be there too.
+  assert.ok(published("voice-tts-worker.mjs"), "the voice's worker is published");
+  for (const path of importsOf("voice-tts-worker.mjs")) assert.ok(published(path), `${path}, which the voice's worker imports, is published`);
 });

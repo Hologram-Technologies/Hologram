@@ -153,7 +153,8 @@ const syncShape = (value) => value?.kind === SYNC && value.op === "put" && LABEL
  *   wait      how long an object asked for over the relay is waited for (ms)
  *   party     who the other end is, for the peer and serve words: "device" (the person's own, the default), "guest"
  *             (someone holding an invite: share-link.mjs) or "granted" (the sharer, as a guest sees them)
- *   invite    (device) -> "none" | "live" | "spent" | "expired": the state of the invite that device presents
+ *   invite    (device, found) -> "none" | "live" | "spent" | "expired": the state of the invite that device presents;
+ *             `found` is what the signal's check found ({} when every check passed), device null for this end's own
  *   given     ({ kind, label?, port?, party }) -> facts: what this end shares with that party; the default is
  *             everything the store holds but its settings, which is right only between a person's own devices
  *   heard     (value) -> boolean: other messages on the channel (not a signal, not an object); true when taken
@@ -178,7 +179,9 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // The kernel's answers for this session's paths, asked once at start: the facts do not change while it runs.
   const paths = { local: "invalid", reflexive: "invalid", store: "invalid" };
   const carryFacts = (path, tried) => ({ path, sealed: "yes", stun: stun.length > 0 || ice.length > 0 ? "on" : "off", store: relay ? "on" : "off", tried, pack: privacy });
-  const peerFacts = (found = {}, device = null) => ({ party, proof: "valid", invite: invite(device), fresh: "yes", privacy, asker: "person", ...found });
+  // `invite` is told what the check found (empty when every check passed), so an invite is claimed only by a device
+  // whose signal proved itself, and the device's own signals never claim it.
+  const peerFacts = (found = {}, device = null) => ({ party, proof: "valid", invite: invite(device === me?.key ? null : device, found), fresh: "yes", privacy, asker: "person", ...found });
   // What a device of the person's is given: any object this store holds, except what is never sent (the settings).
   const shared = given ?? (async ({ kind, label }) => ({ within: kind === "object" ? "yes" : ports.size > 0 ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" }));
   // No direct path: the relay carries what goes to that device, if the kernel allows it; otherwise nothing does.
@@ -193,9 +196,16 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     if (path !== "connecting") peer.done?.();
   };
   const close = (peer) => { clearTimeout(peer.timer); clearTimeout(peer.wider); peer.link?.close(); peer.link = null; try { peer.lc?.close(); } catch { /* closed */ } try { peer.dc?.close(); } catch { /* closed */ } try { peer.pc?.close(); } catch { /* closed */ } };
+  // A send on a channel that is closing or closed is dropped: the peer has gone, and its close is what the link and
+  // the sync hear of that. WebKit throws for such a send ("Error sending binary data through RTCDataChannel."), and
+  // a send waits on a seal or comes from a message handler, so the channel can close between a check and the send.
+  const sendOpen = (channel, bytes) => {
+    if (channel?.readyState !== "open") return false;
+    try { channel.send(bytes); return true; } catch (error) { if (channel.readyState === "open") throw error; return false; }
+  };
   // The link's pipe over a data channel: whole binary messages, in order, with the channel's own count of what waits.
   const pipeOf = (lc) => ({
-    send: (bytes) => lc.send(bytes),
+    send: (bytes) => sendOpen(lc, bytes),
     buffered: () => lc.bufferedAmount ?? 0,
     drained: (low) => new Promise((done) => {
       if ((lc.bufferedAmount ?? 0) <= low) return done();
@@ -444,7 +454,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       const wait = (p) => new Promise((done) => { const tick = () => { expire(p); if (p.path !== "connecting") done(); else setTimeout(tick, 250); }; tick(); });
       await Promise.all([...peers.values()].filter((p) => p.path === "connecting").map((p) => Promise.race([p.settled, wait(p)])));
       const reached = [...peers.values()].filter((p) => p.path === "direct" && p.dc?.readyState === "open");
-      for (const peer of reached) for (const part of parts) peer.dc.send(await ch.seal(part));
+      for (const peer of reached) for (const part of parts) sendOpen(peer.dc, await ch.seal(part));
       // The relay carries it only when the kernel's carry word answered relayed for this session.
       const relayed = paths.store === "relayed" && (reached.length === 0 || [...peers.values()].some((p) => p.path === "relay"));
       if (relayed) for (const part of parts) await ch.send(part);

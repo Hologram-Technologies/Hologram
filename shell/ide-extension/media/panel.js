@@ -16,6 +16,7 @@
     up: ["M12 19V5M6 11l6-6 6 6"], stop: ["M8 8h8v8H8z"], file: ["M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z", "M14 3v4h4"],
     eye: ["M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z", "circle:12,12,2.5"], edit: ["M4 20h4L19 9l-4-4L4 16z"], term: ["M4 6l5 6-5 6M11 18h9"],
     check: ["M5 12.5l4.5 4.5L19 7.5"], search: ["circle:10.5,10.5,6", "M15 15l5 5"], shield: ["M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"],
+    mic: ["M12 3.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3z", "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"],
     restore: ["M4 12a8 8 0 1 0 2.4-5.7", "M4 4v4h4"], x: ["M6 6l12 12M18 6L6 18"], copy: ["M8 8h11v11H8z", "M5 16V5h11"], cube: ["M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z", "M12 12 20 7.4M12 12v9.2M12 12 4 7.4"],
   };
   function icon(name) {
@@ -58,13 +59,14 @@
     { name: "/btw", side: true, text: null },
   ];
   const saved = vscode.getState() ?? {};
+  // voice: the holospace listens while it is on; its phase is the voice loop's state (the turn word's).
   // Each open chat is a tab with its own thread and title (Cursor's chat tabs). state.thread and state.title are the
   // open tab's; a request is found again by its id, so a chat that is not in front still takes its answer.
   // A chat is named once, for the holospace to keep its conversation by (agent-session.mjs); the name says nothing.
   const CHATS = `c${Math.random().toString(36).slice(2, 8)}`;
   let chatSeq = 0;
   const newTab = (title = "New Chat") => ({ title, thread: [], id: `${CHATS}-${chatSeq += 1}` });
-  const state = { mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], chats: [], menu: null, next: 1 };
+  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], chats: [], menu: null, next: 1 };
   Object.defineProperty(state, "thread", { get: () => state.tabs[state.tab].thread, set: (v) => { state.tabs[state.tab].thread = v; } });
   Object.defineProperty(state, "title", { get: () => state.tabs[state.tab].title, set: (v) => { state.tabs[state.tab].title = v; } });
   const tabOf = (id) => state.tabs.find((x) => x.thread.some((m) => m.id === id)) ?? null;
@@ -96,6 +98,7 @@
   // The most likely next mode, one press away, under an empty chat's composer.
   const suggest = el("button", { class: "suggest", title: "Plan first: nothing is changed until you build it (Shift+Tab)", on: { click: () => setMode("plan") } }, el("span", { text: "Plan New Idea" }), el("span", { class: "kbd", text: "⇧Tab" }));
   const modelBtn = el("button", { class: "pick", "aria-haspopup": "menu", on: { click: (e) => openMenu(e.currentTarget, modelMenu()) } });
+  const mic = el("button", { class: "icon mic", "aria-pressed": "false", on: { click: () => talk() } }, icon("mic"));
   const send = el("button", { class: "send", "aria-label": "Send", title: "Send (Enter)", on: { click: () => (state.running ? stop() : submit()) } });
   // The context ring: how full the model's window was at the agent's last request, for the chat that is open.
   const ring = el("span", { class: "ring", role: "img", hidden: true });
@@ -136,7 +139,7 @@
     ring.dataset.percent = String(Math.round(share * 100));
   }
   const useBtn = el("button", { class: "pick use", hidden: true, title: "Used for every message of this chat", on: { click: () => { delete state.tabs[state.tab].use; paint(); input.focus(); } } });
-  const controls = el("div", { class: "controls" }, plusBtn, modeBtn, useBtn, el("span", { class: "spacer" }), ring, modelBtn, send);
+  const controls = el("div", { class: "controls" }, plusBtn, modeBtn, useBtn, el("span", { class: "spacer" }), ring, modelBtn, mic, send);
   const composer = el("div", { class: "composer" }, chips, input, controls);
   app.append(head, thread, empty, composer, suggest);
 
@@ -164,6 +167,12 @@
     tabs.replaceChildren(...state.tabs.map((x, i) => el("div", { class: `tab${i === state.tab ? " active" : ""}${state.running != null && tabOf(state.running) === x ? " working" : ""}` },
       el("button", { class: i === state.tab ? "title" : "label", role: "tab", "aria-selected": String(i === state.tab), title: x.title, text: x.title, on: { click: () => show(i) } }),
       state.tabs.length > 1 ? el("button", { class: "close", "aria-label": `Close ${x.title}`, title: "Close", on: { click: () => closeTab(i) } }, "×") : null)));
+    const v = state.voice;
+    const VOICE_SAYS = { off: `Talk to ${AGENT} (Ctrl+Shift+Space)`, loading: "Getting the voice ready…", listening: "Listening: speak, then pause", hearing: "Hearing you", transcribing: "Writing down what you said", thinking: `${AGENT} is answering`, speaking: "Speaking: talk to interrupt" };
+    mic.classList.toggle("on", v.on); mic.dataset.phase = v.phase;
+    mic.setAttribute("aria-pressed", String(v.on));
+    mic.title = v.on ? `${VOICE_SAYS[v.phase] ?? "Listening"} · click to stop` : VOICE_SAYS[v.pending ? "loading" : "off"];
+    mic.setAttribute("aria-label", v.on ? "Stop talking" : `Talk to ${AGENT}`);
     chips.hidden = state.pills.length === 0;
     chips.replaceChildren(...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
     // A chat with nothing said may still hold a card that stands on its own (a question asked before any message, data-loose:
@@ -409,7 +418,39 @@
     at.thread.splice(at.thread.indexOf(user) + 1, 0, working(id, user.mode));
     return true;
   }
-  function submit(now = false) {
+  // Talking: the holospace holds the microphone and the speech models; this button only asks it to listen or stop.
+  function talk({ approval = false } = {}) {
+    if (state.voice.pending) return;
+    state.voice.pending = true;
+    vscode.postMessage({ type: "voice", action: state.voice.on ? "stop" : "start", approval });
+    paint();
+  }
+  function voiceAnswered(r) {
+    state.voice.pending = false;
+    if (r?.answer === "listening") { state.voice.on = true; state.voice.phase = "listening"; }
+    else if (r?.answer === "stopped") { state.voice.on = false; state.voice.phase = "off"; }
+    else if (r?.answer === "ask") {
+      const mb = Math.max(1, Math.round((r.size ?? 0) / 1e6));
+      thread.hidden = false;
+      const card = el("div", { class: "approve", role: "group", "aria-label": "Download the voice", "data-loose": "voice" },
+        el("div", { class: "approve-head" }, icon("mic"), el("span", { text: `Talk to ${AGENT}` })),
+        el("div", { class: "approve-text", text: `The speech models download once (${mb} MB) and stay on this device: everything you say is heard and spoken here, offline.` }),
+        el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => card.remove() } }, "Not now"), el("button", { class: "btn primary", on: { click: () => { card.remove(); talk({ approval: true }); } } }, "Download and talk")));
+      thread.append(card); thread.scrollTop = thread.scrollHeight;
+    } else notice(r?.message ?? `The voice is not available here (${r?.answer ?? "no answer"}).`);
+    paint();
+  }
+  function onVoice(m) {
+    if (m.event === "heard" && typeof m.text === "string" && m.text.trim()) {
+      // Heard while the agent works, it is queued, as a typed message is.
+      input.value = m.text; submit(false, { voice: true });
+    } else if (m.event === "state" && state.voice.on) { state.voice.phase = m.state === "idle" ? "off" : m.state; if (m.state === "idle") state.voice.on = false; }
+    else if (m.event === "loading") { state.voice.phase = "loading"; mic.title = m.text; }
+    else if (m.event === "error") notice(`Voice: ${m.message}`);
+    paint();
+  }
+
+  function submit(now = false, { voice = false } = {}) {
     const text = input.value.trim();
     if (!text) return;
     const id = state.next++;
@@ -425,7 +466,7 @@
       for (const first of state.queue.slice()) { if (begin(first)) break; state.queue = state.queue.filter((x) => x !== first); }
       for (const x of state.queue) { const u = tabOf(x)?.thread.find((m) => m.role === "user" && m.id === x); if (u) u.waits = "queue"; }
     } else if (steer === "queue") state.queue.push(id);
-    vscode.postMessage({ type: "send", id, text, mode: state.mode, model: state.model, steer, chat: state.tabs[state.tab].id, ...(state.tabs[state.tab].use ? { use: [state.tabs[state.tab].use.name] } : {}), context: pills.map((p) => mentionOf(p, text)) });
+    vscode.postMessage({ type: "send", id, text, voice, mode: state.mode, model: state.model, steer, chat: state.tabs[state.tab].id, ...(state.tabs[state.tab].use ? { use: [state.tabs[state.tab].use.name] } : {}), context: pills.map((p) => mentionOf(p, text)) });
     paint(); drawThread();
   }
   // The answer's sources from the knowledge base and the cite word's judgement (HK-67), as one quiet line: the badge,
@@ -466,6 +507,9 @@
       // Sent now, and the agent has taken it at a tool call: it is part of the run under way.
       const user = tabOf(m.id)?.thread.find((x) => x.role === "user" && x.id === m.id);
       if (user) { user.waits = "taken"; drawThread(); }
+    } else if (m.type === "stream" && m.kind === "voice") { onVoice(m);
+    } else if (m.type === "voice") { voiceAnswered(m.result);
+    } else if (m.type === "talk") { talk();
     } else if (m.type === "stream") {
       const live = tabOf(m.stream)?.thread.find((x) => x.role === "thinking" && x.id === m.stream);
       if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
@@ -526,6 +570,7 @@
     else if (e.key === "Backspace" && e.shiftKey && (e.ctrlKey || e.metaKey) && state.running) { e.preventDefault(); stop(); }
     else if (e.key === "/" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const i = state.models.indexOf(state.model); state.model = state.models[(i + 1) % state.models.length]; persist(); paint(); }
     else if (e.key === "Escape" && state.running) stop();
+    else if (e.key === " " && e.shiftKey && (e.ctrlKey || e.metaKey)) { e.preventDefault(); talk(); }
   });
   document.addEventListener("click", (e) => { if (state.menu && !state.menu.node.contains(e.target) && !e.target.closest?.(".pick,.icon,.add-context")) closeMenu(); });
 

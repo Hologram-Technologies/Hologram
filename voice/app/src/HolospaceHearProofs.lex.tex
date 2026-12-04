@@ -1,0 +1,125 @@
+\begin{lexlean}{HolospaceHearProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceHear}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hearBreaksInv001,
+  parameters: [request : HolospaceHear::HearRequest],
+  result: Bool,
+  body: (((((project request device) <? 2) && ((project request opened) <? 3)) && ((project request device) =? (HolospaceHear::hearDevicePhone))) && ((HolospaceHear::hearJudge request) =? (HolospaceHear::hearAnswerLarge)))
+}
+
+theorem{
+  name: hearInv001Holds,
+  parameters: [request : HolospaceHear::HearRequest],
+  statement: ((hearBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHear::hearAnswerLarge,
+      HolospaceHear::hearAnswerSmall,
+      HolospaceHear::hearDeviceOther,
+      HolospaceHear::hearDevicePhone,
+      HolospaceHear::hearJudge,
+      HolospaceHear::hearOpenedNo,
+      HolospaceHear::hearOpenedUntried,
+      HolospaceHear::hearOpenedYes,
+      HolospaceHear::hearRule1,
+      HolospaceHear::hearRule2,
+      hearBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hearBreaksInv002,
+  parameters: [request : HolospaceHear::HearRequest],
+  result: Bool,
+  body: (((((project request device) <? 2) && ((project request opened) <? 3)) && ((project request opened) =? (HolospaceHear::hearOpenedNo))) && ((HolospaceHear::hearJudge request) =? (HolospaceHear::hearAnswerLarge)))
+}
+
+theorem{
+  name: hearInv002Holds,
+  parameters: [request : HolospaceHear::HearRequest],
+  statement: ((hearBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHear::hearAnswerLarge,
+      HolospaceHear::hearAnswerSmall,
+      HolospaceHear::hearDeviceOther,
+      HolospaceHear::hearDevicePhone,
+      HolospaceHear::hearJudge,
+      HolospaceHear::hearOpenedNo,
+      HolospaceHear::hearOpenedUntried,
+      HolospaceHear::hearOpenedYes,
+      HolospaceHear::hearRule1,
+      HolospaceHear::hearRule2,
+      hearBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hearBreaksInv003,
+  parameters: [request : HolospaceHear::HearRequest],
+  result: Bool,
+  body: ((((((project request device) <? 2) && ((project request opened) <? 3)) && ((project request device) =? (HolospaceHear::hearDeviceOther))) && ((project request opened) =? (HolospaceHear::hearOpenedUntried))) && (not ((HolospaceHear::hearJudge request) =? (HolospaceHear::hearAnswerLarge))))
+}
+
+theorem{
+  name: hearInv003Holds,
+  parameters: [request : HolospaceHear::HearRequest],
+  statement: ((hearBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHear::hearAnswerLarge,
+      HolospaceHear::hearAnswerSmall,
+      HolospaceHear::hearDeviceOther,
+      HolospaceHear::hearDevicePhone,
+      HolospaceHear::hearJudge,
+      HolospaceHear::hearOpenedNo,
+      HolospaceHear::hearOpenedUntried,
+      HolospaceHear::hearOpenedYes,
+      HolospaceHear::hearRule1,
+      HolospaceHear::hearRule2,
+      hearBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hearBreaksInv004,
+  parameters: [request : HolospaceHear::HearRequest],
+  result: Bool,
+  body: ((((((project request device) <? 2) && ((project request opened) <? 3)) && ((project request device) =? (HolospaceHear::hearDeviceOther))) && ((project request opened) =? (HolospaceHear::hearOpenedYes))) && (not ((HolospaceHear::hearJudge request) =? (HolospaceHear::hearAnswerLarge))))
+}
+
+theorem{
+  name: hearInv004Holds,
+  parameters: [request : HolospaceHear::HearRequest],
+  statement: ((hearBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHear::hearAnswerLarge,
+      HolospaceHear::hearAnswerSmall,
+      HolospaceHear::hearDeviceOther,
+      HolospaceHear::hearDevicePhone,
+      HolospaceHear::hearJudge,
+      HolospaceHear::hearOpenedNo,
+      HolospaceHear::hearOpenedUntried,
+      HolospaceHear::hearOpenedYes,
+      HolospaceHear::hearRule1,
+      HolospaceHear::hearRule2,
+      hearBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

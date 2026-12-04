@@ -44,7 +44,7 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { HOME, h: null, toolchain: null, vault: null, open: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
+const state = { HOME, h: null, toolchain: null, vault: null, open: null, voice: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
 // The page's state is not offered as a global: the chat's frame is a page of this same origin, and a global would
 // put the vault and the store one property away from any script that ever ran there. A test on a loopback address
 // is given it, to read what the page did.
@@ -116,7 +116,20 @@ const frame = () => $("chat").contentWindow;
 const post = (message) => frame().postMessage(message, location.origin);
 // (With no project open, a call is refused as a promise is, so whoever asked can catch it: while one project is being
 // left for another there is a moment with none.)
-const door = (call, args) => (!state.open ? Promise.reject(Object.assign(new Error("no project is open"), { code: "home.project" })) : answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, notify: (value) => post({ type: "stream", ...value }) }, call, [args]));
+const door = (call, args) => (!state.open ? Promise.reject(Object.assign(new Error("no project is open"), { code: "home.project" })) : answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, voice: state.voice, notify: (value) => post({ type: "stream", ...value }) }, call, [args]));
+
+// Talking to the agent (ide-voice.mjs; docs/SPEECH-TO-SPEECH.md): the panel's one microphone button. This page holds
+// the microphone, the speech engines and the speaker, as space.html does for the editor, and they are loaded only at
+// the person's first press: the address is not a literal, so the home's bundle does not carry them. The press goes
+// through the same door (ai.voice), which the voice word decides; it needs no project, since the first thing said
+// begins one, as the first thing typed does.
+let voiceOpening = null;
+const voiceOf = () => (voiceOpening ??= (async () => {
+  const h = await library();
+  const { ideVoice } = await import(new URL("./ide-voice.mjs", import.meta.url).href);
+  return (state.voice = ideVoice({ kernels: h.kernels, store: h.store }));
+})().catch((error) => { voiceOpening = null; throw error; }));
+const talk = async (args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open?.space.workspace ?? null, storage: state.open?.space.storage ?? null }, build: {}, ai: state.open?.ai ?? {}, voice: await voiceOf(), notify: (value) => post({ type: "stream", ...value }) }, "ai.voice", [args]);
 
 async function review() {
   panel.refresh(); // what the agent's kept changes left in the project
@@ -216,13 +229,17 @@ async function fromPanel(m) {
       if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); shown(); }
       state.working.add(project.id); shown();
       const result = await (m.mode === "ask"
-        ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
-        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })).finally(() => { state.working.delete(project.id); shown(); });
+        ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
+        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })).finally(() => { state.working.delete(project.id); shown(); });
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
       await review();
       shown();
+    } else if (m.type === "voice") {
+      // The answer to a press is told to the panel even when it is a refusal, so its button never stays waiting.
+      const result = await talk({ action: m.action, approval: m.approval === true }).catch((error) => ({ answer: "refuse", message: String(error?.message ?? error) }));
+      post({ type: "voice", result });
     } else if (m.type === "files") {
       if (!state.open) { post({ type: "files", files: [] }); return; }
       const skip = new Set(["node_modules", ".git", ".prism", ".claude", ".agents"]);
@@ -266,6 +283,8 @@ window.addEventListener("message", (event) => {
 });
 // The panel is loaded only now, with the listener above in place: its first word, "ready", is heard.
 $("chat").src = "./agents-panel.html";
+// Ctrl/Cmd+Shift+Space talks, as in the editor (the extension's holospace.talk), when the page itself has the keys.
+window.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") { event.preventDefault(); post({ type: "talk" }); } });
 $("new-chat").addEventListener("click", () => choose(""));
 // The right panel: the open project's files (with LexLean's word on a model), its shell, and the way to its app.
 const panel = aside({

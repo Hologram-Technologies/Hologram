@@ -1,0 +1,153 @@
+\begin{lexlean}{HolospaceSpeak}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: speakThreadsFour, parameters: [], result: Nat, body: 0}
+
+definition{name: speakThreadsFewer, parameters: [], result: Nat, body: 1}
+
+definition{name: speakCheckUntried, parameters: [], result: Nat, body: 0}
+
+definition{name: speakCheckPass, parameters: [], result: Nat, body: 1}
+
+definition{name: speakCheckFail, parameters: [], result: Nat, body: 2}
+
+definition{name: speakAnswerStream, parameters: [], result: Nat, body: 0}
+
+definition{name: speakAnswerTry, parameters: [], result: Nat, body: 1}
+
+definition{name: speakAnswerWhole, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: SpeakRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: threads, type: Nat},
+    {name: check, type: Nat}
+  ]
+}
+
+definition{
+  name: speakByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: speakParseThreads,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x666f7572 : Bool) then (ctor Option.some [Nat] (speakThreadsFour)) else (if (prim equal value 0x6665776572 : Bool) then (ctor Option.some [Nat] (speakThreadsFewer)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: speakParseCheck,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x756e7472696564 : Bool) then (ctor Option.some [Nat] (speakCheckUntried)) else (if (prim equal value 0x70617373 : Bool) then (ctor Option.some [Nat] (speakCheckPass)) else (if (prim equal value 0x6661696c : Bool) then (ctor Option.some [Nat] (speakCheckFail)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: speakSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: speakFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (speakByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (speakFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: speakDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option SpeakRequest),
+  body: (let e : Nat := (speakFieldEnd s start (Foundation.Bytes::byteLength s)); (match (speakParseCheck (speakSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SpeakRequest])
+    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [SpeakRequest] (record SpeakRequest {threads := v1, check := v2})) else (ctor Option.none [SpeakRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: speakDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option SpeakRequest),
+  body: (let e : Nat := (speakFieldEnd s start (Foundation.Bytes::byteLength s)); (match (speakParseThreads (speakSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SpeakRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (speakDecodeField2 s (e + 1) v1) else (ctor Option.none [SpeakRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: speakRule1,
+  parameters: [request : SpeakRequest],
+  result: Bool,
+  body: ((project request threads) =? (speakThreadsFewer))
+}
+
+definition{
+  name: speakRule2,
+  parameters: [request : SpeakRequest],
+  result: Bool,
+  body: ((project request check) =? (speakCheckFail))
+}
+
+definition{
+  name: speakRule3,
+  parameters: [request : SpeakRequest],
+  result: Bool,
+  body: ((project request check) =? (speakCheckUntried))
+}
+
+definition{
+  name: speakRule4,
+  parameters: [request : SpeakRequest],
+  result: Bool,
+  body: ((project request check) =? (speakCheckPass))
+}
+
+definition{
+  name: speakJudge,
+  parameters: [request : SpeakRequest],
+  result: Nat,
+  body: (if (speakRule1 request) then (speakAnswerWhole) else (if (speakRule2 request) then (speakAnswerWhole) else (if (speakRule3 request) then (speakAnswerTry) else (if (speakRule4 request) then (speakAnswerStream) else (speakAnswerWhole)))))
+}
+
+definition{
+  name: speakEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (speakAnswerStream)) then 0x73747265616d else (if (code =? (speakAnswerTry)) then 0x747279 else (if (code =? (speakAnswerWhole)) then 0x77686f6c65 else 0x696e76616c6964)))
+}
+
+definition{
+  name: speakDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (speakDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (speakEncodeAnswer (speakJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

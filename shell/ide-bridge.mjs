@@ -28,6 +28,9 @@ export const RESOURCE = Object.freeze({
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
+  // Talking to the agent (ide-voice.mjs): the person's press starts and stops listening; this page holds the
+  // microphone and the engines, and the voice word opens the microphone only on that press.
+  "ai.voice": "ai",
   // Open on another device (open-elsewhere.mjs): offer the project as it stands, see what the other devices offered,
   // open one here. The net kernel decides the session, the path and what is given; the IDE only asks.
   "ai.devices": "ai", "ai.openElsewhere": "ai", "ai.projects": "ai", "ai.openProject": "ai",
@@ -71,7 +74,7 @@ async function lexleanKeeps(ai, path, before, after) {
   } catch { return true; }
 }
 
-export async function answer({ kernels, walled, space, build, terminal = null, ai = null, notify = null, showSettings = null }, call, args = []) {
+export async function answer({ kernels, walled, space, build, terminal = null, ai = null, voice = null, notify = null, showSettings = null }, call, args = []) {
   // A secret is never the IDE's or an extension's (3.6; HK-24 secret): a call that asks for one (ai.secret.*, secret.*)
   // is put to the secret word as the principal it comes from, which holds no secret, and refused with its answer. Keys
   // stay sealed in the secret worker; an extension reaches a model only through the agent session's own calls.
@@ -117,13 +120,18 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     // session did; it grants nothing.
     const stream = Number.isSafeInteger(o.stream) ? o.stream : null;
     const tell = (value) => { if (stream !== null && notify) notify({ stream, ...value }); };
-    const onEvent = (e) => { if (e.type === "text") tell({ kind: "text", text: e.text }); else if (e.type === "tool") tell({ kind: "tool", id: e.id, name: e.name, input: e.input ?? {} }); };
+    if (call === "ai.voice") { if (!voice) refuse("ide.refused", "this holospace offers its IDE no voice"); return voice.call(o, notify); }
+    // A request the person spoke (voice: true): its text is also spoken, as it streams.
+    const spoken = (call === "ai.chat" || call === "ai.run") ? voice?.speak({ mark: o.voice === true ? "voice" : "typed" }) ?? null : null;
+    const onEvent = (e) => { if (e.type === "text") { tell({ kind: "text", text: e.text }); spoken?.text(e.text); } else if (e.type === "tool") tell({ kind: "tool", id: e.id, name: e.name, input: e.input ?? {} }); };
     const onCalls = (calls) => tell({ kind: "calls", calls: calls.map(({ id, name, answer, result }) => ({ id, name, answer, result })) });
     // Cursor's @ mentions, as plain data; @terminal is the holospace's own terminal's last output, never the IDE's text.
     const context = mentionsOf(o.context, terminal);
+    // A spoken request's answer is spoken until the request is answered (a queued one, until its own run ends).
+    const said = (asked) => (spoken ? Promise.resolve(asked).finally(() => spoken.done()) : asked);
     if (call === "ai.chat") {
       const chat = () => ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent, ...chatOf(o), ...useOf(o) });
-      return o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.question ?? ""), o.steer, chat) : chat();
+      return said(o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.question ?? ""), o.steer, chat) : chat());
     }
     // A chat's conversation is the session's (agent-session.mjs): the editor names a chat, and may ask for one to be
     // continued under another name (a fork, a side chat) or forgotten. It never hands a conversation over.
@@ -148,6 +156,8 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       // run goes on to its next step and stops there.
       const waiting = waitingOf(ai);
       for (const [key, resolve] of [...waiting]) { waiting.delete(key); resolve(new Set()); }
+      // A spoken answer ends at once; the microphone stays as it was (ide-voice.mjs, hush).
+      if (voice) await voice.call({ action: "hush" }, notify).catch(() => null);
       return { outcome: said.outcome };
     }
     if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
@@ -182,7 +192,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       const num = (n) => (Number.isFinite(n) && n >= 0 ? Math.round(n) : 0);
       const onContext = (c) => tell({ kind: "context", used: num(c?.used), window: num(c?.window), compacted: num(c?.compacted), parts: Object.fromEntries(["rules", "files", "tools", "pinned", "turns", "results", "summaries", "total"].map((k) => [k, num(c?.parts?.[k])])) });
       const run = (boundary = null) => ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, onContext, ...chatOf(o), ...useOf(o), ...(stream !== null ? { ask } : {}), ...(boundary ? { boundary } : {}) });
-      return o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.goal ?? ""), o.steer, run) : run();
+      return said(o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.goal ?? ""), o.steer, run) : run());
     }
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
@@ -428,7 +438,7 @@ function plain(value) {
  * as { event: "running", value: { label, name, holo } }, so an IDE that previews the running app can open it again
  * (run.open of those bytes answers RUNNING). Returns the remover.
  */
-export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, terminal: terminalFor = null, connect, showSettings = null, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
+export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, voice = null, terminal: terminalFor = null, connect, showSettings = null, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
   let port = null;
   // What the shell writes is sent as an event on the channel the IDE holds now: { event: "terminal", value: { id, text } }.
   const terminal = terminalFor ? terminalFor((id, text) => port?.postMessage({ event: "terminal", value: { id, text } })) : null;
@@ -448,7 +458,7 @@ export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, t
     port.onmessage = async ({ data }) => {
       const { id, call, args } = data ?? {};
       try {
-        const value = await answer({ kernels, walled, space, build, terminal, ai, showSettings, notify: (value) => port?.postMessage({ event: "ai", value: plain(value) }) }, call, Array.isArray(args) ? args : []);
+        const value = await answer({ kernels, walled, space, build, terminal, ai, voice, showSettings, notify: (value) => port?.postMessage({ event: "ai", value: plain(value) }) }, call, Array.isArray(args) ? args : []);
         port.postMessage({ id, ok: true, value: plain(value) });
       } catch (error) {
         port.postMessage({ id, ok: false, error: { code: error?.code ?? "ide.failed", message: String(error?.message ?? error) } });

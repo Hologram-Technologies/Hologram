@@ -294,9 +294,11 @@ function activate(context) {
             const point = await call("ai.checkpoint", { note: String(m.text).slice(0, 80) }).catch(() => null);
             const chats = [{ note: String(m.text).slice(0, 80), at: Date.now() }, ...context.globalState.get("holospace.chats", [])].slice(0, 20);
             await context.globalState.update("holospace.chats", chats);
+            // A message the person spoke (voice) has its answer spoken too, by the holospace.
+            const voice = m.voice === true;
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
-              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) });
+              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
+              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) });
             // A message sent now was handed to the run under way: it has no answer of its own.
             if (result?.steered === true) { webview.postMessage({ type: "steered", id: m.id }); return; }
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -318,6 +320,8 @@ function activate(context) {
           else if (m.type === "fork") await call("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null);
           else if (m.type === "forget") await call("ai.forget", { chat: m.chat }).catch(() => null);
           else if (m.type === "consent") await call("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
+          // The microphone button: the holospace listens, and what it hears comes back as a "heard" event.
+          else if (m.type === "voice") webview.postMessage({ type: "voice", result: await call("ai.voice", { action: m.action, approval: m.approval === true }) });
           else if (m.type === "restore") { await call("ai.restore", { n: m.n }); await refreshReview({ open: true }); }
         } catch (error) { webview.postMessage({ type: "error", id: m.id, message: String(error?.message ?? error) }); }
       });
@@ -347,6 +351,8 @@ function activate(context) {
     if (view && panelReady) view.webview.postMessage(message); else heldNew = message;
   });
   reg("holospace.toggleAgent", () => focusAgent());
+  // Talk to the agent (Ctrl/Cmd+Shift+Space): the panel's microphone button, from anywhere in the editor.
+  reg("holospace.talk", async () => { await focusAgent(); if (view && panelReady) view.webview.postMessage({ type: "talk" }); });
   // Cursor's keys (its keyboard-shortcuts reference): Ctrl/Cmd+L puts the selection in a new chat, Ctrl/Cmd+Shift+L
   // adds it to the chat that is open, Ctrl/Cmd+Shift+Backspace cancels what is running, Ctrl/Cmd+. moves to the next
   // mode, and Ctrl/Cmd+Shift+J opens the AI settings, which are the shell's own page: no key is ever typed in the IDE.
