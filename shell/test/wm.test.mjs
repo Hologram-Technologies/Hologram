@@ -51,3 +51,21 @@ test("snapped tiles fill the area exactly, with a small gap between neighbours",
     assert.ok(covered > area.w * area.h * 0.97 && covered <= area.w * area.h, `${layout} covers the area`);
   }
 });
+
+test("windows are kept only where the desktop says, and a guest's are not kept", async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  globalThis.innerWidth = 1440; globalThis.innerHeight = 900;
+  const listeners = [];
+  globalThis.addEventListener = (...args) => listeners.push(args);
+  const { startWindows } = await import("../wm.mjs");
+  const fakeEl = () => ({ style: {}, classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, setAttribute() {}, append() {}, addEventListener() {}, querySelectorAll: () => [], remove() {}, hidden: false, offsetWidth: 0, dataset: {} });
+  globalThis.document = { createElement: fakeEl, body: { append() {} } };
+  let account = null;
+  const wm = startWindows({ layer: fakeEl(), dock: fakeEl(), key: () => account });
+  wm.launch("assistant");
+  assert.equal(store.size, 0, "a guest's desktop is not kept");
+  account = "holo.windows:sha256:ab";
+  wm.launch("editor");
+  assert.deepEqual(JSON.parse(store.get(account)).map((w) => w.id).sort(), ["assistant", "editor"]);
+});

@@ -47,6 +47,12 @@
   </svg>
     <div class="panel-left">
       <button class="pbtn" id="apps-btn" type="button" popovertarget="apps" aria-label="Applications"><svg class="ic"><use href="#i-grid"/></svg><span>Applications</span></button>
+      <nav id="dock" aria-label="Open apps">
+        <button type="button" class="dock-app" data-app="assistant" title="Assistant" aria-label="Assistant"><svg class="dock-ic"><use href="#i-spark"/></svg></button>
+        <button type="button" class="dock-app" data-app="editor" title="Code Editor" aria-label="Code Editor"><svg class="dock-ic"><use href="#i-code"/></svg></button>
+        <button type="button" class="dock-app" data-app="projects" title="Projects" aria-label="Projects"><svg class="dock-ic"><use href="#i-folder"/></svg></button>
+        <button type="button" class="dock-app" data-app="console" title="System Console" aria-label="System Console"><svg class="dock-ic"><use href="#i-terminal"/></svg></button>
+      </nav>
     </div>
     <button class="pbtn panel-clock" id="clock-btn" type="button" popovertarget="calendar"><time id="clock"></time></button>
     <div class="panel-tray">
@@ -134,14 +140,7 @@
   </footer>
 </div>
 <div id="windows" aria-live="off"></div>
-<nav id="dock" aria-label="Dock">
-  <button type="button" class="dock-app" data-app="assistant" title="Assistant" aria-label="Assistant"><svg class="dock-ic"><use href="#i-spark"/></svg></button>
-  <button type="button" class="dock-app" data-app="editor" title="Code Editor" aria-label="Code Editor"><svg class="dock-ic"><use href="#i-code"/></svg></button>
-  <button type="button" class="dock-app" data-app="projects" title="Projects" aria-label="Projects"><svg class="dock-ic"><use href="#i-folder"/></svg></button>
-  <button type="button" class="dock-app" data-app="console" title="System Console" aria-label="System Console"><svg class="dock-ic"><use href="#i-terminal"/></svg></button>
-  <span class="dock-sep" aria-hidden="true"></span>
-  <button type="button" class="dock-app" id="dock-apps" popovertarget="apps" title="Applications" aria-label="Applications"><svg class="dock-ic"><use href="#i-grid"/></svg></button>
-</nav>
+
 <section id="login" aria-label="Sign in" hidden>
   <div class="login-card">
     <span class="avatar huge" id="login-avatar"></span>

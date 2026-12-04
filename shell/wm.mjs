@@ -1,18 +1,20 @@
-// The desktop's windows and dock. An app opens in a window over the desktop, as on a computer: the window shows the
+// The desktop's windows, and the open apps in the top bar. An app opens in a window over the desktop, as on a computer: the window shows the
 // app's own page (same site, in an iframe), and can be moved by its title bar, resized from its edges and corner,
 // minimised to the dock, maximised to the space between the top bar and the dock, and closed. The dock shows every
 // app, with a dot under the open ones; clicking one opens it, brings it forward, or minimises it when it is already in
-// front. Where each window was is kept in this browser and comes back on the next visit.
+// front. Where each window was is kept for a logged-in account (`key` names where), and comes back when that account
+// logs in again; a guest's desktop is not kept.
 //
 // Snapping, as desktop systems do it: drag a window to the left or right edge for half the screen, to the top for all
 // of it, into a corner for a quarter; a preview shows where it will land. Hovering the maximise button offers layouts
 // (halves, thirds, two-thirds, quarters): pick a tile and the window goes there, so a few apps make a dashboard.
 // Dragging a snapped window away gives it back the size it had. On a narrow screen every window fills it.
 
-const KEY = "holo.windows";
+// A desktop kept before it belonged to an account; no one's now, so it is cleared.
+const UNOWNED = "holo.windows";
 const MIN = { w: 360, h: 260 };
 const TOP = 32; // the top bar
-const DOCK = 76; // the dock and its margin
+const DOCK = 0; // nothing below: open apps sit in the top bar
 
 const GAP = 6;
 /** Every place a window can snap to, as fractions of the area: [x, y, w, h]. */
@@ -79,7 +81,7 @@ export function placeNew(count, area) {
   return fit({ x: area.x + (area.w - w) / 2 + step, y: area.y + (area.h - h) / 2 + step - 12, w, h }, area);
 }
 
-export function startWindows({ layer, dock, onChange = () => {} }) {
+export function startWindows({ layer, dock, onChange = () => {}, key = () => null }) {
   const area = () => ({ x: 8, y: TOP + 8, w: innerWidth - 16, h: innerHeight - TOP - DOCK - 16 });
   const open = new Map(); // id -> { el, frame, box, max, min, snap }
   let z = 10;
@@ -89,8 +91,10 @@ export function startWindows({ layer, dock, onChange = () => {} }) {
   layer.append(preview);
 
   const save = () => {
+    const where = key();
+    if (!where) return;
     const kept = [...open.entries()].map(([id, win]) => ({ id, ...win.box, max: win.max, min: win.min, snap: win.snap ?? null }));
-    try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* not kept: still open */ }
+    try { localStorage.setItem(where, JSON.stringify(kept)); } catch { /* not kept: still open */ }
   };
   const paintDock = () => {
     for (const button of dock.querySelectorAll("[data-app]")) {
@@ -301,10 +305,12 @@ export function startWindows({ layer, dock, onChange = () => {} }) {
   });
   addEventListener("resize", () => { for (const win of open.values()) { win.box = fit(win.box, area()); place(win); } });
 
-  /** The windows of the last visit, as they were. */
+  /** The account's windows, as it left them; nothing for a guest. */
   const restore = () => {
+    const where = key();
+    if (!where) return;
     let kept = [];
-    try { kept = JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { kept = []; }
+    try { kept = JSON.parse(localStorage.getItem(where) ?? "[]"); } catch { kept = []; }
     for (const entry of Array.isArray(kept) ? kept : []) {
       const app = appOf(entry?.id);
       if (!app || open.has(app.id)) continue;
@@ -315,6 +321,7 @@ export function startWindows({ layer, dock, onChange = () => {} }) {
     paintDock();
   };
 
+  try { localStorage.removeItem(UNOWNED); } catch { /* nothing kept */ }
   paintDock();
   return { launch, close, minimise, restore, isOpen: (id) => open.has(id), count: () => open.size };
 }

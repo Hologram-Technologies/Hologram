@@ -254,8 +254,8 @@ function boot() {
       body.classList.add("up");
       // The desktop's Log in and Continue as guest are the way in; a link from another device opens its screen.
       setTimeout(() => login.greet(), 700);
-      // The windows of the last visit come back as they were, once the desktop is up.
-      setTimeout(() => windows.restore(), 900);
+      // A logged-in person's windows come back as they left them, once the desktop is up.
+      setTimeout(() => { const where = desktopKey(); if (where && where !== restoredFor) { restoredFor = where; windows.restore(); } }, 900);
     });
     addEventListener("resize", place);
     // Right after first paint: the runtime verifies the boot app and answers every decision the boot just made.
@@ -266,8 +266,20 @@ function boot() {
   const brandName = brand ? `${brand.brand} ${brand.version}` : (navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)?.[0]?.replace("Edg", "Edge").replace("/", " ") ?? "This browser");
   startWallpaper();
   // Apps open in windows over the desktop; the Applications menu and the dock open them, and so do Log in and Guest.
-  const windows = startWindows({ layer: document.getElementById("windows"), dock: document.getElementById("dock") });
-  const login = startLogin({ openApp: (id) => windows.launch(id) });
+  // The desktop is kept per account: a logged-in person's windows come back when they log in; a guest's are not kept.
+  let who = null; // the login state, as login.mjs last told it
+  const keyOf = (now) => (now?.signedIn && now.account?.prism ? `holo.windows:${now.account.prism}` : null);
+  const desktopKey = () => keyOf(who);
+  const windows = startWindows({ layer: document.getElementById("windows"), dock: document.getElementById("dock"), key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
+  let restoredFor = null;
+  const login = startLogin({
+    openApp: (id) => windows.launch(id),
+    onChange: (now) => {
+      who = now;
+      const where = keyOf(now);
+      if (where && where !== restoredFor && document.body.classList.contains("up")) { restoredFor = where; windows.restore(); }
+    },
+  });
   for (const link of document.querySelectorAll("#app-list a[data-app]")) {
     link.addEventListener("click", (event) => {
       event.preventDefault();
