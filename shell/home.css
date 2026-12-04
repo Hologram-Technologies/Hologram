@@ -661,3 +661,9 @@ body:not(.in-session) .foot-links { display: none; }
 #feedback-form textarea::placeholder { color: var(--muted); }
 #feedback .attach { font-size: 14px; line-height: 1.5; color: var(--muted); }
 #feedback-status:empty { display: none; }
+
+/* Hologram on X, at the bar's right end, on the bar's centre line. */
+.login > .social { position: fixed; top: 19.5px; right: 20px; display: grid; place-items: center; width: 28px; height: 28px; color: var(--fg); opacity: 0.85; transition: opacity 0.2s; }
+.login > .social svg { width: 18px; height: 18px; fill: currentColor; }
+.login > .social:hover, .login > .social:focus-visible { opacity: 1; }
+@media (min-width: 768px) { .login > .social { right: 36px; } }
