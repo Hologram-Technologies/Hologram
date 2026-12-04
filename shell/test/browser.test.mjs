@@ -2126,7 +2126,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
-      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian`);
+      // Its parts from this site's copy of the release first (#kappa, as CI keeps it: keep-release.mjs), the gateways
+      // after: the Debian test above fetches through the gateways already, and a second machine fetched from them in
+      // the same run is throttled long enough that a slower browser's first answer outlasts its time.
+      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian&kappa=${url}machine/dist/kappa/`);
       await page.waitForFunction(() => window.holospace?.ready === true || window.holospace?.error, null, { timeout: 300_000 });
       assert.equal(await page.evaluate(() => window.holospace.error), null);
       // The first answer, so the clock is set and the shell is at its prompt.
