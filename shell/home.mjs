@@ -391,6 +391,36 @@ function boot() {
   startDesktop({ showLog: () => toggle(true), status: systemFacts });
   // The menus' own items open in windows of their own once the desktop is the person's (panels.mjs).
   const panels = startPanels({ windows, facts: systemFacts, prepare: { wallpaper: () => wallpaper.prepare() } });
+  // About: five pages, each a screen, turned by its arrows, its dots or the arrow keys; never a scroll.
+  const turnAbout = (about, to) => {
+    const slides = [...about.querySelectorAll(".about-slide")];
+    const page = Math.max(0, Math.min(slides.length - 1, to));
+    about.dataset.page = String(page);
+    slides.forEach((slide, i) => { slide.hidden = i !== page; });
+    about.querySelectorAll(".about-dots button").forEach((dot, i) => dot.toggleAttribute("aria-current", i === page));
+    about.querySelector('[data-about="prev"]').disabled = page === 0;
+    about.querySelector('[data-about="next"]').disabled = page === slides.length - 1;
+  };
+  document.addEventListener("click", (event) => {
+    const control = event.target.closest?.("[data-about]");
+    const about = control?.closest(".about");
+    if (!about) return;
+    const page = Number(about.dataset.page || 0), to = control.dataset.about;
+    turnAbout(about, to === "next" ? page + 1 : to === "prev" ? page - 1 : Number(to));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const about = document.querySelector(".panel-about .about");
+    if (!about || about.closest(".win")?.hidden || event.target.closest?.("input, textarea")) return;
+    turnAbout(about, Number(about.dataset.page || 0) + (event.key === "ArrowRight" ? 1 : -1));
+  });
+  // About's Open Hologram: the page closes, and the way in as a guest is taken, as on the homepage.
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest?.("[data-guest]")) return;
+    event.preventDefault();
+    windows.close("panel:about");
+    document.getElementById("cta-guest").click();
+  });
   const pop = (id) => { if (PANELS[id] && (document.body.classList.contains("in-session") || BEFORE_SESSION.includes(id))) panels.open(id); else try { document.getElementById(id).showPopover(); } catch { /* open */ } };
   // Q, the voice assistant: its orb in the corner, and the desktop's acts in its hands (q.mjs).
   startQ({

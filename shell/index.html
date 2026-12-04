@@ -184,9 +184,122 @@
 
 
   <div id="about" class="pop pop-bottom" popover>
-    <p class="pop-title">About Hologram</p>
-    <p class="pop-text">An AI-first IDE that runs in your browser. The agent edits a model of your app, and Lean's kernel proves every change before you see it. Your account and your work stay on your own devices.</p>
-    <p class="pop-text"><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener">Source code</a> · <a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></p>
+    <article class="about" data-page="0">
+      <div class="about-slides">
+        <div class="about-slide">
+        <header class="about-hero">
+          <p class="about-eyebrow">About Hologram</p>
+          <h2 class="about-h1">Software that proves itself</h2>
+          <p class="about-lede">Hologram is an operating system in your browser where AI agents never write code directly. They write a precise specification, a machine checks it with a mathematical proof, and the code follows from it. Nothing to install, and no server of ours in between.</p>
+        </header>
+
+        <section class="about-row">
+          <div class="about-copy">
+            <h3>AI writes the code. Nobody can check it.</h3>
+            <p>AI now writes software faster than any person can read it. Tests catch the cases someone thought to try; for everything else, we hope. And in most AI tools, every prompt, file and key passes through someone else's servers.</p>
+            <p>We believe software written by machines should meet a higher bar than software written by people: not tested, proved. And your work should stay yours.</p>
+          </div>
+          <figure class="about-fig">
+            <svg viewBox="0 0 640 216" role="img" aria-label="Today, AI writes code that is tested and hoped correct, in someone else's cloud. In Hologram, AI writes a specification that Lean proves, and the code follows, all in your browser.">
+              <defs><marker id="ab-a1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+              <g class="lbl"><text x="16" y="20">Today · their cloud</text><text x="16" y="124">Hologram · your browser</text></g>
+              <rect x="16" y="30" width="608" height="76" rx="3" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+              <rect x="16" y="134" width="608" height="76" rx="3" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.6"/>
+              <g fill="none" stroke="currentColor" stroke-opacity="0.55">
+                <rect x="32" y="50" width="120" height="36" rx="2"/><rect x="184" y="50" width="120" height="36" rx="2"/><rect x="336" y="50" width="120" height="36" rx="2"/><rect x="488" y="50" width="120" height="36" rx="2" stroke-dasharray="3 3"/>
+                <rect x="32" y="154" width="120" height="36" rx="2"/><rect x="184" y="154" width="120" height="36" rx="2"/>
+              </g>
+              <g fill="currentColor" fill-opacity="0.14" stroke="currentColor"><rect x="336" y="154" width="120" height="36" rx="2"/><rect x="488" y="154" width="120" height="36" rx="2"/></g>
+              <g stroke="currentColor" stroke-opacity="0.7" marker-end="url(#ab-a1)"><line x1="154" y1="68" x2="180" y2="68"/><line x1="306" y1="68" x2="332" y2="68"/><line x1="458" y1="68" x2="484" y2="68"/><line x1="154" y1="172" x2="180" y2="172"/><line x1="306" y1="172" x2="332" y2="172"/><line x1="458" y1="172" x2="484" y2="172"/></g>
+              <g class="box" text-anchor="middle"><text x="92" y="72">Prompt</text><text x="244" y="72">AI writes code</text><text x="396" y="72">Tests</text><text x="548" y="72">Hope</text><text x="92" y="176">Prompt</text><text x="244" y="176">AI writes spec</text><text x="396" y="176">Lean proves it</text><text x="548" y="176">Code follows</text></g>
+            </svg>
+            <figcaption>The same request, two ways.</figcaption>
+          </figure>
+        </section>
+        </div>
+        <div class="about-slide" hidden>
+        <section class="about-row">
+          <div class="about-copy">
+            <h3>Agents write the spec. Lean proves it.</h3>
+            <p>In Hologram, an agent does not edit code. It edits a model of your app in <b>LexLean</b> (a precise language people can read). <b>Lean's kernel</b> (a tiny program that checks proofs) then checks every claim the model makes, in your browser tab, before you see the change. In Chrome that takes about a third of a second.</p>
+            <p>The code is derived from the proved model, never written by hand or by an agent. That is not a guideline: it is a rule of Hologram's agent kernel, itself proved in Lean, and asked before every file an agent writes.</p>
+            <p><b>Formal verification</b> (proving software correct, mathematically) has long guarded chips, aircraft and cryptography, where one bug costs too much. It was too slow for everyday software. AI changes that: machines write the proofs, and a small trusted checker confirms them.</p>
+          </div>
+          <blockquote class="about-pull"><p>A test checks the examples you tried.</p><p>A proof covers every possible input.</p></blockquote>
+        </section>
+        </div>
+        <div class="about-slide" hidden>
+        <section class="about-row">
+          <div class="about-copy">
+            <h3>One model. Never out of step.</h3>
+            <p>LexLean is a closed language: every word is declared and every sentence follows a fixed grammar, so nothing in it is vague. From one model it produces a document a person can read and a program Lean can check. Because both come from the same source, the specification and its proof cannot disagree.</p>
+            <p>From that same model, Hologram generates the code. Today that is typed code in JavaScript with TypeScript types, Rust and Python, each calling the one proved program rather than restating its logic.</p>
+            <p class="about-note">A proof guarantees the code does exactly what the specification says. It cannot know whether the specification asks for the right thing. That is why the specification is written for people: the one part a person must judge is the part a person can read.</p>
+          </div>
+          <figure class="about-fig">
+            <svg viewBox="0 0 640 264" role="img" aria-label="One verified LexLean model at the centre produces a readable specification, a Lean proof, and code in TypeScript, Rust, Python and, in future, any language.">
+              <g fill="none" stroke="currentColor" stroke-opacity="0.45"><path d="M232 132H180M180 132V64H164M180 132V200H164"/><path d="M408 132H440M440 132V42H468M440 132V102H468M440 132V162H468M440 132V222H468"/></g>
+              <rect x="232" y="100" width="176" height="64" rx="3" fill="currentColor" fill-opacity="0.14" stroke="currentColor"/>
+              <g class="box" text-anchor="middle"><text x="320" y="128">LexLean model</text></g>
+              <g class="lbl" text-anchor="middle"><text x="320" y="146">Verified in Lean</text></g>
+              <g fill="none" stroke="currentColor" stroke-opacity="0.6"><rect x="16" y="46" width="148" height="36" rx="2"/><rect x="16" y="182" width="148" height="36" rx="2"/><rect x="468" y="24" width="156" height="36" rx="2"/><rect x="468" y="84" width="156" height="36" rx="2"/><rect x="468" y="144" width="156" height="36" rx="2"/><rect x="468" y="204" width="156" height="36" rx="2" stroke-dasharray="3 3"/></g>
+              <g class="box" text-anchor="middle"><text x="90" y="68">Readable spec</text><text x="90" y="204">Lean proof</text><text x="546" y="46">TypeScript</text><text x="546" y="106">Rust</text><text x="546" y="166">Python</text><text x="546" y="226">Any language</text></g>
+            </svg>
+            <figcaption>One model, always one. The dashed box is the road ahead.</figcaption>
+          </figure>
+        </section>
+        </div>
+        <div class="about-slide" hidden>
+        <section class="about-row">
+          <div class="about-copy">
+            <h3>Your browser. No server of ours.</h3>
+            <p>Hologram is a set of static files. The agent, the proof checker, your projects and your account all run and stay in your browser tab, and keep working offline. A request leaves your device only for a host you granted, such as the AI model you connect with your own key, and a proved rule decides each one. Every part is named by a fingerprint of its bytes, so anything altered is refused.</p>
+            <ul class="about-three">
+              <li><b>For you</b> Private by default. Your work and your keys never pass through us.</li>
+              <li><b>For developers</b> Open source, MIT or Apache-2.0. Inspect every rule; nothing locks you in.</li>
+              <li><b>For organisations</b> No server of ours to breach. Your data stays on your machines.</li>
+            </ul>
+          </div>
+          <figure class="about-fig">
+            <svg viewBox="0 0 640 232" role="img" aria-label="Your browser tab holds your projects, models, account, keys, the agent and the proof checker. A request leaves only for an AI model you chose, and only where a proved rule allows.">
+              <defs><marker id="ab-a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+              <rect x="16" y="16" width="424" height="200" rx="3" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.6"/>
+              <g class="lbl"><text x="36" y="44">Your device · your browser tab</text></g>
+              <g fill="none" stroke="currentColor" stroke-opacity="0.55"><rect x="36" y="64" width="120" height="36" rx="2"/><rect x="168" y="64" width="120" height="36" rx="2"/><rect x="300" y="64" width="120" height="36" rx="2"/><rect x="36" y="116" width="120" height="36" rx="2"/><rect x="168" y="116" width="120" height="36" rx="2"/><rect x="300" y="116" width="120" height="36" rx="2"/></g>
+              <g class="box" text-anchor="middle"><text x="96" y="86">Projects</text><text x="228" y="86">Models</text><text x="360" y="86">Account</text><text x="96" y="138">Your keys</text><text x="228" y="138">The agent</text><text x="360" y="138">Proof checker</text></g>
+              <g class="lbl"><text x="36" y="190">Works offline once loaded</text></g>
+              <line x1="440" y1="134" x2="476" y2="134" stroke="currentColor" stroke-dasharray="3 3" marker-end="url(#ab-a3)"/>
+              <rect x="480" y="116" width="144" height="36" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.55"/>
+              <g class="box" text-anchor="middle"><text x="552" y="138">AI model you chose</text></g>
+              <g class="lbl" text-anchor="middle"><text x="552" y="174">Only hosts you granted,</text><text x="552" y="190">checked by a proved rule</text></g>
+              <g class="lbl" text-anchor="middle"><text x="552" y="60">No server of ours</text></g>
+              <line x1="500" y1="70" x2="604" y2="70" stroke="currentColor" stroke-opacity="0.35"/>
+            </svg>
+            <figcaption>Everything that matters stays on your device.</figcaption>
+          </figure>
+        </section>
+        </div>
+        <div class="about-slide" hidden>
+        <section class="about-row about-end">
+          <div class="about-copy">
+            <h3>Where this goes</h3>
+            <p>Agents will write and edit only verified specifications. Code in any language will be projected from them. The specification, the proof and the code will always be one, whoever runs them and wherever: <b>secure</b>, because every change is proved before it runs; <b>portable</b>, because one model reaches every language and machine; and <b>free of the bugs its proofs rule out</b>. Hologram is the operating system where that happens.</p>
+            <p class="about-note">Hologram is early. Today it proves models and generates typed code in the browser; certified code in any language is the road ahead. What is proved, tested and still planned is kept apart in the source.</p>
+          </div>
+          <div class="about-copy">
+            <h3>Try it today</h3>
+            <ul class="about-list">
+              <li>Open a project and watch Lean prove its model, in your tab.</li>
+              <li>Ask Q, Hologram's assistant, by voice or text.</li>
+              <li>Check, build and run a verified app, nothing installed.</li>
+            </ul>
+            <p class="about-actions"><a class="about-go" href="./agents.html" data-guest>Open Hologram</a><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener">Source code</a><a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></p>
+          </div>
+        </section>
+        </div>
+      </div>
+      <nav class="about-nav" aria-label="About pages"><button type="button" class="about-step" data-about="prev" aria-label="Previous" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="about-dots"><button type="button" data-about="0" aria-label="Page 1" aria-current="true"></button><button type="button" data-about="1" aria-label="Page 2"></button><button type="button" data-about="2" aria-label="Page 3"></button><button type="button" data-about="3" aria-label="Page 4"></button><button type="button" data-about="4" aria-label="Page 5"></button></span><button type="button" class="about-step" data-about="next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></nav>
+    </article>
   </div>
 
   <div id="pricing" class="pop pop-bottom pricing" popover>

@@ -5,7 +5,7 @@
 
 /** Each window: its title, its size, and where its content lives when it is not in a window. */
 export const PANELS = Object.freeze({
-  about: { title: "About Hologram", from: "#about", size: { w: 520, h: 300, fit: true } },
+  about: { title: "About Hologram", from: "#about", size: { w: 1040, h: 760 } },
   pricing: { title: "Pricing", from: "#pricing", size: { w: 860, h: 560, fit: true } },
   wallpaper: { title: "Theme", from: "#wallpaper", size: { w: 720, h: 700 } },
   feedback: { title: "Send Feedback", from: "#feedback > .login-card", size: { w: 560, h: 560, fit: true } },
