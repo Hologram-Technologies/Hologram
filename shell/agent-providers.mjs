@@ -16,6 +16,9 @@
 // api.anthropic.com allows any origin, and answers a POST with Access-Control-Allow-Origin only when the request
 // carries anthropic-dangerous-direct-browser-access (sent below); api.openai.com and generativelanguage.googleapis.com
 // allow the origin with their key headers. All three answered the same preflight from https://gethologram.ai on 2026-12-04. So all three are reached directly, with no relay (D6).
+// api.featherless.ai (open-weight models, docs/AGENTS-INSIDE.md) speaks chat completions at /v1/chat/completions and,
+// checked 2026-12-04, answers the preflight from both of the published site's origins with authorization and
+// content-type allowed, and a keyless POST with Access-Control-Allow-Origin on its 401: reached directly too.
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -189,6 +192,9 @@ export const gemini = Object.freeze({
     }
   },
 });
+
+/** Featherless: chat completions at its own host. It takes max_completion_tokens and lowers it to the model's limit. */
+export const featherless = Object.freeze({ ...openaiCompatible({ base: "https://api.featherless.ai" }), name: "featherless" });
 
 /** The request's bytes, exactly as sent: their κ names the prompt. */
 export const requestBytes = (request) => enc.encode(JSON.stringify(request.body));

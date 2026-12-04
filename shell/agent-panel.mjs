@@ -16,11 +16,16 @@ import { BRIDGE_PORT } from "./agent-bridge.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 export { bridgeLink } from "./agent-bridge.mjs";
 
-/** Where each provider's key goes (its host, header and prefix). */
+/**
+ * Where each provider's key goes (its host, header and prefix), and the models offered as the person types one (any
+ * other name may still be typed). Featherless's are those its /v1/models listed on 2026-12-04 with tool use and at
+ * least 32K tokens of context, the ones an agent loop can drive (docs/AGENTS-INSIDE.md).
+ */
 export const PROVIDERS = Object.freeze({
-  anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "" },
-  openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer " },
-  gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "" },
+  anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "", models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] },
+  openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
+  gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
+  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3", "moonshotai/Kimi-K3", "Qwen/Qwen3-Coder-Next", "MiniMaxAI/MiniMax-M3.1-Flash", "zai-org/GLM-5.3-Flash"] },
 });
 const CLASSES = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 /** Cursor's run modes, by the names the exec word takes (agent-grants.mjs holds the setting to these four). */
@@ -58,6 +63,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   // Keys: given once, sealed in the secret worker, listed by name and host only.
   const keyProvider = select("agent-key-provider", Object.entries(PROVIDERS).map(([k, p]) => [k, p.label]), "anthropic");
   const keyName = el("input", { id: "agent-key-name", type: "text", placeholder: "anthropic", autocomplete: "off", spellcheck: false });
+  keyProvider.addEventListener("change", () => { keyName.placeholder = keyProvider.value; });
   const keyValue = el("input", { id: "agent-key-value", type: "password", autocomplete: "off", spellcheck: false });
   const keyForm = el("form", { id: "agent-key-form", on: { submit: async (event) => {
     event.preventDefault();
@@ -68,15 +74,27 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     if (!value) return tell("Not kept: no key was typed.");
     try {
       await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value });
+      // The model form turns to the provider just keyed, so its models are offered next.
+      modelProvider.value = keyProvider.value; nextKey = name;
       await save({ ...settings, secrets: [...new Set([...(settings.secrets ?? []), name])] }, `Kept sealed as ${name}, for ${p.host} only. It is never shown again.`);
     } catch (error) { tell(`Not kept: ${error?.message ?? error}`); }
   } } }, field("agent-key-provider", "Provider", keyProvider), field("agent-key-name", "Name", keyName), field("agent-key-value", "Key", keyValue), el("button", { type: "submit", text: "Keep sealed" }));
   const keyList = el("ul", { id: "agent-keys" });
 
   // Models: which may be called, through which key, at which provider class.
-  const modelId = el("input", { id: "agent-model-id", type: "text", placeholder: "claude-opus-5-5", autocomplete: "off", spellcheck: false });
-  const modelProvider = select("agent-model-provider", Object.entries(PROVIDERS).map(([k, p]) => [k, p.label]), "anthropic");
+  const modelId = el("input", { id: "agent-model-id", type: "text", placeholder: "claude-opus-5-5", autocomplete: "off", spellcheck: false, list: "agent-model-suggest" });
+  const modelSuggest = el("datalist", { id: "agent-model-suggest" });
   const modelKey = el("select", { id: "agent-model-key" });
+  // Choosing a provider offers its models and picks the key kept under its name, when there is one: as Cursor's
+  // model picker, a model is one choice and a click.
+  let nextKey = null;
+  const offer = () => {
+    const p = PROVIDERS[modelProvider.value];
+    modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
+    modelId.placeholder = p.models[0] ?? "model name";
+    if ((settings.secrets ?? []).includes(modelProvider.value)) modelKey.value = modelProvider.value;
+  };
+  const modelProvider = el("select", { id: "agent-model-provider", on: { change: offer } }, Object.entries(PROVIDERS).map(([k, p]) => el("option", { value: k, text: p.label, selected: k === "anthropic" })));
   const modelClass = select("agent-model-class", [["standard", "may keep requests"], ["noretention", "keeps nothing (zero retention agreed)"]], "standard");
   const modelForm = el("form", { id: "agent-model-form", on: { submit: async (event) => {
     event.preventDefault();
@@ -85,7 +103,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     const others = settings.models.filter((m) => m.model !== model);
     await save({ ...settings, models: [...others, { model, provider: modelProvider.value, secret: modelKey.value, providerClass: modelClass.value }] }, `${model} may be called in this holospace.`);
     modelId.value = "";
-  } } }, field("agent-model-id", "Model", modelId), field("agent-model-provider", "Provider", modelProvider), field("agent-model-key", "Key", modelKey), field("agent-model-class", "Provider keeps", modelClass), el("button", { type: "submit", text: "Grant" }));
+  } } }, field("agent-model-provider", "Provider", modelProvider), field("agent-model-id", "Model", modelId), modelSuggest, field("agent-model-key", "Key", modelKey), field("agent-model-class", "Provider keeps", modelClass), el("button", { type: "submit", text: "Grant" }));
   const modelList = el("ul", { id: "agent-models" });
 
   // What the agent may do, what leaves the tab, and how much a day.
@@ -196,6 +214,9 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
         await save({ ...settings, secrets: names.filter((n) => n !== k.name), models: settings.models.filter((m) => m.secret !== k.name) }, `${k.name} removed, and every model that used it.`);
       } } }))));
       modelKey.replaceChildren(...held.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
+      offer();
+      if (nextKey && held.some((k) => k.name === nextKey)) modelKey.value = nextKey;
+      nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
     modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
     ipfsUrl.value = settings.publish?.ipfs ?? "";

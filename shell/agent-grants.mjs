@@ -7,7 +7,7 @@
 // nowhere. With no settings there is no grant: no model is called (D7: no AI before the person grants). A setting that
 // cannot be read is no setting, never a default.
 import { canonical } from "./agent-context.mjs";
-import { anthropic, gemini, openaiCompatible } from "./agent-providers.mjs";
+import { anthropic, featherless, gemini, openaiCompatible } from "./agent-providers.mjs";
 import { ipfsApi } from "./prism-ipfs.mjs";
 import { githubTarget } from "./prism-github.mjs";
 
@@ -15,7 +15,7 @@ export const SETTINGS_SCHEMA = "holospace/agent-settings/1";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
-const PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini });
+const PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless });
 const CLASSES = ["read", "write", "network"];
 
 /** Settings as the shell's UI gives them, checked; anything else refused before it is kept. */

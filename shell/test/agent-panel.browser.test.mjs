@@ -1,7 +1,8 @@
 // The AI settings panel in Chromium, Firefox and WebKit, under the shell page's own policy (Trusted Types required):
 // a key typed into it is sealed in the secret worker and the field is emptied at once; no key is ever in the page's
 // markup again; a model is granted through that key and kept as settings; a remote MCP server is refused unless HTTPS;
-// removing the key removes every model that used it. Settings survive a reload of the page.
+// removing the key removes every model that used it; keying Featherless offers its models and its key. Settings
+// survive a reload of the page.
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -89,6 +90,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Removing the key removes the model that used it.
       await page.click("#agent-keys button[data-key=anthropic]");
       await page.waitForFunction(() => /removed/.test(document.getElementById("agent-status").textContent));
+      assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, []);
+      // Featherless, as a Cursor user picks a model: keying the provider turns the model form to it, offers its models
+      // and picks its key, so granting one is a choice and a click. The key is sealed for api.featherless.ai only.
+      await page.selectOption("#agent-key-provider", "featherless");
+      await page.fill("#agent-key-name", ""); // a name left typed would name this key; empty, it is the provider's
+      await page.fill("#agent-key-value", KEY);
+      await page.click("#agent-key-form button[type=submit]");
+      await page.waitForFunction(() => /Kept sealed as featherless, for api.featherless.ai only/.test(document.getElementById("agent-status").textContent), null, { timeout: 30_000 });
+      await page.waitForSelector("#agent-model-key option[value=featherless]", { state: "attached" });
+      await page.waitForFunction(() => document.getElementById("agent-model-key").value === "featherless");
+      assert.equal(await page.inputValue("#agent-model-provider"), "featherless");
+      assert.ok((await page.$$eval("#agent-model-suggest option", (o) => o.map((x) => x.value))).includes("zai-org/GLM-5.3"));
+      await page.fill("#agent-model-id", "zai-org/GLM-5.3");
+      await page.click("#agent-model-form button[type=submit]");
+      await page.waitForFunction(() => /GLM-5.3 may be called/.test(document.getElementById("agent-status").textContent));
+      assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, [{ model: "zai-org/GLM-5.3", provider: "featherless", secret: "featherless", providerClass: "standard" }]);
+      assert.ok(!(await page.content()).includes(KEY));
+      await page.click("#agent-keys button[data-key=featherless]");
+      await page.waitForFunction(() => /featherless removed/.test(document.getElementById("agent-status").textContent));
       assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, []);
       // Publishing: an IPFS node that is not loopback over plain HTTP is refused; a loopback one is kept, then dropped.
       await page.fill("#agent-ipfs-api", "http://ipfs.example:5001");
