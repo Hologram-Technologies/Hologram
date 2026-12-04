@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -39,6 +39,10 @@
     <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 1.8v5.4M4.4 4a5.5 5.5 0 1 0 7.2 0" fill="none" stroke-width="1.5" stroke-linecap="round"/></symbol>
     <symbol id="i-image" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2" fill="none" stroke-width="1.3"/><circle cx="5.6" cy="6.3" r="1.3" stroke="none"/><path d="m2.4 12 3.7-3.6 2.6 2.4 2.1-1.9 3 2.8" fill="none" stroke-width="1.3" stroke-linejoin="round"/></symbol>
     <symbol id="i-user" viewBox="0 0 16 16"><circle cx="8" cy="5.6" r="2.8" fill="none" stroke-width="1.4"/><path d="M2.8 14c.6-2.7 2.7-4.2 5.2-4.2s4.6 1.5 5.2 4.2" fill="none" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" stroke="none"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5.5l-3 13" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke-width="1.6"/><path d="m7.5 10 2.5 2-2.5 2M12.5 14.5h4" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-chev" viewBox="0 0 16 16"><path d="m4.5 6 3.5 3.5L11.5 6" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
     <div class="panel-left">
@@ -59,11 +63,11 @@
   <div id="apps" class="pop pop-left" popover>
     <input id="app-search" type="search" placeholder="Search applications" autocomplete="off" spellcheck="false" aria-label="Search applications">
     <ul id="app-list" class="menu">
-      <li><a href="./agents.html" data-terms="build assistant ai agent new project chat"><b>Assistant</b><small>Describe what to build</small></a></li>
-      <li><a href="./space.html#new" data-terms="editor code ide project files"><b>Code Editor</b><small>Models, files and diffs</small></a></li>
-      <li><a href="./space.html" data-terms="projects recent files open"><b>Projects</b><small>Open a recent project</small></a></li>
-      <li><a href="./console.html" data-terms="console system kernel apps open holo"><b>System Console</b><small>Open and run apps</small></a></li>
-      <li><a href="https://github.com/Hologram-Technologies/holospace" data-terms="source github code repository"><b>Source Code</b><small>On GitHub</small></a></li>
+      <li><a href="./agents.html" data-app="assistant" data-terms="build assistant ai agent new project chat"><b>Assistant</b><small>Describe what to build</small></a></li>
+      <li><a href="./space.html#new" data-app="editor" data-terms="editor code ide project files"><b>Code Editor</b><small>Models, files and diffs</small></a></li>
+      <li><a href="./space.html" data-app="projects" data-terms="projects recent files open"><b>Projects</b><small>Open a recent project</small></a></li>
+      <li><a href="./console.html" data-app="console" data-terms="console system kernel apps open holo"><b>System Console</b><small>Open and run apps</small></a></li>
+      <li><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener" data-terms="source github code repository"><b>Source Code</b><small>On GitHub</small></a></li>
     </ul>
     <p id="app-none" class="empty" hidden>No applications match.</p>
   </div>
@@ -127,11 +131,17 @@
   </main>
   <footer class="tray">
     <span id="credit" hidden>Photo by <a id="credit-name" target="_blank" rel="noopener"></a> on <a id="credit-site" target="_blank" rel="noopener">Unsplash</a></span>
-    <a href="https://github.com/Hologram-Technologies/holospace">Source</a>
-    <a href="./console.html">Kernel console</a>
-    <a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md">Security</a>
   </footer>
 </div>
+<div id="windows" aria-live="off"></div>
+<nav id="dock" aria-label="Dock">
+  <button type="button" class="dock-app" data-app="assistant" title="Assistant" aria-label="Assistant"><svg class="dock-ic"><use href="#i-spark"/></svg></button>
+  <button type="button" class="dock-app" data-app="editor" title="Code Editor" aria-label="Code Editor"><svg class="dock-ic"><use href="#i-code"/></svg></button>
+  <button type="button" class="dock-app" data-app="projects" title="Projects" aria-label="Projects"><svg class="dock-ic"><use href="#i-folder"/></svg></button>
+  <button type="button" class="dock-app" data-app="console" title="System Console" aria-label="System Console"><svg class="dock-ic"><use href="#i-terminal"/></svg></button>
+  <span class="dock-sep" aria-hidden="true"></span>
+  <button type="button" class="dock-app" id="dock-apps" popovertarget="apps" title="Applications" aria-label="Applications"><svg class="dock-ic"><use href="#i-grid"/></svg></button>
+</nav>
 <section id="login" aria-label="Sign in" hidden>
   <div class="login-card">
     <span class="avatar huge" id="login-avatar"></span>

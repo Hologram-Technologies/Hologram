@@ -89,11 +89,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
       });
 
-      // The site's root boots into the desktop; Continue as guest opens the agent-first home.
+      // The site's root boots into the desktop; Continue as guest opens the agent-first home in a window. The home is
+      // then met as its own page, as the window shows it.
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
-      await page.waitForURL(`${url}agents.html`, { timeout: 30_000 });
+      await page.waitForSelector('.win iframe[src="./agents.html"]', { timeout: 30_000 });
+      await page.goto(`${url}agents.html`);
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
       // The home as it is met: nothing begun, the IDE link to a new project, "Start from scratch" chosen.
       assert.equal(await page.textContent("#title"), "New chat");

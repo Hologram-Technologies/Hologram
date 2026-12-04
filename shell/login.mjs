@@ -37,7 +37,7 @@ export function reasonOf(error) {
   return "Something went wrong. Try again, or continue as a guest.";
 }
 
-export function startLogin({ onChange = () => {} } = {}) {
+export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html") } = {}) {
   const screen = $("login");
   let busy = false;
   let state = { account: account.saved(), signedIn: account.unlockedHere() };
@@ -100,7 +100,7 @@ export function startLogin({ onChange = () => {} } = {}) {
     state = { account: result.account, signedIn: true, keys: result.keys };
     try { sessionStorage.removeItem(GUEST); } catch { /* fine */ }
     menu();
-    if (onward) { location.assign(onward); return; }
+    if (onward) { hide(); openApp(onward); return; }
     hide();
   };
   const run = async (ceremony) => {
@@ -150,23 +150,23 @@ export function startLogin({ onChange = () => {} } = {}) {
     asGuest();
     state = { account: account.saved(), signedIn: false };
     menu();
-    if (onward) { location.assign(onward); return; }
+    if (onward) { hide(); openApp(onward); return; }
     hide();
   });
 
   // The desktop's two ways in. Log in finds out what it should be: unlock for someone this device knows, otherwise
-  // make an account (with joining another device's account or restoring one a tap away). Either then goes on into
-  // Hologram; someone already signed in on this tab just opens it.
-  const HOME = "./agents.html";
+  // make an account (with joining another device's account or restoring one a tap away). Either then opens Hologram's
+  // Assistant in a window; someone already signed in on this tab just opens it.
+  const HOME = "assistant";
   const cta = () => {
     $("cta-login").textContent = state.signedIn ? "Open Hologram" : "Log in";
     $("cta-guest").hidden = state.signedIn;
   };
   $("cta-login").addEventListener("click", () => {
-    if (state.signedIn) { location.assign(HOME); return; }
+    if (state.signedIn) { openApp(HOME); return; }
     show(account.saved() ? "unlock" : "new", { then: HOME });
   });
-  $("cta-guest").addEventListener("click", asGuest);
+  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); openApp(HOME); });
 
   const lockNow = () => {
     account.lock();

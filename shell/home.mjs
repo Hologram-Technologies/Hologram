@@ -12,6 +12,7 @@ import { startDesktop } from "./desktop.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
+import { startWindows } from "./wm.mjs";
 
 const CONSOLE_LINK = /^#(blake3:[0-9a-f]{64}|sha256:[0-9a-f]{64}@https:\/\/[^\s@]{1,2000})$/;
 
@@ -246,6 +247,8 @@ function boot() {
       body.classList.add("up");
       // The desktop's Log in and Continue as guest are the way in; a link from another device opens its screen.
       setTimeout(() => login.greet(), 700);
+      // The windows of the last visit come back as they were, once the desktop is up.
+      setTimeout(() => windows.restore(), 900);
     });
     addEventListener("resize", place);
     // Right after first paint: the runtime verifies the boot app and answers every decision the boot just made.
@@ -255,7 +258,16 @@ function boot() {
 
   const brandName = brand ? `${brand.brand} ${brand.version}` : (navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)?.[0]?.replace("Edg", "Edge").replace("/", " ") ?? "This browser");
   startWallpaper();
-  const login = startLogin();
+  // Apps open in windows over the desktop; the Applications menu and the dock open them, and so do Log in and Guest.
+  const windows = startWindows({ layer: document.getElementById("windows"), dock: document.getElementById("dock") });
+  const login = startLogin({ openApp: (id) => windows.launch(id) });
+  for (const link of document.querySelectorAll("#app-list a[data-app]")) {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      try { document.getElementById("apps").hidePopover(); } catch { /* closed */ }
+      windows.launch(link.dataset.app);
+    });
+  }
   startDesktop({
     showLog: () => toggle(true),
     status: () => {
