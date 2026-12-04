@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { kernelPins, labelOf, memoryBacking, openHolospace, pinnedReprover } from "../holospace.mjs";
+import { openKernelFrom } from "../vendor/prism-code/src/journey/prove-core.mjs";
 
 const root = new URL("../", import.meta.url);
 const fromDisk = async (url) => new Uint8Array(await readFile(fileURLToPath(url)));
@@ -70,4 +71,34 @@ test("with the pinned re-prover, a project's first proved build starts and runs"
   const vector = opened.vectors[0];
   const { asText } = await import("../holospace.mjs");
   assert.deepEqual(await project.step(asText(vector.request)), [asText(vector.response)]);
+});
+
+test("a kernel that traps is not a refusal: the holo is put to a kernel opened afresh, and only the kernel's answer stands", { timeout: 180_000 }, async () => {
+  const kept = new Map();
+  const store = { get: async (label) => kept.get(label) ?? null, put: async (bytes) => { kept.set(labelOf(bytes), bytes); } };
+  // Each kernel opened traps on its first check while `traps` lasts, as WebKit's does at times under memory pressure.
+  const trapping = (count) => {
+    let traps = count;
+    let opened = 0;
+    const open = async (pins, options) => {
+      opened += 1;
+      const kernel = await openKernelFrom(pins, options);
+      return Object.assign(Object.create(kernel), { check: (...args) => { if (traps > 0) { traps -= 1; throw new WebAssembly.RuntimeError("Out of bounds memory access"); } return kernel.check(...args); } });
+    };
+    return { open, opened: () => opened };
+  };
+  const template = await holo("template.proof.holo");
+  const twice = trapping(2);
+  const proved = await pinnedReprover({ base: new URL("lean-kernel/", root), store, fetch, load, open: twice.open })(template);
+  assert.equal(proved.passed, true, proved.reason);
+  assert.equal(twice.opened(), 3, "a kernel opened afresh after each trap");
+  // A kernel that traps every time: not proved, said to have trapped, and not kept as the holo's answer.
+  const always = trapping(Infinity);
+  const prove = pinnedReprover({ base: new URL("lean-kernel/", root), store, fetch, load, open: always.open });
+  const trapped = await prove(template);
+  assert.equal(trapped.passed, false);
+  assert.equal(trapped.trapped, true);
+  assert.match(trapped.reason, /did not finish/);
+  assert.equal(always.opened(), 3);
+  assert.notEqual(await prove(template), trapped, "a trapped answer is not kept");
 });

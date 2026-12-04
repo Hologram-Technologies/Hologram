@@ -448,10 +448,23 @@ async function begin() {
     const verify = state.devices?.identity?.verify ?? (async () => { throw new Error("no Prism ID"); });
     return (await effectiveSettings({ kernels: h.kernels, store: h.store, space: space.id, settings: own, verify, origin: location.origin })).settings;
   };
+  // What the AI settings need to join an outside agent's bridge to this page (agent-bridge.mjs): the agent's tools
+  // once the editor has opened (an outside agent works on the branch the person reviews there), and the pinned skill.
+  state.bridgeParts = { kernels: h.kernels, tools: () => state.ideTools ?? null, skill: () => toolchain.skill().catch(() => null) };
   // The agent the IDE is given (agent-host.mjs), with the inbox of the person's other devices when a Prism ID is here.
   const ideAgent = async (workspace) => {
     const vault = { send };
-    const { pageAgent, sessionOn, agentInbox } = await agentPage();
+    const { pageAgent, sessionOn, agentInbox, prismExec, editorCheck } = await agentPage();
+    // The agent's own project holospace, where prism-code's and LexLean's verbs run on its branch's files: the
+    // person's workspace is never the one a verb writes in. One per holospace, named from its ID, made at the
+    // first verb. (A bundle built before prismExec was exported gives none, and the verbs say no shell is attached.)
+    const execFor = prismExec ? async (branch) => {
+      const id = labelOf(new TextEncoder().encode(`holospace/agent-project/1 ${space.id}`)).slice("blake3:".length);
+      const project = await h.project({ files: { "prism.project": new TextEncoder().encode(`id = "${id}"\n`) } });
+      return prismExec({ project, shell: project.shell({ toolchain }), branch });
+    } : null;
+    // LexLean for the editor: the person's own files as the editor has them, checked where they are (no branch).
+    const check = editorCheck ? editorCheck({ lexlean: (o) => toolchain.lexlean({ workspace, ...o }), explain: (codes) => toolchain.explain(codes), projectOf: (path) => projectFolderOf(workspace, path) }) : null;
     // Share (share-link.mjs): one share at a time for this holospace, made on the person's word, here or by their Run
     // on an agent's proposal. The relay is this browser's own setting; nothing of it is in the link.
     const sharing = { now: null, branch: null };
@@ -474,7 +487,8 @@ async function begin() {
     // The agent's network tools: net.devices, and net.share, which answers ask and runs only on the person's Run. A
     // preview on another device is not offered here: this page runs no container with a preview zone.
     const wrap = (tools) => withNetTools(tools, { kernels: h.kernels, net: netAsker(h.kernels), devices: () => state.devices?.peers?.() ?? [], acts: { share: (name) => shareNow(name) } });
-    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, wrap });
+    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, execFor, check, wrap });
+    state.ideTools = ai.tools;
     sharing.branch = ai.branch;
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
@@ -482,7 +496,7 @@ async function begin() {
     // Open on another device (open-elsewhere.mjs, in the agent's bundle).
     const projects = projectLinks({ identity, verify: identity.verify, origin: location.origin, store: h.store, sync });
     const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
-      sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox" }) });
+      sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox", execFor }) });
     return Object.freeze({ ...ai, inbox, projects, shares, devices: () => sync.peers() });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
@@ -838,6 +852,8 @@ async function begin() {
         // A new project's IDE is handed no app to take a model from (no holo, no site it came from): it opens on the
         // project's workspace as it is, empty until something is put there, and on a project once init writes one.
         connect: { space: { id: space.id, address }, app: newProject !== null ? null : { address, name: opened.name, from: published, holo: bytes, ...(linux.screen ? { screen: true } : {}) }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
+        // Ctrl/Cmd+Shift+J in the editor (Cursor's key for its settings): this page's own AI settings are shown.
+        showSettings: () => { const panel = $("agent"); panel.open = true; panel.scrollIntoView?.({ block: "nearest" }); },
         onWritable: (listener) => h.store.onWritable(listener),
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
         // terminal, drawn by the editor (ide-bridge.mjs). The session's code is loaded when a terminal is first opened.
@@ -1490,7 +1506,9 @@ function aiSettings(store, space) {
   panel.addEventListener("toggle", () => {
     if (!panel.open || opened) return;
     const at = "./agent-panel.bundle.mjs";
-    opened = import(at).then(({ agentPanel, secretsOf }) => agentPanel({ root: $("agent-panel"), secrets: secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" })), store, space }))
+    opened = import(at).then(({ agentPanel, secretsOf, bridgeLink }) => agentPanel({ root: $("agent-panel"), secrets: secretsOf(new Worker(scriptURL("./secret-worker.bundle.mjs"), { type: "module" })), store, space,
+      // An outside agent's bridge, where this page has an agent to offer it (a bundle built before the bridge has none).
+      bridge: bridgeLink && state.bridgeParts ? bridgeLink(state.bridgeParts) : null }))
       .then((made) => { state.agent = made; return made; })
       .catch((error) => { opened = null; say("agent-panel", `The AI settings could not open: ${error?.message ?? error}`); });
   });

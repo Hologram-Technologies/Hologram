@@ -2,6 +2,7 @@
 // through ide-bridge.mjs (holospace-ide/1, a walled frame): Tab shows ghost text only when the ghost word says so; the
 // review opens a diff with Keep / Undo on every hunk; Keep writes the live tree, Undo the branch; the panel's send
 // runs the agent with a checkpoint first.
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
@@ -48,11 +49,15 @@ function fakeVscode(channel) {
       },
     },
     workspace: { registerTextDocumentContentProvider: (s, p) => { providers.content = p; return {}; }, getConfiguration: () => ({ get: (k, d) => (k === "tab.nextEditMs" ? 0 : d) }), findFiles: async () => [], onDidChangeTextDocument: (f) => { changes.event(f); return {}; } },
+    Diagnostic: class { constructor(range, message, severity) { this.range = range; this.message = message; this.severity = severity; } },
+    DiagnosticSeverity: { Error: 0, Warning: 1 },
     languages: { registerCodeLensProvider: (s, p) => { providers.lens = p; return {}; }, registerInlineCompletionItemProvider: (s, p) => { providers.inline = p; return {}; },
+      createDiagnosticCollection: () => { const held = new Map(); providers.problems = held; return { set: (uri, items) => held.set(uri.path, items), delete: (uri) => held.delete(uri.path), dispose() {} }; },
       getDiagnostics: (uri) => { const d = { range: { start: { line: 1 } }, severity: 0, message: "b is never read" }; return uri ? [d] : [[{ scheme: "file", path: "/workspace/app/main.js" }, [d]]]; } },
     window: {
       activeTextEditor: editor, registerWebviewViewProvider: (id, p) => { providers.view = p; return {}; },
-      createStatusBarItem: () => ({ show() {}, hide() {} }), createTextEditorDecorationType: () => ({}), showWarningMessage: (m) => shown.push({ warning: m }), showErrorMessage: (m) => shown.push({ error: m }),
+      onDidChangeActiveTextEditor: (f) => { (providers.active ??= []).push(f); return {}; },
+      createStatusBarItem: () => { const item = { text: "", shown: false, show() { item.shown = true; }, hide() { item.shown = false; } }; (providers.status ??= []).push(item); return item; }, createTextEditorDecorationType: () => ({}), showWarningMessage: (m) => shown.push({ warning: m }), showErrorMessage: (m) => shown.push({ error: m }),
       showInputBox: async () => "say hello", withProgress: (_o, f) => f(), showTextDocument: async () => {},
     },
   };
@@ -227,4 +232,193 @@ test("holospace.newAgent with { prompt }: held until the panel is ready, then se
   assert.deepEqual(posted.find((m) => m.type === "new"), { type: "new", prompt: "A tic-tac-toe app" });
   await w.commands.get("holospace.newAgent")();
   assert.deepEqual(posted.filter((m) => m.type === "new").at(-1), { type: "new" });
+});
+
+// LexLean as the person types (docs/HOLO-BUILD-PLAN.md, step 1.5): the editor's text, saved or not, is read by the
+// pinned LexLean through the holospace (ai.check), and what it refuses is drawn where the editor draws any problem,
+// with what the code means. The real toolchain, the real extension, a stand-in VS Code API. Needs test/.toolchain.
+async function lexWorld(t) {
+  const { readFile, mkdtemp, rm } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const { openHolospace } = await import("../holospace.mjs");
+  const { inProcessHost } = await import("../toolchain.mjs");
+  const { mirrored } = await import("./toolchain-mirror.mjs");
+  const { editorCheck } = await import("../agent-lexlean.mjs");
+  const disk = await mkdtemp(join(tmpdir(), "editor-lexlean-"));
+  t.after(() => rm(disk, { recursive: true, force: true }));
+  const root = new URL("../", import.meta.url);
+  const kernelFetch = async (url) => new Response(await readFile(fileURLToPath(url)));
+  const h = await openHolospace({ base: root, fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: memoryBacking(), locks: null });
+  const toolchain = h.toolchain({ fetchBytes: mirrored, kernelFetch, host: await inProcessHost({ dir: join(disk, ".jobs"), keep: true }) }); // LexLean kept open between checks, as the page's worker keeps it
+  const p = await h.project({ files: { "prism.project": new TextEncoder().encode(`id = "${"a9".repeat(32)}"\n`) } });
+  assert.equal((await p.shell({ toolchain }).run("init . --name editor", { out: () => {}, err: () => {} })).status, 0);
+  const asked = [];
+  const check = editorCheck({
+    lexlean: (o) => { asked.push(o.overlay.map(([path]) => path)); return toolchain.lexlean({ workspace: p.workspace, ...o }); },
+    explain: (codes) => toolchain.explain(codes),
+    projectOf: async (path) => ((await p.workspace.stat("prism.toml").catch(() => null)) && !path.startsWith("elsewhere/") ? "" : null),
+  });
+  let fake;
+  const channel = (call, args) => answer({ kernels, walled: true, space: {}, build: {}, ai: { check } }, call, args);
+  fake = fakeVscode(channel);
+  delete require.cache[require.resolve("../ide-extension/extension.js")];
+  const Module = require("node:module");
+  const original = Module._load;
+  Module._load = function (request, ...rest) { return request === "vscode" ? fake.vscode : original.call(this, request, ...rest); };
+  const extension = require("../ide-extension/extension.js");
+  Module._load = original;
+  extension.activate({ subscriptions: [], extensionUri: { path: "/ext" }, globalState: { get: (k, d) => d, update: async () => {} } });
+  const MODEL = "app/src/App.lex.tex";
+  const saved = dec.decode(await p.workspace.readFile(MODEL));
+  const docOf = (text, version = 1) => ({ uri: { scheme: "file", path: `/workspace/${MODEL}` }, version, getText: () => text });
+  const typed = async (doc) => { fake.changes.fire({ document: doc, contentChanges: [{ range: new fake.vscode.Range(0, 0, 0, 0), rangeLength: 0, text: "x" }] }); const before = asked.length; for (let i = 0; i < 400 && !(asked.length > before && settled()); i += 1) await new Promise((r) => setTimeout(r, 25)); };
+  const lexItem = () => fake.providers.status.find((item) => item.text.includes("LexLean"));
+  const settled = () => { const item = lexItem(); return item && !item.text.includes("sync~spin"); };
+  return { fake, p, check, channel, asked, MODEL, saved, docOf, typed, lexItem };
+}
+
+test("LexLean as you type: an unsaved module it refuses is drawn where it is wrong, with the code's meaning; fixed, it clears", { skip: process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false, timeout: 600_000 }, async (t) => {
+  const w = await lexWorld(t);
+  const broken = w.saved.replace("\\end{semanticmodule}", "\\endx{semanticmodule}");
+  assert.notEqual(broken, w.saved);
+  await w.typed(w.docOf(broken));
+  const problems = w.fake.providers.problems.get(`/workspace/${w.MODEL}`);
+  assert.equal(problems?.length, 1, JSON.stringify([...w.fake.providers.problems]));
+  assert.match(problems[0].code, /^LL[A-Z][0-9]{4}$/);
+  assert.equal(problems[0].source, "LexLean");
+  assert.equal(problems[0].severity, 0);
+  assert.ok(problems[0].range.start.line > 0 && problems[0].range.end.line >= problems[0].range.start.line, "at LexLean's own place in the file");
+  assert.ok(problems[0].message.split("\n").length === 2, `LexLean's message, then what the code means: ${problems[0].message}`);
+  assert.equal(w.lexItem().text, "$(error) LexLean: 1");
+  // The editor's text was read, not the workspace's: the file on disk is as it was, and it is the one overlaid.
+  assert.equal(dec.decode(await w.p.workspace.readFile(w.MODEL)), w.saved);
+  assert.deepEqual(w.asked.at(-1), [w.MODEL]);
+
+  await w.typed(w.docOf(w.saved, 2));
+  assert.equal(w.fake.providers.problems.size, 0, "a module LexLean takes has no problem left");
+  assert.equal(w.lexItem().text, "$(check) LexLean");
+  assert.match(w.lexItem().tooltip, /proves nothing/, "LexLean's word is not a proof, and the editor says so");
+});
+
+test("LexLean as you type: an answer for a document that moved is dropped; other files are not asked about; a path outside is refused", { skip: process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false, timeout: 600_000 }, async (t) => {
+  const w = await lexWorld(t);
+  const broken = w.saved.replace("\\end{semanticmodule}", "\\endx{semanticmodule}");
+  // The document's version moves while LexLean reads it: what comes back is about text the person no longer has.
+  let version = 1;
+  const moving = { uri: { scheme: "file", path: `/workspace/${w.MODEL}` }, get version() { return version; }, getText: () => { version += 1; return broken; } };
+  w.fake.changes.fire({ document: moving, contentChanges: [{ range: new w.fake.vscode.Range(0, 0, 0, 0), rangeLength: 0, text: "x" }] });
+  for (let i = 0; i < 200 && w.asked.length === 0; i += 1) await new Promise((r) => setTimeout(r, 25));
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.equal(w.asked.length, 1, "LexLean was asked");
+  assert.equal(w.fake.providers.problems.size, 0, "and its answer for the moved document was not drawn");
+
+  const before = w.asked.length;
+  w.fake.changes.fire({ document: { uri: { scheme: "file", path: "/workspace/app/view/app.js" }, version: 1, getText: () => "let x" }, contentChanges: [{ range: new w.fake.vscode.Range(0, 0, 0, 0), rangeLength: 0, text: "x" }] });
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(w.asked.length, before, "a file that is not a LexLean module is never sent");
+
+  assert.deepEqual(await w.channel("ai.check", [{ path: "../outside.lex.tex", text: "" }]), { checked: false, reason: "a path inside the workspace" });
+  assert.equal((await w.channel("ai.check", [{ path: "elsewhere/x.lex.tex", text: "" }])).checked, false);
+  const direct = await w.check({ path: w.MODEL, text: broken });
+  assert.equal(direct.checked, true);
+  assert.equal(direct.ok, false);
+  assert.equal(direct.diagnostics[0].path, w.MODEL);
+  assert.equal(typeof direct.diagnostics[0].explanation, "string");
+  // Measured, never asserted: one keystroke's check through the holospace, LexLean alone and kept open, in Node.
+  // (With LexLean compiled again for every check, as a host that keeps nothing does, the same check took 255 to 278 ms.)
+  const times = [];
+  for (let i = 0; i < 7; i += 1) { const at = performance.now(); await w.check({ path: w.MODEL, text: w.saved + " ".repeat(i) }); times.push(performance.now() - at); }
+  t.diagnostic(`a keystroke's LexLean check: median ${Math.round([...times].sort((x, y) => x - y)[3])} ms of 7 (Node, the template app, LexLean kept open)`);
+});
+
+// Cursor's keys (docs/HOLO-BUILD-PLAN.md, step 1.12), read from its keyboard-shortcuts reference on 2026-12-03: what
+// each key runs here, and what each command does. The keys a browser keeps for itself (new chat, chat tabs) and the
+// ones that need a queue or a layout are not here; the manifest test below names every row that is.
+test("Cursor's keys: the selection to a new chat or the open one, cancel, the next mode, and the settings in the shell's page", async () => {
+  const w = await world([]);
+  const posted = [];
+  const webview = { options: {}, cspSource: "x", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { webview.receive = f; } };
+  w.providers.view.resolveWebviewView({ webview });
+  await webview.receive({ type: "ready" });
+  w.editor.document = { uri: { scheme: "file", path: "/workspace/app/main.js" }, version: 1, getText: () => "" };
+  w.editor.selection = { active: { line: 1 }, start: { line: 1 }, end: { line: 2 }, isEmpty: false };
+
+  // Ctrl+L: a new chat, then the selection in it, in that order.
+  posted.length = 0;
+  await w.commands.get("holospace.addToNewChat")();
+  const kinds = posted.filter((m) => m.type === "new" || m.type === "pills");
+  assert.deepEqual(kinds, [{ type: "new" }, { type: "pills", pills: [{ path: "app/main.js", lines: [2, 3] }] }]);
+  // Ctrl+Shift+L: the selection into the chat that is open; no new chat.
+  posted.length = 0;
+  await w.commands.get("holospace.addToChat")();
+  assert.deepEqual(posted.filter((m) => m.type === "new"), []);
+  assert.deepEqual(posted.find((m) => m.type === "pills"), { type: "pills", pills: [{ path: "app/main.js", lines: [2, 3] }] });
+  // Ctrl+Shift+Backspace and Ctrl+. are the panel's to carry out: it is told, and decides nothing by it.
+  posted.length = 0;
+  await w.commands.get("holospace.stop")();
+  await w.commands.get("holospace.nextMode")();
+  assert.deepEqual(posted.filter((m) => m.type === "stop" || m.type === "cycle"), [{ type: "stop" }, { type: "cycle", what: "mode" }]);
+
+  // Ctrl+Shift+J: the settings are the shell's page. A holospace that shows none says so, and the person is told.
+  await w.commands.get("holospace.settings")();
+  assert.ok(w.shown.some((x) => /AI settings/.test(x.warning ?? "")), JSON.stringify(w.shown));
+  let shown = 0;
+  assert.equal(await answer({ kernels, walled: true, space: {}, build: {}, ai: {}, showSettings: () => { shown += 1; } }, "ai.settings", [{}]), true);
+  assert.equal(shown, 1, "the shell's own page was asked to show its settings");
+  await assert.rejects(answer({ kernels, walled: true, space: {}, build: {}, ai: {} }, "ai.settings", [{}]), { code: "ide.refused" });
+  await assert.rejects(answer({ kernels, walled: false, space: {}, build: {}, ai: {}, showSettings: () => { shown += 1; } }, "ai.settings", [{}]), { code: "ide.refused" }, "an IDE that is not walled is answered nothing");
+  assert.equal(shown, 1);
+});
+
+test("Cursor's keys: every key the manifest binds runs a command the extension registers, with Cursor's key for it", async () => {
+  const w = await world([]);
+  const manifest = require("../ide-extension/package.json");
+  const declared = new Set(manifest.contributes.commands.map((c) => c.command));
+  for (const binding of manifest.contributes.keybindings) {
+    assert.ok(w.commands.has(binding.command), `${binding.command} is registered`);
+    assert.ok(declared.has(binding.command), `${binding.command} is declared`);
+  }
+  const keysOf = (command) => manifest.contributes.keybindings.filter((b) => b.command === command).map((b) => [b.key, b.mac ?? b.key]);
+  // Cursor's reference, the rows carried here: action -> [Windows and Linux, Mac].
+  const CURSOR = {
+    "holospace.toggleAgent": [["ctrl+i", "cmd+i"], ["ctrl+l", "cmd+l"]],
+    "holospace.addToNewChat": [["ctrl+l", "cmd+l"]],
+    "holospace.addToChat": [["ctrl+shift+l", "cmd+shift+l"]],
+    "holospace.stop": [["ctrl+shift+backspace", "cmd+shift+backspace"]],
+    "holospace.nextMode": [["ctrl+.", "cmd+."]],
+    "holospace.settings": [["ctrl+shift+j", "cmd+shift+j"]],
+    "holospace.keepFile": [["ctrl+enter", "cmd+enter"]],
+    "holospace.undoFile": [["ctrl+shift+backspace", "cmd+shift+backspace"]],
+  };
+  for (const [command, keys] of Object.entries(CURSOR)) assert.deepEqual(keysOf(command).sort(), keys.sort(), command);
+  // One key, two meanings, told apart as Cursor tells them: by whether there is a selection, or a review open.
+  const when = (command, key) => manifest.contributes.keybindings.find((b) => b.command === command && b.key === key)?.when ?? "";
+  assert.match(when("holospace.addToNewChat", "ctrl+l"), /editorHasSelection/);
+  assert.match(when("holospace.toggleAgent", "ctrl+l"), /!editorHasSelection/);
+  assert.match(when("holospace.stop", "ctrl+shift+backspace"), /!holospace\.reviewing/);
+  assert.match(when("holospace.undoFile", "ctrl+shift+backspace"), /holospace\.reviewing/);
+});
+
+test("a file derived from the model opens read only, and the editor says why (step 1.9)", async () => {
+  // The editor's own read-only state, for every file under a .prism/ folder: the lock, and its refusal to type.
+  const manifest = JSON.parse(await readFile(new URL("../ide-extension/package.json", import.meta.url), "utf8"));
+  assert.deepEqual(manifest.contributes.configurationDefaults["files.readonlyInclude"], { "**/.prism/**": true });
+  // And beside the lock, why: shown for a derived file, hidden for the model and for any other file.
+  const w = await world([]);
+  const item = () => w.providers.status.find((x) => /Derived/.test(x.text ?? ""));
+  const open = (path) => { for (const f of w.providers.active) f({ document: { uri: { scheme: "file", path } } }); };
+  assert.equal(item(), undefined, "nothing is said before a derived file is opened");
+  open("/workspace/app/.prism/generated/rust/lib.rs");
+  assert.equal(item().shown, true);
+  assert.match(item().tooltip, /written only by the toolchain[\s\S]*change the model/);
+  open("/workspace/app/src/App.lex.tex");
+  assert.equal(item().shown, false, "the model is the person's and the agent's to change");
+  open("/workspace/app/.prism/site/app.holo.json");
+  assert.equal(item().shown, true);
+  for (const f of w.providers.active) f(undefined);
+  assert.equal(item().shown, false, "no editor, nothing said");
+  // The write itself is refused by the holospace, whatever the editor shows (ide-bridge.mjs, the source word).
+  assert.match(await readFile(new URL("../ide-bridge.mjs", import.meta.url), "utf8"), /ask\(kernels, "source", \{ path: "derived", principal: "person", mode: "modelfirst" \}\)/);
 });

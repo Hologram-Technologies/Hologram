@@ -51,10 +51,14 @@ export const NOT_SUPPORTED = Object.freeze({
   system: "it reports on this machine",
 });
 export const BUILTINS = Object.freeze(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir", "echo", "env", "pwd", "exit", "vectors", "test", "verify", "run", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
-/** prism-code's verbs that run its toolchain as a program (toolchain.mjs), each resolved to the toolchain's κ. */
-export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects", "brief", "generate"]);
+/**
+ * prism-code's verbs that run its toolchain as a program (toolchain.mjs), each resolved to the toolchain's κ; and
+ * `explain`, which is LexLean's own command (what a diagnostic code means), and `lexlean`, which is LexLean itself
+ * with the arguments given, over the project's files, read only; both run by the LexLean that toolchain pins.
+ */
+export const TOOLCHAIN_COMMANDS = Object.freeze(["init", "check", "build", "verify", "inspect", "lock", "eval", "defects", "brief", "generate", "explain", "lexlean"]);
 /** prism-code's verbs the shell answers, and the shell's own `test` (vectors) and `share` (push's link, with no server). */
-export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "generate", "vectors", "test", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
+export const PRISM_COMMANDS = Object.freeze(["init", "check", "build", "verify", "run", "inspect", "lock", "eval", "defects", "brief", "generate", "explain", "lexlean", "vectors", "test", "share", "audit", "record", "replay", ...Object.keys(NOT_SUPPORTED)]);
 /** The status a line ends with when it is refused, a name is not found, a verb is not carried out here, or a process ends without a code. */
 export const STATUS = Object.freeze({ refused: 126, notfound: 127, notsupported: 69, killed: 130, time: 124, memory: 137, trap: 134 });
 /** Options of prism-code's verbs whose value is not a path. */
@@ -225,7 +229,9 @@ const shown = (at) => `/${at}`;
 // The paths a command names: its redirections, and for a builtin its arguments that are paths; for a program, every
 // argument that could be one (it has a /, or is . or ..), since what it does with them is its own.
 const PATH_BUILTINS = new Set(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir"]);
-const PRISM_PATHS = new Set([...TOOLCHAIN_COMMANDS, "vectors", "test", "run", "share", "audit"]);
+// `explain` takes diagnostic codes, and `lexlean` LexLean's own arguments (it is given the project's model files and
+// no others): neither names paths of the workspace.
+const PRISM_PATHS = new Set([...TOOLCHAIN_COMMANDS.filter((name) => name !== "explain" && name !== "lexlean"), "vectors", "test", "run", "share", "audit"]);
 /** The arguments of one of prism-code's verbs that name paths: not flags, not the values of TEXT_OPTIONS, and for run only its holo or project. */
 function prismPaths(name, args) {
   const out = [];

@@ -18,6 +18,9 @@ export const HELD_OUT = Object.freeze({
   "save-path.browser.test.mjs": "added with the save path (#28) and never in the browser list; not yet shown to pass in three engines",
 });
 
+/** How long one Node test, or one Node test file, may run when it sets no timeout of its own: ten minutes. */
+export const TEST_TIMEOUT_MS = 10 * 60 * 1000;
+
 const isBrowser = (name) => name.endsWith(".browser.test.mjs") || name === "browser.test.mjs";
 
 /** The test files of `dir` (shell/test/), sorted: { node, browser, heldOut }, each a list of file names. */
@@ -31,6 +34,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [kind, ...rest] = process.argv.slice(2);
   const files = testFiles()[kind];
   if (kind !== "node" && kind !== "browser") { console.error("usage: node test/run.mjs node|browser [arguments for node --test]"); process.exit(64); }
-  const ran = spawnSync(process.execPath, ["--test", ...rest, ...files.map((name) => `test/${name}`)], { stdio: "inherit", cwd: fileURLToPath(new URL("../", import.meta.url)) });
+  // A Node test that sets no timeout of its own is stopped after TEST_TIMEOUT_MS, so a hang is a named failure in
+  // minutes, not a job cut off hours later with the last line printed as the only clue. node --test holds each file to
+  // it too, and a browser file runs far longer than any one test in it, so the browser kind is left to its job's limit.
+  // One given after the kind wins.
+  const timeout = kind === "node" && !rest.some((arg) => arg.startsWith("--test-timeout")) ? [`--test-timeout=${TEST_TIMEOUT_MS}`] : [];
+  const ran = spawnSync(process.execPath, ["--test", ...timeout, ...rest, ...files.map((name) => `test/${name}`)], { stdio: "inherit", cwd: fileURLToPath(new URL("../", import.meta.url)) });
   process.exit(ran.status ?? 1);
 }
