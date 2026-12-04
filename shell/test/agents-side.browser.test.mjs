@@ -37,8 +37,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
       await page.addInitScript(() => { window.violations = []; document.addEventListener("securitypolicyviolation", (event) => window.violations.push(`${event.violatedDirective} ${event.blockedURI}`)); });
-      await page.goto(url);
-      await page.waitForFunction(() => location.pathname === "/agents.html", null, { timeout: 60_000, polling: 100 });
+      // The agent's page as Q's window opens it (the site's root is the desktop's homepage).
+      await page.goto(`${url}agents.html`);
       const chat = page.frameLocator("#chat");
       await chat.locator("textarea").waitFor();
 
