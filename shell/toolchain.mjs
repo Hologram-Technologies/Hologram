@@ -687,7 +687,24 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         const target = resolvePath("/" + cwd, ".");
         const project = target === null ? { error: "outside" } : await projectAt(target, undefined);
         const given = project.error ? null : { files: await modelBytes(workspace, target, project.model, fileBytes), model: project.model };
-        const result = await run(await job("lexlean", { args, project: given }));
+        // `production verify-artifact <bundle>` (docs/HOLO-BUILD-PLAN.md, step 3.3): the bundle's own files are laid
+        // into the job beside the model's, at the path LexLean will be given, so a published bundle is replayed in the
+        // tab without the source, Lean or the network. Only a folder inside the model's folder is reachable, as it is
+        // for LexLean anywhere; the path is given to LexLean as it sees it, from the model's folder.
+        let jobArgs = args.map(String);
+        const replay = jobArgs.indexOf("verify-artifact");
+        if (given && replay >= 0) {
+          const at = jobArgs.findIndex((a, i) => i > replay && !a.startsWith("-"));
+          const bundle = at >= 0 ? resolvePath("/" + target, jobArgs[at]) : null;
+          const home = joined(target, project.model);
+          if (bundle !== null && (home === "" ? bundle !== "" : bundle.startsWith(`${home}/`))) {
+            const inside = home === "" ? bundle : bundle.slice(home.length + 1);
+            const entries = await rootEntries(workspace, bundle, { limit: 4096, skip: false }).catch(() => []);
+            given.extra = await Promise.all(entries.map(async (e) => [`/${inside}/${e.rel}`, await fileBytes.read(e.label, () => workspace.readFile(e.path))]));
+            jobArgs = jobArgs.map((a, i) => (i === at ? inside : a));
+          }
+        }
+        const result = await run(await job("lexlean", { args: jobArgs, project: given }));
         if (result.stdout) say(1, result.stdout);
         if (result.stderr) say(2, result.stderr);
         return { code: result.code };

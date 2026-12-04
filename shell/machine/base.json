@@ -1077,7 +1077,7 @@
     }
   },
   "debianDesktop": {
-    "comment": "Debian 13 (trixie)'s desktop: the same kernel, emulator and command line as debian, booted from the desktop root (machine/debian/root.sh with VARIANT=desktop: Xorg with the modesetting driver on bochs-drm, Xfce's window manager, panel and terminal, and Firefox ESR, from Debian's snapshot archive of 2026-12-01), its own initrd and disk each used only with the SHA-256 here. machine/build-x64.mjs --debian-desktop boots it as debian, starts X from root's shell (startx, root's xinitrc), waits until X answers and half the screen is drawn, opens Firefox ESR and gives it `browser` instructions, drops the page cache, and publishes root's shell with the desktop on the display by name only (namedOnly: its RAM and disk are too large to suspend into one buffer in the emulator's 4 GiB memory, so it has no whole snapshot, and its pin is its named manifest's SHA-256). RAM is 1 GiB: Xfce and Firefox use about 560 MB of it. Its emulator is hologram-compute #181's (the pieces of a machine suspended by name handed out one by one, not copied in its memory first), which lets it be suspended at all; until that is published, it is fetched from this machine's own release.",
+    "comment": "Debian 13 (trixie)'s desktop: the same kernel, emulator and command line as debian, booted from the desktop root (machine/debian/root.sh with VARIANT=desktop: Xorg with the modesetting driver on bochs-drm, Xfce's window manager, panel and terminal, and Firefox ESR, from Debian's snapshot archive of 2026-12-01), its own initrd and disk each used only with the SHA-256 here. machine/build-x64.mjs --debian-desktop boots it as debian, starts X from root's shell (startx, root's xinitrc), waits until X answers and half the screen is drawn, opens Firefox ESR and gives it `browser` instructions, drops the page cache, and publishes root's shell with the desktop on the display by name only (namedOnly: its RAM and disk are too large to suspend into one buffer in the emulator's 4 GiB memory, so it has no whole snapshot, and its pin is its named manifest's SHA-256). RAM is 1 GiB: Xfce and Firefox use about 560 MB of it. Its emulator is hologram-compute #181's (the pieces of a machine suspended by name handed out one by one, not copied in its memory first), which lets it be suspended at all; it is fetched from this machine's own release.",
     "root": {
       "vmlinuz": {
         "sha256": "f080f76ab2012d27d408635dab803f4cda43f706639c8f98515702762df60b2d"
@@ -1093,12 +1093,12 @@
       "emulator.mjs": {
         "path": "pkg/holospaces_web.js",
         "sha256": "9d254c167426accb6a8d59fa1094189217d5ab4296965c18d1ee09a8013a8ddf",
-        "url": "https://ipfs.filebase.io/ipfs/bafybeigb3i3denem2pbp5wsntgtebcd6gl2zvrclsbleglg2vhr5vucb3y/da65c920009596ef26f7782b773c50006cad39ed43333ae6053a6b196fb8d598"
+        "url": "https://ipfs.filebase.io/ipfs/bafybeicsmjdcvcbixv27ncyz347iqukh57lsu6vm3btw5z6iner6pbzvzi/da65c920009596ef26f7782b773c50006cad39ed43333ae6053a6b196fb8d598"
       },
       "emulator.wasm": {
         "path": "pkg/holospaces_web_bg.wasm",
         "sha256": "fddbe7fcbca602924cd561023b37113cc8a1e233ff4b2b4af1410a91758fe109",
-        "url": "https://ipfs.filebase.io/ipfs/bafybeigb3i3denem2pbp5wsntgtebcd6gl2zvrclsbleglg2vhr5vucb3y/109d20c6a5e078e48a0f9eda35b0b5e43f7fe2fae559c0c7fbfb19e01fe4f478"
+        "url": "https://ipfs.filebase.io/ipfs/bafybeicsmjdcvcbixv27ncyz347iqukh57lsu6vm3btw5z6iner6pbzvzi/109d20c6a5e078e48a0f9eda35b0b5e43f7fe2fae559c0c7fbfb19e01fe4f478"
       }
     },
     "ram": 1073741824,

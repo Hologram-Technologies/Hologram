@@ -1,17 +1,17 @@
-// The site's root (index.html, home.mjs): it opens Holospace on its agent-first home (agents.html), and carries a link
-// that names something as it was written.
+// The site's root (index.html, home.mjs): the homepage, which boots on a Plymouth theme into a desktop whose buttons
+// open the agent-first home (agents.html) and the editor; a link that names something is carried as it was written.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { home } from "../home.mjs";
+import { home, decide, logLine } from "../home.mjs";
 
 const text = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("the root with nothing named opens the agent-first home", () => {
-  assert.equal(home({ search: "", hash: "" }), "./agents.html");
-  assert.equal(home({ search: "", hash: "#" }), "./agents.html");
-  assert.equal(home({ search: "?theme=dark", hash: "" }), "./agents.html?theme=dark");
-  assert.equal(home(), "./agents.html");
+test("the root with nothing named boots the homepage", () => {
+  assert.equal(home({ search: "", hash: "" }), null);
+  assert.equal(home({ search: "", hash: "#" }), null);
+  assert.equal(home({ search: "?theme=dark", hash: "" }), null);
+  assert.equal(home(), null);
 });
 
 test("a link to an app is carried whole, query and fragment, to the page that reads it", () => {
@@ -36,9 +36,15 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   const html = await text("index.html");
   const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)[1];
   const directives = Object.fromEntries(policy.split(";").map((part) => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
-  assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'"], "img-src": ["'self'"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["'none'"] });
+  // frame-src 'self': apps open in windows, each its own page of this site.
+  // WebAssembly, workers and blob: for the runtime that verifies the boot app after first paint; beyond this site, only
+  // the frame's Unsplash proxy, for the wallpaper's photos, and the default relay and this machine's loopback, which
+  // relay.mjs lets a person choose for linking their devices (as space.html admits them).
+  assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'", "blob:", "'wasm-unsafe-eval'"], "style-src": ["'self'"], "img-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "frame-src": ["'self'"], "connect-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev", "https://ntfy.sh", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://raw.githubusercontent.com", "http://127.0.0.1:*", "http://localhost:*"], "worker-src": ["'self'", "blob:"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["holospace"] });
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
-  assert.match(html, /<a href="\.\/agents\.html">/);
+  // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
+  assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in<\/button>/);
+  assert.match(html, /<a class="guest" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
   const space = await text("space.mjs");
   assert.match(space, /if \(blank\) await welcome\(\); else await start\(fresh \? beginFresh : undefined\);/);
@@ -58,7 +64,30 @@ test("the pages carry Hologram's mark as their icon and its name as their title;
   assert.ok(favicon.includes(`<g>${mark}</g>`), "the icon is the loading screen's mark");
   assert.ok(!/<script|href=|url\(/i.test(favicon), "the icon loads nothing and runs nothing");
   assert.ok((await text("precache.mjs")).includes('"favicon.svg"'), "kept for offline");
-  assert.match(await text("../.github/workflows/pages.yml"), /cp -r index\.html home\.mjs favicon\.svg /, "published");
+  assert.match(await text("../.github/workflows/pages.yml"), /cp -r index\.html [^\n]*\bfavicon\.svg /, "published");
   // A new project opens the starter, whose own name is "app": the tab is not renamed for it.
   assert.match(await text("space.mjs"), /if \(!asked\.has\("new"\)\) document\.title = opened\.name;/);
+});
+
+// The boot's rule is the home/ app's (home/app/src/App.lex.tex): the same answers as its acceptance vectors.
+test("decide answers the boot app's own examples", async () => {
+  const model = await text("../home/app/src/App.lex.tex");
+  const vectors = [...model.matchAll(/request := 0x([0-9a-f]+), response := 0x([0-9a-f]+)/g)].map(([, q, a]) => [Buffer.from(q, "hex"), Buffer.from(a, "hex")]);
+  const answered = vectors.filter(([q, a]) => q.length === 3 && a.length === 2);
+  assert.ok(answered.length >= 5, "the model carries the boot's examples");
+  for (const [[done, allowed, total], [step, greeter]] of answered) assert.deepEqual(decide(done, allowed, total), { step, greeter: greeter === 1 }, `${done}, ${allowed}, ${total}`);
+});
+
+test("decide never shows a step ahead of the checks or the clock, and the greeter only at the end", () => {
+  for (let total = 1; total <= 16; total += 1) for (let done = 0; done <= total; done += 1) for (let allowed = 0; allowed <= total; allowed += 1) {
+    const { step, greeter } = decide(done, allowed, total);
+    assert.ok(step <= done && step <= allowed && step <= total);
+    assert.equal(greeter, done === total && allowed >= total);
+  }
+});
+
+test("a boot log line has the kernel's time column and systemd's status", () => {
+  assert.deepEqual(logLine(1234.5, "ok", "x"), { t: "[    1.234500]", tag: "[  OK  ]", text: "x" });
+  assert.equal(logLine(0, "fail", "x").tag, "[FAILED]");
+  assert.equal(logLine(0, "", "x").tag, "");
 });

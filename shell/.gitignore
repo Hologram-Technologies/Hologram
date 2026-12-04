@@ -27,3 +27,6 @@ test/.toolchain/
 fixtures/wasi-suite/cases/
 fixtures/wasi-suite/tools/
 machine/release-kept/
+
+# A local copy of the boot app (home/app/.prism/site), for previewing the root; the site gets it from the build.
+/home/

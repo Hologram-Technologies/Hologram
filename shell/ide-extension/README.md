@@ -1,4 +1,4 @@
-# Holospace Agent (a VS Code web extension for Prism IDE)
+# Q (a VS Code web extension for Prism IDE; package `holospace-agent`)
 
 The holospace's AI inside Prism IDE, with Cursor's interaction design (owner decision D12: a Holospace-owned
 extension; its own dark look): the Agent panel, Tab, Edit Selection, and the review of an agent's change in the editor.

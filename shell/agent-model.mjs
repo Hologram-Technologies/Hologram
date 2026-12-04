@@ -35,9 +35,10 @@ export async function callModel({ kernels, vault, store, provider, grant, pack, 
   const { response, path } = await vault.send(grant.secret, request.url, { method: "POST", headers: request.headers, body }, { principal: "worker", pack: pack.pack.privacy });
   if (!response.ok) refuse("provider.status", `the provider answered ${response.status}`, { status: response.status, text: await response.text().catch(() => "") });
   const events = [];
-  const usage = { input: 0, output: 0 };
+  // `held`: every token the request put in the window, those read from the provider's cache included (the ring).
+  const usage = { input: 0, output: 0, held: 0 };
   for await (const event of provider.events(response.body)) {
-    if (event.type === "usage") { usage.input += event.input; usage.output += event.output; }
+    if (event.type === "usage") { usage.input += event.input; usage.output += event.output; usage.held = Math.max(usage.held, event.held ?? event.input ?? 0); }
     events.push(event);
     onEvent(event);
   }

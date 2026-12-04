@@ -38,6 +38,8 @@ export function checkSettings(s) {
   const ids = (list) => Array.isArray(list ?? []) && (list ?? []).every((id) => typeof id === "string" && /^[A-Za-z0-9:._-]{8,200}$/.test(id));
   if (s.team !== undefined && (typeof s.team !== "object" || s.team === null || !ids(s.team.signers) || !ids(s.team.revoked))) refuse("agent.settings", "team names the Prism IDs that may sign its policy, and those revoked");
   // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API origin.
+  // Whether the person trusts this project's own skills and custom agents (agent-extend.mjs): unset is not trusted.
+  if (s.trust !== undefined && s.trust !== "granted" && s.trust !== "not") refuse("agent.settings", "trust is granted or not");
   if (s.publish !== undefined) { try { if (typeof s.publish !== "object" || Object.keys(s.publish).some((k) => !["ipfs", "github", "secret"].includes(k)) || (s.publish.ipfs !== undefined && ipfsApi(s.publish.ipfs) !== s.publish.ipfs)
     || (s.publish.github !== undefined && (githubTarget(s.publish.github) === null || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(s.publish.secret ?? ""))) || (s.publish.ipfs !== undefined && s.publish.github !== undefined)) throw 0; } catch { refuse("agent.settings", "publish names one place: an IPFS node's API (http://127.0.0.1:<port>, or https://<host>), or a GitHub repository (owner/repo) and the name of its token"); } }
   return s;
@@ -94,4 +96,44 @@ export function cursorMcpServers(text) {
     else refused.push(`${name}: neither a url nor a command`);
   }
   return { remote, local, refused };
+}
+
+/**
+ * The person's answer to "trust this project?", kept in the project's agent settings: a yes also carries the
+ * project's .cursor/mcp.json servers in (adoptCursorServers), granted nothing. Gives "granted", "not", or null for a
+ * project with no settings to keep it in. `h` is the opened holospace and `space` the project.
+ */
+export function trustSetter(h, space) {
+  return async (yes) => {
+    const own = await readSettings(h.store, space.id);
+    if (!own) return null;
+    let next = { ...own, trust: yes ? "granted" : "not" };
+    if (yes) {
+      const text = await space.workspace.readFile(".cursor/mcp.json").then((b) => new TextDecoder().decode(b), () => null);
+      if (text !== null) next = adoptCursorServers(next, text).settings;
+    }
+    await writeSettings(h.store, space.id, next);
+    return next.trust;
+  };
+}
+
+/**
+ * A project's .cursor/mcp.json carried into its agent settings, once the person trusts the project: each remote
+ * server is added as a link adds one (agent-link.mjs): with no grant and no tool classed, so each of its tools is
+ * refused or asked until the person classes it; with no header (it may hold a secret), and no name, password, query
+ * or fragment in its address. A name already there is left as it is. Gives { settings, added, local, refused }.
+ */
+export function adoptCursorServers(settings, text) {
+  const found = cursorMcpServers(text);
+  const have = new Set((settings.mcp ?? []).map((m) => m.name));
+  const added = [], refused = [...found.refused];
+  for (const s of found.remote) {
+    if (!s.name || have.has(s.name)) continue;
+    const url = new URL(s.url);
+    if (url.username !== "" || url.password !== "") { refused.push(`${s.name}: an address carries no name or password`); continue; }
+    url.search = ""; url.hash = "";
+    added.push({ name: s.name, url: url.href, grant: "", classes: {}, tools: [] });
+    have.add(s.name);
+  }
+  return { settings: added.length ? { ...settings, mcp: [...(settings.mcp ?? []), ...added] } : settings, added: added.map((a) => a.name), local: found.local.map((l) => l.name), refused };
 }

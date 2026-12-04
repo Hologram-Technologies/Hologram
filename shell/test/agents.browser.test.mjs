@@ -89,12 +89,19 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
       });
 
-      // The site's root, with nothing named, is the home (home.mjs).
+      // The site's root boots into the desktop; Continue as guest lands on it, clear. The home (Q's window) is then
+      // met as its own page, as its window shows it.
       await page.goto(url);
-      await page.waitForURL(`${url}agents.html`, { timeout: 30_000 });
+      await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
+      await page.click("#cta-guest");
+      await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
+      // From here on, what the agent's own page reaches is counted: the desktop before it asks only for its wallpaper.
+      hosts.clear();
+      await page.goto(`${url}agents.html`);
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
       // The home as it is met: nothing begun, the IDE link to a new project, "Start from scratch" chosen.
-      assert.equal(await page.textContent("#title"), "New chat");
+      assert.equal(await page.textContent("#title"), "", "a new chat says nothing at the top");
+      assert.equal(await page.frameLocator("#chat").locator(".head").isHidden(), true, "with one chat open and nothing said, no strip of chat tabs");
       assert.equal(await page.inputValue("#start"), "");
       assert.match(await page.getAttribute("#ide", "href"), /space\.html#new$/);
 
@@ -108,13 +115,36 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await writeSettings(home.h.store, HOME, { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [], secrets: ["anthropic"], models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] });
       });
 
-      // One sentence, typed where a person types it. With nothing said yet, the question and the composer are in the
+      // One sentence, typed where a person types it. With nothing said yet, the composer is in the
       // middle of the window; once something is said, the composer is at the bottom, as in the editor.
       const chat = page.frameLocator("#chat");
       const placed = () => chat.locator(".composer").evaluate((c) => { const box = c.getBoundingClientRect(); return { middle: (box.top + box.bottom) / 2 / innerHeight, gap: innerHeight - box.bottom }; });
       const fresh = await placed();
       assert.ok(fresh.middle > 0.3 && fresh.middle < 0.65, `the composer of an empty chat is mid-window (${fresh.middle.toFixed(2)} of its height)`);
-      assert.equal(await chat.locator(".app.fresh").evaluate((app) => getComputedStyle(app, "::before").content), '"What do you want to build?"');
+      // Nothing over an empty chat's composer but the two pickers, just above it at its left edge.
+      assert.equal(await chat.locator(".app.fresh").evaluate((app) => getComputedStyle(app, "::before").content), "none");
+      // (The chat's frame is sandboxed with an origin of its own: the composer's place is read in the frame.)
+      await page.evaluate((box) => { window.__composer = box; }, await chat.locator(".composer").evaluate((c) => { const b = c.getBoundingClientRect(); return { top: b.top, left: b.left }; }));
+      const over = await page.evaluate(() => { const w = document.getElementById("where").getBoundingClientRect(), f = document.getElementById("chat").getBoundingClientRect(); const c = window.__composer; return { gap: f.top + c.top - w.bottom, left: w.left - (f.left + c.left), floating: document.getElementById("where").classList.contains("floating") }; });
+      assert.ok(over.floating && over.gap >= 0 && over.gap <= 12 && Math.abs(over.left) <= 2, JSON.stringify(over));
+      // Under the composer, one chip for the most likely next mode; it sets the mode, shown as a chip with an x.
+      assert.equal(await chat.locator(".suggest").isVisible(), true);
+      await chat.locator(".suggest").click();
+      assert.equal(await chat.locator(".composer").getAttribute("data-mode"), "plan");
+      assert.equal(await chat.locator(".suggest").isHidden(), true);
+      await chat.locator(".pick.mode .drop").click();
+      assert.equal(await chat.locator(".composer").getAttribute("data-mode"), "agent");
+      // The start picker: a panel under it with a search and what there is to start from; Escape closes it.
+      await page.click("#start-pick");
+      await page.waitForSelector("#pick:not([hidden])");
+      assert.equal(await page.getAttribute("#pick-search", "placeholder"), "Search projects…");
+      assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Recents", "Start from scratch"]);
+      assert.equal(await page.getAttribute("#pick .opt", "aria-selected"), "true");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#pick", { state: "hidden" });
+      await page.click("#run-pick");
+      assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Run on", "This tab"]);
+      await page.keyboard.press("Escape");
       await chat.locator("textarea").fill("Prove that answering a request twice gives the request back.");
       await chat.locator("textarea").press("Enter");
       await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 });
@@ -148,6 +178,59 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       for (let i = 0; i < 120 && !kept; i += 1) { kept = (await read()).includes("answers_twice"); if (!kept) await page.waitForTimeout(500); }
       assert.ok(kept, "Keep all wrote the theorem to the person's stored project");
       assert.ok((await read()).includes(BEFORE), "and the rest of the model is as it was");
+
+      // The right panel (agents-aside.mjs): closed until asked for; a tab of cards; the File tab opens the model first
+      // and says what LexLean itself says of it; the Terminal tab runs LexLean in the project's own shell.
+      assert.equal(await page.isHidden("#aside"), true);
+      await page.click("#aside-toggle");
+      await page.waitForSelector("#aside:not([hidden])");
+      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["File", "Terminal", "App ↗"]);
+      const beside = await page.evaluate(() => { const m = document.getElementById("main").getBoundingClientRect(), a = document.getElementById("aside").getBoundingClientRect(); return { chat: m.width, panel: a.width, right: innerWidth - a.right, top: a.top }; });
+      assert.ok(beside.chat > 200 && beside.panel >= 300 && Math.abs(beside.right) < 1 && beside.top === 0, JSON.stringify(beside));
+      await page.click('.aside-card[data-card="file"]');
+      await page.waitForSelector(".aside-code li");
+      assert.equal(await page.textContent(".aside-file[aria-selected=true] .name"), MODEL.split("/").pop(), "the model is the file shown first");
+      assert.match(await page.textContent(".aside-path"), /read only/);
+      assert.ok((await page.textContent(".aside-code")).includes("answers_twice"), "the file as the person kept it");
+      await page.waitForFunction(() => /LexLean accepts the model/.test(document.querySelector(".aside-said")?.textContent ?? ""), null, { timeout: 120_000, polling: 200 });
+      assert.equal(await page.locator(".aside-diag").count(), 0);
+      assert.equal(await page.$eval(".aside-code", (code) => code.isContentEditable), false);
+      // A second tab: the terminal, in the same project.
+      await page.click('#aside [aria-label="New tab"]');
+      await page.click('.aside-card[data-card="terminal"]');
+      await page.fill(".aside-line", "lexlean --version");
+      await page.press(".aside-line", "Enter");
+      await page.waitForFunction(() => /lexlean \d+\.\d+\.\d+/.test(document.querySelector(".aside-screen")?.textContent ?? ""), null, { timeout: 120_000, polling: 200 });
+      assert.match(await page.textContent(".aside-screen"), /^\$ lexlean --version\n/);
+      assert.deepEqual(await page.$$eval(".aside-tab [role=tab]", (all) => all.map((x) => [x.textContent, x.getAttribute("aria-selected")])), [[MODEL.split("/").pop(), "false"], ["Terminal", "true"]]);
+      // Expanded, the panel has the window but for the sidebar; closing its tabs closes it.
+      await page.click('#aside [aria-label="Expand the panel"]');
+      assert.equal(await page.isHidden("#main"), true);
+      await page.click('#aside [aria-label="Expand the panel"]');
+      assert.equal(await page.isVisible("#main"), true);
+      await page.click(".aside-tab.active .x");
+      await page.click(".aside-tab.active .x");
+      await page.waitForSelector("#aside", { state: "hidden" });
+      assert.equal(await page.getAttribute("#aside-toggle", "aria-pressed"), "false");
+
+      // Search finds a file of the open project and shows it in the panel; the chat it began is listed under its project.
+      await page.click("#side-find");
+      await page.waitForSelector("#find:not([hidden])");
+      assert.ok((await page.locator(".find-list h4").allTextContents()).includes("Chats"));
+      await page.keyboard.type("App.lex");
+      await page.waitForFunction(() => [...document.querySelectorAll(".find-row .name")].some((x) => x.textContent === "App.lex.tex"), null, { timeout: 30_000, polling: 100 });
+      await page.keyboard.press("Enter");
+      await page.waitForSelector("#aside:not([hidden]) .aside-code li");
+      assert.match(await page.textContent(".aside-path"), new RegExp(`^${MODEL.replace(/[.]/g, "\\.")} · read only`));
+      await page.click(".aside-tab.active .x");
+      // Back and forward walk the chats visited: to a new chat, back to the project, and forward again.
+      assert.equal(await page.isDisabled("#side-back"), true, "the project was begun in the first chat: nowhere to go back to");
+      await page.click("#new-chat");
+      for (let i = 0; i < 50 && (await page.inputValue("#start")) !== ""; i += 1) await page.waitForTimeout(100);
+      assert.deepEqual([await page.inputValue("#start"), await page.isDisabled("#side-back"), await page.isDisabled("#side-forward")], ["", false, true]);
+      await page.click("#side-back");
+      for (let i = 0; i < 100 && (await page.inputValue("#start")) !== made.id; i += 1) await page.waitForTimeout(100);
+      assert.deepEqual([await page.inputValue("#start"), await page.isDisabled("#side-forward")], [made.id, false]);
 
       // 100% browser native: no host of ours. The page asked its own origin, the toolchain's κ folder and the provider.
       const own = new URL(url).host;

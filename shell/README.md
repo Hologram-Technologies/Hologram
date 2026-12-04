@@ -4,7 +4,7 @@ The body of Holospace: one page and one service worker that open any Prism `.hol
 
 Status: early. Phase 2 of three is released; Phase 3 is in progress. Nothing here is a product yet.
 
-Live: https://hologram-technologies.github.io/holospace/
+Live: https://gethologram.ai/ (also https://hologram-technologies.github.io/holospace/, which redirects there)
 
 ## How it relates to the kernel
 
