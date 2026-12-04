@@ -9,6 +9,7 @@
 // something is space.html's to read, and it refuses what it does not know.
 import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
+import { startWallpaper } from "./wallpaper.mjs";
 
 const CONSOLE_LINK = /^#(blake3:[0-9a-f]{64}|sha256:[0-9a-f]{64}@https:\/\/[^\s@]{1,2000})$/;
 
@@ -249,6 +250,7 @@ function boot() {
   });
 
   const brandName = brand ? `${brand.brand} ${brand.version}` : (navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)?.[0]?.replace("Edg", "Edge").replace("/", " ") ?? "This browser");
+  startWallpaper();
   startDesktop({
     showLog: () => toggle(true),
     status: () => {

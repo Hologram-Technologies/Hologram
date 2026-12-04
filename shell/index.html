@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -26,6 +26,7 @@
   <pre id="log"></pre>
 </section>
 
+<div id="wall" aria-hidden="true"></div>
 <div id="greeter">
   <header class="panel">
     <svg width="0" height="0" class="sprite" aria-hidden="true">
@@ -36,6 +37,7 @@
     <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.8 13 3.6v4.1c0 3.1-2.1 5.4-5 6.5-2.9-1.1-5-3.4-5-6.5V3.6z" fill="none" stroke-width="1.3" stroke-linejoin="round"/><path d="m5.6 8 1.7 1.7 3.2-3.4" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-expand" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 1.8v5.4M4.4 4a5.5 5.5 0 1 0 7.2 0" fill="none" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-image" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2" fill="none" stroke-width="1.3"/><circle cx="5.6" cy="6.3" r="1.3" stroke="none"/><path d="m2.4 12 3.7-3.6 2.6 2.4 2.1-1.9 3 2.8" fill="none" stroke-width="1.3" stroke-linejoin="round"/></symbol>
     <symbol id="i-chev" viewBox="0 0 16 16"><path d="m4.5 6 3.5 3.5L11.5 6" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
     <div class="panel-left">
@@ -44,6 +46,7 @@
     <button class="pbtn panel-clock" id="clock-btn" type="button" popovertarget="calendar"><time id="clock"></time></button>
     <div class="panel-tray">
       <button class="pbtn" id="proof" type="button" popovertarget="status" data-state="idle" aria-label="System status"><svg class="ic"><use href="#i-shield"/></svg></button>
+      <button class="pbtn" id="wall-btn" type="button" popovertarget="wallpaper" aria-label="Wallpaper"><svg class="ic"><use href="#i-image"/></svg></button>
       <button class="pbtn" id="net-btn" type="button" popovertarget="network" aria-label="Network"><svg class="ic" id="net-icon"><use href="#i-wifi"/></svg></button>
       <button class="pbtn" id="bat-btn" type="button" popovertarget="power-info" aria-label="Battery" hidden><svg class="ic bat"><use href="#i-battery"/><rect id="bat-fill" x="3" y="6" width="8.5" height="4" rx=".6"/></svg><span id="bat-pct"></span></button>
       <button class="pbtn" id="full-btn" type="button" aria-label="Full screen"><svg class="ic"><use href="#i-expand"/></svg></button>
@@ -85,6 +88,13 @@
     <dl id="bat-list" class="facts"></dl>
   </div>
 
+  <div id="wallpaper" class="pop pop-right pop-wide" popover>
+    <input id="wall-search" type="search" placeholder="Search photos on Unsplash" autocomplete="off" spellcheck="false" aria-label="Search photos">
+    <p id="wall-note" class="pop-title"></p>
+    <div id="wall-grid" class="wall-grid"></div>
+    <button type="button" id="wall-more" class="link">More</button>
+  </div>
+
   <div id="power" class="pop pop-right" popover>
     <ul class="menu">
       <li><button type="button" id="lock-btn"><b>Lock</b></button></li>
@@ -104,6 +114,7 @@
     </div>
   </main>
   <footer class="tray">
+    <span id="credit" hidden>Photo by <a id="credit-name" target="_blank" rel="noopener"></a> on <a id="credit-site" target="_blank" rel="noopener">Unsplash</a></span>
     <a href="https://github.com/Hologram-Technologies/holospace">Source</a>
     <a href="./console.html">Kernel console</a>
     <a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md">Security</a>
