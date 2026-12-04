@@ -107,7 +107,7 @@
       <li class="sep"></li>
       <li><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener"><b>Source code</b></a></li>
       <li><a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md" target="_blank" rel="noopener"><b>Security</b></a></li>
-      <li><a href="https://github.com/Hologram-Technologies/holospace/issues/new" target="_blank" rel="noopener"><b>Send feedback</b></a></li>
+      <li><button type="button" data-feedback><b>Send feedback</b></button></li>
     </ul>
   </div>
 
@@ -222,7 +222,7 @@
   <nav class="foot-links" aria-label="About Hologram">
     <button type="button" popovertarget="about">About</button>
     <button type="button" popovertarget="pricing">Pricing</button>
-    <a href="https://github.com/Hologram-Technologies/holospace/issues/new" target="_blank" rel="noopener">Feedback</a>
+    <button type="button" data-feedback>Feedback</button>
   </nav>
 </div>
 <div id="windows" aria-live="off"></div>
@@ -263,6 +263,24 @@
     </form>
     <p id="pair-error" class="login-error" role="alert" hidden></p>
     <div class="login-links"><button type="button" id="pair-close">Done</button></div>
+  </div>
+</section>
+<section id="feedback" aria-label="Send feedback" hidden>
+  <div class="login-card wide">
+    <h2>Send feedback</h2>
+    <p class="login-sub">It opens on GitHub ready to post, where the team and others can follow it. Feedback there is public.</p>
+    <form id="feedback-form" class="login-form">
+      <div class="kinds" role="radiogroup" aria-label="Kind of feedback">
+        <label><input type="radio" name="kind" value="idea" checked><span>Idea</span></label>
+        <label><input type="radio" name="kind" value="problem"><span>Problem</span></label>
+        <label><input type="radio" name="kind" value="praise"><span>Praise</span></label>
+      </div>
+      <textarea name="text" rows="5" maxlength="3000" placeholder="What's on your mind?" required aria-label="Your feedback"></textarea>
+      <label class="attach"><input type="checkbox" name="attach" checked><span>Include this computer's details (browser, screen, verification). Never your name or files.</span></label>
+      <button class="btn solid" type="submit">Continue on GitHub</button>
+    </form>
+    <p id="feedback-status" class="login-sub" role="status"></p>
+    <div class="login-links"><button type="button" id="feedback-close">Close</button></div>
   </div>
 </section>
 <section id="enterprise" aria-label="Enterprise" hidden>

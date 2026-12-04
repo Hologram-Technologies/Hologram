@@ -14,6 +14,7 @@ import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
 import { startWindows } from "./wm.mjs";
 import { startEnterprise } from "./enterprise.mjs";
+import { startFeedback } from "./feedback.mjs";
 
 const CONSOLE_LINK = /^#(blake3:[0-9a-f]{64}|sha256:[0-9a-f]{64}@https:\/\/[^\s@]{1,2000})$/;
 
@@ -328,9 +329,7 @@ function boot() {
       windows.launch(link.dataset.app);
     });
   }
-  startDesktop({
-    showLog: () => toggle(true),
-    status: () => {
+  const systemFacts = () => {
       const proof = document.getElementById("proof").dataset;
       return [
         ["Boot steps", `${tally.ok} OK${tally.fail ? `, ${tally.fail} failed` : ""}${tally.info ? `, ${tally.info} notes` : ""}`, tally.fail ? "fail" : "ok"],
@@ -342,8 +341,10 @@ function boot() {
         ...(navigator.deviceMemory ? [["Memory", `${navigator.deviceMemory} GB or more`]] : []),
         ["Screen", `${screen.width} × ${screen.height} at ${devicePixelRatio}×`],
       ];
-    },
-  });
+  };
+  startDesktop({ showLog: () => toggle(true), status: systemFacts });
+  // Feedback: a short sheet, finished as a filled-in GitHub issue (feedback.mjs).
+  startFeedback({ facts: systemFacts });
 }
 
 if (typeof location === "object" && typeof document === "object") {
