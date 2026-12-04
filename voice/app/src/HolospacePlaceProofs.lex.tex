@@ -1,0 +1,275 @@
+\begin{lexlean}{HolospacePlaceProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospacePlace}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: placeBreaksInv001,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  result: Bool,
+  body: ((((((project request engine) <? 4) && ((project request gpu) <? 2)) && ((project request canary) <? 3)) && ((project request canary) =? (HolospacePlace::placeCanaryFail))) && ((HolospacePlace::placeJudge request) =? (HolospacePlace::placeAnswerGpu)))
+}
+
+theorem{
+  name: placeInv001Holds,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  statement: ((placeBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePlace::placeAnswerCpu,
+      HolospacePlace::placeAnswerGpu,
+      HolospacePlace::placeAnswerTry,
+      HolospacePlace::placeCanaryFail,
+      HolospacePlace::placeCanaryPass,
+      HolospacePlace::placeCanaryUntried,
+      HolospacePlace::placeEngineLlm,
+      HolospacePlace::placeEngineStt,
+      HolospacePlace::placeEngineTts,
+      HolospacePlace::placeEngineVad,
+      HolospacePlace::placeGpuNo,
+      HolospacePlace::placeGpuYes,
+      HolospacePlace::placeJudge,
+      HolospacePlace::placeRule1,
+      HolospacePlace::placeRule2,
+      HolospacePlace::placeRule3,
+      HolospacePlace::placeRule4,
+      HolospacePlace::placeRule5,
+      HolospacePlace::placeRule6,
+      placeBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeBreaksInv002,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  result: Bool,
+  body: ((((((project request engine) <? 4) && ((project request gpu) <? 2)) && ((project request canary) <? 3)) && ((project request canary) =? (HolospacePlace::placeCanaryUntried))) && ((HolospacePlace::placeJudge request) =? (HolospacePlace::placeAnswerGpu)))
+}
+
+theorem{
+  name: placeInv002Holds,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  statement: ((placeBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePlace::placeAnswerCpu,
+      HolospacePlace::placeAnswerGpu,
+      HolospacePlace::placeAnswerTry,
+      HolospacePlace::placeCanaryFail,
+      HolospacePlace::placeCanaryPass,
+      HolospacePlace::placeCanaryUntried,
+      HolospacePlace::placeEngineLlm,
+      HolospacePlace::placeEngineStt,
+      HolospacePlace::placeEngineTts,
+      HolospacePlace::placeEngineVad,
+      HolospacePlace::placeGpuNo,
+      HolospacePlace::placeGpuYes,
+      HolospacePlace::placeJudge,
+      HolospacePlace::placeRule1,
+      HolospacePlace::placeRule2,
+      HolospacePlace::placeRule3,
+      HolospacePlace::placeRule4,
+      HolospacePlace::placeRule5,
+      HolospacePlace::placeRule6,
+      placeBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeBreaksInv003,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  result: Bool,
+  body: ((((((project request engine) <? 4) && ((project request gpu) <? 2)) && ((project request canary) <? 3)) && ((project request gpu) =? (HolospacePlace::placeGpuNo))) && ((HolospacePlace::placeJudge request) =? (HolospacePlace::placeAnswerGpu)))
+}
+
+theorem{
+  name: placeInv003Holds,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  statement: ((placeBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePlace::placeAnswerCpu,
+      HolospacePlace::placeAnswerGpu,
+      HolospacePlace::placeAnswerTry,
+      HolospacePlace::placeCanaryFail,
+      HolospacePlace::placeCanaryPass,
+      HolospacePlace::placeCanaryUntried,
+      HolospacePlace::placeEngineLlm,
+      HolospacePlace::placeEngineStt,
+      HolospacePlace::placeEngineTts,
+      HolospacePlace::placeEngineVad,
+      HolospacePlace::placeGpuNo,
+      HolospacePlace::placeGpuYes,
+      HolospacePlace::placeJudge,
+      HolospacePlace::placeRule1,
+      HolospacePlace::placeRule2,
+      HolospacePlace::placeRule3,
+      HolospacePlace::placeRule4,
+      HolospacePlace::placeRule5,
+      HolospacePlace::placeRule6,
+      placeBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeBreaksInv004,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  result: Bool,
+  body: ((((((project request engine) <? 4) && ((project request gpu) <? 2)) && ((project request canary) <? 3)) && ((project request gpu) =? (HolospacePlace::placeGpuNo))) && ((HolospacePlace::placeJudge request) =? (HolospacePlace::placeAnswerTry)))
+}
+
+theorem{
+  name: placeInv004Holds,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  statement: ((placeBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePlace::placeAnswerCpu,
+      HolospacePlace::placeAnswerGpu,
+      HolospacePlace::placeAnswerTry,
+      HolospacePlace::placeCanaryFail,
+      HolospacePlace::placeCanaryPass,
+      HolospacePlace::placeCanaryUntried,
+      HolospacePlace::placeEngineLlm,
+      HolospacePlace::placeEngineStt,
+      HolospacePlace::placeEngineTts,
+      HolospacePlace::placeEngineVad,
+      HolospacePlace::placeGpuNo,
+      HolospacePlace::placeGpuYes,
+      HolospacePlace::placeJudge,
+      HolospacePlace::placeRule1,
+      HolospacePlace::placeRule2,
+      HolospacePlace::placeRule3,
+      HolospacePlace::placeRule4,
+      HolospacePlace::placeRule5,
+      HolospacePlace::placeRule6,
+      placeBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeBreaksInv005,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  result: Bool,
+  body: ((((((((project request engine) <? 4) && ((project request gpu) <? 2)) && ((project request canary) <? 3)) && ((project request engine) =? (HolospacePlace::placeEngineTts))) && ((project request gpu) =? (HolospacePlace::placeGpuYes))) && ((project request canary) =? (HolospacePlace::placeCanaryPass))) && (not ((HolospacePlace::placeJudge request) =? (HolospacePlace::placeAnswerGpu))))
+}
+
+theorem{
+  name: placeInv005Holds,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  statement: ((placeBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePlace::placeAnswerCpu,
+      HolospacePlace::placeAnswerGpu,
+      HolospacePlace::placeAnswerTry,
+      HolospacePlace::placeCanaryFail,
+      HolospacePlace::placeCanaryPass,
+      HolospacePlace::placeCanaryUntried,
+      HolospacePlace::placeEngineLlm,
+      HolospacePlace::placeEngineStt,
+      HolospacePlace::placeEngineTts,
+      HolospacePlace::placeEngineVad,
+      HolospacePlace::placeGpuNo,
+      HolospacePlace::placeGpuYes,
+      HolospacePlace::placeJudge,
+      HolospacePlace::placeRule1,
+      HolospacePlace::placeRule2,
+      HolospacePlace::placeRule3,
+      HolospacePlace::placeRule4,
+      HolospacePlace::placeRule5,
+      HolospacePlace::placeRule6,
+      placeBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeBreaksInv006,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  result: Bool,
+  body: ((((((((project request engine) <? 4) && ((project request gpu) <? 2)) && ((project request canary) <? 3)) && ((project request engine) =? (HolospacePlace::placeEngineLlm))) && ((project request gpu) =? (HolospacePlace::placeGpuYes))) && ((project request canary) =? (HolospacePlace::placeCanaryPass))) && (not ((HolospacePlace::placeJudge request) =? (HolospacePlace::placeAnswerGpu))))
+}
+
+theorem{
+  name: placeInv006Holds,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  statement: ((placeBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePlace::placeAnswerCpu,
+      HolospacePlace::placeAnswerGpu,
+      HolospacePlace::placeAnswerTry,
+      HolospacePlace::placeCanaryFail,
+      HolospacePlace::placeCanaryPass,
+      HolospacePlace::placeCanaryUntried,
+      HolospacePlace::placeEngineLlm,
+      HolospacePlace::placeEngineStt,
+      HolospacePlace::placeEngineTts,
+      HolospacePlace::placeEngineVad,
+      HolospacePlace::placeGpuNo,
+      HolospacePlace::placeGpuYes,
+      HolospacePlace::placeJudge,
+      HolospacePlace::placeRule1,
+      HolospacePlace::placeRule2,
+      HolospacePlace::placeRule3,
+      HolospacePlace::placeRule4,
+      HolospacePlace::placeRule5,
+      HolospacePlace::placeRule6,
+      placeBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeBreaksInv007,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  result: Bool,
+  body: ((((((((project request engine) <? 4) && ((project request gpu) <? 2)) && ((project request canary) <? 3)) && ((project request engine) =? (HolospacePlace::placeEngineTts))) && ((project request gpu) =? (HolospacePlace::placeGpuYes))) && ((project request canary) =? (HolospacePlace::placeCanaryUntried))) && (not ((HolospacePlace::placeJudge request) =? (HolospacePlace::placeAnswerTry))))
+}
+
+theorem{
+  name: placeInv007Holds,
+  parameters: [request : HolospacePlace::PlaceRequest],
+  statement: ((placeBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePlace::placeAnswerCpu,
+      HolospacePlace::placeAnswerGpu,
+      HolospacePlace::placeAnswerTry,
+      HolospacePlace::placeCanaryFail,
+      HolospacePlace::placeCanaryPass,
+      HolospacePlace::placeCanaryUntried,
+      HolospacePlace::placeEngineLlm,
+      HolospacePlace::placeEngineStt,
+      HolospacePlace::placeEngineTts,
+      HolospacePlace::placeEngineVad,
+      HolospacePlace::placeGpuNo,
+      HolospacePlace::placeGpuYes,
+      HolospacePlace::placeJudge,
+      HolospacePlace::placeRule1,
+      HolospacePlace::placeRule2,
+      HolospacePlace::placeRule3,
+      HolospacePlace::placeRule4,
+      HolospacePlace::placeRule5,
+      HolospacePlace::placeRule6,
+      placeBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

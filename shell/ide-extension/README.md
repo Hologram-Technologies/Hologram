@@ -27,11 +27,12 @@ hunk word (HK-60) for each Keep and Undo, the ghost word (HK-61) for each Tab su
 2. Register one command, `holospace.call(call, args)`, that sends `call` and `args` over `holospace-ide/1` to the
    holospace and resolves with its answer (or rejects with its typed error). The calls are `ai.chat`, `ai.run`,
    `ai.edit`, `ai.complete`, `ai.next`, `ai.ghost`, `ai.review`, `ai.hunk`, `ai.file`, `ai.read`, `ai.checkpoint`,
-   `ai.checkpoints`, `ai.restore`, `ai.promote`, `ai.diff`, `ai.transcript`, `ai.check` (`shell/ide-bridge.mjs`).
+   `ai.checkpoints`, `ai.restore`, `ai.promote`, `ai.diff`, `ai.transcript`, `ai.check`, `ai.voice` (`shell/ide-bridge.mjs`).
 3. Offer `holospace.call` to this extension only. The holospace answers the IDE as the person (its keys and clicks);
    an extension that could call it would act as the person, and the hunk word cannot tell them apart.
 4. Forward progress: when the holospace sends `{ event: "ai", value }` on the channel, run this extension's command
-   `holospace.event` with `value` (it carries `stream`, the request's id, and `kind`: `text`, `tool` or `calls`). The
+   `holospace.event` with `value` (it carries `stream`, the request's id, and `kind`: `text`, `tool`, `calls`, or
+   `voice` on stream 0, the voice loop's state and what it heard, docs/SPEECH-TO-SPEECH.md). The
    panel draws tool cards as they run and text as it arrives, once a frame.
 
 Until Prism IDE does 1 to 3 (4 for streaming), the extension runs but says the agent is not here. Nothing in it reaches a key: the

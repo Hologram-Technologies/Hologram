@@ -1,0 +1,6 @@
+name = "PrismVoice"
+version = "0.1.0"
+defaultTargets = ["PrismVoice"]
+
+[[lean_lib]]
+name = "PrismVoice"

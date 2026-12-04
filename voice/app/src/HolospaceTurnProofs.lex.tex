@@ -1,0 +1,425 @@
+\begin{lexlean}{HolospaceTurnProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceTurn}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: turnBreaksInv001,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  result: Bool,
+  body: (((((project request state) <? 6) && ((project request event) <? 8)) && ((project request event) =? (HolospaceTurn::turnEventRelease))) && (not ((HolospaceTurn::turnJudge request) =? (HolospaceTurn::turnAnswerIdle))))
+}
+
+theorem{
+  name: turnInv001Holds,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  statement: ((turnBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTurn::turnAnswerHearing,
+      HolospaceTurn::turnAnswerIdle,
+      HolospaceTurn::turnAnswerListening,
+      HolospaceTurn::turnAnswerSpeaking,
+      HolospaceTurn::turnAnswerStay,
+      HolospaceTurn::turnAnswerThinking,
+      HolospaceTurn::turnAnswerTranscribing,
+      HolospaceTurn::turnEventDone,
+      HolospaceTurn::turnEventError,
+      HolospaceTurn::turnEventFirst,
+      HolospaceTurn::turnEventPress,
+      HolospaceTurn::turnEventRelease,
+      HolospaceTurn::turnEventSilence,
+      HolospaceTurn::turnEventSpeech,
+      HolospaceTurn::turnEventText,
+      HolospaceTurn::turnJudge,
+      HolospaceTurn::turnRule1,
+      HolospaceTurn::turnRule10,
+      HolospaceTurn::turnRule11,
+      HolospaceTurn::turnRule2,
+      HolospaceTurn::turnRule3,
+      HolospaceTurn::turnRule4,
+      HolospaceTurn::turnRule5,
+      HolospaceTurn::turnRule6,
+      HolospaceTurn::turnRule7,
+      HolospaceTurn::turnRule8,
+      HolospaceTurn::turnRule9,
+      HolospaceTurn::turnStateHearing,
+      HolospaceTurn::turnStateIdle,
+      HolospaceTurn::turnStateListening,
+      HolospaceTurn::turnStateSpeaking,
+      HolospaceTurn::turnStateThinking,
+      HolospaceTurn::turnStateTranscribing,
+      turnBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnBreaksInv002,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  result: Bool,
+  body: (((((project request state) <? 6) && ((project request event) <? 8)) && ((project request event) =? (HolospaceTurn::turnEventSpeech))) && ((HolospaceTurn::turnJudge request) =? (HolospaceTurn::turnAnswerSpeaking)))
+}
+
+theorem{
+  name: turnInv002Holds,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  statement: ((turnBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTurn::turnAnswerHearing,
+      HolospaceTurn::turnAnswerIdle,
+      HolospaceTurn::turnAnswerListening,
+      HolospaceTurn::turnAnswerSpeaking,
+      HolospaceTurn::turnAnswerStay,
+      HolospaceTurn::turnAnswerThinking,
+      HolospaceTurn::turnAnswerTranscribing,
+      HolospaceTurn::turnEventDone,
+      HolospaceTurn::turnEventError,
+      HolospaceTurn::turnEventFirst,
+      HolospaceTurn::turnEventPress,
+      HolospaceTurn::turnEventRelease,
+      HolospaceTurn::turnEventSilence,
+      HolospaceTurn::turnEventSpeech,
+      HolospaceTurn::turnEventText,
+      HolospaceTurn::turnJudge,
+      HolospaceTurn::turnRule1,
+      HolospaceTurn::turnRule10,
+      HolospaceTurn::turnRule11,
+      HolospaceTurn::turnRule2,
+      HolospaceTurn::turnRule3,
+      HolospaceTurn::turnRule4,
+      HolospaceTurn::turnRule5,
+      HolospaceTurn::turnRule6,
+      HolospaceTurn::turnRule7,
+      HolospaceTurn::turnRule8,
+      HolospaceTurn::turnRule9,
+      HolospaceTurn::turnStateHearing,
+      HolospaceTurn::turnStateIdle,
+      HolospaceTurn::turnStateListening,
+      HolospaceTurn::turnStateSpeaking,
+      HolospaceTurn::turnStateThinking,
+      HolospaceTurn::turnStateTranscribing,
+      turnBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnBreaksInv003,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  result: Bool,
+  body: ((((((project request state) <? 6) && ((project request event) <? 8)) && ((project request state) =? (HolospaceTurn::turnStateSpeaking))) && ((project request event) =? (HolospaceTurn::turnEventSpeech))) && (not ((HolospaceTurn::turnJudge request) =? (HolospaceTurn::turnAnswerHearing))))
+}
+
+theorem{
+  name: turnInv003Holds,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  statement: ((turnBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTurn::turnAnswerHearing,
+      HolospaceTurn::turnAnswerIdle,
+      HolospaceTurn::turnAnswerListening,
+      HolospaceTurn::turnAnswerSpeaking,
+      HolospaceTurn::turnAnswerStay,
+      HolospaceTurn::turnAnswerThinking,
+      HolospaceTurn::turnAnswerTranscribing,
+      HolospaceTurn::turnEventDone,
+      HolospaceTurn::turnEventError,
+      HolospaceTurn::turnEventFirst,
+      HolospaceTurn::turnEventPress,
+      HolospaceTurn::turnEventRelease,
+      HolospaceTurn::turnEventSilence,
+      HolospaceTurn::turnEventSpeech,
+      HolospaceTurn::turnEventText,
+      HolospaceTurn::turnJudge,
+      HolospaceTurn::turnRule1,
+      HolospaceTurn::turnRule10,
+      HolospaceTurn::turnRule11,
+      HolospaceTurn::turnRule2,
+      HolospaceTurn::turnRule3,
+      HolospaceTurn::turnRule4,
+      HolospaceTurn::turnRule5,
+      HolospaceTurn::turnRule6,
+      HolospaceTurn::turnRule7,
+      HolospaceTurn::turnRule8,
+      HolospaceTurn::turnRule9,
+      HolospaceTurn::turnStateHearing,
+      HolospaceTurn::turnStateIdle,
+      HolospaceTurn::turnStateListening,
+      HolospaceTurn::turnStateSpeaking,
+      HolospaceTurn::turnStateThinking,
+      HolospaceTurn::turnStateTranscribing,
+      turnBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnBreaksInv004,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  result: Bool,
+  body: ((((((project request state) <? 6) && ((project request event) <? 8)) && ((project request state) =? (HolospaceTurn::turnStateIdle))) && ((project request event) =? (HolospaceTurn::turnEventSpeech))) && ((HolospaceTurn::turnJudge request) =? (HolospaceTurn::turnAnswerHearing)))
+}
+
+theorem{
+  name: turnInv004Holds,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  statement: ((turnBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTurn::turnAnswerHearing,
+      HolospaceTurn::turnAnswerIdle,
+      HolospaceTurn::turnAnswerListening,
+      HolospaceTurn::turnAnswerSpeaking,
+      HolospaceTurn::turnAnswerStay,
+      HolospaceTurn::turnAnswerThinking,
+      HolospaceTurn::turnAnswerTranscribing,
+      HolospaceTurn::turnEventDone,
+      HolospaceTurn::turnEventError,
+      HolospaceTurn::turnEventFirst,
+      HolospaceTurn::turnEventPress,
+      HolospaceTurn::turnEventRelease,
+      HolospaceTurn::turnEventSilence,
+      HolospaceTurn::turnEventSpeech,
+      HolospaceTurn::turnEventText,
+      HolospaceTurn::turnJudge,
+      HolospaceTurn::turnRule1,
+      HolospaceTurn::turnRule10,
+      HolospaceTurn::turnRule11,
+      HolospaceTurn::turnRule2,
+      HolospaceTurn::turnRule3,
+      HolospaceTurn::turnRule4,
+      HolospaceTurn::turnRule5,
+      HolospaceTurn::turnRule6,
+      HolospaceTurn::turnRule7,
+      HolospaceTurn::turnRule8,
+      HolospaceTurn::turnRule9,
+      HolospaceTurn::turnStateHearing,
+      HolospaceTurn::turnStateIdle,
+      HolospaceTurn::turnStateListening,
+      HolospaceTurn::turnStateSpeaking,
+      HolospaceTurn::turnStateThinking,
+      HolospaceTurn::turnStateTranscribing,
+      turnBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnBreaksInv005,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  result: Bool,
+  body: ((((((project request state) <? 6) && ((project request event) <? 8)) && ((project request state) =? (HolospaceTurn::turnStateIdle))) && ((project request event) =? (HolospaceTurn::turnEventError))) && ((HolospaceTurn::turnJudge request) =? (HolospaceTurn::turnAnswerListening)))
+}
+
+theorem{
+  name: turnInv005Holds,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  statement: ((turnBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTurn::turnAnswerHearing,
+      HolospaceTurn::turnAnswerIdle,
+      HolospaceTurn::turnAnswerListening,
+      HolospaceTurn::turnAnswerSpeaking,
+      HolospaceTurn::turnAnswerStay,
+      HolospaceTurn::turnAnswerThinking,
+      HolospaceTurn::turnAnswerTranscribing,
+      HolospaceTurn::turnEventDone,
+      HolospaceTurn::turnEventError,
+      HolospaceTurn::turnEventFirst,
+      HolospaceTurn::turnEventPress,
+      HolospaceTurn::turnEventRelease,
+      HolospaceTurn::turnEventSilence,
+      HolospaceTurn::turnEventSpeech,
+      HolospaceTurn::turnEventText,
+      HolospaceTurn::turnJudge,
+      HolospaceTurn::turnRule1,
+      HolospaceTurn::turnRule10,
+      HolospaceTurn::turnRule11,
+      HolospaceTurn::turnRule2,
+      HolospaceTurn::turnRule3,
+      HolospaceTurn::turnRule4,
+      HolospaceTurn::turnRule5,
+      HolospaceTurn::turnRule6,
+      HolospaceTurn::turnRule7,
+      HolospaceTurn::turnRule8,
+      HolospaceTurn::turnRule9,
+      HolospaceTurn::turnStateHearing,
+      HolospaceTurn::turnStateIdle,
+      HolospaceTurn::turnStateListening,
+      HolospaceTurn::turnStateSpeaking,
+      HolospaceTurn::turnStateThinking,
+      HolospaceTurn::turnStateTranscribing,
+      turnBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnBreaksInv006,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  result: Bool,
+  body: ((((((project request state) <? 6) && ((project request event) <? 8)) && ((project request state) =? (HolospaceTurn::turnStateTranscribing))) && ((project request event) =? (HolospaceTurn::turnEventFirst))) && ((HolospaceTurn::turnJudge request) =? (HolospaceTurn::turnAnswerSpeaking)))
+}
+
+theorem{
+  name: turnInv006Holds,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  statement: ((turnBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTurn::turnAnswerHearing,
+      HolospaceTurn::turnAnswerIdle,
+      HolospaceTurn::turnAnswerListening,
+      HolospaceTurn::turnAnswerSpeaking,
+      HolospaceTurn::turnAnswerStay,
+      HolospaceTurn::turnAnswerThinking,
+      HolospaceTurn::turnAnswerTranscribing,
+      HolospaceTurn::turnEventDone,
+      HolospaceTurn::turnEventError,
+      HolospaceTurn::turnEventFirst,
+      HolospaceTurn::turnEventPress,
+      HolospaceTurn::turnEventRelease,
+      HolospaceTurn::turnEventSilence,
+      HolospaceTurn::turnEventSpeech,
+      HolospaceTurn::turnEventText,
+      HolospaceTurn::turnJudge,
+      HolospaceTurn::turnRule1,
+      HolospaceTurn::turnRule10,
+      HolospaceTurn::turnRule11,
+      HolospaceTurn::turnRule2,
+      HolospaceTurn::turnRule3,
+      HolospaceTurn::turnRule4,
+      HolospaceTurn::turnRule5,
+      HolospaceTurn::turnRule6,
+      HolospaceTurn::turnRule7,
+      HolospaceTurn::turnRule8,
+      HolospaceTurn::turnRule9,
+      HolospaceTurn::turnStateHearing,
+      HolospaceTurn::turnStateIdle,
+      HolospaceTurn::turnStateListening,
+      HolospaceTurn::turnStateSpeaking,
+      HolospaceTurn::turnStateThinking,
+      HolospaceTurn::turnStateTranscribing,
+      turnBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnBreaksInv007,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  result: Bool,
+  body: ((((((project request state) <? 6) && ((project request event) <? 8)) && ((project request state) =? (HolospaceTurn::turnStateListening))) && ((project request event) =? (HolospaceTurn::turnEventText))) && ((HolospaceTurn::turnJudge request) =? (HolospaceTurn::turnAnswerThinking)))
+}
+
+theorem{
+  name: turnInv007Holds,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  statement: ((turnBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTurn::turnAnswerHearing,
+      HolospaceTurn::turnAnswerIdle,
+      HolospaceTurn::turnAnswerListening,
+      HolospaceTurn::turnAnswerSpeaking,
+      HolospaceTurn::turnAnswerStay,
+      HolospaceTurn::turnAnswerThinking,
+      HolospaceTurn::turnAnswerTranscribing,
+      HolospaceTurn::turnEventDone,
+      HolospaceTurn::turnEventError,
+      HolospaceTurn::turnEventFirst,
+      HolospaceTurn::turnEventPress,
+      HolospaceTurn::turnEventRelease,
+      HolospaceTurn::turnEventSilence,
+      HolospaceTurn::turnEventSpeech,
+      HolospaceTurn::turnEventText,
+      HolospaceTurn::turnJudge,
+      HolospaceTurn::turnRule1,
+      HolospaceTurn::turnRule10,
+      HolospaceTurn::turnRule11,
+      HolospaceTurn::turnRule2,
+      HolospaceTurn::turnRule3,
+      HolospaceTurn::turnRule4,
+      HolospaceTurn::turnRule5,
+      HolospaceTurn::turnRule6,
+      HolospaceTurn::turnRule7,
+      HolospaceTurn::turnRule8,
+      HolospaceTurn::turnRule9,
+      HolospaceTurn::turnStateHearing,
+      HolospaceTurn::turnStateIdle,
+      HolospaceTurn::turnStateListening,
+      HolospaceTurn::turnStateSpeaking,
+      HolospaceTurn::turnStateThinking,
+      HolospaceTurn::turnStateTranscribing,
+      turnBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnBreaksInv008,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  result: Bool,
+  body: ((((((project request state) <? 6) && ((project request event) <? 8)) && ((project request state) =? (HolospaceTurn::turnStateHearing))) && ((project request event) =? (HolospaceTurn::turnEventSilence))) && (not ((HolospaceTurn::turnJudge request) =? (HolospaceTurn::turnAnswerTranscribing))))
+}
+
+theorem{
+  name: turnInv008Holds,
+  parameters: [request : HolospaceTurn::TurnRequest],
+  statement: ((turnBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTurn::turnAnswerHearing,
+      HolospaceTurn::turnAnswerIdle,
+      HolospaceTurn::turnAnswerListening,
+      HolospaceTurn::turnAnswerSpeaking,
+      HolospaceTurn::turnAnswerStay,
+      HolospaceTurn::turnAnswerThinking,
+      HolospaceTurn::turnAnswerTranscribing,
+      HolospaceTurn::turnEventDone,
+      HolospaceTurn::turnEventError,
+      HolospaceTurn::turnEventFirst,
+      HolospaceTurn::turnEventPress,
+      HolospaceTurn::turnEventRelease,
+      HolospaceTurn::turnEventSilence,
+      HolospaceTurn::turnEventSpeech,
+      HolospaceTurn::turnEventText,
+      HolospaceTurn::turnJudge,
+      HolospaceTurn::turnRule1,
+      HolospaceTurn::turnRule10,
+      HolospaceTurn::turnRule11,
+      HolospaceTurn::turnRule2,
+      HolospaceTurn::turnRule3,
+      HolospaceTurn::turnRule4,
+      HolospaceTurn::turnRule5,
+      HolospaceTurn::turnRule6,
+      HolospaceTurn::turnRule7,
+      HolospaceTurn::turnRule8,
+      HolospaceTurn::turnRule9,
+      HolospaceTurn::turnStateHearing,
+      HolospaceTurn::turnStateIdle,
+      HolospaceTurn::turnStateListening,
+      HolospaceTurn::turnStateSpeaking,
+      HolospaceTurn::turnStateThinking,
+      HolospaceTurn::turnStateTranscribing,
+      turnBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
