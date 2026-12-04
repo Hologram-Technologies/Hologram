@@ -34,6 +34,14 @@ built in it. Creating a new app by voice and changing Hologram's own interface b
    - "keep it" promotes the branch;
    - `github-push.mjs` opens a PR, certification runs in GitHub Actions, and the PR merges only on a fully green run.
 
+6. **Interfaces are LexLean data, drawn live by one renderer** (section 8, from Playground 2.0 and VerdantUI).
+   - **The shape:** each app's interface, Hologram's included, is a surface tree in LexLean, and one fixed renderer
+     draws it.
+   - **The edits:** Q, a drag, or the person's voice change it through structured patches, which a deterministic
+     writer turns into LexLean.
+   - **The speed:** look-and-feel changes show within a frame, and structural ones after the check.
+   - **No new code:** creating or changing any interface needs none, and this part does not wait on `ts-std`.
+
 Why this one: it adds no exception and no new trust path. The kernel words that already guard a person's apps guard
 Hologram itself. "Build Hologram from inside Hologram" stops being a special case, because Hologram is just the
 largest Prism app the person has open.
@@ -129,8 +137,8 @@ A person wants to change how Hologram looks or works, by speaking. Here is what 
    - It is on LexLean branch `claude/core-phase1`, owned by the lexlean-typescript session.
    - It matches rust-std on 1,894 seeded cases in Node and Chromium, and its output is not yet certified.
    - No released wasm carries it yet. It lands after LexLean PRs #685, CL-39 and CL-40.
-6. **Render:** the projected logic is loaded by the frame and the View re-renders from the branch. Waits on step 5,
-   then needs hot reload of projected modules into the frame.
+6. **Render:** the View re-renders from the branch. For interfaces this is the surface renderer of section 8, which
+   does not wait on step 5. For logic, the projected modules are hot-reloaded into the frame after step 5.
 7. **Test:** the shell's tests in the tab's own Node. *Unverified*: `npm test` has not been run in `shell/node`.
 8. **Ship:** `github-push.mjs` pushes and opens a PR, Actions certifies it, and it merges only when green. Ready.
 
@@ -214,7 +222,86 @@ interface is hand-written React. So it is a step toward a projected shell, not t
 VerdantUI's voice capture and Whisper engine exist but are not wired to anything. Hologram's voice loop
 (`ide-voice.mjs`) is already further along.
 
-## 8. Open decisions for the owner
+## 8. Live interfaces from the model: what Playground 2.0 teaches (read: PlaygroundNow/Playground-2.0, main, 2026-12-04)
+
+**What Playground is.**
+- Every UI piece is a "block": one HTML root, one `<script type="module">` and one `<style>`, kept as text in an
+  Automerge document. Automerge is a CRDT, a document that many people can edit at once.
+- The document syncs to every peer over a WebSocket (`public/assets/scripts/playground.js`).
+- Saving a block's text replaces its template, and every instance reloads in place, on every peer
+  (`blocks/block-editor-block.html`, `reloadFromTemplate` in `public/assets/scripts/alpine-block.js`).
+- The canvas ("world") is itself data: a list of `{ id, tagName, parentId, props }`. Dragging a block writes the
+  document, and a change to the document moves the DOM (`needsSync` and `syncToDoc` in `alpine-block.js`,
+  `blocks/world-sync-mixin.html`).
+- Mixins compose behaviour. A CodeMirror binding keeps the editor and the document in step (`automerge-sync-plugin.js`).
+
+**Why it feels magical, and what it costs.**
+- The document is the source, and there is no build: an edit is on screen on every peer at once.
+- The price is that every block is arbitrary JavaScript, imported from a `blob:` URL with no check and no gate.
+- The repository carries no licence, so Hologram takes ideas, not code.
+
+**The integration I recommend: interface as data in LexLean, drawn by one fixed renderer.**
+
+1. **A surface module per app, Hologram included.**
+   - **What it is:** a LexLean definition of the interface as a tree. Each element has a kind (from a small fixed
+     set: stack, text, button, field, list, pane, image, chart...), props, design tokens, and bindings.
+   - **Bindings:** they name model functions (`on press -> Moves.play`), never code.
+   - **Proved:** the theorems are the ones a UI needs. Every binding names a function that exists. Every element is
+     reachable by keyboard and has a label. The agent's tree is the person's tree (VerdantUI's
+     `an_agent_gets_the_tree_a_person_gets`).
+2. **One renderer, written once, in the frame.**
+   - **What it does:** it turns the surface tree into DOM with `createElement` and `textContent`, as `agent-panel.mjs`
+     already does, so Trusted Types have nothing to check. It is the only interface code anyone hand-writes, and it
+     replaces the per-app `app/view/app.js` that each Prism app writes today.
+   - **What is gone:** Playground's "every block is code". A new interface, or a change to Hologram's own, is a model
+     change, never new code.
+3. **The edit is a structured patch, and the patch becomes LexLean.**
+   - **For Q:** Q gets two tools. `surface.read` returns the tree the person sees, with stable element ids.
+     `surface.patch` takes edits like `{ set: [id, "tone", "dark"] }`, `{ move: [id, parent, index] }` or
+     `{ add: [parent, element] }`.
+   - **The deterministic writer:** a patch is turned into canonical LexLean text (`lexlean fmt`) by a fixed writer.
+     So what lands on the branch is `.lex.tex`, as the rule requires.
+   - **Why this is the key:** the model chooses what to change, and nothing has to write LexLean syntax for UI by
+     hand. That makes it fast, nearly free of syntax errors, and within reach of small open models on Featherless.
+   - **For the person:** dragging, resizing or retyping a label on the rendered surface emits the same patch.
+     Direct manipulation and voice are one path.
+4. **Two speeds, both instant to the eye** (VerdantUI's lesson).
+   - **Look-and-feel patches** (tokens, text, order, visibility): the frame applies them to the DOM at once,
+     optimistically, while the check runs. If the check refuses, the frame rolls back, and the diagnostic is drawn
+     on the element.
+   - **Structural or logic patches:** they render after the tier-1 check (about 110 ms warm in Chromium today) and
+     the tree's re-evaluation.
+   - **Under the hood:** the renderer diffs the tree by element id and patches the DOM in place, like Playground's
+     `reloadFromTemplate` but per element, so state, focus and scroll survive.
+5. **Voice end to end.**
+   - **The words:** the person says "make the header darker and put my apps in a grid".
+   - **The steps:**
+     - `ide-voice.mjs` hears it, and Q reads the surface;
+     - Q sends two patches: a token change, and a `move` plus `set kind grid`;
+     - the darker header appears within a frame, and the grid appears after the check;
+     - Q says "Done. Keep it?", and "keep it" promotes the branch.
+   - **The same loop does new apps:** "make me a habit tracker" adds a surface module and a logic module to a new
+     Prism project.
+6. **Many editors, later.**
+   - **What Playground shows:** the CRDT document gives live co-editing and peers' cursors (`code-peers-mixin.html`).
+   - **For Hologram:** the equivalent is the branch's draft model as an Automerge document (MIT, wasm, runs in the
+     browser). Several people and Q edit one surface at once. Promotion still snapshots it by κ and goes through the
+     kernel.
+   - **When:** after the single-person loop works.
+
+**What this needs that does not exist yet, in order:**
+- **(i)** The surface element set and its LexLean vocabulary. This is a design decision for the owner and the
+  LexLean session.
+- **(ii)** The writer from patch to LexLean.
+- **(iii)** The renderer and its keyed DOM diff in the frame.
+- **(iv)** `surface.read` and `surface.patch` as Q tools under the source rule.
+- **(v)** Evaluating the surface tree in the tab within the tier-1 budget. *Unverified:* today's tier 1 checks, and
+  the tree comes from the built guest (tier 2, seconds). Measuring it is the first experiment.
+
+Points (i) to (iv) do not wait on `ts-std`, because the surface is data the model computes, not projected code. So
+live interface editing can land before the shell's logic is projected.
+
+## 9. Open decisions for the owner
 
 1. **The shell as a projection:** is the boundary right? Logic goes in LexLean and is projected; effects stay in a
    hand-written frame that agents never edit. Recommended: yes. And who may change the frame? Recommended: people
@@ -225,5 +312,8 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
 3. **Q's default model:** Claude Opus 5.5 is recommended for quality. Featherless suits open weights and flat-rate
    cost, at 32K context on the personal plans.
 4. **Hardening the worker's `send`** with a port only the agent host holds (section 3).
-5. **The Featherless key that was pasted into a chat:** rotate it. Then enter the new key yourself in Hologram's AI
+5. **Surfaces as data:** do interfaces become LexLean data drawn by one renderer, which retires hand-written
+   `app/view/app.js` (section 8)? Who sets the element vocabulary: the owner with the LexLean session? Recommended:
+   yes, a small fixed set first.
+6. **The Featherless key that was pasted into a chat:** rotate it. Then enter the new key yourself in Hologram's AI
    settings, where it is sealed in the secret worker. No key belongs in a file, a test, a commit or a log.
