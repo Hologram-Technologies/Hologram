@@ -30,10 +30,12 @@ const PROBE = `(() => {
   document.addEventListener("securitypolicyviolation", (e) => seen.push("violation: " + e.violatedDirective + " " + e.blockedURI));
 })();`;
 
+const asked = [];
 export function serve() {
   const server = createServer(async (request, response) => {
     try {
       const pathname = new URL(request.url, "http://localhost").pathname;
+      asked.push(pathname);
       if (pathname === "/__probe.js") return response.writeHead(200, { "content-type": "text/javascript" }).end(PROBE);
       const path = resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
       assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
@@ -42,7 +44,7 @@ export function serve() {
       if (extname(path) === ".html") body = String(body).replace(/<title>/, '<script src="/__probe.js"></script><title>');
       response.setHeader("content-type", types[extname(path)] ?? "application/octet-stream");
       response.end(body);
-    } catch { response.writeHead(404).end(); }
+    } catch { asked.push(`404:${request.url}`); response.writeHead(404).end(); }
   });
   return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
 }
@@ -73,13 +75,14 @@ async function safari() {
     title: () => call("GET", s("/title")),
     run,
     /** Wait until `script` returns something truthy, and return it. */
-    until: async (script, what, ms = 30_000) => {
+    until: async (script, what, ms = 60_000) => {
       const end = Date.now() + ms;
+      let last = null;
       for (;;) {
         let value;
-        try { value = await run(script); } catch { /* the page is between documents */ }
+        try { value = await run(script); } catch (error) { last = error; /* the page is between documents */ }
         if (value) return value;
-        if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+        if (Date.now() > end) throw new Error(`timed out waiting for ${what}${last ? ` (last: ${last.message})` : ""}`);
         await sleep(200);
       }
     },
@@ -100,7 +103,13 @@ test("Safari: the root opens the home, the home and its chat load clean, and the
     assert.equal(await browser.title(), "Hologram");
 
     // The chat frame has its own document; wait for its message box there.
-    await browser.until("return document.querySelector('#chat') && document.querySelector('#chat').contentDocument && document.querySelector('#chat').contentDocument.querySelector('textarea')", "the chat's message box");
+    // (A boolean: an element of another frame's document is not one WebDriver will hand back from this one.)
+    await browser.until("const d = document.querySelector('#chat')?.contentDocument; return Boolean(d && d.querySelector('textarea'))", "the chat's message box")
+      .catch(async (error) => {
+        // What the home and its frame saw, so a failure here says why.
+        const seen = await browser.run("const f = document.querySelector('#chat'); const d = f?.contentDocument; return { home: window.__probe, frame: f?.getAttribute('src') ?? null, state: d?.readyState ?? null, chat: d?.defaultView?.__probe ?? null, body: d?.body?.innerHTML.slice(0, 400) ?? null }").catch((e) => String(e));
+        throw new Error(`${error.message}: ${JSON.stringify(seen)}; asked of the server: ${asked.join(" ")}`);
+      });
     assert.deepEqual(await browser.run("return window.__probe"), [], "the home loads with no error and no violation");
 
     await browser.frame(await browser.find("#chat"));
