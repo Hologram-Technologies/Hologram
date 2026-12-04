@@ -38,6 +38,7 @@
     <symbol id="i-expand" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 1.8v5.4M4.4 4a5.5 5.5 0 1 0 7.2 0" fill="none" stroke-width="1.5" stroke-linecap="round"/></symbol>
     <symbol id="i-image" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2" fill="none" stroke-width="1.3"/><circle cx="5.6" cy="6.3" r="1.3" stroke="none"/><path d="m2.4 12 3.7-3.6 2.6 2.4 2.1-1.9 3 2.8" fill="none" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 16 16"><circle cx="8" cy="5.6" r="2.8" fill="none" stroke-width="1.4"/><path d="M2.8 14c.6-2.7 2.7-4.2 5.2-4.2s4.6 1.5 5.2 4.2" fill="none" stroke-width="1.4" stroke-linecap="round"/></symbol>
     <symbol id="i-chev" viewBox="0 0 16 16"><path d="m4.5 6 3.5 3.5L11.5 6" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
     <div class="panel-left">
@@ -50,6 +51,7 @@
       <button class="pbtn" id="net-btn" type="button" popovertarget="network" aria-label="Network"><svg class="ic" id="net-icon"><use href="#i-wifi"/></svg></button>
       <button class="pbtn" id="bat-btn" type="button" popovertarget="power-info" aria-label="Battery" hidden><svg class="ic bat"><use href="#i-battery"/><rect id="bat-fill" x="3" y="6" width="8.5" height="4" rx=".6"/></svg><span id="bat-pct"></span></button>
       <button class="pbtn" id="full-btn" type="button" aria-label="Full screen"><svg class="ic"><use href="#i-expand"/></svg></button>
+      <button class="pbtn" id="me-btn" type="button" popovertarget="me" aria-label="Account"><span class="avatar small" id="me-avatar"></span></button>
       <button class="pbtn" id="power-btn" type="button" popovertarget="power" aria-label="Power"><svg class="ic"><use href="#i-power"/></svg><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </div>
   </header>
@@ -95,6 +97,15 @@
     <button type="button" id="wall-more" class="link">More</button>
   </div>
 
+  <div id="me" class="pop pop-right" popover>
+    <div class="me-head"><span class="avatar" id="me-big"></span><div><b id="me-name"></b><small id="me-kind"></small></div></div>
+    <ul class="menu">
+      <li><button type="button" id="me-lock"><b>Lock</b></button></li>
+      <li><button type="button" id="me-out"><b>Sign out</b></button></li>
+      <li><button type="button" id="me-in" hidden><b>Sign in</b></button></li>
+    </ul>
+  </div>
+
   <div id="power" class="pop pop-right" popover>
     <ul class="menu">
       <li><button type="button" id="lock-btn"><b>Lock</b></button></li>
@@ -120,6 +131,23 @@
     <a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md">Security</a>
   </footer>
 </div>
+<section id="login" aria-label="Sign in" hidden>
+  <div class="login-card">
+    <span class="avatar huge" id="login-avatar"></span>
+    <h2 id="login-title"></h2>
+    <p id="login-sub" class="login-sub"></p>
+    <form id="login-new" class="login-form" hidden>
+      <input id="login-name" type="text" autocomplete="name" placeholder="Your name" maxlength="60" aria-label="Your name" required>
+      <button class="btn solid" type="submit" id="login-create"></button>
+    </form>
+    <button class="btn solid" type="button" id="login-unlock" hidden></button>
+    <p id="login-error" class="login-error" role="alert" hidden></p>
+    <div class="login-links">
+      <button type="button" id="login-other"></button>
+      <button type="button" id="login-guest">Continue as guest</button>
+    </div>
+  </div>
+</section>
 <div id="lock" hidden><time id="lock-time"></time><p id="lock-date"></p><p class="lock-hint">Press any key or click to unlock</p></div>
 <div id="off" hidden><button type="button" id="on-btn" aria-label="Power on"><svg class="ic"><use href="#i-power"/></svg></button></div>
 </body>

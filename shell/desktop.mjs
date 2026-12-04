@@ -141,6 +141,7 @@ export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
     lock.hidden = true;
     clearInterval(lockTimer);
     removeEventListener("keydown", unlock, true);
+    document.dispatchEvent(new Event("desktop:unlocked"));
   };
   $("lock-btn").addEventListener("click", () => {
     close("power");
