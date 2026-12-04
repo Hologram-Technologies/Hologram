@@ -611,3 +611,53 @@ body:not(.in-session) .foot-links { display: none; }
   .hero { left: 60px; bottom: 22.9vh; }
 }
 @media (prefers-reduced-motion: reduce) { #signin-video { visibility: hidden; } }
+
+/* About, Pricing and Feedback: each a whole screen of frosted glass over the page behind, in the sign-in page's type,
+   closed by the X at the top right (or Esc). In a session the desktop lends their content to windows instead. */
+.sheet, #feedback { --fg: rgb(240, 240, 250); --muted: rgba(240, 240, 250, 0.72); --line: rgba(240, 240, 250, 0.3); --din: "D-DIN", Arial, Verdana, sans-serif; --glass: rgba(10, 10, 14, 0.55); }
+.pop.sheet { inset: 0; width: auto; height: auto; min-width: 0; max-width: none; max-height: none; translate: none; margin: 0; padding: 120px max(24px, calc(50% - 400px)) 72px; border: 0; border-radius: 0; background: var(--glass); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); box-shadow: none; overflow: auto; color: var(--fg); font-family: var(--din); transform: none; transition: opacity 0.3s ease, overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+.pop.sheet:popover-open { display: flex; flex-direction: column; justify-content: safe center; opacity: 1; transform: none; }
+@starting-style { .pop.sheet:popover-open { opacity: 0; transform: none; } }
+.pop.sheet::backdrop { background: transparent; }
+#feedback { inset: 0; z-index: 50; padding: 120px 24px 72px; place-items: safe center; background: var(--glass); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); color: var(--fg); font-family: var(--din); }
+#feedback[hidden] { display: none; }
+
+/* The X: a quiet ring, solid on hover, where the bar's last control sits. */
+.sheet-x { position: fixed; top: 12px; right: 20px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: rgba(255, 255, 255, 0.04); color: var(--fg); cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.sheet-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.sheet-x:hover, .sheet-x:focus-visible { background: var(--fg); color: #000; border-color: var(--fg); outline: none; }
+@media (min-width: 768px) { .sheet-x { right: 40px; } }
+.panel-win .sheet-x, .panel-win .sheet-title { display: none; }
+
+/* Type: the headline's capitals, then plain reading text. */
+.sheet .pop-title, #feedback h2 { margin: 0 0 28px; font: 700 clamp(32px, 5vw, 48px)/1.1 var(--din); letter-spacing: 0.02em; text-transform: uppercase; color: var(--fg); }
+.sheet .pop-text, #feedback .login-sub { margin: 0 0 20px; max-width: 36em; font: 400 18px/1.6 var(--din); letter-spacing: 0.01em; color: var(--muted); }
+.sheet .pop-text a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 5px; transition: text-decoration-color 0.2s; }
+.sheet .pop-text a:hover { text-decoration-color: var(--fg); }
+
+/* Pricing: two columns of hairline-framed tiers. */
+.sheet .tiers { gap: 24px; }
+.sheet .tier { padding: 32px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.03); }
+.sheet .tier h3 { margin: 0 0 14px; font: 700 13px var(--din); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.sheet .price { margin: 0 0 10px; font: 700 32px/1.1 var(--din); letter-spacing: 0.01em; color: var(--fg); }
+.sheet .tier-pitch { margin: 0 0 24px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.sheet .tier ul { gap: 12px; margin-bottom: 32px; font-size: 15px; color: var(--fg); }
+.sheet .tier li::before { border-color: var(--fg); top: 6px; }
+.sheet .tier-note { margin-top: 24px; font-size: 13px; color: var(--muted); }
+.sheet .tier .btn, #feedback .btn.solid { width: 100%; height: 50px; border: 1px solid var(--line); border-radius: 4px; background: rgba(0, 0, 0, 0.3); box-shadow: none; color: var(--fg); font: 400 12px var(--din); letter-spacing: 0.08em; text-transform: uppercase; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.sheet .tier .btn.solid { background: var(--fg); color: #000; border-color: var(--fg); }
+.sheet .tier .btn:hover, #feedback .btn.solid:hover { background: var(--fg); color: #000; border-color: var(--fg); }
+.sheet .tier .btn.solid:hover { background: #fff; }
+
+/* Feedback: the form, on the glass with no card of its own. */
+#feedback .login-card { width: min(640px, 100%); align-items: stretch; padding: 0; text-align: left; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#feedback-form { gap: 16px; }
+#feedback .kinds { gap: 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; overflow: hidden; }
+#feedback .kinds label + label span { border-left: 1px solid var(--line); }
+#feedback .kinds span { height: 48px; border-radius: 0; font: 400 12px var(--din); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#feedback .kinds input:checked + span { background: var(--fg); color: #000; font-weight: 400; }
+#feedback-form textarea { padding: 16px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.03); color: var(--fg); font: 400 16px/1.5 var(--din); }
+#feedback-form textarea:focus { border-color: var(--fg); }
+#feedback-form textarea::placeholder { color: var(--muted); }
+#feedback .attach { font-size: 14px; line-height: 1.5; color: var(--muted); }
+#feedback-status:empty { display: none; }

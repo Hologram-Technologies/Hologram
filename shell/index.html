@@ -183,13 +183,16 @@
 
 
 
-  <div id="about" class="pop pop-bottom" popover>
+  <div id="about" class="pop pop-bottom sheet" popover>
+    <button class="sheet-x" type="button" popovertarget="about" popovertargetaction="hide" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <p class="pop-title">About Hologram</p>
     <p class="pop-text">An AI-first IDE that runs in your browser. The agent edits a model of your app, and Lean's kernel proves every change before you see it. Your account and your work stay on your own devices.</p>
     <p class="pop-text"><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener">Source code</a> · <a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></p>
   </div>
 
-  <div id="pricing" class="pop pop-bottom pricing" popover>
+  <div id="pricing" class="pop pop-bottom pricing sheet" popover>
+    <button class="sheet-x" type="button" popovertarget="pricing" popovertargetaction="hide" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p class="pop-title sheet-title">Pricing</p>
     <div class="tiers">
       <article class="tier">
         <h3>Community</h3>
@@ -311,21 +314,21 @@
   </div>
 </section>
 <section id="feedback" aria-label="Send feedback" hidden>
+  <button class="sheet-x" type="button" id="feedback-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="login-card wide">
     <h2>Send feedback</h2>
     <p class="login-sub">It opens on GitHub ready to post, where the team and others can follow it. Feedback there is public.</p>
     <form id="feedback-form" class="login-form">
       <div class="kinds" role="radiogroup" aria-label="Kind of feedback">
-        <label><input type="radio" name="kind" value="idea" checked><span>💡 Idea</span></label>
-        <label><input type="radio" name="kind" value="problem"><span>🐞 Problem</span></label>
-        <label><input type="radio" name="kind" value="love"><span>❤️ Love</span></label>
+        <label><input type="radio" name="kind" value="idea" checked><span>Idea</span></label>
+        <label><input type="radio" name="kind" value="problem"><span>Problem</span></label>
+        <label><input type="radio" name="kind" value="love"><span>Love</span></label>
       </div>
       <textarea name="text" rows="5" maxlength="3000" placeholder="What's on your mind?" required aria-label="Your feedback"></textarea>
       <label class="attach"><input type="checkbox" name="attach" checked><span>Include this computer's details (browser, screen, verification). Never your name or files.</span></label>
       <button class="btn solid" type="submit">Continue on GitHub</button>
     </form>
     <p id="feedback-status" class="login-sub" role="status"></p>
-    <div class="login-links"><button type="button" id="feedback-close">Close</button></div>
   </div>
 </section>
 <section id="enterprise" aria-label="Enterprise" hidden>
