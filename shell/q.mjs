@@ -176,8 +176,10 @@ export function startQ({ desktop, runtime }) {
   input.addEventListener("input", notNow);
 
   // ---- Doing what was asked. ----
+  // On the screen, a number keeps its unit on its line ("165 Hz", "2560 × 1440").
+  const tidy = (text) => String(text).replace(/(\d)\s(?=(Hz|GB|MB|cores|percent|×)|×)/g, "$1 ").replace(/×\s(?=\d)/g, "× ");
   const say = (text, spoken) => {
-    show({ reply: text, state: "" });
+    show({ reply: tidy(text), state: "" });
     if (!text) return;
     const out = spoken ? voice?.speak({ mark: "voice" }) : null;
     if (out) { out.text(text); out.done(); }

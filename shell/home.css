@@ -483,9 +483,9 @@ body.in-session:not(.q-open) .q-corner { opacity: 1; visibility: visible; transf
 .q-center > :not(.q-halo) { position: relative; }
 .q-state { margin: var(--s4) 0 0; height: var(--s3); color: rgba(255, 255, 255, 0.5); font-size: 10px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; }
 .q-state:empty { visibility: hidden; }
-.q-heard { margin: var(--s2) 0 0; max-width: var(--bar); text-align: center; color: rgba(255, 255, 255, 0.72); font-size: 16px; line-height: 1.618; overflow-wrap: anywhere; }
+.q-heard { margin: var(--s2) 0 0; max-width: var(--bar); text-align: center; color: rgba(255, 255, 255, 0.55); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .q-heard.partial { color: rgba(255, 255, 255, 0.42); }
-.q-reply { margin: var(--s3) 0 0; text-align: center; font-size: clamp(26px, 4.2vmin, 42px); font-weight: 600; line-height: 1.236; letter-spacing: -0.024em; overflow-wrap: anywhere; color: #fff; text-wrap: balance; animation: q-say 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.q-reply { margin: var(--s3) 0 0; max-width: var(--bar); text-align: center; font-size: clamp(19px, 2.2vmin, 26px); font-weight: 500; line-height: 1.5; letter-spacing: -0.012em; overflow-wrap: anywhere; color: rgba(255, 255, 255, 0.94); text-wrap: balance; animation: q-say 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes q-say { from { opacity: 0; transform: translateY(var(--s2)); filter: blur(var(--s1)); } }
 .q-heard:empty, .q-reply:empty { display: none; }
 .q-bottom { position: absolute; left: 50%; bottom: var(--s5); width: var(--bar); translate: -50% 0; display: grid; gap: var(--s2); }
