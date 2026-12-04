@@ -1,6 +1,7 @@
 // Reranking by a granted provider (docs/RAG-ANYTHING.md RA-16; LightRAG's rerank bindings): a search's best candidates
 // sent to a rerank model the person granted a key for, and put in the order it gives. Three providers answer a browser
-// directly (their preflight allows a page's origin, checked 2026-12-01 from https://hologram-technologies.github.io):
+// directly (their preflight allows a page's origin, checked 2026-12-01 from https://hologram-technologies.github.io
+// and 2026-12-04 from https://gethologram.ai):
 // Cohere (POST api.cohere.com/v2/rerank), Jina (POST api.jina.ai/v1/rerank) and Voyage (POST api.voyageai.com/v1/rerank),
 // each with Authorization: Bearer.
 //
