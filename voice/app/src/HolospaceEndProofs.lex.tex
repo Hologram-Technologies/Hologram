@@ -1,0 +1,195 @@
+\begin{lexlean}{HolospaceEndProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceEnd}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: endBreaksInv001,
+  parameters: [request : HolospaceEnd::EndRequest],
+  result: Bool,
+  body: (((((project request quiet) <? 3) && ((project request sounds) <? 3)) && ((project request quiet) =? (HolospaceEnd::endQuietLong))) && (not ((HolospaceEnd::endJudge request) =? (HolospaceEnd::endAnswerEnd))))
+}
+
+theorem{
+  name: endInv001Holds,
+  parameters: [request : HolospaceEnd::EndRequest],
+  statement: ((endBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEnd::endAnswerEnd,
+      HolospaceEnd::endAnswerWait,
+      HolospaceEnd::endJudge,
+      HolospaceEnd::endQuietLong,
+      HolospaceEnd::endQuietPause,
+      HolospaceEnd::endQuietSilence,
+      HolospaceEnd::endRule1,
+      HolospaceEnd::endRule2,
+      HolospaceEnd::endRule3,
+      HolospaceEnd::endSoundsFinished,
+      HolospaceEnd::endSoundsUnfinished,
+      HolospaceEnd::endSoundsUnknown,
+      endBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endBreaksInv002,
+  parameters: [request : HolospaceEnd::EndRequest],
+  result: Bool,
+  body: (((((project request quiet) <? 3) && ((project request sounds) <? 3)) && ((project request sounds) =? (HolospaceEnd::endSoundsFinished))) && (not ((HolospaceEnd::endJudge request) =? (HolospaceEnd::endAnswerEnd))))
+}
+
+theorem{
+  name: endInv002Holds,
+  parameters: [request : HolospaceEnd::EndRequest],
+  statement: ((endBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEnd::endAnswerEnd,
+      HolospaceEnd::endAnswerWait,
+      HolospaceEnd::endJudge,
+      HolospaceEnd::endQuietLong,
+      HolospaceEnd::endQuietPause,
+      HolospaceEnd::endQuietSilence,
+      HolospaceEnd::endRule1,
+      HolospaceEnd::endRule2,
+      HolospaceEnd::endRule3,
+      HolospaceEnd::endSoundsFinished,
+      HolospaceEnd::endSoundsUnfinished,
+      HolospaceEnd::endSoundsUnknown,
+      endBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endBreaksInv003,
+  parameters: [request : HolospaceEnd::EndRequest],
+  result: Bool,
+  body: ((((((project request quiet) <? 3) && ((project request sounds) <? 3)) && ((project request quiet) =? (HolospaceEnd::endQuietSilence))) && ((project request sounds) =? (HolospaceEnd::endSoundsUnknown))) && (not ((HolospaceEnd::endJudge request) =? (HolospaceEnd::endAnswerEnd))))
+}
+
+theorem{
+  name: endInv003Holds,
+  parameters: [request : HolospaceEnd::EndRequest],
+  statement: ((endBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEnd::endAnswerEnd,
+      HolospaceEnd::endAnswerWait,
+      HolospaceEnd::endJudge,
+      HolospaceEnd::endQuietLong,
+      HolospaceEnd::endQuietPause,
+      HolospaceEnd::endQuietSilence,
+      HolospaceEnd::endRule1,
+      HolospaceEnd::endRule2,
+      HolospaceEnd::endRule3,
+      HolospaceEnd::endSoundsFinished,
+      HolospaceEnd::endSoundsUnfinished,
+      HolospaceEnd::endSoundsUnknown,
+      endBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endBreaksInv004,
+  parameters: [request : HolospaceEnd::EndRequest],
+  result: Bool,
+  body: ((((((project request quiet) <? 3) && ((project request sounds) <? 3)) && ((project request quiet) =? (HolospaceEnd::endQuietPause))) && ((project request sounds) =? (HolospaceEnd::endSoundsUnknown))) && ((HolospaceEnd::endJudge request) =? (HolospaceEnd::endAnswerEnd)))
+}
+
+theorem{
+  name: endInv004Holds,
+  parameters: [request : HolospaceEnd::EndRequest],
+  statement: ((endBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEnd::endAnswerEnd,
+      HolospaceEnd::endAnswerWait,
+      HolospaceEnd::endJudge,
+      HolospaceEnd::endQuietLong,
+      HolospaceEnd::endQuietPause,
+      HolospaceEnd::endQuietSilence,
+      HolospaceEnd::endRule1,
+      HolospaceEnd::endRule2,
+      HolospaceEnd::endRule3,
+      HolospaceEnd::endSoundsFinished,
+      HolospaceEnd::endSoundsUnfinished,
+      HolospaceEnd::endSoundsUnknown,
+      endBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endBreaksInv005,
+  parameters: [request : HolospaceEnd::EndRequest],
+  result: Bool,
+  body: ((((((project request quiet) <? 3) && ((project request sounds) <? 3)) && ((project request quiet) =? (HolospaceEnd::endQuietPause))) && ((project request sounds) =? (HolospaceEnd::endSoundsUnfinished))) && ((HolospaceEnd::endJudge request) =? (HolospaceEnd::endAnswerEnd)))
+}
+
+theorem{
+  name: endInv005Holds,
+  parameters: [request : HolospaceEnd::EndRequest],
+  statement: ((endBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEnd::endAnswerEnd,
+      HolospaceEnd::endAnswerWait,
+      HolospaceEnd::endJudge,
+      HolospaceEnd::endQuietLong,
+      HolospaceEnd::endQuietPause,
+      HolospaceEnd::endQuietSilence,
+      HolospaceEnd::endRule1,
+      HolospaceEnd::endRule2,
+      HolospaceEnd::endRule3,
+      HolospaceEnd::endSoundsFinished,
+      HolospaceEnd::endSoundsUnfinished,
+      HolospaceEnd::endSoundsUnknown,
+      endBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endBreaksInv006,
+  parameters: [request : HolospaceEnd::EndRequest],
+  result: Bool,
+  body: ((((((project request quiet) <? 3) && ((project request sounds) <? 3)) && ((project request quiet) =? (HolospaceEnd::endQuietSilence))) && ((project request sounds) =? (HolospaceEnd::endSoundsUnfinished))) && ((HolospaceEnd::endJudge request) =? (HolospaceEnd::endAnswerEnd)))
+}
+
+theorem{
+  name: endInv006Holds,
+  parameters: [request : HolospaceEnd::EndRequest],
+  statement: ((endBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEnd::endAnswerEnd,
+      HolospaceEnd::endAnswerWait,
+      HolospaceEnd::endJudge,
+      HolospaceEnd::endQuietLong,
+      HolospaceEnd::endQuietPause,
+      HolospaceEnd::endQuietSilence,
+      HolospaceEnd::endRule1,
+      HolospaceEnd::endRule2,
+      HolospaceEnd::endRule3,
+      HolospaceEnd::endSoundsFinished,
+      HolospaceEnd::endSoundsUnfinished,
+      HolospaceEnd::endSoundsUnknown,
+      endBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,34 @@
+schema = "prism/brief/1"
+thesis = "A voice loop that never opens the microphone without the person, never sends their voice out of a private holospace, and never talks over them, each a theorem Lean's kernel proves."
+audience = "The person who talks to their holospace, and anyone who audits what its voice loop may hear, send or say."
+
+# Defects that must be caught (prism-code defects): each guarantee's plausible bug, planted as one exact edit of the
+# rendered model (tools/kernel-words/voice_kernel.py renders it; a rule's text stays the same when rendered again).
+
+[[defect]]
+guarantee = "HK-70"
+defect = "An agent opens the microphone"
+file = "app/src/HolospaceVoice.lex.tex"
+find = "(if (voiceRule1 request) then (voiceAnswerRefuse)"
+replace = "(if (voiceRule1 request) then (voiceAnswerAllow)"
+
+[[defect]]
+guarantee = "HK-70"
+defect = "A private holospace's voice is sent to a remote engine"
+file = "app/src/HolospaceVoice.lex.tex"
+find = "(if (voiceRule5 request) then (voiceAnswerRefuse)"
+replace = "(if (voiceRule5 request) then (voiceAnswerAllow)"
+
+[[defect]]
+guarantee = "HK-72"
+defect = "The assistant keeps speaking when the person speaks (no barge-in)"
+file = "app/src/HolospaceTurn.lex.tex"
+find = "(if (turnRule4 request) then (turnAnswerHearing)"
+replace = "(if (turnRule4 request) then (turnAnswerSpeaking)"
+
+[[defect]]
+guarantee = "HK-72"
+defect = "The person's release leaves the loop running"
+file = "app/src/HolospaceTurn.lex.tex"
+find = "(if (turnRule1 request) then (turnAnswerIdle)"
+replace = "(if (turnRule1 request) then (turnAnswerStay)"

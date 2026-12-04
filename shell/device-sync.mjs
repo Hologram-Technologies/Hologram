@@ -153,7 +153,8 @@ const syncShape = (value) => value?.kind === SYNC && value.op === "put" && LABEL
  *   wait      how long an object asked for over the relay is waited for (ms)
  *   party     who the other end is, for the peer and serve words: "device" (the person's own, the default), "guest"
  *             (someone holding an invite: share-link.mjs) or "granted" (the sharer, as a guest sees them)
- *   invite    (device) -> "none" | "live" | "spent" | "expired": the state of the invite that device presents
+ *   invite    (device, found) -> "none" | "live" | "spent" | "expired": the state of the invite that device presents;
+ *             `found` is what the signal's check found ({} when every check passed), device null for this end's own
  *   given     ({ kind, label?, port?, party }) -> facts: what this end shares with that party; the default is
  *             everything the store holds but its settings, which is right only between a person's own devices
  *   heard     (value) -> boolean: other messages on the channel (not a signal, not an object); true when taken
@@ -178,7 +179,9 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // The kernel's answers for this session's paths, asked once at start: the facts do not change while it runs.
   const paths = { local: "invalid", reflexive: "invalid", store: "invalid" };
   const carryFacts = (path, tried) => ({ path, sealed: "yes", stun: stun.length > 0 || ice.length > 0 ? "on" : "off", store: relay ? "on" : "off", tried, pack: privacy });
-  const peerFacts = (found = {}, device = null) => ({ party, proof: "valid", invite: invite(device), fresh: "yes", privacy, asker: "person", ...found });
+  // `invite` is told what the check found (empty when every check passed), so an invite is claimed only by a device
+  // whose signal proved itself, and the device's own signals never claim it.
+  const peerFacts = (found = {}, device = null) => ({ party, proof: "valid", invite: invite(device === me?.key ? null : device, found), fresh: "yes", privacy, asker: "person", ...found });
   // What a device of the person's is given: any object this store holds, except what is never sent (the settings).
   const shared = given ?? (async ({ kind, label }) => ({ within: kind === "object" ? "yes" : ports.size > 0 ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" }));
   // No direct path: the relay carries what goes to that device, if the kernel allows it; otherwise nothing does.

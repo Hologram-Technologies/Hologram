@@ -1,0 +1,228 @@
+\begin{lexlean}{HolospaceTurn}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: turnStateIdle, parameters: [], result: Nat, body: 0}
+
+definition{name: turnStateListening, parameters: [], result: Nat, body: 1}
+
+definition{name: turnStateHearing, parameters: [], result: Nat, body: 2}
+
+definition{name: turnStateTranscribing, parameters: [], result: Nat, body: 3}
+
+definition{name: turnStateThinking, parameters: [], result: Nat, body: 4}
+
+definition{name: turnStateSpeaking, parameters: [], result: Nat, body: 5}
+
+definition{name: turnEventPress, parameters: [], result: Nat, body: 0}
+
+definition{name: turnEventRelease, parameters: [], result: Nat, body: 1}
+
+definition{name: turnEventSpeech, parameters: [], result: Nat, body: 2}
+
+definition{name: turnEventSilence, parameters: [], result: Nat, body: 3}
+
+definition{name: turnEventText, parameters: [], result: Nat, body: 4}
+
+definition{name: turnEventFirst, parameters: [], result: Nat, body: 5}
+
+definition{name: turnEventDone, parameters: [], result: Nat, body: 6}
+
+definition{name: turnEventError, parameters: [], result: Nat, body: 7}
+
+definition{name: turnAnswerIdle, parameters: [], result: Nat, body: 0}
+
+definition{name: turnAnswerListening, parameters: [], result: Nat, body: 1}
+
+definition{name: turnAnswerHearing, parameters: [], result: Nat, body: 2}
+
+definition{name: turnAnswerTranscribing, parameters: [], result: Nat, body: 3}
+
+definition{name: turnAnswerThinking, parameters: [], result: Nat, body: 4}
+
+definition{name: turnAnswerSpeaking, parameters: [], result: Nat, body: 5}
+
+definition{name: turnAnswerStay, parameters: [], result: Nat, body: 6}
+
+structure{
+  name: TurnRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: state, type: Nat},
+    {name: event, type: Nat}
+  ]
+}
+
+definition{
+  name: turnByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnParseState,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x69646c65 : Bool) then (ctor Option.some [Nat] (turnStateIdle)) else (if (prim equal value 0x6c697374656e696e67 : Bool) then (ctor Option.some [Nat] (turnStateListening)) else (if (prim equal value 0x68656172696e67 : Bool) then (ctor Option.some [Nat] (turnStateHearing)) else (if (prim equal value 0x7472616e7363726962696e67 : Bool) then (ctor Option.some [Nat] (turnStateTranscribing)) else (if (prim equal value 0x7468696e6b696e67 : Bool) then (ctor Option.some [Nat] (turnStateThinking)) else (if (prim equal value 0x737065616b696e67 : Bool) then (ctor Option.some [Nat] (turnStateSpeaking)) else (ctor Option.none [Nat])))))))
+}
+
+definition{
+  name: turnParseEvent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7072657373 : Bool) then (ctor Option.some [Nat] (turnEventPress)) else (if (prim equal value 0x72656c65617365 : Bool) then (ctor Option.some [Nat] (turnEventRelease)) else (if (prim equal value 0x737065656368 : Bool) then (ctor Option.some [Nat] (turnEventSpeech)) else (if (prim equal value 0x73696c656e6365 : Bool) then (ctor Option.some [Nat] (turnEventSilence)) else (if (prim equal value 0x74657874 : Bool) then (ctor Option.some [Nat] (turnEventText)) else (if (prim equal value 0x6669727374 : Bool) then (ctor Option.some [Nat] (turnEventFirst)) else (if (prim equal value 0x646f6e65 : Bool) then (ctor Option.some [Nat] (turnEventDone)) else (if (prim equal value 0x6572726f72 : Bool) then (ctor Option.some [Nat] (turnEventError)) else (ctor Option.none [Nat])))))))))
+}
+
+definition{
+  name: turnSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: turnFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (turnByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (turnFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: turnDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option TurnRequest),
+  body: (let e : Nat := (turnFieldEnd s start (Foundation.Bytes::byteLength s)); (match (turnParseEvent (turnSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TurnRequest])
+    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [TurnRequest] (record TurnRequest {state := v1, event := v2})) else (ctor Option.none [TurnRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option TurnRequest),
+  body: (let e : Nat := (turnFieldEnd s start (Foundation.Bytes::byteLength s)); (match (turnParseState (turnSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TurnRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (turnDecodeField2 s (e + 1) v1) else (ctor Option.none [TurnRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: turnRule1,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: ((project request event) =? (turnEventRelease))
+}
+
+definition{
+  name: turnRule2,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: (((project request state) =? (turnStateIdle)) && ((project request event) =? (turnEventPress)))
+}
+
+definition{
+  name: turnRule3,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: ((project request state) =? (turnStateIdle))
+}
+
+definition{
+  name: turnRule4,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: (((project request event) =? (turnEventSpeech)) && ((project request state) =? (turnStateSpeaking)))
+}
+
+definition{
+  name: turnRule5,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: (((project request event) =? (turnEventSpeech)) && ((project request state) =? (turnStateThinking)))
+}
+
+definition{
+  name: turnRule6,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: (((project request event) =? (turnEventSpeech)) && ((project request state) =? (turnStateListening)))
+}
+
+definition{
+  name: turnRule7,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: (((project request event) =? (turnEventSilence)) && ((project request state) =? (turnStateHearing)))
+}
+
+definition{
+  name: turnRule8,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: (((project request event) =? (turnEventText)) && ((project request state) =? (turnStateTranscribing)))
+}
+
+definition{
+  name: turnRule9,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: (((project request event) =? (turnEventFirst)) && ((project request state) =? (turnStateThinking)))
+}
+
+definition{
+  name: turnRule10,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: (((project request event) =? (turnEventDone)) && ((project request state) =? (turnStateSpeaking)))
+}
+
+definition{
+  name: turnRule11,
+  parameters: [request : TurnRequest],
+  result: Bool,
+  body: ((project request event) =? (turnEventError))
+}
+
+definition{
+  name: turnJudge,
+  parameters: [request : TurnRequest],
+  result: Nat,
+  body: (if (turnRule1 request) then (turnAnswerIdle) else (if (turnRule2 request) then (turnAnswerListening) else (if (turnRule3 request) then (turnAnswerStay) else (if (turnRule4 request) then (turnAnswerHearing) else (if (turnRule5 request) then (turnAnswerHearing) else (if (turnRule6 request) then (turnAnswerHearing) else (if (turnRule7 request) then (turnAnswerTranscribing) else (if (turnRule8 request) then (turnAnswerThinking) else (if (turnRule9 request) then (turnAnswerSpeaking) else (if (turnRule10 request) then (turnAnswerListening) else (if (turnRule11 request) then (turnAnswerListening) else (turnAnswerStay))))))))))))
+}
+
+definition{
+  name: turnEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (turnAnswerIdle)) then 0x69646c65 else (if (code =? (turnAnswerListening)) then 0x6c697374656e696e67 else (if (code =? (turnAnswerHearing)) then 0x68656172696e67 else (if (code =? (turnAnswerTranscribing)) then 0x7472616e7363726962696e67 else (if (code =? (turnAnswerThinking)) then 0x7468696e6b696e67 else (if (code =? (turnAnswerSpeaking)) then 0x737065616b696e67 else (if (code =? (turnAnswerStay)) then 0x73746179 else 0x696e76616c6964)))))))
+}
+
+definition{
+  name: turnDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (turnDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (turnEncodeAnswer (turnJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
