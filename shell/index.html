@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net https://unpkg.com https://raw.githubusercontent.com http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net https://unpkg.com https://raw.githubusercontent.com http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -27,6 +27,7 @@
 </section>
 
 <div id="wall" aria-hidden="true"></div>
+<div id="earth" aria-hidden="true"><video id="signin-video" autoplay muted loop playsinline preload="auto" poster="./media/earth-poster.jpg"><source src="./media/earth.mp4" type="video/mp4"></video></div>
 <div id="greeter">
   <header class="panel">
     <svg width="0" height="0" class="sprite" aria-hidden="true">
@@ -222,14 +223,15 @@
 
 
   <main class="login">
-    <div class="slot" id="slot"></div>
-    <h1 class="wordmark">Hologram</h1>
-    <p class="who" id="who-name" hidden></p>
-    <p class="lede" id="who-sub">Your Sovereign Intelligence.</p>
-    <div class="cta">
-      <button class="btn solid" type="button" id="cta-login">Log in</button>
-      <a class="guest" id="cta-guest" href="./agents.html">Continue as guest</a>
+    <div class="lockup"><div class="slot" id="slot"></div><span class="lockup-name">Hologram</span></div>
+    <a class="guest" id="cta-guest" href="./agents.html">Continue as guest</a>
+    <div class="hero">
+      <h1 class="wordmark headline"><span class="accent">Reimagining compute</span><br> for fast, energy-efficient<br> and verifiable AI.</h1>
+      <p class="who" id="who-name" hidden></p>
+      <p class="lede" id="who-sub" hidden></p>
+      <div class="cta"><button class="btn solid" type="button" id="cta-login">Log in</button></div>
     </div>
+    <p class="copyright">© 2026. Hologram Technologies Inc.</p>
   </main>
   <footer class="tray">
     <span id="credit" hidden>Photo by <a id="credit-name" target="_blank" rel="noopener"></a> on <a id="credit-site" target="_blank" rel="noopener">Unsplash</a></span>

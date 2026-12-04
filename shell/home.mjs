@@ -321,6 +321,9 @@ function boot() {
         welcome({ name: now.signedIn ? now.account.name : "Guest", paint: (el) => paintAvatar(el, now.signedIn ? now.account : null) });
       }
       wasIn = inSession;
+      // The Earth behind the sign-in page plays only there, and not for someone who asks for less motion.
+      const earth = document.getElementById("signin-video");
+      if (earth) { if (inSession || matchMedia("(prefers-reduced-motion: reduce)").matches) earth.pause(); else earth.play().catch(() => {}); }
       document.body.classList.toggle("in-session", inSession);
       // The wallpaper is there from the sign-in page on, and stays for the desktop.
       wallpaper.session(true);

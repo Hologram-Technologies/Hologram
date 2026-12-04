@@ -172,7 +172,9 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
       who.hidden = !known;
       who.textContent = known?.name ?? "";
       document.querySelector(".login .wordmark")?.toggleAttribute("hidden", Boolean(known));
-      $("who-sub").textContent = known ? "Sign in with your fingerprint, face or PIN." : "Your Sovereign Intelligence.";
+      who.textContent = known ? `Welcome back, ${known.name}` : "";
+      $("who-sub").hidden = !known;
+      $("who-sub").textContent = known ? "Sign in with your fingerprint, face or PIN." : "";
     }
   };
   $("cta-login").addEventListener("click", () => {
