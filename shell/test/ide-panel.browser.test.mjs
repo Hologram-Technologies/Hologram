@@ -80,7 +80,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const shot = async (what) => { if (!shots) return; shooting = true; await p.screenshot({ path: `${shots}/${name}-${what}.png`, caret: "initial" }); await p.waitForTimeout(50); shooting = false; };
       await p.goto(url);
       await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
-      assert.equal(await p.getAttribute("textarea", "placeholder"), "Plan, Build, / for commands, @ for context");
+      assert.equal(await p.getAttribute("textarea", "placeholder"), "Plan, Build, / for skills, @ for context");
       // A new chat as Cursor lays it out: the composer is the last thing in the panel, docked to its bottom edge, and
       // the past chats sit above it.
       const at = await p.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(); return { app: box(".app").bottom, composer: box(".composer").bottom, past: box(".past").bottom, top: box(".composer").top }; });

@@ -42,7 +42,7 @@
   }
 
   const MODES = [
-    { id: "agent", name: "Agent", icon: "agent", hint: "Ctrl+I", placeholder: "Plan, Build, / for commands, @ for context" },
+    { id: "agent", name: "Agent", icon: "agent", hint: "Ctrl+I", placeholder: "Plan, Build, / for skills, @ for context" },
     { id: "plan", name: "Plan", icon: "plan", hint: "", does: "Generate an implementation plan", placeholder: "Describe what to plan. Nothing is changed until you build it." },
     { id: "debug", name: "Debug", icon: "debug", hint: "", does: "Pinpoint the root cause of an issue", placeholder: `Describe the bug. ${AGENT} reads, runs and checks.` },
     { id: "ask", name: "Ask", icon: "ask", hint: "", does: "Answer questions without making edits", placeholder: "Ask about your code. Nothing is changed." },
@@ -170,6 +170,7 @@
     // trusting a project, the voice's download): it is shown, and the chat is not drawn empty. (The Voice session's rule.)
     const bare = state.thread.length === 0 && ![...thread.children].some((c) => c.classList.contains("notice") || c.dataset.loose);
     app.classList.toggle("fresh", bare);
+    app.classList.toggle("solo", state.tabs.length === 1); // one chat open: a window that lists chats elsewhere may hide the strip
     told();
     thread.hidden = bare;
     empty.hidden = !bare;

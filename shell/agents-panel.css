@@ -5,6 +5,10 @@
 .app { position: relative; }
 .app.fresh { justify-content: center; padding-bottom: 12vh; }
 .app.fresh .head { position: absolute; top: 0; left: 0; right: 0; }
+/* With one chat open and nothing said, the strip of chat tabs is not drawn: the home lists chats in its sidebar, and an
+   empty chat is the composer alone (docs/GROK-BUILD-OBSERVED.md). It returns once a second chat is open or something
+   is said. */
+.app.fresh.solo .head { display: none; }
 .app.fresh .empty { display: none; }
 .app.fresh .composer { border-radius: 16px; }
 .app.fresh .suggest:not([hidden]) { display: inline-flex; }

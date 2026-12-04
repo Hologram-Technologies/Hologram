@@ -94,7 +94,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForURL(`${url}agents.html`, { timeout: 30_000 });
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
       // The home as it is met: nothing begun, the IDE link to a new project, "Start from scratch" chosen.
-      assert.equal(await page.textContent("#title"), "New chat");
+      assert.equal(await page.textContent("#title"), "", "a new chat says nothing at the top");
+      assert.equal(await page.frameLocator("#chat").locator(".head").isHidden(), true, "with one chat open and nothing said, no strip of chat tabs");
       assert.equal(await page.inputValue("#start"), "");
       assert.match(await page.getAttribute("#ide", "href"), /space\.html#new$/);
 

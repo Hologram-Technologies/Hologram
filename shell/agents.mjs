@@ -126,7 +126,8 @@ async function review() {
 }
 function shown() {
   const project = state.open;
-  $("title").textContent = project ? project.name : "New chat";
+  // A new chat says nothing at the top; a project's chat is named by its project.
+  $("title").textContent = project ? project.name : "";
   $("ide").href = project ? `./space.html#new=${project.id}` : "./space.html#new";
   $("new-chat").setAttribute("aria-current", project ? "false" : "true");
   const list = remembered();
