@@ -9,24 +9,48 @@
 # provenance of the run that built them, and kernel.html, which opens the Holospace kernel in a holospace by its label.
 name: pages
 
+# On a pull request this runs only when what it alone proves has changed: a kernel's model or registers, the tools
+# that write them, the pinned kernels and toolchain, or this workflow. The shell's own tests are `shell test`'s, and a
+# pull request that changes only the shell or documents does not build four unchanged kernels again. A draft is not
+# built; marking it ready builds it. On main every push builds and publishes.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "app/**"
+      - "work/**"
+      - "runtime/**"
+      - "agent/**"
+      - "net/**"
+      - "model/**"
+      - "features/**"
+      - "tools/**"
+      - "prism.toml"
+      - "CONFORMANCE.md"
+      - "shell/kernels/**"
+      - "shell/kernel-modules.json"
+      - "shell/toolchain-pin.mjs"
+      - "shell/toolchain/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A pull request's newer head takes the place of the run of the head before it. On main nothing running is cut
+# short: a deploy finishes, and of the pushes waiting behind it only the newest is built.
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: both kernels and the shell; sign the kernels' provenance
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       # contents: write only for the library release below, which runs on main and nowhere else.
       contents: write

@@ -1,0 +1,68 @@
+// What a run of `shell test` is, decided by .github/ci-plan.sh from the event: held here against planted events, in
+// a repository made for the test. A draft or stacked pull request costs the Node tests alone; a ready one into main,
+// a request and a push to main run everything; a push to main that merges a head whose tree it equals, already tested
+// whole, runs nothing. Planted: a merge whose tree differs, a head whose earlier run skipped its browsers, and a head
+// with no run at all are each run whole.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const script = fileURLToPath(new URL("../../.github/ci-plan.sh", import.meta.url));
+const bash = process.platform === "win32" ? "bash.exe" : "bash";
+const dir = mkdtempSync(join(tmpdir(), "ci-plan-"));
+test.after(() => rmSync(dir, { recursive: true, force: true }));
+const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } }).trim();
+const plan = (env) => {
+  const out = join(dir, `out-${Math.random()}`);
+  writeFileSync(out, "");
+  execFileSync(bash, [script.replace(/\\/g, "/")], { cwd: dir, env: { ...process.env, GITHUB_OUTPUT: out.replace(/\\/g, "/"), GITHUB_STEP_SUMMARY: "/dev/null", REPO: "o/r", ...env } });
+  return Object.fromEntries(execFileSync(bash, ["-c", `cat '${out.replace(/\\/g, "/")}'`], { encoding: "utf8" }).trim().split("\n").map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]));
+};
+const whole = (id, over = {}) => ["chromium, online and offline", "firefox, online and offline", "webkit, online and offline", "shell", "cold open and return, chromium, throttled"].map((name) => `${id}\t${name}\t${over[name] ?? "success"}`).join("\n");
+
+// main, then a branch that holds main and adds a file; merged with a merge commit, the merge's tree is the branch's.
+git("init", "-q", "-b", "main");
+writeFileSync(join(dir, "a"), "a\n"); git("add", "."); git("commit", "-q", "-m", "a");
+git("checkout", "-q", "-b", "feature");
+writeFileSync(join(dir, "b"), "b\n"); git("add", "."); git("commit", "-q", "-m", "b");
+const head = git("rev-parse", "HEAD");
+git("checkout", "-q", "main"); git("merge", "-q", "--no-ff", "-m", "merge", "feature");
+const same = git("rev-parse", "HEAD");
+
+test("a pull request: a draft or a stacked one runs the Node tests alone; a ready one into main runs everything", () => {
+  assert.deepEqual(Object.values(plan({ EVENT: "pull_request", DRAFT: "true", BASE: "main" })).slice(0, 2), ["true", "false"]);
+  assert.deepEqual(Object.values(plan({ EVENT: "pull_request", DRAFT: "false", BASE: "phase1/home" })).slice(0, 2), ["true", "false"]);
+  assert.deepEqual(Object.values(plan({ EVENT: "pull_request", DRAFT: "false", BASE: "main" })).slice(0, 2), ["true", "true"]);
+  assert.deepEqual(Object.values(plan({ EVENT: "workflow_dispatch" })).slice(0, 2), ["true", "true"]);
+});
+
+test("a push to main that merges a head whose tree it equals, tested whole, runs nothing, and says which run", () => {
+  const said = plan({ EVENT: "push", PRIOR_RUNS: whole(41) });
+  assert.deepEqual([said.tests, said.browsers], ["false", "false"]);
+  assert.ok(said.why.includes(head.slice(0, 7)) && said.why.includes("run 41"), said.why);
+});
+
+test("planted: a head never tested, one whose browsers were skipped or failed, and a merge whose tree differs are run whole", () => {
+  const all = (env) => assert.deepEqual(Object.values(plan({ EVENT: "push", ...env })).slice(0, 2), ["true", "true"], JSON.stringify(env));
+  all({ PRIOR_RUNS: "" });
+  all({ PRIOR_RUNS: whole(41, { "webkit, online and offline": "skipped" }) });
+  all({ PRIOR_RUNS: whole(41, { "firefox, online and offline": "failure" }) });
+  all({ PRIOR_RUNS: "41\tshell\tsuccess" });
+  // Two runs, one whole: the whole one is taken.
+  assert.equal(plan({ EVENT: "push", PRIOR_RUNS: `${whole(40, { shell: "failure" })}\n${whole(42)}` }).tests, "false");
+  // main moved before the merge: the merge's tree is not the head's.
+  git("checkout", "-q", "-b", "late", head);
+  writeFileSync(join(dir, "c"), "c\n"); git("add", "."); git("commit", "-q", "-m", "c");
+  git("checkout", "-q", "main");
+  writeFileSync(join(dir, "d"), "d\n"); git("add", "."); git("commit", "-q", "-m", "d");
+  git("merge", "-q", "--no-ff", "-m", "merge late", "late");
+  all({ PRIOR_RUNS: whole(43) });
+  // A commit that is not a merge.
+  writeFileSync(join(dir, "e"), "e\n"); git("add", "."); git("commit", "-q", "-m", "e");
+  all({ PRIOR_RUNS: whole(44) });
+  void same;
+});
