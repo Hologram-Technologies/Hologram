@@ -247,9 +247,11 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     for (;;) {
       const { seen, echoed, back, done } = backAfter(from, line);
       if (done) return clip(answerBetween(seen, echoed, back));
+      // Out of time: what it has printed so far, its line endings dropped as an answer's are (the prompt may be a
+      // moment away: a slow guest in a slow browser), and the next command waits for that prompt.
       if (performance.now() > deadline) {
         behind = { from, line };
-        return clip(echoed >= 0 ? seen.slice(echoed + 1) : seen);
+        return clip((echoed >= 0 ? seen.slice(echoed + 1) : seen).replace(/\n+$/, ""));
       }
       await new Promise((done) => setTimeout(done, 15));
     }
