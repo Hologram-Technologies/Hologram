@@ -52,6 +52,8 @@ export function renderSurface(container, elements, { onAction = () => {} } = {})
 
   // Place each element after its previous sibling (or first in its parent, after the parent's own text): a node
   // already in its place is not touched, so moving one element moves one node.
+  // A browser blurs a node that is taken out and put back: the person's focus is held across the moves and given back.
+  const focused = container.contains(doc.activeElement) ? doc.activeElement : null;
   const root = drawn.get(elements[0].id).node;
   if (container.firstChild !== root || container.childNodes.length !== 1) container.replaceChildren(root);
   const last = new Map();
@@ -66,6 +68,7 @@ export function renderSurface(container, elements, { onAction = () => {} } = {})
     }
     last.set(e.parent, node);
   }
+  if (focused && focused.isConnected && doc.activeElement !== focused) focused.focus({ preventScroll: true });
   count.kept = elements.length - count.created - count.changed;
   return count;
 }

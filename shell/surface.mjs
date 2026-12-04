@@ -155,8 +155,10 @@ function subtree(list, id) {
 function placeAt(list, block, parent, after) {
   const anchor = after ? list.find((e) => e.id === after) ?? refuse("surface.missing", `no element ${after}`) : null;
   if (anchor && anchor.parent !== parent) refuse("surface.parent", `${after} is not a child of ${parent}`);
-  const last = anchor ? subtree(list, anchor.id).at(-1) : [...list].reverse().find((e) => e.id === parent || subtree(list, parent).includes(e));
-  const at = list.indexOf(last ?? refuse("surface.missing", `no element ${parent}`)) + 1;
+  // A subtree is contiguous (each element follows its parent's subtree), so its last element ends it.
+  if (!anchor && !list.some((e) => e.id === parent)) refuse("surface.missing", `no element ${parent}`);
+  const last = subtree(list, anchor ? anchor.id : parent).at(-1);
+  const at = list.indexOf(last) + 1;
   return [...list.slice(0, at), ...block, ...list.slice(at)];
 }
 

@@ -57,6 +57,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         // A move: the one node moves, and keeps its identity.
         els = applyPatch(els, { move: "walk", parent: "habits", after: "read" });
         const third = renderSurface(box, els, { onAction });
+        // The focused element itself moved (a browser blurs a node taken out and put back): it keeps the focus.
+        els = applyPatch(els, { move: "add", parent: "home", after: "title" });
+        renderSurface(box, els, { onAction });
+        const movedKept = node("add") === add && document.activeElement === add;
+        els = applyPatch(els, { move: "add", parent: "home" });
+        renderSurface(box, els, { onAction });
         const order = [...node("habits").children].map(elementAt);
         // A component change makes that one element again; a removal removes it.
         els = applyPatch(els, [{ set: "title", field: "slot", value: "text" }, { remove: "hr" }]);
@@ -72,7 +78,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const t0 = performance.now();
         const one = renderSurface(box2, applyPatch(big, { set: "item-150", field: "text", value: "Changed" }));
         const redraw = performance.now() - t0;
-        return { first, second, third, fourth, html, kept, order, walkSame: node("walk") === walk, title: node("title").tagName, asked, scripts: box.querySelectorAll("script").length, one, redraw };
+        return { first, second, third, fourth, html, kept, movedKept, order, walkSame: node("walk") === walk, title: node("title").tagName, asked, scripts: box.querySelectorAll("script").length, one, redraw };
       });
       assert.deepEqual(out.first, { created: 7, changed: 0, moved: 6, removed: 0, kept: 0 });
       assert.match(out.html, /<main data-slot="page" data-surface-id="home">/);
@@ -82,6 +88,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(out.second, { created: 0, changed: 1, moved: 0, removed: 0, kept: 6 });
       assert.ok(out.kept, "the button kept its node and the person's focus");
       assert.equal(out.third.moved, 1, "one move moves one node");
+      assert.ok(out.movedKept, "the focused button moved and kept the focus");
       assert.deepEqual(out.order, ["read", "walk"]);
       assert.ok(out.walkSame);
       assert.equal(out.title, "P", "another component is made again");

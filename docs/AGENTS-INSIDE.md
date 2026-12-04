@@ -324,6 +324,21 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
   - One change redrawn in a 300-element surface: **under one 16.7 ms frame** in Chromium, Firefox and WebKit, where
     the test asserts it.
   - So a spoken interface change can be on screen and checked in well under 100 ms after the model's answer.
+- **Stress-tested** in the built-in browser (Chromium 156), with the shell's own modules under Trusted Types:
+  - **Scale:** at 5,000 elements, the first draw takes 10 to 15 ms and a one-change redraw has a p50 of about 2 ms.
+    Writing the module (700 KiB) takes 8 to 10 ms, and reading it back 14 to 23 ms.
+  - **Storm:** 3,000 random patches on a 1,000-element surface. 2,676 applied and 324 refused; no refusal changed
+    the surface, no write-then-read round trip differed, and the drawn DOM matched the model at every check. Focus
+    was kept through all 2,676 changes. Per patch, p95 timings were: patch 0.4 to 0.7 ms, write 3 to 4 ms, read 5 to
+    7 ms, draw 1.6 to 1.9 ms.
+  - **One patch a frame:** 120 patches, with the full patch, write, read and draw under one 16.7 ms frame every
+    time.
+  - **Two defects found and fixed:**
+    - Placing an element walked the list once for each element, which grows with the square of its size: up to
+      25 ms per patch at 1,000 elements. Now it is 1 ms.
+    - A focused element that moved lost focus. Now the renderer gives it back, and the browser test holds it.
+  - **Next speed-up:** the cost per patch is now writing and re-reading the whole module. The live loop needs only
+    patch, write and draw, about 5 ms at 1,000 elements, and an incremental writer would make the write constant.
 - **Tests:** `test/surface.test.mjs` covers:
   - round trip and the refusals;
   - the catalogue's rules and every patch;
