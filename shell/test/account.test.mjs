@@ -82,3 +82,13 @@ test("avatars and encodings", () => {
   const bytes = crypto.getRandomValues(new Uint8Array(33));
   assert.deepEqual(unb64u(b64u(bytes)), bytes);
 });
+
+test("the QR code's address opens this site's join, and a pasted address gives back its link", async () => {
+  const { joinAddress, linkOf } = await import("../account.mjs");
+  const link = "prism-link:eyJhIjoiYiJ9_-x";
+  const address = joinAddress(link, "https://gethologram.ai");
+  assert.equal(address, `https://gethologram.ai/?join=${encodeURIComponent(link)}`);
+  assert.equal(linkOf(address), link);
+  assert.equal(linkOf(`  ${link} `), link);
+  assert.equal(linkOf("https://gethologram.ai/"), "https://gethologram.ai/");
+});

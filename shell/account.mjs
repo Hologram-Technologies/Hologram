@@ -236,6 +236,15 @@ async function pull(Prism, bus, held) {
   return held;
 }
 
+/** The address a phone's camera opens for a link offer: this site, which starts "Add this device" with it. */
+export const joinAddress = (link, origin = location.origin) => `${origin}/?join=${encodeURIComponent(link)}`;
+/** The link inside whatever was pasted: the link itself, or the address the QR code holds. */
+export function linkOf(text) {
+  const value = String(text ?? "").trim();
+  if (/^https?:\/\//.test(value)) { try { return new URL(value).searchParams.get("join") ?? value; } catch { return value; } }
+  return value;
+}
+
 /**
  * On a signed-in device: offer to add another. Gives { link, expires, accept(code), stop() }; `onRequest()` is called
  * when a device asks to join. `accept(code)` takes the six digits the new device shows, and opens the session only
@@ -288,7 +297,7 @@ export async function join(link, name, { onCode = () => {}, network: given } = {
   const clean = cleanName(name);
   const { Prism, bus } = given ?? (await network());
   let offer;
-  try { offer = Prism.parseLinkUri(String(link).trim()); } catch { throw err("account.link", "That isn't a link from your other device."); }
+  try { offer = Prism.parseLinkUri(linkOf(link)); } catch { throw err("account.link", "That isn't a link from your other device."); }
   if (offer.expires <= Date.now()) throw err("account.link", "That link has expired. Make a new one on your other device.");
   const { credential, key } = await newPasskey(clean);
   const device = await Prism.createDevice({ deviceClass: "browser", protection: "platform", presence: presenceOf(key) });
@@ -326,12 +335,12 @@ export async function join(link, name, { onCode = () => {}, network: given } = {
  * recovery, which removes every other device and makes a new kit (the old one is retired). A kit already used is
  * refused before anything is kept. Gives the account.
  */
-export async function restore(kitText, name, { network: given } = {}) {
+export async function restore(kitText, name, { network: given, onHelp = () => {} } = {}) {
   const clean = cleanName(name);
   let kit;
   try { kit = JSON.parse(kitText); } catch { throw err("account.kit", "That isn't a recovery kit."); }
   if (kit?.kind !== "prism/recovery-kit/1" || !Array.isArray(kit.records)) throw err("account.kit", "That isn't a recovery kit.");
-  if (kit.share?.threshold !== 1) throw err("account.kit", "This kit also needs your guardian. Restore it from your account in the editor.");
+  if (![1, 2].includes(kit.share?.threshold)) throw err("account.kit", "That isn't a recovery kit.");
   const { Prism, bus, relay, failures } = given ?? (await network());
   // A kit is checked against what the id's devices shared since it was made: with the relay out of reach, a kit
   // already used would pass for a new one (Prism ID's PROTOCOL.md, "Not yet"), so nothing is restored offline, and
@@ -340,7 +349,11 @@ export async function restore(kitText, name, { network: given } = {}) {
   if (!(await fetch(`${relay}/v1/health`, { cache: "no-store" }).then((r) => r.ok, () => false))) offline();
   const { credential, key } = await newPasskey(clean);
   const device = await Prism.createDevice({ deviceClass: "browser", protection: "platform", presence: presenceOf(key) });
-  const recovered = await Prism.recoverPrism({ prism: kit.prism, records: kit.records, shares: [kit.share], device, rotateRecovery: ONE_PAPER_SHARE });
+  const shares = [kit.share];
+  // A kit with a guardian: they release their share to this device, after hearing the code this device shows from
+  // the person (Prism ID's guardian recovery, as the frame does it). The relay sees neither the secret nor the share.
+  if (kit.share.threshold === 2) shares.push(await guardianShare(Prism, bus, kit, device, onHelp));
+  const recovered = await Prism.recoverPrism({ prism: kit.prism, records: kit.records, shares, device, rotateRecovery: ONE_PAPER_SHARE });
   // A kit older than the id: what the other devices shared since shows it was used, and nothing is kept.
   const before = failures?.count ?? 0;
   const synced = await pull(Prism, bus, recovered.session);
@@ -360,6 +373,34 @@ export async function restore(kitText, name, { network: given } = {}) {
 /** Whether this tab already unlocked the account (a new tab asks again, as a computer does after it starts). */
 export const unlockedHere = () => { try { return Boolean(saved()) && sessionStorage.getItem(SESSION) === saved()?.prism; } catch { return false; } };
 export const lock = () => { try { sessionStorage.removeItem(SESSION); } catch { /* nothing kept */ } };
+
+// Prism ID's guardian messages, as the frame names them (frame/source/frame/panels.mjs, MSG and HELP).
+const GUARDIAN_HELP = "prism/guardian-help/1";
+const GUARDIAN_RELEASE = "prism/guardian-release/1";
+const HELP = "prism-help:";
+const HELP_WAIT = 30 * 60_000;
+
+/** Ask the guardian for their share: a link to send them and a code to read to them; their share, released to `device`. */
+async function guardianShare(Prism, bus, kit, device, onHelp) {
+  const secret = b64u(crypto.getRandomValues(new Uint8Array(32)));
+  const topic = await Prism.rendezvousTopic(secret);
+  let stop = () => {};
+  const released = new Promise((done, failed) => {
+    const heard = (bytes) => {
+      const message = parse(bytes);
+      if (message?.kind === GUARDIAN_RELEASE && message.share?.guardian === device.id && message.share?.recovery === kit.share.recovery) done(message.share);
+    };
+    const live = bus.subscribe(topic, heard);
+    const poll = setInterval(() => bus.retained(topic).then((list) => list.forEach(heard), () => {}), 10_000);
+    const late = setTimeout(() => failed(err("account.guardian", "Your guardian didn't answer in time. Try again when they're ready.")), HELP_WAIT);
+    stop = () => { live(); clearInterval(poll); clearTimeout(late); };
+  });
+  try {
+    await bus.publish(topic, json({ kind: GUARDIAN_HELP, prism: kit.prism, recovery: kit.share.recovery, device: device.record }));
+    onHelp({ link: HELP + secret, code: await Prism.recoveryCode(kit.prism, device.record) });
+    return await released;
+  } finally { stop(); }
+}
 
 /** The recovery kit, as a file to keep somewhere safe, while this browser still holds it. */
 export async function recoveryKit() {

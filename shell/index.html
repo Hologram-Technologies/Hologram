@@ -144,6 +144,7 @@
       <button class="btn solid" type="submit" id="login-create"></button>
     </form>
     <button class="btn solid" type="button" id="login-unlock" hidden></button>
+    <div id="help-box" class="pair-link" hidden><input id="help-link" type="text" readonly aria-label="Link for your guardian"><button type="button" class="btn ghost" id="help-copy">Copy</button></div>
     <p id="join-code" class="join-code" hidden></p>
     <p id="login-error" class="login-error" role="alert" hidden></p>
     <div class="login-links">
@@ -157,7 +158,8 @@
 <section id="pair" aria-label="Add a device" hidden>
   <div class="login-card">
     <h2>Add a device</h2>
-    <p class="login-sub">On your other device, open this site, choose <b>Add this device to my account</b> and paste this link. It works for five minutes.</p>
+    <p class="login-sub">Scan this with your phone's camera, or on your other computer open this link. It works for five minutes.</p>
+    <svg id="pair-qr" class="qr" role="img" aria-label="QR code for your other device"></svg>
     <div class="pair-link"><input id="pair-link" type="text" readonly aria-label="Link for your other device"><button type="button" class="btn ghost" id="pair-copy">Copy</button></div>
     <p id="pair-status" class="login-sub" role="status"></p>
     <form id="pair-form" class="login-form" hidden>

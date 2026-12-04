@@ -3,6 +3,7 @@
 // face or device PIN; anyone may continue as a guest. Lock (the power menu or the account menu) locks for real:
 // coming back asks for the fingerprint, face or PIN again. No company's name appears: it is the person's own device.
 import * as account from "./account.mjs";
+import { qr, drawQr } from "./qr.mjs";
 
 const $ = (id) => document.getElementById(id);
 const GUEST = "holo.guest";
@@ -30,6 +31,7 @@ export function reasonOf(error) {
   if (name === "InvalidStateError") return "This device already has an account here. Unlock it instead.";
   if (name === "NotReadableError" || name === "UnknownError") return "Your device couldn't confirm it's you. Try again.";
   if (name === "SecurityError") return "Sign-in needs a secure page (https).";
+  if (error?.code === "qr.long") return "That link is too long to show as a code. Copy it instead.";
   if (error?.code === "net.peer") return "This device's network settings don't allow linking.";
   if (name === "NotSupportedError") return "This device can't unlock with a fingerprint, face or PIN here. You can continue as a guest.";
   return "Something went wrong. Try again, or continue as a guest.";
@@ -73,6 +75,7 @@ export function startLogin({ onChange = () => {} } = {}) {
     $("join-link").hidden = mode !== "join";
     $("kit-pick").hidden = mode !== "restore";
     $("join-code").hidden = true;
+    $("help-box").hidden = true;
     $("login-unlock").hidden = !returning;
     $("login-unlock").textContent = "Unlock";
     $("login-create").textContent = { join: "Join", restore: "Restore" }[mode] ?? "Create account";
@@ -115,16 +118,27 @@ export function startLogin({ onChange = () => {} } = {}) {
     } else if (mode === "restore") {
       const file = $("kit-file").files[0];
       if (!file) { say("Choose your recovery kit first."); return; }
-      run(async () => account.restore(await file.text(), name));
+      run(async () => account.restore(await file.text(), name, { onHelp: ({ link, code }) => {
+        $("login-sub").textContent = "This kit also needs your guardian. Send them this link; when they open Help someone recover in their account, read them this code.";
+        $("help-link").value = link;
+        $("help-box").hidden = false;
+        $("join-code").textContent = code;
+        $("join-code").hidden = false;
+      } }));
     } else run(() => account.create(name));
   });
+  $("help-copy").addEventListener("click", () => navigator.clipboard?.writeText($("help-link").value).then(() => { $("help-copy").textContent = "Copied"; setTimeout(() => { $("help-copy").textContent = "Copy"; }, 1500); }, () => $("help-link").select()));
   $("kit-file").addEventListener("change", () => { $("kit-name").textContent = $("kit-file").files[0]?.name ?? "Choose your recovery kit"; });
   $("login-join").addEventListener("click", () => show("join"));
   $("login-restore").addEventListener("click", () => show("restore"));
   $("login-back").addEventListener("click", () => show("new"));
   // A link opened from the other device's address (?join=…) starts here, filled in.
   const asked = new URLSearchParams(location.search).get("join");
-  if (asked) queueMicrotask(() => { show("join"); $("join-link").value = asked; $("login-name").focus(); });
+  if (asked) {
+    // The link holds a one-time secret: it leaves the address bar and the history as soon as it is read.
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+  let pendingJoin = asked;
   $("login-unlock").addEventListener("click", () => run(() => account.unlock()));
   $("login-guest").addEventListener("click", () => {
     try { sessionStorage.setItem(GUEST, "1"); } catch { /* asks again next time */ }
@@ -173,7 +187,9 @@ export function startLogin({ onChange = () => {} } = {}) {
         $("pair-form").hidden = false;
         $("pair-code").focus();
       } });
-      $("pair-link").value = offer.link;
+      const address = account.joinAddress(offer.link);
+      $("pair-link").value = address;
+      drawQr($("pair-qr"), qr(address));
       $("pair-status").textContent = "Waiting for your other device…";
     } catch (error) { $("pair-status").textContent = ""; pairSay(reasonOf(error)); }
   });
@@ -199,6 +215,13 @@ export function startLogin({ onChange = () => {} } = {}) {
     greet() {
       let guest = false;
       try { guest = sessionStorage.getItem(GUEST) === "1"; } catch { /* ask */ }
+      if (pendingJoin) {
+        show("join");
+        $("join-link").value = pendingJoin;
+        pendingJoin = null;
+        $("login-name").focus();
+        return;
+      }
       if (state.signedIn || guest) return;
       show(account.saved() ? "unlock" : "new");
     },
