@@ -10,9 +10,8 @@
 export const TRASH = "trash";
 const KINDS = new Set(["app", "folder", "action", "trash"]);
 
-/** A first desktop: the four apps, a folder of things to start with, and the Trash. */
+/** A first desktop: the apps, a folder of things to start with, and the Trash. Q is not an icon: it is the orb in the corner, everywhere. */
 export const DEFAULT_ITEMS = Object.freeze([
-  { id: "assistant", kind: "app", app: "assistant", name: "Assistant", parent: null },
   { id: "editor", kind: "app", app: "editor", name: "Code Editor", parent: null },
   { id: "projects", kind: "app", app: "projects", name: "Projects", parent: null },
   { id: "console", kind: "app", app: "console", name: "System Console", parent: null },
@@ -20,7 +19,7 @@ export const DEFAULT_ITEMS = Object.freeze([
   { id: "about", kind: "action", action: "about", name: "About Hologram", parent: "start" },
   { id: "pricing", kind: "action", action: "pricing", name: "Pricing", parent: "start" },
   { id: "feedback", kind: "action", action: "feedback", name: "Send Feedback", parent: "start" },
-  { id: "wallpaper", kind: "action", action: "wallpaper", name: "Wallpaper", parent: "start" },
+  { id: "wallpaper", kind: "action", action: "wallpaper", name: "Theme", parent: "start" },
   { id: "boot-log", kind: "action", action: "boot-log", name: "Boot Log", parent: "start" },
   { id: TRASH, kind: "trash", name: "Trash", parent: null },
 ].map((item) => Object.freeze(item)));
@@ -38,6 +37,8 @@ export function normalise(items) {
   for (const raw of items) {
     if (!raw || typeof raw.id !== "string" || seen.has(raw.id) || !KINDS.has(raw.kind) || !clean(raw.name)) continue;
     if (raw.kind === "trash" && raw.id !== TRASH) continue;
+    // Q's icon, on desktops kept before Q became the orb in the corner.
+    if (raw.kind === "app" && raw.app === "assistant") continue;
     seen.add(raw.id);
     const item = { id: raw.id, kind: raw.kind, name: clean(raw.name), parent: typeof raw.parent === "string" ? raw.parent : null };
     if (raw.kind === "app") item.app = String(raw.app ?? "");
@@ -198,6 +199,12 @@ export function startDesk({ layer, windows, actions = {}, key = () => null }) {
     const box = document.createElement("span");
     const kind = item.kind === "trash" ? (childrenOf(items, TRASH).length ? "trash full" : "trash") : item.kind;
     box.className = `glyph ${kind} ${item.app ?? item.action ?? ""}`;
+    // Q's icon is its orb.
+    if (item.app === "assistant") {
+      box.className = "glyph q";
+      box.append(Object.assign(document.createElement("img"), { src: "./q/orb-192.webp", alt: "", draggable: false }));
+      return box;
+    }
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("aria-hidden", "true");
     const use = document.createElementNS(svgNS, "use");
@@ -354,7 +361,7 @@ export function startDesk({ layer, windows, actions = {}, key = () => null }) {
         change(items.map((i) => { const n = order.indexOf(i); return n < 0 ? i : { ...i, cell: [Math.floor(n / r), n % r] }; }));
       } },
       "-",
-      { label: "Change Wallpaper…", run: () => actions.wallpaper?.() },
+      { label: "Change Theme…", run: () => actions.wallpaper?.() },
       { label: "Show Desktop", disabled: !windows.count(), run: () => windows.showDesktop() },
     ] : []),
   ];
@@ -461,5 +468,19 @@ export function startDesk({ layer, windows, actions = {}, key = () => null }) {
     load,
     open,
     items: () => items.map((i) => ({ ...i })),
+    /** Open an item by its name, as Q is asked to: one on the desktop first, then anywhere not in the Trash. */
+    openNamed(name) {
+      const n = String(name).toLowerCase();
+      const found = items.find((i) => i.parent === null && i.name.toLowerCase() === n) ?? items.find((i) => i.name.toLowerCase() === n && !inside(items, i.id, TRASH));
+      if (found) open(found.id);
+      return Boolean(found);
+    },
+    /** A new folder on the desktop, named, as Q is asked to. Gives its name. */
+    newFolder(name = "") {
+      const made = newFolder(items, null);
+      change(name ? rename(made.items, made.id, name) : made.items);
+      return itemOf(made.id)?.name ?? "";
+    },
+    emptyTrash: () => change(emptyTrash(items)),
   };
 }

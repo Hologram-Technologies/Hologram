@@ -58,7 +58,7 @@ export function snapAt(px, py, view, edge = 18, corner = 90) {
 
 /** The apps the desktop opens, in dock order. */
 export const APPS = Object.freeze([
-  { id: "assistant", title: "Assistant", url: "./agents.html", icon: "#i-spark" },
+  { id: "assistant", title: "Q", url: "./agents.html", icon: "#i-spark" }, // Q's own window: the whole conversation and its agents
   { id: "editor", title: "Code Editor", url: "./space.html#new", icon: "#i-code" },
   { id: "projects", title: "Projects", url: "./space.html", icon: "#i-folder" },
   { id: "console", title: "System Console", url: "./console.html", icon: "#i-terminal" },
@@ -66,7 +66,7 @@ export const APPS = Object.freeze([
 export const appOf = (id) => APPS.find((app) => app.id === id) ?? null;
 
 /**
- * Which app a link of this site opens in: the Assistant for agents.html, the Code Editor for space.html with a
+ * Which app a link of this site opens in: Q's window for agents.html, the Code Editor for space.html with a
  * project or #new, Projects for space.html with nothing named, the System Console for console.html. Null for a link
  * that leaves this site, or for this site's root (the desktop itself).
  */
@@ -324,8 +324,12 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
   };
 
   /** Open a view the desktop draws itself (a folder): `body` is its content. Brings it forward when it is open. */
-  const openView = ({ id, title, body, onClose }) => {
-    if (!open.has(id)) { const win = make({ id, title, body, onClose }, null); win.el.style.left = `${win.box.x}px`; }
+  const openView = ({ id, title, body, onClose, size = null }) => {
+    if (!open.has(id)) {
+      const win = make({ id, title, body, onClose }, null);
+      // A window of a given size (a settings or an about window) opens centred, as such windows do.
+      if (size) { const a = area(); win.box = fit({ x: a.x + (a.w - size.w) / 2, y: a.y + Math.max(0, (a.h - size.h) / 2.4), w: size.w, h: size.h }, a); }
+    }
     focus(id);
   };
   /** A window's new title (a folder renamed). */
@@ -361,6 +365,12 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
       if (id === here && link.target !== "_blank") return;
       event.preventDefault();
       follow(link.href);
+    }, true);
+    // Q is a key away everywhere: Ctrl+Shift+Space inside an app's page opens it too.
+    doc.addEventListener("keydown", (event) => {
+      if (event.code !== "Space" || !event.shiftKey || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+      event.preventDefault();
+      dispatchEvent(new CustomEvent("q:toggle"));
     }, true);
     const own = win.open?.bind(win);
     win.open = (href, ...rest) => (href && follow(String(href)) ? null : own?.(href, ...rest));

@@ -4,6 +4,7 @@
 // GET /search?q=&page= gives nine photos, GET /image?src=&w= the photo sized for this screen, POST /use?id= tells Unsplash
 // it was set, as its guidelines ask. The choice is kept in this browser; each photo names its photographer.
 
+import { PHOTO_MAX, photoWidth } from "./device.mjs";
 export const PROXY = "https://prism-unsplash.trinity-03d.workers.dev/";
 const KEY = "holo.wallpaper";
 const UTM = "utm_source=hologram&utm_medium=referral";
@@ -20,19 +21,19 @@ export const FEATURED = [
   {"id": "0wFwSZn6I-I", "image": "https://images.unsplash.com/photo-1709625862266-014ef072fd93?ixid=M3w4OTc5NTl8MHwxfGFsbHx8fHx8fHx8fDE3OTQwNTIyMTJ8&ixlib=rb-4.1.0", "color": "#262626", "alt": "Dark curved forms in soft light", "name": "Pawel Czerwinski", "user": "pawel_czerwinski", "page": "https://unsplash.com/photos/a-black-and-white-photo-of-a-curved-object-0wFwSZn6I-I"},
 ];
 
-/** The wallpaper a first session starts with, until the person chooses: snow mountains under the stars. */
-export const DEFAULT = Object.freeze({ id: "phIFdC6lA4E", image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHwxfHxtb3VudGFpbnMlMjBuaWdodCUyMHNreXxlbnwxfDB8fHwxNzk2Mzg4MTc2fDA&ixlib=rb-4.1.0", color: "#0c2659", alt: "Snow mountains under the stars", name: "Benjamin Voros", user: "vorosbenisop", page: "https://unsplash.com/photos/snow-mountain-under-stars-phIFdC6lA4E" });
+/** The wallpaper a first session starts with, until the person chooses: Earth at night from orbit (NASA). */
+export const DEFAULT = Object.freeze({ id: "Q1p7bh3SHj8", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHw1fHxzcGFjZXxlbnwxfDB8fHwxNzk0MDU1OTU2fDA&ixlib=rb-4.1.0", color: "#0c2626", alt: "City lights across Earth at night, from orbit", name: "NASA", user: "nasa", page: "https://unsplash.com/photos/photo-of-outer-space-Q1p7bh3SHj8" });
 
 /** The local file of a featured photo, or null. */
 export const localOf = (photo, thumb = false) => (FEATURED.some((f) => f.id === photo?.id) ? `./frame/published/backdrops/${photo.id}${thumb ? "-thumb" : ""}.jpg` : null);
 
-/** The proxy's address for a photo at `width` pixels (and `height`, to crop), never past Unsplash's 5120. */
+/** The proxy's address for a photo at `width` pixels (and `height`, to crop), never past 8K (PHOTO_MAX); a photo is never made larger than its original. */
 export function sized(photo, width, height = null, format = "webp") {
-  const w = Math.max(64, Math.min(5120, Math.round(width)));
+  const w = Math.max(64, Math.min(PHOTO_MAX, Math.round(width)));
   const url = new URL("image", PROXY);
   url.searchParams.set("src", photo.image);
   url.searchParams.set("w", String(w));
-  if (height) url.searchParams.set("h", String(Math.max(64, Math.min(5120, Math.round(height)))));
+  if (height) url.searchParams.set("h", String(Math.max(64, Math.min(PHOTO_MAX, Math.round(height)))));
   // A wallpaper at near the best quality Unsplash renders (95 is its most); a thumbnail lighter.
   url.searchParams.set("q", height ? "70" : "92");
   url.searchParams.set("fm", format);
@@ -62,6 +63,12 @@ export async function search(query, page = 1, { fetch = globalThis.fetch } = {})
   return { photos: (body.photos ?? []).map(photoOf).filter(Boolean), more: Boolean(body.more) };
 }
 
+/** The theme: "immersive" (a photo), "dark" or "light". Kept on this device; immersive until chosen. */
+export const THEMES = Object.freeze(["immersive", "dark", "light"]);
+const THEME = "holo.theme";
+export const themeOf = (value) => (THEMES.includes(value) ? value : "immersive");
+export const savedTheme = () => { try { return themeOf(localStorage.getItem(THEME)); } catch { return "immersive"; } };
+
 export const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; } };
 /** Whether the person ever chose (a photo, or None). */
 export const chosen = () => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } };
@@ -75,20 +82,34 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
   const input = $("wall-search");
   const note = $("wall-note");
   const more = $("wall-more");
-  let query = "", page = 1, asked = 0;
+  let query = "", page = 1, asked = 0, current = null;
+
+  // The theme: Immersive shows the photo; Dark and Light a plain desktop, and Light the system's light surfaces.
+  const modes = [...document.querySelectorAll(".theme-modes [data-theme]")];
+  const applyTheme = (theme) => {
+    theme = themeOf(theme);
+    document.documentElement.dataset.theme = theme;
+    for (const b of modes) b.setAttribute("aria-checked", String(b.dataset.theme === theme));
+    credit.hidden = theme !== "immersive" || !current;
+    $("theme-credit").hidden = theme !== "immersive" || !current;
+  };
+  const setTheme = (theme) => { try { localStorage.setItem(THEME, themeOf(theme)); } catch { /* this visit only */ } applyTheme(theme); };
+  for (const b of modes) b.addEventListener("click", () => setTheme(b.dataset.theme));
 
   // Show a photo: the local copy first when there is one, then the photo at this screen's own pixels.
   const show = (photo) => {
+    current = photo;
     if (!photo) {
       wall.style.backgroundImage = "";
       wall.dataset.on = "";
       credit.hidden = true;
+      $("theme-credit").hidden = true;
       return;
     }
     wall.style.backgroundColor = photo.color;
     const local = localOf(photo);
-    // Every physical pixel of this screen, either way round, as wide as Unsplash renders (5120).
-    const full = sized(photo, Math.max(screen.width, screen.height * 16 / 10) * devicePixelRatio, null);
+    // Every physical pixel of this screen, either way round (device.mjs), up to the photo's own size.
+    const full = sized(photo, photoWidth({ width: screen.width, height: screen.height, dpr: devicePixelRatio }), null);
     if (local) wall.style.backgroundImage = `url("${local}")`;
     const img = new Image();
     img.decoding = "async";
@@ -99,9 +120,16 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
     who.textContent = photo.name;
     who.href = `https://unsplash.com/@${encodeURIComponent(photo.user)}?${UTM}`;
     $("credit-site").href = `https://unsplash.com/?${UTM}`;
-    credit.hidden = false;
+    const name = $("theme-credit-name");
+    name.textContent = photo.name;
+    name.href = who.href;
+    $("theme-credit-site").href = `https://unsplash.com/?${UTM}`;
+    credit.hidden = savedTheme() !== "immersive";
+    $("theme-credit").hidden = credit.hidden;
   };
   const choose = (photo) => {
+    // Picking a photo is choosing Immersive.
+    if (photo) setTheme("immersive");
     save(photo ?? "none");
     show(photo);
     for (const tile of grid.querySelectorAll("button")) tile.setAttribute("aria-pressed", String(tile.dataset.id === (photo?.id ?? "")));
@@ -127,7 +155,7 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
   };
   const featured = () => {
     query = ""; page = 1; asked += 1;
-    grid.replaceChildren(tile(null), ...FEATURED.map(tile));
+    grid.replaceChildren(...FEATURED.map(tile));
     note.textContent = "Featured";
     more.hidden = false;
   };
@@ -159,7 +187,11 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
   $("wallpaper").addEventListener("toggle", (event) => { if (event.newState === "open" && !grid.children.length) featured(); if (event.newState === "open") input.focus(); });
 
   show(photoOf(saved()));
+  applyTheme(savedTheme());
   return {
+    /** Dark, Light or Immersive, as Q is asked to. */
+    setTheme,
+    theme: () => savedTheme(),
     /**
      * A desktop is never bare: a session with no choice made yet starts on DEFAULT, or, with no network, on the first
      * featured photo, which this site serves.
@@ -167,6 +199,15 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
     session(on) {
       if (chosen()) return;
       show(on ? (navigator.onLine ? DEFAULT : FEATURED[0]) : null);
+    },
+    /** Shown somewhere new (its own window): the featured photos, and the search ready to type in. */
+    prepare() { if (!grid.children.length) featured(); input.focus(); },
+    /** Q's "change the wallpaper to the ocean": the best photo for `topic`, chosen as if picked. Gives it, or null. */
+    async find(topic) {
+      const { photos } = await search(topic, 1, { fetch });
+      const photo = photos[0] ?? null;
+      if (photo) choose(photo);
+      return photo;
     },
   };
 }

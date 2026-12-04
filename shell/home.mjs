@@ -14,6 +14,10 @@ import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
 import { startWindows } from "./wm.mjs";
 import { startDesk } from "./desk.mjs";
+import { startQ } from "./q.mjs";
+import { desktopLocks } from "./polite-locks.mjs";
+import { startPanels, PANELS } from "./panels.mjs";
+import { device, deviceRows } from "./device.mjs";
 import { startEnterprise } from "./enterprise.mjs";
 import { startFeedback } from "./feedback.mjs";
 
@@ -64,7 +68,8 @@ export async function verifyBoot(decisions, write, badge, { runtime = () => impo
     const { labelOf } = await runtime();
     const label = labelOf ? labelOf(bytes) : null;
     if (label && label !== pin.holo) throw new Error(`the boot app's bytes are ${label}, not the pinned ${pin.holo}`);
-    const h = await holospace(() => openHolospace({ reprove: "pinned" }));
+    // The desktop only reads here: the store's lock is the apps' (polite-locks.mjs), given back once checked.
+    const h = await holospace(() => openHolospace({ reprove: "pinned", locks: desktopLocks }));
     const opened = await h.open(bytes);
     if (opened.verdict !== "verified") throw new Error(`the kernel's verdict on the boot app is ${opened.verdict}${opened.error ? ` (${opened.error})` : ""}`);
     write("ok", `Verified boot app ${pin.holo.slice(0, 19)}… with the Holospace kernel: ${opened.vectors?.length ?? 0} examples replayed.`);
@@ -78,8 +83,10 @@ export async function verifyBoot(decisions, write, badge, { runtime = () => impo
     }
     write("ok", `Every boot decision (${same}) is the verified app's own answer. ${Math.round(performance.now() - t)} ms after first paint.`);
     say("ok", "Verified");
+    desktopLocks.release();
     return { verified: true, decisions: same };
   } catch (error) {
+    desktopLocks.release();
     write("fail", `Boot not verified: ${error?.message ?? error}`);
     say("fail", "Not verified");
     return { verified: false, reason: String(error?.message ?? error) };
@@ -284,17 +291,17 @@ function boot() {
   const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
   // The desktop's icons: apps, folders and a Trash, kept per account like the windows (desk.mjs).
-  const pop = (id) => () => { try { document.getElementById(id).showPopover(); } catch { /* already open */ } };
   const desk = startDesk({
     layer: document.getElementById("desk"),
     windows,
     key: () => (keyOf(who) ? keyOf(who).replace("holo.windows:", "holo.desktop:") : null),
     actions: {
-      about: pop("about"),
-      pricing: pop("pricing"),
-      feedback: () => document.querySelector("[data-feedback]")?.click(),
-      wallpaper: () => document.querySelector('[data-do="wallpaper"]')?.click(),
-      "boot-log": () => document.querySelector('[data-do="boot-log"]')?.click(),
+      // Each opens its window (panels, below, made once the desktop is up).
+      about: () => panels.open("about"),
+      pricing: () => panels.open("pricing"),
+      feedback: () => panels.open("feedback"),
+      wallpaper: () => panels.open("wallpaper"),
+      "boot-log": () => panels.open("boot-log"),
     },
   });
   const login = startLogin({
@@ -349,6 +356,9 @@ function boot() {
       windows.launch(link.dataset.app);
     });
   }
+  // What this device can do (device.mjs), found once: the GPU, the display's pixels, range and refresh.
+  let deviceFacts = null;
+  device().then((facts) => { deviceFacts = facts; }).catch(() => {});
   const systemFacts = () => {
       const proof = document.getElementById("proof").dataset;
       return [
@@ -360,9 +370,18 @@ function boot() {
         ["Processors", String(navigator.hardwareConcurrency || 1)],
         ...(navigator.deviceMemory ? [["Memory", `${navigator.deviceMemory} GB or more`]] : []),
         ["Screen", `${screen.width} × ${screen.height} at ${devicePixelRatio}×`],
+        ...deviceRows(deviceFacts),
       ];
   };
   startDesktop({ showLog: () => toggle(true), status: systemFacts });
+  // The menus' own items open in windows of their own once the desktop is the person's (panels.mjs).
+  const panels = startPanels({ windows, facts: systemFacts, prepare: { wallpaper: () => wallpaper.prepare() } });
+  const pop = (id) => { if (document.body.classList.contains("in-session") && PANELS[id]) panels.open(id); else try { document.getElementById(id).showPopover(); } catch { /* open */ } };
+  // Q, the voice assistant: its orb in the corner, and the desktop's acts in its hands (q.mjs).
+  startQ({
+    desktop: { windows, desk, wallpaper, panels, facts: systemFacts, pop, click: (selector) => document.querySelector(selector)?.click() },
+    runtime: () => holospace(() => import("./holospace.bundle.mjs").then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))),
+  });
   // Feedback: a short sheet, finished as a filled-in GitHub issue (feedback.mjs).
   startFeedback({ facts: systemFacts });
 }

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net https://unpkg.com https://raw.githubusercontent.com http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -74,7 +74,9 @@
   <div id="m-holo" class="pop pop-menu" popover>
     <ul class="menu">
       <li><button type="button" data-do="about-computer"><b>About this computer</b></button></li>
-      <li><button type="button" data-do="wallpaper"><b>Wallpaper…</b></button></li>
+      <li><button type="button" data-do="wallpaper"><b>Theme…</b></button></li>
+      <li class="sep"></li>
+      <li><button type="button" data-q><b>Ask Q</b><kbd>Ctrl Shift Space</kbd></button></li>
       <li class="sep"></li>
       <li><button type="button" data-do="lock"><b>Lock</b></button></li>
       <li><button type="button" data-do="restart"><b>Restart</b></button></li>
@@ -99,7 +101,7 @@
   <div id="m-view" class="pop pop-menu" popover>
     <ul class="menu">
       <li><button type="button" data-do="fullscreen" id="full-btn"><b>Full screen</b></button></li>
-      <li><button type="button" data-do="wallpaper"><b>Wallpaper…</b></button></li>
+      <li><button type="button" data-do="wallpaper"><b>Theme…</b></button></li>
       <li><button type="button" data-win="desktop"><b>Show desktop</b></button></li>
     </ul>
   </div>
@@ -143,7 +145,7 @@
   <div id="apps" class="pop pop-menu" popover>
     <input id="app-search" type="search" placeholder="Search applications" autocomplete="off" spellcheck="false" aria-label="Search applications">
     <ul id="app-list" class="menu">
-      <li><a href="./agents.html" data-app="assistant" data-terms="build assistant ai agent new project chat"><b>Assistant</b><small>Describe what to build</small></a></li>
+      <li><a href="./agents.html" data-app="assistant" data-terms="q assistant build ai agent agents new project chat"><b>Q</b><small>Ask, build, or put agents to work</small></a></li>
       <li><a href="./space.html#new" data-app="editor" data-terms="editor code ide project files"><b>Code Editor</b><small>Models, files and diffs</small></a></li>
       <li><a href="./space.html" data-app="projects" data-terms="projects recent files open"><b>Projects</b><small>Open a recent project</small></a></li>
       <li><a href="./console.html" data-app="console" data-terms="console system kernel apps open holo"><b>System Console</b><small>Open and run apps</small></a></li>
@@ -165,10 +167,17 @@
 
 
   <div id="wallpaper" class="pop pop-right pop-wide" popover>
-    <input id="wall-search" type="search" placeholder="Search photos on Unsplash" autocomplete="off" spellcheck="false" aria-label="Search photos">
+    <p class="theme-title">Theme</p>
+    <div class="theme-modes" role="radiogroup" aria-label="Theme">
+      <button type="button" role="radio" data-theme="immersive" aria-checked="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-image"/></svg>Immersive</button>
+      <button type="button" role="radio" data-theme="dark" aria-checked="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 9.6A5.5 5.5 0 1 1 6.4 3a4.4 4.4 0 0 0 6.6 6.6z" fill="none" stroke-width="1.4" stroke-linejoin="round"/></svg>Dark</button>
+      <button type="button" role="radio" data-theme="light" aria-checked="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8" fill="none" stroke-width="1.4"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1" fill="none" stroke-width="1.4" stroke-linecap="round"/></svg>Light</button>
+    </div>
+    <label class="wall-search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" fill="none" stroke-width="1.5" stroke-linecap="round"/></svg><input id="wall-search" type="search" placeholder="Search Unsplash" autocomplete="off" spellcheck="false" aria-label="Search Unsplash"></label>
     <p id="wall-note" class="pop-title"></p>
     <div id="wall-grid" class="wall-grid"></div>
     <button type="button" id="wall-more" class="link">More</button>
+    <p id="theme-credit" class="theme-credit" hidden>Photo by <a id="theme-credit-name" target="_blank" rel="noopener"></a> on <a id="theme-credit-site" target="_blank" rel="noopener">Unsplash</a></p>
   </div>
 
 
@@ -232,6 +241,27 @@
 </div>
 <div id="desk" role="group" aria-label="Desktop"></div>
 <div id="windows" aria-live="off"></div>
+
+<button type="button" id="q-btn" class="q-corner" aria-label="Ask Q" title="Ask Q (Ctrl+Shift+Space)">
+  <span class="q-orb" aria-hidden="true"><img src="./q/orb-192.webp" alt="" draggable="false"><canvas></canvas></span>
+</button>
+<section id="q" class="q-sheet" aria-label="Q" data-mode="idle" hidden>
+  <div class="q-center">
+    <span class="q-halo" aria-hidden="true"></span>
+    <span class="q-orb" aria-hidden="true"><img src="./q/orb-512.webp" alt="" draggable="false"><canvas></canvas></span>
+    <p id="q-state" class="q-state" aria-live="polite"></p>
+    <p id="q-heard" class="q-heard"></p>
+    <p id="q-reply" class="q-reply" aria-live="polite"></p>
+  </div>
+  <div class="q-bottom">
+    <div id="q-ask" class="q-ask" hidden><span>Q's voice stays on this device<span class="q-size" id="q-size"></span></span><button type="button" id="q-get">Get voice</button></div>
+    <form id="q-form" class="q-form" autocomplete="off">
+      <button type="button" id="q-mic" class="q-mic" aria-label="Talk to Q" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <input id="q-input" name="q" type="text" placeholder="Ask Q" enterkeyhint="send" spellcheck="false" aria-label="Ask Q">
+      <button type="button" id="q-wake" class="q-wake" aria-pressed="false" title="Listen for “Hey Q”, even with Q closed">Hey Q</button>
+    </form>
+  </div>
+</section>
 
 <section id="login" aria-label="Sign in" hidden>
   <div class="login-card">

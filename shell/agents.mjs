@@ -149,11 +149,22 @@ async function choose(id) {
   shown();
 }
 
+// A question handed over in the address (#ask=…): the desktop's Q sends what it cannot do itself here. It is put to
+// the agent as if typed, once, and the address is cleared so a reload does not ask it again.
+function askFromAddress() {
+  const asked = new URLSearchParams(location.hash.slice(1)).get("ask");
+  if (!asked?.trim() || !state.ready) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  post({ type: "new", prompt: asked.trim().slice(0, 4000) });
+}
+window.addEventListener("hashchange", askFromAddress);
+
 async function fromPanel(m) {
   try {
     if (m.type === "ready") {
       state.ready = true;
       shown();
+      askFromAddress();
       const mine = state.h ? await settingsFor(state.h, state.open?.id ?? HOME).catch(() => null) : null;
       if (mine?.models?.length) post({ type: "models", models: mine.models.map((x) => x.model) });
     } else if (m.type === "send") {

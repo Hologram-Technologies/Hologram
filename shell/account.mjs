@@ -23,6 +23,7 @@ const dec = new TextDecoder();
 
 let module = null;
 /** Prism ID itself, the module the frame pins (frame/source/identity/prism-id.mjs, from stitch, stitch.lock). */
+import { desktopLocks } from "./polite-locks.mjs";
 export const prismId = () => (module ??= import("./frame/source/identity/prism-id.mjs").catch((error) => { module = null; throw error; }));
 
 export const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -201,7 +202,7 @@ const parse = (bytes) => { try { return JSON.parse(new TextDecoder().decode(byte
 export const LINK_PEER = Object.freeze({ party: "guest", invite: "live", fresh: "yes", privacy: "open", asker: "person" });
 
 /** The network a link travels: the person's relay and the net kernel. Refused when the person turned relaying off. */
-export async function network({ open = () => import("./holospace.bundle.mjs").then((m) => m.openHolospace({ reprove: "pinned" })) } = {}) {
+export async function network({ open = () => import("./holospace.bundle.mjs").then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks })) } = {}) {
   const [Prism, h, { readRelay }, { netKernel }] = await Promise.all([prismId(), holospace(open), import("./relay.mjs"), import("./net-kernel.mjs")]);
   const { relay } = await readRelay(h.store);
   if (!relay) throw err("account.offline", "Device linking is off in this browser's network settings.");

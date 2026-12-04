@@ -16,12 +16,12 @@ test("a photo is kept only as the proxy shapes it, from Unsplash's own image hos
   assert.equal(photoOf({ ...unsplash, page: "javascript:alert(1)" }).page, "https://unsplash.com/");
 });
 
-test("a photo is asked of the proxy at this screen's pixels, never past 5120", () => {
-  const url = new URL(sized(unsplash, 2560 * 2));
+test("a photo is asked of the proxy at this screen's pixels, never past 8K", () => {
+  const url = new URL(sized(unsplash, 4096 * 2));
   assert.equal(url.origin + "/", PROXY);
   assert.equal(url.pathname, "/image");
   assert.equal(url.searchParams.get("src"), unsplash.image);
-  assert.equal(url.searchParams.get("w"), "5120");
+  assert.equal(url.searchParams.get("w"), "7680");
   assert.equal(url.searchParams.get("fm"), "webp");
   assert.equal(new URL(sized(unsplash, 360, 225)).searchParams.get("h"), "225");
 });
@@ -53,5 +53,5 @@ test("every featured photo is served from this site, with its thumbnail, and is 
 test("a first session's wallpaper is a well-formed Unsplash photo, credited", async () => {
   const { DEFAULT } = await import("../wallpaper.mjs");
   assert.deepEqual(photoOf(DEFAULT), DEFAULT);
-  assert.equal(DEFAULT.name, "Benjamin Voros");
+  assert.equal(DEFAULT.name, "NASA");
 });
