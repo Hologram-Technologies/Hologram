@@ -225,6 +225,39 @@ const SHIM = `(() => {
     }, 0);
   });
   parent.postMessage({ holospaceAsks: "theme" }, "*");
+  // The page read and acted on from above (driveView): what a person would see and could press, and nothing else.
+  // { holospaceDrive: id, op: "read" } answers the page's text, its title, and its controls, each with a number;
+  // "press" and "type" take a number from the last read. Only the shell's page above is heard. The page's own
+  // script shares this frame, so what is answered is the page's word, never the shell's: it is read as content.
+  let driven = [];
+  const nameOf = (node) => String(node.getAttribute("aria-label") || node.innerText || node.value || node.getAttribute("placeholder") || node.getAttribute("name") || node.getAttribute("title") || "").trim().slice(0, 120);
+  addEventListener("message", (event) => {
+    const d = event.data;
+    if (!above(event.source) || typeof d !== "object" || d === null || typeof d.holospaceDrive !== "number") return;
+    const answer = (fields) => parent.postMessage({ holospaceDriven: d.holospaceDrive, ...fields }, "*");
+    try {
+      if (d.op === "read") {
+        driven = [...document.querySelectorAll("button, a[href], input, select, textarea, [role=button], [role=link], [role=checkbox], [role=tab]")].filter((node) => !node.disabled && node.type !== "hidden" && node.getClientRects().length > 0).slice(0, 200);
+        answer({ ok: true, title: String(document.title).slice(0, 200), text: String(document.body ? document.body.innerText : "").slice(0, 20000),
+          controls: driven.map((node, n) => ({ n, kind: node.tagName.toLowerCase(), type: String(node.type || node.getAttribute("role") || "").slice(0, 20), name: nameOf(node), ...(node.tagName === "INPUT" && node.type !== "password" || node.tagName === "TEXTAREA" || node.tagName === "SELECT" ? { value: String(node.value).slice(0, 200) } : {}) })) });
+        return;
+      }
+      const node = driven[d.n];
+      if (!node || !node.isConnected) { answer({ ok: false, error: "no such control: read the page again" }); return; }
+      if (d.op === "press") { node.click(); answer({ ok: true }); return; }
+      if (d.op === "type") {
+        if (!(node.tagName === "INPUT" || node.tagName === "TEXTAREA")) { answer({ ok: false, error: "that control takes no text" }); return; }
+        if (node.type === "password") { answer({ ok: false, error: "a password field is not typed into" }); return; }
+        const proto = node.tagName === "INPUT" ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, "value").set.call(node, String(d.text).slice(0, 4000));
+        node.dispatchEvent(new Event("input", { bubbles: true }));
+        node.dispatchEvent(new Event("change", { bubbles: true }));
+        answer({ ok: true });
+        return;
+      }
+      answer({ ok: false, error: "not a thing the page can be asked" });
+    } catch (error) { answer({ ok: false, error: String(error && error.message || error).slice(0, 200) }); }
+  });
   // A link out of the page. The frame may open nothing itself (no pop-ups, no top-level navigation), so a click on an
   // https link the page did not handle asks the shell instead, { holospaceOpens: href }, and the shell decides.
   addEventListener("click", (event) => {
@@ -483,6 +516,36 @@ export function serveTheme(frame, { root = document.documentElement } = {}) {
   const scope = windowOf(frame);
   scope.addEventListener("message", onMessage);
   return () => { watch.disconnect(); frame.removeEventListener("load", onLoad); scope.removeEventListener("message", onMessage); };
+}
+
+/**
+ * The mounted View of `frame`, read and acted on from the page that holds it (the SHIM answers): for the agent's
+ * browser tool (agent-drive.mjs), which asks the drive word first. Gives { read() -> { title, text, controls },
+ * press(n), type(n, text) }; each refuses view.silent when the page does not answer within `wait` ms (no View is
+ * mounted, or it is busy), and view.refused with the page's own reason. What comes back is the View's word: content
+ * from another publisher's page, to be treated as untrusted.
+ */
+export function driveView(frame, { wait = 5000 } = {}) {
+  let seq = 0;
+  const ask = (op, fields = {}) => new Promise((resolve, reject) => {
+    const id = (seq += 1);
+    const scope = windowOf(frame);
+    const done = (act) => { clearTimeout(timer); scope.removeEventListener("message", onMessage); act(); };
+    const onMessage = (event) => {
+      if (event.source !== frame.contentWindow || typeof event.data !== "object" || event.data === null || event.data.holospaceDriven !== id) return;
+      const d = event.data;
+      done(() => (d.ok === true ? resolve(d) : reject(Object.assign(new Error(String(d.error ?? "the page refused").slice(0, 200)), { code: "view.refused" }))));
+    };
+    const timer = setTimeout(() => done(() => reject(Object.assign(new Error("the app's View did not answer"), { code: "view.silent" }))), wait);
+    scope.addEventListener("message", onMessage);
+    try { frame.contentWindow.postMessage({ holospaceDrive: id, op, ...fields }, "*"); } catch { done(() => reject(Object.assign(new Error("no View is mounted"), { code: "view.silent" }))); }
+  });
+  const text = (value, most) => String(value ?? "").slice(0, most);
+  return {
+    read: async () => { const d = await ask("read"); return { title: text(d.title, 200), text: text(d.text, 20000), controls: (Array.isArray(d.controls) ? d.controls : []).slice(0, 200).map((c, n) => ({ n, kind: text(c?.kind, 20), type: text(c?.type, 20), name: text(c?.name, 120), ...(typeof c?.value === "string" ? { value: text(c.value, 200) } : {}) })) }; },
+    press: async (n) => { await ask("press", { n: Number(n) | 0 }); return { pressed: Number(n) | 0 }; },
+    type: async (n, value) => { await ask("type", { n: Number(n) | 0, text: text(value, 4000) }); return { typed: Number(n) | 0 }; },
+  };
 }
 
 /**

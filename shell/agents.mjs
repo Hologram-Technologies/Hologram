@@ -15,11 +15,16 @@ import { openHolospace, labelOf } from "./holospace.mjs";
 import { pageAgent } from "./agent-host.mjs";
 import { prismExec } from "./agent-prism.mjs";
 import { answer } from "./ide-bridge.mjs";
-import { readSettings, writeSettings } from "./agent-grants.mjs";
+import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
 import { effectiveSettings } from "./agent-policy.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
+import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
+import { aside } from "./agents-aside.mjs";
+import { finder } from "./agents-find.mjs";
+import { editorCheck } from "./agent-lexlean.mjs";
+import { projectIn } from "./toolchain.mjs";
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
@@ -39,8 +44,11 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { HOME, h: null, toolchain: null, vault: null, open: null, voice: null, sent: 0, ready: false };
-globalThis.holospaceHome = state;
+const state = { HOME, h: null, toolchain: null, vault: null, open: null, voice: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
+// The page's state is not offered as a global: the chat's frame is a page of this same origin, and a global would
+// put the vault and the store one property away from any script that ever ran there. A test on a loopback address
+// is given it, to read what the page did.
+if (/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) globalThis.holospaceHome = state;
 
 async function library() {
   state.h ??= await openHolospace({ reprove: "pinned" });
@@ -79,7 +87,8 @@ async function projectFor(id, firstWords) {
     if (ran.status !== 0) throw Object.assign(new Error(`init did not finish: ${out.join("").slice(-300)}`), { code: "home.init" });
     // A new project begins with the settings the person gave on this page: their own grants, on their own start.
     const mine = await readSettings(h.store, HOME);
-    if (mine && !(await readSettings(h.store, space.id))) await writeSettings(h.store, space.id, mine);
+    // Begun here by init from the person's own words, the project's files are the person's: trusted.
+    if (mine && !(await readSettings(h.store, space.id))) await writeSettings(h.store, space.id, { ...mine, trust: "granted" });
     remember([{ id, name, at: Date.now(), chats: [] }, ...remembered().filter((p) => p.id !== id)]);
   }
   // The agent's verbs run in a project holospace of its own, never in the person's workspace (agent-host.mjs execFor).
@@ -88,14 +97,26 @@ async function projectFor(id, firstWords) {
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${own}"\n`) } });
     return prismExec({ project, shell: project.shell({ toolchain: state.toolchain }), branch });
   };
-  const { ai, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor });
+  // LexLean on the person's own files as they stand (agent-lexlean.mjs), as the editor has it: for the File tab of
+  // the right panel, and for Tab's check where an editor is attached. The project is the folder that holds a model.
+  const projectOf = async (path) => {
+    const parts = String(path).split("/").slice(0, -1);
+    for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(space.workspace, dir)).error) return dir; }
+    return null;
+  };
+  const check = editorCheck({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), explain: (codes) => state.toolchain.explain(codes), projectOf });
+  const setTrust = trustSetter(h, space);
+  const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check });
+  const ai = Object.freeze({ ...agent, setTrust });
   return { id, name, space, ai, live };
 }
 
 // ---- the panel, served as the editor's extension serves it ----------------------------------------------------------
 const frame = () => $("chat").contentWindow;
 const post = (message) => frame().postMessage(message, location.origin);
-const door = (call, args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, voice: state.voice, notify: (value) => post({ type: "stream", ...value }) }, call, [args]);
+// (With no project open, a call is refused as a promise is, so whoever asked can catch it: while one project is being
+// left for another there is a moment with none.)
+const door = (call, args) => (!state.open ? Promise.reject(Object.assign(new Error("no project is open"), { code: "home.project" })) : answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, voice: state.voice, notify: (value) => post({ type: "stream", ...value }) }, call, [args]));
 
 // Talking to the agent (ide-voice.mjs; docs/SPEECH-TO-SPEECH.md): the panel's one microphone button. This page holds
 // the microphone, the speech engines and the speaker, as space.html does for the editor, and they are loaded only at
@@ -111,22 +132,27 @@ const voiceOf = () => (voiceOpening ??= (async () => {
 const talk = async (args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open?.space.workspace ?? null, storage: state.open?.space.storage ?? null }, build: {}, ai: state.open?.ai ?? {}, voice: await voiceOf(), notify: (value) => post({ type: "stream", ...value }) }, "ai.voice", [args]);
 
 async function review() {
+  panel.refresh(); // what the agent's kept changes left in the project
   const files = await door("ai.review", {}).catch(() => []);
   post({ type: "review", files: files.map((f) => ({ path: f.path, added: f.added, removed: f.removed, hunks: f.hunks.length })) });
   return files;
 }
 function shown() {
   const project = state.open;
-  $("title").textContent = project ? project.name : "New chat";
+  // A new chat says nothing at the top; a project's chat is named by its project.
+  $("title").textContent = project ? project.name : "";
   $("ide").href = project ? `./space.html#new=${project.id}` : "./space.html#new";
   $("new-chat").setAttribute("aria-current", project ? "false" : "true");
   const list = remembered();
   const start = $("start");
   start.replaceChildren(new Option("Start from scratch", ""), ...list.map((p) => new Option(p.name, p.id)));
   start.value = project?.id ?? "";
+  $("start-name").textContent = project ? (list.find((p) => p.id === project.id)?.name ?? "This project") : "Start from scratch";
   $("projects").replaceChildren(...list.flatMap((p) => {
     const row = Object.assign(document.createElement("button"), { type: "button", className: "row" });
     row.dataset.project = p.id;
+    // A dot while the agent is working in that project.
+    row.append(Object.assign(document.createElement("span"), { className: "dot", hidden: !state.working.has(p.id), title: "The agent is working" }));
     if (project?.id === p.id) row.setAttribute("aria-current", "true");
     row.append(Object.assign(document.createElement("span"), { className: "name", textContent: p.name }), Object.assign(document.createElement("span"), { className: "age", textContent: ageOf(p.at) }));
     row.addEventListener("click", () => choose(p.id));
@@ -136,10 +162,16 @@ function shown() {
       return chat;
     })];
   }));
+  commands();
+  panel.refresh();
+  $("side-back").disabled = state.at <= 0;
+  $("side-forward").disabled = state.at >= state.visited.length - 1;
   if (state.ready) post({ type: "history", chats: (list.find((p) => p.id === project?.id)?.chats ?? []).map((c) => ({ note: c.title, at: c.at })) });
 }
-async function choose(id) {
+async function choose(id, { visit = true } = {}) {
   if ((state.open?.id ?? "") === id) return;
+  // Back and forward walk the chats visited, as a browser does: a new visit drops what was ahead.
+  if (visit) { state.visited = [...state.visited.slice(0, state.at + 1), id].slice(-50); state.at = state.visited.length - 1; }
   state.open = null;
   if (id !== "") {
     say("Opening the project…");
@@ -149,7 +181,33 @@ async function choose(id) {
   shown();
 }
 
+/** The open project's own commands (.cursor/commands), told to the panel for its / menu. */
+async function commands() {
+  const list = state.open ? await projectCommands(state.open.space.workspace).catch(() => []) : [];
+  if (state.ready) post({ type: "commands", commands: list });
+  // Its skills and custom agents that the extend word let load (agent-extend.mjs), by name; and its hooks, said
+  // once: they are listed and never run.
+  const found = state.open ? await door("ai.extensions", {}).catch(() => null) : null;
+  const loaded = (list) => (list ?? []).filter((e) => e.state === "loaded").map(({ name, description }) => ({ name, description }));
+  if (state.ready) post({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents), asked: [...(found?.skills ?? []), ...(found?.agents ?? [])].filter((e) => e.state === "asked").length, servers: (found?.servers ?? []).filter((e) => e.state === "asked").length });
+  if (found?.hooks?.length && state.hooksSaid !== state.open.id) { state.hooksSaid = state.open.id; say(`This project has ${found.hooks.length} hook${found.hooks.length === 1 ? "" : "s"}. Hooks are not run here: state one as a rule, or as a guarantee of the model.`); }
+}
+
+// Where the panel says an empty chat's composer is: the pickers are put just above it, and back in their row once
+// something has been said.
+function place(m) {
+  const where = $("where");
+  const floating = m.fresh === true && Number.isFinite(m.top) && Number.isFinite(m.left);
+  where.classList.toggle("floating", floating);
+  if (!floating) { where.style.top = where.style.left = where.style.width = ""; return; }
+  const frame = $("chat").getBoundingClientRect(), within = $("main").getBoundingClientRect();
+  where.style.left = `${frame.left - within.left + m.left}px`;
+  where.style.width = `${Math.max(0, frame.width - 2 * m.left)}px`;
+  where.style.top = `${Math.max(0, frame.top - within.top + m.top - where.offsetHeight - 4)}px`;
+}
+
 async function fromPanel(m) {
+  if (m.type === "layout") { place(m); return; }
   try {
     if (m.type === "ready") {
       state.ready = true;
@@ -159,7 +217,8 @@ async function fromPanel(m) {
     } else if (m.type === "send") {
       state.sent += 1;
       // The person's first message begins the project: from scratch, a new Prism app by init; else the one chosen.
-      if (!state.open) { state.open = await projectFor($("start").value, m.text); shown(); }
+      // (A project begun by the first message is where this visit now is, for back and forward.)
+      if (!state.open) { state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); }
       const project = state.open;
       say("");
       const files = (m.context ?? []).filter((c) => typeof c === "string");
@@ -168,9 +227,12 @@ async function fromPanel(m) {
       const list = remembered();
       const mine = list.find((p) => p.id === project.id);
       if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); shown(); }
-      const result = m.mode === "ask"
-        ? await door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice: m.voice === true })
-        : await door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true });
+      state.working.add(project.id); shown();
+      const result = await (m.mode === "ask"
+        ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
+        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })).finally(() => { state.working.delete(project.id); shown(); });
+      // A message sent now was handed to the run under way: it has no answer of its own.
+      if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
       await review();
       shown();
@@ -187,9 +249,9 @@ async function fromPanel(m) {
     else if (m.type === "keepAll" || m.type === "undoAll") {
       const files = await door("ai.review", {});
       for (const f of files) await door("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" });
-      // What the person kept goes to their own stored project, where the editor behind the IDE link reads it. Keeping
-      // a file puts it in the session's live tree (agent-review.mjs); the stored project is the person's, so it is
-      // written here, as the person, file by file: what is there now, or its removal.
+      // What the person kept goes to their own stored project, where the editor behind the IDE link and the panel's
+      // File tab read it. Keeping a file puts it in the session's live tree (agent-review.mjs); the stored project is
+      // the person's, so it is written here, as the person, file by file: what is there now, or its removal.
       if (m.type === "keepAll") {
         const project = state.open;
         for (const f of files) {
@@ -201,7 +263,11 @@ async function fromPanel(m) {
         await door("ai.promote", { accept: true }).catch(() => null);
       }
       await review();
-    } else if (m.type === "consent") await door("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
+    } else if (m.type === "trust") { if (state.open) { await door("ai.trustProject", { trust: m.answer === true }).catch(() => null); await commands(); } }
+    else if (m.type === "stop") await door("ai.stop", {}).catch(() => null);
+    else if (m.type === "fork") { if (state.open) await door("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null); }
+    else if (m.type === "forget") { if (state.open) await door("ai.forget", { chat: m.chat }).catch(() => null); }
+    else if (m.type === "consent") await door("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
     else if (m.type === "restore") { await door("ai.restore", { n: m.n }); await review(); }
     else if (m.type === "open" && state.open) window.open(`./space.html#new=${state.open.id}`, "_blank", "noopener");
   } catch (error) {
@@ -220,7 +286,113 @@ $("chat").src = "./agents-panel.html";
 // Ctrl/Cmd+Shift+Space talks, as in the editor (the extension's holospace.talk), when the page itself has the keys.
 window.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") { event.preventDefault(); post({ type: "talk" }); } });
 $("new-chat").addEventListener("click", () => choose(""));
+// The right panel: the open project's files (with LexLean's word on a model), its shell, and the way to its app.
+const panel = aside({
+  root: $("aside"),
+  project: () => state.open,
+  toolchain: () => state.toolchain,
+  check: (path) => door("ai.check", { path }),
+  projection: (path) => door("ai.projection", { path }),
+  ideLink: () => $("ide").href,
+  walk: (workspace) => walk(workspace, { path: "", limit: 2000 }),
+  onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
+});
+$("aside-toggle").addEventListener("click", () => panel.toggle());
+
+// The sidebar's icons: hide it, search, and back and forward between the chats visited.
+const sideHidden = (on) => { document.body.classList.toggle("side-hidden", on); $("side-show").hidden = !on; };
+$("side-hide").addEventListener("click", () => sideHidden(true));
+$("side-show").addEventListener("click", () => sideHidden(false));
+const step = (by) => { const to = state.at + by; if (to < 0 || to >= state.visited.length) return; state.at = to; choose(state.visited[to], { visit: false }).then(shown); };
+$("side-back").addEventListener("click", () => step(-1));
+$("side-forward").addEventListener("click", () => step(1));
+const find = finder({
+  root: $("find"),
+  sources: () => ({
+    projects: remembered().map((p) => ({ name: p.name, age: ageOf(p.at), chats: (p.chats ?? []).map((c) => c.title), open: () => choose(p.id) })),
+    files: async () => {
+      if (!state.open) return [];
+      const skip = new Set(["node_modules", ".git", ".prism", ".claude", ".agents", "target"]);
+      return (await walk(state.open.space.workspace, { path: "", limit: 2000 })).filter((e) => !e.dir && !e.path.split("/").some((part) => skip.has(part))).map((e) => ({ path: e.path, open: () => panel.openFile(e.path) }));
+    },
+    actions: [
+      { name: "New chat", hint: "", run: () => choose("") },
+      { name: "Customize", hint: "keys, models, MCP servers", run: () => $("customize").click() },
+      { name: panel.isOpen() ? "Hide the panel" : "Show the panel", hint: "files, terminal, app", run: () => panel.toggle() },
+      { name: "Open a terminal", hint: "in the panel", run: () => panel.open("terminal") },
+      { name: "Open in the editor", hint: "IDE ↗", run: () => globalThis.open($("ide").href, "_blank", "noopener") },
+      ...[["plan", "Plan mode"], ["agent", "Agent mode"], ["debug", "Debug mode"], ["ask", "Ask mode"]].map(([id, name]) => ({ name, hint: "mode", run: () => { if (state.ready) post({ type: "mode", id }); } })),
+    ],
+  }),
+});
+$("side-find").addEventListener("click", () => find.open());
 $("start").addEventListener("change", () => choose($("start").value));
+
+// The pickers (docs/GROK-BUILD-OBSERVED.md): each opens a small panel under itself, with a search over what it lists.
+// What is chosen is kept in the page's two selects, as before; the panel is only how a person chooses.
+const SVG = "http://www.w3.org/2000/svg";
+const glyph = (d) => { const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS(SVG, "path"); p.setAttribute("d", d); s.append(p); return s; };
+const TICK = "M5 12.5l4.5 4.5L19 7.5", PLUS = "M12 5v14M5 12h14", FOLDER = "M4 7h6l2 2h8v9H4z", LAPTOP = "M5 6h14v9H5zM3 18h18";
+let picking = null;
+function closePick() {
+  if (!picking) return;
+  $("pick").hidden = true;
+  $("pick-back").hidden = true;
+  picking.setAttribute("aria-expanded", "false");
+  picking = null;
+}
+function openPick(button, { placeholder = null, groups }) {
+  if (picking === button) return closePick();
+  closePick();
+  picking = button;
+  button.setAttribute("aria-expanded", "true");
+  const search = $("pick-search");
+  search.hidden = placeholder === null;
+  search.placeholder = placeholder ?? "";
+  search.value = "";
+  const draw = () => {
+    const wanted = search.value.trim().toLowerCase();
+    const rows = [];
+    for (const group of groups()) {
+      const options = group.options.filter((o) => wanted === "" || o.name.toLowerCase().includes(wanted));
+      if (!options.length) continue;
+      rows.push(Object.assign(document.createElement("h4"), { textContent: group.title }));
+      for (const o of options) {
+        const row = Object.assign(document.createElement("button"), { type: "button", className: "opt" });
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", String(o.chosen === true));
+        row.append(glyph(o.icon), Object.assign(document.createElement("span"), { className: "name", textContent: o.name }));
+        if (o.age) row.append(Object.assign(document.createElement("span"), { className: "age", textContent: o.age }));
+        if (o.chosen) row.append(glyph(TICK));
+        row.addEventListener("click", () => { closePick(); o.pick(); });
+        rows.push(row);
+      }
+    }
+    $("pick-list").replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement("div"), { className: "none", textContent: "Nothing by that name." })]));
+  };
+  search.oninput = draw;
+  draw();
+  const pick = $("pick");
+  pick.hidden = false;
+  $("pick-back").hidden = false; // over the chat's frame, so a press there closes the panel and is not lost in the frame
+  const at = button.getBoundingClientRect(), within = $("main").getBoundingClientRect();
+  pick.style.left = `${Math.max(8, Math.min(at.left - within.left, within.width - pick.offsetWidth - 8))}px`;
+  pick.style.top = `${at.bottom - within.top + 6}px`;
+  (search.hidden ? pick.querySelector(".opt") : search)?.focus({ preventScroll: true });
+}
+$("start-pick").addEventListener("click", () => openPick($("start-pick"), {
+  placeholder: "Search projects…",
+  groups: () => [
+    { title: "Recents", options: [{ name: "Start from scratch", icon: PLUS, chosen: !state.open, pick: () => choose("") }] },
+    { title: "Projects", options: remembered().map((p) => ({ name: p.name, icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
+  ],
+}));
+$("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: () => [{ title: "Run on", options: [{ name: "This tab", icon: LAPTOP, chosen: true, pick: () => {} }] }] }));
+// Escape closes it. Focus is not held on the button: in Firefox a button of this page that keeps the focus stops the
+// next press on the chat's message box from focusing it, and the message box is where a person goes next.
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && picking) { event.preventDefault(); const was = picking; closePick(); was.blur(); } });
+document.addEventListener("pointerdown", (event) => { if (picking && !event.target.closest("#pick, .picker")) closePick(); });
+$("pick-back").addEventListener("pointerdown", closePick);
 // Customize: this page's own AI settings (keys, models, what an agent may do), which a new project begins with.
 let settingsOpened = null;
 $("customize").addEventListener("click", async () => {
@@ -232,6 +404,42 @@ $("customize").addEventListener("click", async () => {
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
 });
 $("settings-close").addEventListener("click", () => { $("settings").hidden = true; });
+// A deeplink in this page's own address (agent-link.mjs): read once, taken out of the address so a reload does not
+// ask again, and followed only after the person says yes on the card. A prompt fills the message box; nothing is sent.
+const linked = parseLink(location.hash);
+if (linked) {
+  history.replaceState(null, "", location.pathname + location.search);
+  const consent = (link, words) => new Promise((answer) => {
+    $("link-title").textContent = words.title;
+    $("link-detail").textContent = words.detail;
+    $("link-note").textContent = words.note;
+    const done = (yes) => { $("link").hidden = true; $("link-yes").onclick = null; $("link-no").onclick = null; answer(yes); };
+    $("link-yes").onclick = () => done(true);
+    $("link-no").onclick = () => done(false);
+    $("link").hidden = false;
+    $("link-no").focus();
+  });
+  const whenReady = () => new Promise((go) => { const look = () => (state.ready ? go() : setTimeout(look, 50)); look(); });
+  const add = linkAdders({
+    fill: async (text) => { await whenReady(); post({ type: "fill", text }); },
+    // A rule or a command is the open project's own file, written as the person.
+    workspace: () => state.open?.space.workspace ?? null,
+    // A server goes to the open project's settings, or to the person's own when no project is open.
+    settings: {
+      read: async () => readSettings((await library()).store, state.open?.id ?? HOME),
+      write: async (next) => writeSettings((await library()).store, state.open?.id ?? HOME, next),
+      empty: { schema: "holospace/agent-settings/1", models: [], privacy: "private", allowed: "write", budget: { perDay: 200000 }, mcp: [], secrets: [] },
+    },
+    changed: async (kind) => { if (kind === "command") await commands(); },
+  });
+  state.link = followLink({ link: linked, source: "address", consent, add }).then((done) => {
+    if (done.outcome === "added" && done.kind !== "prompt") say(done.kind === "server" ? "The server was added with no permission. Open Customize to give it a key and class its tools." : `The ${done.kind} was added to this project.`);
+    else if (done.outcome === "refused") say(`This link was not followed: ${done.why}.`);
+    else if (done.outcome === "invalid") say(`This link could not be read: ${done.why}.`);
+    else if (done.outcome === "unsupported") say(`A link that adds a ${done.kind} is not followed here yet.`);
+    return done;
+  }, (error) => { say(`Not added: ${error?.message ?? error}.`); return { outcome: "failed", code: error?.code ?? null }; });
+}
 shown();
 // The library is opened ahead, so the first message does not wait for it.
-library().then(() => { say(""); }, (error) => say(`This page could not start: ${error?.message ?? error}`));
+library().then(() => { if (!linked) say(""); }, (error) => say(`This page could not start: ${error?.message ?? error}`));

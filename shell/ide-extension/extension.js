@@ -11,6 +11,7 @@
 // the review of an agent's change in the editor: a diff per file, Keep / Undo on every hunk, Keep File / Undo File and
 // a file counter in the editor's title, with the same keys.
 const vscode = require("vscode");
+const AGENT = "Q"; // the agent's name (agent-name.mjs; held to it by test/agent-name.test.mjs)
 // A browser extension host loads only the `vscode` module, so this file is the whole extension: the panel's document
 // is made here (media/panel-html.js holds the same function for the panel's own tests, and a test holds them equal).
 function panelHtml({ nonce, cspSource, css, js }) {
@@ -22,7 +23,7 @@ function panelHtml({ nonce, cspSource, css, js }) {
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${css}">
-<title>Agent</title>
+<title>Q</title>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -37,7 +38,7 @@ const ROOT = "/workspace/";
 /** One call to the holospace. A host without the command leaves the agent unavailable, and says so. */
 async function call(name, args) {
   try { return await vscode.commands.executeCommand("holospace.call", name, [args]); }
-  catch (error) { throw new Error(/not found|unknown/i.test(String(error?.message)) ? "This IDE is not open on a holospace, so the agent is not here." : String(error?.message ?? error)); }
+  catch (error) { throw new Error(/not found|unknown/i.test(String(error?.message)) ? `This IDE is not open on a holospace, so ${AGENT} is not here.` : String(error?.message ?? error)); }
 }
 const relOf = (uri) => (uri.path.startsWith(ROOT) ? uri.path.slice(ROOT.length) : null);
 const liveUri = (path) => vscode.Uri.from({ scheme: "file", path: `${ROOT}${path}` });
@@ -65,7 +66,7 @@ function activate(context) {
     codeLens.fire();
     view?.webview.postMessage({ type: "review", files: review.map(({ path, added, removed, hunks }) => ({ path, added, removed, hunks: hunks.length })) });
     status.text = review.length ? `$(diff) ${review.length} file${review.length === 1 ? "" : "s"} to review` : "";
-    status.tooltip = "Review the agent's changes"; status.command = "holospace.review";
+    status.tooltip = `Review ${AGENT}'s changes`; status.command = "holospace.review";
     review.length ? status.show() : status.hide();
     if (open && review.length) await showFile(Math.min(reviewAt, review.length - 1));
   }
@@ -107,7 +108,7 @@ function activate(context) {
     const h = id ? f.hunks.find((x) => x.id === id) : hunkAtCursor(f);
     if (!h) return;
     const answer = await call("ai.hunk", { path: f.path, id: h.id, action });
-    if (answer === "conflict") vscode.window.showWarningMessage(`${f.path} changed since the agent wrote it, so this hunk was not kept. Undo it, or ask the agent again.`);
+    if (answer === "conflict") vscode.window.showWarningMessage(`${f.path} changed since ${AGENT} wrote it, so this hunk was not kept. Undo it, or ask ${AGENT} again.`);
     else if (!["accepted", "rejected", "pending"].includes(answer)) vscode.window.showErrorMessage(`The holospace answered ${answer}.`);
     await refreshReview({ open: true });
   }
@@ -218,12 +219,21 @@ function activate(context) {
   // (package.json's files.readonlyInclude) and says why here, so the lock is not a puzzle. Nothing is decided here.
   const derivedItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 97);
   sub(derivedItem);
+  let derivedFor = null;
   const isDerived = (doc) => Boolean(doc?.uri) && (relOf(doc.uri) ?? "").split("/").includes(".prism");
   const showDerived = (editor) => {
-    if (!editor || !isDerived(editor.document)) { derivedItem.hide(); return; }
+    if (!editor || !isDerived(editor.document)) { derivedFor = null; derivedItem.hide(); return; }
+    derivedFor = editor.document;
     derivedItem.text = "$(lock) Derived from the model";
     derivedItem.tooltip = "This file is derived from the LexLean model and is written only by the toolchain. It is read only here: change the model, and it is derived again.";
     derivedItem.show();
+    // What it may be called is the holospace's to say (agent-project.mjs): projected, intact, bindings, or not projected.
+    const doc = editor.document;
+    call("ai.projection", { path: relOf(doc.uri) }).then((said) => {
+      if (!said?.derived || derivedFor !== doc) return; // the editor has moved to another file since
+      derivedItem.text = `$(lock) Derived: ${said.label}`;
+      derivedItem.tooltip = `${said.says} It is read only here: change the model, and it is derived again.`;
+    }, () => {});
   };
   showDerived(vscode.window.activeTextEditor);
   if (vscode.window.onDidChangeActiveTextEditor) sub(vscode.window.onDidChangeActiveTextEditor(showDerived));
@@ -287,18 +297,28 @@ function activate(context) {
             // A message the person spoke (voice) has its answer spoken too, by the holospace.
             const voice = m.voice === true;
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice })
-              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice });
+              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
+              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) });
+            // A message sent now was handed to the run under way: it has no answer of its own.
+            if (result?.steered === true) { webview.postMessage({ type: "steered", id: m.id }); return; }
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
             await refreshReview({ open: m.mode !== "ask" });
           }
           else if (m.type === "files") {
             webview.postMessage({ type: "files", files: (await vscode.workspace.findFiles("**/*", "**/{node_modules,.git,.prism}/**", 2000)).map(relOf).filter(Boolean) });
             webview.postMessage({ type: "docs", docs: await call("ai.docs", {}).catch(() => []) });
+            // The project's skills and custom agents the holospace let load, for the / menu.
+            const found = await call("ai.extensions", {}).catch(() => null);
+            const loaded = (list) => (list ?? []).filter((e) => e.state === "loaded").map(({ name, description }) => ({ name, description }));
+            webview.postMessage({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents), asked: [...(found?.skills ?? []), ...(found?.agents ?? [])].filter((e) => e.state === "asked").length, servers: (found?.servers ?? []).filter((e) => e.state === "asked").length });
           }
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });
           else if (m.type === "keepAll" || m.type === "undoAll") { for (const f of review) await call("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
+          else if (m.type === "trust") { await call("ai.trustProject", { trust: m.answer === true }).catch(() => null); webview.postMessage({ type: "trusted" }); }
+          else if (m.type === "stop") await call("ai.stop", {}).catch(() => null);
+          else if (m.type === "fork") await call("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null);
+          else if (m.type === "forget") await call("ai.forget", { chat: m.chat }).catch(() => null);
           else if (m.type === "consent") await call("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
           // The microphone button: the holospace listens, and what it hears comes back as a "heard" event.
           else if (m.type === "voice") webview.postMessage({ type: "voice", result: await call("ai.voice", { action: m.action, approval: m.approval === true }) });
@@ -353,7 +373,7 @@ function activate(context) {
   reg("holospace.inlineEdit", async () => {
     const e = vscode.window.activeTextEditor; const path = e && relOf(e.document.uri);
     if (!path) return;
-    const instruction = await vscode.window.showInputBox({ title: "Edit selection", prompt: "Describe the change. It lands on the agent's branch for you to review.", placeHolder: "e.g. make this a pure function", ignoreFocusOut: true });
+    const instruction = await vscode.window.showInputBox({ title: "Edit selection", prompt: `Describe the change. It lands on ${AGENT}'s branch for you to review.`, placeHolder: "e.g. make this a pure function", ignoreFocusOut: true });
     if (!instruction) return;
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Editing…" }, () => call("ai.edit", { path, from: e.selection.start.line, to: e.selection.end.line + 1, instruction }));
     await refreshReview({ open: true });
@@ -369,11 +389,11 @@ function activate(context) {
   // Agents on the person's other devices (docs/CURSOR-PARITY.md 3.1, 3.9): send a task from the branch as it stands,
   // and act on what arrived; the holospace decides each by the delegate word, and runs nothing without this choice.
   reg("holospace.delegate", async () => {
-    const task = await vscode.window.showInputBox({ title: "Run in the background on another device", prompt: "The task. Your other device starts from the agent's branch as it is now, and sends back a branch for you to keep.", ignoreFocusOut: true });
+    const task = await vscode.window.showInputBox({ title: "Run in the background on another device", prompt: `The task. Your other device starts from ${AGENT}'s branch as it is now, and sends back a branch for you to keep.`, ignoreFocusOut: true });
     if (!task) return;
     const allowed = (await vscode.window.showQuickPick([{ label: "May edit files", value: "write" }, { label: "Read only", value: "read" }], { title: "What may it do?" }))?.value;
     if (!allowed) return;
-    try { await call("ai.delegate", { task, allowed }); vscode.window.showInformationMessage("Sent, signed, to your other devices. Its result appears in Holospace: Agent Inbox."); }
+    try { await call("ai.delegate", { task, allowed }); vscode.window.showInformationMessage(`Sent, signed, to your other devices. Its result appears in Holospace: ${AGENT}'s Inbox.`); }
     catch (error) { vscode.window.showErrorMessage(`Not sent: ${error?.message ?? error}`); }
   });
   // Open on another device (the net kernel decides the session, its path and what is given; nothing here does). One
@@ -397,7 +417,7 @@ function activate(context) {
     if (!picked) return;
     try {
       const out = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Opening ${picked.offer.name}…` }, () => call("ai.openProject", { label: picked.offer.label }));
-      vscode.window.showInformationMessage(`Opened in ${out.folder}: ${out.files} files, each checked against its label. Review it on the agent's branch before promoting.`);
+      vscode.window.showInformationMessage(`Opened in ${out.folder}: ${out.files} files, each checked against its label. Review it on ${AGENT}'s branch before promoting.`);
     } catch (error) { vscode.window.showErrorMessage(`Not opened: ${error?.message ?? error}`); }
   });
   // Share (the net kernel decides what a guest gets; nothing here does). The link is the whole of it: whoever opens it
@@ -453,7 +473,7 @@ function activate(context) {
     try { items = await call("ai.inbox", {}); } catch (error) { return vscode.window.showErrorMessage(`The inbox could not be read: ${error?.message ?? error}`); }
     if (!items.length) return vscode.window.showInformationMessage("Nothing from your other devices.");
     const verb = { task: "Run", result: "Keep as a branch", session: "Resume" };
-    const picked = await vscode.window.showQuickPick(items.map((i) => ({ label: `${verb[i.kind]}: ${String(i.task ?? i.answer ?? i.goal ?? "").split("\n")[0].slice(0, 80)}`, description: i.label.slice(7, 19), item: i })), { title: "Agent Inbox" });
+    const picked = await vscode.window.showQuickPick(items.map((i) => ({ label: `${verb[i.kind]}: ${String(i.task ?? i.answer ?? i.goal ?? "").split("\n")[0].slice(0, 80)}`, description: i.label.slice(7, 19), item: i })), { title: `${AGENT}'s Inbox` });
     if (!picked) return;
     const op = { task: "ai.inboxRun", result: "ai.inboxKeep", session: "ai.inboxResume" }[picked.item.kind];
     try {

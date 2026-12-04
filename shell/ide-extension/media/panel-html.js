@@ -9,7 +9,7 @@ function panelHtml({ nonce, cspSource, css, js }) {
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${css}">
-<title>Agent</title>
+<title>Q</title>
 </head>
 <body>
 <div id="app" class="app"></div>

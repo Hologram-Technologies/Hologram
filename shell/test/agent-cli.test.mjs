@@ -39,11 +39,13 @@ const write = (path, content) => sse([start, { type: "content_block_start", inde
 function connect(origin) {
   return new Promise((resolve, reject) => {
     const req = request({ host: "127.0.0.1", port: PORT, headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": randomBytes(16).toString("base64"), Origin: origin } });
-    req.on("upgrade", (_, socket) => {
+    // `head` is what came after the 101's headers in the same read: the bridge sends its key at once, and a client that
+    // drops it never pairs, so the CLI asks again and again (agent-mcp-process.test.mjs has the same client).
+    req.on("upgrade", (_, socket, head) => {
       const target = new EventTarget();
       socket.on("error", () => {});
       let buf = Buffer.alloc(0);
-      socket.on("data", (chunk) => {
+      const take = (chunk) => {
         buf = Buffer.concat([buf, chunk]);
         while (buf.length >= 2) {
           let len = buf[1] & 0x7f, at = 2;
@@ -52,7 +54,9 @@ function connect(origin) {
           const text = buf.subarray(at, at + len).toString("utf8"); buf = buf.subarray(at + len);
           target.dispatchEvent(Object.assign(new Event("message"), { data: text }));
         }
-      });
+      };
+      socket.on("data", take);
+      if (head?.length) setTimeout(() => take(head), 0);
       resolve(Object.assign(target, {
         send(text) {
           const data = Buffer.from(text, "utf8"), mask = randomBytes(4);

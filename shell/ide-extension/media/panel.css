@@ -64,6 +64,7 @@ button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .user { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 11px; position: relative; margin-bottom: 18px; }
 .user .chips { margin-bottom: 6px; padding: 0; }
 .user .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.user .waits { margin-top: 6px; font-size: 11px; color: var(--muted, var(--vscode-descriptionForeground)); }
 .restore svg { width: 12px; height: 12px; }
 .restore { white-space: nowrap; display: none; position: absolute; right: 8px; bottom: -13px; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text-2); font-size: 11.5px; }
 .user:hover .restore, .restore:focus-visible { display: inline-flex; align-items: center; gap: 4px; }
@@ -125,6 +126,12 @@ textarea::placeholder { color: var(--faint); }
 .pick.mode { background: var(--surface-2); }
 .pick svg { width: 13px; height: 13px; }
 .kbd { color: var(--faint); font-size: 11px; }
+.ring { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: 0 2px; cursor: default; }
+.ring[hidden] { display: none; }
+.ring svg { width: 16px; height: 16px; }
+.ring .track { stroke: var(--surface-3); }
+.ring .fill { stroke: var(--muted); }
+.ring.high .fill { stroke: var(--text); }
 .send { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--text); color: #111; margin-left: 4px; }
 .send:disabled { background: var(--surface-3); color: var(--faint); cursor: default; }
 .send.stop { background: var(--surface-3); color: var(--text); }
@@ -167,3 +174,28 @@ textarea::placeholder { color: var(--faint); }
 .grounding.no .badge { color: var(--del); }
 .grounding .source { background: none; border: 0; padding: 0 2px; color: var(--text-2); font: inherit; cursor: pointer; text-decoration: underline dotted; }
 .grounding .source:hover { color: var(--text); }
+
+.restore.fork { right: auto; left: 8px; }
+
+/* The composer as an agent window lays it out. */
+.chips[hidden] { display: none; }
+.icon.plus { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-3); color: var(--text-2); display: inline-grid; place-items: center; }
+.icon.plus:hover { color: var(--text); }
+.icon.plus svg { width: 13px; height: 13px; }
+.pick.mode[hidden] { display: none; }
+.pick.mode { border-radius: 12px; margin-left: 4px; }
+.pick.mode[data-mode="plan"] { color: #e0a84f; }
+.pick.mode[data-mode="debug"] { color: #e0655c; }
+.pick.mode[data-mode="ask"] { color: #5fbf7f; }
+.pick.mode .drop { margin-left: 2px; color: var(--muted); padding: 0 2px; }
+.pick.mode .drop:hover { color: var(--text); }
+/* The chip under the composer belongs to a window where an empty chat's composer is mid-window (the home shows it);
+   in the editor's panel the composer is docked to the bottom edge and nothing goes under it. */
+.suggest { align-self: flex-start; display: none; align-items: center; gap: 6px; margin: -2px 10px 10px; height: 26px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 13px; color: var(--text-2); font-size: 12px; }
+.suggest[hidden] { display: none; }
+.suggest:hover { color: var(--text); background: var(--surface); }
+
+.pick.use[hidden] { display: none; }
+.pick.use { border-radius: 12px; margin-left: 4px; background: var(--surface-2); color: var(--text); }
+.pick.use .drop { margin-left: 2px; color: var(--muted); padding: 0 2px; }
+.pick.use .drop:hover { color: var(--text); }

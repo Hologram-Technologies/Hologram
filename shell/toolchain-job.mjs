@@ -637,6 +637,9 @@ async function explainJob(job, lexlean) {
  */
 async function lexleanJob(job, lexlean) {
   const modelFiles = job.project ? modelFilesOf(new Map(job.project.files), job.project.model) : new Map();
+  // A bundle to replay (verify-artifact), laid in beside the model as given: its files are not the model's, so the
+  // filter above does not apply to them.
+  for (const [path, bytes] of job.project?.extra ?? []) if (typeof path === "string" && path.startsWith("/") && !path.includes("/../") && bytes instanceof Uint8Array) modelFiles.set(path, bytes);
   const ran = await lexlean.lexleanRun(job.admitted, modelFiles, (job.args ?? []).map(String));
   return { code: ran.exit, stdout: dec.decode(ran.stdout), stderr: ran.stderr, writes: [] };
 }
