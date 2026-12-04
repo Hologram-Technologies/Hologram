@@ -12,8 +12,9 @@
 // A directory cannot be listed over HTTP, so frames are found as Plymouth's sorted directory read would find them: the
 // numbered names in order, with the padding the first one uses, until one is missing.
 //
-// One key beyond Plymouth's, which plymouthd ignores: X-Web-ImageScale in the plugin's group says how many image pixels
-// make one CSS pixel (the Hologram theme's frames are drawn at four times the size they are shown).
+// Keys beyond Plymouth's, which plymouthd ignores, in the plugin's group: X-Web-ImageScale says how many image pixels
+// make one CSS pixel (the Hologram theme's frames are drawn at four times the size they are shown); X-Web-ProgressFrames
+// and X-Web-ThrobberFrames say how many frames there are, so none is probed for and the first is drawn while the rest arrive.
 
 /** A Plymouth key file (desktop-entry form): { group: { key: value } }. */
 export function parseKeyFile(text) {
@@ -38,12 +39,26 @@ export const color = (value, fallback = [0, 0, 0]) => {
 
 const number = (value, fallback) => { const n = Number.parseFloat(value); return Number.isFinite(n) ? n : fallback; };
 
-/** Each frame of one prefix in `dir`, in order, as decoded images. Empty when the theme has none of that prefix. */
-export async function loadFrames(dir, prefix, { fetch = globalThis.fetch, decode = (blob) => createImageBitmap(blob), batch = 12 } = {}) {
+/**
+ * Each frame of one prefix in `dir`, in order, as decoded images. Empty when the theme has none of that prefix. With
+ * `count` (the theme's X-Web-*Frames), exactly prefix0000 to prefix<count - 1> are asked for, all at once, and the
+ * array fills as they arrive (`frames.ready` settles when all have), so a player can start on the first one.
+ */
+export async function loadFrames(dir, prefix, { fetch = globalThis.fetch, decode = (blob) => createImageBitmap(blob), batch = 12, count = null } = {}) {
   const get = async (name) => {
     const answer = await fetch(new URL(name, dir));
     return answer.ok ? decode(await answer.blob()) : null;
   };
+  if (count !== null) {
+    if (count === 0) return Object.assign([], { ready: Promise.resolve() });
+    const frames = new Array(count);
+    const each = Array.from({ length: count }, (_, i) => get(`${prefix}${String(i).padStart(4, "0")}.png`).then((image) => {
+      if (!image) throw new Error(`${prefix}${String(i).padStart(4, "0")}.png is missing`);
+      frames[i] = image;
+    }));
+    await each[0];
+    return Object.assign(frames, { ready: Promise.all(each) });
+  }
   // The first frame names the padding and the first index (0 or 1), as the theme's files were numbered.
   let pad = null, start = null, first = null;
   for (const [p, s] of [[4, 0], [4, 1], [2, 0], [2, 1], [1, 0], [1, 1], [3, 0], [3, 1]]) {
@@ -81,7 +96,11 @@ export async function loadTheme(url, options = {}) {
     progress: [], throbber: [], loop: [], fps: 30,
   };
   if (module === "two-step") {
-    [theme.progress, theme.throbber] = await Promise.all([loadFrames(dir, "progress-", options), loadFrames(dir, "throbber-", options)]);
+    const declared = (key) => (settings[key] === undefined ? null : Math.max(0, Math.trunc(number(settings[key], 0))));
+    [theme.progress, theme.throbber] = await Promise.all([
+      loadFrames(dir, "progress-", { ...options, count: declared("X-Web-ProgressFrames") }),
+      loadFrames(dir, "throbber-", { ...options, count: declared("X-Web-ThrobberFrames") }),
+    ]);
   } else if (module === "script") {
     const script = settings.ScriptFile ? await (await fetch(new URL(settings.ScriptFile.split("/").pop(), dir))).text() : "";
     if (!/Image\(\s*"progress-"\s*\+/.test(script)) throw new Error(`${head.Name ?? url}: this script theme is not one sprite of progress-N frames`);
@@ -121,7 +140,8 @@ export function play(theme, canvas, { progress = () => 0, ratio = () => globalTh
     g.fillStyle = fill;
     g.fillRect(0, 0, w, h);
     const tick = Math.floor((now - started) / (1000 / theme.fps));
-    const image = theme.progress.length ? theme.progress[Math.min(theme.progress.length - 1, Math.round(Math.min(1, Math.max(0, progress())) * (theme.progress.length - 1)))]
+    const arrived = (frames, i) => { for (let k = i; k >= 0; k -= 1) if (frames[k]) return frames[k]; return frames[0]; };
+    const image = theme.progress.length ? arrived(theme.progress, Math.min(theme.progress.length - 1, Math.round(Math.min(1, Math.max(0, progress())) * (theme.progress.length - 1))))
       : theme.loop.length ? theme.loop[tick % theme.loop.length] : theme.throbber[tick % theme.throbber.length];
     const [cw, ch] = css(image ?? sprite);
     const x = canvas.clientWidth * theme.align[0] - cw * theme.align[0];

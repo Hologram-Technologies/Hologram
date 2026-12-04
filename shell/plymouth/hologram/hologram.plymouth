@@ -18,6 +18,10 @@ ProgressBarForegroundColor=0xffffff
 MessageBelowAnimation=true
 # The web player shows the frames at a quarter of their pixels, so they stay sharp on any screen. plymouthd ignores it.
 X-Web-ImageScale=4
+# How many progress-NNNN frames there are, numbered from 0000, and that there is no throbber, so the web player asks
+# for exactly these files instead of probing for names.
+X-Web-ProgressFrames=60
+X-Web-ThrobberFrames=0
 
 [boot-up]
 UseEndAnimation=false

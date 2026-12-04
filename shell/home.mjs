@@ -8,6 +8,7 @@
 // ("#blake3:…" or "#sha256:…@https://…", console.html's openLink), still opens there; anything else that names
 // something is space.html's to read, and it refuses what it does not know.
 import { loadTheme, play } from "./plymouth.mjs";
+import { startDesktop } from "./desktop.mjs";
 
 const CONSOLE_LINK = /^#(blake3:[0-9a-f]{64}|sha256:[0-9a-f]{64}@https:\/\/[^\s@]{1,2000})$/;
 
@@ -22,6 +23,60 @@ export function home({ search = "", hash = "" } = {}) {
 /** Each dot of the mark: when it surfaces (by its distance from the centre) and when the sweep passes it (by height). */
 export function markTiming(cx, cy) {
   return { d: `${(Math.hypot(cx, cy) / 104 * 0.9).toFixed(3)}s`, y: `${((cy + 104) / 208 * 0.9).toFixed(3)}s` };
+}
+
+/**
+ * The boot's rule, as home/app/src/App.lex.tex states it and Lean's kernel proves it (HOME-01, HOME-02): the step the
+ * splash may show is the least of the checks done, the steps the clock allows and the checks in all; the greeter
+ * appears only when every check has answered and that step is the last. verifyBoot holds every decision the page made
+ * to the verified app's own answers.
+ */
+export function decide(done, allowed, total) {
+  const step = done <= allowed ? Math.min(done, total) : Math.min(allowed, total);
+  return { step, greeter: done === total && step === total };
+}
+
+/** The boot app's pin: where its holo is, and its BLAKE3 label (home/app.holo.json, written by prism-code build). */
+export const BOOT_APP = "./home/";
+
+/**
+ * After first paint: load the Holospace runtime, admit the boot app only if its bytes have the pinned label, have the
+ * kernel judge it and Lean's kernel prove its theorems again, then send it every request the boot made and require
+ * each answer to be the decision the page acted on. Each result is a line of the boot log; `badge` shows the outcome.
+ */
+export async function verifyBoot(decisions, write, badge, { runtime = () => import("./holospace.bundle.mjs"), fetch = globalThis.fetch } = {}) {
+  const say = (state, text) => { if (badge) { badge.dataset.state = state; badge.dataset.text = text; badge.setAttribute("aria-label", `System status: ${text}`); badge.title = text; } };
+  say("busy", "Verifying");
+  const t = performance.now();
+  try {
+    const [{ openHolospace }, pin, bytes] = await Promise.all([
+      runtime(),
+      fetch(new URL("app.holo.json", new URL(BOOT_APP, location.href)), { cache: "no-cache" }).then((r) => r.json()),
+      fetch(new URL("app.holo", new URL(BOOT_APP, location.href))).then(async (r) => new Uint8Array(await r.arrayBuffer())),
+    ]);
+    const { labelOf } = await runtime();
+    const label = labelOf ? labelOf(bytes) : null;
+    if (label && label !== pin.holo) throw new Error(`the boot app's bytes are ${label}, not the pinned ${pin.holo}`);
+    const h = await openHolospace({ reprove: "pinned" });
+    const opened = await h.open(bytes);
+    if (opened.verdict !== "verified") throw new Error(`the kernel's verdict on the boot app is ${opened.verdict}${opened.error ? ` (${opened.error})` : ""}`);
+    write("ok", `Verified boot app ${pin.holo.slice(0, 19)}… with the Holospace kernel: ${opened.vectors?.length ?? 0} examples replayed.`);
+    if (!opened.proved) throw new Error(`Lean's kernel did not prove the boot app's theorems again: ${opened.reproved?.reason ?? "no proof record"}`);
+    write("ok", `Lean's kernel proved the boot app's ${opened.reproved.theorems?.length ?? 0} theorems again in this tab.`);
+    let same = 0;
+    for (const { request, step, greeter } of decisions) {
+      const answer = new Uint8Array(await opened.dispatch(Uint8Array.from(request)));
+      if (answer.length !== 2 || answer[0] !== step || answer[1] !== (greeter ? 1 : 0)) throw new Error(`the boot app answers ${request.join(", ")} with ${[...answer].join(", ")}; the page showed step ${step}${greeter ? " and the greeter" : ""}`);
+      same += 1;
+    }
+    write("ok", `Every boot decision (${same}) is the verified app's own answer. ${Math.round(performance.now() - t)} ms after first paint.`);
+    say("ok", "Verified");
+    return { verified: true, decisions: same };
+  } catch (error) {
+    write("fail", `Boot not verified: ${error?.message ?? error}`);
+    say("fail", "Not verified");
+    return { verified: false, reason: String(error?.message ?? error) };
+  }
 }
 
 /** A boot log line: the time since the page began, in the kernel's form, then systemd's status column. */
@@ -89,7 +144,9 @@ function boot() {
     dot.style.setProperty("--y2", y);
   }
 
+  const tally = { ok: 0, fail: 0, info: 0, greeter: 0 };
   const write = (status, text, cls) => {
+    if (status in tally) tally[status] += 1;
     const { t, tag } = logLine(performance.now() - t0, status, text);
     const line = document.createElement("span");
     const time = Object.assign(document.createElement("span"), { className: "t", textContent: `${t} ` });
@@ -106,8 +163,8 @@ function boot() {
     details.hidden = !show;
     if (show) details.scrollTop = details.scrollHeight;
   };
-  addEventListener("keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); toggle(); } });
-  document.getElementById("show-log").addEventListener("click", () => toggle(true));
+  // Esc shows the boot log while booting, as under Plymouth, and closes it; after the boot it is the menus' Esc.
+  addEventListener("keydown", (event) => { if (event.key === "Escape" && (body.classList.contains("booting") || !details.hidden)) { event.preventDefault(); toggle(); } });
   details.addEventListener("click", () => toggle(false));
 
   // The splash: a Plymouth theme (./plymouth/<name>/<name>.plymouth; ?theme=<name> picks another), its progress the
@@ -115,12 +172,22 @@ function boot() {
   const asked = new URLSearchParams(location.search).get("theme");
   const themeName = /^[a-z0-9_-]{1,64}$/.test(asked ?? "") ? asked : "hologram";
   let done = 0;
+  const total = CHECKS.length;
   const started = performance.now();
   const least = quick ? 450 : 2600;
   let skipAt = Infinity;
   addEventListener("pointerdown", () => { skipAt = performance.now(); }, { once: true });
-  // What the splash shows: never ahead of the checks, and paced so the theme is seen (a click hurries it).
-  const target = () => Math.min(done / CHECKS.length, (performance.now() - started) / (performance.now() > skipAt ? 1 : least));
+  // Every step the splash shows, and the greeter, is decided by the boot app's rule (decide, home/'s model), and each
+  // decision is kept so the verified app can answer it again after first paint (verifyBoot).
+  const decisions = new Map();
+  let decision = { step: 0, greeter: false };
+  const allowedNow = () => (performance.now() > skipAt ? total : Math.min(total, Math.floor(total * (performance.now() - started) / least)));
+  const target = () => {
+    const allowed = allowedNow();
+    decision = decide(done, allowed, total);
+    decisions.set(`${done},${allowed}`, { request: [done, allowed, total], ...decision });
+    return decision.step / total;
+  };
   let shown = 0;
   const progress = () => shown;
   let player = null;
@@ -156,13 +223,14 @@ function boot() {
     const step = () => {
       const goal = target();
       shown = goal >= 1 && shown > 0.97 ? 1 : shown + (goal - shown) * 0.14;
-      if (shown >= 1 && done === CHECKS.length) return resolve();
+      if (shown >= 1 && decision.greeter) return resolve();
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });
   Promise.all([splash, checks, finished]).then(async ([theme]) => {
     write("ok", "Reached target Greeter.");
+    tally.greeter = performance.now();
     log.append(Object.assign(document.createElement("span"), { className: "tip", textContent: "Esc or click to return." }));
     try { sessionStorage.setItem("holo.booted", "1"); } catch { /* the next visit boots in full again */ }
     // The theme's last frame is the whole mark, so the vector mark takes its place in the same frame, then glides.
@@ -175,18 +243,27 @@ function boot() {
       body.classList.add("up");
     });
     addEventListener("resize", place);
+    // Right after first paint: the runtime verifies the boot app and answers every decision the boot just made.
+    const later = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
+    later(() => verifyBoot([...decisions.values()], write, document.getElementById("proof")));
   });
 
-  const clock = document.getElementById("clock");
-  const format = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const tick = () => { clock.textContent = format.format(new Date()).replace(",", ""); };
-  tick();
-  setInterval(tick, 15_000);
-  const net = document.getElementById("net");
-  const online = () => { net.classList.toggle("on", navigator.onLine); net.title = navigator.onLine ? "Online" : "Offline"; };
-  addEventListener("online", online);
-  addEventListener("offline", online);
-  online();
+  const brandName = brand ? `${brand.brand} ${brand.version}` : (navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)?.[0]?.replace("Edg", "Edge").replace("/", " ") ?? "This browser");
+  startDesktop({
+    showLog: () => toggle(true),
+    status: () => {
+      const proof = document.getElementById("proof").dataset;
+      return [
+        ["Boot steps", `${tally.ok} OK${tally.fail ? `, ${tally.fail} failed` : ""}${tally.info ? `, ${tally.info} notes` : ""}`, tally.fail ? "fail" : "ok"],
+        ["Started in", tally.greeter ? `${(tally.greeter / 1000).toFixed(2)} s` : "starting"],
+        ["Verification", proof.text ?? "Waiting", proof.state === "ok" ? "ok" : proof.state === "fail" ? "fail" : ""],
+        ["Browser", brandName],
+        ["Processors", String(navigator.hardwareConcurrency || 1)],
+        ...(navigator.deviceMemory ? [["Memory", `${navigator.deviceMemory} GB or more`]] : []),
+        ["Screen", `${screen.width} × ${screen.height} at ${devicePixelRatio}×`],
+      ];
+    },
+  });
 }
 
 if (typeof location === "object" && typeof document === "object") {
