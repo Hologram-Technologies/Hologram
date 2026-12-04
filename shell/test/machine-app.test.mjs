@@ -1,15 +1,26 @@
 // What a command line answers, read from what Alpine's shell printed for it (machine-app.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { echoEnd, fetchAcross, plain } from "../machine-app.mjs";
+import { answerBetween, echoEnd, fetchAcross, plain } from "../machine-app.mjs";
 import { labelOf } from "../store.mjs";
 
-// What the shell answered after a command: past its echo, up to the prompt.
+// What the shell answered after a command: past its echo, up to the prompt, as run() reads it.
 const answerOf = (printed, line, prompt = "localhost:/workspace# ") => {
   const seen = plain(printed);
-  const echoed = echoEnd(seen, line);
-  return seen.slice(echoed + 1, seen.lastIndexOf(prompt)).replace(/\n$/, "");
+  return answerBetween(seen, echoEnd(seen, line), seen.lastIndexOf(prompt));
 };
+
+// Debian's bash, as Firefox has seen it: the answer, then a line ending and the next prompt's own (bracketed paste
+// on, a fresh line) arriving apart, so two line endings stand before the prompt. The answer is the same either way.
+test("an answer is the same however many line endings stand before the prompt", () => {
+  const prompt = "root@holo-debian:~# ";
+  const line = "systemctl is-system-running";
+  assert.equal(answerOf(`${line}\r\n\u001b[?2004lrunning\r\n\u001b[?2004h${prompt}`, line, prompt), "running");
+  assert.equal(answerOf(`${line}\r\n\u001b[?2004lrunning\r\n\r\n\u001b[?2004h${prompt}`, line, prompt), "running");
+  assert.equal(answerOf(`${line}\r\n\u001b[?2004lrunning\r\n\r\r\n\u001b[?2004h${prompt}`, line, prompt), "running");
+  // Blank lines inside an answer are the answer's own.
+  assert.equal(answerOf(`${line}\r\none\r\n\r\ntwo\r\n${prompt}`, line, prompt), "one\n\ntwo");
+});
 
 test("a command line longer than the terminal is wide answers without a piece of its echo", () => {
   // Alpine's shell, as it printed these (the line editor breaks its echo with "\r\r\n").
