@@ -573,6 +573,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.waitForSelector('[data-loose="trust"]', { state: "detached" });
       assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => m.type === "trust").map((m) => m.answer)), [true]);
       assert.equal(await p.isVisible(".past"), true, "the new chat is empty again");
+      // A project whose only untrusted part is its MCP servers (.cursor/mcp.json) is asked about them, on a fresh page.
+      await p.reload();
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      await p.evaluate(() => window.postMessage({ type: "extensions", skills: [], agents: [], asked: 0, servers: 1 }, "*"));
+      await p.waitForSelector('[data-loose="trust"]');
+      assert.match(await p.textContent('[data-loose="trust"]'), /MCP servers\?.*carry 1 MCP server \(\.cursor\/mcp\.json\), added with none of their tools allowed/);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

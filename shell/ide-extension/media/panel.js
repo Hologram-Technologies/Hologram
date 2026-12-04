@@ -528,12 +528,16 @@
     else if (m.type === "models") { state.models = ["Auto", ...(m.models ?? [])]; paint(); }
     // A prompt handed over to be read before it is sent (a deeplink): it fills the box, and nothing is sent.
     else if (m.type === "commands") { projectCommands = (Array.isArray(m.commands) ? m.commands : []).filter((c) => /^\/[a-z0-9][a-z0-9._-]{0,47}$/.test(c?.name ?? "") && typeof c.text === "string" && c.text).slice(0, 50).map((c) => ({ name: c.name, text: c.text.slice(0, 10000), project: true })); }
-    // A project carrying skills or custom agents the person has not trusted: asked once, on a card, before any loads.
-    else if (m.type === "extensions" && Number.isInteger(m.asked) && m.asked > 0 && !trustAsked) {
+    // A project carrying skills, custom agents or MCP servers the person has not trusted: asked once, on a card,
+    // before any loads or is added.
+    else if (m.type === "extensions" && Number.isInteger(m.asked) && (m.asked > 0 || (Number.isInteger(m.servers) && m.servers > 0)) && !trustAsked) {
       trustAsked = true;
+      const servers = Number.isInteger(m.servers) && m.servers > 0 ? m.servers : 0;
+      const parts = [m.asked > 0 ? `${m.asked} skill${m.asked === 1 ? "" : "s"} or custom agent${m.asked === 1 ? "" : "s"}: text ${AGENT} would read as instructions when you pick one` : "",
+        servers ? `${servers} MCP server${servers === 1 ? "" : "s"} (.cursor/mcp.json), added with none of their tools allowed until you allow each one` : ""].filter(Boolean);
       const card = el("div", { class: "approve", role: "group", "aria-label": "Trust this project", "data-loose": "trust" },
-        el("div", { class: "approve-head" }, icon("shield"), el("span", { text: "Trust this project's own skills and agents?" })),
-        el("div", { class: "approve-text", text: `This project's files carry ${m.asked} skill${m.asked === 1 ? "" : "s"} or custom agent${m.asked === 1 ? "" : "s"}: text ${AGENT} would read as instructions when you pick one. Load them only if you trust where the project came from.` }),
+        el("div", { class: "approve-head" }, icon("shield"), el("span", { text: servers && !m.asked ? "Trust this project's MCP servers?" : "Trust this project's own skills and agents?" })),
+        el("div", { class: "approve-text", text: `This project's files carry ${parts.join("; and ")}. Load them only if you trust where the project came from.` }),
         el("div", { class: "approve-actions" },
           el("button", { class: "btn", on: { click: () => { card.remove(); vscode.postMessage({ type: "trust", answer: false }); paint(); } } }, "Not now"),
           el("button", { class: "btn primary", on: { click: () => { card.remove(); vscode.postMessage({ type: "trust", answer: true }); paint(); } } }, "Trust and load")));

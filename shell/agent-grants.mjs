@@ -97,3 +97,43 @@ export function cursorMcpServers(text) {
   }
   return { remote, local, refused };
 }
+
+/**
+ * The person's answer to "trust this project?", kept in the project's agent settings: a yes also carries the
+ * project's .cursor/mcp.json servers in (adoptCursorServers), granted nothing. Gives "granted", "not", or null for a
+ * project with no settings to keep it in. `h` is the opened holospace and `space` the project.
+ */
+export function trustSetter(h, space) {
+  return async (yes) => {
+    const own = await readSettings(h.store, space.id);
+    if (!own) return null;
+    let next = { ...own, trust: yes ? "granted" : "not" };
+    if (yes) {
+      const text = await space.workspace.readFile(".cursor/mcp.json").then((b) => new TextDecoder().decode(b), () => null);
+      if (text !== null) next = adoptCursorServers(next, text).settings;
+    }
+    await writeSettings(h.store, space.id, next);
+    return next.trust;
+  };
+}
+
+/**
+ * A project's .cursor/mcp.json carried into its agent settings, once the person trusts the project: each remote
+ * server is added as a link adds one (agent-link.mjs): with no grant and no tool classed, so each of its tools is
+ * refused or asked until the person classes it; with no header (it may hold a secret), and no name, password, query
+ * or fragment in its address. A name already there is left as it is. Gives { settings, added, local, refused }.
+ */
+export function adoptCursorServers(settings, text) {
+  const found = cursorMcpServers(text);
+  const have = new Set((settings.mcp ?? []).map((m) => m.name));
+  const added = [], refused = [...found.refused];
+  for (const s of found.remote) {
+    if (!s.name || have.has(s.name)) continue;
+    const url = new URL(s.url);
+    if (url.username !== "" || url.password !== "") { refused.push(`${s.name}: an address carries no name or password`); continue; }
+    url.search = ""; url.hash = "";
+    added.push({ name: s.name, url: url.href, grant: "", classes: {}, tools: [] });
+    have.add(s.name);
+  }
+  return { settings: added.length ? { ...settings, mcp: [...(settings.mcp ?? []), ...added] } : settings, added: added.map((a) => a.name), local: found.local.map((l) => l.name), refused };
+}

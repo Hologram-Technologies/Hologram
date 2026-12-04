@@ -12,11 +12,16 @@
 //   custom agents   .cursor/agents/<name>.md (front matter: name, description, model, readonly). Named by the person
 //                   for a request; one marked readonly reads and does not write, whatever the mode.
 //   commands        .cursor/commands/<name>.md: a prompt by its name (agent-link.mjs projectCommands reads them).
+//   servers         .cursor/mcp.json. Listed by name; a remote one is added to the project's agent settings with no
+//                   grant when the person trusts the project (agent-grants.mjs adoptCursorServers), and one that is a
+//                   command to start is refused here (a browser cannot start it; holospace-mcp-bridge can).
 //   hooks           .cursor/hooks.json. Listed, each as not run, with what it would have run: no person-written
 //                   program runs on an agent's events here (the owner's answer to Q7). What a hook is for is a signed
 //                   policy, a rule, or a guarantee in the project's LexLean model.
 // The Prism skill that `prism-code init` writes is not one of these: it is held to the pinned release's own label
 // (agent-rules.mjs) and nothing here changes that.
+import { cursorMcpServers } from "./agent-grants.mjs";
+
 const dec = new TextDecoder();
 
 /** The extend word's rule table as written (HK-79, provisional): eight rules in order, otherwise load. */
@@ -48,7 +53,7 @@ const oneLine = (text, most = 300) => String(text ?? "").replace(/\s+/g, " ").tr
  * The Prism skill is not listed here.
  */
 export function extensionsIn(files) {
-  const skills = [], agents = [], hooks = [];
+  const skills = [], agents = [], hooks = [], servers = [];
   for (const [path, bytes] of files) {
     const skill = /^(\.cursor|\.agents|\.claude)\/skills\/([^/]+)\/SKILL\.md$/.exec(path);
     if (skill) {
@@ -65,6 +70,12 @@ export function extensionsIn(files) {
       if (body.trim()) agents.push({ kind: "agent", name: agent[1], description: oneLine(fields.description) || `the ${agent[1]} agent`, text: body.trim(), path, model: oneLine(fields.model, 80) || null, readonly: /^true$/i.test(fields.readonly ?? "") });
       continue;
     }
+    if (path === ".cursor/mcp.json") {
+      const found = cursorMcpServers(dec.decode(bytes));
+      for (const s of found.remote) servers.push({ kind: "server", name: s.name, local: false });
+      for (const s of found.local) servers.push({ kind: "server", name: s.name, local: true });
+      continue;
+    }
     if (path === ".cursor/hooks.json") {
       let parsed = null;
       try { parsed = JSON.parse(dec.decode(bytes)); } catch { hooks.push({ kind: "hook", event: "?", does: "hooks.json is not JSON", run: false }); continue; }
@@ -75,7 +86,7 @@ export function extensionsIn(files) {
   // Two skills of one name: the first place wins (.cursor, then .agents, then .claude), whatever order the files come in.
   const one = new Map();
   for (const s of skills.sort((a, b) => a.from - b.from)) if (!one.has(s.name)) one.set(s.name, s);
-  return { skills: [...one.values()].map(({ from, ...s }) => s).sort(byName), agents: agents.sort(byName), hooks };
+  return { skills: [...one.values()].map(({ from, ...s }) => s).sort(byName), agents: agents.sort(byName), hooks, servers: servers.filter((s) => s.name).sort(byName) };
 }
 
 /**
@@ -86,5 +97,7 @@ export function extensionsIn(files) {
 export async function admitExtensions(found, { decide = extendTable, trust = "granted", granted = () => true } = {}) {
   const stateOf = { load: "loaded", ask: "asked", refuse: "refused" };
   const one = async (e) => ({ ...e, state: stateOf[await decide({ kind: e.kind, origin: "workspace", pin: "none", trust, reach: e.kind === "agent" && e.model && !granted(e.model) ? "wider" : "within" })] ?? "refused" });
-  return { skills: await Promise.all(found.skills.map(one)), agents: await Promise.all(found.agents.map(one)), hooks: await Promise.all(found.hooks.map(one)) };
+  // A server is added as the person's trust says; one that is a command to start is not one a browser can run.
+  const servers = (found.servers ?? []).map((s) => ({ ...s, state: s.local ? "refused" : trust === "granted" ? "loaded" : "asked" }));
+  return { skills: await Promise.all(found.skills.map(one)), agents: await Promise.all(found.agents.map(one)), hooks: await Promise.all(found.hooks.map(one)), servers };
 }

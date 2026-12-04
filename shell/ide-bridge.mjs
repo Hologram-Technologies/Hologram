@@ -137,10 +137,10 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     // continued under another name (a fork, a side chat) or forgotten. It never hands a conversation over.
     // What the project carries to extend the agent, by name and state; a skill's or an agent's text does not cross.
     if (call === "ai.extensions") {
-      if (typeof ai.extensions !== "function") return { skills: [], agents: [], hooks: [] };
+      if (typeof ai.extensions !== "function") return { skills: [], agents: [], hooks: [], servers: [] };
       const found = await ai.extensions();
       const brief = (e) => ({ name: String(e.name), description: String(e.description ?? "").slice(0, 300), state: String(e.state), ...(e.kind === "agent" ? { readonly: e.readonly === true } : {}) });
-      return { skills: found.skills.map(brief), agents: found.agents.map(brief), hooks: found.hooks.map((h) => ({ event: String(h.event), does: String(h.does).slice(0, 200), run: false })) };
+      return { skills: found.skills.map(brief), agents: found.agents.map(brief), hooks: found.hooks.map((h) => ({ event: String(h.event), does: String(h.does).slice(0, 200), run: false })), servers: (found.servers ?? []).map((s) => ({ name: String(s.name), state: String(s.state), local: s.local === true })) };
     }
     // What a derived file may be called (agent-project.mjs): the editor asks for a path and is told the label. It
     // brings no facts of its own: what an editor says of a file establishes nothing.

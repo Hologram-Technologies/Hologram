@@ -310,7 +310,7 @@ function activate(context) {
             // The project's skills and custom agents the holospace let load, for the / menu.
             const found = await call("ai.extensions", {}).catch(() => null);
             const loaded = (list) => (list ?? []).filter((e) => e.state === "loaded").map(({ name, description }) => ({ name, description }));
-            webview.postMessage({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents), asked: [...(found?.skills ?? []), ...(found?.agents ?? [])].filter((e) => e.state === "asked").length });
+            webview.postMessage({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents), asked: [...(found?.skills ?? []), ...(found?.agents ?? [])].filter((e) => e.state === "asked").length, servers: (found?.servers ?? []).filter((e) => e.state === "asked").length });
           }
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });

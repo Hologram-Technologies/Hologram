@@ -15,7 +15,7 @@ import { openHolospace, labelOf } from "./holospace.mjs";
 import { pageAgent } from "./agent-host.mjs";
 import { prismExec } from "./agent-prism.mjs";
 import { answer } from "./ide-bridge.mjs";
-import { readSettings, writeSettings } from "./agent-grants.mjs";
+import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
 import { effectiveSettings } from "./agent-policy.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 import { scriptURL } from "./trusted-types.mjs";
@@ -105,7 +105,7 @@ async function projectFor(id, firstWords) {
     return null;
   };
   const check = editorCheck({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), explain: (codes) => state.toolchain.explain(codes), projectOf });
-  const setTrust = async (yes) => { const own = await readSettings(h.store, space.id); if (!own) return null; await writeSettings(h.store, space.id, { ...own, trust: yes ? "granted" : "not" }); return yes ? "granted" : "not"; };
+  const setTrust = trustSetter(h, space);
   const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check });
   const ai = Object.freeze({ ...agent, setTrust });
   return { id, name, space, ai, live };
@@ -189,7 +189,7 @@ async function commands() {
   // once: they are listed and never run.
   const found = state.open ? await door("ai.extensions", {}).catch(() => null) : null;
   const loaded = (list) => (list ?? []).filter((e) => e.state === "loaded").map(({ name, description }) => ({ name, description }));
-  if (state.ready) post({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents), asked: [...(found?.skills ?? []), ...(found?.agents ?? [])].filter((e) => e.state === "asked").length });
+  if (state.ready) post({ type: "extensions", skills: loaded(found?.skills), agents: loaded(found?.agents), asked: [...(found?.skills ?? []), ...(found?.agents ?? [])].filter((e) => e.state === "asked").length, servers: (found?.servers ?? []).filter((e) => e.state === "asked").length });
   if (found?.hooks?.length && state.hooksSaid !== state.open.id) { state.hooksSaid = state.open.id; say(`This project has ${found.hooks.length} hook${found.hooks.length === 1 ? "" : "s"}. Hooks are not run here: state one as a rule, or as a guarantee of the model.`); }
 }
 

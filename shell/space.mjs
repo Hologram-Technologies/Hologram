@@ -37,7 +37,7 @@ import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-ap
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
-import { readSettings, writeSettings } from "./agent-grants.mjs";
+import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -496,7 +496,7 @@ async function begin() {
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
     // The person's trust in this project's own skills and custom agents, kept in its settings (agent-extend.mjs).
-    const setTrust = async (yes) => { const own = await readSettings(h.store, space.id); if (!own) return null; await writeSettings(h.store, space.id, { ...own, trust: yes ? "granted" : "not" }); return yes ? "granted" : "not"; };
+    const setTrust = trustSetter(h, space);
     if (!sync || !identity?.account?.()) return Object.freeze({ ...ai, shares, setTrust });
     // Open on another device (open-elsewhere.mjs, in the agent's bundle).
     const projects = projectLinks({ identity, verify: identity.verify, origin: location.origin, store: h.store, sync });

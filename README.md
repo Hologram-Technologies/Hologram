@@ -39,7 +39,7 @@ It writes the template and prints the next commands. Run on 2026-12-03 with pris
 
 **The agent writes the model, not the code.** In a Prism project, an agent may write only the model: the files the project's build reads. What is derived from the model, builds and generated clients under `.prism/`, is written only by the pinned toolchain. This is a rule of the agent kernel (`HK-71`), proved by Lean's kernel, and asked before every write an agent makes. An open pull request ([#38](https://github.com/Hologram-Technologies/holospace/pull/38)) narrows the rule to LexLean modules alone; it has not landed.
 
-**Code is derived.** From a verified app, the toolchain in the tab generates typed clients in JavaScript with TypeScript declarations, Rust and Python. Each calls the one program the model was built and proved into; none restates its logic. Turning a model itself into certified Rust exists in LexLean but needs native Lean, so it does not run in the tab. LexLean has no Java or TypeScript target. See [docs/CURSOR-PARITY.md](docs/CURSOR-PARITY.md), section 15.
+**Code is derived.** From a verified app, the toolchain in the tab generates typed clients in JavaScript with TypeScript declarations, Rust and Python. Each calls the one program the model was built and proved into; none restates its logic. Turning a model itself into certified Rust exists in LexLean but needs native Lean, so it does not run in the tab: the owner decided it will run in GitHub Actions on the person's own repository, with the tab replaying the result. Neither is wired yet. Until then the editor labels every file under `.prism/` "not projected", and a generated client "bindings". LexLean has no Java or TypeScript target. See [docs/CURSOR-PARITY.md](docs/CURSOR-PARITY.md), section 15.
 
 **The rules are proved.** The shell holds no rules of its own. Whether an app is verified, what an agent may write, where a request may go: each is one question to a kernel, and each kernel is a LexLean model whose theorems Lean's kernel proved. What is proved is the rule. That the JavaScript does what an answer says is tested, not proved.
 
@@ -129,9 +129,9 @@ The target for an edit to its verdict is 1,000 ms in every engine. It is met in 
 
 Known limits:
 
-- **Safari.** WebKit here is Playwright's build, not Safari on a Mac or a phone. In it the toolchain cannot keep a worker open between jobs, so an edit waits longer; Vite with React did not pass; and on Windows, Lean's kernel ran out of memory in about half the runs of the latency test.
+- **Safari.** The home is now tested in Safari on a Mac in CI: it opens, loads with no error, and takes typing in the message box. Phones are not tested. The rest of the browser suite runs in Playwright's WebKit, not Safari. In WebKit the toolchain cannot keep a worker open between jobs, so an edit waits longer; Vite with React did not pass; and on Windows, Lean's kernel ran out of memory in about half the runs of the latency test.
 - **A first visit is heavy.** The first `check` or `build` fetches about 6 MB (LexLean, prism-code, Lean's kernel) and works offline only after that. No budget is set for a first visit.
-- **Projection.** Typed clients are generated in the tab. Certified Rust from a model is not; it needs native Lean.
+- **Projection.** Typed clients are generated in the tab. Certified Rust from a model is not: it needs native Lean, and the GitHub Actions run that will build it, with the tab replaying its bundle, is not wired yet.
 - **"Verified" is about bytes.** An app is verified when its bytes are the published ones, agree with their own record and answer their own vectors. That says nothing of whether its program follows its model.
 - **Models.** Hologram trains none. It calls a provider with your key, or a pinned open model in the tab.
 - **Owner policy.** The review process and the security reporting channel are not established ([below](#security-and-governance)).
