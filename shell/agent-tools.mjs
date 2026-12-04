@@ -11,6 +11,10 @@ import { canonical } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { openIndex } from "./agent-index.mjs";
+import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surface.mjs";
+
+/** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
+const COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...(c.variants ? { variants: c.variants } : {}), ...(c.text ? { text: true } : {}), ...(c.kids ? { children: true } : {}), ...(c.action ? { action: true } : {}) }]));
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -62,6 +66,10 @@ export const TOOLS = Object.freeze({
   restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj({ n: { type: "integer", minimum: 0 } }) },
   remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj({ text: str("the memory, one or two sentences") }) },
   run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj({ command: str("the command line") }) },
+  // Interfaces as LexLean data (surface.mjs): read as the tree the person sees, changed only by patches, which are
+  // written back as the module's canonical LexLean on the branch. One renderer draws every surface in Prism's catalogue.
+  "surface.read": { effect: "read", description: "Read an interface: a surface module of the model (app/src/<Name>Surface.lex.tex) as the tree the person sees, each element's id, component (slot), text, variant and action, with the components a surface may use and their variants. Change it with surface.patch, never with write_file.", schema: obj({ path: str("the surface module, relative to the workspace") }) },
+  "surface.patch": { effect: "write", description: "Change an interface, or start one, by patches applied in order: {set: id, field: text|variant|action|slot, value}, {add: {id, parent, slot, text?, variant?, action?}, after?: id}, {move: id, parent, after?: id}, {remove: id}. The module is written again on your branch as canonical LexLean; a patch that would break the surface is refused and nothing changes. To start one, give module (its LexLean name, e.g. HomeSurface) and add the root first with parent \"\". An action is a request line the app's model answers.", schema: obj({ path: str("the surface module, relative to the workspace"), patches: { type: "array", items: { type: "object" }, description: "the patches, in order" }, module: str("the module's name, only when starting a new surface") }, ["path", "patches"]) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
@@ -152,6 +160,17 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       return Array.isArray(hits) ? hits.map((h) => `${h.path}:${h.line}: ${h.text.slice(0, 300)}`) : hits;
     }
     if (name === "write_file") { await branch.write(rel(input.path), String(input.content ?? "")); return { written: rel(input.path) }; }
+    if (name === "surface.read" || name === "surface.patch") {
+      const path = rel(input.path);
+      if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
+      const at = `${root}/${path}`;
+      const held = branch.vfs.fs.exists(at) ? readSurface(dec.decode(branch.vfs.fs.readFile(at))) : null;
+      if (name === "surface.read") return held ? { module: held.module, tree: treeOf(held.elements), components: COMPONENTS } : { error: "not found" };
+      const module = held?.module ?? String(input.module ?? "");
+      const elements = applyPatch(held?.elements ?? [], Array.isArray(input.patches) ? input.patches : []);
+      await branch.write(path, writeSurface({ module, elements }));
+      return { written: path, module, elements: elements.length };
+    }
     if (name === "delete_file") { await branch.remove(rel(input.path)); return { deleted: rel(input.path) }; }
     if (name === "read_rule") {
       // The model names a requested rule; the instruct word decides whether it may read it (HK-33).

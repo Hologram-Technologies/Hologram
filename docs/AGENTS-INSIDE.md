@@ -133,10 +133,16 @@ A person wants to change how Hologram looks or works, by speaking. Here is what 
    and `runtime/`. Not possible yet for the shell's interface, because the shell has no model. This is the gap.
 4. **Check:** LexLean's check-only wasm runs check, fmt, build, lexicon and production project in the tab. Ready.
    Lean certificates do not run in the tab; they run in Actions.
-5. **Project:** `ts-std` exists but is not merged.
+5. **Project:** `ts-std` exists but is not merged. It is LexLean CL-41, after #685 (CL-38), CL-39 and CL-40, and it
+   is pinned only from afflom's v0.5.0 cut. There is no date. An unreleased check-only wasm can be built from the
+   branch for in-tab testing on request.
+   - **Speed:** the real-time design (every stage keyed by the κ of its input, only the delta computed) targets
+     under 50 ms from save to new TypeScript. Today a one-function edit takes 0.7 to 1 s on MNIST, or 140 to 313 ms
+     for the check alone with CL-40.
+   - **Other languages,** on the same path: Python (CL-42) and C (CL-43). Rust exists and is certified.
+   - Tracking issue: UOR-Foundation/lexlean#682.
    - It is on LexLean branch `claude/core-phase1`, owned by the lexlean-typescript session.
    - It matches rust-std on 1,894 seeded cases in Node and Chromium, and its output is not yet certified.
-   - No released wasm carries it yet. It lands after LexLean PRs #685, CL-39 and CL-40.
 6. **Render:** the View re-renders from the branch. For interfaces this is the surface renderer of section 8, which
    does not wait on step 5. For logic, the projected modules are hot-reloaded into the frame after step 5.
 7. **Test:** the shell's tests in the tab's own Node. *Unverified*: `npm test` has not been run in `shell/node`.
@@ -177,6 +183,8 @@ applied to logic.
   - a live test runs only when `FEATHERLESS_API_KEY` is set in the person's own terminal.
   - Planted defect: granting Featherless through the plain OpenAI adapter fails two of these tests.
 - **Browser test:** `agent-panel.browser.test.mjs` adds the Featherless flow in Chromium, Firefox and WebKit.
+- **Surfaces** (section 8): `surface.mjs`, `surface-render.mjs`, Q's `surface.read` and `surface.patch`, and their
+  tests.
 
 This slice is hand-written JavaScript, made by an outside agent, because no shell model or `ts-std` exists yet. It is
 frame-side plumbing plus a table. The provider table and request shaping are the first logic listed in step (b) to
@@ -289,17 +297,61 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
      kernel.
    - **When:** after the single-person loop works.
 
-**What this needs that does not exist yet, in order:**
-- **(i)** The surface element set and its LexLean vocabulary. This is a design decision for the owner and the
-  LexLean session.
-- **(ii)** The writer from patch to LexLean.
-- **(iii)** The renderer and its keyed DOM diff in the frame.
-- **(iv)** `surface.read` and `surface.patch` as Q tools under the source rule.
-- **(v)** Evaluating the surface tree in the tab within the tier-1 budget. *Unverified:* today's tier 1 checks, and
-  the tree comes from the built guest (tier 2, seconds). Measuring it is the first experiment.
+**Built (the first slice, in this PR).**
 
-Points (i) to (iv) do not wait on `ts-std`, because the surface is data the model computes, not projected code. So
-live interface editing can land before the shell's logic is projected.
+- **`shell/surface.mjs`: the vocabulary, writer, reader and patches.**
+  - A surface is one LexLean module. Its `surface : List SurfaceElement` holds a flat list of
+    `{ id, parent, slot, text, variant, action }`, each element naming its parent, as Playground's world does.
+  - `slot` is a component of Prism's own design catalogue, so a surface is styled by `prism.css` exactly as a
+    hand-written Prism page is, and keeps the catalogue's rules by construction. The catalogue comes from
+    `prism-code design` 0.11.14; this first set has 20 components, from page, card, list, button and badge to stat
+    and alert, plus heading and text.
+  - The writer writes LexLean's one canonical spelling: the pinned LexLean's `fmt --check` accepts it unchanged. The
+    reader reads only that form and refuses anything else, so the module text stays the single source.
+- **`shell/surface-render.mjs`: the one renderer.**
+  - It uses `createElement` and `textContent` only, so it writes no markup, runs no script, and passes Trusted Types.
+  - It redraws by element id. An element that stayed keeps its node, and with it focus, caret and scroll. A text or
+    variant change is made in place, and a move moves one node.
+  - An action is a request line handed to the model, as `prism.invoke` takes it.
+- **Q's tools: `surface.read` and `surface.patch`** in `agent-tools.mjs`. They are offered in every session, Hologram's
+  own included.
+  - `surface.read` returns the tree the person sees, plus the components and their variants.
+  - `surface.patch` applies patches and writes the module back as canonical LexLean on Q's branch, through
+    `branch.write`, so the source rule still decides the write. A patch that would break the surface is refused and
+    writes nothing.
+- **Measured** on this machine, 2026-12-04:
+  - A patch, written and checked by the pinned LexLean (warm, kept instance): **30 to 33 ms**.
+  - One change redrawn in a 300-element surface: **under one 16.7 ms frame** in Chromium, Firefox and WebKit, where
+    the test asserts it.
+  - So a spoken interface change can be on screen and checked in well under 100 ms after the model's answer.
+- **Tests:** `test/surface.test.mjs` covers:
+  - round trip and the refusals;
+  - the catalogue's rules and every patch;
+  - the pinned LexLean accepting and canonicalising what the writer writes, plus a planted defect it refuses;
+  - Q on a recorded Featherless model starting a surface and changing it only by patches, where a breaking patch
+    writes nothing and the live tree waits.
+
+  `test/surface.browser.test.mjs` covers the renderer in three browsers under the shell's Trusted Types policy.
+  Planted defect: a renderer that remakes every node fails it, because focus is lost.
+
+**Not yet wired, in order:**
+- **(a)** The IDE's preview pane drawing the branch's surface live as Q patches it. The renderer and the tools exist;
+  the pane does not call them yet.
+- **(b)** An app's own page drawing its surface at run time, so a published Prism app needs no hand-written
+  `app/view/app.js`. This needs the build to hand the surface to the page, which is a prism-code change.
+- **(c)** Voice on top: `ide-voice.mjs` already sends the heard words to Q, so this is a prompt and a demo, not new
+  plumbing.
+- **(d)** Hologram's own screens as surfaces, starting with the AI settings panel.
+- **(e)** Evaluating `surface` in the tab from the model itself, rather than by reading the writer's form.
+  - **The supported route** (LexLean session, 2026-12-04) is CL-39, LexLean's next PR. `serve` answers any media type
+    through a production root `facet : Bytes -> Bytes -> Bytes`, run by the reference interpreter in the check-only
+    wasm.
+  - **For surfaces:** a router whose `application/vnd.hologram.surface+json` case serializes `surface` to JSON. The
+    tab then reads the model's own evaluation, labelled by κ (spec `lexlean/generated/1`).
+  - **Constraint:** the router and its callees must be production-eligible.
+- **(f)** Theorems over surfaces, for example that every action names a request the model answers.
+
+All of it is independent of `ts-std`, because a surface is data the model holds, not projected code.
 
 ## 9. Open decisions for the owner
 
