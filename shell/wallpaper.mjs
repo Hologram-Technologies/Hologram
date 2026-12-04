@@ -59,6 +59,8 @@ export async function search(query, page = 1, { fetch = globalThis.fetch } = {})
 }
 
 export const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; } };
+/** Whether the person ever chose (a photo, or None). */
+export const chosen = () => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } };
 const save = (value) => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* not kept: still shown */ } };
 
 export function startWallpaper({ fetch = globalThis.fetch } = {}) {
@@ -95,7 +97,7 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
     credit.hidden = false;
   };
   const choose = (photo) => {
-    save(photo);
+    save(photo ?? "none");
     show(photo);
     for (const tile of grid.querySelectorAll("button")) tile.setAttribute("aria-pressed", String(tile.dataset.id === (photo?.id ?? "")));
     if (photo && !localOf(photo)) fetch(new URL(`use?id=${encodeURIComponent(photo.id)}`, PROXY), { method: "POST" }).catch(() => {});
@@ -152,4 +154,11 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
   $("wallpaper").addEventListener("toggle", (event) => { if (event.newState === "open" && !grid.children.length) featured(); if (event.newState === "open") input.focus(); });
 
   show(photoOf(saved()));
+  return {
+    /** A desktop is never bare: in a session with no choice made yet, the first featured photo (offline, local). */
+    session(on) {
+      if (chosen()) return;
+      show(on ? FEATURED[0] : null);
+    },
+  };
 }

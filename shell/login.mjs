@@ -7,6 +7,8 @@ import { qr, drawQr } from "./qr.mjs";
 
 const $ = (id) => document.getElementById(id);
 const GUEST = "holo.guest";
+/** Whether this tab chose to be a guest. */
+const isGuest = () => { try { return sessionStorage.getItem(GUEST) === "1"; } catch { return false; } };
 
 /** Fill an avatar element for an account (or a guest). */
 export function paintAvatar(element, record) {
@@ -54,7 +56,8 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     $("me-in").hidden = Boolean(me);
     $("me-btn").setAttribute("aria-label", me ? `Account: ${me.name}` : "Account: guest");
     cta();
-    onChange(state);
+    // A session is someone logged in on this tab, or a guest: either has a desktop of their own.
+    onChange({ ...state, guest: !state.signedIn && isGuest() });
   };
 
   // The screen's modes: "unlock" (someone this browser knows), "new" (make an account), "join" (this device joins an
@@ -168,6 +171,8 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   // Pricing's Community tier starts the same way as Log in.
   $("tier-free").addEventListener("click", () => { try { $("pricing").hidePopover(); } catch { /* closed */ } $("cta-login").click(); });
   $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); openApp(HOME); });
+  // Lock ends a guest's session too: the welcome screen comes back after the clock.
+  $("lock-btn").addEventListener("click", () => { try { sessionStorage.removeItem(GUEST); } catch { /* fine */ } menu(); });
 
   const lockNow = () => {
     account.lock();

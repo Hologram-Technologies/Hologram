@@ -274,7 +274,7 @@ function boot() {
     document.querySelector("#enterprise-form input").focus();
   });
   document.getElementById("enterprise-close").addEventListener("click", () => { document.getElementById("enterprise").hidden = true; });
-  startWallpaper();
+  const wallpaper = startWallpaper();
   // Apps open in windows over the desktop; the Applications menu and the dock open them, and so do Log in and Guest.
   // The desktop is kept per account: a logged-in person's windows come back when they log in; a guest's are not kept.
   let who = null; // the login state, as login.mjs last told it
@@ -286,6 +286,10 @@ function boot() {
     openApp: (id) => windows.launch(id),
     onChange: (now) => {
       who = now;
+      // In a session (logged in, or a guest) the welcome steps away and the desktop is the person's own.
+      const inSession = Boolean(now.signedIn || now.guest);
+      document.body.classList.toggle("in-session", inSession);
+      wallpaper.session(inSession);
       const where = keyOf(now);
       if (where && where !== restoredFor && document.body.classList.contains("up")) { restoredFor = where; windows.restore(); }
     },
