@@ -205,7 +205,8 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
       out += delta;
       if (seen(out.slice(from))) return;
       if (performance.now() - started > LIMIT) throw new Error(`no ${what} after ${LIMIT / 60_000} minutes:\n` + out.slice(-600));
-      if (chunks % 500 === 0) console.log(`x86-64: ${chunks * CHUNK / 1e9} billion instructions, ${Math.round((performance.now() - started) / 1000)} s`);
+      // With the console's last line, control sequences dropped, so a build waiting on the guest says what it waits on.
+      if (chunks % 500 === 0) console.log(`x86-64: ${chunks * CHUNK / 1e9} billion instructions, ${Math.round((performance.now() - started) / 1000)} s, waiting on ${what}; the console's last line: ${JSON.stringify(out.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "").split("\n").filter((l) => l.trim()).at(-1)?.slice(-160) ?? "")}`);
     }
   };
   if (reuse) {
