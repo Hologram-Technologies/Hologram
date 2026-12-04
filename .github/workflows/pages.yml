@@ -50,7 +50,7 @@ jobs:
     name: both kernels and the shell; sign the kernels' provenance
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       # contents: write only for the library release below, which runs on main and nowhere else.
       contents: write
