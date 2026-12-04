@@ -15,7 +15,7 @@
 // Browser access, checked 2026-12-01 by a preflight from https://hologram-technologies.github.io and a keyless POST:
 // api.anthropic.com allows any origin, and answers a POST with Access-Control-Allow-Origin only when the request
 // carries anthropic-dangerous-direct-browser-access (sent below); api.openai.com and generativelanguage.googleapis.com
-// allow the origin with their key headers. So all three are reached directly, with no relay (D6).
+// allow the origin with their key headers. All three answered the same preflight from https://gethologram.ai on 2026-12-04. So all three are reached directly, with no relay (D6).
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -77,7 +77,7 @@ export const anthropic = Object.freeze({
     const blocks = new Map();
     for await (const { data } of sse(body)) {
       const m = parse(data); if (!m) continue;
-      if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0 };
+      if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0) };
       else if (m.type === "content_block_start") blocks.set(m.index, { ...m.content_block, json: "" });
       else if (m.type === "content_block_delta") {
         if (m.delta?.type === "text_delta") yield { type: "text", text: m.delta.text };

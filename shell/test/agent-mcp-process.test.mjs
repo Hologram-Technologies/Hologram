@@ -24,11 +24,13 @@ const bridgePath = fileURLToPath(new URL("../mcp-bridge/bridge.mjs", import.meta
 function connect(origin) {
   return new Promise((resolve, reject) => {
     const req = request({ host: "127.0.0.1", port: PORT, headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": randomBytes(16).toString("base64"), Origin: origin } });
-    req.on("upgrade", (_, socket) => {
+    // `head` is what came after the 101's headers in the same read: the bridge sends its key at once, so on a loaded
+    // machine the key's frame often arrives with the handshake, and a client that drops `head` never pairs.
+    req.on("upgrade", (_, socket, head) => {
       const target = new EventTarget();
       socket.on("error", () => {});
       let buf = Buffer.alloc(0);
-      socket.on("data", (chunk) => {
+      const take = (chunk) => {
         buf = Buffer.concat([buf, chunk]);
         while (buf.length >= 2) {
           let len = buf[1] & 0x7f, at = 2;
@@ -37,7 +39,10 @@ function connect(origin) {
           const text = buf.subarray(at, at + len).toString("utf8"); buf = buf.subarray(at + len);
           target.dispatchEvent(Object.assign(new Event("message"), { data: text }));
         }
-      });
+      };
+      socket.on("data", take);
+      // Read once the caller has had the socket and attached its listener, as a browser's WebSocket would deliver it.
+      if (head?.length) setTimeout(() => take(head), 0);
       resolve(Object.assign(target, {
         send(text) {
           const data = Buffer.from(text, "utf8"), mask = randomBytes(4);
@@ -80,9 +85,30 @@ test("the bridge process: another site's page is refused; the person's holospace
     const call = (msg) => { child.stdin.write(`${JSON.stringify(msg)}\n`); return new Promise((resolve) => { const t = setInterval(() => { const a = out.find((m) => m.id === msg.id); if (a) { clearInterval(t); resolve(a); } }, 10); }); };
     assert.equal((await call({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {} } })).result.serverInfo.name, "holospace-mcp-bridge");
     const read = await call({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "read_file", arguments: { path: "hello.txt" } } });
-    // On failure, what the call answered and what the bridge said: a pairing that never happened is otherwise silent.
-    assert.equal(read.result.isError, false, `the call answered ${JSON.stringify(read.result.content?.[0]?.text ?? read).slice(0, 300)}; the bridge said: ${err.slice(-800)}`);
+    assert.equal(read.result.isError, false);
     assert.equal(JSON.parse(read.result.content[0].text), "hi\n");
     socket.close();
+  } finally { child.kill(); }
+});
+
+test("the bridge process with no --origin admits the published site at gethologram.ai and at github.io, and nothing else", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hs-bridge-"));
+  const port = PORT + 1000;
+  const child = spawn(process.execPath, [bridgePath, "--port", String(port), "--key", join(dir, "key.json")], { stdio: ["pipe", "pipe", "pipe"] });
+  let err = "";
+  child.stderr.on("data", (d) => { err += d; });
+  const status = (origin) => new Promise((resolve) => {
+    const req = request({ host: "127.0.0.1", port, headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": randomBytes(16).toString("base64"), Origin: origin } });
+    req.on("upgrade", (res, socket) => { socket.destroy(); resolve(res.statusCode); });
+    req.on("response", (res) => resolve(res.statusCode));
+    req.on("error", () => resolve("refused"));
+    req.end();
+  });
+  try {
+    await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`bridge did not start: ${err}`)), 15000); const check = () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); resolve(); } }; child.stderr.on("data", check); check(); });
+    assert.equal(await status("https://gethologram.ai"), 101);
+    assert.equal(await status("https://hologram-technologies.github.io"), 101);
+    assert.notEqual(await status("https://evil.example"), 101);
+    assert.notEqual(await status("https://www.gethologram.ai"), 101, "www redirects to the apex, so no page runs there");
   } finally { child.kill(); }
 });

@@ -40,8 +40,9 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
   const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
   let made = null;
   const exec = execFor ? async (line) => (await (made ??= Promise.resolve(execFor(branch)).catch((error) => { made = null; throw error; })))(line) : null;
-  // `wrap` adds tools the page has and this module does not know of (the network's: agent-net.mjs).
-  const tools = wrap(agentTools({ kernels, branch, store, root, exec, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] }));
+  // `wrap` adds tools the page has and this module does not know of (the network's: agent-net.mjs; the app's View:
+  // agent-drive.mjs). It is given the settings too, for a tool that follows the person's run mode.
+  const tools = wrap(agentTools({ kernels, branch, store, root, exec, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] }), settings);
   return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session, root,
     model: granted ? { provider: granted.provider, grant: granted.grant } : { provider: null, grant: null },
     settings: { ...(settings ?? {}), allowed: settings?.allowed ?? "read", budget: dailyBudget(settings) } });
@@ -54,7 +55,8 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
 export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null, wrap }) {
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
-  const s = sessionOn({ kernels, vault, store, live, branch, settings: await settings(), session, root, execFor, wrap });
+  // Trust in the project is read from the settings when it is needed, so a yes the person gives counts at once.
+  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null }, session, root, execFor, wrap });
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {

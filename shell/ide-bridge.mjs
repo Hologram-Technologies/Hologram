@@ -5,6 +5,8 @@
 // never reaches the files. A call it allows is made through the holospace's gated workspace and storage, which
 // ask the capability gate (HK-04) for every path, so a path the gate denies is refused there: together, a call is
 // answered only when both kernels allow it. Nothing else of this page is reachable from the frame.
+import { steering } from "./agent-steer.mjs";
+import { projectionOf } from "./agent-project.mjs";
 import { ask } from "./agent-kernel.mjs";
 import { sourceKind } from "./source-kind.mjs";
 export const PROTOCOL = "holospace-ide/1";
@@ -23,7 +25,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.check": "ai", "ai.settings": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai", "ai.trustProject": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
@@ -126,13 +128,39 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     const onCalls = (calls) => tell({ kind: "calls", calls: calls.map(({ id, name, answer, result }) => ({ id, name, answer, result })) });
     // Cursor's @ mentions, as plain data; @terminal is the holospace's own terminal's last output, never the IDE's text.
     const context = mentionsOf(o.context, terminal);
-    if (spoken) {
-      const asked = call === "ai.chat"
-        ? ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent })
-        : ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask: (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); }) } : {}) });
-      try { return await asked; } finally { spoken.done(); }
+    // A spoken request's answer is spoken until the request is answered (a queued one, until its own run ends).
+    const said = (asked) => (spoken ? Promise.resolve(asked).finally(() => spoken.done()) : asked);
+    if (call === "ai.chat") {
+      const chat = () => ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent, ...chatOf(o), ...useOf(o) });
+      return said(o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.question ?? ""), o.steer, chat) : chat());
     }
-    if (call === "ai.chat") return ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent });
+    // A chat's conversation is the session's (agent-session.mjs): the editor names a chat, and may ask for one to be
+    // continued under another name (a fork, a side chat) or forgotten. It never hands a conversation over.
+    // What the project carries to extend the agent, by name and state; a skill's or an agent's text does not cross.
+    if (call === "ai.extensions") {
+      if (typeof ai.extensions !== "function") return { skills: [], agents: [], hooks: [], servers: [] };
+      const found = await ai.extensions();
+      const brief = (e) => ({ name: String(e.name), description: String(e.description ?? "").slice(0, 300), state: String(e.state), ...(e.kind === "agent" ? { readonly: e.readonly === true } : {}) });
+      return { skills: found.skills.map(brief), agents: found.agents.map(brief), hooks: found.hooks.map((h) => ({ event: String(h.event), does: String(h.does).slice(0, 200), run: false })), servers: (found.servers ?? []).map((s) => ({ name: String(s.name), state: String(s.state), local: s.local === true })) };
+    }
+    // What a derived file may be called (agent-project.mjs): the editor asks for a path and is told the label. It
+    // brings no facts of its own: what an editor says of a file establishes nothing.
+    // The person's answer to "trust this project's own skills and custom agents?", asked in the editor's panel: the
+    // page that holds the project writes it to its settings. A yes or a no, nothing else.
+    if (call === "ai.trustProject") return typeof ai.setTrust === "function" ? { trust: await ai.setTrust(o.trust === true) } : { trust: null };
+    if (call === "ai.projection") return projectionOf(String(o.path ?? "").replace(/^\/+/, ""), typeof ai.projectionFacts === "function" ? await ai.projectionFacts(String(o.path ?? "")) : null);
+    if (call === "ai.fork") return typeof ai.fork === "function" ? ai.fork(String(o.from ?? ""), String(o.to ?? ""), { turns: Number.isInteger(o.turns) && o.turns >= 0 ? o.turns : Infinity }) : { forked: false, messages: 0 };
+    if (call === "ai.forget") return typeof ai.forget === "function" ? Boolean(ai.forget(String(o.chat ?? ""))) : false;
+    if (call === "ai.stop") {
+      const said = await steerOf(ai).send({ kind: "stop" });
+      // A run that is waiting for the person's yes reaches no boundary: each waiting approval is answered no, so the
+      // run goes on to its next step and stops there.
+      const waiting = waitingOf(ai);
+      for (const [key, resolve] of [...waiting]) { waiting.delete(key); resolve(new Set()); }
+      // A spoken answer ends at once; the microphone stays as it was (ide-voice.mjs, hush).
+      if (voice) await voice.call({ action: "hush" }, notify).catch(() => null);
+      return { outcome: said.outcome };
+    }
     if (call === "ai.edit") return ai.edit(String(o.path ?? ""), { from: o.from | 0, to: o.to | 0, instruction: String(o.instruction ?? "") });
     if (call === "ai.next") {
       const c = o.cursor ?? {};
@@ -160,7 +188,13 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
     // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).
     const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); });
-    if (call === "ai.run") return ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, ...(stream !== null ? { ask } : {}) });
+    if (call === "ai.run") {
+      // The context ring: what each request put in the model's window (agent-compact.mjs), numbers only.
+      const num = (n) => (Number.isFinite(n) && n >= 0 ? Math.round(n) : 0);
+      const onContext = (c) => tell({ kind: "context", used: num(c?.used), window: num(c?.window), compacted: num(c?.compacted), parts: Object.fromEntries(["rules", "files", "tools", "pinned", "turns", "results", "summaries", "total"].map((k) => [k, num(c?.parts?.[k])])) });
+      const run = (boundary = null) => ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, onContext, ...chatOf(o), ...useOf(o), ...(stream !== null ? { ask } : {}), ...(boundary ? { boundary } : {}) });
+      return said(o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.goal ?? ""), o.steer, run) : run());
+    }
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
     // The AI settings are the shell's own page (keys are typed there and nowhere else): the editor may ask for them
@@ -251,6 +285,36 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
 }
 
 const WAITING = new WeakMap();
+/**
+ * Queue, send now and stop (docs/HOLO-BUILD-PLAN.md, step 1.11; agent-steer.mjs), one line of messages per agent.
+ * A message the editor sends with `steer` ("queue" for Enter, "now" for Ctrl+Enter) starts a run when none is under
+ * way, waits its turn when one is, or is handed to the run at its next tool call. Its call answers with its own
+ * result when its run ends, or { steered: true } once the run under way has taken it.
+ *
+ * What a message does is the `steer` word's to decide (HK-76, provisional). The word is not in the agent kernel yet,
+ * so until it is placed this is its rule table as written, for the one sender the editor's panel can be: the person.
+ * Nothing here lets a tool's output or a model's text send a message.
+ */
+// The names the person gave for a request: a skill used as a mode, a custom agent (agent-extend.mjs). Names only.
+const useOf = (o) => (Array.isArray(o.use) ? { use: o.use.filter((n) => typeof n === "string" && /^[a-z0-9][a-z0-9._-]{0,47}$/.test(n)).slice(0, 8) } : {});
+const chatOf = (o) => (typeof o.chat === "string" && /^[A-Za-z0-9._:-]{1,64}$/.test(o.chat) ? { chat: o.chat } : {});
+const STEERING = new WeakMap();
+const steerTable = async ({ sender, run, kind }) => (sender !== "person" ? "refuse" : kind === "stop" ? "stop" : run === "idle" ? "start" : kind === "now" ? "interrupt" : "hold");
+function steerOf(ai) {
+  if (!STEERING.has(ai)) STEERING.set(ai, steering({
+    decide: steerTable,
+    run: (_text, { boundary, data }) => data.work(boundary),
+    onDone: ({ data, result, error }) => (error ? data.fail(error) : data.done(result)),
+    onTaken: ({ data }) => data.done({ steered: true }),
+  }));
+  return STEERING.get(ai);
+}
+function steered(ai, text, kind, work) {
+  return new Promise((done, fail) => {
+    steerOf(ai).send({ text, kind, data: { work, done, fail } }).then(({ outcome }) => { if (outcome === "refuse" || outcome === "stop") fail(Object.assign(new Error(`the steer word answered ${outcome}`), { code: "agent.steer", answer: outcome })); }, fail);
+  });
+}
+
 const waitingOf = (ai) => { if (!WAITING.has(ai)) WAITING.set(ai, new Map()); return WAITING.get(ai); };
 
 /** The handle of the app the holospace itself is running. No build opened to be tried is given it. */

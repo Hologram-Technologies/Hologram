@@ -53,7 +53,7 @@ import { workbenchProvider } from "./workbench.mjs";
 import { kappaStore } from "./kappa.mjs";
 import { engine as hashEngine, ready as hashReady } from "./hash.mjs";
 import { LIBRARY_BUILD, RECEIPTS, receiptBook, receiptKey } from "./receipt.mjs";
-import { appStore, mountView, viewDocument, viewErrorOf, viewFiles, serveHeight, serveHttp, serveIntents, serveOpens, serveStore, serveTheme, servePrism, serveViewErrors, hostedName, VIEW_ERROR_KINDS, VIEW_ERROR_LIMITS, VIEW_POLICY } from "./view.mjs";
+import { appStore, mountView, viewDocument, viewErrorOf, viewFiles, serveHeight, serveHttp, serveIntents, serveOpens, driveView, serveStore, serveTheme, servePrism, serveViewErrors, hostedName, VIEW_ERROR_KINDS, VIEW_ERROR_LIMITS, VIEW_POLICY } from "./view.mjs";
 import { SPACE_EVENTS, emitter } from "./events.mjs";
 import { liveProcesses, spawnProcess } from "./process.mjs";
 import { BUILTINS, PRISM_COMMANDS, TOOLCHAIN_COMMANDS, createShell, parse as parseCommandLine } from "./prism-shell.mjs";
@@ -67,7 +67,7 @@ export {
   SPACE_EVENTS, VIEW_ERROR_KINDS, VIEW_ERROR_LIMITS, emitter, serveViewErrors, viewErrorOf,
   SEVERITIES, diagnostic, errorDiagnostics, proofDiagnostics, theoremSource, vectorSource, verdictDiagnostics,
   BUILTINS, LIBRARY_BUILD, RECEIPTS, asBytes, createShell, jspiAvailable, liveProcesses, parseCommandLine, spawnProcess, asText, buildOf, hashEngine, kappaStore, changesBetween, checkPath, createHost, fetchByName, gatedProvider, identityOf, kindOf, labelOf, memoryBacking, nameOf, PRISM_COMMANDS, TOOLCHAIN, TOOLCHAIN_COMMANDS,
-  kernelPins, onDemandOf, openApp, openKernels, openStore, ownStorageOf, pinnedReprover, serveHeight, serveIntents, serveOpens, serveTheme, sessionAt, snapshotOf, stepOf, storeFolder, viewDocument, viewFiles, walk,
+  kernelPins, onDemandOf, openApp, openKernels, openStore, ownStorageOf, pinnedReprover, serveHeight, serveIntents, serveOpens, driveView, serveTheme, sessionAt, snapshotOf, stepOf, storeFolder, viewDocument, viewFiles, walk,
   workbenchProvider, workspaceProvider,
 };
 

@@ -5,8 +5,11 @@ It is a program you run yourself, not a server of Holospace's: MCP over stdio on
 loopback (127.0.0.1) only, which your holospace tab connects to. Pages from any origin you did not name are refused.
 
 ```
-node shell/mcp-bridge/bridge.mjs --port 7358 --origin https://hologram-technologies.github.io
+node shell/mcp-bridge/bridge.mjs --port 7358 --origin https://gethologram.ai
 ```
+
+With no `--origin` it admits https://gethologram.ai and https://hologram-technologies.github.io, the published
+site's two addresses.
 
 With Claude Code: `claude mcp add holospace -- node /path/to/shell/mcp-bridge/bridge.mjs`.
 

@@ -18,21 +18,125 @@
   #side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); padding: 0.5rem; gap: 0.125rem; }
   #side .row { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.4rem 0.5rem; border-radius: 6px; color: var(--text-2); }
   #side .row:hover, #side .row[aria-current="true"] { background: var(--surface-2); color: var(--text); }
+  #side .row-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   #side h2 { margin: 1rem 0.5rem 0.25rem; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
   #projects { flex: 1; min-height: 0; overflow: auto; }
   #projects .chat { padding-left: 1.5rem; color: var(--muted); }
   #projects .age { margin-left: auto; color: var(--muted); font-size: 0.75rem; }
   #projects .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #main { display: grid; grid-template-rows: auto auto 1fr; min-width: 0; min-height: 0; }
+  /* A column: the bar, where the chat starts, a link's card when there is one, and the chat taking what is left. */
+  #main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
   #top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; min-height: 2.5rem; }
   #title { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #ide { color: var(--text-2); text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 6px; white-space: nowrap; }
   #ide:hover { background: var(--surface-2); color: var(--text); }
   #where { display: flex; align-items: center; gap: 0.75rem; width: min(47.5rem, 100% - 2rem); margin: 0 auto; padding: 0.25rem 0; color: var(--text-2); }
-  #where select { font: inherit; color: var(--text-2); background: var(--bg); border: 1px solid transparent; border-radius: 6px; padding: 0.2rem 0.3rem; max-width: 16rem; }
-  #where select:hover, #where select:focus { border-color: var(--line-strong); color: var(--text); }
+  /* Over an empty chat the pickers sit just above the composer, where the panel says it is (agents.mjs). */
+  #main { position: relative; }
+  #where.floating { position: absolute; margin: 0; z-index: 2; }
+  .picker { display: inline-flex; align-items: center; gap: 0.3rem; font: inherit; color: var(--text-2); background: none; border: 0; border-radius: 6px; padding: 0.2rem 0.35rem; cursor: pointer; max-width: 18rem; }
+  .picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker:hover, .picker[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }
+  .picker svg, #pick svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #pick { position: absolute; z-index: 5; width: 19rem; max-width: calc(100% - 2rem); padding: 0.35rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); box-sizing: border-box; }
+  #pick[hidden], #pick-back[hidden] { display: none; }
+  #pick-back { position: absolute; inset: 0; z-index: 4; }
+  #pick input { width: 100%; box-sizing: border-box; font: inherit; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 0.4rem 0.5rem; outline: 0; }
+  #pick input[hidden] { display: none; }
+  #pick h4 { margin: 0.5rem 0.5rem 0.15rem; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+  #pick .opt { display: flex; align-items: center; gap: 0.5rem; width: 100%; font: inherit; text-align: left; color: var(--text); background: none; border: 0; border-radius: 6px; padding: 0.4rem 0.5rem; cursor: pointer; }
+  #pick .opt:hover, #pick .opt:focus-visible { background: var(--surface-2); outline: 0; }
+  #pick .opt .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pick .opt .age, #pick .none { color: var(--muted); font-size: 0.8125rem; }
+  #pick .none { padding: 0.4rem 0.5rem; }
+  /* The sidebar's icons, hiding it, and the search palette (agents-find.mjs). */
+  #side-icons { display: flex; align-items: center; gap: 0.125rem; padding: 0 0.125rem 0.375rem; }
+  #side-icons .spacer { flex: 1; }
+  .side-icon { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; color: var(--text-2); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+  .side-icon:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+  .side-icon:disabled { color: var(--faint, #5c5c5c); cursor: default; }
+  .side-icon[hidden] { display: none; }
+  .side-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #top-left { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; }
+  body.side-hidden { grid-template-columns: minmax(0, 1fr); }
+  body.side-hidden.aside-open { grid-template-columns: minmax(0, 1fr) minmax(20rem, 42%); }
+  body.side-hidden.aside-wide { grid-template-columns: minmax(0, 1fr); }
+  body.side-hidden #side { display: none; }
+  #side .row .dot { width: 6px; height: 6px; border-radius: 50%; background: #e0a84f; flex: none; }
+  #side .row .dot[hidden] { display: none; }
+  #find { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: start; padding-top: 12vh; background: rgba(0, 0, 0, 0.35); }
+  #find[hidden] { display: none; }
+  .find-box { width: min(43rem, 100% - 2rem); max-height: 62vh; display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55); overflow: hidden; }
+  .find-input { font: inherit; font-size: 1rem; color: var(--text); background: none; border: 0; outline: 0; padding: 0.85rem 1rem 0.6rem; }
+  .find-tabs { display: flex; gap: 0.25rem; padding: 0 0.75rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .find-tabs button { font: inherit; color: var(--text-2); background: none; border: 0; border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
+  .find-tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
+  .find-list { overflow: auto; padding: 0.25rem 0.5rem 0.5rem; }
+  .find-list h4 { margin: 0.6rem 0.5rem 0.2rem; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+  .find-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-radius: 6px; padding: 0.4rem 0.5rem; cursor: pointer; }
+  .find-row.sub { padding-left: 1.25rem; color: var(--text-2); }
+  .find-row[aria-selected="true"] { background: var(--surface-2); }
+  .find-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .find-row .hint, .find-none { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
+  .find-none { padding: 0.5rem; }
+  /* The right panel (agents-aside.mjs): beside the chat when open, alone when expanded. */
+  body.aside-open { grid-template-columns: 17rem minmax(0, 1fr) minmax(20rem, 42%); }
+  body.aside-wide { grid-template-columns: 17rem minmax(0, 1fr); }
+  body.aside-wide #main { display: none; }
+  #top-right { display: inline-flex; align-items: center; gap: 0.25rem; }
+  #aside-toggle, .aside-icon { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; color: var(--text-2); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+  #aside-toggle:hover, #aside-toggle[aria-pressed="true"], .aside-icon:hover, .aside-icon[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+  #aside-toggle svg, #aside svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #aside { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; border-left: 1px solid var(--line); background: var(--bg); overflow: hidden; }
+  #aside[hidden] { display: none; }
+  .aside-head { display: flex; align-items: center; gap: 0.25rem; padding: 0.4rem 0.5rem; min-height: 2.5rem; box-sizing: border-box; }
+  .aside-head .spacer { flex: 1; }
+  .aside-tabs { display: flex; gap: 0.25rem; min-width: 0; overflow: hidden; }
+  .aside-tab { display: inline-flex; align-items: center; min-width: 0; border-radius: 8px; color: var(--text-2); }
+  .aside-tab.active { background: var(--surface-2); color: var(--text); }
+  .aside-tab button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0.3rem 0.5rem; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aside-tab .x { padding: 0.3rem 0.35rem 0.3rem 0; display: inline-grid; }
+  .aside-tab .x svg { width: 11px; height: 11px; }
+  .aside-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .aside-none { margin: 1rem; color: var(--muted); }
+  .aside-cards { margin: auto; display: grid; grid-template-columns: repeat(3, 7.5rem); gap: 0.75rem; padding: 1rem; }
+  .aside-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; height: 6rem; font: inherit; color: var(--text); background: none; border: 1px solid var(--line-strong); border-radius: 10px; cursor: pointer; }
+  .aside-card:hover { background: var(--surface); }
+  .aside-file-tab { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 12rem minmax(0, 1fr); }
+  .aside-pick { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  .aside-filter, .aside-line { font: inherit; color: var(--text); background: none; border: 0; outline: 0; padding: 0.4rem 0.6rem; min-width: 0; }
+  .aside-filter { border-bottom: 1px solid var(--line); }
+  .aside-files { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0.25rem; }
+  .aside-file { display: block; width: 100%; text-align: left; font: inherit; color: var(--text-2); background: none; border: 0; border-radius: 6px; padding: 0.25rem 0.4rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aside-file:hover, .aside-file[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
+  .aside-file .dir { margin-left: 0.4rem; color: var(--muted); font-size: 0.75rem; }
+  .aside-view { min-width: 0; min-height: 0; overflow: auto; }
+  .aside-path { padding: 0.4rem 0.75rem; color: var(--muted); font-size: 0.75rem; border-bottom: 1px solid var(--line); }
+  .aside-said { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); color: var(--text-2); }
+  .aside-said.ok .aside-verdict { color: #5fbf7f; }
+  .aside-said.bad .aside-verdict { color: #e0655c; }
+  .aside-diag { display: grid; grid-template-columns: auto auto 1fr; gap: 0 0.5rem; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-radius: 6px; padding: 0.3rem 0.25rem; margin-top: 0.25rem; cursor: pointer; }
+  .aside-diag:hover { background: var(--surface); }
+  .aside-diag .where, .aside-diag .code { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; }
+  .aside-diag .means { grid-column: 1 / -1; color: var(--muted); font-size: 0.8125rem; }
+  .aside-code { margin: 0; padding: 0.5rem 0 1rem 3.25rem; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--text-2); white-space: pre; }
+  .aside-code li::marker { color: var(--faint, #5c5c5c); }
+  .aside-code li.err { background: rgba(224, 101, 92, 0.14); }
+  .aside-code li.warn { background: rgba(224, 168, 79, 0.14); }
+  .aside-term { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .aside-screen { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; padding: 0.6rem 0.75rem; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .aside-prompt { display: flex; align-items: center; gap: 0.25rem; padding: 0 0.75rem; border-top: 1px solid var(--line); color: var(--muted); font: 12px/1.5 ui-monospace, Consolas, monospace; }
+  .aside-line { flex: 1; font: inherit; padding: 0.5rem 0.25rem; }
+  @media (max-width: 60rem) { body.aside-open { grid-template-columns: minmax(0, 1fr); } body.aside-open #side, body.aside-open #main { display: none; } }
+  #link { flex: 0 0 auto; width: min(47.5rem, 100% - 2rem); margin: 0.5rem auto; padding: 0.75rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-sizing: border-box; }
+  #link[hidden] { display: none; }
+  #link h3 { margin: 0 0 0.4rem; font-size: 0.9375rem; font-weight: 600; }
+  #link pre { margin: 0; max-height: 12rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--text-2); border-left: 2px solid var(--line-strong); padding-left: 0.6rem; }
+  #link p { margin: 0.5rem 0; color: var(--muted); font-size: 0.8125rem; }
+  #link button { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.3rem 0.7rem; margin-right: 0.4rem; cursor: pointer; }
+  #link button#link-yes { background: var(--text); color: var(--bg); }
   #status { margin-left: auto; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #chat { width: min(47.5rem, 100% - 2rem); height: 100%; margin: 0 auto; border: 0; background: var(--bg); }
+  #chat { width: min(47.5rem, 100% - 2rem); flex: 1 1 0; min-height: 0; margin: 0 auto; border: 0; background: var(--bg); }
   #settings { position: fixed; inset: 0 0 0 17rem; overflow: auto; padding: 1rem 1.5rem 3rem; background: var(--bg); }
   #settings[hidden] { display: none; }
   #settings h2 { margin: 1.25rem 0 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--line); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -45,21 +149,43 @@
 </head>
 <body>
 <nav id="side" aria-label="Projects and chats">
-  <button class="row" id="new-chat" type="button" aria-current="true">New chat</button>
-  <button class="row" id="customize" type="button">Customize</button>
+  <div id="side-icons">
+    <button class="side-icon" id="side-hide" type="button" aria-label="Hide the sidebar" title="Hide the sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M9 5v14"/></svg></button>
+    <button class="side-icon" id="side-find" type="button" aria-label="Search" title="Search chats, files and actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4.5a6 6 0 1 0 0 12a6 6 0 0 0 0-12z"/><path d="M15 15l4.5 4.5"/></svg></button>
+    <span class="spacer"></span>
+    <button class="side-icon" id="side-back" type="button" aria-label="Back" title="Back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button>
+    <button class="side-icon" id="side-forward" type="button" aria-label="Forward" title="Forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+  </div>
+  <button class="row" id="new-chat" type="button" aria-current="true"><svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l16 7-16 7 3-7z"/><path d="M7 12h6"/></svg>New chat</button>
+  <button class="row" id="customize" type="button"><svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M16.5 3.5l3.5 3.5-3.5 3.5-3.5-3.5z"/></svg>Customize</button>
   <h2>Projects</h2>
   <div id="projects"></div>
 </nav>
 <main id="main">
-  <div id="top"><span id="title">New chat</span><a id="ide" href="./space.html#new" target="_blank" rel="noopener">IDE ↗</a></div>
+  <div id="top"><span id="top-left"><button class="side-icon" id="side-show" type="button" aria-label="Show the sidebar" title="Show the sidebar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M9 5v14"/></svg></button><span id="title">New chat</span></span><span id="top-right"><a id="ide" href="./space.html#new" target="_blank" rel="noopener">IDE ↗</a><button id="aside-toggle" type="button" aria-label="Show the panel" aria-pressed="false" title="Files, terminal and the app, beside the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM14 5v14"/></svg></button></span></div>
   <div id="where">
-    <label for="start" hidden>Where the chat starts</label>
-    <select id="start" aria-label="Where the chat starts"><option value="">Start from scratch</option></select>
-    <select id="run-on" aria-label="Run on"><option value="tab">This tab</option></select>
+    <button class="picker" id="start-pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Where the chat starts"><span id="start-name">Start from scratch</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+    <button class="picker" id="run-pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Run on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span>This tab</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+    <!-- What is chosen is kept in these, which the page's script reads; the buttons above are how a person chooses. -->
+    <select id="start" hidden><option value="">Start from scratch</option></select>
+    <select id="run-on" hidden><option value="tab">This tab</option></select>
     <span id="status" role="status"></span>
   </div>
-  <iframe id="chat" title="Agent"></iframe>
+  <div id="pick-back" hidden></div>
+  <div id="pick" role="dialog" aria-label="Choose" hidden>
+    <input id="pick-search" type="search" autocomplete="off" spellcheck="false">
+    <div id="pick-list"></div>
+  </div>
+  <section id="link" role="alertdialog" aria-labelledby="link-title" aria-describedby="link-detail" hidden>
+    <h3 id="link-title"></h3>
+    <pre id="link-detail"></pre>
+    <p id="link-note"></p>
+    <button id="link-yes" type="button">Add</button><button id="link-no" type="button">Not now</button>
+  </section>
+  <iframe id="chat" title="Q"></iframe>
 </main>
+<aside id="aside" aria-label="Files, terminal and the app" hidden></aside>
+<div id="find" hidden></div>
 <section id="settings" aria-label="Customize" hidden>
   <button id="settings-close" type="button">Back to the chat</button>
   <div id="settings-root"></div>

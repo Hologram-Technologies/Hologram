@@ -1,9 +1,15 @@
 /* The chat as the home shows it (agents-panel.html), over the editor panel's own styles (panel.css), which are not
-   changed. A chat with nothing in it yet puts the question and the composer in the middle of the window, as an
-   agent-first home does; the past chats are in the home's sidebar, so they are not repeated here. Once something is
+   changed. A chat with nothing in it yet puts the composer in the middle of the window with nothing over it, as an
+   agent-first home does (docs/GROK-BUILD-OBSERVED.md); the past chats are in the home's sidebar, so they are not repeated here. Once something is
    said, the composer is at the bottom, as in the editor. */
 .app { position: relative; }
 .app.fresh { justify-content: center; padding-bottom: 12vh; }
 .app.fresh .head { position: absolute; top: 0; left: 0; right: 0; }
+/* With one chat open and nothing said, the strip of chat tabs is not drawn: the home lists chats in its sidebar, and an
+   empty chat is the composer alone (docs/GROK-BUILD-OBSERVED.md). It returns once a second chat is open or something
+   is said. */
+.app.fresh.solo .head { display: none; }
 .app.fresh .empty { display: none; }
-.app.fresh::before { content: "What do you want to build?"; margin: 0 10px 18px; text-align: center; font-size: 22px; font-weight: 500; letter-spacing: -0.01em; color: var(--text); }
+.app.fresh .composer { border-radius: 16px; }
+.app.fresh .suggest:not([hidden]) { display: inline-flex; }
+.app.fresh textarea { min-height: 56px; font-size: 14px; }
