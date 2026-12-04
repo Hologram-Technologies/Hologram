@@ -264,6 +264,11 @@ function boot() {
   });
 
   const brandName = brand ? `${brand.brand} ${brand.version}` : (navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)?.[0]?.replace("Edg", "Edge").replace("/", " ") ?? "This browser");
+  // Enterprise's Contact sales: an email to the sales address, once there is one; without it the button is not shown.
+  const SALES = null;
+  const sales = document.getElementById("tier-sales");
+  if (SALES) sales.href = `mailto:${SALES}?subject=${encodeURIComponent("Hologram Enterprise")}`;
+  else sales.hidden = true;
   startWallpaper();
   // Apps open in windows over the desktop; the Applications menu and the dock open them, and so do Log in and Guest.
   // The desktop is kept per account: a logged-in person's windows come back when they log in; a guest's are not kept.

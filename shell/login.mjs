@@ -166,6 +166,8 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     if (state.signedIn) { openApp(HOME); return; }
     show(account.saved() ? "unlock" : "new", { then: HOME });
   });
+  // Pricing's Community tier starts the same way as Log in.
+  $("tier-free").addEventListener("click", () => { try { $("pricing").hidePopover(); } catch { /* closed */ } $("cta-login").click(); });
   $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); openApp(HOME); });
 
   const lockNow = () => {
