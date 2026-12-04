@@ -1,12 +1,15 @@
 {
-  "comment": "Where the machines' objects are published, each under the 64 hex of its BLAKE3 label, tried in order (a part another refuses is asked of the next) before this site's machine/dist/kappa/: an IPFS gateway's folder (https://<gateway>/ipfs/<root CID>/), a kappa node. None is trusted; the page checks every object against its label. machine/release.mjs makes a release, and machine/filebase-upload.sh pins it.",
+  "comment": "Where the machines' objects are published, each under the 64 hex of its BLAKE3 label, tried in order (a part another refuses is asked of the next) before this site's machine/dist/kappa/: an IPFS gateway's folder (https://<gateway>/ipfs/<root CID>/), a kappa node. None is trusted; the page checks every object against its label. A release may hold only what the one before it lacks, listed before it (the Debian desktop's, 2026-12-04, beside Debian's of 2026-12-03); machine/release.mjs makes a whole release, and machine/filebase-upload.sh pins it.",
   "sources": [
+    "https://ipfs.filebase.io/ipfs/bafybeigb3i3denem2pbp5wsntgtebcd6gl2zvrclsbleglg2vhr5vucb3y/",
+    "https://gateway.pinata.cloud/ipfs/bafybeigb3i3denem2pbp5wsntgtebcd6gl2zvrclsbleglg2vhr5vucb3y/",
     "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/",
     "https://gateway.pinata.cloud/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/"
   ],
   "release": {
-    "catalog": "blake3:c90e337ca8fced3cb046c631554f9ab84bc02885ecd1efc6eb7df517feb2bec1",
-    "root": "bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni",
-    "pinned": "Filebase, 2026-12-03"
+    "catalog": "blake3:4c897b82fe2ebd293efa82064e7e694b872f94d99bd90ff2f6a6dd1af1547ba1",
+    "root": "bafybeigb3i3denem2pbp5wsntgtebcd6gl2zvrclsbleglg2vhr5vucb3y",
+    "pinned": "Filebase, 2026-12-04",
+    "alongside": "bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni"
   }
 }

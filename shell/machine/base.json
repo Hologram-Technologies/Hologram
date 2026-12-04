@@ -230,6 +230,17 @@
       "license": "Various (Linux kernel: GPL-2.0-only)"
     },
     {
+      "id": "debian-desktop",
+      "name": "Debian desktop",
+      "line": "Debian 13 (trixie) with the Xfce desktop and Firefox ESR: windows, a panel, a terminal and a web browser.",
+      "from": "debianDesktop",
+      "source": [
+        "https://salsa.debian.org/kernel-team/linux/-/tree/debian/6.12/trixie",
+        "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/"
+      ],
+      "license": "Various (Linux kernel: GPL-2.0-only)"
+    },
+    {
       "id": "alpine-desktop",
       "name": "Alpine Linux desktop",
       "line": "The same Alpine with the Xfce desktop: windows, a panel, a terminal, a file manager.",
@@ -1066,7 +1077,7 @@
     }
   },
   "debianDesktop": {
-    "comment": "Debian 13 (trixie)'s desktop: the same kernel, emulator and command line as debian, booted from the desktop root (machine/debian/root.sh with VARIANT=desktop: Xorg with the modesetting driver on bochs-drm, Xfce's window manager, panel and terminal, and Firefox ESR, from Debian's snapshot archive of 2026-12-01), its own initrd and disk each used only with the SHA-256 here. machine/build-x64.mjs --debian-desktop boots it as debian, starts X from root's shell (startx, root's xinitrc), waits until X answers and half the screen is drawn, opens Firefox ESR and gives it `browser` instructions, drops the page cache, and publishes root's shell with the desktop on the display by name only (namedOnly: its RAM and disk are too large to suspend into one buffer in the emulator's 4 GiB memory, so it has no whole snapshot, and its pin is its named manifest's SHA-256). RAM is 1 GiB: Xfce and Firefox use about 560 MB of it.",
+    "comment": "Debian 13 (trixie)'s desktop: the same kernel, emulator and command line as debian, booted from the desktop root (machine/debian/root.sh with VARIANT=desktop: Xorg with the modesetting driver on bochs-drm, Xfce's window manager, panel and terminal, and Firefox ESR, from Debian's snapshot archive of 2026-12-01), its own initrd and disk each used only with the SHA-256 here. machine/build-x64.mjs --debian-desktop boots it as debian, starts X from root's shell (startx, root's xinitrc), waits until X answers and half the screen is drawn, opens Firefox ESR and gives it `browser` instructions, drops the page cache, and publishes root's shell with the desktop on the display by name only (namedOnly: its RAM and disk are too large to suspend into one buffer in the emulator's 4 GiB memory, so it has no whole snapshot, and its pin is its named manifest's SHA-256). RAM is 1 GiB: Xfce and Firefox use about 560 MB of it. Its emulator is hologram-compute #181's (the pieces of a machine suspended by name handed out one by one, not copied in its memory first), which lets it be suspended at all; until that is published, it is fetched from this machine's own release.",
     "root": {
       "vmlinuz": {
         "sha256": "f080f76ab2012d27d408635dab803f4cda43f706639c8f98515702762df60b2d"
@@ -1075,19 +1086,19 @@
         "sha256": "862a0a7bd00b66ae75ba68c175e8e4723d84f0c89b1db32a1031a3384389ccf7"
       },
       "disk.img": {
-        "sha256": "db26b8b40850714d6b5e8f3cc04330f49f9f4e7e47d99dbbff138b1032e4be84"
+        "sha256": "35f40158b860cd668291fe79104d8778b506d137f99904b33202f5bdc3361f19"
       }
     },
     "files": {
       "emulator.mjs": {
         "path": "pkg/holospaces_web.js",
-        "sha256": "c66b5a086220f9665052fceeaf65e9d8c42af4ebe240b46a2bc1a1c5501e64bb",
-        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/efd0d6dcffe79c2ddb9309f2f5952bd6c43b2ccb4a42a8cfe3249516ce658bbe"
+        "sha256": "9d254c167426accb6a8d59fa1094189217d5ab4296965c18d1ee09a8013a8ddf",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeigb3i3denem2pbp5wsntgtebcd6gl2zvrclsbleglg2vhr5vucb3y/da65c920009596ef26f7782b773c50006cad39ed43333ae6053a6b196fb8d598"
       },
       "emulator.wasm": {
         "path": "pkg/holospaces_web_bg.wasm",
-        "sha256": "cff6fc80ad6b432cd44b9bdac9c54ad695e8b21529892847229789bcbe5c6c16",
-        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/f55b2b008a69230284bcf8e2870f2023195d8808021784cd6db86503904205e6"
+        "sha256": "fddbe7fcbca602924cd561023b37113cc8a1e233ff4b2b4af1410a91758fe109",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeigb3i3denem2pbp5wsntgtebcd6gl2zvrclsbleglg2vhr5vucb3y/109d20c6a5e078e48a0f9eda35b0b5e43f7fe2fae559c0c7fbfb19e01fe4f478"
       }
     },
     "ram": 1073741824,
@@ -1104,7 +1115,13 @@
       ". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m",
       "systemctl is-system-running"
     ],
-    "namedOnly": true
+    "namedOnly": true,
+    "snapshot": {
+      "sha256": "c17d92f6aced4c6bafe97e8bee57b6b377ecd3823027c292a92f176905c30ab1",
+      "bytes": 14829312,
+      "instructions": 56788000000,
+      "named": true
+    }
   },
   "debianSplash": {
     "comment": "Debian 13 as the debian machine is, with Debian's plymouth and Hologram's own theme (shell/plymouth/hologram, the files the website's splash plays) as its default: machine/debian/root.sh with SPLASH=1 adds plymouth, installs the theme at /usr/share/plymouth/themes/hologram and puts the bochs DRM driver in the initrd. It boots with splash (and plymouth.ignore-serial-consoles, so plymouthd draws on the display although the kernel's console is the serial port), and machine/build-x64.mjs --debian-splash snapshots it once plymouthd has drawn the theme in the middle of the screen (splash.drawn of it differs from the corner) and run splash.settle more instructions: a page that resumes it shows plymouthd's splash at once and runs the rest of the boot, systemd's, to the login prompt on tty1. Its hot pack is the first splash.hot instructions after the snapshot, its warm pack the rest of the boot. The emulator is debian's (emulatorOf).",
