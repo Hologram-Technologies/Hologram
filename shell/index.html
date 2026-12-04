@@ -149,7 +149,7 @@
           <li>Custom service-level agreement</li>
           <li>Enterprise support</li>
         </ul>
-        <a class="btn ghost" id="tier-sales">Contact sales</a>
+        <button type="button" class="btn ghost" id="tier-sales">Contact sales</button>
       </article>
     </div>
     <p class="tier-note">AI models you connect with your own key are billed by their provider.</p>
@@ -220,6 +220,27 @@
     </form>
     <p id="pair-error" class="login-error" role="alert" hidden></p>
     <div class="login-links"><button type="button" id="pair-close">Done</button></div>
+  </div>
+</section>
+<section id="enterprise" aria-label="Enterprise" hidden>
+  <div class="login-card wide">
+    <h2>Talk to us about Enterprise</h2>
+    <p class="login-sub">Your request is sealed in this browser so only the Hologram team can read it, then sent as a GitHub issue. We reply there and invite you to a private repository to onboard.</p>
+    <form id="enterprise-form" class="login-form">
+      <input name="organisation" type="text" autocomplete="organization" placeholder="Organisation" maxlength="120" required aria-label="Organisation">
+      <div class="form-row">
+        <input name="name" type="text" autocomplete="name" placeholder="Your name" maxlength="80" required aria-label="Your name">
+        <input name="github" type="text" autocomplete="username" placeholder="GitHub username" maxlength="40" aria-label="GitHub username">
+      </div>
+      <div class="form-row">
+        <input name="contact" type="text" autocomplete="email" placeholder="How to reach you" maxlength="120" required aria-label="How to reach you">
+        <input name="size" type="text" inputmode="numeric" placeholder="Team size" maxlength="12" aria-label="Team size">
+      </div>
+      <textarea name="needs" rows="4" maxlength="1500" placeholder="What do you need?" required aria-label="What do you need?"></textarea>
+      <button class="btn solid" type="submit">Seal and send on GitHub</button>
+    </form>
+    <p id="enterprise-status" class="login-sub" role="status"></p>
+    <div class="login-links"><button type="button" id="enterprise-close">Close</button></div>
   </div>
 </section>
 <div id="lock" hidden><time id="lock-time"></time><p id="lock-date"></p><p class="lock-hint">Press any key or click to unlock</p></div>

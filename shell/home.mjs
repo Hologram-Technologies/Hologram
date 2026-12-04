@@ -13,6 +13,7 @@ import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
 import { startWindows } from "./wm.mjs";
+import { startEnterprise } from "./enterprise.mjs";
 
 const CONSOLE_LINK = /^#(blake3:[0-9a-f]{64}|sha256:[0-9a-f]{64}@https:\/\/[^\s@]{1,2000})$/;
 
@@ -264,11 +265,14 @@ function boot() {
   });
 
   const brandName = brand ? `${brand.brand} ${brand.version}` : (navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)?.[0]?.replace("Edg", "Edge").replace("/", " ") ?? "This browser");
-  // Enterprise's Contact sales: an email to the sales address, once there is one; without it the button is not shown.
-  const SALES = null;
-  const sales = document.getElementById("tier-sales");
-  if (SALES) sales.href = `mailto:${SALES}?subject=${encodeURIComponent("Hologram Enterprise")}`;
-  else sales.hidden = true;
+  // Enterprise's Contact sales: a request sealed to the team's key, sent as a GitHub issue (enterprise.mjs).
+  startEnterprise();
+  document.getElementById("tier-sales").addEventListener("click", () => {
+    try { document.getElementById("pricing").hidePopover(); } catch { /* closed */ }
+    document.getElementById("enterprise").hidden = false;
+    document.querySelector("#enterprise-form input").focus();
+  });
+  document.getElementById("enterprise-close").addEventListener("click", () => { document.getElementById("enterprise").hidden = true; });
   startWallpaper();
   // Apps open in windows over the desktop; the Applications menu and the dock open them, and so do Log in and Guest.
   // The desktop is kept per account: a logged-in person's windows come back when they log in; a guest's are not kept.

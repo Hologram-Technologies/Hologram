@@ -64,7 +64,7 @@ test("the pages carry Hologram's mark as their icon and its name as their title;
   assert.ok(favicon.includes(`<g>${mark}</g>`), "the icon is the loading screen's mark");
   assert.ok(!/<script|href=|url\(/i.test(favicon), "the icon loads nothing and runs nothing");
   assert.ok((await text("precache.mjs")).includes('"favicon.svg"'), "kept for offline");
-  assert.match(await text("../.github/workflows/pages.yml"), /cp -r index\.html home\.mjs home\.css desktop\.mjs wallpaper\.mjs account\.mjs login\.mjs qr\.mjs wm\.mjs plymouth\.mjs plymouth favicon\.svg /, "published");
+  assert.match(await text("../.github/workflows/pages.yml"), /cp -r index\.html home\.mjs home\.css desktop\.mjs wallpaper\.mjs account\.mjs login\.mjs qr\.mjs wm\.mjs enterprise\.mjs plymouth\.mjs plymouth favicon\.svg /, "published");
   // A new project opens the starter, whose own name is "app": the tab is not renamed for it.
   assert.match(await text("space.mjs"), /if \(!asked\.has\("new"\)\) document\.title = opened\.name;/);
 });
