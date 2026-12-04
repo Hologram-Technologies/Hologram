@@ -180,6 +180,9 @@ export function openVoice({ kernels, privacy = "open", vad, stt, llm, tts, audio
     let text = null;
     // What was transcribed ahead is the whole of it: nothing but silence was heard since.
     if (early) text = await early.text.catch(() => null);
+    // An early transcript that came back empty is not taken as nothing said: the whole turn is transcribed again
+    // (measured: 2.9 s of "What your country can do for you" once came back empty, and the turn was lost).
+    if (typeof text === "string" && !text.trim()) text = null;
     // The transcriber is told when this began over the answer: what it hears then may be the answer's own echo.
     // And when what it hears stopped as the answer's sound was stopped (silence from within ENDED_WITH_ANSWER_MS of
     // the cut): a person goes on speaking past it, the answer's own echo cannot.

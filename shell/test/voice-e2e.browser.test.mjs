@@ -151,7 +151,9 @@ window.turn = async (name, { bargeAfterMs = null, bargeWith = null, timeoutMs = 
   v = openVoice({
     kernels, privacy: "local",
     vad: (frame) => (v?.state === "speaking" ? engines.bargeVad(frame) : engines.vad(frame)),
-    stt: engines.stt, tts: engines.tts, audio: spk, ended: engines.ended,
+    // What came back empty is kept, to be looked at: the sound itself, as it was given.
+    stt: async (samples, o) => { const text = await engines.stt(samples, o); if (!String(text).trim()) (window.emptyHeard ??= []).push(Array.from(samples)); return text; },
+    tts: engines.tts, audio: spk, ended: engines.ended,
     llm: (q) => { m.asked = performance.now(); return engines.llm(q, { first: () => { m.firstToken = performance.now(); } }); },
     onEvent: (e) => events.push(e),
   });
@@ -400,6 +402,11 @@ for (const name of NAMES) {
           console.log(`# ${name} ${rec} ${i + 1}: heard ${JSON.stringify(t.transcript)}; said ${JSON.stringify(t.reply.slice(0, 90))}; from end of speech: endpoint ${t.ms.endpoint?.toFixed(0)}, transcript ${t.ms.transcript?.toFixed(0)}, first token ${t.ms.firstToken?.toFixed(0)}, first audio ${t.ms.firstAudio?.toFixed(0)} ms; gaps ${JSON.stringify(t.gapsMs.map(Math.round))}`);
           assert.equal(t.pressed, "allow");
           assert.deepEqual(t.errors, []);
+          if (!(t.reply.length > 0) && OUT) {
+            const empty = await page.evaluate(() => (window.emptyHeard ?? []).map((x) => { const b = new Int16Array(x.length); for (let k = 0; k < x.length; k += 1) b[k] = Math.max(-1, Math.min(1, x[k])) * 32767; let s = ""; const u = new Uint8Array(b.buffer); for (let k = 0; k < u.length; k += 1) s += String.fromCharCode(u[k]); return btoa(s); }));
+            await mkdir(OUT, { recursive: true });
+            for (const [k, b64] of empty.entries()) await writeFile(join(OUT, `${name}-${rec}-${i + 1}-heard-empty-${k + 1}.wav`), wav(b64, 16000));
+          }
           // (0.2 s: the recording goes on, and may be speaking over the answer after its first quarter-second part.)
           assert.ok(t.reply.length > 0 && t.sounds > 0 && t.audioS > 0.2, `an answer was made and spoken: ${t.sounds} sound(s), ${t.audioS.toFixed(2)} s; heard ${JSON.stringify(t.transcript)}; said ${JSON.stringify(t.reply.slice(0, 80))}; states ${t.states.join(">")}; transcript events ${JSON.stringify(t.transcripts)}; turn-end ${JSON.stringify(t.turnEnds)}`);
           assert.deepEqual(t.states.slice(0, 5), ["listening", "hearing", "transcribing", "thinking", "speaking"]);

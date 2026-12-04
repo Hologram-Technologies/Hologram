@@ -218,3 +218,27 @@ test("where the transcriber is slow, no words are told while the person speaks: 
   assert.ok(events.filter((e) => e.type === "partial").length <= 1, "at most the first, before the transcriber is known to be slow");
   await voice.release();
 });
+
+test("an early transcript that came back empty is not taken as nothing said: the turn is transcribed again", async () => {
+  const lengths = [];
+  const answers = ["", "Where is Redwood copied?"];
+  const { voice } = (() => {
+    let n = 0;
+    const script = { 2: "speech", 6: "pause", 40: "silence" };
+    return { voice: openVoice({
+      kernels, privacy: "local",
+      vad: async () => script[n++] ?? null,
+      stt: async (samples) => { lengths.push(samples.length); return answers.shift() ?? "x"; },
+      llm: () => ({ cancel() {}, async *[Symbol.asyncIterator]() { yield "Every night. "; } }),
+      tts: async (s) => ({ s }), audio: { play: async () => {}, stop() {} },
+    }) };
+  })();
+  const events = [];
+  await voice.press();
+  for (let i = 0; i < 41; i += 1) await voice.feed(frame());
+  await until(() => voice.state === "listening" && lengths.length >= 2);
+  assert.equal(lengths.length, 2, "early (empty), then the whole turn");
+  assert.ok(lengths[1] > lengths[0], "the second is the whole turn, longer than what the early one had");
+  void events;
+  await voice.release();
+});

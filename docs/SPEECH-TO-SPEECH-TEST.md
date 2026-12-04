@@ -612,3 +612,13 @@ Of Alba MacKenna's recordings, "Casual" (in use) and "Announcer" were compared o
 | Announcer | 3 ("bill", "change", "proves") | 20 to 50% slower |
 
 Samples: `docs/speech-to-speech-test/voice-samples/q-tone-*.wav` in a checkout. A first use on a four-thread page fetches 2 MB less (the two recordings) and opens the voice without making two more states.
+
+## 24. A turn heard as nothing
+
+In about one run in four of the end-to-end test, one turn came back with an empty transcript, so Q answered nothing. Section 22 blamed the live words; that was wrong: it happens with them off too.
+
+What it is, found by keeping the sound that came back empty: 1.6 s of loud speech (peak 0.6) beginning in the middle of a sentence, 6.2 s into the Kennedy recording, then silence. Parakeet returns no words for it, every time: as built here (`openParakeet`) and in the reference parakeet.js alike, so it is the model's answer to that fragment, not a decoding fault. The same recording, cut where a turn usually begins, is transcribed "What your country can do for you."
+
+What was changed: an early transcript (made at a pause) that comes back empty is no longer taken as nothing said; the whole turn is transcribed again at its end. That helps where the early piece was too short, and costs nothing otherwise. It does not help this fragment, which is the whole turn. A person who is not heard sees "nothing heard" and Q keeps listening; they can say it again. Not fixed: hearing a fragment that begins mid-sentence. The end-to-end test now keeps such sound (`*-heard-empty-*.wav` in its OUT folder) when it happens.
+
+The echo scenario also failed once in about four runs (part of the person's words dropped as the answer's echo, or the answer's first word sent with theirs). It plays the answer back into the microphone as loud as it was played, with no echo cancellation at all; with a browser's echo cancellation this does not arise in the same way. Reported, not fixed.
