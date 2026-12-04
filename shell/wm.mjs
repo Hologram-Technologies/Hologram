@@ -3,11 +3,56 @@
 // minimised to the dock, maximised to the space between the top bar and the dock, and closed. The dock shows every
 // app, with a dot under the open ones; clicking one opens it, brings it forward, or minimises it when it is already in
 // front. Where each window was is kept in this browser and comes back on the next visit.
+//
+// Snapping, as desktop systems do it: drag a window to the left or right edge for half the screen, to the top for all
+// of it, into a corner for a quarter; a preview shows where it will land. Hovering the maximise button offers layouts
+// (halves, thirds, two-thirds, quarters): pick a tile and the window goes there, so a few apps make a dashboard.
+// Dragging a snapped window away gives it back the size it had. On a narrow screen every window fills it.
 
 const KEY = "holo.windows";
 const MIN = { w: 360, h: 260 };
 const TOP = 32; // the top bar
 const DOCK = 76; // the dock and its margin
+
+const GAP = 6;
+/** Every place a window can snap to, as fractions of the area: [x, y, w, h]. */
+export const SNAPS = Object.freeze({
+  full: [0, 0, 1, 1],
+  left: [0, 0, 1 / 2, 1], right: [1 / 2, 0, 1 / 2, 1],
+  "top-left": [0, 0, 1 / 2, 1 / 2], "top-right": [1 / 2, 0, 1 / 2, 1 / 2], "bottom-left": [0, 1 / 2, 1 / 2, 1 / 2], "bottom-right": [1 / 2, 1 / 2, 1 / 2, 1 / 2],
+  "left-third": [0, 0, 1 / 3, 1], "middle-third": [1 / 3, 0, 1 / 3, 1], "right-third": [2 / 3, 0, 1 / 3, 1],
+  "left-two-thirds": [0, 0, 2 / 3, 1], "right-two-thirds": [1 / 3, 0, 2 / 3, 1],
+});
+/** The layouts the maximise button offers, each a row of the snaps it is made of. */
+export const LAYOUTS = Object.freeze([
+  ["left", "right"],
+  ["left-two-thirds", "right-third"],
+  ["left-third", "middle-third", "right-third"],
+  ["top-left", "top-right", "bottom-left", "bottom-right"],
+]);
+
+/** A snap's box in the area, with a small gap between neighbours. */
+export function snapBox(name, area) {
+  const [fx, fy, fw, fh] = SNAPS[name] ?? SNAPS.full;
+  const x = area.x + area.w * fx, y = area.y + area.h * fy;
+  const half = GAP / 2;
+  const left = fx > 0 ? half : 0, top = fy > 0 ? half : 0;
+  const right = fx + fw < 0.999 ? half : 0, bottom = fy + fh < 0.999 ? half : 0;
+  return { x: Math.round(x + left), y: Math.round(y + top), w: Math.round(area.w * fw - left - right), h: Math.round(area.h * fh - top - bottom) };
+}
+
+/** Where a window dragged to (px, py) would snap, or null: corners first, then edges; the top edge fills the area. */
+export function snapAt(px, py, view, edge = 18, corner = 90) {
+  const left = px <= edge, right = px >= view.w - edge, top = py <= view.top + edge, bottom = py >= view.h - edge;
+  if ((left && py <= view.top + corner) || (top && px <= corner)) return "top-left";
+  if ((right && py <= view.top + corner) || (top && px >= view.w - corner)) return "top-right";
+  if ((left && py >= view.h - corner) || (bottom && px <= corner)) return "bottom-left";
+  if ((right && py >= view.h - corner) || (bottom && px >= view.w - corner)) return "bottom-right";
+  if (left) return "left";
+  if (right) return "right";
+  if (top) return "full";
+  return null;
+}
 
 /** The apps the desktop opens, in dock order. */
 export const APPS = Object.freeze([
@@ -36,11 +81,15 @@ export function placeNew(count, area) {
 
 export function startWindows({ layer, dock, onChange = () => {} }) {
   const area = () => ({ x: 8, y: TOP + 8, w: innerWidth - 16, h: innerHeight - TOP - DOCK - 16 });
-  const open = new Map(); // id -> { el, frame, box, max, min }
+  const open = new Map(); // id -> { el, frame, box, max, min, snap }
   let z = 10;
+  const narrow = () => innerWidth < 720;
+  const preview = Object.assign(document.createElement("div"), { className: "snap-preview" });
+  preview.hidden = true;
+  layer.append(preview);
 
   const save = () => {
-    const kept = [...open.entries()].map(([id, win]) => ({ id, ...win.box, max: win.max, min: win.min }));
+    const kept = [...open.entries()].map(([id, win]) => ({ id, ...win.box, max: win.max, min: win.min, snap: win.snap ?? null }));
     try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* not kept: still open */ }
   };
   const paintDock = () => {
@@ -52,9 +101,10 @@ export function startWindows({ layer, dock, onChange = () => {} }) {
     onChange(open.size);
   };
   const place = (win) => {
-    const box = win.max ? area() : win.box;
+    const box = win.max || narrow() ? area() : win.snap ? snapBox(win.snap, area()) : win.box;
     Object.assign(win.el.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
-    win.el.classList.toggle("max", win.max);
+    win.el.classList.toggle("max", win.max || narrow());
+    win.el.classList.toggle("snapped", Boolean(win.snap));
     win.el.hidden = win.min;
   };
   const focus = (id) => {
@@ -90,37 +140,107 @@ export function startWindows({ layer, dock, onChange = () => {} }) {
     const win = open.get(id);
     if (!win) return;
     win.max = !win.max;
+    win.snap = null;
     place(win);
     save();
   };
 
   // Drag by the title bar; resize by the edges and corner. The frame ignores the pointer while it moves, so the
-  // app's page never takes the drag away.
+  // app's page never takes the drag away; each move is drawn once per frame. Moving shows where it would snap.
   const drag = (win, event, mode) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || narrow()) return;
     event.preventDefault();
-    const start = { x: event.clientX, y: event.clientY, box: { ...(win.max ? area() : win.box) } };
-    if (win.max && mode === "move") { win.max = false; start.box = { ...win.box, x: event.clientX - win.box.w / 2, y: TOP + 8 }; }
+    const shown = win.max ? area() : win.snap ? snapBox(win.snap, area()) : win.box;
+    const start = { x: event.clientX, y: event.clientY, box: { ...shown } };
+    // A snapped or maximised window dragged away takes back its own size, under the pointer.
+    if ((win.max || win.snap) && mode === "move") {
+      const share = (event.clientX - shown.x) / shown.w;
+      start.box = { ...win.box, x: event.clientX - win.box.w * share, y: event.clientY - 16 };
+      win.max = false;
+      win.snap = null;
+    } else if (win.snap && mode !== "move") { win.box = { ...shown }; win.snap = null; }
     win.el.classList.add("moving");
-    const moved = (e) => {
-      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    let frame = 0, last = event, snap = null;
+    const draw = () => {
+      frame = 0;
+      const dx = last.clientX - start.x, dy = last.clientY - start.y;
       const b = { ...start.box };
       if (mode === "move") { b.x += dx; b.y += dy; }
       if (mode.includes("e")) b.w += dx;
       if (mode.includes("s")) b.h += dy;
       if (mode.includes("w")) { b.x += dx; b.w -= dx; }
-      win.box = fit(b, area());
+      win.box = mode === "move" ? { ...b, x: Math.round(b.x), y: Math.round(Math.max(TOP, b.y)) } : fit(b, area());
       place(win);
+      if (mode === "move") {
+        snap = snapAt(last.clientX, last.clientY, { top: TOP, w: innerWidth, h: innerHeight });
+        if (snap) Object.assign(preview.style, Object.fromEntries(Object.entries(snapBox(snap, area())).map(([k, v]) => [{ x: "left", y: "top", w: "width", h: "height" }[k], `${v}px`])));
+        preview.hidden = !snap;
+        preview.style.zIndex = String(z + 1);
+      }
     };
-    const done = () => {
+    const moved = (e) => { last = e; frame ||= requestAnimationFrame(draw); };
+    const done = (e) => {
+      cancelAnimationFrame(frame);
+      // Where the pointer let go counts, even when no frame was drawn there yet.
+      last = e ?? last;
+      draw();
       win.el.classList.remove("moving");
+      preview.hidden = true;
       removeEventListener("pointermove", moved);
       removeEventListener("pointerup", done);
+      if (snap === "full") win.max = true;
+      else if (snap) win.snap = snap;
+      if (!snap) win.box = fit(win.box, area());
+      place(win);
       save();
     };
     addEventListener("pointermove", moved);
     addEventListener("pointerup", done);
   };
+
+  // The layouts the maximise button offers, after a short hover, as they do on a desktop.
+  const picker = document.createElement("div");
+  picker.className = "snap-picker";
+  picker.hidden = true;
+  picker.setAttribute("role", "menu");
+  picker.setAttribute("aria-label", "Snap layouts");
+  for (const row of LAYOUTS) {
+    const layout = document.createElement("div");
+    layout.className = "snap-layout";
+    for (const name of row) {
+      const [fx, fy, fw, fh] = SNAPS[name];
+      const tile = Object.assign(document.createElement("button"), { type: "button", className: "snap-tile", title: name.replace(/-/g, " ") });
+      tile.setAttribute("aria-label", `Snap to ${name.replace(/-/g, " ")}`);
+      tile.dataset.snap = name;
+      Object.assign(tile.style, { left: `${fx * 100}%`, top: `${fy * 100}%`, width: `${fw * 100}%`, height: `${fh * 100}%` });
+      layout.append(tile);
+    }
+    picker.append(layout);
+  }
+  document.body.append(picker);
+  let pickingFor = null, pickTimer = 0;
+  const hidePicker = () => { clearTimeout(pickTimer); picker.hidden = true; pickingFor = null; };
+  const showPicker = (id, button) => {
+    const r = button.getBoundingClientRect();
+    pickingFor = id;
+    picker.hidden = false;
+    const w = picker.offsetWidth;
+    Object.assign(picker.style, { left: `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w + 8))}px`, top: `${r.bottom + 6}px`, zIndex: String(z + 2) });
+  };
+  picker.addEventListener("click", (event) => {
+    const tile = event.target.closest("[data-snap]");
+    const win = pickingFor && open.get(pickingFor);
+    if (!tile || !win) return;
+    win.max = false;
+    win.snap = tile.dataset.snap;
+    const id = pickingFor;
+    hidePicker();
+    focus(id);
+  });
+  picker.addEventListener("pointerleave", () => { pickTimer = setTimeout(hidePicker, 250); });
+  picker.addEventListener("pointerenter", () => clearTimeout(pickTimer));
+  addEventListener("keydown", (event) => { if (event.key === "Escape") hidePicker(); });
+  addEventListener("pointerdown", (event) => { if (!picker.hidden && !picker.contains(event.target)) hidePicker(); });
 
   const make = (app, kept) => {
     const el = document.createElement("section");
@@ -139,7 +259,10 @@ export function startWindows({ layer, dock, onChange = () => {} }) {
       button.addEventListener("click", (e) => { e.stopPropagation(); act(); });
       return button;
     };
-    controls.append(control("min", "Minimise", () => minimise(app.id)), control("max", "Maximise", () => toggleMax(app.id)), control("close", "Close", () => close(app.id)));
+    const maxButton = control("max", "Maximise, or hover for layouts", () => { hidePicker(); toggleMax(app.id); });
+    maxButton.addEventListener("pointerenter", () => { clearTimeout(pickTimer); pickTimer = setTimeout(() => showPicker(app.id, maxButton), 350); });
+    maxButton.addEventListener("pointerleave", () => { clearTimeout(pickTimer); if (pickingFor === app.id) pickTimer = setTimeout(hidePicker, 300); });
+    controls.append(control("min", "Minimise", () => minimise(app.id)), maxButton, control("close", "Close", () => close(app.id)));
     bar.append(title, controls);
     const frame = Object.assign(document.createElement("iframe"), { src: app.url, title: app.title });
     frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen; publickey-credentials-get; publickey-credentials-create");
@@ -155,7 +278,7 @@ export function startWindows({ layer, dock, onChange = () => {} }) {
     // A click inside the app's page reaches the frame, not this document: focus follows it there.
     addEventListener("blur", () => { if (document.activeElement === frame) focus(app.id); });
     layer.append(el);
-    const win = { el, frame, box: kept ? fit(kept, area()) : placeNew(open.size, area()), max: Boolean(kept?.max), min: Boolean(kept?.min) };
+    const win = { el, frame, box: kept ? fit(kept, area()) : placeNew(open.size, area()), max: Boolean(kept?.max), min: Boolean(kept?.min), snap: kept?.snap in SNAPS ? kept.snap : null };
     open.set(app.id, win);
     return win;
   };

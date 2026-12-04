@@ -26,3 +26,28 @@ test("every app opens a page of this site, and the desktop names them in the doc
   for (const app of APPS) assert.match(app.url, /^\.\/[a-z]+\.html(#new)?$/);
   assert.equal(appOf("nope"), null);
 });
+
+test("a window dragged to an edge snaps: left, right, the top fills, corners are quarters", async () => {
+  const { snapAt } = await import("../wm.mjs");
+  const view = { top: 32, w: 1440, h: 900 };
+  assert.equal(snapAt(2, 450, view), "left");
+  assert.equal(snapAt(1438, 450, view), "right");
+  assert.equal(snapAt(700, 34, view), "full");
+  assert.equal(snapAt(2, 60, view), "top-left");
+  assert.equal(snapAt(1438, 880, view), "bottom-right");
+  assert.equal(snapAt(30, 34, view), "top-left");
+  assert.equal(snapAt(700, 450, view), null);
+});
+
+test("snapped tiles fill the area exactly, with a small gap between neighbours", async () => {
+  const { snapBox, LAYOUTS } = await import("../wm.mjs");
+  const left = snapBox("left", area), right = snapBox("right", area);
+  assert.equal(left.x, area.x);
+  assert.equal(right.x + right.w, area.x + area.w);
+  assert.equal(right.x - (left.x + left.w), 6);
+  assert.deepEqual(snapBox("full", area), area);
+  for (const layout of LAYOUTS) {
+    const covered = layout.map((name) => snapBox(name, area)).reduce((sum, b) => sum + b.w * b.h, 0);
+    assert.ok(covered > area.w * area.h * 0.97 && covered <= area.w * area.h, `${layout} covers the area`);
+  }
+});

@@ -224,12 +224,16 @@ function boot() {
     mark.style.setProperty("--size", `${box.width}px`);
   };
   const finished = new Promise((resolve) => {
-    const step = () => {
+    let over = false, frameAt = performance.now();
+    const advance = (eased = true) => {
       const goal = target();
-      shown = goal >= 1 && shown > 0.97 ? 1 : shown + (goal - shown) * 0.14;
-      if (shown >= 1 && decision.greeter) return resolve();
-      requestAnimationFrame(step);
+      // Eased while frames are drawn; with none (nothing paints the page), straight to where the boot is.
+      shown = !eased || (goal >= 1 && shown > 0.97) ? goal : shown + (goal - shown) * 0.14;
+      if (!over && shown >= 1 && decision.greeter) { over = true; clearInterval(keeper); resolve(); }
     };
+    const step = () => { frameAt = performance.now(); advance(); if (!over) requestAnimationFrame(step); };
+    // Frames stop when nothing paints the page; the boot keeps going on a timer then, so it never waits on painting.
+    const keeper = setInterval(() => { if (performance.now() - frameAt > 200) advance(false); }, 100);
     requestAnimationFrame(step);
   });
   Promise.all([splash, checks, finished]).then(async ([theme]) => {
@@ -239,10 +243,13 @@ function boot() {
     try { sessionStorage.setItem("holo.booted", "1"); } catch { /* the next visit boots in full again */ }
     // The theme's last frame is the whole mark, so the vector mark takes its place in the same frame, then glides.
     if (theme) body.classList.add("settled");
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // The next painted frame, or a moment when nothing paints: the handoff never waits on painting.
+    const nextFrame = () => new Promise((resolve) => { requestAnimationFrame(() => resolve()); setTimeout(resolve, 120); });
+    await nextFrame();
+    await nextFrame();
     body.classList.remove("booting");
     player?.stop();
-    requestAnimationFrame(() => {
+    nextFrame().then(() => {
       place();
       body.classList.add("up");
       // The desktop's Log in and Continue as guest are the way in; a link from another device opens its screen.
