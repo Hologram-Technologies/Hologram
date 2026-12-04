@@ -159,13 +159,8 @@ export function startLogin({ onChange = () => {} } = {}) {
   // Hologram; someone already signed in on this tab just opens it.
   const HOME = "./agents.html";
   const cta = () => {
-    const known = account.saved();
-    const button = $("cta-login");
-    button.firstChild.textContent = state.signedIn ? "Open Hologram" : known ? `Log in as ${known.name}` : "Log in";
+    $("cta-login").textContent = state.signedIn ? "Open Hologram" : "Log in";
     $("cta-guest").hidden = state.signedIn;
-    $("cta-note").textContent = state.signedIn ? `Signed in as ${state.account.name}.`
-      : known ? "With your fingerprint, face or PIN."
-      : "With your fingerprint, face or PIN. New here? Log in creates your account.";
   };
   $("cta-login").addEventListener("click", () => {
     if (state.signedIn) { location.assign(HOME); return; }

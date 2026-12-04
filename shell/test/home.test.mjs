@@ -42,7 +42,7 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'", "blob:", "'wasm-unsafe-eval'"], "style-src": ["'self'"], "img-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "connect-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev", "https://ntfy.sh", "http://127.0.0.1:*", "http://localhost:*"], "worker-src": ["'self'", "blob:"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["holospace"] });
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
   // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
-  assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in/);
+  assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in<\/button>/);
   assert.match(html, /<a class="btn ghost" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
   const space = await text("space.mjs");

@@ -185,8 +185,9 @@ body.signing .login > :not(.slot) { visibility: hidden; }
 h1 { margin: 0; font-size: clamp(44px, 7vw, 92px); line-height: 0.98; font-weight: 600; letter-spacing: -0.05em; background: linear-gradient(180deg, #fff 35%, rgba(255, 255, 255, 0.6)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lede { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6); margin: 26px 0 36px; max-width: 26em; font-size: clamp(15px, 1.3vw, 18px); color: var(--ink-2); }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.cta-note { margin: 16px 0 0; font-size: 13px; color: var(--ink-3); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
-body.up .login > .cta-note { transition-delay: 0.65s; }
+/* The two ways in, side by side and the same size. */
+.cta .btn { width: 200px; }
+@media (max-width: 460px) { .cta { flex-direction: column; width: 100%; max-width: 320px; } .cta .btn { width: 100%; } }
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 500; font-size: 15px; transition: background 0.2s, border-color 0.2s, transform 0.2s var(--ease); white-space: nowrap; }
 .btn:active { transform: scale(0.98); }
 .btn.solid { background: var(--ink); color: #000; }
