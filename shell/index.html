@@ -1,15 +1,346 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net https://unpkg.com https://raw.githubusercontent.com http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Hologram: your sovereign intelligence.">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./home.css">
 <title>Hologram</title>
 <script type="module" src="./home.mjs"></script>
 </head>
-<body>
-<p><a href="./agents.html">Open Holospace</a></p>
+<body class="booting">
+<div id="stage">
+  <svg id="mark" class="mark" viewBox="-104 -104 208 208" aria-hidden="true"><g><circle class="s" cx="0.20" cy="-97.39" r="2.61"/><circle class="s" cx="-22.86" cy="-86.55" r="2.71"/><circle class="s" cx="22.54" cy="-86.32" r="2.81"/><circle class="s" cx="-0.03" cy="-76.01" r="2.71"/><circle class="b" cx="45.26" cy="-75.92" r="7.80"/><circle class="s" cx="-45.82" cy="-75.86" r="2.61"/><circle class="b" cx="68.34" cy="-65.13" r="7.70"/><circle class="s" cx="-68.83" cy="-65.00" r="2.61"/><circle class="s" cx="-22.91" cy="-64.90" r="2.61"/><circle class="s" cx="22.71" cy="-64.88" r="2.51"/><circle class="s" cx="91.24" cy="-54.34" r="2.61"/><circle class="b" cx="-45.94" cy="-54.25" r="7.83"/><circle class="s" cx="-91.17" cy="-54.19" r="2.71"/><circle class="s" cx="-0.03" cy="-54.19" r="2.71"/><circle class="b" cx="45.35" cy="-54.19" r="7.80"/><circle class="s" cx="-22.86" cy="-43.64" r="2.71"/><circle class="s" cx="22.71" cy="-43.49" r="2.51"/><circle class="b" cx="68.29" cy="-43.47" r="7.73"/><circle class="b" cx="-68.60" cy="-43.37" r="7.73"/><circle class="b" cx="-45.85" cy="-32.63" r="7.77"/><circle class="b" cx="45.36" cy="-32.60" r="7.80"/><circle class="s" cx="-91.26" cy="-32.55" r="2.71"/><circle class="s" cx="0.10" cy="-32.51" r="2.61"/><circle class="s" cx="91.24" cy="-32.51" r="2.61"/><circle class="b" cx="68.22" cy="-21.95" r="7.83"/><circle class="b" cx="22.67" cy="-21.84" r="7.87"/><circle class="s" cx="-22.86" cy="-21.82" r="2.71"/><circle class="b" cx="-68.57" cy="-21.80" r="7.80"/><circle class="b" cx="45.45" cy="-11.06" r="7.73"/><circle class="b" cx="-0.19" cy="-11.04" r="7.87"/><circle class="s" cx="91.35" cy="-11.01" r="2.81"/><circle class="s" cx="-91.54" cy="-10.97" r="2.51"/><circle class="b" cx="-45.87" cy="-10.87" r="7.73"/><circle class="b" cx="22.71" cy="-0.27" r="8.06"/><circle class="b" cx="-22.89" cy="-0.21" r="7.90"/><circle class="b" cx="68.28" cy="-0.15" r="7.87"/><circle class="b" cx="-68.62" cy="-0.11" r="8.00"/><circle class="b" cx="-0.06" cy="10.98" r="7.87"/><circle class="b" cx="45.54" cy="11.00" r="7.83"/><circle class="b" cx="-45.85" cy="11.02" r="7.77"/><circle class="s" cx="-91.26" cy="11.10" r="2.71"/><circle class="s" cx="91.24" cy="11.13" r="2.61"/><circle class="s" cx="22.71" cy="21.64" r="2.71"/><circle class="b" cx="-68.74" cy="21.66" r="7.87"/><circle class="b" cx="-22.86" cy="21.67" r="7.87"/><circle class="b" cx="68.28" cy="21.67" r="7.87"/><circle class="s" cx="-91.54" cy="32.46" r="2.61"/><circle class="s" cx="0.15" cy="32.46" r="2.71"/><circle class="b" cx="-45.72" cy="32.50" r="7.73"/><circle class="b" cx="45.54" cy="32.59" r="7.83"/><circle class="s" cx="91.35" cy="32.63" r="2.81"/><circle class="s" cx="-23.01" cy="43.23" r="2.61"/><circle class="b" cx="68.25" cy="43.31" r="7.83"/><circle class="b" cx="-68.71" cy="43.34" r="7.83"/><circle class="s" cx="22.71" cy="43.37" r="2.90"/><circle class="s" cx="91.39" cy="53.92" r="2.71"/><circle class="b" cx="45.48" cy="53.95" r="7.87"/><circle class="b" cx="-45.86" cy="53.97" r="7.80"/><circle class="s" cx="-91.34" cy="53.99" r="2.61"/><circle class="s" cx="0.20" cy="54.09" r="2.61"/><circle class="b" cx="-68.57" cy="64.90" r="7.80"/><circle class="s" cx="-22.86" cy="64.92" r="2.71"/><circle class="s" cx="68.28" cy="64.92" r="2.71"/><circle class="s" cx="22.54" cy="65.15" r="2.81"/><circle class="b" cx="-45.88" cy="75.56" r="7.80"/><circle class="s" cx="0.10" cy="75.62" r="2.61"/><circle class="s" cx="45.32" cy="75.62" r="2.61"/><circle class="s" cx="22.53" cy="86.47" r="2.71"/><circle class="s" cx="-22.86" cy="86.75" r="2.71"/><circle class="s" cx="-0.03" cy="97.29" r="2.71"/></g></svg>
+</div>
+
+<div id="splash" aria-hidden="true">
+  <canvas id="screen"></canvas>
+  <p class="hint">Esc for details</p>
+</div>
+
+<section id="details" aria-label="Boot log" hidden>
+  <pre id="log"></pre>
+</section>
+
+<div id="wall" aria-hidden="true"></div>
+<div id="greeter">
+  <header class="panel">
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 16 16"><circle cx="3.5" cy="3.5" r="1.35" stroke="none"/><circle cx="8" cy="3.5" r="1.35" stroke="none"/><circle cx="12.5" cy="3.5" r="1.35" stroke="none"/><circle cx="3.5" cy="8" r="1.35" stroke="none"/><circle cx="8" cy="8" r="1.35" stroke="none"/><circle cx="12.5" cy="8" r="1.35" stroke="none"/><circle cx="3.5" cy="12.5" r="1.35" stroke="none"/><circle cx="8" cy="12.5" r="1.35" stroke="none"/><circle cx="12.5" cy="12.5" r="1.35" stroke="none"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 16 16"><path d="M1.5 6a9.5 9.5 0 0 1 13 0M3.6 8.3a6.5 6.5 0 0 1 8.8 0M5.8 10.6a3.4 3.4 0 0 1 4.4 0" fill="none" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="12.9" r="1.1" stroke="none"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 16 16"><path d="M1.5 6a9.5 9.5 0 0 1 13 0M3.6 8.3a6.5 6.5 0 0 1 8.8 0M2.5 2.5l11 11" fill="none" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="11.5" height="7" rx="1.6" fill="none" stroke-width="1.3"/><rect x="13.6" y="6.6" width="1.4" height="2.8" rx=".5" stroke="none"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.8 13 3.6v4.1c0 3.1-2.1 5.4-5 6.5-2.9-1.1-5-3.4-5-6.5V3.6z" fill="none" stroke-width="1.3" stroke-linejoin="round"/><path d="m5.6 8 1.7 1.7 3.2-3.4" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 1.8v5.4M4.4 4a5.5 5.5 0 1 0 7.2 0" fill="none" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-image" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2" fill="none" stroke-width="1.3"/><circle cx="5.6" cy="6.3" r="1.3" stroke="none"/><path d="m2.4 12 3.7-3.6 2.6 2.4 2.1-1.9 3 2.8" fill="none" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 16 16"><circle cx="8" cy="5.6" r="2.8" fill="none" stroke-width="1.4"/><path d="M2.8 14c.6-2.7 2.7-4.2 5.2-4.2s4.6 1.5 5.2 4.2" fill="none" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" stroke="none"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5.5l-3 13" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke-width="1.6"/><path d="m7.5 10 2.5 2-2.5 2M12.5 14.5h4" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-folder-fill" viewBox="0 0 64 52"><path d="M4 9a5 5 0 0 1 5-5h15.5a5 5 0 0 1 3.6 1.5L32 9.5h23a5 5 0 0 1 5 5V16H4z" fill="#3f7fdc"/><path d="M4 18a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v26a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#6aa6ff"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4.8c0-.7.5-1.3 1.2-1.3h2.6c.7 0 1.2.6 1.2 1.3v1.7M6.5 6.5l.9 12.2c.1 1 .9 1.8 1.9 1.8h5.4c1 0 1.8-.8 1.9-1.8l.9-12.2M10 10.5v6M14 10.5v6" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" stroke="none"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 12.6V5.5A1.5 1.5 0 0 1 5.5 4h7.1l7.4 7.4a1.5 1.5 0 0 1 0 2.1l-6.5 6.5a1.5 1.5 0 0 1-2.1 0z" fill="none" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.6" cy="8.6" r="1.4" stroke="none"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8.5a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5v-3.5h-1A1.5 1.5 0 0 1 4 15V6.5A1.5 1.5 0 0 1 5.5 5z" fill="none" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="m4.5 6 3.5 3.5L11.5 6" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+    <div class="panel-left">
+      <button class="pbtn brand-btn" type="button" popovertarget="m-holo" aria-label="Hologram"><svg class="mini" viewBox="-104 -104 208 208" aria-hidden="true"><g><circle class="s" cx="0.20" cy="-97.39" r="2.61"/><circle class="s" cx="-22.86" cy="-86.55" r="2.71"/><circle class="s" cx="22.54" cy="-86.32" r="2.81"/><circle class="s" cx="-0.03" cy="-76.01" r="2.71"/><circle class="b" cx="45.26" cy="-75.92" r="7.80"/><circle class="s" cx="-45.82" cy="-75.86" r="2.61"/><circle class="b" cx="68.34" cy="-65.13" r="7.70"/><circle class="s" cx="-68.83" cy="-65.00" r="2.61"/><circle class="s" cx="-22.91" cy="-64.90" r="2.61"/><circle class="s" cx="22.71" cy="-64.88" r="2.51"/><circle class="s" cx="91.24" cy="-54.34" r="2.61"/><circle class="b" cx="-45.94" cy="-54.25" r="7.83"/><circle class="s" cx="-91.17" cy="-54.19" r="2.71"/><circle class="s" cx="-0.03" cy="-54.19" r="2.71"/><circle class="b" cx="45.35" cy="-54.19" r="7.80"/><circle class="s" cx="-22.86" cy="-43.64" r="2.71"/><circle class="s" cx="22.71" cy="-43.49" r="2.51"/><circle class="b" cx="68.29" cy="-43.47" r="7.73"/><circle class="b" cx="-68.60" cy="-43.37" r="7.73"/><circle class="b" cx="-45.85" cy="-32.63" r="7.77"/><circle class="b" cx="45.36" cy="-32.60" r="7.80"/><circle class="s" cx="-91.26" cy="-32.55" r="2.71"/><circle class="s" cx="0.10" cy="-32.51" r="2.61"/><circle class="s" cx="91.24" cy="-32.51" r="2.61"/><circle class="b" cx="68.22" cy="-21.95" r="7.83"/><circle class="b" cx="22.67" cy="-21.84" r="7.87"/><circle class="s" cx="-22.86" cy="-21.82" r="2.71"/><circle class="b" cx="-68.57" cy="-21.80" r="7.80"/><circle class="b" cx="45.45" cy="-11.06" r="7.73"/><circle class="b" cx="-0.19" cy="-11.04" r="7.87"/><circle class="s" cx="91.35" cy="-11.01" r="2.81"/><circle class="s" cx="-91.54" cy="-10.97" r="2.51"/><circle class="b" cx="-45.87" cy="-10.87" r="7.73"/><circle class="b" cx="22.71" cy="-0.27" r="8.06"/><circle class="b" cx="-22.89" cy="-0.21" r="7.90"/><circle class="b" cx="68.28" cy="-0.15" r="7.87"/><circle class="b" cx="-68.62" cy="-0.11" r="8.00"/><circle class="b" cx="-0.06" cy="10.98" r="7.87"/><circle class="b" cx="45.54" cy="11.00" r="7.83"/><circle class="b" cx="-45.85" cy="11.02" r="7.77"/><circle class="s" cx="-91.26" cy="11.10" r="2.71"/><circle class="s" cx="91.24" cy="11.13" r="2.61"/><circle class="s" cx="22.71" cy="21.64" r="2.71"/><circle class="b" cx="-68.74" cy="21.66" r="7.87"/><circle class="b" cx="-22.86" cy="21.67" r="7.87"/><circle class="b" cx="68.28" cy="21.67" r="7.87"/><circle class="s" cx="-91.54" cy="32.46" r="2.61"/><circle class="s" cx="0.15" cy="32.46" r="2.71"/><circle class="b" cx="-45.72" cy="32.50" r="7.73"/><circle class="b" cx="45.54" cy="32.59" r="7.83"/><circle class="s" cx="91.35" cy="32.63" r="2.81"/><circle class="s" cx="-23.01" cy="43.23" r="2.61"/><circle class="b" cx="68.25" cy="43.31" r="7.83"/><circle class="b" cx="-68.71" cy="43.34" r="7.83"/><circle class="s" cx="22.71" cy="43.37" r="2.90"/><circle class="s" cx="91.39" cy="53.92" r="2.71"/><circle class="b" cx="45.48" cy="53.95" r="7.87"/><circle class="b" cx="-45.86" cy="53.97" r="7.80"/><circle class="s" cx="-91.34" cy="53.99" r="2.61"/><circle class="s" cx="0.20" cy="54.09" r="2.61"/><circle class="b" cx="-68.57" cy="64.90" r="7.80"/><circle class="s" cx="-22.86" cy="64.92" r="2.71"/><circle class="s" cx="68.28" cy="64.92" r="2.71"/><circle class="s" cx="22.54" cy="65.15" r="2.81"/><circle class="b" cx="-45.88" cy="75.56" r="7.80"/><circle class="s" cx="0.10" cy="75.62" r="2.61"/><circle class="s" cx="45.32" cy="75.62" r="2.61"/><circle class="s" cx="22.53" cy="86.47" r="2.71"/><circle class="s" cx="-22.86" cy="86.75" r="2.71"/><circle class="s" cx="-0.03" cy="97.29" r="2.71"/></g></svg><span>Hologram</span></button>
+      <nav class="menubar" aria-label="Menus">
+        <button class="pbtn menu-btn" id="apps-btn" type="button" popovertarget="apps">Apps</button>
+        <button class="pbtn menu-btn" type="button" popovertarget="m-window">Window</button>
+        <button class="pbtn menu-btn" type="button" popovertarget="m-view">View</button>
+        <button class="pbtn menu-btn" type="button" popovertarget="m-help">Help</button>
+      </nav>
+    </div>
+    <span class="panel-middle" aria-hidden="true"></span>
+    <div class="panel-tray">
+      <button class="pbtn sys-btn" id="sys-btn" type="button" popovertarget="system" aria-label="System">
+        <span id="proof" data-state="idle"><svg class="ic"><use href="#i-shield"/></svg></span>
+        <span id="net-btn" aria-label="Network"><svg class="ic" id="net-icon"><use href="#i-wifi"/></svg></span>
+        <span id="bat-btn" hidden><svg class="ic bat"><use href="#i-battery"/><rect id="bat-fill" x="3" y="6" width="8.5" height="4" rx=".6"/></svg><span id="bat-pct"></span></span>
+      </button>
+      <button class="pbtn panel-clock" id="clock-btn" type="button" popovertarget="calendar"><time id="clock"></time></button>
+      <button class="pbtn" id="me-btn" type="button" popovertarget="me" aria-label="Account and power"><span class="avatar small" id="me-avatar"></span></button>
+    </div>
+  </header>
+
+  <div id="m-holo" class="pop pop-menu" popover>
+    <ul class="menu">
+      <li><button type="button" data-do="about-computer"><b>About this computer</b></button></li>
+      <li><button type="button" data-do="wallpaper"><b>Theme…</b></button></li>
+      <li class="sep"></li>
+      <li><button type="button" data-q><b>Ask Q</b><kbd>Ctrl Shift Space</kbd></button></li>
+      <li class="sep"></li>
+      <li><button type="button" data-do="lock"><b>Lock</b></button></li>
+      <li><button type="button" data-do="restart"><b>Restart</b></button></li>
+      <li><button type="button" data-do="shutdown"><b>Shut down</b></button></li>
+    </ul>
+  </div>
+
+  <div id="m-window" class="pop pop-menu" popover>
+    <ul class="menu" id="window-menu">
+      <li><button type="button" data-win="minimise"><b>Minimise</b></button></li>
+      <li><button type="button" data-win="maximise"><b>Maximise</b></button></li>
+      <li><button type="button" data-win="left"><b>Snap left</b></button></li>
+      <li><button type="button" data-win="right"><b>Snap right</b></button></li>
+      <li><button type="button" data-win="close"><b>Close</b></button></li>
+      <li class="sep"></li>
+      <li><button type="button" data-win="desktop"><b>Show desktop</b></button></li>
+      <li class="sep" id="window-list-sep"></li>
+    </ul>
+    <ul class="menu" id="window-list"></ul>
+  </div>
+
+  <div id="m-view" class="pop pop-menu" popover>
+    <ul class="menu">
+      <li><button type="button" data-do="fullscreen" id="full-btn"><b>Full screen</b></button></li>
+      <li><button type="button" data-do="wallpaper"><b>Theme…</b></button></li>
+      <li><button type="button" data-win="desktop"><b>Show desktop</b></button></li>
+    </ul>
+  </div>
+
+  <div id="m-help" class="pop pop-menu" popover>
+    <ul class="menu">
+      <li><button type="button" popovertarget="about"><b>About Hologram</b></button></li>
+      <li><button type="button" popovertarget="pricing"><b>Pricing</b></button></li>
+      <li><button type="button" data-do="boot-log"><b>Boot log</b></button></li>
+      <li class="sep"></li>
+      <li><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener"><b>Source code</b></a></li>
+      <li><a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md" target="_blank" rel="noopener"><b>Security</b></a></li>
+      <li><button type="button" data-feedback><b>Send feedback</b></button></li>
+    </ul>
+  </div>
+
+  <div id="system" class="pop pop-right" popover>
+    <p class="pop-title">System</p>
+    <dl id="status-list" class="facts"></dl>
+    <p class="pop-title sep-title">Network</p>
+    <dl id="net-list" class="facts"></dl>
+    <div id="bat-section" hidden>
+      <p class="pop-title sep-title">Battery</p>
+      <dl id="bat-list" class="facts"></dl>
+    </div>
+  </div>
+
+  <div id="me" class="pop pop-right" popover>
+    <div class="me-head"><span class="avatar" id="me-big"></span><div><b id="me-name"></b><small id="me-kind"></small></div></div>
+    <ul class="menu">
+      <li><button type="button" id="me-in" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>
+      <li><button type="button" id="me-add"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>
+      <li><button type="button" id="me-kit"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>
+      <li class="sep"></li>
+      <li><button type="button" id="lock-btn"><b>Lock</b></button></li>
+      <li><button type="button" id="restart-btn"><b>Restart</b></button></li>
+      <li><button type="button" id="off-btn"><b>Shut down</b></button></li>
+    </ul>
+  </div>
+
+  <div id="apps" class="pop pop-menu" popover>
+    <input id="app-search" type="search" placeholder="Search applications" autocomplete="off" spellcheck="false" aria-label="Search applications">
+    <ul id="app-list" class="menu">
+      <li><a href="./agents.html" data-app="assistant" data-terms="q assistant build ai agent agents new project chat"><b>Q</b><small>Ask, build, or put agents to work</small></a></li>
+      <li><a href="./space.html#new" data-app="editor" data-terms="editor code ide project files"><b>Code Editor</b><small>Models, files and diffs</small></a></li>
+      <li><a href="./space.html" data-app="projects" data-terms="projects recent files open"><b>Projects</b><small>Open a recent project</small></a></li>
+      <li><a href="./console.html" data-app="console" data-terms="console system kernel apps open holo"><b>System Console</b><small>Open and run apps</small></a></li>
+    </ul>
+    <p id="app-none" class="empty" hidden>No applications match.</p>
+  </div>
+
+  <div id="calendar" class="pop pop-center" popover>
+    <p id="cal-day" class="cal-day"></p>
+    <div class="cal-head"><button type="button" id="cal-prev" aria-label="Previous month">‹</button><strong id="cal-month"></strong><button type="button" id="cal-next" aria-label="Next month">›</button></div>
+    <div id="cal-grid" class="cal-grid" role="grid"></div>
+    <button type="button" id="cal-today" class="link">Today</button>
+  </div>
+
+
+
+
+
+
+
+  <div id="wallpaper" class="pop pop-right pop-wide" popover>
+    <p class="theme-title">Theme</p>
+    <div class="theme-modes" role="radiogroup" aria-label="Theme">
+      <button type="button" role="radio" data-theme="immersive" aria-checked="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-image"/></svg>Immersive</button>
+      <button type="button" role="radio" data-theme="dark" aria-checked="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 9.6A5.5 5.5 0 1 1 6.4 3a4.4 4.4 0 0 0 6.6 6.6z" fill="none" stroke-width="1.4" stroke-linejoin="round"/></svg>Dark</button>
+      <button type="button" role="radio" data-theme="light" aria-checked="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8" fill="none" stroke-width="1.4"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1" fill="none" stroke-width="1.4" stroke-linecap="round"/></svg>Light</button>
+    </div>
+    <label class="wall-search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" fill="none" stroke-width="1.5" stroke-linecap="round"/></svg><input id="wall-search" type="search" placeholder="Search Unsplash" autocomplete="off" spellcheck="false" aria-label="Search Unsplash"></label>
+    <p id="wall-note" class="pop-title"></p>
+    <div id="wall-grid" class="wall-grid"></div>
+    <button type="button" id="wall-more" class="link">More</button>
+    <p id="theme-credit" class="theme-credit" hidden>Photo by <a id="theme-credit-name" target="_blank" rel="noopener"></a> on <a id="theme-credit-site" target="_blank" rel="noopener">Unsplash</a></p>
+  </div>
+
+
+
+  <div id="about" class="pop pop-bottom" popover>
+    <p class="pop-title">About Hologram</p>
+    <p class="pop-text">An AI-first IDE that runs in your browser. The agent edits a model of your app, and Lean's kernel proves every change before you see it. Your account and your work stay on your own devices.</p>
+    <p class="pop-text"><a href="https://github.com/Hologram-Technologies/holospace" target="_blank" rel="noopener">Source code</a> · <a href="https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></p>
+  </div>
+
+  <div id="pricing" class="pop pop-bottom pricing" popover>
+    <div class="tiers">
+      <article class="tier">
+        <h3>Community</h3>
+        <p class="price">Free</p>
+        <p class="tier-pitch">Hologram in your browser, on your own devices.</p>
+        <ul>
+          <li>The full editor, agent and proofs</li>
+          <li>Your account on your own devices</li>
+          <li>Your own AI model keys</li>
+          <li>Open source, MIT or Apache-2.0</li>
+          <li>Community support</li>
+        </ul>
+        <button type="button" class="btn solid" id="tier-free">Start free</button>
+      </article>
+      <article class="tier">
+        <h3>Enterprise</h3>
+        <p class="price">Custom agreement</p>
+        <p class="tier-pitch">Shaped around your organisation's security, scale and service needs.</p>
+        <ul>
+          <li>Deployment on your own domain</li>
+          <li>Your own relay and model routing</li>
+          <li>Security review and onboarding</li>
+          <li>Custom service-level agreement</li>
+          <li>Enterprise support</li>
+        </ul>
+        <button type="button" class="btn ghost" id="tier-sales">Contact sales</button>
+      </article>
+    </div>
+    <p class="tier-note">AI models you connect with your own key are billed by their provider.</p>
+  </div>
+
+
+  <main class="login">
+    <div class="slot" id="slot"></div>
+    <h1 class="wordmark">Hologram</h1>
+    <p class="lede">Your Sovereign Intelligence.</p>
+    <div class="cta">
+      <button class="btn solid" type="button" id="cta-login">Log in</button>
+      <a class="guest" id="cta-guest" href="./agents.html">Continue as guest</a>
+    </div>
+  </main>
+  <footer class="tray">
+    <span id="credit" hidden>Photo by <a id="credit-name" target="_blank" rel="noopener"></a> on <a id="credit-site" target="_blank" rel="noopener">Unsplash</a></span>
+  </footer>
+  <nav class="foot-links" aria-label="About Hologram">
+    <button type="button" popovertarget="about">About</button>
+    <button type="button" popovertarget="pricing">Pricing</button>
+    <button type="button" data-feedback>Feedback</button>
+  </nav>
+</div>
+<div id="desk" role="group" aria-label="Desktop"></div>
+<div id="windows" aria-live="off"></div>
+
+<button type="button" id="q-btn" class="q-corner" aria-label="Ask Q" title="Ask Q (Ctrl+Shift+Space)">
+  <span class="q-orb" aria-hidden="true"><img src="./q/orb-192.webp" alt="" draggable="false"><canvas></canvas></span>
+</button>
+<section id="q" class="q-sheet" aria-label="Q" data-mode="idle" hidden>
+  <div class="q-center">
+    <span class="q-halo" aria-hidden="true"></span>
+    <span class="q-orb" aria-hidden="true"><img src="./q/orb-512.webp" alt="" draggable="false"><canvas></canvas></span>
+    <p id="q-state" class="q-state" aria-live="polite"></p>
+    <p id="q-heard" class="q-heard"></p>
+    <p id="q-reply" class="q-reply" aria-live="polite"></p>
+  </div>
+  <div class="q-bottom">
+    <div id="q-ask" class="q-ask" hidden><span>Q's voice stays on this device<span class="q-size" id="q-size"></span></span><button type="button" id="q-get">Get voice</button></div>
+    <form id="q-form" class="q-form" autocomplete="off">
+      <button type="button" id="q-mic" class="q-mic" aria-label="Talk to Q" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <input id="q-input" name="q" type="text" placeholder="Ask Q" enterkeyhint="send" spellcheck="false" aria-label="Ask Q">
+      <button type="button" id="q-wake" class="q-wake" aria-pressed="false" title="Listen for “Hey Q”, even with Q closed">Hey Q</button>
+    </form>
+  </div>
+</section>
+
+<section id="login" aria-label="Sign in" hidden>
+  <div class="login-card">
+    <span class="avatar huge" id="login-avatar"></span>
+    <h2 id="login-title"></h2>
+    <p id="login-sub" class="login-sub"></p>
+    <form id="login-new" class="login-form" hidden>
+      <input id="join-link" type="text" autocomplete="off" spellcheck="false" placeholder="Paste the link from your other device" aria-label="Link from your other device" hidden>
+      <label id="kit-pick" class="file-pick" hidden><input id="kit-file" type="file" accept=".json,application/json"><span id="kit-name">Choose your recovery kit</span></label>
+      <input id="login-name" type="text" autocomplete="name" placeholder="Your name" maxlength="60" aria-label="Your name" required>
+      <button class="btn solid" type="submit" id="login-create"></button>
+    </form>
+    <button class="btn solid" type="button" id="login-unlock" hidden></button>
+    <div id="help-box" class="pair-link" hidden><input id="help-link" type="text" readonly aria-label="Link for your guardian"><button type="button" class="btn ghost" id="help-copy">Copy</button></div>
+    <p id="join-code" class="join-code" hidden></p>
+    <p id="login-error" class="login-error" role="alert" hidden></p>
+    <div class="login-links">
+      <button type="button" id="login-join">I have an account on another device</button>
+      <button type="button" id="login-restore">Restore from recovery kit</button>
+      <button type="button" id="login-back" hidden>Back</button>
+      <button type="button" id="login-guest">Continue as guest</button>
+    </div>
+  </div>
+</section>
+<section id="pair" aria-label="Add a device" hidden>
+  <div class="login-card">
+    <h2>Add a device</h2>
+    <p class="login-sub">Scan this with your phone's camera, or on your other computer open this link. It works for five minutes.</p>
+    <svg id="pair-qr" class="qr" role="img" aria-label="QR code for your other device"></svg>
+    <div class="pair-link"><input id="pair-link" type="text" readonly aria-label="Link for your other device"><button type="button" class="btn ghost" id="pair-copy">Copy</button></div>
+    <p id="pair-status" class="login-sub" role="status"></p>
+    <form id="pair-form" class="login-form" hidden>
+      <input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="The 6 digits it shows" aria-label="The six digits your other device shows">
+      <button class="btn solid" type="submit">Add device</button>
+    </form>
+    <p id="pair-error" class="login-error" role="alert" hidden></p>
+    <div class="login-links"><button type="button" id="pair-close">Done</button></div>
+  </div>
+</section>
+<section id="feedback" aria-label="Send feedback" hidden>
+  <div class="login-card wide">
+    <h2>Send feedback</h2>
+    <p class="login-sub">It opens on GitHub ready to post, where the team and others can follow it. Feedback there is public.</p>
+    <form id="feedback-form" class="login-form">
+      <div class="kinds" role="radiogroup" aria-label="Kind of feedback">
+        <label><input type="radio" name="kind" value="idea" checked><span>💡 Idea</span></label>
+        <label><input type="radio" name="kind" value="problem"><span>🐞 Problem</span></label>
+        <label><input type="radio" name="kind" value="love"><span>❤️ Love</span></label>
+      </div>
+      <textarea name="text" rows="5" maxlength="3000" placeholder="What's on your mind?" required aria-label="Your feedback"></textarea>
+      <label class="attach"><input type="checkbox" name="attach" checked><span>Include this computer's details (browser, screen, verification). Never your name or files.</span></label>
+      <button class="btn solid" type="submit">Continue on GitHub</button>
+    </form>
+    <p id="feedback-status" class="login-sub" role="status"></p>
+    <div class="login-links"><button type="button" id="feedback-close">Close</button></div>
+  </div>
+</section>
+<section id="enterprise" aria-label="Enterprise" hidden>
+  <div class="login-card wide">
+    <h2>Talk to us about Enterprise</h2>
+    <p class="login-sub">Your request is sealed in this browser so only the Hologram team can read it, then sent as a GitHub issue. We reply there and invite you to a private repository to onboard.</p>
+    <form id="enterprise-form" class="login-form">
+      <input name="organisation" type="text" autocomplete="organization" placeholder="Organisation" maxlength="120" required aria-label="Organisation">
+      <div class="form-row">
+        <input name="name" type="text" autocomplete="name" placeholder="Your name" maxlength="80" required aria-label="Your name">
+        <input name="github" type="text" autocomplete="username" placeholder="GitHub username" maxlength="40" aria-label="GitHub username">
+      </div>
+      <div class="form-row">
+        <input name="contact" type="text" autocomplete="email" placeholder="How to reach you" maxlength="120" required aria-label="How to reach you">
+        <input name="size" type="text" inputmode="numeric" placeholder="Team size" maxlength="12" aria-label="Team size">
+      </div>
+      <textarea name="needs" rows="4" maxlength="1500" placeholder="What do you need?" required aria-label="What do you need?"></textarea>
+      <button class="btn solid" type="submit">Seal and send on GitHub</button>
+    </form>
+    <p id="enterprise-status" class="login-sub" role="status"></p>
+    <div class="login-links"><button type="button" id="enterprise-close">Close</button></div>
+  </div>
+</section>
+<div id="lock" hidden><time id="lock-time"></time><p id="lock-date"></p><p class="lock-hint">Press any key or click to unlock</p></div>
+<div id="off" hidden><button type="button" id="on-btn" aria-label="Power on"><svg class="ic"><use href="#i-power"/></svg></button></div>
 </body>
 </html>
