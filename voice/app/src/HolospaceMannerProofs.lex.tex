@@ -1,0 +1,195 @@
+\begin{lexlean}{HolospaceMannerProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceManner}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: mannerBreaksInv001,
+  parameters: [request : HolospaceManner::MannerRequest],
+  result: Bool,
+  body: (((((project request cue) <? 3) && ((project request loaded) <? 2)) && ((project request loaded) =? (HolospaceManner::mannerLoadedNo))) && ((HolospaceManner::mannerJudge request) =? (HolospaceManner::mannerAnswerLively)))
+}
+
+theorem{
+  name: mannerInv001Holds,
+  parameters: [request : HolospaceManner::MannerRequest],
+  statement: ((mannerBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceManner::mannerAnswerGentle,
+      HolospaceManner::mannerAnswerLively,
+      HolospaceManner::mannerAnswerOwn,
+      HolospaceManner::mannerCueGlad,
+      HolospaceManner::mannerCuePlain,
+      HolospaceManner::mannerCueSorry,
+      HolospaceManner::mannerJudge,
+      HolospaceManner::mannerLoadedNo,
+      HolospaceManner::mannerLoadedYes,
+      HolospaceManner::mannerRule1,
+      HolospaceManner::mannerRule2,
+      HolospaceManner::mannerRule3,
+      mannerBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mannerBreaksInv002,
+  parameters: [request : HolospaceManner::MannerRequest],
+  result: Bool,
+  body: (((((project request cue) <? 3) && ((project request loaded) <? 2)) && ((project request loaded) =? (HolospaceManner::mannerLoadedNo))) && ((HolospaceManner::mannerJudge request) =? (HolospaceManner::mannerAnswerGentle)))
+}
+
+theorem{
+  name: mannerInv002Holds,
+  parameters: [request : HolospaceManner::MannerRequest],
+  statement: ((mannerBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceManner::mannerAnswerGentle,
+      HolospaceManner::mannerAnswerLively,
+      HolospaceManner::mannerAnswerOwn,
+      HolospaceManner::mannerCueGlad,
+      HolospaceManner::mannerCuePlain,
+      HolospaceManner::mannerCueSorry,
+      HolospaceManner::mannerJudge,
+      HolospaceManner::mannerLoadedNo,
+      HolospaceManner::mannerLoadedYes,
+      HolospaceManner::mannerRule1,
+      HolospaceManner::mannerRule2,
+      HolospaceManner::mannerRule3,
+      mannerBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mannerBreaksInv003,
+  parameters: [request : HolospaceManner::MannerRequest],
+  result: Bool,
+  body: (((((project request cue) <? 3) && ((project request loaded) <? 2)) && ((project request cue) =? (HolospaceManner::mannerCuePlain))) && ((HolospaceManner::mannerJudge request) =? (HolospaceManner::mannerAnswerLively)))
+}
+
+theorem{
+  name: mannerInv003Holds,
+  parameters: [request : HolospaceManner::MannerRequest],
+  statement: ((mannerBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceManner::mannerAnswerGentle,
+      HolospaceManner::mannerAnswerLively,
+      HolospaceManner::mannerAnswerOwn,
+      HolospaceManner::mannerCueGlad,
+      HolospaceManner::mannerCuePlain,
+      HolospaceManner::mannerCueSorry,
+      HolospaceManner::mannerJudge,
+      HolospaceManner::mannerLoadedNo,
+      HolospaceManner::mannerLoadedYes,
+      HolospaceManner::mannerRule1,
+      HolospaceManner::mannerRule2,
+      HolospaceManner::mannerRule3,
+      mannerBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mannerBreaksInv004,
+  parameters: [request : HolospaceManner::MannerRequest],
+  result: Bool,
+  body: (((((project request cue) <? 3) && ((project request loaded) <? 2)) && ((project request cue) =? (HolospaceManner::mannerCuePlain))) && ((HolospaceManner::mannerJudge request) =? (HolospaceManner::mannerAnswerGentle)))
+}
+
+theorem{
+  name: mannerInv004Holds,
+  parameters: [request : HolospaceManner::MannerRequest],
+  statement: ((mannerBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceManner::mannerAnswerGentle,
+      HolospaceManner::mannerAnswerLively,
+      HolospaceManner::mannerAnswerOwn,
+      HolospaceManner::mannerCueGlad,
+      HolospaceManner::mannerCuePlain,
+      HolospaceManner::mannerCueSorry,
+      HolospaceManner::mannerJudge,
+      HolospaceManner::mannerLoadedNo,
+      HolospaceManner::mannerLoadedYes,
+      HolospaceManner::mannerRule1,
+      HolospaceManner::mannerRule2,
+      HolospaceManner::mannerRule3,
+      mannerBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mannerBreaksInv005,
+  parameters: [request : HolospaceManner::MannerRequest],
+  result: Bool,
+  body: ((((((project request cue) <? 3) && ((project request loaded) <? 2)) && ((project request cue) =? (HolospaceManner::mannerCueGlad))) && ((project request loaded) =? (HolospaceManner::mannerLoadedYes))) && (not ((HolospaceManner::mannerJudge request) =? (HolospaceManner::mannerAnswerLively))))
+}
+
+theorem{
+  name: mannerInv005Holds,
+  parameters: [request : HolospaceManner::MannerRequest],
+  statement: ((mannerBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceManner::mannerAnswerGentle,
+      HolospaceManner::mannerAnswerLively,
+      HolospaceManner::mannerAnswerOwn,
+      HolospaceManner::mannerCueGlad,
+      HolospaceManner::mannerCuePlain,
+      HolospaceManner::mannerCueSorry,
+      HolospaceManner::mannerJudge,
+      HolospaceManner::mannerLoadedNo,
+      HolospaceManner::mannerLoadedYes,
+      HolospaceManner::mannerRule1,
+      HolospaceManner::mannerRule2,
+      HolospaceManner::mannerRule3,
+      mannerBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mannerBreaksInv006,
+  parameters: [request : HolospaceManner::MannerRequest],
+  result: Bool,
+  body: ((((((project request cue) <? 3) && ((project request loaded) <? 2)) && ((project request cue) =? (HolospaceManner::mannerCueSorry))) && ((project request loaded) =? (HolospaceManner::mannerLoadedYes))) && (not ((HolospaceManner::mannerJudge request) =? (HolospaceManner::mannerAnswerGentle))))
+}
+
+theorem{
+  name: mannerInv006Holds,
+  parameters: [request : HolospaceManner::MannerRequest],
+  statement: ((mannerBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceManner::mannerAnswerGentle,
+      HolospaceManner::mannerAnswerLively,
+      HolospaceManner::mannerAnswerOwn,
+      HolospaceManner::mannerCueGlad,
+      HolospaceManner::mannerCuePlain,
+      HolospaceManner::mannerCueSorry,
+      HolospaceManner::mannerJudge,
+      HolospaceManner::mannerLoadedNo,
+      HolospaceManner::mannerLoadedYes,
+      HolospaceManner::mannerRule1,
+      HolospaceManner::mannerRule2,
+      HolospaceManner::mannerRule3,
+      mannerBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

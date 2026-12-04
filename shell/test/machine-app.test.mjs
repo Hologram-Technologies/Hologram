@@ -94,11 +94,12 @@ test("a machine's part is asked of the next place when one throttles, lacks it o
   } finally { globalThis.fetch = real; }
 });
 
-// A command that outlives its answer's time: the next is typed only once its prompt is back, so each answer is its own.
-test("after a command outlives its answer's time, the next command waits for its prompt, and every answer is its own", async () => {
+// A command that outlives its answer's time: what it printed so far is its answer, line endings dropped, and the next
+// command is typed only once its prompt is back, so each answer after is its own.
+test("after a command outlives its answer's time, its answer is trimmed, the next waits for its prompt, and every answer is its own", async () => {
   const PROMPT = "root@holo-debian:~# ";
-  // A shell behind a terminal: what is typed is echoed at once (type-ahead included); lines run one at a time, "slow"
-  // taking 300 ms, any other printing "<line>-out".
+  // A shell behind a terminal: what is typed is echoed at once (type-ahead included); lines run one at a time. "slow"
+  // prints "running" at once and its prompt 300 ms later; any other prints "<line>-out".
   class FakeWorker {
     constructor() { this.lines = []; this.busy = false; }
     print(text) { setTimeout(() => this.onmessage?.({ data: { kind: "output", text } }), 0); }
@@ -106,7 +107,8 @@ test("after a command outlives its answer's time, the next command waits for its
       if (this.busy || this.lines.length === 0) return;
       const line = this.lines.shift();
       this.busy = true;
-      setTimeout(() => { this.print(`${line === "slow" ? "slow-done" : `${line}-out`}\r\n${PROMPT}`); this.busy = false; this.next(); }, line === "slow" ? 300 : 5);
+      if (line === "slow") this.print("running\r\n");
+      setTimeout(() => { this.print(`${line === "slow" ? "" : `${line}-out\r\n`}${PROMPT}`); this.busy = false; this.next(); }, line === "slow" ? 300 : 5);
     }
     postMessage(message) {
       const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
@@ -127,8 +129,7 @@ test("after a command outlives its answer's time, the next command waits for its
   try {
     const { startMachine } = await import("../machine-app.mjs");
     const machine = await startMachine({ record: { arch: "x86_64", prompt: PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 100 });
-    const slow = await machine.run("slow");
-    assert.ok(!slow.includes("slow-done"), "the slow command's answer is what had come when its time was up");
+    assert.equal(await machine.run("slow"), "running", "what it printed when its time was up, without the line ending");
     assert.equal(await machine.run("fast"), "fast-out");
     assert.equal(await machine.run("again"), "again-out");
     machine.stop?.();

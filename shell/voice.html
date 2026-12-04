@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holospace voice</title>
+<style>
+  :root { --bg: #111; --fg: #eee; --muted: #9a9a9a; --accent: #8ab4ff; --line: #2a2a2a; --you: #c8d6ff; --ok: #3fb950; --warn: #e3b341; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #fafafa; --fg: #1a1a1a; --muted: #666; --accent: #2457c5; --line: #ddd; --you: #2f4a8a; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  #status, #engines { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .row { display: flex; align-items: center; gap: 16px; margin: 20px 0; }
+  #talk { font-size: 18px; padding: 14px 34px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  #talk:disabled { opacity: .4; cursor: default; }
+  #state { font-variant: small-caps; letter-spacing: .05em; color: var(--muted); }
+  body[data-state="hearing"] #state { color: var(--ok); }
+  body[data-state="speaking"] #state { color: var(--accent); }
+  table { border-collapse: collapse; font-size: 13px; color: var(--muted); }
+  td { padding: 2px 12px 2px 0; } td + td { color: var(--fg); font-variant-numeric: tabular-nums; }
+  #log { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 8px; }
+  #log p { margin: 8px 0; }
+  .you { color: var(--you); } .you::before { content: "You: "; color: var(--muted); }
+  .answer::before { content: "Q: "; color: var(--muted); }
+  .note { color: var(--warn); font-size: 13px; }
+  .keep { color: var(--muted); font-size: 13px; } .keep button { margin-left: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Holospace voice</h1>
+  <p id="status">Starting…</p>
+  <div class="row"><button id="talk" disabled>Talk</button><span id="state">idle</span></div>
+  <table>
+    <tr><td>Silence to transcript</td><td id="t-stt">–</td></tr>
+    <tr><td>Question to first word of the answer</td><td id="t-token">–</td></tr>
+    <tr><td>Silence to first sound of the answer</td><td id="t-audio">–</td></tr>
+  </table>
+  <p id="engines"></p>
+  <p class="keep"><label><input type="checkbox" id="keep"> Keep what the microphone hears, on this device, to check what was heard</label> <button id="save" disabled>Save recordings</button></p>
+  <div id="log"></div>
+</main>
+<script type="module" src="./voice-demo.mjs"></script>
+<p style="color: var(--muted, #888); font-size: 12px; margin-top: 32px;">Models, each run in this tab and fetched by its pinned revision: Parakeet TDT 0.6B v3 by NVIDIA (CC-BY-4.0); Pocket TTS by Kyutai (CC-BY-4.0), in the ONNX export by KevinAHM; Q's voice and its manners made from recordings of the voice actor Alba MacKenna, published by Kyutai (CC-BY-4.0); Kokoro-82M by hexgrad (Apache-2.0); Moonshine by Useful Sensors (MIT); Silero VAD (MIT); Smart Turn v3.2 by Pipecat (BSD-2-Clause);  Qwen2.5-0.5B-Instruct by Alibaba Cloud (Apache-2.0).</p>
+</body>
+</html>

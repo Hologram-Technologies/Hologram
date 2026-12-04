@@ -23,6 +23,7 @@ import { STORE_LOCK, appStore, emitter, errorDiagnostics, liveProcesses, memoryB
 import { servePlayer, serveCatalogue } from "./player.mjs";
 import { chooseIde } from "./ide.mjs";
 import { PROTOCOL as IDE_PROTOCOL, builds, serveIde, terminals } from "./ide-bridge.mjs";
+import { ideVoice } from "./ide-voice.mjs";
 import { labelOfHost, placeOf } from "./origin.mjs";
 import { openKernels, sha256 } from "./kernel.mjs";
 import { loadFrame, opensAt } from "./frame/mount.mjs";
@@ -875,8 +876,11 @@ async function begin() {
       const ideWorkspace = live(dev ? mirroredWorkspace(space.workspace) : space.workspace, { saved: (paths) => building.changed(paths) });
       // A page whose agent cannot be made (no store to keep its branch) offers the IDE none, as before.
       const ai = await ideAgent(ideWorkspace).catch((error) => { say("agent-panel", `The agent is not offered: ${error?.message ?? error}`); return null; });
+      // Talking to the agent: the microphone, the speech models and the speaker are this page's, opened only on the
+      // person's press in the IDE, the models fetched once with their yes (ide-voice.mjs).
+      const voice = ai ? ideVoice({ kernels: h.kernels, store: h.store }) : null;
       stopIde = serveIde({
-        frame, ideOrigin, kernels: h.kernels, build, ai,
+        frame, ideOrigin, kernels: h.kernels, build, ai, voice,
         space: { workspace: ideWorkspace, storage: space.storage },
         // A new project's IDE is handed no app to take a model from (no holo, no site it came from): it opens on the
         // project's workspace as it is, empty until something is put there, and on a project once init writes one.

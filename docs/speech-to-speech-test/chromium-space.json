@@ -1,0 +1,129 @@
+{
+ "browser": "chromium",
+ "version": "141.0.7390.37",
+ "as": "space.html's policy, not isolated",
+ "prefer": "best",
+ "gpuAsked": false,
+ "runs": 3,
+ "load": {
+  "kernelMs": 97.29999999701977,
+  "totalMs": 5146.100000008941,
+  "hw": {
+   "threads": 1,
+   "gpu": false,
+   "f16": false,
+   "cores": 24
+  },
+  "plan": {
+   "threads": 1,
+   "gpu": false,
+   "f16": false,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebAssembly",
+   "llm": null,
+   "notes": [],
+   "loadMs": 4977.70000000298
+  },
+  "stages": [
+   [
+    "Loading speech recognition (1 thread)…",
+    168.29999999701977
+   ],
+   [
+    "Loading the voice…",
+    1549
+   ]
+  ],
+  "files": {
+   "kernels/holospace-kernel.holo": 1932141,
+   "kernels/holospace-voice-kernel.holo": 1049455,
+   "test/.models/ort.wasm.bundle.min.mjs": 77024,
+   "test/.models/ort-wasm-simd-threaded.wasm": 14848852,
+   "test/.models/silero_vad.onnx": 2243022,
+   "test/.models/moonshine_encoder.onnx": 7937661,
+   "test/.models/moonshine_decoder.onnx": 20243286,
+   "test/.models/moonshine_tokenizer.json": 3761754,
+   "test/.models/misaki_us_gold.json": 3000469,
+   "test/.models/misaki_us_silver.json": 3099517,
+   "test/.models/kokoro_tokenizer.json": 3497,
+   "test/.models/kokoro_af_heart.bin": 522240,
+   "test/.models/kokoro_q8f16.onnx": 86033585
+  },
+  "isolated": false,
+  "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.7390.37 Safari/537.36"
+ },
+ "stages": {
+  "jfk": {
+   "vadMsPerFrame": 0.3218658892302054,
+   "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+   "sttMs": 477.09999999403954,
+   "audioS": 11,
+   "ttsMs": 3354.1000000089407,
+   "ttsAudioS": 4,
+   "ttsRtf": 0.8385250000022352
+  },
+  "question": {
+   "vadMsPerFrame": 0.31791044771671295,
+   "text": "What is the capital of France?",
+   "sttMs": 127.80000001192093,
+   "audioS": 2.175,
+   "ttsMs": 3208.0999999940395,
+   "ttsAudioS": 4,
+   "ttsRtf": 0.8020249999985098
+  }
+ },
+ "onset": {
+  "question": {
+   "vad": 480,
+   "bargeVad": 640
+  },
+  "jfk": {
+   "vad": 576,
+   "bargeVad": 768
+  }
+ },
+ "turns": {},
+ "ide": {
+  "asked": {
+   "answer": "ask",
+   "size": 135000000
+  },
+  "started": "listening",
+  "stopped": "stopped",
+  "heard": "What is the capital of France?",
+  "typedSpoken": false,
+  "plan": {
+   "threads": 1,
+   "gpu": false,
+   "f16": false,
+   "vad": "WebAssembly",
+   "stt": "WebAssembly",
+   "tts": "WebAssembly",
+   "llm": null,
+   "notes": [],
+   "loadMs": 4123.5999999940395
+  },
+  "ms": {
+   "heard": 644.4000000059605,
+   "firstToken": 1056.300000011921,
+   "firstAudio": 4365.300000011921
+  },
+  "sounds": 3,
+  "gapsMs": [
+   3145.7999999970198,
+   1742.199999988079
+  ],
+  "heardBack": "The build passed and all three theorems approved. The Move Word refuses an occupied square. Nothing else changed.",
+  "states": [
+   "listening",
+   "hearing",
+   "transcribing",
+   "thinking",
+   "speaking",
+   "listening",
+   "idle"
+  ]
+ },
+ "errors": []
+}

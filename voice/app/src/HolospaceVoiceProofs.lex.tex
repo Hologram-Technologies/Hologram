@@ -1,0 +1,515 @@
+\begin{lexlean}{HolospaceVoiceProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceVoice}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: voiceBreaksInv001,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request action) =? (HolospaceVoice::voiceActionListen))) && ((project request principal) =? (HolospaceVoice::voicePrincipalAgent))) && ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow)))
+}
+
+theorem{
+  name: voiceInv001Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv002,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request action) =? (HolospaceVoice::voiceActionListen))) && ((project request principal) =? (HolospaceVoice::voicePrincipalModel))) && ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow)))
+}
+
+theorem{
+  name: voiceInv002Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv003,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request action) =? (HolospaceVoice::voiceActionListen))) && ((project request principal) =? (HolospaceVoice::voicePrincipalPage))) && ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow)))
+}
+
+theorem{
+  name: voiceInv003Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv004,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request action) =? (HolospaceVoice::voiceActionListen))) && ((project request consent) =? (HolospaceVoice::voiceConsentNone))) && ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow)))
+}
+
+theorem{
+  name: voiceInv004Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv005,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request engine) =? (HolospaceVoice::voiceEngineRemote))) && ((project request privacy) =? (HolospaceVoice::voicePrivacyPrivate))) && ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow)))
+}
+
+theorem{
+  name: voiceInv005Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv006,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request engine) =? (HolospaceVoice::voiceEngineRemote))) && ((project request privacy) =? (HolospaceVoice::voicePrivacyLocal))) && ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow)))
+}
+
+theorem{
+  name: voiceInv006Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv007,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request engine) =? (HolospaceVoice::voiceEngineRemote))) && ((project request consent) =? (HolospaceVoice::voiceConsentNone))) && ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow)))
+}
+
+theorem{
+  name: voiceInv007Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv008,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request action) =? (HolospaceVoice::voiceActionKeep))) && ((project request consent) =? (HolospaceVoice::voiceConsentNone))) && ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow)))
+}
+
+theorem{
+  name: voiceInv008Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv009,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request principal) =? (HolospaceVoice::voicePrincipalPerson))) && ((project request action) =? (HolospaceVoice::voiceActionListen))) && ((project request engine) =? (HolospaceVoice::voiceEngineLocal))) && ((project request consent) =? (HolospaceVoice::voiceConsentPerson))) && (not ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow))))
+}
+
+theorem{
+  name: voiceInv009Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv010,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request action) =? (HolospaceVoice::voiceActionTranscribe))) && ((project request engine) =? (HolospaceVoice::voiceEngineLocal))) && (not ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow))))
+}
+
+theorem{
+  name: voiceInv010Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: voiceBreaksInv011,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  result: Bool,
+  body: (((((((((project request principal) <? 4) && ((project request action) <? 4)) && ((project request engine) <? 2)) && ((project request privacy) <? 3)) && ((project request consent) <? 2)) && ((project request action) =? (HolospaceVoice::voiceActionSpeak))) && ((project request engine) =? (HolospaceVoice::voiceEngineLocal))) && (not ((HolospaceVoice::voiceJudge request) =? (HolospaceVoice::voiceAnswerAllow))))
+}
+
+theorem{
+  name: voiceInv011Holds,
+  parameters: [request : HolospaceVoice::VoiceRequest],
+  statement: ((voiceBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVoice::voiceActionKeep,
+      HolospaceVoice::voiceActionListen,
+      HolospaceVoice::voiceActionSpeak,
+      HolospaceVoice::voiceActionTranscribe,
+      HolospaceVoice::voiceAnswerAllow,
+      HolospaceVoice::voiceAnswerAsk,
+      HolospaceVoice::voiceAnswerRefuse,
+      HolospaceVoice::voiceConsentNone,
+      HolospaceVoice::voiceConsentPerson,
+      HolospaceVoice::voiceEngineLocal,
+      HolospaceVoice::voiceEngineRemote,
+      HolospaceVoice::voiceJudge,
+      HolospaceVoice::voicePrincipalAgent,
+      HolospaceVoice::voicePrincipalModel,
+      HolospaceVoice::voicePrincipalPage,
+      HolospaceVoice::voicePrincipalPerson,
+      HolospaceVoice::voicePrivacyLocal,
+      HolospaceVoice::voicePrivacyOpen,
+      HolospaceVoice::voicePrivacyPrivate,
+      HolospaceVoice::voiceRule1,
+      HolospaceVoice::voiceRule2,
+      HolospaceVoice::voiceRule3,
+      HolospaceVoice::voiceRule4,
+      HolospaceVoice::voiceRule5,
+      HolospaceVoice::voiceRule6,
+      HolospaceVoice::voiceRule7,
+      HolospaceVoice::voiceRule8,
+      voiceBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

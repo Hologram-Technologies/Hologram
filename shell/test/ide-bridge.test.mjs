@@ -208,3 +208,23 @@ test("3.6: an extension, or the IDE, that asks for a secret is refused by the se
   }
   assert.equal(reached, 0, "no workspace or agent call was made");
 });
+
+test("the IDE's voice: ai.voice reaches the holospace's voice, and each request's text goes to it marked spoken or typed", async () => {
+  const { space, build } = holospace();
+  const calls = [], marks = [], heard = [], events = [];
+  const ai = { chat: async (question, { onEvent }) => { onEvent({ type: "text", text: "Proved. " }); onEvent({ type: "text", text: "All three." }); return { answer: `${question}: Proved. All three.` }; } };
+  const voice = {
+    call: async (o, notify) => { calls.push(o); notify({ stream: 0, kind: "voice", event: "state", state: "listening" }); return { answer: "listening" }; },
+    speak: ({ mark }) => { marks.push(mark); return { text: (t) => heard.push(t), done: () => heard.push("<done>") }; },
+  };
+  const ask = (call, o) => answer({ kernels, walled: true, space, build, ai, voice, notify: (e) => events.push(e) }, call, [o]);
+  assert.deepEqual(await ask("ai.voice", { action: "start", approval: true }), { answer: "listening" });
+  assert.deepEqual(calls, [{ action: "start", approval: true }]);
+  assert.deepEqual(events, [{ stream: 0, kind: "voice", event: "state", state: "listening" }]);
+  assert.equal((await ask("ai.chat", { question: "Is it proved", voice: true, stream: 7 })).answer, "Is it proved: Proved. All three.");
+  await ask("ai.chat", { question: "typed", stream: 8 });
+  assert.deepEqual(marks, ["voice", "typed"]);
+  assert.deepEqual(heard, ["Proved. ", "All three.", "<done>", "Proved. ", "All three.", "<done>"], "the relay word, not the bridge, decides what is spoken");
+  // A holospace with no voice answers ai.voice with a refusal, and its requests are answered as before.
+  await assert.rejects(answer({ kernels, walled: true, space, build, ai }, "ai.voice", [{ action: "start" }]), { code: "ide.refused" });
+});

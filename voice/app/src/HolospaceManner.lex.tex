@@ -1,0 +1,146 @@
+\begin{lexlean}{HolospaceManner}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: mannerCuePlain, parameters: [], result: Nat, body: 0}
+
+definition{name: mannerCueGlad, parameters: [], result: Nat, body: 1}
+
+definition{name: mannerCueSorry, parameters: [], result: Nat, body: 2}
+
+definition{name: mannerLoadedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: mannerLoadedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: mannerAnswerOwn, parameters: [], result: Nat, body: 0}
+
+definition{name: mannerAnswerLively, parameters: [], result: Nat, body: 1}
+
+definition{name: mannerAnswerGentle, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: MannerRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: cue, type: Nat},
+    {name: loaded, type: Nat}
+  ]
+}
+
+definition{
+  name: mannerByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mannerParseCue,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706c61696e : Bool) then (ctor Option.some [Nat] (mannerCuePlain)) else (if (prim equal value 0x676c6164 : Bool) then (ctor Option.some [Nat] (mannerCueGlad)) else (if (prim equal value 0x736f727279 : Bool) then (ctor Option.some [Nat] (mannerCueSorry)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: mannerParseLoaded,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (mannerLoadedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (mannerLoadedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: mannerSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: mannerFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (mannerByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (mannerFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: mannerDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option MannerRequest),
+  body: (let e : Nat := (mannerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (mannerParseLoaded (mannerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [MannerRequest])
+    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [MannerRequest] (record MannerRequest {cue := v1, loaded := v2})) else (ctor Option.none [MannerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mannerDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option MannerRequest),
+  body: (let e : Nat := (mannerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (mannerParseCue (mannerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [MannerRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (mannerDecodeField2 s (e + 1) v1) else (ctor Option.none [MannerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mannerRule1,
+  parameters: [request : MannerRequest],
+  result: Bool,
+  body: ((project request loaded) =? (mannerLoadedNo))
+}
+
+definition{
+  name: mannerRule2,
+  parameters: [request : MannerRequest],
+  result: Bool,
+  body: ((project request cue) =? (mannerCueGlad))
+}
+
+definition{
+  name: mannerRule3,
+  parameters: [request : MannerRequest],
+  result: Bool,
+  body: ((project request cue) =? (mannerCueSorry))
+}
+
+definition{
+  name: mannerJudge,
+  parameters: [request : MannerRequest],
+  result: Nat,
+  body: (if (mannerRule1 request) then (mannerAnswerOwn) else (if (mannerRule2 request) then (mannerAnswerLively) else (if (mannerRule3 request) then (mannerAnswerGentle) else (mannerAnswerOwn))))
+}
+
+definition{
+  name: mannerEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (mannerAnswerOwn)) then 0x6f776e else (if (code =? (mannerAnswerLively)) then 0x6c6976656c79 else (if (code =? (mannerAnswerGentle)) then 0x67656e746c65 else 0x696e76616c6964)))
+}
+
+definition{
+  name: mannerDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (mannerDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (mannerEncodeAnswer (mannerJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

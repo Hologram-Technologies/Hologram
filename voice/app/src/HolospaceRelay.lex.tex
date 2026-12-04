@@ -1,0 +1,209 @@
+\begin{lexlean}{HolospaceRelay}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: relayStepHeard, parameters: [], result: Nat, body: 0}
+
+definition{name: relayStepAnswer, parameters: [], result: Nat, body: 1}
+
+definition{name: relayMarkVoice, parameters: [], result: Nat, body: 0}
+
+definition{name: relayMarkTyped, parameters: [], result: Nat, body: 1}
+
+definition{name: relayWaitingYes, parameters: [], result: Nat, body: 0}
+
+definition{name: relayWaitingNo, parameters: [], result: Nat, body: 1}
+
+definition{name: relayTextSome, parameters: [], result: Nat, body: 0}
+
+definition{name: relayTextEmpty, parameters: [], result: Nat, body: 1}
+
+definition{name: relayAnswerSend, parameters: [], result: Nat, body: 0}
+
+definition{name: relayAnswerSpeak, parameters: [], result: Nat, body: 1}
+
+definition{name: relayAnswerDrop, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: RelayRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: step, type: Nat},
+    {name: mark, type: Nat},
+    {name: waiting, type: Nat},
+    {name: text, type: Nat}
+  ]
+}
+
+definition{
+  name: relayByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayParseStep,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6865617264 : Bool) then (ctor Option.some [Nat] (relayStepHeard)) else (if (prim equal value 0x616e73776572 : Bool) then (ctor Option.some [Nat] (relayStepAnswer)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: relayParseMark,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x766f696365 : Bool) then (ctor Option.some [Nat] (relayMarkVoice)) else (if (prim equal value 0x7479706564 : Bool) then (ctor Option.some [Nat] (relayMarkTyped)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: relayParseWaiting,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (relayWaitingYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (relayWaitingNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: relayParseText,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x736f6d65 : Bool) then (ctor Option.some [Nat] (relayTextSome)) else (if (prim equal value 0x656d707479 : Bool) then (ctor Option.some [Nat] (relayTextEmpty)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: relaySliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: relayFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (relayByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (relayFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: relayDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option RelayRequest),
+  body: (let e : Nat := (relayFieldEnd s start (Foundation.Bytes::byteLength s)); (match (relayParseText (relaySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RelayRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [RelayRequest] (record RelayRequest {step := v1, mark := v2, waiting := v3, text := v4})) else (ctor Option.none [RelayRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option RelayRequest),
+  body: (let e : Nat := (relayFieldEnd s start (Foundation.Bytes::byteLength s)); (match (relayParseWaiting (relaySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RelayRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (relayDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [RelayRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option RelayRequest),
+  body: (let e : Nat := (relayFieldEnd s start (Foundation.Bytes::byteLength s)); (match (relayParseMark (relaySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RelayRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (relayDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [RelayRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option RelayRequest),
+  body: (let e : Nat := (relayFieldEnd s start (Foundation.Bytes::byteLength s)); (match (relayParseStep (relaySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RelayRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (relayDecodeField2 s (e + 1) v1) else (ctor Option.none [RelayRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: relayRule1,
+  parameters: [request : RelayRequest],
+  result: Bool,
+  body: ((project request text) =? (relayTextEmpty))
+}
+
+definition{
+  name: relayRule2,
+  parameters: [request : RelayRequest],
+  result: Bool,
+  body: ((project request waiting) =? (relayWaitingNo))
+}
+
+definition{
+  name: relayRule3,
+  parameters: [request : RelayRequest],
+  result: Bool,
+  body: (((project request step) =? (relayStepHeard)) && ((project request mark) =? (relayMarkTyped)))
+}
+
+definition{
+  name: relayRule4,
+  parameters: [request : RelayRequest],
+  result: Bool,
+  body: ((project request step) =? (relayStepHeard))
+}
+
+definition{
+  name: relayRule5,
+  parameters: [request : RelayRequest],
+  result: Bool,
+  body: (((project request step) =? (relayStepAnswer)) && ((project request mark) =? (relayMarkTyped)))
+}
+
+definition{
+  name: relayRule6,
+  parameters: [request : RelayRequest],
+  result: Bool,
+  body: ((project request step) =? (relayStepAnswer))
+}
+
+definition{
+  name: relayJudge,
+  parameters: [request : RelayRequest],
+  result: Nat,
+  body: (if (relayRule1 request) then (relayAnswerDrop) else (if (relayRule2 request) then (relayAnswerDrop) else (if (relayRule3 request) then (relayAnswerDrop) else (if (relayRule4 request) then (relayAnswerSend) else (if (relayRule5 request) then (relayAnswerDrop) else (if (relayRule6 request) then (relayAnswerSpeak) else (relayAnswerDrop)))))))
+}
+
+definition{
+  name: relayEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (relayAnswerSend)) then 0x73656e64 else (if (code =? (relayAnswerSpeak)) then 0x737065616b else (if (code =? (relayAnswerDrop)) then 0x64726f70 else 0x696e76616c6964)))
+}
+
+definition{
+  name: relayDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (relayDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (relayEncodeAnswer (relayJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
