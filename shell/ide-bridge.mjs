@@ -24,7 +24,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai", "ai.trustProject": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.models": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai", "ai.trustProject": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
@@ -130,7 +130,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     // A spoken request's answer is spoken until the request is answered (a queued one, until its own run ends).
     const said = (asked) => (spoken ? Promise.resolve(asked).finally(() => spoken.done()) : asked);
     if (call === "ai.chat") {
-      const chat = () => ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent, ...chatOf(o), ...useOf(o) });
+      const chat = () => ai.chat(String(o.question ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, onEvent, ...chatOf(o), ...useOf(o), ...modelOf(o) });
       return said(o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.question ?? ""), o.steer, chat) : chat());
     }
     // A chat's conversation is the session's (agent-session.mjs): the editor names a chat, and may ask for one to be
@@ -191,11 +191,12 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       // The context ring: what each request put in the model's window (agent-compact.mjs), numbers only.
       const num = (n) => (Number.isFinite(n) && n >= 0 ? Math.round(n) : 0);
       const onContext = (c) => tell({ kind: "context", used: num(c?.used), window: num(c?.window), compacted: num(c?.compacted), parts: Object.fromEntries(["rules", "files", "tools", "pinned", "turns", "results", "summaries", "total"].map((k) => [k, num(c?.parts?.[k])])) });
-      const run = (boundary = null) => ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, onContext, ...chatOf(o), ...useOf(o), ...(stream !== null ? { ask } : {}), ...(boundary ? { boundary } : {}) });
+      const run = (boundary = null) => ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, onContext, ...chatOf(o), ...useOf(o), ...modelOf(o), ...(stream !== null ? { ask } : {}), ...(boundary ? { boundary } : {}) });
       return said(o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.goal ?? ""), o.steer, run) : run());
     }
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
+    if (call === "ai.models") return typeof ai.models === "function" ? ai.models() : [];
     // The AI settings are the shell's own page (keys are typed there and nowhere else): the editor may ask for them
     // to be shown, and is told whether they were. Nothing of them crosses this channel.
     if (call === "ai.settings") { if (typeof showSettings !== "function") refuse("ide.refused", "this holospace shows no AI settings"); showSettings(); return true; }
@@ -294,6 +295,8 @@ const WAITING = new WeakMap();
  */
 // The names the person gave for a request: a skill used as a mode, a custom agent (agent-extend.mjs). Names only.
 const useOf = (o) => (Array.isArray(o.use) ? { use: o.use.filter((n) => typeof n === "string" && /^[a-z0-9][a-z0-9._-]{0,47}$/.test(n)).slice(0, 8) } : {});
+/** The model a request names in the picker: Auto, or a granted model by its name (the session refuses any other). */
+const modelOf = (o) => (typeof o.model === "string" && o.model !== "Auto" && o.model.length <= 200 ? { model: o.model } : {});
 const chatOf = (o) => (typeof o.chat === "string" && /^[A-Za-z0-9._:-]{1,64}$/.test(o.chat) ? { chat: o.chat } : {});
 const STEERING = new WeakMap();
 const steerTable = async ({ sender, run, kind }) => (sender !== "person" ? "refuse" : kind === "stop" ? "stop" : run === "idle" ? "start" : kind === "now" ? "interrupt" : "hold");

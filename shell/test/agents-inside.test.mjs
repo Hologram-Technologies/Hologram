@@ -145,3 +145,40 @@ test("live: Featherless answers Q's request shape", { skip: process.env.FEATHERL
   assert.ok(events.some((e) => e.type === "text"), "streamed text came back");
   assert.ok(events.some((e) => e.type === "stop"));
 });
+
+// Cursor's model picker in Prism IDE, through the IDE's channel (ide-bridge.mjs): the panel is offered the granted
+// models (ai.models); the one picked is the one called, with its own key, each from the tab; Auto is the session's
+// own; a name with no grant is refused before anything is sent; a model granted a moment ago is offered and called.
+test("the IDE's model picker: granted Claude and Featherless models are offered, and the one picked is the one called", async () => {
+  const { answer } = await import("../ide-bridge.mjs");
+  const sent = [];
+  const replyFor = (url) => (url.includes("featherless") ? textReply("from GLM") : ["message_start", "content_block_start", "content_block_delta", "content_block_stop", "message_delta"].map((type) => `event: ${type}\ndata: ${JSON.stringify(
+    type === "message_start" ? { type, message: { usage: { input_tokens: 1, output_tokens: 0 } } } : type === "content_block_start" ? { type, index: 0, content_block: { type: "text", text: "" } } : type === "content_block_delta" ? { type, index: 0, delta: { type: "text_delta", text: "from Claude" } } : type === "content_block_stop" ? { type, index: 0 } : { type, delta: { stop_reason: "end_turn" }, usage: { output_tokens: 2 } })}\n\n`).join(""));
+  const fetch = async (url, init) => { sent.push({ url, headers: Object.fromEntries(new Headers(init.headers)), body: JSON.parse(dec.decode(init.body)) }); return new Response(replyFor(url), { status: 200 }); };
+  const vault = createVault({ kernels, storage: memoryStorage(), fetch });
+  await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "", value: "sk-claude-test" });
+  await vault.grant({ name: "featherless", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", value: KEY });
+  let grants = [{ model: "claude-opus-5-5", provider: "anthropic", secret: "anthropic", providerClass: "standard" }];
+  const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true });
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "pick" });
+  const first = grantFor({ models: grants }, "claude-opus-5-5");
+  const s = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), session: "pick",
+    model: { provider: first.provider, grant: first.grant }, settings: { allowed: "write", modelsNow: async () => grants } });
+  const ide = (call, args) => answer({ kernels, walled: true, space: {}, build: {}, ai: s, notify: () => {} }, call, [args]);
+  // Granted a moment ago: offered at once.
+  grants = [...grants, { model: MODEL, provider: "featherless", secret: "featherless", providerClass: "standard" }];
+  assert.deepEqual(await ide("ai.models", {}), [{ model: "claude-opus-5-5", provider: "anthropic" }, { model: MODEL, provider: "featherless" }]);
+  assert.ok(!JSON.stringify(await ide("ai.models", {})).includes("featherless\",\"secret"), "no secret's name is offered");
+  assert.equal((await ide("ai.chat", { question: "hi", model: MODEL })).answer, "from GLM");
+  assert.equal(sent.at(-1).url, "https://api.featherless.ai/v1/chat/completions");
+  assert.equal(sent.at(-1).body.model, MODEL);
+  assert.equal(sent.at(-1).headers.authorization, `Bearer ${KEY}`);
+  assert.equal((await ide("ai.chat", { question: "hi", model: "Auto" })).answer, "from Claude");
+  assert.equal(sent.at(-1).url, "https://api.anthropic.com/v1/messages");
+  assert.equal(sent.at(-1).body.model, "claude-opus-5-5");
+  assert.equal((await ide("ai.run", { goal: "say hi", model: MODEL })).answer, "from GLM", "agent mode calls the model picked too");
+  const before = sent.length;
+  await assert.rejects(ide("ai.chat", { question: "hi", model: "gpt-9-not-granted" }), (e) => e.code === "agent.model");
+  assert.equal(sent.length, before, "nothing was sent for a model with no grant");
+});

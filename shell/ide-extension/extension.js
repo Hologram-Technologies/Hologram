@@ -274,17 +274,27 @@ function activate(context) {
 
   // ---- the Agent panel -------------------------------------------------------------------------------------------
   const pills = [];
+  // Cursor's model picker: Auto, then each model the person granted in the holospace's AI settings (Claude,
+  // Featherless's open models, any other), by name. The one picked goes with each request; the holospace calls it with
+  // its own key, in the secret worker, or refuses a name it has no grant for. Asked again whenever the panel shows,
+  // so a model granted a moment ago is there.
+  const pick = (m) => (typeof m.model === "string" && m.model !== "Auto" ? { model: m.model } : {});
+  const offerModels = async () => {
+    const list = await call("ai.models", {}).catch(() => []);
+    view?.webview.postMessage({ type: "models", models: (Array.isArray(list) ? list : []).map((x) => String(x.model)) });
+  };
   sub(vscode.window.registerWebviewViewProvider("holospace.agent", {
     resolveWebviewView(webviewView) {
       view = webviewView;
       panelReady = false; // a new webview says ready again
+      webviewView.onDidChangeVisibility?.(() => { if (webviewView.visible) offerModels(); });
       const { webview } = webviewView;
       webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, "media")] };
       const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
       webview.html = panelHtml({ nonce, cspSource: webview.cspSource, css: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", "panel.css")).toString(), js: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", "panel.js")).toString() });
       webview.onDidReceiveMessage(async (m) => {
         try {
-          if (m.type === "ready") { panelReady = true; if (heldNew) { webview.postMessage(heldNew); heldNew = null; } webview.postMessage({ type: "pills", pills }); pills.length = 0; webview.postMessage({ type: "history", chats: context.globalState.get("holospace.chats", []) }); await refreshReview(); }
+          if (m.type === "ready") { panelReady = true; offerModels(); if (heldNew) { webview.postMessage(heldNew); heldNew = null; } webview.postMessage({ type: "pills", pills }); pills.length = 0; webview.postMessage({ type: "history", chats: context.globalState.get("holospace.chats", []) }); await refreshReview(); }
           else if (m.type === "send") {
             // A file named alone is one of `files`; any other @ mention goes as `context` (agent-mentions.mjs).
             // Problems are the IDE's own diagnostics, read here; the terminal's output is the holospace's, not ours.
@@ -297,8 +307,8 @@ function activate(context) {
             // A message the person spoke (voice) has its answer spoken too, by the holospace.
             const voice = m.voice === true;
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
-              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) });
+              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...pick(m) })
+              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...pick(m) });
             // A message sent now was handed to the run under way: it has no answer of its own.
             if (result?.steered === true) { webview.postMessage({ type: "steered", id: m.id }); return; }
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });

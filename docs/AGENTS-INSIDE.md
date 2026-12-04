@@ -190,6 +190,25 @@ This slice is hand-written JavaScript, made by an outside agent, because no shel
 frame-side plumbing plus a table. The provider table and request shaping are the first logic listed in step (b) to
 move into the model.
 
+## 6a. The LLM in the IDE, as Cursor's model picker
+
+This is the IDE side of the slice, done after the surfaces.
+- **Before:** Q's panel in Prism IDE drew a model menu, but nothing filled it, and the session always called the
+  first granted model.
+- **What the menu offers now:** Auto, then every model granted in the AI settings (Claude, Featherless's open
+  models, any other) through `ai.models` (session, bridge and extension). It is asked again each time the panel
+  shows, so a model granted a moment ago is there. A secret's name is never offered.
+- **Ctrl/Cmd+/** cycles the menu as in Cursor.
+- **The one picked is the one called,** in Ask and in Agent mode, with its own provider and key from the secret
+  worker. Auto is the session's own model. A name with no grant is refused before anything is sent.
+- **Test** (`agents-inside.test.mjs`, through the IDE's channel): a Featherless model granted after the session
+  started is offered and called at `api.featherless.ai` with its key, Auto calls Claude at `api.anthropic.com`,
+  agent mode follows the pick, and an ungranted name sends nothing. Planted defect: a picker that always calls the
+  default fails it.
+- **What this gives:** Q in the IDE runs on Claude or Featherless, chosen per request, which is the loop for
+  developing Hologram from inside Hologram (sections 1 and 5).
+- **Not tried yet:** a real key against a live provider; that needs your key in the AI settings.
+
 ## 7. What VerdantUI teaches (read: afflom/VerdantUI at 0ba406c, v0.18.31)
 
 VerdantUI models only its rules in LexLean: 16 modules compiled into one proved Wasm guest with no capabilities. Its
@@ -414,6 +433,19 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
   - **For surfaces:** a router whose `application/vnd.hologram.surface+json` case serializes `surface` to JSON. The
     tab then reads the model's own evaluation, labelled by κ (spec `lexlean/generated/1`).
   - **Constraint:** the router and its callees must be production-eligible.
+  - **Status, 2026-12-04, LexLean session:**
+    - An unreleased check-only wasm is being built from LexLean `5c290083b5`, for trying in the tab, not pinning. It
+      carries the kept check, generated facets (CL-39), prefix reuse (CL-40) and the per-module identity cache.
+      Measured there: an edit to MNIST's Model went from 114 ms to 55 ms.
+    - The router takes and returns Bytes, so `surface` needs a UTF-8 conversion from String to Bytes inside the
+      production subset.
+    - Whether `List SurfaceElement` with String fields is eligible is unverified: run `lexlean check` on the router
+      marked production in that wasm, and send any refusal to the LexLean session.
+    - Serialize with a fold or by halving: that interpreter has no explicit stack yet, so recursing once per element
+      tops out near a few hundred levels.
+  - **Theorems over surfaces** (for example, every action names a known request) work today in LexLean 1.2:
+    - write each as a Bool function proved with `decide{}`, as Verdant's laws are;
+    - compare by index or tag, not by string, because Lean's kernel cannot decide ByteArray equality.
 - **(f)** Theorems over surfaces, for example that every action names a request the model answers.
 
 All of it is independent of `ts-std`, because a surface is data the model holds, not projected code.
