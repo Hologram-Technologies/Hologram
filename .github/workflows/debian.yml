@@ -167,6 +167,8 @@ jobs:
       - name: The desktop machine, booted once and published by name
         env:
           DEBIAN_ROOT: ${{ runner.temp }}/desktop
+          # TEST BRANCH ONLY: the emulator of hologram-compute#181 (suspend without a second copy), not published.
+          HOLOGRAM_PKG: ${{ github.workspace }}/shell/machine/hologram-pkg
         run: node --max-old-space-size=14336 machine/build-x64.mjs --debian-desktop --pin
       - name: Keep the machine
         if: always()
