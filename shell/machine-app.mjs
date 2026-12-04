@@ -178,7 +178,13 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   let printed = machine.boot ? new TextDecoder().decode(machine.boot) : "";
   // Terminals open on the console (terminal()): while there is one, it answers the shell's questions.
   let terminals = 0;
+  // Settled once the guest's shell answers (the worker says so when its clock's prompt is back); a machine whose
+  // shell is not set a clock (a PC whose screen is its console) is ready once it runs.
+  let settle;
+  const ready = new Promise((resolve) => { settle = resolve; });
+  if (!machine.record?.prompt) settle({ answered: false });
   process.onmessage = ({ data }) => {
+    if (data.kind === "ready") { settle({ answered: data.answered }); return; }
     if (data.kind === "output") {
       // The shell asks the terminal where its cursor is and waits for the answer; there is no terminal here.
       if (terminals === 0 && data.text.includes("\u001b[6n")) call("input", { text: "\u001b[1;1R" }).catch(() => {});
@@ -264,6 +270,8 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     hotBytes: started.hotBytes ?? null,
     /** For a machine resumed by name: what has arrived so far, and how. */
     lazyStatus: () => call("lazyStatus"),
+    /** Settles with { answered } once the guest's shell answers at its prompt (answered: false if it did not in time). */
+    ready,
     /** The machine's shared folder (the guest's /workspace), as machine-workspace.mjs's `guest`. */
     shared: Object.freeze({
       list: (path) => call("wsList", { path }),

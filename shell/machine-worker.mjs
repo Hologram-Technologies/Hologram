@@ -189,7 +189,8 @@ function tellSize() {
 // an app types can land between the clock's command and its prompt, however slow the guest is.
 let held = [];
 function setDate() {
-  if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") return;
+  // A machine whose clock is not set here is ready as soon as it runs.
+  if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") { self.postMessage({ kind: "ready", answered: false }); return; }
   // A long limit, for a guest that is slow to answer (an interpreter in a loaded browser): until then, input waits.
   shellPrompt = true;
   hiding = { text: "", until: performance.now() + 120_000, done: CLOCK_SET };
@@ -255,6 +256,8 @@ function pump() {
     const set = hiding.done.exec(hiding.text);
     if (set || performance.now() > hiding.until) {
       text = set ? hiding.text.slice(set.index + set[0].length) : hiding.text;
+      // The clock's prompt back: the guest's shell answers, the first moment a person could type to it.
+      if (hiding.done === CLOCK_SET) self.postMessage({ kind: "ready", answered: Boolean(set) });
       hiding = null;
       // A size asked for meanwhile is told before what was typed: it is one more hidden line.
       tellSize();

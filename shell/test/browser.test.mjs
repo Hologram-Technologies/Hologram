@@ -2026,6 +2026,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await page.evaluate(() => window.holospace.error), null);
       await page.waitForFunction(() => window.holospace.displayStatus?.().frames >= 1, null, { timeout: 60_000 });
       const { width, height } = await page.evaluate(() => window.holospace.machine.display);
+      // Its first frame is told, for a page that shows a splash until then.
+      assert.deepEqual(await page.evaluate(() => window.holospace.events.filter((e) => e.type === "machine:screen").map(({ width, height }) => [width, height])), [[width, height]]);
       const whole = width * height * 4;
       const status = () => page.evaluate(() => window.holospace.displayStatus());
       const first = await status();
@@ -2129,6 +2131,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await page.evaluate(() => window.holospace.error), null);
       // The first answer, so the clock is set and the shell is at its prompt.
       assert.equal(await page.evaluate(() => window.holospace.ask("echo ready")), "ready");
+      // How far it came was told as it came, for a page's own boot splash: rising, ending at 1 when its shell answered.
+      await page.waitForFunction(() => window.holospace.events.some((e) => e.type === "machine:ready"), null, { timeout: 60_000 });
+      const told = await page.evaluate(() => window.holospace.events.filter((e) => e.type.startsWith("machine:")).map((e) => [e.type, e.phase ?? null, e.fraction ?? null, e.answered ?? null]));
+      const fractions = told.filter(([type]) => type === "machine:progress").map(([, , fraction]) => fraction);
+      assert.deepEqual(fractions, [...fractions].sort((a, b) => a - b), JSON.stringify(told));
+      assert.deepEqual(told.filter(([type]) => type === "machine:progress").slice(0, 3).map(([, phase]) => phase), ["record", "fetch", "resume"], JSON.stringify(told));
+      assert.equal(fractions.at(-1), 1, JSON.stringify(told));
+      assert.deepEqual(told.find(([type]) => type === "machine:ready"), ["machine:ready", null, null, true]);
       await page.click("#terminal-open");
       await page.waitForFunction(() => document.querySelector("#terminal-screen .xterm-rows")?.textContent.includes("#"), null, { timeout: 60_000 });
       await page.click("#terminal-screen");

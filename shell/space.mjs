@@ -555,6 +555,17 @@ async function begin() {
     // over for the next, and only once all have is the round waited out and tried again.
     const across = fetchAcross(places);
     const from = places[0];
+    // How far the machine has come, for a page that shows its own boot splash meanwhile (a website's, or plymouthd's
+    // frames): "machine:progress" { phase, fraction } as each step ends, fraction 0 to 1 over the whole way, then
+    // "machine:screen" { width, height } at its first frame and "machine:ready" { answered } once its shell answers.
+    let progressed = -1;
+    const progress = (phase, fraction) => {
+      const at = Math.round(Math.min(1, Math.max(0, fraction)) * 100) / 100;
+      if (at <= progressed) return;
+      progressed = at;
+      tell("machine:progress", { phase, fraction: at });
+    };
+    progress("record", 0.05);
     let parts = await fetchMachine(machineName, { from, fetchBytes: across });
     state.source = from;
     let named = machineName;
@@ -572,6 +583,7 @@ async function begin() {
       if (parts.catalog) throw Object.assign(new Error("a catalog names a catalog, not a machine"), { code: "machine.record" });
     }
     const started = performance.now();
+    progress("fetch", 0.4);
     // The guest's network fetches what the machine's mirror does not hold through the router extension,
     // when the holospace names one (#router=<extension id>) and the visitor installed it (router-extension.mjs).
     const router = asked.get("router");
@@ -589,6 +601,22 @@ async function begin() {
     state.machine = { name: named, arch: parts.record.arch, fetchMs: parts.fetchMs, checkMs: parts.checkMs, loadMs: machine.loadMs, resumeMs: machine.resumeMs, byName: Boolean(parts.manifest), hotBytes: machine.hotBytes, totalMs: Math.round(performance.now() - started) };
     say("run-state", `It runs ${state.os ? `${state.os.name}, one of the machines its code names,` : `the ${parts.record.arch} machine its code names,`} resumed in ${state.machine.totalMs} ms; every part was the bytes its label names.`);
     addEventListener("pagehide", () => machine.stop());
+    progress("resume", 0.7);
+    machine.ready.then(({ answered }) => { progress("ready", 1); tell("machine:ready", { answered }); });
+    // The rest of the machine streams in behind it: progress from 0.7 to 0.95 as its memory arrives, told at most
+    // once a second, until all of it is here (1 is the shell answering, above).
+    if (parts.manifest) {
+      const streaming = setInterval(async () => {
+        const status = await machine.lazyStatus().catch(() => null);
+        const absent = status?.absent;
+        const streamed = status?.streamedBytes ?? 0;
+        if (typeof absent !== "number") return;
+        const total = streamed + absent * 4096;
+        if (total > 0) progress("stream", 0.7 + 0.25 * (streamed / total));
+        if (absent === 0 || progressed >= 1) clearInterval(streaming);
+      }, 1000);
+      addEventListener("pagehide", () => clearInterval(streaming));
+    }
     window.holospace.machineStatus = () => machine.lazyStatus();
     // The machine's console, for a page or a test that types at it: `listener(text)` is given what it prints.
     window.holospace.terminal = (listener) => machine.terminal(listener);
@@ -612,6 +640,7 @@ async function begin() {
         $("display-mount").hidden = false;
         document.documentElement.classList.add("display");
         state.machine.display = { width: frame.width, height: frame.height };
+        tell("machine:screen", { width: frame.width, height: frame.height });
       } });
       addEventListener("pagehide", () => screen.stop());
       // How the screen is drawn, for a test or a look at it: "webgpu" or "2d", the frames drawn and their bytes.
