@@ -270,32 +270,39 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   // A little longer, so the snapshot is of a shell waiting at its prompt, not one still drawing it.
   for (let i = 0; i < 4; i++) { machine.run(CHUNK); chunks++; out += dec.decode(machine.terminal_delta()); }
   }
-  const snapshot = reuse ?? machine.suspend();
-  const found = { sha256: sha256(snapshot), bytes: snapshot.length, instructions: chunks * CHUNK };
-  console.log(`x86-64: booted to a prompt in ${Math.round((performance.now() - started) / 1000)} s; snapshot ${found.bytes} bytes, sha256 ${found.sha256}`);
+  // A machine published by name only (base.json's `namedOnly`: the desktop, whose RAM and disk together are too large
+  // to suspend into one buffer in the emulator's 4 GiB memory) has no whole snapshot: its pin is its named manifest's
+  // SHA-256, which names every piece of its state as surely; a page resumes it by name, as it does every machine.
+  const namedOnly = Boolean(own.namedOnly) && !reuse;
+  const pin = (found) => {
+    console.log(`x86-64: booted to a prompt in ${Math.round((performance.now() - started) / 1000)} s; ${namedOnly ? "named manifest" : "snapshot"} ${found.bytes} bytes, sha256 ${found.sha256}`);
+    if (pinning) own.snapshot = found;
+    else if (found.sha256 !== x64.snapshot?.sha256) {
+      throw new Error(`the x86-64 snapshot is ${found.sha256}, not the pinned ${x64.snapshot?.sha256}: the boot is no longer reproducible, or its inputs changed`);
+    }
+    return found;
+  };
+  const snapshot = namedOnly ? null : reuse ?? machine.suspend();
+  let found = namedOnly ? null : pin({ sha256: sha256(snapshot), bytes: snapshot.length, instructions: chunks * CHUNK });
 
-  if (pinning) own.snapshot = found;
-  else if (found.sha256 !== x64.snapshot?.sha256) {
-    throw new Error(`the x86-64 snapshot is ${found.sha256}, not the pinned ${x64.snapshot?.sha256}: the boot is no longer reproducible, or its inputs changed`);
-  }
-
-  const packed = gzipSync(snapshot, { level: 9 });
-  await writeFile(at(`./dist/${snapshotFile}`), packed);
+  const packed = snapshot ? gzipSync(snapshot, { level: 9 }) : null;
+  if (packed) await writeFile(at(`./dist/${snapshotFile}`), packed);
   await writeFile(at("./dist/x64-emulator.mjs"), files["emulator.mjs"]);
   await writeFile(at("./dist/x64-emulator.wasm"), files["emulator.wasm"]);
-  console.log(`machine/dist: ${snapshotFile} ${packed.length} bytes`);
+  if (packed) console.log(`machine/dist: ${snapshotFile} ${packed.length} bytes`);
   const prompt = (out.match(/\n([^\n]*?# )$/) ?? [, ""])[1];
   // The screen's place in RAM: the display's framebuffer is the top 8 MiB, its first line at `first`.
   const mode = screened ? machine.displayMode() : null;
   const screen = mode ? { from: screened.ram - 8 * 1024 * 1024 + mode[4] * mode[3] * 4, bytes: mode[1] * mode[3] * 4 } : null;
   const named = await namedForm(emulator, machine, dec, enc, mirror, screen, x64.warm);
+  if (namedOnly) found = pin({ sha256: sha256(named.manifest), bytes: named.manifest.length, instructions: chunks * CHUNK, named: true });
   const display = screened ? { width: screened.width, height: screened.height } : null;
   const record = await writeMachineRecord({ arch: x64.arch, module: files["emulator.mjs"], wasm: files["emulator.wasm"], packed, sha256: found.sha256, bytes: found.bytes, prompt, named, mirror: mirror?.label ?? null, display, boot });
   console.log(`machine/dist/kappa: the machine is ${record}`);
   return {
     arch: x64.arch,
     emulator: { module: "x64-emulator.mjs", wasm: "x64-emulator.wasm", sha256: x64.files["emulator.wasm"].sha256 },
-    snapshot: { file: snapshotFile, name: `blake3:${blake3Hex(new Uint8Array(packed))}`, packed: packed.length, sha256: found.sha256, bytes: found.bytes },
+    snapshot: packed ? { file: snapshotFile, name: `blake3:${blake3Hex(new Uint8Array(packed))}`, packed: packed.length, sha256: found.sha256, bytes: found.bytes } : { named: true, sha256: found.sha256, bytes: found.bytes },
     prompt,
     machine: record,
   };
@@ -360,6 +367,9 @@ async function startDebianDesktop(own, machine, { until, pumpNet, enc, mark, cou
     await ask("pgrep -x firefox-esr >/dev/null", "firefox-up");
     console.log(`Debian desktop: Firefox open, ${Math.round((performance.now() - started) / 1000)} s`);
   }
+  // What the page cache holds is dropped (init_on_free=1 zeroes each freed page): the snapshot keeps what runs, not
+  // every file read on the way, and a visitor fetches that much less; a file read again comes from its disk blocks.
+  await ask("sync; echo 3 > /proc/sys/vm/drop_caches", "dropped");
   // Root's shell is the console again, its prompt the last thing printed, as the snapshot of any other machine.
   await ask("clear", "desktop");
 }
@@ -587,7 +597,7 @@ export async function writeMachineRecord({ arch, module, wasm, packed, sha256: w
   // gzipped, beside the label of its bytes): an IPFS gateway serves files as they are, and the emulator and the
   // hot pack shrink to a quarter. A page takes the gzipped one when it can, and checks both labels.
   const gz = async (content) => put(gzipSync(content, { level: 9 }));
-  const record = { arch, emulator: { gz: { module: await gz(module), wasm: await gz(wasm) }, module: await put(module), wasm: await put(wasm) }, prompt, schema: "holospace/machine/2", snapshot: { bytes, packed: await put(packed), sha256: whole } };
+  const record = { arch, emulator: { gz: { module: await gz(module), wasm: await gz(wasm) }, module: await put(module), wasm: await put(wasm) }, prompt, schema: "holospace/machine/2", snapshot: { bytes, ...(packed ? { packed: await put(packed) } : { named: true }), sha256: whole } };
   // The apk mirror the machine's network serves from (mirror-x64.mjs).
   if (mirror) record.mirror = mirror;
   // A machine with a screen: the page draws it on a canvas and hands it the keyboard and pointer.

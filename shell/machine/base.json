@@ -1066,7 +1066,7 @@
     }
   },
   "debianDesktop": {
-    "comment": "Debian 13 (trixie)'s desktop: the same kernel, emulator and command line as debian, booted from the desktop root (machine/debian/root.sh with VARIANT=desktop: Xorg with the modesetting driver on bochs-drm, Xfce's window manager, panel and terminal, and Firefox ESR, from Debian's snapshot archive of 2026-12-01), its own initrd and disk each used only with the SHA-256 here. machine/build-x64.mjs --debian-desktop boots it as debian, starts X from root's shell (startx, root's xinitrc), waits until X answers and half the screen is drawn, opens Firefox ESR and gives it `browser` instructions, and snapshots root's shell with the desktop on the display. RAM is 1.5 GiB, for Firefox.",
+    "comment": "Debian 13 (trixie)'s desktop: the same kernel, emulator and command line as debian, booted from the desktop root (machine/debian/root.sh with VARIANT=desktop: Xorg with the modesetting driver on bochs-drm, Xfce's window manager, panel and terminal, and Firefox ESR, from Debian's snapshot archive of 2026-12-01), its own initrd and disk each used only with the SHA-256 here. machine/build-x64.mjs --debian-desktop boots it as debian, starts X from root's shell (startx, root's xinitrc), waits until X answers and half the screen is drawn, opens Firefox ESR and gives it `browser` instructions, drops the page cache, and publishes root's shell with the desktop on the display by name only (namedOnly: its RAM and disk are too large to suspend into one buffer in the emulator's 4 GiB memory, so it has no whole snapshot, and its pin is its named manifest's SHA-256). RAM is 1 GiB: Xfce and Firefox use about 560 MB of it.",
     "root": {
       "vmlinuz": {
         "sha256": "f080f76ab2012d27d408635dab803f4cda43f706639c8f98515702762df60b2d"
@@ -1090,7 +1090,7 @@
         "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/f55b2b008a69230284bcf8e2870f2023195d8808021784cd6db86503904205e6"
       }
     },
-    "ram": 1610612736,
+    "ram": 1073741824,
     "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600",
     "display": {
       "width": 1024,
@@ -1103,6 +1103,7 @@
       "ls",
       ". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m",
       "systemctl is-system-running"
-    ]
+    ],
+    "namedOnly": true
   }
 }
