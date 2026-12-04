@@ -93,6 +93,22 @@ test("an editor's hello says what it draws itself, heard only from its own frame
   stop();
 });
 
+// An app whose machine has a screen says so in the connect message (app.screen), so an IDE does not open its own
+// preview at first load: the page draws the screen beside it (prismpm#961 reads it).
+test("the connect message carries the app's screen, so an IDE knows at first load not to preview it", () => {
+  const listeners = [];
+  const posted = [];
+  const ide = { postMessage: (message) => posted.push(message) };
+  const view = { location: { origin: "http://page.example" }, addEventListener: (type, listener) => listeners.push(listener), removeEventListener: () => {} };
+  const { space, build } = holospace();
+  const stop = serveIde({ frame: { contentWindow: ide }, ideOrigin: "http://ide.example/", kernels, space, build, connect: { app: { address: "blake3:" + "cd".repeat(32), name: "Holo Linux", screen: true } }, window: view });
+  for (const listener of listeners) listener({ source: ide, origin: "http://ide.example", data: { holospaceIde: "hello", protocol: PROTOCOL } });
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].holospaceIde, "connect");
+  assert.deepEqual(posted[0].app, { address: "blake3:" + "cd".repeat(32), name: "Holo Linux", screen: true });
+  stop();
+});
+
 // One app, run once: the IDE's preview of the app the holospace already runs is that app, not a second start of it.
 test("the app a holospace runs is not started again for its IDE; any other build is run for the IDE alone", async () => {
   const started = [];
