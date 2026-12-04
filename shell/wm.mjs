@@ -110,7 +110,7 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
   const save = () => {
     const where = key();
     if (!where) return;
-    const kept = [...open.entries()].map(([id, win]) => ({ id, ...win.box, max: win.max, min: win.min, snap: win.snap ?? null }));
+    const kept = [...open.entries()].filter(([id]) => appOf(id)).map(([id, win]) => ({ id, ...win.box, max: win.max, min: win.min, snap: win.snap ?? null }));
     try { localStorage.setItem(where, JSON.stringify(kept)); } catch { /* not kept: still open */ }
   };
   const paintDock = () => {
@@ -142,6 +142,7 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     const win = open.get(id);
     if (!win) return;
     win.el.classList.add("closing");
+    win.onClose?.();
     setTimeout(() => win.el.remove(), 160);
     open.delete(id);
     const next = [...open.entries()].filter(([, w]) => !w.min).sort((a, b) => Number(b[1].el.style.zIndex) - Number(a[1].el.style.zIndex))[0];
@@ -263,6 +264,7 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
   addEventListener("keydown", (event) => { if (event.key === "Escape") hidePicker(); });
   addEventListener("pointerdown", (event) => { if (!picker.hidden && !picker.contains(event.target)) hidePicker(); });
 
+  // `app` is { id, title, url } for an app, or { id, title, body } for a view the desktop draws itself (a folder).
   const make = (app, kept, url = app.url) => {
     const el = document.createElement("section");
     el.className = "win";
@@ -285,11 +287,14 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     maxButton.addEventListener("pointerleave", () => { clearTimeout(pickTimer); if (pickingFor === app.id) pickTimer = setTimeout(hidePicker, 300); });
     controls.append(control("min", "Minimise", () => minimise(app.id)), maxButton, control("close", "Close", () => close(app.id)));
     bar.append(title, controls);
-    const frame = Object.assign(document.createElement("iframe"), { src: url, title: app.title });
-    // Inside the app, links and window.open to this site open as Hologram windows, never a browser tab.
-    frame.addEventListener("load", () => keepInside(frame));
-    frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen; publickey-credentials-get; publickey-credentials-create");
-    el.append(bar, frame);
+    let frame = null;
+    if (app.body) { el.classList.add("view"); el.append(bar, app.body); } else {
+      frame = Object.assign(document.createElement("iframe"), { src: url, title: app.title });
+      // Inside the app, links and window.open to this site open as Hologram windows, never a browser tab.
+      frame.addEventListener("load", () => keepInside(frame));
+      frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen; publickey-credentials-get; publickey-credentials-create");
+      el.append(bar, frame);
+    }
     for (const edge of ["e", "s", "w", "se", "sw"]) {
       const handle = Object.assign(document.createElement("div"), { className: `win-edge ${edge}` });
       handle.addEventListener("pointerdown", (e) => drag(open.get(app.id), e, edge));
@@ -299,10 +304,12 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     bar.addEventListener("dblclick", () => toggleMax(app.id));
     el.addEventListener("pointerdown", () => focus(app.id), true);
     // A click inside the app's page reaches the frame, not this document: focus follows it there.
-    addEventListener("blur", () => { if (document.activeElement === frame) focus(app.id); });
+    if (frame) addEventListener("blur", () => { if (document.activeElement === frame && open.get(app.id)?.frame === frame) focus(app.id); });
     layer.append(el);
     // A new window opens maximised, as an app does on a desktop; one coming back keeps how it was left.
-    const win = { el, frame, box: kept ? fit(kept, area()) : placeNew(open.size, area()), max: kept ? Boolean(kept.max) : true, min: Boolean(kept?.min), snap: kept?.snap in SNAPS ? kept.snap : null };
+    // A view (a folder) opens at a window's own size, as a file manager does.
+    const box = app.body && !kept ? fit({ ...placeNew(open.size, area()), w: Math.min(820, area().w - 48), h: Math.min(520, area().h - 48) }, area()) : null;
+    const win = { el, frame, title: app.title, titleEl: title, onClose: app.onClose, box: box ?? (kept ? fit(kept, area()) : placeNew(open.size, area())), max: kept ? Boolean(kept.max) : !app.body, min: Boolean(kept?.min), snap: kept?.snap in SNAPS ? kept.snap : null };
     open.set(app.id, win);
     return win;
   };
@@ -314,6 +321,20 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     if (!open.has(id)) make(app, null, url ?? app.url);
     else if (url) open.get(id).frame.src = url;
     focus(id);
+  };
+
+  /** Open a view the desktop draws itself (a folder): `body` is its content. Brings it forward when it is open. */
+  const openView = ({ id, title, body, onClose }) => {
+    if (!open.has(id)) { const win = make({ id, title, body, onClose }, null); win.el.style.left = `${win.box.x}px`; }
+    focus(id);
+  };
+  /** A window's new title (a folder renamed). */
+  const retitle = (id, title) => {
+    const win = open.get(id);
+    if (!win) return;
+    win.title = title;
+    win.titleEl.textContent = title;
+    win.el.setAttribute("aria-label", title);
   };
 
   /** Follow a link as the desktop does: a page of this site in its app's window; anything else in a browser tab. */
@@ -386,9 +407,9 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
   /** Every open window, in front-to-back order: { id, title, min, front }. */
   const list = () => {
     const top = front();
-    return [...open.entries()].sort((a, b) => Number(b[1].el.style.zIndex) - Number(a[1].el.style.zIndex)).map(([id, w]) => ({ id, title: appOf(id).title, min: w.min, front: id === top }));
+    return [...open.entries()].sort((a, b) => Number(b[1].el.style.zIndex) - Number(a[1].el.style.zIndex)).map(([id, w]) => ({ id, title: w.title, min: w.min, front: id === top }));
   };
   const showDesktop = () => { for (const id of open.keys()) minimise(id); };
 
-  return { launch, follow, close, minimise, restore, front, snapTo, list, showDesktop, toggleMax, isOpen: (id) => open.has(id), count: () => open.size };
+  return { launch, openView, retitle, follow, close, minimise, restore, front, snapTo, list, showDesktop, toggleMax, isOpen: (id) => open.has(id), count: () => open.size };
 }

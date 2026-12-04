@@ -345,3 +345,44 @@ body.up { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; transition-delay: 0s !important; }
 }
+
+/* The desktop's icons: apps, folders and the Trash, in a grid from the top left; folders open in windows of their own. */
+#desk { position: fixed; inset: 32px 0 30px; z-index: 2; opacity: 0; visibility: hidden; transition: opacity 0.5s var(--ease), visibility 0s linear 0.5s; user-select: none; -webkit-user-select: none; }
+body.in-session #desk { opacity: 1; visibility: visible; transition: opacity 0.6s var(--ease) 0.15s; }
+.icon { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 88px; padding: 6px 4px 5px; border: 1px solid transparent; border-radius: 10px; background: none; color: #fff; font: inherit; cursor: default; touch-action: none; transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease; }
+.icon:hover { background: rgba(255, 255, 255, 0.08); }
+.icon:focus { outline: none; }
+.icon:focus-visible { border-color: rgba(255, 255, 255, 0.45); }
+.icon.selected { background: rgba(120, 160, 255, 0.24); border-color: rgba(150, 185, 255, 0.45); }
+.icon.drop { background: rgba(120, 160, 255, 0.32); border-color: rgba(170, 200, 255, 0.8); }
+.icon.dragging { opacity: 0.35; }
+.icon.ghost { position: fixed; z-index: 50; pointer-events: none; opacity: 0.9; background: none; border-color: transparent; }
+.icon .label { max-width: 100%; font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.55); }
+.icon.selected .label { -webkit-line-clamp: 4; }
+.icon .rename { width: 100%; resize: none; padding: 2px 4px; border: 1px solid rgba(150, 185, 255, 0.8); border-radius: 5px; background: #111; color: #fff; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; outline: none; user-select: text; }
+.glyph { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)); }
+.glyph svg { width: 28px; height: 28px; fill: #fff; stroke: #fff; }
+.glyph.app, .glyph.action { background: linear-gradient(160deg, #3a3a42, #17171b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.glyph.assistant { background: linear-gradient(160deg, #7b5cff, #3a1fb0); }
+.glyph.editor { background: linear-gradient(160deg, #2f8cff, #0b46b8); }
+.glyph.projects { background: linear-gradient(160deg, #ffb340, #d86a00); }
+.glyph.console { background: linear-gradient(160deg, #3b3f46, #101114); }
+.glyph.folder, .glyph.trash { background: none; box-shadow: none; }
+.glyph.folder svg { width: 58px; height: 48px; stroke: none; }
+.glyph.trash { background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08)); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.glyph.trash.full { background: linear-gradient(160deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.16)); }
+.win.view { background: rgba(20, 20, 23, 0.94); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); }
+.view-body { flex: 1; display: flex; flex-direction: column; min-height: 0; user-select: none; -webkit-user-select: none; }
+.view-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 12.5px; }
+.view-bar button { padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 7px; background: rgba(255, 255, 255, 0.06); color: var(--ink); font: inherit; font-size: 12.5px; }
+.view-bar button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.view-bar button:disabled { opacity: 0.4; }
+.view-grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, 96px); grid-auto-rows: min-content; align-content: start; gap: 4px; padding: 14px; }
+.view-grid .icon { position: relative; width: 96px; }
+.view-grid .label { text-shadow: none; }
+.view-grid .empty { grid-column: 1 / -1; margin: 64px 0; text-align: center; color: var(--ink-3); font-size: 13px; }
+.ctx { position: fixed; z-index: 60; min-width: 190px; padding: 5px; border: 1px solid var(--line-2); border-radius: 10px; background: rgba(22, 22, 25, 0.92); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.75); font-size: 13px; animation: fade-in 0.1s ease; }
+.ctx button { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: default; }
+.ctx button:hover:not(:disabled), .ctx button:focus-visible { background: rgba(120, 160, 255, 0.3); outline: none; }
+.ctx button:disabled { opacity: 0.4; }
+.ctx hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--line); }

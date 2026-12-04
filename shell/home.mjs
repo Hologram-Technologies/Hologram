@@ -13,6 +13,7 @@ import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
 import { startWindows } from "./wm.mjs";
+import { startDesk } from "./desk.mjs";
 import { startEnterprise } from "./enterprise.mjs";
 import { startFeedback } from "./feedback.mjs";
 
@@ -282,6 +283,20 @@ function boot() {
   const desktopKey = () => keyOf(who);
   const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
+  // The desktop's icons: apps, folders and a Trash, kept per account like the windows (desk.mjs).
+  const pop = (id) => () => { try { document.getElementById(id).showPopover(); } catch { /* already open */ } };
+  const desk = startDesk({
+    layer: document.getElementById("desk"),
+    windows,
+    key: () => (keyOf(who) ? keyOf(who).replace("holo.windows:", "holo.desktop:") : null),
+    actions: {
+      about: pop("about"),
+      pricing: pop("pricing"),
+      feedback: () => document.querySelector("[data-feedback]")?.click(),
+      wallpaper: () => document.querySelector('[data-do="wallpaper"]')?.click(),
+      "boot-log": () => document.querySelector('[data-do="boot-log"]')?.click(),
+    },
+  });
   const login = startLogin({
     openApp: (id) => windows.launch(id),
     onChange: (now) => {
@@ -290,6 +305,7 @@ function boot() {
       const inSession = Boolean(now.signedIn || now.guest);
       document.body.classList.toggle("in-session", inSession);
       wallpaper.session(inSession);
+      desk.load();
       const where = keyOf(now);
       if (where && where !== restoredFor && document.body.classList.contains("up")) { restoredFor = where; windows.restore(); }
     },
