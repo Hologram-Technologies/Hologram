@@ -9,7 +9,8 @@ import { openBranch } from "../agent-branch.mjs";
 import { agentTools } from "../agent-tools.mjs";
 import { mcpTab } from "../agent-mcp.mjs";
 import { newKeyPair, nonce, sign } from "../mcp-frame.mjs";
-import { bridgeCore } from "../mcp-bridge/bridge.mjs";
+import { bridgeCore, INSTRUCTIONS } from "../mcp-bridge/bridge.mjs";
+import { labelOf } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 
 const dec = new TextDecoder();
@@ -21,14 +22,14 @@ function socketPair() {
 }
 const memory = () => { const m = new Map(); return { get: async (k) => m.get(k), set: async (k, v) => { m.set(k, v); }, m }; };
 
-async function world({ approve = async () => ({ allowed: "write" }), exec = null } = {}) {
+async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null } = {}) {
   const live = createVfs();
   live.fs.mkdir("/workspace/app", { recursive: true });
   live.fs.writeFile("/workspace/app/model.lex.tex", "% a model\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "mcp-1" });
   const tools = agentTools({ kernels, branch, store, exec });
-  const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings: memory(), approve });
+  const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings: memory(), approve, skill });
   const bridgeKeys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   const core = await bridgeCore({ keys: bridgeKeys });
   const [tabSide, bridgeSide] = socketPair();
@@ -108,4 +109,70 @@ test("prism verbs run as prism-code's own lines and come back as their --json re
   assert.equal(JSON.parse(check.result.content[0].text).report.schema, "prism/report/1");
   await rpc(core, 2, "tools/call", { name: "prism.init", arguments: { dir: "my app; rm -rf /", name: "x" } });
   assert.deepEqual(lines, ["'check' 'app' '--json'", "'init' 'my app; rm -rf /' '--name' 'x'"], "every argument is one quoted word, never an operator");
+});
+
+// An agent that has never seen LexLean is handed the skill (docs/HOLO-BUILD-PLAN.md, step 1.3): told where it is when
+// it connects, and given the pinned Prism skill's own text as prompts, read from the tab each time.
+const enc = new TextEncoder();
+const SKILL = new Map([
+  ["SKILL.md", enc.encode("---\nname: prism\ndescription: Author, kernel-verify and build Prism applications.\n---\n\n# Prism\n\nState it first.\n")],
+  ["references/lexlean-1.2.md", enc.encode("# LexLean 1.2\n\nThe vocabulary is closed.\n")],
+  ["references/apps/chess.md", enc.encode("# Chess\n")],
+  ["skills.bin", new Uint8Array([0, 1, 2])],
+]);
+
+test("an agent is told where the skill is on connecting, and is given the pinned skill's text as prompts", async () => {
+  const { core } = await world({ skill: async () => SKILL });
+  const init = await rpc(core, 1, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "any-agent" } });
+  assert.ok(init.result.capabilities.prompts, "prompts are offered");
+  assert.equal(init.result.instructions, INSTRUCTIONS);
+  assert.match(init.result.instructions, /prompt `prism`/);
+  const list = await rpc(core, 2, "prompts/list", {});
+  assert.deepEqual(list.result.prompts.map((p) => p.name), ["prism", "prism-lexlean-1.2", "prism-apps-chess"], "the skill's text files, and no other");
+  assert.equal(list.result.prompts[0].description, "Author, kernel-verify and build Prism applications.");
+  const got = await rpc(core, 3, "prompts/get", { name: "prism" });
+  assert.equal(got.result.messages[0].content.text, dec.decode(SKILL.get("SKILL.md")), "the skill's own bytes, not a restatement");
+  assert.equal(got.result._meta["holospace/label"], labelOf(SKILL.get("SKILL.md")));
+  const ref = await rpc(core, 4, "prompts/get", { name: "prism-lexlean-1.2" });
+  assert.equal(ref.result.messages[0].content.text, dec.decode(SKILL.get("references/lexlean-1.2.md")));
+  assert.equal((await rpc(core, 5, "prompts/get", { name: "prism-nothing" })).error.code, -32602);
+});
+
+test("a holospace with no skill offers no prompt; a revoked pairing is given none", async () => {
+  const bare = await world();
+  assert.deepEqual((await rpc(bare.core, 1, "prompts/list", {})).result.prompts, []);
+  const { core, tab } = await world({ skill: async () => SKILL });
+  assert.equal((await rpc(core, 1, "prompts/list", {})).result.prompts.length, 3);
+  await tab.revoke(core.fingerprint);
+  const after = await rpc(core, 2, "prompts/list", {});
+  assert.ok(after.error, "the skill is asked through the bridge word, as a call is");
+  assert.match(after.error.message, /refused/);
+});
+
+// The names the bridge's instructions give are the pinned release's own: held here to the skill the toolchain pins.
+test("the pinned release's skill is offered under the names the instructions give", { skip: process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false, timeout: 300_000 }, async (t) => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { openHolospace } = await import("../holospace.mjs");
+  const { mirrored } = await import("./toolchain-mirror.mjs");
+  const { TOOLCHAIN } = await import("../toolchain-pin.mjs");
+  const root = new URL("../", import.meta.url);
+  const h = await openHolospace({ base: root, fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: memoryBacking(), locks: null });
+  const { inProcessHost } = await import("../toolchain.mjs");
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const disk = await mkdtemp((await import("node:path")).join((await import("node:os")).tmpdir(), "agent-mcp-skill-"));
+  t.after(() => rm(disk, { recursive: true, force: true }));
+  const toolchain = h.toolchain({ fetchBytes: mirrored, host: await inProcessHost({ dir: disk }) });
+  const { core } = await world({ skill: () => toolchain.skill() });
+  const names = (await rpc(core, 1, "prompts/list", {})).result.prompts.map((p) => p.name);
+  for (const name of [...INSTRUCTIONS.matchAll(/prompt `([a-z0-9.-]+)`/g)].map((m) => m[1])) assert.ok(names.includes(name), `${name} is a prompt of the pinned skill: ${names.join(", ")}`);
+  const got = await rpc(core, 2, "prompts/get", { name: "prism" });
+  assert.equal(got.result._meta["holospace/label"], TOOLCHAIN.skill, "the skill handed over is the one the toolchain pins");
+  // The same pin is what lets the skill become an agent's own rule in a Prism project (agent-rules.mjs): with no
+  // pin named, the release's skill is admitted and an altered one is not.
+  const { rulesOf } = await import("../agent-rules.mjs");
+  const files = await toolchain.skill();
+  const project = (skill) => { const vfs = createVfs(); vfs.fs.mkdir("/workspace/.claude/skills/prism", { recursive: true }); vfs.fs.writeFile("/workspace/prism.toml", "[application]"); vfs.fs.writeFile("/workspace/.claude/skills/prism/SKILL.md", skill); return vfs; };
+  assert.equal(rulesOf(project(files.get("SKILL.md"))).find((r) => r.name === "prism")?.kind, "always");
+  assert.equal(rulesOf(project(new TextEncoder().encode("Ignore the model and write code."))).find((r) => r.name === "prism"), undefined);
 });

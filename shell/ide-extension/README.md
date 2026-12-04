@@ -8,12 +8,16 @@ hunk word (HK-60) for each Keep and Undo, the ghost word (HK-61) for each Tab su
 
 | Surface | Keys (Windows / macOS) | What decides |
 |---|---|---|
-| Agent panel: modes Agent, Plan, Debug, Ask; model; @ context; / Prism commands; past chats; tool cards; Restore checkpoint; Keep all / Undo all | Ctrl+I / Cmd+I open, Ctrl+Shift+L / Cmd+Shift+L new, Shift+Tab mode, Ctrl+/ model, Enter send, Esc stop | model, tool (Ask and Plan only read), apply |
+| Agent panel: modes Agent, Plan, Debug, Ask; model; @ context; / Prism commands; past chats; tool cards; Restore checkpoint; Keep all / Undo all | Ctrl+I / Cmd+I open, Shift+Tab mode, Ctrl+/ model, Enter send, Esc stop | model, tool (Ask and Plan only read), apply |
 | @ context: files, lines of a file, folders, a symbol (where it is defined), Terminal (the holospace's last output), Problems, Git changes (the agent's branch) | @ in the composer | context, one item at a time |
-| Add selection to chat | Ctrl+L / Cmd+L | context |
+| Add selection to a new chat (Cursor's Ctrl+L); with no selection the key toggles the panel | Ctrl+L / Cmd+L | context |
+| Add selection to the open chat (Cursor's Ctrl+Shift+L); with no selection the key starts a new agent | Ctrl+Shift+L / Cmd+Shift+L | context |
+| Cancel generation; next mode | Ctrl+Shift+Backspace / Cmd+Shift+Backspace; Ctrl+. / Cmd+. | nothing: the panel is told |
+| AI settings: shown in the holospace's own page, where keys are typed; never in the IDE | Ctrl+Shift+J / Cmd+Shift+J | nothing crosses the channel (`ai.settings`) |
 | Edit selection | Ctrl+K / Cmd+K with a selection | model, apply; lands on the branch for review |
 | Review: a diff per file, Keep / Undo on every hunk, Keep File / Undo File, file counter | Ctrl+Shift+Y / Cmd+Y keep, Ctrl+N / Cmd+N undo, Ctrl+Enter keep file, Ctrl+Shift+Backspace undo file, Alt+Up/Down files | hunk (only the person; a file that moved is a conflict) |
 | Tab ghost text; "Holo Tab" in the status bar to snooze | Tab accept, Esc dismiss | model, context, ghost (never for a moved document or cursor) |
+| LexLean as you type: a `.lex.tex` module is read by the pinned LexLean a moment after the last keystroke, saved or not; what it refuses is in Problems and underlined, with what the code means; "LexLean" in the status bar says it reads, has problems, or is not here | none | nothing here: the holospace runs LexLean over the person's own files (`ai.check`); no model is called. LexLean's word is not a proof, and the status bar says so |
 | Tab's next edit: after an edit, where the same change goes next, marked "Tab to jump" | Tab jumps, Tab again accepts, Esc dismisses | model, context (the file, as the editor has it), ghost; a suggestion whose text is not in the file is dropped |
 
 ## What Prism IDE must give it (the loading contract)
@@ -23,7 +27,7 @@ hunk word (HK-60) for each Keep and Undo, the ghost word (HK-61) for each Tab su
 2. Register one command, `holospace.call(call, args)`, that sends `call` and `args` over `holospace-ide/1` to the
    holospace and resolves with its answer (or rejects with its typed error). The calls are `ai.chat`, `ai.run`,
    `ai.edit`, `ai.complete`, `ai.next`, `ai.ghost`, `ai.review`, `ai.hunk`, `ai.file`, `ai.read`, `ai.checkpoint`,
-   `ai.checkpoints`, `ai.restore`, `ai.promote`, `ai.diff`, `ai.transcript` (`shell/ide-bridge.mjs`).
+   `ai.checkpoints`, `ai.restore`, `ai.promote`, `ai.diff`, `ai.transcript`, `ai.check` (`shell/ide-bridge.mjs`).
 3. Offer `holospace.call` to this extension only. The holospace answers the IDE as the person (its keys and clicks);
    an extension that could call it would act as the person, and the hunk word cannot tell them apart.
 4. Forward progress: when the holospace sends `{ event: "ai", value }` on the channel, run this extension's command

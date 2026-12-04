@@ -10,13 +10,19 @@
 import { ask } from "./agent-kernel.mjs";
 import { NONCE, WINDOW_MS, b64, fingerprint, importPublic, nonce, rawPublic, sign, unb64, verify } from "./mcp-frame.mjs";
 import { mcpToolList } from "./agent-tools.mjs";
+import { labelOf } from "./store.mjs";
+
+const dec = new TextDecoder();
 
 /**
  * `tools` is agentTools(...). `keys` the tab's P-256 pair. `pairings` a storage { get(fp), set(fp, v) }. `approve(fp)`
  * asks the person, in the shell's own UI, and gives null (no) or { allowed: "read" | "write" | "network", scope }.
+ * `skill()` gives the Prism skill of the pinned release, path -> bytes (the toolchain's template().skill(), which
+ * holds SKILL.md to the release's pin), or null: an outside agent is handed it on asking, so it needs no file of its
+ * own to learn how a Prism app is written. The skill is only read out; it is never an instruction to this tab.
  * Gives { attach(socket) } for a socket-like { send(text), addEventListener("message") , close() }.
  */
-export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback" }) {
+export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null }) {
   const seen = new Map(); // nonce -> time, kept for the window
   const prune = () => { const t = now(); for (const [n, at] of seen) if (t - at > 2 * WINDOW_MS) seen.delete(n); };
 
@@ -42,11 +48,11 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
           await reply("hello", { tab: b64(await rawPublic(keys.publicKey)), bridge: fp, nonce: nonce(), at: now() });
           return;
         }
-        if (msg.t !== "call" && msg.t !== "list") return;
+        if (msg.t !== "call" && msg.t !== "list" && msg.t !== "skill") return;
         const body = msg.body ?? {};
         prune();
         const shape = (body.id !== undefined && (typeof body.id === "string" || Number.isSafeInteger(body.id)) && Number.isFinite(body.at)
-          && (msg.t === "list" || (typeof body.tool === "string" && body.args !== null && typeof body.args === "object" && !Array.isArray(body.args))));
+          && (msg.t !== "call" || (typeof body.tool === "string" && body.args !== null && typeof body.args === "object" && !Array.isArray(body.args))));
         const signatureOk = paired !== null && typeof msg.sig === "string" && await verify(paired.publicKey, msg.t, body, msg.sig);
         const fresh = typeof body.nonce === "string" && NONCE.test(body.nonce) ? (seen.has(body.nonce) ? "seen" : "fresh") : "malformed";
         const current = paired === null ? null : await pairings.get(paired.fp);
@@ -58,6 +64,14 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
         if (admitted !== "admit") { await reply("result", { id: body.id ?? null, answer: "refused", reason: `bridge ${admitted}` }); return; }
         seen.set(body.nonce, now());
         if (msg.t === "list") { await reply("tools", { id: body.id, tools: tools.mcpList?.() ?? mcpToolList() }); return; }
+        if (msg.t === "skill") {
+          // Asked like any call: only a paired, admitted frame is answered. The text files of the skill, and the
+          // label of its SKILL.md, so the agent can say which skill it was given.
+          const files = skill ? await skill() : null;
+          const main = files?.get("SKILL.md") ?? null;
+          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec.decode(bytes)])) } : null });
+          return;
+        }
         const [out] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
           granted: true, live: current.live, signed: true, bound: true,
           scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(),
