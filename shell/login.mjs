@@ -157,8 +157,9 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   });
 
   // The desktop's two ways in. Log in finds out what it should be: unlock for someone this device knows, otherwise
-  // make an account (with joining another device's account or restoring one a tap away). Either then opens Hologram's
-  // Assistant in a window; someone already signed in on this tab just opens it.
+  // make an account (with joining another device's account or restoring one a tap away). Either way in lands on the
+  // desktop itself, as a computer does: a first visit and a guest see it clear, and someone who has been here before
+  // gets back the windows they left. Q is a click or a key away.
   const HOME = "assistant";
   const cta = () => {
     $("cta-login").textContent = state.signedIn ? "Open Hologram" : "Log in";
@@ -166,11 +167,11 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   };
   $("cta-login").addEventListener("click", () => {
     if (state.signedIn) { openApp(HOME); return; }
-    show(account.saved() ? "unlock" : "new", { then: HOME });
+    show(account.saved() ? "unlock" : "new");
   });
   // Pricing's Community tier starts the same way as Log in.
   $("tier-free").addEventListener("click", () => { try { $("pricing").hidePopover(); } catch { /* closed */ } $("cta-login").click(); });
-  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); openApp(HOME); });
+  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); });
   // Lock ends a guest's session too: the welcome screen comes back after the clock.
   $("lock-btn").addEventListener("click", () => { try { sessionStorage.removeItem(GUEST); } catch { /* fine */ } menu(); });
 
@@ -240,7 +241,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     /** After the boot: the desktop's buttons are the way in; only a link from another device opens a screen itself. */
     greet() {
       if (!pendingJoin) return;
-      show("join", { then: HOME });
+      show("join");
       $("join-link").value = pendingJoin;
       pendingJoin = null;
       $("login-name").focus();
