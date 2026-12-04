@@ -93,13 +93,17 @@ async function safari() {
   };
 }
 
-test("Safari: the root opens the home, the home and its chat load clean, and the message box takes typing", { skip, timeout: 600_000 }, async () => {
+test("Safari: the root boots the homepage, the home (Q's window) and its chat load clean, and the message box takes typing", { skip, timeout: 600_000 }, async () => {
   const server = await serve();
   const url = `http://127.0.0.1:${server.address().port}/`;
   const browser = await safari();
   try {
+    // The root is the homepage: it boots, and the greeter's way in is there.
     await browser.go(url);
-    await browser.until("return /\\/agents\\.html$/.test(location.pathname)", "the root to send the visit to the home");
+    await browser.until("return document.body.classList.contains('up') && Boolean(document.getElementById('cta-login'))", "the homepage to boot");
+    assert.equal(await browser.title(), "Hologram");
+    // The home is Q's window's page.
+    await browser.go(`${url}agents.html`);
     assert.equal(await browser.title(), "Hologram");
 
     // The chat frame has its own document; wait for its message box there.
