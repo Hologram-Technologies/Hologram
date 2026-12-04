@@ -37,8 +37,9 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)[1];
   const directives = Object.fromEntries(policy.split(";").map((part) => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
   // WebAssembly, workers and blob: for the runtime that verifies the boot app after first paint; beyond this site, only
-  // the frame's Unsplash proxy, for the wallpaper's photos.
-  assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'", "blob:", "'wasm-unsafe-eval'"], "style-src": ["'self'"], "img-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "connect-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "worker-src": ["'self'", "blob:"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["holospace"] });
+  // the frame's Unsplash proxy, for the wallpaper's photos, and the default relay and this machine's loopback, which
+  // relay.mjs lets a person choose for linking their devices (as space.html admits them).
+  assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'", "blob:", "'wasm-unsafe-eval'"], "style-src": ["'self'"], "img-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "connect-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev", "https://ntfy.sh", "http://127.0.0.1:*", "http://localhost:*"], "worker-src": ["'self'", "blob:"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["holospace"] });
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
   assert.match(html, /<a class="btn solid" href="\.\/agents\.html">/);
   assert.match(html, /<a class="btn ghost" href="\.\/space\.html#new">/);

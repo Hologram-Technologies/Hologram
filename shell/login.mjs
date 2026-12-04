@@ -30,6 +30,7 @@ export function reasonOf(error) {
   if (name === "InvalidStateError") return "This device already has an account here. Unlock it instead.";
   if (name === "NotReadableError" || name === "UnknownError") return "Your device couldn't confirm it's you. Try again.";
   if (name === "SecurityError") return "Sign-in needs a secure page (https).";
+  if (error?.code === "net.peer") return "This device's network settings don't allow linking.";
   if (name === "NotSupportedError") return "This device can't unlock with a fingerprint, face or PIN here. You can continue as a guest.";
   return "Something went wrong. Try again, or continue as a guest.";
 }
@@ -47,28 +48,41 @@ export function startLogin({ onChange = () => {} } = {}) {
     $("me-name").textContent = me ? me.name : "Guest";
     $("me-kind").textContent = me ? "Unlocked with your fingerprint, face or PIN" : "Not signed in";
     $("me-lock").parentElement.hidden = !me;
+    $("me-add").parentElement.hidden = !me;
     account.loadKit().then((kit) => { $("me-kit").parentElement.hidden = !(me && kit); });
     $("me-in").hidden = Boolean(me);
     $("me-btn").setAttribute("aria-label", me ? `Account: ${me.name}` : "Account: guest");
     onChange(state);
   };
 
-  const show = (mode) => {
+  // The screen's modes: "unlock" (someone this browser knows), "new" (make an account), "join" (this device joins an
+  // account another device offered) and "restore" (from a recovery kit).
+  let mode = "new";
+  const show = (next) => {
     say("");
+    mode = next;
     const known = account.saved();
     const returning = mode === "unlock" && known;
     paintAvatar($("login-avatar"), returning ? known : null);
-    $("login-title").textContent = returning ? known.name : "Welcome";
-    $("login-sub").textContent = returning ? "Use your fingerprint, face or PIN." : "Your account stays on your devices, unlocked by your fingerprint, face or PIN. No email, no password.";
+    $("login-title").textContent = returning ? known.name : { new: "Welcome", join: "Add this device", restore: "Restore your account" }[mode] ?? "Welcome";
+    $("login-sub").textContent = returning ? "Use your fingerprint, face or PIN."
+      : mode === "join" ? "On your other device, choose Add a device from your account menu, then paste its link here."
+      : mode === "restore" ? "Choose the recovery kit you saved. Your other devices will be signed out."
+      : "Your account stays on your devices, unlocked by your fingerprint, face or PIN. No email, no password.";
     $("login-new").hidden = Boolean(returning);
+    $("join-link").hidden = mode !== "join";
+    $("kit-pick").hidden = mode !== "restore";
+    $("join-code").hidden = true;
     $("login-unlock").hidden = !returning;
     $("login-unlock").textContent = "Unlock";
-    $("login-create").textContent = "Create account";
-    $("login-other").hidden = true;
+    $("login-create").textContent = { join: "Join", restore: "Restore" }[mode] ?? "Create account";
+    $("login-join").hidden = returning || mode !== "new";
+    $("login-restore").hidden = returning || mode !== "new";
+    $("login-back").hidden = mode === "new" || returning;
     screen.hidden = false;
     screen.classList.remove("leaving");
     document.body.classList.add("signing");
-    (returning ? $("login-unlock") : $("login-name")).focus();
+    (returning ? $("login-unlock") : mode === "join" ? $("join-link") : $("login-name")).focus();
   };
   const hide = () => {
     screen.classList.add("leaving");
@@ -89,7 +103,28 @@ export function startLogin({ onChange = () => {} } = {}) {
     try { done(await ceremony()); } catch (error) { say(reasonOf(error)); } finally { busy = false; screen.removeAttribute("aria-busy"); }
   };
 
-  $("login-new").addEventListener("submit", (event) => { event.preventDefault(); run(() => account.create($("login-name").value)); });
+  $("login-new").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = $("login-name").value;
+    if (mode === "join") {
+      run(() => account.join($("join-link").value, name, { onCode: (digits) => {
+        $("join-code").textContent = digits;
+        $("join-code").hidden = false;
+        $("login-sub").textContent = "Type these six digits on your other device.";
+      } }));
+    } else if (mode === "restore") {
+      const file = $("kit-file").files[0];
+      if (!file) { say("Choose your recovery kit first."); return; }
+      run(async () => account.restore(await file.text(), name));
+    } else run(() => account.create(name));
+  });
+  $("kit-file").addEventListener("change", () => { $("kit-name").textContent = $("kit-file").files[0]?.name ?? "Choose your recovery kit"; });
+  $("login-join").addEventListener("click", () => show("join"));
+  $("login-restore").addEventListener("click", () => show("restore"));
+  $("login-back").addEventListener("click", () => show("new"));
+  // A link opened from the other device's address (?join=…) starts here, filled in.
+  const asked = new URLSearchParams(location.search).get("join");
+  if (asked) queueMicrotask(() => { show("join"); $("join-link").value = asked; $("login-name").focus(); });
   $("login-unlock").addEventListener("click", () => run(() => account.unlock()));
   $("login-guest").addEventListener("click", () => {
     try { sessionStorage.setItem(GUEST, "1"); } catch { /* asks again next time */ }
@@ -119,6 +154,44 @@ export function startLogin({ onChange = () => {} } = {}) {
     menu();
   });
   $("me-in").addEventListener("click", () => { $("me").hidePopover(); show(account.saved() ? "unlock" : "new"); });
+
+  // Add a device: a link for the other device, then the six digits it shows.
+  const pair = $("pair");
+  let offer = null;
+  const pairSay = (text) => { $("pair-error").hidden = !text; $("pair-error").textContent = text ?? ""; };
+  const closePair = () => { offer?.stop(); offer = null; pair.hidden = true; };
+  $("me-add").addEventListener("click", async () => {
+    $("me").hidePopover();
+    pairSay("");
+    $("pair-form").hidden = true;
+    $("pair-link").value = "";
+    $("pair-status").textContent = "Making a link…";
+    pair.hidden = false;
+    try {
+      offer = await account.offerDevice({ onRequest: () => {
+        $("pair-status").textContent = "A device asked to join. Type the six digits it shows.";
+        $("pair-form").hidden = false;
+        $("pair-code").focus();
+      } });
+      $("pair-link").value = offer.link;
+      $("pair-status").textContent = "Waiting for your other device…";
+    } catch (error) { $("pair-status").textContent = ""; pairSay(reasonOf(error)); }
+  });
+  $("pair-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("pair-link").value); $("pair-copy").textContent = "Copied"; setTimeout(() => { $("pair-copy").textContent = "Copy"; }, 1500); }
+    catch { $("pair-link").select(); }
+  });
+  $("pair-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    pairSay("");
+    try {
+      await offer.accept($("pair-code").value);
+      $("pair-form").hidden = true;
+      $("pair-status").textContent = "Device added. It unlocks with its own fingerprint, face or PIN.";
+      offer = null;
+    } catch (error) { pairSay(reasonOf(error)); }
+  });
+  $("pair-close").addEventListener("click", closePair);
 
   menu();
   return {

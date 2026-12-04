@@ -11,6 +11,7 @@ import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
+import { holospace } from "./account.mjs";
 
 const CONSOLE_LINK = /^#(blake3:[0-9a-f]{64}|sha256:[0-9a-f]{64}@https:\/\/[^\s@]{1,2000})$/;
 
@@ -59,7 +60,7 @@ export async function verifyBoot(decisions, write, badge, { runtime = () => impo
     const { labelOf } = await runtime();
     const label = labelOf ? labelOf(bytes) : null;
     if (label && label !== pin.holo) throw new Error(`the boot app's bytes are ${label}, not the pinned ${pin.holo}`);
-    const h = await openHolospace({ reprove: "pinned" });
+    const h = await holospace(() => openHolospace({ reprove: "pinned" }));
     const opened = await h.open(bytes);
     if (opened.verdict !== "verified") throw new Error(`the kernel's verdict on the boot app is ${opened.verdict}${opened.error ? ` (${opened.error})` : ""}`);
     write("ok", `Verified boot app ${pin.holo.slice(0, 19)}… with the Holospace kernel: ${opened.vectors?.length ?? 0} examples replayed.`);

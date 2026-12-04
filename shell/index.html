@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://ntfy.sh http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -100,6 +100,7 @@
   <div id="me" class="pop pop-right" popover>
     <div class="me-head"><span class="avatar" id="me-big"></span><div><b id="me-name"></b><small id="me-kind"></small></div></div>
     <ul class="menu">
+      <li><button type="button" id="me-add"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>
       <li><button type="button" id="me-lock"><b>Lock</b></button></li>
       <li><button type="button" id="me-kit"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>
       <li><button type="button" id="me-in" hidden><b>Sign in</b></button></li>
@@ -137,15 +138,34 @@
     <h2 id="login-title"></h2>
     <p id="login-sub" class="login-sub"></p>
     <form id="login-new" class="login-form" hidden>
+      <input id="join-link" type="text" autocomplete="off" spellcheck="false" placeholder="Paste the link from your other device" aria-label="Link from your other device" hidden>
+      <label id="kit-pick" class="file-pick" hidden><input id="kit-file" type="file" accept=".json,application/json"><span id="kit-name">Choose your recovery kit</span></label>
       <input id="login-name" type="text" autocomplete="name" placeholder="Your name" maxlength="60" aria-label="Your name" required>
       <button class="btn solid" type="submit" id="login-create"></button>
     </form>
     <button class="btn solid" type="button" id="login-unlock" hidden></button>
+    <p id="join-code" class="join-code" hidden></p>
     <p id="login-error" class="login-error" role="alert" hidden></p>
     <div class="login-links">
-      <button type="button" id="login-other"></button>
+      <button type="button" id="login-join">Add this device to my account</button>
+      <button type="button" id="login-restore">Restore from recovery kit</button>
+      <button type="button" id="login-back" hidden>Back</button>
       <button type="button" id="login-guest">Continue as guest</button>
     </div>
+  </div>
+</section>
+<section id="pair" aria-label="Add a device" hidden>
+  <div class="login-card">
+    <h2>Add a device</h2>
+    <p class="login-sub">On your other device, open this site, choose <b>Add this device to my account</b> and paste this link. It works for five minutes.</p>
+    <div class="pair-link"><input id="pair-link" type="text" readonly aria-label="Link for your other device"><button type="button" class="btn ghost" id="pair-copy">Copy</button></div>
+    <p id="pair-status" class="login-sub" role="status"></p>
+    <form id="pair-form" class="login-form" hidden>
+      <input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="The 6 digits it shows" aria-label="The six digits your other device shows">
+      <button class="btn solid" type="submit">Add device</button>
+    </form>
+    <p id="pair-error" class="login-error" role="alert" hidden></p>
+    <div class="login-links"><button type="button" id="pair-close">Done</button></div>
   </div>
 </section>
 <div id="lock" hidden><time id="lock-time"></time><p id="lock-date"></p><p class="lock-hint">Press any key or click to unlock</p></div>
