@@ -244,7 +244,7 @@ function boot() {
     requestAnimationFrame(() => {
       place();
       body.classList.add("up");
-      // As a computer does after it starts: the sign-in screen, unless this tab is signed in or chose guest.
+      // The desktop's Log in and Continue as guest are the way in; a link from another device opens its screen.
       setTimeout(() => login.greet(), 700);
     });
     addEventListener("resize", place);

@@ -54,23 +54,27 @@ export function startLogin({ onChange = () => {} } = {}) {
     account.loadKit().then((kit) => { $("me-kit").parentElement.hidden = !(me && kit); });
     $("me-in").hidden = Boolean(me);
     $("me-btn").setAttribute("aria-label", me ? `Account: ${me.name}` : "Account: guest");
+    cta();
     onChange(state);
   };
 
   // The screen's modes: "unlock" (someone this browser knows), "new" (make an account), "join" (this device joins an
   // account another device offered) and "restore" (from a recovery kit).
   let mode = "new";
-  const show = (next) => {
+  // Where the person goes once in: the desktop's Log in takes them on into Hologram; Lock and the menu stay here.
+  let onward = null;
+  const show = (next, { then = null } = {}) => {
     say("");
     mode = next;
+    onward = then;
     const known = account.saved();
     const returning = mode === "unlock" && known;
     paintAvatar($("login-avatar"), returning ? known : null);
-    $("login-title").textContent = returning ? known.name : { new: "Welcome", join: "Add this device", restore: "Restore your account" }[mode] ?? "Welcome";
-    $("login-sub").textContent = returning ? "Use your fingerprint, face or PIN."
-      : mode === "join" ? "On your other device, choose Add a device from your account menu, then paste its link here."
+    $("login-title").textContent = returning ? `Welcome back, ${known.name}` : { new: "Create your account", join: "Add this device", restore: "Restore your account" }[mode] ?? "Create your account";
+    $("login-sub").textContent = returning ? "Unlock with your fingerprint, face or PIN."
+      : mode === "join" ? "On your other device, open your account menu and choose Add a device. Scan its code, or paste its link here."
       : mode === "restore" ? "Choose the recovery kit you saved. Your other devices will be signed out."
-      : "Your account stays on your devices, unlocked by your fingerprint, face or PIN. No email, no password.";
+      : "Type your name, then confirm with your fingerprint, face or PIN. No email, no password. Your account stays on your devices.";
     $("login-new").hidden = Boolean(returning);
     $("join-link").hidden = mode !== "join";
     $("kit-pick").hidden = mode !== "restore";
@@ -96,6 +100,7 @@ export function startLogin({ onChange = () => {} } = {}) {
     state = { account: result.account, signedIn: true, keys: result.keys };
     try { sessionStorage.removeItem(GUEST); } catch { /* fine */ }
     menu();
+    if (onward) { location.assign(onward); return; }
     hide();
   };
   const run = async (ceremony) => {
@@ -140,12 +145,33 @@ export function startLogin({ onChange = () => {} } = {}) {
   }
   let pendingJoin = asked;
   $("login-unlock").addEventListener("click", () => run(() => account.unlock()));
+  const asGuest = () => { try { sessionStorage.setItem(GUEST, "1"); } catch { /* asks again next time */ } };
   $("login-guest").addEventListener("click", () => {
-    try { sessionStorage.setItem(GUEST, "1"); } catch { /* asks again next time */ }
+    asGuest();
     state = { account: account.saved(), signedIn: false };
     menu();
+    if (onward) { location.assign(onward); return; }
     hide();
   });
+
+  // The desktop's two ways in. Log in finds out what it should be: unlock for someone this device knows, otherwise
+  // make an account (with joining another device's account or restoring one a tap away). Either then goes on into
+  // Hologram; someone already signed in on this tab just opens it.
+  const HOME = "./agents.html";
+  const cta = () => {
+    const known = account.saved();
+    const button = $("cta-login");
+    button.firstChild.textContent = state.signedIn ? "Open Hologram" : known ? `Log in as ${known.name}` : "Log in";
+    $("cta-guest").hidden = state.signedIn;
+    $("cta-note").textContent = state.signedIn ? `Signed in as ${state.account.name}.`
+      : known ? "With your fingerprint, face or PIN."
+      : "With your fingerprint, face or PIN. New here? Log in creates your account.";
+  };
+  $("cta-login").addEventListener("click", () => {
+    if (state.signedIn) { location.assign(HOME); return; }
+    show(account.saved() ? "unlock" : "new", { then: HOME });
+  });
+  $("cta-guest").addEventListener("click", asGuest);
 
   const lockNow = () => {
     account.lock();
@@ -211,19 +237,13 @@ export function startLogin({ onChange = () => {} } = {}) {
 
   menu();
   return {
-    /** After the boot: ask, unless this tab is signed in or chose to be a guest. */
+    /** After the boot: the desktop's buttons are the way in; only a link from another device opens a screen itself. */
     greet() {
-      let guest = false;
-      try { guest = sessionStorage.getItem(GUEST) === "1"; } catch { /* ask */ }
-      if (pendingJoin) {
-        show("join");
-        $("join-link").value = pendingJoin;
-        pendingJoin = null;
-        $("login-name").focus();
-        return;
-      }
-      if (state.signedIn || guest) return;
-      show(account.saved() ? "unlock" : "new");
+      if (!pendingJoin) return;
+      show("join", { then: HOME });
+      $("join-link").value = pendingJoin;
+      pendingJoin = null;
+      $("login-name").focus();
     },
     state: () => state,
   };

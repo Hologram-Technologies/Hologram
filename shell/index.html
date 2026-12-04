@@ -121,9 +121,10 @@
     <h1>Software that<br>proves itself.</h1>
     <p class="lede">An AI-first IDE in your browser. The agent edits the model; Lean proves every change.</p>
     <div class="cta">
-      <a class="btn solid" href="./agents.html">Start building<span class="arrow" aria-hidden="true">→</span></a>
-      <a class="btn ghost" href="./space.html#new">Open the editor</a>
+      <button class="btn solid" type="button" id="cta-login">Log in<span class="arrow" aria-hidden="true">→</span></button>
+      <a class="btn ghost" id="cta-guest" href="./agents.html">Continue as guest</a>
     </div>
+    <p class="cta-note" id="cta-note">With your fingerprint, face or PIN. New here? Log in creates your account.</p>
   </main>
   <footer class="tray">
     <span id="credit" hidden>Photo by <a id="credit-name" target="_blank" rel="noopener"></a> on <a id="credit-site" target="_blank" rel="noopener">Unsplash</a></span>
@@ -148,7 +149,7 @@
     <p id="join-code" class="join-code" hidden></p>
     <p id="login-error" class="login-error" role="alert" hidden></p>
     <div class="login-links">
-      <button type="button" id="login-join">Add this device to my account</button>
+      <button type="button" id="login-join">I have an account on another device</button>
       <button type="button" id="login-restore">Restore from recovery kit</button>
       <button type="button" id="login-back" hidden>Back</button>
       <button type="button" id="login-guest">Continue as guest</button>
