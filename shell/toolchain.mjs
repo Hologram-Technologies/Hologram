@@ -59,8 +59,35 @@ export async function projectFiles(workspace, dir = "", { limit = 20000 } = {}) 
   return [...modelFilesOf(files.map(([path, bytes]) => [joined(dir, path), bytes]), dir)];
 }
 
+/**
+ * What was worked out from a workspace's folder, kept by the label the workspace was at (workspace.label(): the
+ * manifest that names every file by its own label, so the same label is the same files, in any workspace). A stored
+ * workspace answers each listing and each read with a trip to the store; between two edits nothing has changed, and
+ * its label says so in one trip. Kept only when the workspace was at the same label before and after the work, so a
+ * change that lands during it is never kept under the wrong name. A workspace with no label is asked each time.
+ */
+const KEPT_AT_LABEL_MOST = 256;
+const keptAtLabel = new Map();
+const labelNow = async (workspace) => (typeof workspace?.label === "function" ? Promise.resolve().then(() => workspace.label()).then((label) => (/^blake3:[0-9a-f]{64}$/.test(label ?? "") ? label : null), () => null) : null);
+async function atLabel(workspace, key, compute) {
+  const label = await labelNow(workspace);
+  if (label === null) return compute();
+  const name = `${label}
+${key}`;
+  if (keptAtLabel.has(name)) return keptAtLabel.get(name);
+  const value = await compute();
+  if ((await labelNow(workspace)) === label) { if (keptAtLabel.size >= KEPT_AT_LABEL_MOST) keptAtLabel.clear(); keptAtLabel.set(name, value); }
+  return value;
+}
+
 /** The files of the project at `dir` a gate reads, as directory entries with their paths relative to dir, sorted. */
 async function rootEntries(workspace, dir, { limit = 20000, skip = true } = {}) {
+  return (await atLabel(workspace, `entries
+${dir}
+${limit}
+${skip}`, () => listedEntries(workspace, dir, { limit, skip }))).map((entry) => ({ ...entry }));
+}
+async function listedEntries(workspace, dir, { limit, skip }) {
   const entries = await walk(workspace, { path: dir, limit });
   if (entries.length >= limit) refuse("toolchain.files", `the project has more than ${limit} entries`);
   const out = [];
@@ -71,6 +98,18 @@ async function rootEntries(workspace, dir, { limit = 20000, skip = true } = {}) 
     out.push({ ...entry, rel });
   }
   return out.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+}
+
+/**
+ * The model's files of the project at `dir` alone (the folder LexLean reads), as [[path relative to dir, bytes]]:
+ * what `lexlean` needs, without listing or reading the rest of the project. With `held` (heldFiles), a file the
+ * workspace names by its label is read once and held by that label, in the one map the jobs use, so a check after a
+ * keystroke reads nothing that has not changed.
+ */
+async function modelBytes(workspace, dir, model, held = null) {
+  const at = joined(dir, model);
+  const entries = await rootEntries(workspace, at);
+  return Promise.all(entries.map(async (entry) => [model === "" ? entry.rel : `${model}/${entry.rel}`, held ? await held.read(entry.label, () => workspace.readFile(entry.path)) : await workspace.readFile(entry.path)]));
 }
 
 /** Every file of the project at `dir`, as [[path relative to dir, bytes]], leaving out the folders no gate reads. */
@@ -116,6 +155,13 @@ async function rootLabels(workspace, dir) {
 
 /** The project at `dir` (model-cli.mjs openProject): its manifest's [model] source, and the LexLean folder (tiers.mjs lexleanProjectDir). */
 export async function projectIn(workspace, dir, explicit = null) {
+  // Which folder is the project's is read from prism.toml and from where a lexlean.toml lies: the same at the same label.
+  const found = await atLabel(workspace, `project
+${dir}
+${explicit ?? ""}`, () => projectRead(workspace, dir, explicit));
+  return found.error ? { error: { ...found.error } } : { ...found };
+}
+async function projectRead(workspace, dir, explicit) {
   const statOf = (path) => workspace.stat(path).catch(() => null);
   let source = null;
   const manifest = await workspace.readFile(joined(dir, "prism.toml")).catch(() => null);
@@ -490,6 +536,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   async function job(command, extra = {}) {
     const { prismCode, lexlean, evaluator, files: listed } = await read();
     if (command === "inspect" || command === "generate") return { command, version: prismCode.version, modules: await modules(), ...extra };
+    // explain and lexlean need LexLean and nothing else: no evaluator, no kernel.
+    if (command === "explain" || command === "lexlean") return { command, version: prismCode.version, modules: await modules(), toolchain: pin.label, ...extra, lexlean: { bytes: await admit(lexlean.file), kappa: lexlean.kappa, encoding: lexlean.encoding } };
     const [mods, gz, guest, kernelBytes] = await Promise.all([modules(), admit(lexlean.file), admit(evaluator), kernelFiles()]);
     const plain = (p) => ({ kappa: p.kappa, url: p.url, encoding: p.encoding });
     // The page's own held bytes, not copies: no host transfers them (a worker is sent a copy, once, by label).
@@ -618,6 +666,31 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         if (parsed.options.json) say(1, `${JSON.stringify({ language, out: `/${out}`, files: Object.fromEntries(result.files.map(([name, , label]) => [name, label])) }, null, 2)}\n`);
         else say(1, `generate: ${result.files.length - 1} ${language} files and prism-generate.json in /${out}, derived from the app's model; edit the model, never these\n`);
         return { code: EXIT.OK };
+      }
+      // explain: LexLean's own command, for each code given. Not a verb of prism-code; no project is read.
+      if (command === "explain") {
+        const form = "explain <code>... [--json]";
+        const parsed = parseArgs(args, { values: [], flags: ["json"] });
+        if (parsed.error) return usage(parsed.error, form);
+        if (parsed.positional.length === 0) return usage("explain takes at least one diagnostic code, such as LLP2003", form);
+        const result = await run(await job("explain", { codes: parsed.positional }));
+        if (parsed.options.json) say(1, `${JSON.stringify({ explanations: result.explanations, unknown: result.unknown }, null, 2)}\n`);
+        else {
+          for (const text of Object.values(result.explanations)) say(1, `${text.trimEnd()}\n\n`);
+          for (const code of result.unknown) say(2, `explain: ${code} is not a diagnostic code LexLean knows\n`);
+        }
+        return { code: result.code };
+      }
+      // lexlean: LexLean itself, with its own arguments, over the model of the project the shell is in. Not a verb of
+      // prism-code. What it prints and the code it exits with are LexLean's, unchanged.
+      if (command === "lexlean") {
+        const target = resolvePath("/" + cwd, ".");
+        const project = target === null ? { error: "outside" } : await projectAt(target, undefined);
+        const given = project.error ? null : { files: await modelBytes(workspace, target, project.model, fileBytes), model: project.model };
+        const result = await run(await job("lexlean", { args, project: given }));
+        if (result.stdout) say(1, result.stdout);
+        if (result.stderr) say(2, result.stderr);
+        return { code: result.code };
       }
       // lock and eval: prism-code's own (model-cli.mjs modelLock, modelEval), run as jobs on the model's files.
       if (command === "lock" || command === "eval" || command === "defects" || command === "brief") {
@@ -837,6 +910,28 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   };
 
   /**
+   * LexLean itself over the project at `dir` of `workspace`, with `overlay` ([[path from dir, bytes]]) laid over the
+   * workspace's files: an editor's text as it stands, saved or not. Reads only; gives { code, stdout, stderr, model }
+   * (LexLean's own exit code and output, and the model's folder inside the project), or null when `dir` holds no
+   * project. It is the job the shell's `lexlean` line runs.
+   */
+  const lexleanOn = async ({ workspace, dir = "", args = [], overlay = [], decide = null }) => {
+    if (decide) await link(TOOLCHAIN_IMPORTS, { decide });
+    const project = await projectIn(workspace, dir);
+    if (project.error) return null;
+    const files = new Map(await modelBytes(workspace, dir, project.model, fileBytes));
+    for (const [path, bytes] of overlay) files.set(String(path).replace(/^\/+/, ""), bytes);
+    const result = await host.start(await job("lexlean", { args: args.map(String), project: { files: [...files], model: project.model } })).done;
+    return { code: result.code, stdout: result.stdout ?? "", stderr: result.stderr ?? "", model: project.model };
+  };
+  /** LexLean's own entry for each diagnostic code: { explanations: { code: text }, unknown: [code] }. */
+  const explainCodes = async (codes, { decide = null } = {}) => {
+    if (decide) await link(TOOLCHAIN_IMPORTS, { decide });
+    const result = await host.start(await job("explain", { codes: [...codes].map(String) })).done;
+    return { explanations: result.explanations ?? {}, unknown: result.unknown ?? [] };
+  };
+
+  /**
    * What is derived from the model of the project at `dir`, kept beside it (Phase 4: the model is the one source): its
    * build (remembered, as prepare makes it) and, from that build's own holo, the typed client in each of `languages`
    * (generate), written under the model's .prism/generate/<language>/ by the toolchain alone (HK-71). Only files whose
@@ -876,7 +971,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     version: async () => (await read()).prismCode.version,
     listing: async () => (await read()).files,
     listingBytes: async () => (await read()).bytes,
-    admit, modules, template, job, runner, warm, prepare,
+    admit, modules, template, job, runner, warm, prepare, lexlean: lexleanOn, explain: explainCodes,
   });
 }
 

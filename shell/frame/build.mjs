@@ -17,7 +17,9 @@ import { fileURLToPath } from "node:url";
 const TERSER = "terser@5.51.2";
 const source = fileURLToPath(new URL("./source/", import.meta.url));
 const out = fileURLToPath(new URL("./published/", import.meta.url));
-const host = process.env.PRISM_FRAME_HOST ?? "https://hologram-technologies.github.io/holospace/frame/published/";
+// The site is served at gethologram.ai; the github.io address redirects there, and WebKit refuses a fetch that is
+// redirected to another origin, so the frame names the domain itself.
+const host = process.env.PRISM_FRAME_HOST ?? "https://gethologram.ai/frame/published/";
 
 if (!existsSync(new URL("./source/node_modules/terser/package.json", import.meta.url))) {
   execFileSync("npm", ["install", "--no-save", "--no-package-lock", "--prefix", source, TERSER], { stdio: "inherit", shell: process.platform === "win32" });

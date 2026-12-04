@@ -16,4 +16,8 @@ export const TOOLCHAIN = Object.freeze({
   kept: "toolchain/kappa/",
   source: "https://uor-foundation.github.io/prismpm/",
   store: "kappa/",
+  // The release's Prism skill, SKILL.md's label (listing.json's skill/SKILL.md): the one skill that may become an
+  // agent's instruction (agent-rules.mjs) and that an outside agent is handed (agent-mcp.mjs). toolchain/pin.mjs
+  // writes it with the rest.
+  skill: "blake3:922d693ed8a95406a2842fde68c0eba2deda1ae4d3d8d7f6e59ba612e3638dee",
 });
