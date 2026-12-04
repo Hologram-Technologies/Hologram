@@ -401,18 +401,31 @@ function boot() {
     about.querySelector('[data-about="prev"]').disabled = page === 0;
     about.querySelector('[data-about="next"]').disabled = page === slides.length - 1;
   };
+  // Each page fits its window: the type steps down from its full size until nothing overflows, and back up when the
+  // window grows. Never below 60%; below that the window is too small to read in, and it scrolls instead.
+  const fitAbout = (about) => {
+    const box = about.closest(".panel-win");
+    if (!box || !box.clientHeight) return;
+    let k = 1;
+    about.style.setProperty("--k", "1");
+    while (box.scrollHeight > box.clientHeight + 1 && k > 0.6) { k = Math.round((k - 0.04) * 100) / 100; about.style.setProperty("--k", String(k)); }
+  };
+  const aboutPage = document.querySelector(".about");
+  if (aboutPage && typeof ResizeObserver === "function") new ResizeObserver(() => fitAbout(aboutPage)).observe(aboutPage);
   document.addEventListener("click", (event) => {
     const control = event.target.closest?.("[data-about]");
     const about = control?.closest(".about");
     if (!about) return;
     const page = Number(about.dataset.page || 0), to = control.dataset.about;
     turnAbout(about, to === "next" ? page + 1 : to === "prev" ? page - 1 : Number(to));
+    fitAbout(about);
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     const about = document.querySelector(".panel-about .about");
     if (!about || about.closest(".win")?.hidden || event.target.closest?.("input, textarea")) return;
     turnAbout(about, Number(about.dataset.page || 0) + (event.key === "ArrowRight" ? 1 : -1));
+    fitAbout(about);
   });
   // About's Open Hologram: the page closes, and the way in as a guest is taken, as on the homepage.
   document.addEventListener("click", (event) => {
