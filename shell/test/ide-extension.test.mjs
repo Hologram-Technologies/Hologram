@@ -33,7 +33,7 @@ function fakeVscode(channel) {
     setDecorations: (_t, ranges) => { editor.marks = ranges; }, revealRange: () => {}, edit: async (f) => { f({ replace: (range, text) => editor.edits.push({ range, text }) }); return true; } };
   const changes = new Emitter();
   const vscode = {
-    EventEmitter: Emitter, Range, Uri, ThemeColor: class { constructor(id) { this.id = id; } },
+    EventEmitter: Emitter, Range, Uri, ViewColumn: { One: 1, Beside: -2 }, ThemeColor: class { constructor(id) { this.id = id; } },
     Position: class { constructor(line, character) { this.line = line; this.character = character; } },
     Selection: class { constructor(a, b) { this.anchor = a; this.active = b; this.start = a; this.end = b; this.isEmpty = true; } },
     CodeLens: class { constructor(range, command) { this.range = range; this.command = command; } },
@@ -58,7 +58,13 @@ function fakeVscode(channel) {
       activeTextEditor: editor, registerWebviewViewProvider: (id, p) => { providers.view = p; return {}; },
       onDidChangeActiveTextEditor: (f) => { (providers.active ??= []).push(f); return {}; },
       createStatusBarItem: () => { const item = { text: "", shown: false, show() { item.shown = true; }, hide() { item.shown = false; } }; (providers.status ??= []).push(item); return item; }, createTextEditorDecorationType: () => ({}), showWarningMessage: (m) => shown.push({ warning: m }), showErrorMessage: (m) => shown.push({ error: m }),
-      showInputBox: async () => "say hello", withProgress: (_o, f) => f(), showTextDocument: async () => {},
+      showInputBox: async () => "say hello", withProgress: (_o, f) => f(), showTextDocument: async (doc) => { editor.document = doc; return editor; },
+      createWebviewPanel: (type, title, column, options) => {
+        const panel = { type, title, column, options, posted: [], disposed: [], onDidDispose: (f) => panel.disposed.push(f),
+          webview: { cspSource: "vscode-resource:", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => { panel.posted.push(m); return Promise.resolve(true); }, onDidReceiveMessage: (f) => { panel.receive = f; } } };
+        (providers.panels ??= []).push(panel);
+        return panel;
+      },
     },
   };
   return { vscode, commands, providers, shown, context, editor, changes };
@@ -426,4 +432,62 @@ test("a file derived from the model opens read only, and the editor says why (st
   assert.equal(item().shown, false, "no editor, nothing said");
   // The write itself is refused by the holospace, whatever the editor shows (ide-bridge.mjs, the source word).
   assert.match(await readFile(new URL("../ide-bridge.mjs", import.meta.url), "utf8"), /ask\(kernels, "source", \{ path: "derived", principal: "person", mode: "modelfirst" \}\)/);
+});
+
+// Surfaces in the editor (docs/AGENTS-INSIDE.md section 8), as Markdown's preview is: the preview's renderer is the
+// shell's own, byte for byte; Q's patch opens it beside and draws Q's branch; Open Preview to the Side draws the
+// person's module and every keystroke redraws it; a click on an element selects its record in the module.
+test("surfaces: Q's patch opens a live preview of its branch; the person's module previews as they type; a click selects the record", async () => {
+  for (const f of ["surface.mjs", "surface-render.mjs"]) {
+    assert.equal(await readFile(new URL(`../ide-extension/media/${f}`, import.meta.url), "utf8"), await readFile(new URL(`../${f}`, import.meta.url), "utf8"), `media/${f} is the shell's own`);
+  }
+  const { writeSurface } = await import("../surface.mjs");
+  const E = (id, parent, slot, t = "", variant = "", action = "") => ({ id, parent, slot, text: t, variant, action });
+  const w = await world([
+    tool("t1", "surface.patch", { path: "app/src/HomeSurface.lex.tex", module: "HomeSurface", patches: [{ add: E("home", "", "page") }, { add: E("title", "home", "heading", "Habits") }, { add: E("add", "home", "button", "Add habit", "brand", "habit add") }] }),
+    text("Your home screen has a title and an add button."),
+  ]);
+  const posted = [];
+  const webview = { options: {}, cspSource: "x", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { webview.receive = f; } };
+  w.providers.view.resolveWebviewView({ webview });
+  await webview.receive({ type: "send", id: 1, text: "Make me a home screen for my habits", mode: "agent", context: [] });
+  await new Promise((r) => setTimeout(r, 0));
+  const [panel] = w.providers.panels ?? [];
+  assert.ok(panel, "Q's patch opened the preview");
+  assert.equal(panel.title, "Preview HomeSurface");
+  assert.equal(panel.column.viewColumn, -2, "beside the editor");
+  assert.equal(panel.column.preserveFocus, true, "the person's focus stays where it was");
+  assert.match(panel.webview.html, /script-src 'nonce-[0-9a-f]{32}' vscode-resource:/);
+  assert.match(panel.webview.html, /surface-preview\.mjs/);
+  assert.deepEqual(panel.posted, [], "nothing is sent before the page says it is ready");
+  await panel.receive({ type: "ready" });
+  assert.equal(panel.posted.at(-1).source, "q");
+  const branchText = dec.decode(w.branch.vfs.fs.readFile("/workspace/app/src/HomeSurface.lex.tex"));
+  assert.equal(panel.posted.at(-1).text, branchText, "the preview draws Q's branch");
+  assert.equal(w.live.fs.exists("/workspace/app/src/HomeSurface.lex.tex"), false, "the live tree waits for the person");
+
+  // The person's own module: Open Preview to the Side, and each keystroke after.
+  let current = writeSurface({ module: "HomeSurface", elements: [E("home", "", "page"), E("title", "home", "heading", "Habits"), E("add", "home", "button", "Add habit", "outline", "habit add")] });
+  const doc = { uri: { scheme: "file", path: "/workspace/app/src/HomeSurface.lex.tex" }, version: 1, getText: () => current,
+    positionAt: (offset) => { const before = current.slice(0, offset).split("\n"); return { line: before.length - 1, character: before.at(-1).length }; } };
+  w.editor.document = doc;
+  for (const f of w.providers.active ?? []) f(w.editor);
+  assert.equal(w.context.get("holospace.surface"), true, "the editor knows a surface module is open: its title shows the preview button");
+  await w.commands.get("holospace.surfacePreview")();
+  assert.equal((w.providers.panels ?? []).length, 1, "one preview per module");
+  assert.deepEqual([panel.posted.at(-1).source, panel.posted.at(-1).text], ["editor", current]);
+  current = current.replace('"Habits"', '"My habits"');
+  w.changes.fire({ document: doc, contentChanges: [{ text: "My ", range: new w.vscode.Range(0, 0, 0, 0), rangeLength: 0, rangeOffset: 0 }] });
+  assert.equal(panel.posted.at(-1).text, current, "a keystroke redraws it, saved or not");
+
+  // A click on the add button selects its record, ready for Ctrl/Cmd+L.
+  await panel.receive({ type: "select", id: "add" });
+  const sel = w.editor.selection;
+  const picked = current.split("\n")[sel.start.line].slice(sel.start.character, sel.end.line === sel.start.line ? sel.end.character : undefined);
+  assert.ok(picked.startsWith('(record SurfaceElement {id := "add",') && picked.endsWith("})"), picked);
+  // A module that is not a surface gets no preview.
+  const plain = { ...doc, uri: { scheme: "file", path: "/workspace/app/src/Rules.lex.tex" }, getText: () => "definition{name: rule, parameters: [], result: Nat, body: 0}" };
+  w.editor.document = plain;
+  for (const f of w.providers.active ?? []) f(w.editor);
+  assert.equal(w.context.get("holospace.surface"), false);
 });

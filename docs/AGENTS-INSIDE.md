@@ -183,8 +183,8 @@ applied to logic.
   - a live test runs only when `FEATHERLESS_API_KEY` is set in the person's own terminal.
   - Planted defect: granting Featherless through the plain OpenAI adapter fails two of these tests.
 - **Browser test:** `agent-panel.browser.test.mjs` adds the Featherless flow in Chromium, Firefox and WebKit.
-- **Surfaces** (section 8): `surface.mjs`, `surface-render.mjs`, Q's `surface.read` and `surface.patch`, and their
-  tests.
+- **Surfaces** (section 8): `surface.mjs`, `surface-render.mjs`, Q's `surface.read` and `surface.patch`, the IDE's
+  live surface preview, and their tests.
 
 This slice is hand-written JavaScript, made by an outside agent, because no shell model or `ts-std` exists yet. It is
 frame-side plumbing plus a table. The provider table and request shaping are the first logic listed in step (b) to
@@ -350,8 +350,22 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
   Planted defect: a renderer that remakes every node fails it, because focus is lost.
 
 **Not yet wired, in order:**
-- **(a)** The IDE's preview pane drawing the branch's surface live as Q patches it. The renderer and the tools exist;
-  the pane does not call them yet.
+- **(a) Done in this PR: the surface preview in the IDE**, as Markdown's preview works in VS Code and Cursor.
+  - **Opening it:** Open Preview to the Side (Ctrl/Cmd+K V, or the editor title's preview button) draws a surface
+    module beside the editor.
+  - **Redraw:** again at every keystroke, saved or not. Half-typed text keeps the last good drawing and says so in
+    plain words.
+  - **Following Q:** when Q changes a surface, the preview opens beside, without taking focus, and follows Q's branch
+    as each patch lands, marked "Q's branch, not yet kept". You keep it through the existing review, with Keep and
+    Undo.
+  - **Pointing at an element:** a click selects that element's record in the module, so Ctrl/Cmd+L adds it to a
+    chat with Q, as Cursor's browser lets you point the agent at a piece of the page.
+  - **Look:** it is drawn by the shell's own renderer (the `media/` copies are held byte-equal by a test) in the
+    IDE's theme.
+  - **Shipping:** the extension's files reach Prism IDE through PrismPM's pins, so the new `media/` files need the
+    next pin (a known limit in the extension's README).
+  - **Walk-through:** in the built-in browser, typing redrew in under a millisecond, both of Q's patches drew live, a
+    click selected the record, and a stray quote kept the last drawing until it was deleted.
 - **(b)** An app's own page drawing its surface at run time, so a published Prism app needs no hand-written
   `app/view/app.js`. This needs the build to hand the surface to the page, which is a prism-code change.
 - **(c)** Voice on top: `ide-voice.mjs` already sends the heard words to Q, so this is a prompt and a demo, not new
