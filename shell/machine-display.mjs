@@ -2,15 +2,21 @@
 // keyboard and pointer handed to the machine as its virtio keyboard and tablet (evdev events).
 //
 // attachDisplay(canvas, display, { onFrame }) with `display` from startMachine (machine-app.mjs); onFrame(frame)
-// is told of each frame drawn. Gives { stop() }.
+// is told of each frame drawn ({ width, height, y0, rows, pixels }: the rows that changed, pixels as drawn). Gives
+// { stop(), backend, frames, bytes, requests, bytesPerFrame, canvas }: how it draws ("webgpu" or "2d"), the frames
+// drawn, the bytes of pixels they brought, the frames asked for, and the canvas it draws on now.
 // The canvas takes keys while it has focus; the pointer's place is scaled to the tablet's 0..32767.
+//
+// Only the rows that changed come from the machine's worker, in the guest's own layout (B, G, R, unused). With
+// WebGPU they are written into a texture of that layout as they are and drawn by one triangle that covers the
+// canvas; without it (no adapter, a failure, a lost device, or #display=2d in the link) they are converted to
+// RGBA and put on a 2D canvas at their row. A frame is asked for once a display refresh, one at a time.
 
 const EV_SYN = 0, EV_KEY = 1, EV_REL = 2, EV_ABS = 3;
 const KEYBOARD = 0, TABLET = 1;
 const TABLET_MAX = 0x7fff;
 const REL_WHEEL = 8;
 const BUTTONS = [0x110, 0x112, 0x111]; // BTN_LEFT, BTN_MIDDLE, BTN_RIGHT by MouseEvent.button
-const FRAME_MS = 50;
 
 // KeyboardEvent.code to Linux's key codes (input-event-codes.h).
 const row = (codes, first) => Object.fromEntries(codes.map((c, i) => [c, first + i]));
@@ -35,22 +41,112 @@ const CODE_OF_KEY = {
   Enter: "Enter", Backspace: "Backspace", Tab: "Tab", Escape: "Escape", Shift: "ShiftLeft", Control: "ControlLeft", Alt: "AltLeft",
 };
 
-export function attachDisplay(canvas, display, { onFrame = null } = {}) {
-  const context = canvas.getContext("2d");
-  let stopped = false;
-  let timer = null;
-  const draw = async () => {
-    if (stopped) return;
-    const frame = await display.frame().catch(() => null);
-    if (frame && !stopped) {
-      if (canvas.width !== frame.width || canvas.height !== frame.height) [canvas.width, canvas.height] = [frame.width, frame.height];
-      context.putImageData(new ImageData(new Uint8ClampedArray(frame.pixels), frame.width, frame.height), 0, 0);
-      onFrame?.(frame);
-    }
-    if (!stopped) timer = setTimeout(() => requestAnimationFrame(draw), FRAME_MS);
-  };
-  draw();
+// One triangle that covers the canvas. The canvas has the device's own pixels for the box it is shown in (its CSS size
+// times devicePixelRatio, the guest's shape kept), so nothing is stretched after this: each pixel is the guest's screen
+// scaled "sharp bilinear", by the largest whole factor as whole pixels and only the rest blended between neighbours,
+// so text stays sharp at any size and edges are not stair-stepped at a scale like 1.5. The guest's fourth byte is
+// unused, so alpha is 1.
+const SHADER = `
+struct View { size: vec2f, unused: vec2f };
+@group(0) @binding(0) var screen: texture_2d<f32>;
+@group(0) @binding(1) var blend: sampler;
+@group(0) @binding(2) var<uniform> view: View;
+@vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
+  return vec4f(p * 2.0 - 1.0, 0.0, 1.0);
+}
+@fragment fn fragment(@builtin(position) at: vec4f) -> @location(0) vec4f {
+  let guest = vec2f(textureDimensions(screen));
+  let texel = at.xy / view.size * guest;
+  let scale = max(floor(view.size / guest), vec2f(1.0));
+  let edge = 0.5 - 0.5 / scale;
+  let off = fract(texel) - 0.5;
+  let within = (off - clamp(off, -edge, edge)) * scale + 0.5;
+  return vec4f(textureSampleLevel(screen, blend, (floor(texel) + within) / guest, 0.0).rgb, 1.0);
+}`;
 
+/** The canvas's pixels for a guest screen of `width` by `height`: the box it is shown in, in device pixels, its shape kept. */
+export function devicePixelsFor(box, ratio, width, height, most = 8192) {
+  if (!(box.width > 0 && box.height > 0)) return [width, height];
+  const s = Math.min((box.width * ratio) / width, (box.height * ratio) / height, most / width, most / height);
+  return [Math.max(1, Math.round(width * s)), Math.max(1, Math.round(height * s))];
+}
+
+/** Drawing with WebGPU, or null where it cannot. `lost()` is called if the device is lost or fails after this. */
+async function gpuDrawer(canvas, lost) {
+  const adapter = await navigator.gpu.requestAdapter().catch(() => null);
+  const device = await adapter?.requestDevice().catch(() => null);
+  if (!device) return null;
+  try {
+    const format = navigator.gpu.getPreferredCanvasFormat();
+    const module = device.createShaderModule({ code: SHADER });
+    const pipeline = await device.createRenderPipelineAsync({ layout: "auto", vertex: { module, entryPoint: "vertex" }, fragment: { module, entryPoint: "fragment", targets: [{ format }] }, primitive: { topology: "triangle-list" } });
+    // The canvas is given to WebGPU last: once it is, it can never be a 2D canvas.
+    const context = canvas.getContext("webgpu");
+    if (!context) throw new Error("the canvas has another context");
+    context.configure({ device, format, alphaMode: "opaque" });
+    device.lost.then((info) => { if (info.reason !== "destroyed") lost(); });
+    device.addEventListener("uncapturederror", () => lost());
+    let texture = null;
+    let group = null;
+    const blend = device.createSampler({ magFilter: "linear", minFilter: "linear" });
+    const sized = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const most = device.limits.maxTextureDimension2D;
+    // The whole screen drawn from the texture, at the canvas's device pixels (sized again first, if its box changed).
+    const render = () => {
+      if (!texture) return;
+      const [w, h] = devicePixelsFor({ width: canvas.clientWidth, height: canvas.clientHeight }, globalThis.devicePixelRatio || 1, texture.width, texture.height, most);
+      if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
+      device.queue.writeBuffer(sized, 0, new Float32Array([w, h, 0, 0]));
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(), loadOp: "clear", clearValue: [0, 0, 0, 1], storeOp: "store" }] });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, group);
+      pass.draw(3);
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+    };
+    return {
+      // The canvas is sized here, to device pixels, not to the guest's screen.
+      sizesCanvas: true,
+      draw({ width, height, y0, rows, pixels }) {
+        if (texture?.width !== width || texture?.height !== height) {
+          texture?.destroy();
+          texture = device.createTexture({ size: [width, height], format: "bgra8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+          group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: texture.createView() }, { binding: 1, resource: blend }, { binding: 2, resource: { buffer: sized } }] });
+        }
+        device.queue.writeTexture({ texture, origin: [0, y0] }, pixels, { bytesPerRow: width * 4, rowsPerImage: rows }, [width, rows]);
+        render();
+      },
+      redraw: render,
+      destroy() { texture?.destroy(); sized.destroy(); device.destroy(); },
+    };
+  } catch {
+    device.destroy();
+    return null;
+  }
+}
+
+/** Drawing on a 2D canvas, or null if the canvas already has another context. */
+function flatDrawer(canvas) {
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) return null;
+  return {
+    draw({ width, y0, rows, pixels }) {
+      // B, G, R, unused to R, G, B, opaque, in the buffer the worker handed over: it is this page's now.
+      const words = new Uint32Array(pixels);
+      for (let i = 0; i < words.length; i++) {
+        const p = words[i];
+        words[i] = 0xff000000 | ((p & 0xff) << 16) | (p & 0xff00) | ((p >>> 16) & 0xff);
+      }
+      context.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, rows), 0, y0);
+    },
+    destroy() {},
+  };
+}
+
+export function attachDisplay(canvas, display, { onFrame = null } = {}) {
+  let stopped = false;
   const send = (events) => display.send(events).catch(() => {});
   // The keys pressed and not yet released, by Linux key code.
   const held = new Set();
@@ -93,12 +189,91 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
   };
   canvas.tabIndex = 0;
   // Only the pointer's moves and releases never cancel what the browser would do; the rest may.
-  for (const [name, listener] of Object.entries(listeners)) canvas.addEventListener(name, listener, { passive: name === "pointermove" || name === "pointerup" });
+  const listen = () => { for (const [name, listener] of Object.entries(listeners)) canvas.addEventListener(name, listener, { passive: name === "pointermove" || name === "pointerup" }); };
+  const unlisten = () => { for (const [name, listener] of Object.entries(listeners)) canvas.removeEventListener(name, listener); };
+  listen();
+
+  // How it draws: WebGPU when it can, else a 2D canvas. A canvas WebGPU drew on cannot become a 2D one, so it is
+  // replaced by a copy of itself (its id, classes and attributes, its focus and these listeners).
+  let drawer = null;
+  let backend = null;
+  // The next frame asked for is the whole screen: the first, and the first after the way of drawing changed.
+  let whole = true;
+  const stats = { frames: 0, bytes: 0, requests: 0 };
+  const flat = () => {
+    drawer?.destroy();
+    drawer = flatDrawer(canvas);
+    if (!drawer) {
+      const fresh = canvas.cloneNode(false);
+      const focused = document.activeElement === canvas;
+      unlisten();
+      canvas.replaceWith(fresh);
+      canvas = fresh;
+      listen();
+      if (focused) canvas.focus();
+      drawer = flatDrawer(canvas);
+    }
+    backend = "2d";
+    whole = true;
+  };
+  const asked = new URLSearchParams(globalThis.location?.hash.slice(1) ?? "").get("display");
+  const ready = (async () => {
+    if (asked !== "2d" && globalThis.navigator?.gpu) {
+      const gpu = await gpuDrawer(canvas, () => { if (!stopped && backend === "webgpu") flat(); }).catch(() => null);
+      if (gpu && stopped) gpu.destroy();
+      if (gpu && !stopped) return void ([drawer, backend] = [gpu, "webgpu"]);
+    }
+    if (!stopped) flat();
+  })();
+
+  // Once a display refresh, a frame is asked for, unless one asked for has not come yet; it is drawn as it comes.
+  let tick = 0;
+  let waiting = false;
+  const ask = () => {
+    tick = 0;
+    if (stopped) return;
+    if (!waiting && drawer) {
+      waiting = true;
+      stats.requests++;
+      const full = whole;
+      whole = false;
+      display.frame(full ? { full } : undefined).catch(() => null).then((frame) => {
+        waiting = false;
+        if (!frame || stopped) return;
+        if (!drawer.sizesCanvas && (canvas.width !== frame.width || canvas.height !== frame.height)) [canvas.width, canvas.height] = [frame.width, frame.height];
+        try {
+          drawer.draw(frame);
+        } catch {
+          // What this frame changed is drawn by the whole screen the 2D canvas asks for first.
+          if (backend === "webgpu") flat();
+          return;
+        }
+        stats.frames++;
+        stats.bytes += frame.pixels.byteLength;
+        onFrame?.(frame);
+      });
+    }
+    tick = requestAnimationFrame(ask);
+  };
+  ready.then(ask);
+  // Its box resized (the window, the IDE's split, a phone turned): drawn again at the new device pixels, from what the
+  // texture already holds, without asking the machine for anything.
+  const boxed = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (!stopped) drawer?.redraw?.(); }) : null;
+  boxed?.observe(canvas);
+
   return {
+    get backend() { return backend; },
+    get frames() { return stats.frames; },
+    get bytes() { return stats.bytes; },
+    get requests() { return stats.requests; },
+    get bytesPerFrame() { return stats.frames ? Math.round(stats.bytes / stats.frames) : 0; },
+    get canvas() { return canvas; },
     stop() {
       stopped = true;
-      clearTimeout(timer);
-      for (const [name, listener] of Object.entries(listeners)) canvas.removeEventListener(name, listener);
+      cancelAnimationFrame(tick);
+      boxed?.disconnect();
+      unlisten();
+      drawer?.destroy();
     },
   };
 }

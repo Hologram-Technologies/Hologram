@@ -1,0 +1,77 @@
+// A machine's /workspace kept as the holospace's workspace (machine-workspace.mjs): three-way, file by file.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { linkWorkspace } from "../machine-workspace.mjs";
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+/** A folder of files by path, listed as a provider lists one ({ name, dir, size } in name order). */
+function folder(files = {}) {
+  const held = new Map(Object.entries(files).map(([p, t]) => [p, enc.encode(t)]));
+  const list = (path) => {
+    const prefix = path ? `${path}/` : "";
+    const names = new Map();
+    for (const [p, b] of held) {
+      if (!p.startsWith(prefix)) continue;
+      const rest = p.slice(prefix.length);
+      const [name, ...more] = rest.split("/");
+      names.set(name, more.length ? { name, dir: true, size: 0 } : { name, dir: false, size: b.length });
+    }
+    if (path && names.size === 0) return null;
+    return [...names.values()].sort((a, b) => a.name.localeCompare(b.name));
+  };
+  const text = () => Object.fromEntries([...held].map(([p, b]) => [p, dec.decode(b)]).sort());
+  return { held, list, text };
+}
+
+function sides(guestFiles, hostFiles) {
+  const g = folder(guestFiles);
+  const h = folder(hostFiles);
+  const guest = { list: async (p) => g.list(p), read: async (p) => g.held.get(p), write: async (p, b) => { g.held.set(p, new Uint8Array(b)); }, remove: async (p) => g.held.delete(p) };
+  const absent = () => Object.assign(new Error("absent"), { code: "fs.absent" });
+  const host = {
+    readDirectory: async (p) => { const l = h.list(p); if (l === null) throw absent(); return l; },
+    readFile: async (p) => { if (!h.held.has(p)) throw absent(); return h.held.get(p); },
+    writeFiles: async (files) => { for (const [p, b] of files) h.held.set(p, new Uint8Array(b)); },
+    delete: async (p) => { if (!h.held.delete(p)) throw absent(); },
+  };
+  return { g, h, guest, host };
+}
+
+test("a machine's /workspace and the holospace's workspace become one folder, and each side's changes reach the other", async () => {
+  const { g, h, guest, host } = sides({ "made-in-linux.txt": "hello" }, { "src/App.lex.tex": "model", "README.md": "read me" });
+  const link = linkWorkspace({ guest, host, every: 1e9 });
+  await link.pass();
+  const both = { "README.md": "read me", "made-in-linux.txt": "hello", "src/App.lex.tex": "model" };
+  assert.deepEqual(g.text(), both, "the holospace's files are in /workspace");
+  assert.deepEqual(h.text(), both, "what Linux made is kept in the holospace");
+
+  // Linux edits one file and deletes another; the IDE edits a third.
+  g.held.set("made-in-linux.txt", enc.encode("hello again"));
+  g.held.delete("README.md");
+  h.held.set("src/App.lex.tex", enc.encode("model, edited in the IDE"));
+  await link.pass();
+  const after = { "made-in-linux.txt": "hello again", "src/App.lex.tex": "model, edited in the IDE" };
+  assert.deepEqual(g.text(), after);
+  assert.deepEqual(h.text(), after);
+
+  // The same file changed on both sides between passes: the guest's is kept, on both.
+  g.held.set("src/App.lex.tex", enc.encode("from linux"));
+  h.held.set("src/App.lex.tex", enc.encode("from the IDE"));
+  await link.pass();
+  assert.equal(dec.decode(h.held.get("src/App.lex.tex")), "from linux");
+  assert.equal(dec.decode(g.held.get("src/App.lex.tex")), "from linux");
+  link.stop();
+  assert.equal(link.status().files, 2);
+});
+
+test("a file past the limit is left where it is, and said so", async () => {
+  const { g, h, guest, host } = sides({ "big.bin": "x".repeat(64) }, {});
+  const link = linkWorkspace({ guest, host, every: 1e9, fileLimit: 16 });
+  await link.pass();
+  link.stop();
+  assert.equal(h.held.has("big.bin"), false);
+  assert.deepEqual(link.status().skipped, ["big.bin"]);
+  assert.equal(g.held.has("big.bin"), true);
+});

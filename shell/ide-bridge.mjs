@@ -389,7 +389,7 @@ export function terminals({ shell, session, out, most = 4 }) {
       open.set(id, held);
       held.session = await session(term, made);
       held.session.ended.then(() => { if (open.delete(id)) out(id, null); });
-      return { id, name: "holospace" };
+      return { id, name: made?.name ?? "holospace" };
     },
     input: async (id, text) => { const held = of(id); if (typeof text !== "string" || text.length > 65536) refuse("ide.refused", "what is typed is text, 65536 characters at most"); for (const listener of [...held.typed]) listener(text); return null; },
     resize: async (id, cols, rows) => { const held = of(id); held.term.cols = size(cols, held.term.cols, 1000); held.term.rows = size(rows, held.term.rows, 1000); for (const listener of [...held.sized]) listener({ cols: held.term.cols, rows: held.term.rows }); return null; },
@@ -435,7 +435,8 @@ function plain(value) {
  * `onWritable` keep the IDE told whether this tab may write; `onChanged` tells it which files of the workspace changed
  * under it (a project on disk edited outside the IDE: dev.mjs), as { event: "changed", value: [path…] }; `onRunning`
  * tells it when a build replaced the app this holospace runs (the shell's `run`, or anything else that calls replace),
- * as { event: "running", value: { label, name, holo } }, so an IDE that previews the running app can open it again
+ * as { event: "running", value: { label, name, holo, screen? } }, so an IDE that previews the running app can open it again
+ * (`screen: true`: the app runs a machine whose screen the page draws beside the IDE as its preview, so the IDE need not)
  * (run.open of those bytes answers RUNNING). Returns the remover.
  */
 export function serveIde({ frame, ideOrigin, kernels, space, build, ai = null, voice = null, terminal: terminalFor = null, connect, showSettings = null, onWritable = null, onChanged = null, onRunning = null, onShows = null, onDrawn = null, window: view = globalThis }) {
