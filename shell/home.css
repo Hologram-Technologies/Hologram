@@ -1,0 +1,109 @@
+/* The site's root, booted like an operating system: one mark that never leaves the screen (Plymouth's flicker-free
+   handoff), a Plymouth theme as the splash, the boot log behind Esc, then the greeter. Dark only. */
+:root {
+  --bg: #000;
+  --ink: #ededed;
+  --ink-2: #a1a1a1;
+  --ink-3: #6b6b6b;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --glow: 214, 232, 255;
+  --ok: #3ddc97;
+  --fail: #ff5f56;
+  --sans: "Geist", "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Geist Mono", "JetBrains Mono", "Cascadia Mono", "Cascadia Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --glide: 1.1s;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow: hidden; cursor: default; user-select: none; }
+body.booting { cursor: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* The mark: one element from the first frame to the greeter. Booting, it sits at the centre of the screen; at the
+   handoff home.mjs moves it into the greeter's slot. */
+#stage { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+.mark { position: absolute; left: 50%; top: 50%; width: var(--size, 132px); height: var(--size, 132px); transform: translate(-50%, -50%) translate(var(--x, 0px), var(--y, 0px)); transition: transform var(--glide) var(--ease), width var(--glide) var(--ease), height var(--glide) var(--ease); overflow: visible; }
+.mark circle { fill: #fff; transform-box: fill-box; transform-origin: center; opacity: 0; }
+.mark circle.s { fill: rgba(255, 255, 255, 0.4); animation: dot-in 0.9s var(--ease) calc(var(--d, 0s) + 0.35s) forwards; }
+.mark circle.b { animation: ignite 1.1s var(--ease) calc(var(--d, 0s) + 0.95s) forwards, sweep 6s ease-in-out calc(var(--y2, 0s) + 4s) infinite; }
+.quick .mark circle { animation-delay: 0s; animation-duration: 0.01s; }
+.quick .mark circle.b { animation: ignite 0.01s forwards, sweep 6s ease-in-out calc(var(--y2, 0s) + 2s) infinite; }
+@keyframes dot-in { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes ignite { 0% { opacity: 0; transform: scale(0.3); } 55% { opacity: 1; transform: scale(1.18); filter: drop-shadow(0 0 6px rgba(var(--glow), 0.9)); } 100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 2px rgba(var(--glow), 0.5)); } }
+@keyframes sweep { 0%, 82%, 100% { filter: drop-shadow(0 0 2px rgba(var(--glow), 0.5)); } 88% { filter: drop-shadow(0 0 9px rgba(var(--glow), 1)) brightness(1.4); } }
+
+/* Splash: the Plymouth theme, drawn by plymouth.mjs on a canvas that fills the screen. While it plays, the vector mark
+   waits unseen at the same place and size; at the handoff it takes over from the theme's last frame. */
+#splash { position: fixed; inset: 0; z-index: 2; background: #000; transition: opacity 0.6s ease; }
+#screen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+body.player.booting .mark { opacity: 0; }
+.settled .mark circle { animation: none; opacity: 1; transform: none; }
+.settled .mark circle.b { filter: drop-shadow(0 0 2px rgba(var(--glow), 0.5)); animation: sweep 6s ease-in-out calc(var(--y2, 0s) + 3s) infinite; }
+.hint { position: absolute; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 500 12px var(--mono); letter-spacing: 0.08em; color: var(--ink-3); opacity: 0; animation: fade-in 0.6s ease 2s forwards; }
+@keyframes fade-in { to { opacity: 1; } }
+body.up #splash { opacity: 0; pointer-events: none; }
+body.player.up #splash { transition-duration: 0s; }
+
+/* Details: the boot log, as Esc shows it under Plymouth. */
+#details { position: fixed; inset: 0; z-index: 5; background: #000; overflow: auto; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left)); cursor: text; user-select: text; }
+#log { margin: 0; font: 400 13px/1.6 var(--mono); color: #cfcfcf; white-space: pre-wrap; word-break: break-word; }
+#log .t { color: var(--ink-3); }
+#log .ok { color: var(--ok); }
+#log .fail { color: var(--fail); }
+#log .note { color: var(--ink-2); }
+#log .tip { display: block; margin-top: 14px; color: var(--ink-3); }
+
+/* Greeter: the panel, the login (this page's one message and its two ways in) and the tray. */
+#greeter { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-rows: auto 1fr auto; }
+#greeter::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 55% 45% at 50% 38%, rgba(var(--glow), 0.10), transparent 70%); opacity: 0; transition: opacity 1.6s ease; }
+body.up #greeter::before { opacity: 1; }
+.panel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 36px; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); font-size: 13px; font-weight: 500; color: var(--ink-2); background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--line); }
+.panel-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.mini { width: 15px; height: 15px; }
+.mini circle { fill: currentColor; }
+#clock { font-variant-numeric: tabular-nums; color: var(--ink); }
+.panel-status { justify-self: end; display: inline-flex; align-items: center; gap: 14px; }
+#show-log { font: 500 12px var(--mono); color: var(--ink-3); transition: color 0.15s; }
+#show-log:hover { color: var(--ink); }
+.net { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.net.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.login { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 20px 4vh; }
+.slot { width: 96px; height: 96px; margin-bottom: 40px; flex: 0 0 auto; }
+h1 { margin: 0; font-size: clamp(44px, 7vw, 92px); line-height: 0.98; font-weight: 600; letter-spacing: -0.05em; background: linear-gradient(180deg, #fff 35%, rgba(255, 255, 255, 0.6)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { margin: 26px 0 36px; max-width: 26em; font-size: clamp(15px, 1.3vw, 18px); color: var(--ink-2); }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 500; font-size: 15px; transition: background 0.2s, border-color 0.2s, transform 0.2s var(--ease); white-space: nowrap; }
+.btn:active { transform: scale(0.98); }
+.btn.solid { background: var(--ink); color: #000; }
+.btn.solid:hover { background: #fff; }
+.btn.ghost { border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.02); }
+.btn.ghost:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); }
+.btn .arrow { margin-left: 8px; transition: transform 0.25s var(--ease); }
+.btn:hover .arrow { transform: translateX(3px); }
+a:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
+.tray { display: flex; justify-content: center; gap: 24px; padding: 18px 16px max(20px, env(safe-area-inset-bottom)); font-size: 13px; color: var(--ink-3); }
+.tray a:hover { color: var(--ink); }
+
+/* The greeter waits behind the splash; at the handoff its parts rise in after the mark lands. */
+.panel, .login > :not(.slot), .tray { opacity: 0; transform: translateY(8px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); }
+body.up .panel, body.up .tray { opacity: 1; transform: none; transition-delay: 0.5s; }
+body.up .login > :not(.slot) { opacity: 1; transform: none; }
+body.up .login > h1 { transition-delay: 0.35s; }
+body.up .login > .lede { transition-delay: 0.45s; }
+body.up .login > .cta { transition-delay: 0.55s; }
+body.up { cursor: default; }
+
+@media (max-width: 560px) {
+  .panel { grid-template-columns: auto 1fr auto; gap: 12px; }
+  #clock { justify-self: center; }
+  .slot { width: 76px; height: 76px; margin-bottom: 32px; }
+  .btn { height: 44px; }
+  #log { font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; transition-delay: 0s !important; }
+}

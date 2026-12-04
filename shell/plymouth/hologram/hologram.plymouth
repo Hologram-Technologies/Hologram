@@ -1,0 +1,29 @@
+[Plymouth Theme]
+Name=Hologram
+Description=The Hologram mark, assembling dot by dot as the boot progresses.
+ModuleName=two-step
+
+[two-step]
+ImageDir=/usr/share/plymouth/themes/hologram
+HorizontalAlignment=.5
+VerticalAlignment=.5
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.96
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+ProgressBarBackgroundColor=0x606060
+ProgressBarForegroundColor=0xffffff
+MessageBelowAnimation=true
+# The web player shows the frames at a quarter of their pixels, so they stay sharp on any screen. plymouthd ignores it.
+X-Web-ImageScale=4
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
