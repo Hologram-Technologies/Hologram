@@ -48,8 +48,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     paintAvatar($("me-avatar"), me);
     paintAvatar($("me-big"), me);
     $("me-name").textContent = me ? me.name : "Guest";
-    $("me-kind").textContent = me ? "Unlocked with your fingerprint, face or PIN" : "Not signed in";
-    $("me-lock").parentElement.hidden = !me;
+    $("me-kind").textContent = me ? "Logged in on this device" : "Not logged in";
     $("me-add").parentElement.hidden = !me;
     account.loadKit().then((kit) => { $("me-kit").parentElement.hidden = !(me && kit); });
     $("me-in").hidden = Boolean(me);
@@ -175,7 +174,6 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     state = { ...state, signedIn: false, keys: null };
     menu();
   };
-  $("me-lock").addEventListener("click", () => { $("me").hidePopover(); lockNow(); document.getElementById("lock-btn").click(); });
   $("lock-btn").addEventListener("click", () => { if (state.signedIn) lockNow(); });
   // The clock screen gone, a locked account asks for its unlock.
   document.addEventListener("desktop:unlocked", () => { if (account.saved() && !state.signedIn) show("unlock"); });

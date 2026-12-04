@@ -56,12 +56,13 @@
     </div>
     <span class="panel-middle" aria-hidden="true"></span>
     <div class="panel-tray">
-      <button class="pbtn" id="proof" type="button" popovertarget="status" data-state="idle" aria-label="System status"><svg class="ic"><use href="#i-shield"/></svg></button>
-      <button class="pbtn" id="net-btn" type="button" popovertarget="network" aria-label="Network"><svg class="ic" id="net-icon"><use href="#i-wifi"/></svg></button>
-      <button class="pbtn" id="bat-btn" type="button" popovertarget="power-info" aria-label="Battery" hidden><svg class="ic bat"><use href="#i-battery"/><rect id="bat-fill" x="3" y="6" width="8.5" height="4" rx=".6"/></svg><span id="bat-pct"></span></button>
-      <button class="pbtn" id="me-btn" type="button" popovertarget="me" aria-label="Account"><span class="avatar small" id="me-avatar"></span></button>
+      <button class="pbtn sys-btn" id="sys-btn" type="button" popovertarget="system" aria-label="System">
+        <span id="proof" data-state="idle"><svg class="ic"><use href="#i-shield"/></svg></span>
+        <span id="net-btn" aria-label="Network"><svg class="ic" id="net-icon"><use href="#i-wifi"/></svg></span>
+        <span id="bat-btn" hidden><svg class="ic bat"><use href="#i-battery"/><rect id="bat-fill" x="3" y="6" width="8.5" height="4" rx=".6"/></svg><span id="bat-pct"></span></span>
+      </button>
       <button class="pbtn panel-clock" id="clock-btn" type="button" popovertarget="calendar"><time id="clock"></time></button>
-      <button class="pbtn" id="power-btn" type="button" popovertarget="power" aria-label="Power"><svg class="ic"><use href="#i-power"/></svg></button>
+      <button class="pbtn" id="me-btn" type="button" popovertarget="me" aria-label="Account and power"><span class="avatar small" id="me-avatar"></span></button>
     </div>
   </header>
 
@@ -110,6 +111,30 @@
     </ul>
   </div>
 
+  <div id="system" class="pop pop-right" popover>
+    <p class="pop-title">System</p>
+    <dl id="status-list" class="facts"></dl>
+    <p class="pop-title sep-title">Network</p>
+    <dl id="net-list" class="facts"></dl>
+    <div id="bat-section" hidden>
+      <p class="pop-title sep-title">Battery</p>
+      <dl id="bat-list" class="facts"></dl>
+    </div>
+  </div>
+
+  <div id="me" class="pop pop-right" popover>
+    <div class="me-head"><span class="avatar" id="me-big"></span><div><b id="me-name"></b><small id="me-kind"></small></div></div>
+    <ul class="menu">
+      <li><button type="button" id="me-in" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>
+      <li><button type="button" id="me-add"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>
+      <li><button type="button" id="me-kit"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>
+      <li class="sep"></li>
+      <li><button type="button" id="lock-btn"><b>Lock</b></button></li>
+      <li><button type="button" id="restart-btn"><b>Restart</b></button></li>
+      <li><button type="button" id="off-btn"><b>Shut down</b></button></li>
+    </ul>
+  </div>
+
   <div id="apps" class="pop pop-menu" popover>
     <input id="app-search" type="search" placeholder="Search applications" autocomplete="off" spellcheck="false" aria-label="Search applications">
     <ul id="app-list" class="menu">
@@ -128,20 +153,11 @@
     <button type="button" id="cal-today" class="link">Today</button>
   </div>
 
-  <div id="status" class="pop pop-right" popover>
-    <p class="pop-title">System</p>
-    <dl id="status-list" class="facts"></dl>
-  </div>
 
-  <div id="network" class="pop pop-right" popover>
-    <p class="pop-title">Network</p>
-    <dl id="net-list" class="facts"></dl>
-  </div>
 
-  <div id="power-info" class="pop pop-right" popover>
-    <p class="pop-title">Battery</p>
-    <dl id="bat-list" class="facts"></dl>
-  </div>
+
+
+
 
   <div id="wallpaper" class="pop pop-right pop-wide" popover>
     <input id="wall-search" type="search" placeholder="Search photos on Unsplash" autocomplete="off" spellcheck="false" aria-label="Search photos">
@@ -150,15 +166,7 @@
     <button type="button" id="wall-more" class="link">More</button>
   </div>
 
-  <div id="me" class="pop pop-right" popover>
-    <div class="me-head"><span class="avatar" id="me-big"></span><div><b id="me-name"></b><small id="me-kind"></small></div></div>
-    <ul class="menu">
-      <li><button type="button" id="me-add"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>
-      <li><button type="button" id="me-lock"><b>Lock</b></button></li>
-      <li><button type="button" id="me-kit"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>
-      <li><button type="button" id="me-in" hidden><b>Sign in</b></button></li>
-    </ul>
-  </div>
+
 
   <div id="about" class="pop pop-bottom" popover>
     <p class="pop-title">About Hologram</p>
@@ -198,15 +206,7 @@
     <p class="tier-note">AI models you connect with your own key are billed by their provider.</p>
   </div>
 
-  <div id="power" class="pop pop-right" popover>
-    <ul class="menu">
-      <li><button type="button" id="lock-btn"><b>Lock</b></button></li>
-      <li><button type="button" id="show-log"><b>Boot log</b></button></li>
-      <li class="sep"></li>
-      <li><button type="button" id="restart-btn"><b>Restart</b></button></li>
-      <li><button type="button" id="off-btn"><b>Shut down</b></button></li>
-    </ul>
-  </div>
+
   <main class="login">
     <div class="slot" id="slot"></div>
     <h1>Software that<br>proves itself.</h1>

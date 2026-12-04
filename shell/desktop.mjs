@@ -45,7 +45,7 @@ export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
   }
   // What the menus' plain items do: each is the same as the control it names elsewhere on the desktop.
   const actions = {
-    "about-computer": () => openPop("status"),
+    "about-computer": () => openPop("system"),
     wallpaper: () => openPop("wallpaper"),
     lock: () => $("lock-btn").click(),
     restart: () => $("restart-btn").click(),
@@ -114,13 +114,14 @@ export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
   $("cal-today").addEventListener("click", () => { const now = new Date(); shownMonth = new Date(now.getFullYear(), now.getMonth(), 1); drawMonth(); });
 
   // System status: what the boot found, filled when opened.
-  $("status").addEventListener("toggle", (event) => { if (event.newState === "open") facts($("status-list"), status()); });
+  $("system").addEventListener("toggle", (event) => { if (event.newState === "open") facts($("status-list"), status()); });
 
   // Network.
   const net = () => {
     const on = navigator.onLine;
     $("net-icon").querySelector("use").setAttribute("href", on ? "#i-wifi" : "#i-offline");
     $("net-btn").setAttribute("aria-label", on ? "Network: online" : "Network: offline");
+    $("sys-btn").title = on ? "System: online" : "System: offline";
     const c = navigator.connection;
     facts($("net-list"), [
       ["Status", on ? "Online" : "Offline", on ? "ok" : "fail"],
@@ -142,6 +143,7 @@ export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
     const show = () => {
       const pct = Math.round(battery.level * 100);
       $("bat-btn").hidden = false;
+      $("bat-section").hidden = false;
       $("bat-pct").textContent = `${pct}%`;
       $("bat-fill").setAttribute("width", String(Math.max(0.6, 8.5 * battery.level)));
       $("bat-btn").setAttribute("aria-label", `Battery ${pct}%${battery.charging ? ", charging" : ""}`);
@@ -173,7 +175,7 @@ export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
     document.dispatchEvent(new Event("desktop:unlocked"));
   };
   $("lock-btn").addEventListener("click", () => {
-    close("power");
+    close("me");
     const draw = () => { $("lock-time").textContent = lockTime.format(new Date()); $("lock-date").textContent = lockDate.format(new Date()); };
     draw();
     lockTimer = setInterval(draw, 5000);
@@ -182,11 +184,11 @@ export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
     setTimeout(() => addEventListener("keydown", unlock, { capture: true, once: true }), 0);
   });
   lock.addEventListener("click", unlock);
-  $("show-log").addEventListener("click", () => { close("power"); showLog(); });
+
   const fresh = () => { try { sessionStorage.removeItem("holo.booted"); } catch { /* boots in full anyway */ } };
   $("restart-btn").addEventListener("click", () => { fresh(); location.replace(location.pathname + location.search); });
   $("off-btn").addEventListener("click", () => {
-    close("power");
+    close("me");
     fresh();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     $("off").hidden = false;
