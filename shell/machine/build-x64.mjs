@@ -331,7 +331,9 @@ async function startDebianDesktop(own, machine, { until, pumpNet, enc, mark, cou
     const from = mark();
     machine.feed_input(enc.encode(`${command}; echo ${tag}-$?\n`));
     let status = null;
-    await until(tag, from, (o) => { const m = new RegExp(`\\n${tag}-(\\d+)\\r?\\n[^\\n]*# $`).exec(o.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")); if (m) status = m[1]; return m !== null; });
+    // Debian's bash turns bracketed paste off and returns the carriage before a command's output (ESC [?2004l, CR),
+    // so the marker starts after a CR, not a line feed: either ends the line before it.
+    await until(tag, from, (o) => { const m = new RegExp(`[\\r\\n]${tag}-(\\d+)\\r?\\n[^\\n]*# $`).exec(o.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")); if (m) status = m[1]; return m !== null; });
     if (status !== "0") throw new Error(`${command} ended ${status}:\n${output().slice(from - 200)}`);
   };
   const run = async (instructions, what, done = () => false) => {
