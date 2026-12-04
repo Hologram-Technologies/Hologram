@@ -49,3 +49,9 @@ test("every featured photo is served from this site, with its thumbnail, and is 
   }
   assert.equal(localOf(unsplash), null);
 });
+
+test("a first session's wallpaper is a well-formed Unsplash photo, credited", async () => {
+  const { DEFAULT } = await import("../wallpaper.mjs");
+  assert.deepEqual(photoOf(DEFAULT), DEFAULT);
+  assert.equal(DEFAULT.name, "Benjamin Voros");
+});

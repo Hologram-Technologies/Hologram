@@ -20,6 +20,9 @@ export const FEATURED = [
   {"id": "0wFwSZn6I-I", "image": "https://images.unsplash.com/photo-1709625862266-014ef072fd93?ixid=M3w4OTc5NTl8MHwxfGFsbHx8fHx8fHx8fDE3OTQwNTIyMTJ8&ixlib=rb-4.1.0", "color": "#262626", "alt": "Dark curved forms in soft light", "name": "Pawel Czerwinski", "user": "pawel_czerwinski", "page": "https://unsplash.com/photos/a-black-and-white-photo-of-a-curved-object-0wFwSZn6I-I"},
 ];
 
+/** The wallpaper a first session starts with, until the person chooses: snow mountains under the stars. */
+export const DEFAULT = Object.freeze({ id: "phIFdC6lA4E", image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHwxfHxtb3VudGFpbnMlMjBuaWdodCUyMHNreXxlbnwxfDB8fHwxNzk2Mzg4MTc2fDA&ixlib=rb-4.1.0", color: "#0c2659", alt: "Snow mountains under the stars", name: "Benjamin Voros", user: "vorosbenisop", page: "https://unsplash.com/photos/snow-mountain-under-stars-phIFdC6lA4E" });
+
 /** The local file of a featured photo, or null. */
 export const localOf = (photo, thumb = false) => (FEATURED.some((f) => f.id === photo?.id) ? `./frame/published/backdrops/${photo.id}${thumb ? "-thumb" : ""}.jpg` : null);
 
@@ -30,7 +33,8 @@ export function sized(photo, width, height = null, format = "webp") {
   url.searchParams.set("src", photo.image);
   url.searchParams.set("w", String(w));
   if (height) url.searchParams.set("h", String(Math.max(64, Math.min(5120, Math.round(height)))));
-  url.searchParams.set("q", height ? "70" : "85");
+  // A wallpaper at near the best quality Unsplash renders (95 is its most); a thumbnail lighter.
+  url.searchParams.set("q", height ? "70" : "92");
   url.searchParams.set("fm", format);
   return url.href;
 }
@@ -83,7 +87,8 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
     }
     wall.style.backgroundColor = photo.color;
     const local = localOf(photo);
-    const full = sized(photo, screen.width * devicePixelRatio, null);
+    // Every physical pixel of this screen, either way round, as wide as Unsplash renders (5120).
+    const full = sized(photo, Math.max(screen.width, screen.height * 16 / 10) * devicePixelRatio, null);
     if (local) wall.style.backgroundImage = `url("${local}")`;
     const img = new Image();
     img.decoding = "async";
@@ -155,10 +160,13 @@ export function startWallpaper({ fetch = globalThis.fetch } = {}) {
 
   show(photoOf(saved()));
   return {
-    /** A desktop is never bare: in a session with no choice made yet, the first featured photo (offline, local). */
+    /**
+     * A desktop is never bare: a session with no choice made yet starts on DEFAULT, or, with no network, on the first
+     * featured photo, which this site serves.
+     */
     session(on) {
       if (chosen()) return;
-      show(on ? FEATURED[0] : null);
+      show(on ? (navigator.onLine ? DEFAULT : FEATURED[0]) : null);
     },
   };
 }

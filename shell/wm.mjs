@@ -65,6 +65,22 @@ export const APPS = Object.freeze([
 ]);
 export const appOf = (id) => APPS.find((app) => app.id === id) ?? null;
 
+/**
+ * Which app a link of this site opens in: the Assistant for agents.html, the Code Editor for space.html with a
+ * project or #new, Projects for space.html with nothing named, the System Console for console.html. Null for a link
+ * that leaves this site, or for this site's root (the desktop itself).
+ */
+export function appForLink(href, origin) {
+  let url, base;
+  try { base = new URL(origin); url = new URL(href, base); } catch { return null; }
+  if (url.origin !== base.origin) return null;
+  const page = url.pathname.split("/").pop();
+  if (page === "agents.html") return "assistant";
+  if (page === "space.html") return url.hash && url.hash !== "#" ? "editor" : "projects";
+  if (page === "console.html") return "console";
+  return null;
+}
+
 /** A window's box kept inside the area between the top bar and the dock, never smaller than the least. */
 export function fit(box, area) {
   const w = Math.max(MIN.w, Math.min(box.w, area.w));
@@ -246,7 +262,7 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
   addEventListener("keydown", (event) => { if (event.key === "Escape") hidePicker(); });
   addEventListener("pointerdown", (event) => { if (!picker.hidden && !picker.contains(event.target)) hidePicker(); });
 
-  const make = (app, kept) => {
+  const make = (app, kept, url = app.url) => {
     const el = document.createElement("section");
     el.className = "win";
     el.setAttribute("role", "dialog");
@@ -268,7 +284,9 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     maxButton.addEventListener("pointerleave", () => { clearTimeout(pickTimer); if (pickingFor === app.id) pickTimer = setTimeout(hidePicker, 300); });
     controls.append(control("min", "Minimise", () => minimise(app.id)), maxButton, control("close", "Close", () => close(app.id)));
     bar.append(title, controls);
-    const frame = Object.assign(document.createElement("iframe"), { src: app.url, title: app.title });
+    const frame = Object.assign(document.createElement("iframe"), { src: url, title: app.title });
+    // Inside the app, links and window.open to this site open as Hologram windows, never a browser tab.
+    frame.addEventListener("load", () => keepInside(frame));
     frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen; publickey-credentials-get; publickey-credentials-create");
     el.append(bar, frame);
     for (const edge of ["e", "s", "w", "se", "sw"]) {
@@ -282,18 +300,49 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     // A click inside the app's page reaches the frame, not this document: focus follows it there.
     addEventListener("blur", () => { if (document.activeElement === frame) focus(app.id); });
     layer.append(el);
-    const win = { el, frame, box: kept ? fit(kept, area()) : placeNew(open.size, area()), max: Boolean(kept?.max), min: Boolean(kept?.min), snap: kept?.snap in SNAPS ? kept.snap : null };
+    // A new window opens maximised, as an app does on a desktop; one coming back keeps how it was left.
+    const win = { el, frame, box: kept ? fit(kept, area()) : placeNew(open.size, area()), max: kept ? Boolean(kept.max) : true, min: Boolean(kept?.min), snap: kept?.snap in SNAPS ? kept.snap : null };
     open.set(app.id, win);
     return win;
   };
 
-  /** Open an app (or bring its window forward). */
-  const launch = (id) => {
+  /** Open an app (or bring its window forward); with `url`, at that page of it. */
+  const launch = (id, url = null) => {
     const app = appOf(id);
     if (!app) return;
-    if (!open.has(id)) make(app);
+    if (!open.has(id)) make(app, null, url ?? app.url);
+    else if (url) open.get(id).frame.src = url;
     focus(id);
   };
+
+  /** Follow a link as the desktop does: a page of this site in its app's window; anything else in a browser tab. */
+  const follow = (href) => {
+    const id = appForLink(href, location.origin);
+    if (id) { launch(id, new URL(href, location.origin).href); return true; }
+    return false;
+  };
+
+  // Links and window.open inside an app's page: the page is this site's, so the desktop can listen in it.
+  function keepInside(frame) {
+    let doc, win;
+    try { doc = frame.contentDocument; win = frame.contentWindow; } catch { return; }
+    if (!doc || !win || doc.__holoKept) return;
+    doc.__holoKept = true;
+    doc.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const link = event.target.closest?.("a[href]");
+      if (!link || link.hasAttribute("download")) return;
+      const id = appForLink(link.href, location.origin);
+      // A link within the same app's page stays in that window, as it would; one to another app opens that app.
+      if (!id) return;
+      const here = appForLink(win.location.href, location.origin);
+      if (id === here && link.target !== "_blank") return;
+      event.preventDefault();
+      follow(link.href);
+    }, true);
+    const own = win.open?.bind(win);
+    win.open = (href, ...rest) => (href && follow(String(href)) ? null : own?.(href, ...rest));
+  }
 
   dock?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-app]");
@@ -340,5 +389,5 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
   };
   const showDesktop = () => { for (const id of open.keys()) minimise(id); };
 
-  return { launch, close, minimise, restore, front, snapTo, list, showDesktop, toggleMax, isOpen: (id) => open.has(id), count: () => open.size };
+  return { launch, follow, close, minimise, restore, front, snapTo, list, showDesktop, toggleMax, isOpen: (id) => open.has(id), count: () => open.size };
 }

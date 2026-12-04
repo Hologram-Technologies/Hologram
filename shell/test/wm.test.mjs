@@ -69,3 +69,15 @@ test("windows are kept only where the desktop says, and a guest's are not kept",
   wm.launch("editor");
   assert.deepEqual(JSON.parse(store.get(account)).map((w) => w.id).sort(), ["assistant", "editor"]);
 });
+
+test("a link of this site opens its app's window; anything else is not the desktop's to open", async () => {
+  const { appForLink } = await import("../wm.mjs");
+  const origin = "https://gethologram.ai";
+  assert.equal(appForLink("./space.html#new", `${origin}/agents.html`), "editor");
+  assert.equal(appForLink(`${origin}/space.html#new=abc`, origin), "editor");
+  assert.equal(appForLink(`${origin}/space.html`, origin), "projects");
+  assert.equal(appForLink("/agents.html", origin), "assistant");
+  assert.equal(appForLink("./console.html", origin), "console");
+  assert.equal(appForLink("https://github.com/x", origin), null);
+  assert.equal(appForLink(`${origin}/`, origin), null);
+});
