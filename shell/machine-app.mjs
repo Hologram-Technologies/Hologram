@@ -135,6 +135,15 @@ export function plain(text) {
 }
 
 /**
+ * What a command printed: past its echo (`echoed`, the line feed ending it) and up to the prompt (`back`), every line
+ * ending just before the prompt dropped. How many endings the screen shows there depends on how the output arrived
+ * (a slower browser can see "running", then a line ending, then the next prompt's own line start, as separate reads).
+ */
+export function answerBetween(seen, echoed, back) {
+  return seen.slice(echoed + 1, back).replace(/\n+$/, "");
+}
+
+/**
  * Where the echo of `line` ends in `seen` (the line feed after it), or -1 before it has all been echoed.
  * The shell breaks a command line longer than its terminal is wide, so the echo is the command's own
  * characters with line feeds among them; anything else there, and the echo ends at the first line feed.
@@ -217,7 +226,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       // The echo of the command, then what it printed, then the prompt again.
       const echoed = echoEnd(seen, line);
       const back = typeof prompt === "string" && prompt !== "" ? seen.lastIndexOf(prompt) : -1;
-      if (echoed >= 0 && back > echoed) return clip(seen.slice(echoed + 1, back).replace(/\n$/, ""));
+      if (echoed >= 0 && back > echoed) return clip(answerBetween(seen, echoed, back));
       if (performance.now() > deadline) return clip(echoed >= 0 ? seen.slice(echoed + 1) : seen);
       await new Promise((done) => setTimeout(done, 15));
     }
