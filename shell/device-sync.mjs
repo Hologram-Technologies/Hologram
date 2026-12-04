@@ -193,9 +193,16 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     if (path !== "connecting") peer.done?.();
   };
   const close = (peer) => { clearTimeout(peer.timer); clearTimeout(peer.wider); peer.link?.close(); peer.link = null; try { peer.lc?.close(); } catch { /* closed */ } try { peer.dc?.close(); } catch { /* closed */ } try { peer.pc?.close(); } catch { /* closed */ } };
+  // A send on a channel that is closing or closed is dropped: the peer has gone, and its close is what the link and
+  // the sync hear of that. WebKit throws for such a send ("Error sending binary data through RTCDataChannel."), and
+  // a send waits on a seal or comes from a message handler, so the channel can close between a check and the send.
+  const sendOpen = (channel, bytes) => {
+    if (channel?.readyState !== "open") return false;
+    try { channel.send(bytes); return true; } catch (error) { if (channel.readyState === "open") throw error; return false; }
+  };
   // The link's pipe over a data channel: whole binary messages, in order, with the channel's own count of what waits.
   const pipeOf = (lc) => ({
-    send: (bytes) => lc.send(bytes),
+    send: (bytes) => sendOpen(lc, bytes),
     buffered: () => lc.bufferedAmount ?? 0,
     drained: (low) => new Promise((done) => {
       if ((lc.bufferedAmount ?? 0) <= low) return done();
@@ -444,7 +451,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       const wait = (p) => new Promise((done) => { const tick = () => { expire(p); if (p.path !== "connecting") done(); else setTimeout(tick, 250); }; tick(); });
       await Promise.all([...peers.values()].filter((p) => p.path === "connecting").map((p) => Promise.race([p.settled, wait(p)])));
       const reached = [...peers.values()].filter((p) => p.path === "direct" && p.dc?.readyState === "open");
-      for (const peer of reached) for (const part of parts) peer.dc.send(await ch.seal(part));
+      for (const peer of reached) for (const part of parts) sendOpen(peer.dc, await ch.seal(part));
       // The relay carries it only when the kernel's carry word answered relayed for this session.
       const relayed = paths.store === "relayed" && (reached.length === 0 || [...peers.values()].some((p) => p.path === "relay"));
       if (relayed) for (const part of parts) await ch.send(part);
