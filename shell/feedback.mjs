@@ -1,14 +1,15 @@
-// Feedback, finished on GitHub. The desktop's sheet asks two things (what kind, and what is on the person's mind) and
-// opens a new issue on the project's GitHub already filled in: a title from the first words, a label for the kind,
+// Feedback, finished on GitHub. The desktop's sheet asks two things (what kind: an idea, a problem or love; and what
+// is on the person's mind) and opens a new issue on the project's GitHub already filled in: a title from the first
+// words, a label for the kind,
 // and, when the person leaves it ticked, a few facts about this computer that help to act on it (browser, screen,
 // boot verification). Never a name, an account, a file or an address. The person presses Submit on GitHub, so the
 // feedback is theirs and public there; nothing goes to a server of ours.
 
 export const REPOSITORY = "Hologram-Technologies/holospace";
 export const KINDS = Object.freeze({
-  idea: { label: "Idea", tag: "enhancement" },
-  problem: { label: "Problem", tag: "bug" },
-  praise: { label: "Praise", tag: "feedback" },
+  idea: { label: "💡 Idea", tag: "enhancement" },
+  problem: { label: "🐞 Problem", tag: "bug" },
+  love: { label: "❤️ Love", tag: "feedback" },
 });
 
 /** A title from the first words of the feedback, prefixed with its kind. */

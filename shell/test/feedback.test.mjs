@@ -4,9 +4,10 @@ import test from "node:test";
 import { issueAddress, shareable, titleOf } from "../feedback.mjs";
 
 test("the title is the kind and the first sentence, kept short", () => {
-  assert.equal(titleOf("idea", "Let windows tile in thirds. Also more."), "Idea: Let windows tile in thirds.");
-  assert.equal(titleOf("problem", "  "), "Problem: feedback");
-  const long = titleOf("praise", "word ".repeat(40));
+  assert.equal(titleOf("idea", "Let windows tile in thirds. Also more."), "💡 Idea: Let windows tile in thirds.");
+  assert.equal(titleOf("problem", "  "), "🐞 Problem: feedback");
+  assert.equal(titleOf("love", "Snapping feels great."), "❤️ Love: Snapping feels great.");
+  const long = titleOf("love", "word ".repeat(40));
   assert.ok(long.length <= 82 && long.endsWith("…"), long);
 });
 
