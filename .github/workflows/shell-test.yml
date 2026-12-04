@@ -182,3 +182,23 @@ jobs:
           RUNS: 5
           SUMMARY: ${{ github.step_summary }}
         run: node measure-cold.mjs
+
+  # Safari itself, not WebKit: GitHub's macOS runners carry Safari and safaridriver. test/safari.mac.test.mjs drives it
+  # over plain WebDriver (no Playwright, no npm install) and serves the shell from its own server; elsewhere it skips.
+  safari:
+    needs: [plan, shell]
+    if: ${{ needs.plan.outputs.browsers == 'true' }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    name: safari on macOS
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The pages as the site serves them (frame, bundles, precache)
+        run: npm run precache
+      - name: Let safaridriver drive Safari
+        run: sudo safaridriver --enable
+      - name: The home and the start page, in Safari
+        run: node --test test/safari.mac.test.mjs
