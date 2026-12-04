@@ -4,9 +4,11 @@
 // greeter, whose buttons open the agent-first home (agents.html) and the editor (space.html#new). Every log line is
 // the result of a real check in this tab; none is decoration. A file, not inline: the page's policy runs no inline script.
 //
-// A link that names an app after # is carried as it is. One written for the kernel console, which the root once was
-// ("#blake3:…" or "#sha256:…@https://…", console.html's openLink), still opens there; anything else that names
-// something is space.html's to read, and it refuses what it does not know.
+// A link that names an app after # is carried as it is. One written for the page the root was before, the kernel
+// console ("#blake3:…" or "#sha256:…@https://…", console.html's openLink), still opens there; anything else that
+// names something is space.html's to read, and it refuses what it does not know. space.html with nothing named is
+// still the start page with Recent on it. A deeplink ("#link=prompt&text=…", agent-link.mjs) is the agent's to read,
+// so it goes to the home with the rest.
 import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
@@ -28,6 +30,7 @@ export function home({ search = "", hash = "" } = {}) {
   let name = hash;
   try { name = decodeURIComponent(hash); } catch { /* not a console link */ }
   if (hash === "" || hash === "#") return null;
+  if (/^#link=[a-z]+(&|$)/.test(hash)) return `./agents.html${search}${hash}`;
   return `./${CONSOLE_LINK.test(name) ? "console.html" : "space.html"}${search}${hash}`;
 }
 

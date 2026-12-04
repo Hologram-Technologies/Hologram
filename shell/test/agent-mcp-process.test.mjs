@@ -24,11 +24,13 @@ const bridgePath = fileURLToPath(new URL("../mcp-bridge/bridge.mjs", import.meta
 function connect(origin) {
   return new Promise((resolve, reject) => {
     const req = request({ host: "127.0.0.1", port: PORT, headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": randomBytes(16).toString("base64"), Origin: origin } });
+    // `head` is what came after the 101's headers in the same read: the bridge sends its key at once, so on a loaded
+    // machine the key's frame often arrives with the handshake, and a client that drops `head` never pairs.
     req.on("upgrade", (_, socket, head) => {
       const target = new EventTarget();
       socket.on("error", () => {});
       let buf = Buffer.alloc(0);
-      const feed = (chunk) => {
+      const take = (chunk) => {
         buf = Buffer.concat([buf, chunk]);
         while (buf.length >= 2) {
           let len = buf[1] & 0x7f, at = 2;
@@ -38,10 +40,9 @@ function connect(origin) {
           target.dispatchEvent(Object.assign(new Event("message"), { data: text }));
         }
       };
-      socket.on("data", feed);
-      // What arrived in the same packet as the upgrade (the bridge's first frame, under load) comes as \`head\`: it is
-      // read once the caller has attached to the socket, so the tab is not left waiting for a greeting it never saw.
-      if (head?.length) setTimeout(() => feed(head), 0);
+      socket.on("data", take);
+      // Read once the caller has had the socket and attached its listener, as a browser's WebSocket would deliver it.
+      if (head?.length) setTimeout(() => take(head), 0);
       resolve(Object.assign(target, {
         send(text) {
           const data = Buffer.from(text, "utf8"), mask = randomBytes(4);
@@ -84,8 +85,7 @@ test("the bridge process: another site's page is refused; the person's holospace
     const call = (msg) => { child.stdin.write(`${JSON.stringify(msg)}\n`); return new Promise((resolve) => { const t = setInterval(() => { const a = out.find((m) => m.id === msg.id); if (a) { clearInterval(t); resolve(a); } }, 10); }); };
     assert.equal((await call({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {} } })).result.serverInfo.name, "holospace-mcp-bridge");
     const read = await call({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "read_file", arguments: { path: "hello.txt" } } });
-    // On failure, what the call answered and what the bridge said: a pairing that never happened is otherwise silent.
-    assert.equal(read.result.isError, false, `the call answered ${JSON.stringify(read.result.content?.[0]?.text ?? read).slice(0, 300)}; the bridge said: ${err.slice(-800)}`);
+    assert.equal(read.result.isError, false);
     assert.equal(JSON.parse(read.result.content[0].text), "hi\n");
     socket.close();
   } finally { child.kill(); }

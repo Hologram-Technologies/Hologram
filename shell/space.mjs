@@ -19,7 +19,7 @@
 import { adoptedView } from "./adopt.mjs";
 import { sourceOf } from "./source.mjs";
 import { devMode, followDisk, mirroredWorkspace, readProject } from "./dev.mjs";
-import { STORE_LOCK, appStore, emitter, errorDiagnostics, liveProcesses, memoryBacking, openHolospace, labelOf, viewDocument, viewFiles, serveHeight, serveIntents, serveOpens, serveStore, serveTheme, servePrism, serveViewErrors, hostedName } from "./holospace.mjs";
+import { STORE_LOCK, appStore, emitter, errorDiagnostics, liveProcesses, memoryBacking, openHolospace, labelOf, viewDocument, viewFiles, serveHeight, serveIntents, serveOpens, driveView, serveStore, serveTheme, servePrism, serveViewErrors, hostedName } from "./holospace.mjs";
 import { servePlayer, serveCatalogue } from "./player.mjs";
 import { chooseIde } from "./ide.mjs";
 import { PROTOCOL as IDE_PROTOCOL, builds, serveIde, terminals } from "./ide-bridge.mjs";
@@ -37,7 +37,7 @@ import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-ap
 import { attachDisplay } from "./machine-display.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
-import { readSettings } from "./agent-grants.mjs";
+import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -453,7 +453,7 @@ async function begin() {
   // The agent the IDE is given (agent-host.mjs), with the inbox of the person's other devices when a Prism ID is here.
   const ideAgent = async (workspace) => {
     const vault = { send };
-    const { pageAgent, sessionOn, agentInbox, prismExec, editorCheck } = await agentPage();
+    const { pageAgent, sessionOn, agentInbox, prismExec, editorCheck, withDriveTools } = await agentPage();
     // The agent's own project holospace, where prism-code's and LexLean's verbs run on its branch's files: the
     // person's workspace is never the one a verb writes in. One per holospace, named from its ID, made at the
     // first verb. (A bundle built before prismExec was exported gives none, and the verbs say no shell is attached.)
@@ -485,18 +485,24 @@ async function begin() {
     const { withNetTools, netKernel: netAsker, projectLinks } = await agentPage();
     // The agent's network tools: net.devices, and net.share, which answers ask and runs only on the person's Run. A
     // preview on another device is not offered here: this page runs no container with a preview zone.
-    const wrap = (tools) => withNetTools(tools, { kernels: h.kernels, net: netAsker(h.kernels), devices: () => state.devices?.peers?.() ?? [], acts: { share: (name) => shareNow(name) } });
+    const withNet = (tools) => withNetTools(tools, { kernels: h.kernels, net: netAsker(h.kernels), devices: () => state.devices?.peers?.() ?? [], acts: { share: (name) => shareNow(name) } });
+    // The agent's browser tool (agent-drive.mjs): the app's own View on this page, read and acted on by message
+    // (view.mjs driveView), each action decided first. With no View shown the tools say so.
+    const viewNow = () => { const frame = document.getElementById("view"); return frame && !frame.hidden && frame.contentWindow ? driveView(frame) : null; };
+    const wrap = (tools, settings) => (withDriveTools ? withDriveTools(withNet(tools), { view: viewNow, mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }) : withNet(tools));
     const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, execFor, check, wrap });
     state.ideTools = ai.tools;
     sharing.branch = ai.branch;
     const sync = await state.devices?.start?.().catch(() => null);
     const identity = state.devices?.identity;
-    if (!sync || !identity?.account?.()) return Object.freeze({ ...ai, shares });
+    // The person's trust in this project's own skills and custom agents, kept in its settings (agent-extend.mjs).
+    const setTrust = trustSetter(h, space);
+    if (!sync || !identity?.account?.()) return Object.freeze({ ...ai, shares, setTrust });
     // Open on another device (open-elsewhere.mjs, in the agent's bundle).
     const projects = projectLinks({ identity, verify: identity.verify, origin: location.origin, store: h.store, sync });
     const inbox = agentInbox({ kernels: h.kernels, store: h.store, sync, identity, verify: identity.verify, origin: location.origin, me: identity.account().id, settings: agentSettings,
       sessionFor: (branch, settings) => sessionOn({ kernels: h.kernels, vault, store: h.store, live: mirror, branch, settings, session: "inbox", execFor }) });
-    return Object.freeze({ ...ai, inbox, projects, shares, devices: () => sync.peers() });
+    return Object.freeze({ ...ai, inbox, projects, shares, setTrust, devices: () => sync.peers() });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
   terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });

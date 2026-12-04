@@ -114,7 +114,8 @@ test("review: the panel's send runs the agent with a checkpoint first; Keep and 
   assert.match(webview.html, /script-src 'nonce-[0-9a-f]{32}'/);
   await webview.receive({ type: "send", id: 1, text: "Make a and c bigger", mode: "agent", context: ["app/main.js"] });
   const streamed = posted.filter((m) => m.type === "stream");
-  assert.deepEqual(streamed.map((m) => m.kind), ["tool", "calls", "text"], "the tool call, its result, then the answer's text, as they happened");
+  // After each request to the model, how full its window was (the context ring) is told too.
+  assert.deepEqual(streamed.map((m) => m.kind), ["tool", "context", "calls", "text", "context"], "the tool call, its result, then the answer's text, as they happened");
   assert.ok(posted.indexOf(streamed[0]) < posted.findIndex((m) => m.type === "answer"), "progress arrives before the answer");
   const done = posted.find((m) => m.type === "answer");
   assert.equal(done.result.answer, "Changed a and c.");
@@ -412,7 +413,11 @@ test("a file derived from the model opens read only, and the editor says why (st
   assert.equal(item(), undefined, "nothing is said before a derived file is opened");
   open("/workspace/app/.prism/generated/rust/lib.rs");
   assert.equal(item().shown, true);
-  assert.match(item().tooltip, /written only by the toolchain[\s\S]*change the model/);
+  assert.match(item().tooltip, /change the model/);
+  // What it may be called is asked of the holospace (agent-project.mjs): with nothing established, not projected.
+  for (let i = 0; i < 50 && !/not projected/.test(item().text); i += 1) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(item().text, "$(lock) Derived: not projected");
+  assert.match(item().tooltip, /by the toolchain\. Not projected: nothing here has established that it is\./);
   open("/workspace/app/src/App.lex.tex");
   assert.equal(item().shown, false, "the model is the person's and the agent's to change");
   open("/workspace/app/.prism/site/app.holo.json");

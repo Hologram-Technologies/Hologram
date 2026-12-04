@@ -87,15 +87,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const shot = async (what) => { if (!shots) return; shooting = true; await p.screenshot({ path: `${shots}/${name}-${what}.png`, caret: "initial" }); await p.waitForTimeout(50); shooting = false; };
       await p.goto(url);
       await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
-      assert.equal(await p.getAttribute("textarea", "placeholder"), "Plan, @ for context, / for commands");
+      assert.equal(await p.getAttribute("textarea", "placeholder"), "Plan, Build, / for skills, @ for context");
       // A new chat as Cursor lays it out: the composer is the last thing in the panel, docked to its bottom edge, and
       // the past chats sit above it.
       const at = await p.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(); return { app: box(".app").bottom, composer: box(".composer").bottom, past: box(".past").bottom, top: box(".composer").top }; });
       assert.ok(at.app - at.composer <= 14, `the composer ends ${at.app - at.composer}px above the panel's bottom`);
       assert.ok(at.past <= at.top, "the past chats are above the composer");
-      // The mode menu: Agent, Plan, Debug, Ask, the current one checked.
-      await p.click(".pick.mode");
-      assert.deepEqual(await p.$$eval(".menu .item span:not(.hint)", (n) => n.map((x) => x.textContent).filter(Boolean)), ["Agent", "Plan", "Debug", "Ask"]);
+      // The + holds the modes other than the default, each with what it does, and what can be added. The default
+      // mode has no chip; a chosen mode is a chip beside the +, and its x goes back to the default.
+      assert.equal(await p.isHidden(".pick.mode"), true, "the default mode is not named in the composer");
+      await p.click(".icon.plus");
+      assert.deepEqual(await p.$$eval(".menu .item span:not(.hint)", (n) => n.map((x) => x.textContent).filter(Boolean)), ["Plan", "Debug", "Ask", "Context", "Search the web", "Attach an image"]);
+      assert.deepEqual(await p.$$eval(".menu .item .hint", (n) => n.map((x) => x.textContent).slice(0, 3)), ["Generate an implementation plan", "Pinpoint the root cause of an issue", "Answer questions without making edits"]);
+      await p.click(".menu >> text=Debug");
+      await p.waitForSelector(".pick.mode:not([hidden])");
+      assert.match(await p.textContent(".pick.mode"), /^Debug/);
+      await p.click(".pick.mode .drop");
+      await p.waitForSelector(".pick.mode", { state: "hidden" });
+      assert.equal(await p.getAttribute(".composer", "data-mode"), "agent");
+      await p.click(".icon.plus");
       await p.waitForTimeout(150);
       await shot("1-empty-modes");
       await p.keyboard.press("Escape"); await p.click("textarea");
@@ -282,6 +292,293 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.click(".tab.active .close");
       assert.deepEqual(await labels(), [["first chat", "true"]]);
       assert.match(await p.textContent(".thread"), /first chat/);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+// Queue, send now and stop (docs/HOLO-BUILD-PLAN.md, step 1.11): while the agent works, Enter queues a message and
+// Ctrl+Enter sends it now; a queued message begins when the one before it is answered; Stop tells the holospace, and
+// what was queued stays queued until the person sends again, and then goes first.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: while the agent works, Enter queues, Ctrl+Enter sends now, and Stop leaves what was queued`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      const sends = () => p.evaluate(() => window.posted.filter((m) => m.type === "send").map((m) => [m.text, m.steer]));
+      const idOf = (text) => p.evaluate((t) => window.posted.find((m) => m.type === "send" && m.text === t).id, text);
+      const say = async (text, key = "Enter") => { await p.fill("textarea", text); await p.keyboard.press(key); };
+      const answer = (id, text) => p.evaluate(([i, t]) => window.postMessage({ type: "answer", id: i, checkpoint: null, result: { answer: t, calls: [] } }, "*"), [id, text]);
+      const waits = () => p.$$eval(".msg.user", (all) => all.map((u) => [u.querySelector(".text").textContent, u.querySelector(".waits")?.textContent ?? null]));
+
+      await say("a slow first request");
+      await p.waitForSelector(".send.stop");
+      assert.match(await p.getAttribute("textarea", "placeholder"), /Enter to queue, Ctrl\+Enter to send now/);
+      await say("a slow second, queued");
+      await say("a slow third, sent now", "Control+Enter");
+      assert.deepEqual(await sends(), [["a slow first request", "queue"], ["a slow second, queued", "queue"], ["a slow third, sent now", "now"]]);
+      assert.deepEqual(await waits(), [["a slow first request", null], ["a slow second, queued", "Queued: sent when Q finishes"], ["a slow third, sent now", "Sending now: Q takes it at its next step"]]);
+      assert.equal(await p.locator(".thinking").count(), 1, "one run under way");
+
+      // The agent takes the third at a tool call; then the first is answered and the second begins.
+      await p.evaluate((id) => window.postMessage({ type: "steered", id }, "*"), await idOf("a slow third, sent now"));
+      await p.waitForSelector(".waits.taken");
+      await answer(await idOf("a slow first request"), "First done.");
+      await p.waitForSelector(".msg.assistant >> text=First done.");
+      assert.deepEqual((await waits()).map((w) => w[1]), [null, null, "Sent to Q while it worked"]);
+      await p.waitForSelector(".send.stop");
+      assert.equal(await p.locator(".thinking").count(), 1, "the queued message is the run now");
+      // A late answer to the first is not shown twice; the second's answer lands under it.
+      await answer(await idOf("a slow first request"), "First again.");
+      await answer(await idOf("a slow second, queued"), "Second done.");
+      await p.waitForSelector(".msg.assistant >> text=Second done.");
+      await p.waitForFunction(() => !document.querySelector(".send.stop"));
+      assert.ok(!(await p.textContent(".thread")).includes("First again."));
+      const order = await p.$$eval(".thread > *", (all) => all.map((x) => x.textContent));
+      assert.ok(order.findIndex((x) => x.includes("Second done.")) > order.findIndex((x) => x.includes("a slow second, queued")), "the answer is after its question");
+      const at = (text) => order.findIndex((x) => x.includes(text));
+      assert.ok(at("a slow first request") < at("First done.") && at("First done.") < at("a slow second, queued"), "the first answer is under its own question, above what was queued after it");
+
+      // Stop: the holospace is told; what was queued stays queued, and goes first when the person sends again.
+      await say("a slow fourth");
+      await p.waitForSelector(".send.stop");
+      await say("a slow fifth, queued");
+      await p.keyboard.press("Escape");
+      await p.waitForFunction(() => !document.querySelector(".send.stop"));
+      assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "stop").length), 1);
+      assert.equal((await waits()).find((w) => w[0] === "a slow fifth, queued")[1], "Queued: sent when Q finishes");
+      await say("a slow sixth");
+      await p.waitForSelector(".send.stop");
+      const after = Object.fromEntries(await waits());
+      assert.deepEqual([after["a slow fifth, queued"], after["a slow sixth"]], [null, "Queued: sent when Q finishes"], "the fifth runs first; the sixth waits behind it");
+      await answer(await idOf("a slow fifth, queued"), "Fifth done.");
+      await p.waitForSelector(".msg.assistant >> text=Fifth done.");
+      await answer(await idOf("a slow sixth"), "Sixth done.");
+      await p.waitForSelector(".msg.assistant >> text=Sixth done.");
+      await p.waitForFunction(() => !document.querySelector(".send.stop"));
+      assert.deepEqual(await p.evaluate(() => window.violations ?? []), []);
+      assert.deepEqual(errors, []);
+      if (process.env.SCREENSHOTS) await p.screenshot({ path: join(process.env.SCREENSHOTS, `panel-queue-${name}.png`) });
+    } finally { await browser.close(); }
+  });
+}
+
+// The context ring (docs/HOLO-BUILD-PLAN.md, step 1.11): hidden until the agent's first request says how full its
+// window was; then a ring by the send button, its numbers in words, per chat.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: the context ring shows how full the agent's window was, in the chat that asked`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      assert.equal(await p.locator(".ring").isHidden(), true, "nothing to show before a request");
+      await p.fill("textarea", "a slow request"); await p.keyboard.press("Enter");
+      await p.waitForSelector(".send.stop");
+      const id = await p.evaluate(() => window.posted.find((m) => m.type === "send").id);
+      const tell = (c) => p.evaluate(([i, x]) => window.postMessage({ type: "stream", stream: i, kind: "context", ...x }, "*"), [id, c]);
+      await tell({ used: 50000, window: 200000, compacted: 0, parts: { rules: 1200, files: 30000, tools: 2000, pinned: 40, turns: 6000, results: 10760, summaries: 0, total: 50000 } });
+      await p.waitForSelector(".ring:not([hidden])");
+      assert.equal(await p.getAttribute(".ring", "data-percent"), "25");
+      const said = await p.getAttribute(".ring", "aria-label");
+      assert.match(said, /Context: 25% \(50,000 of 200,000 tokens at Q's last request\)/);
+      assert.match(said, /Rules 1,200, Files 30,000, Tools 2,000, Your messages 40, Q's turns 6,000, Tool results 10,760/);
+      assert.ok(!said.includes("Summaries") && !said.includes("summarised"));
+      const [dash, around] = (await p.getAttribute(".ring .fill", "stroke-dasharray")).split(" ").map(Number);
+      assert.ok(Math.abs(dash / around - 0.25) < 0.01, "a quarter of the ring is drawn");
+      assert.equal(await p.locator(".thinking").count(), 1, "the run's progress is still shown");
+      await tell({ used: 170000, window: 200000, compacted: 1, parts: { rules: 1200, files: 30000, tools: 2000, pinned: 40, turns: 6000, results: 10760, summaries: 900, total: 50900 } });
+      await p.waitForFunction(() => document.querySelector(".ring").dataset.percent === "85");
+      assert.match(await p.getAttribute(".ring", "aria-label"), /Summaries 900\nEarlier steps summarised once; the full record is kept\./);
+      assert.equal(await p.evaluate(() => document.querySelector(".ring").classList.contains("high")), true);
+      // Another chat has no ring of its own yet; back in the first, it is there again.
+      await p.click('[aria-label="New Chat"]');
+      await p.waitForFunction(() => document.querySelector(".ring").hidden);
+      await p.locator(".tab [role=tab]").first().click();
+      await p.waitForSelector(".ring:not([hidden])");
+      assert.deepEqual(await p.evaluate(() => window.violations ?? []), []);
+      assert.deepEqual(errors, []);
+      if (process.env.SCREENSHOTS) await p.screenshot({ path: join(process.env.SCREENSHOTS, `panel-ring-${name}.png`) });
+    } finally { await browser.close(); }
+  });
+}
+
+// A project's own commands (docs/HOLO-BUILD-PLAN.md, steps 2.1 and 2.3): the host tells the panel what
+// .cursor/commands holds, and they are in the / menu beside the built-in ones; picking one fills the box, unsent.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a project's commands are in the / menu, and a prompt handed over fills the box without sending`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      await p.evaluate(() => window.postMessage({ type: "commands", commands: [{ name: "/tidy", text: "Format the model and run check." }, { name: "/check", text: "A project may not replace a built-in command." }, { name: "not a command", text: "x" }, { name: "/empty", text: "" }] }, "*"));
+      await p.click("textarea");
+      await p.keyboard.type("/");
+      await p.waitForSelector(".menu >> text=/tidy");
+      const items = await p.$$eval(".menu .item", (all) => all.map((x) => x.textContent));
+      assert.equal(items.filter((x) => x.includes("/check")).length, 1, "the built-in /check, once");
+      assert.ok(items.some((x) => x.includes("/tidy") && x.includes("Project")), JSON.stringify(items));
+      assert.ok(!items.some((x) => x.includes("/empty") || x.includes("not a command")));
+      await p.keyboard.type("ti");
+      await p.keyboard.press("Enter");
+      assert.equal(await p.inputValue("textarea"), "Format the model and run check.");
+      assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "send").length), 0);
+      await p.evaluate(() => window.postMessage({ type: "fill", text: "Prove moves are legal." }, "*"));
+      await p.waitForFunction(() => document.querySelector("textarea").value === "Prove moves are legal.");
+      await p.waitForTimeout(150);
+      assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "send").length), 0, "nothing is sent");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+// A chat's name, forks and side chats (docs/HOLO-BUILD-PLAN.md, step 2.9): every send names its chat; "Fork from
+// here" opens a chat of its own with what came before that message and puts the message back in the box; /side
+// continues the whole chat beside it; closing a chat tells the holospace to forget it.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: sends name their chat; a fork and a side chat are chats of their own with the earlier thread`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      const posted = (type) => p.evaluate((t) => window.posted.filter((m) => m.type === t), type);
+      const say = async (text) => { await p.fill("textarea", text); await p.keyboard.press("Enter"); };
+      await say("first question");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 1, null, { polling: 100 });
+      await say("second question");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 2, null, { polling: 100 });
+      const [a, b] = await posted("send");
+      assert.match(a.chat, /^c[a-z0-9]+-1$/);
+      assert.equal(b.chat, a.chat, "the same chat, the same name");
+
+      // Fork from the second message: a new chat with the first exchange, the second message in the box, unsent.
+      await p.locator(".msg.user").nth(1).hover();
+      await p.locator(".msg.user").nth(1).locator(".fork").click();
+      await p.waitForFunction(() => document.querySelectorAll(".tab").length === 2, null, { polling: 100 });
+      assert.equal(await p.inputValue("textarea"), "second question");
+      assert.deepEqual(await p.$$eval(".msg.user .text", (all) => all.map((x) => x.textContent)), ["first question"]);
+      const drawn = await p.evaluate(() => [...document.querySelectorAll(".thread > *")].map((x) => x.className));
+      assert.equal(drawn.filter((c) => c.includes("assistant")).length, 1, JSON.stringify(drawn));
+      const [fork] = await posted("fork");
+      assert.deepEqual([fork.from, fork.turns, fork.to !== a.chat], [a.chat, 1, true]);
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 2, null, { polling: 100 });
+      assert.equal((await posted("send")).at(-1).chat, fork.to, "what is sent there names the fork");
+      assert.equal((await posted("send")).length, 3);
+
+      // /side: the whole chat continued beside it.
+      await p.locator(".tab [role=tab]").first().click();
+      await p.click("textarea");
+      await p.keyboard.type("/si");
+      await p.waitForSelector(".menu >> text=/side");
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(() => document.querySelectorAll(".tab").length === 3, null, { polling: 100 });
+      const side = (await posted("fork")).at(-1);
+      assert.deepEqual([side.from, side.turns ?? null], [a.chat, null]);
+      assert.deepEqual(await p.$$eval(".msg.user .text", (all) => all.map((x) => x.textContent)), ["first question", "second question"]);
+      assert.equal(await p.inputValue("textarea"), "");
+      assert.match(await p.locator(".tab.active [role=tab]").textContent(), /^Side: /);
+
+      // Closing a chat tells the holospace to forget its conversation.
+      await p.locator(".tab.active .close").click();
+      await p.waitForFunction(() => document.querySelectorAll(".tab").length === 2, null, { polling: 100 });
+      assert.deepEqual((await posted("forget")).map((m) => m.chat), [side.to]);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+// A project's skills and custom agents (docs/HOLO-BUILD-PLAN.md, step 2.1): the host tells the panel which the
+// holospace let load; they are in the / menu; one picked is a chip in the composer and is named with every message
+// of that chat until it is removed.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a skill or a custom agent picked from the / menu is used for the chat's messages until removed`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      await p.evaluate(() => window.postMessage({ type: "extensions", skills: [{ name: "release-notes", description: "Write release notes" }, { name: "Not A Name", description: "left out" }], agents: [{ name: "reader", description: "Reads and explains" }, { name: "check", description: "a built-in command keeps its name" }] }, "*"));
+      const sends = () => p.evaluate(() => window.posted.filter((m) => m.type === "send").map((m) => [m.text, m.use ?? null]));
+      assert.equal(await p.isHidden(".pick.use"), true);
+      await p.click("textarea");
+      await p.keyboard.type("/re");
+      await p.waitForSelector(".menu >> text=/release-notes");
+      const items = await p.$$eval(".menu .item", (all) => all.map((x) => x.textContent));
+      assert.ok(items.some((x) => x.includes("/release-notes") && x.includes("Skill")), JSON.stringify(items));
+      assert.ok(items.some((x) => x.includes("/reader") && x.includes("Custom agent")), JSON.stringify(items));
+      assert.ok(!items.some((x) => x.includes("Not A Name")));
+      await p.click(".menu >> text=/release-notes");
+      await p.waitForSelector(".pick.use:not([hidden])");
+      assert.ok((await p.textContent(".pick.use")).startsWith("release-notes"));
+      assert.equal(await p.inputValue("textarea"), "", "picking one sends nothing and leaves the box empty");
+      // Every message of the chat names it, until it is removed.
+      await p.fill("textarea", "what changed"); await p.keyboard.press("Enter");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 1, null, { polling: 100 });
+      await p.fill("textarea", "and before that"); await p.keyboard.press("Enter");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 2, null, { polling: 100 });
+      await p.click(".pick.use");
+      await p.waitForSelector(".pick.use", { state: "hidden" });
+      await p.fill("textarea", "without it"); await p.keyboard.press("Enter");
+      await p.waitForFunction(() => !document.querySelector(".send.stop") && document.querySelectorAll(".msg.assistant").length === 3, null, { polling: 100 });
+      assert.deepEqual(await sends(), [["what changed", ["release-notes"]], ["and before that", ["release-notes"]], ["without it", null]]);
+      // A new chat starts with none; the custom agent can be picked there.
+      await p.click('[aria-label="New Chat"]');
+      assert.equal(await p.isHidden(".pick.use"), true);
+      await p.click("textarea");
+      await p.keyboard.type("/read");
+      await p.keyboard.press("Enter");
+      await p.waitForSelector(".pick.use:not([hidden])");
+      assert.ok((await p.textContent(".pick.use")).startsWith("reader"));
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+// Trust (security review of 2026-12-03): a project whose skills or custom agents the person has not trusted is asked
+// about once, on a card; the answer goes to the host and nothing is in the / menu until a yes.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a project's untrusted skills and agents are asked about once, and the answer goes to the host`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      const tell = (asked) => p.evaluate((n) => window.postMessage({ type: "extensions", skills: [], agents: [], asked: n }, "*"), asked);
+      await tell(2);
+      await p.waitForSelector('[data-loose="trust"]');
+      assert.match(await p.textContent('[data-loose="trust"]'), /carry 2 skills or custom agents/);
+      await tell(2);
+      await p.waitForTimeout(150);
+      assert.equal(await p.locator('[data-loose="trust"]').count(), 1, "asked once");
+      await p.click('[data-loose="trust"] >> text=Trust and load');
+      await p.waitForSelector('[data-loose="trust"]', { state: "detached" });
+      assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => m.type === "trust").map((m) => m.answer)), [true]);
+      assert.equal(await p.isVisible(".past"), true, "the new chat is empty again");
+      // A project whose only untrusted part is its MCP servers (.cursor/mcp.json) is asked about them, on a fresh page.
+      await p.reload();
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      await p.evaluate(() => window.postMessage({ type: "extensions", skills: [], agents: [], asked: 0, servers: 1 }, "*"));
+      await p.waitForSelector('[data-loose="trust"]');
+      assert.match(await p.textContent('[data-loose="trust"]'), /MCP servers\?.*carry 1 MCP server \(\.cursor\/mcp\.json\), added with none of their tools allowed/);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

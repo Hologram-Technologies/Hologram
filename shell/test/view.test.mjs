@@ -238,7 +238,8 @@ test("a View takes answers from the window that holds it or one above, never fro
   const shim = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   assert.match(shim, /for \(let at = parent; ; at = at\.parent\)/, "the shim walks up from its parent");
   assert.doesNotMatch(shim, /event\.source !== parent/, "no listener of the shim insists on the parent alone");
-  assert.equal(shim.match(/!above\(event\.source\)/g)?.length, 2, "both of its listeners use the same rule");
+  // (Three since the page can be read and acted on from above: driveView, for the agent's browser tool.)
+  assert.equal(shim.match(/!above\(event\.source\)/g)?.length, 3, "each of its listeners that takes a message from above uses the same rule");
 });
 
 // A View can open nothing itself, so a click on an https link it did not handle asks the shell, which hears only the
