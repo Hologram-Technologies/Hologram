@@ -82,7 +82,7 @@ Gate 2: no row of the map at absent or partial without an owner's decision besid
 | 2.2 | Plugins by label | `extend` | Q11 answered 2026-12-03: by label only, Cursor's format read, no marketplace. Waits on 2.1's loader and the `extend` word | M |
 | 2.3 | Deeplinks | `link` (HK-78) | nothing | M |
 | 2.4 | MCP sign-in in the tab; resources and prompts; SSE | `authorize` (HK-82) | nothing | L |
-| 2.5 | Source control, pull requests, review of one, a drafted commit message | `vcs` (HK-81) | Q8 answered 2026-12-03: the code host's API with the person's token, no git engine in the tab. Waits on the `vcs` word (its table is written); the body can be built against the table now | L |
+| 2.5 | Source control, pull requests, review of one, a drafted commit message | `vcs` (HK-81) | Q8 answered 2026-12-03 (the code host API with the person token). The body is built on the local branch (github-push.mjs, 2026-12-04): a project pushed to a branch of the person repository through the Git Data API, only blobs GitHub lacks sent, the tree exactly the committed files (.prism/ and the like left out), the branch moved forward only, and a pull request opened; each action decided by the vcs table first and asked of the person. Tested against a stand-in of GitHub API. Not built: a button for it, a review of a pull request, a drafted commit message | L |
 | 2.6 | The browser tool and annotation on the app's own View | `drive` (HK-80) | nothing | L |
 | 2.7 | The data form and the vocabulary lookup, once upstream gives them: `lexlean_draft_assemble`, `lexlean_lexicon_search` | none | lexlean#666, #667, then a prism-code release that pins them | M |
 | 2.8 | Format on save, hover, go to definition | none | upstream: `fmt` and `declarations`, `maps` without a write | M |
