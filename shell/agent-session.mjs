@@ -15,7 +15,7 @@ import { webItems } from "./agent-web.mjs";
 import { compact, compactTable, partsOf } from "./agent-compact.mjs";
 import { AGENT_NAME } from "./agent-name.mjs";
 import { grantFor } from "./agent-grants.mjs";
-import { admitExtensions, extendTable, extensionsIn } from "./agent-extend.mjs";
+import { admitExtensions, extendBy, extensionsIn } from "./agent-extend.mjs";
 import { filesOf } from "./agent-branch.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
@@ -53,7 +53,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // custom agent's model must be one they granted.
   // What is listed and loaded is read from the person's live tree, not the agent's own branch: a skill an agent
   // wrote is not offered, or named, until the person has kept it.
-  const extending = { extend: settings.extendDecide ?? extendTable, trust: async () => ((typeof settings.trustNow === "function" ? await settings.trustNow() : settings.trust) === "granted" ? "granted" : "not"), granted: (name) => (settings.models ?? []).some((m) => m.model === name) || model.grant?.model === name };
+  const extending = { extend: settings.extendDecide ?? extendBy(kernels), trust: async () => ((typeof settings.trustNow === "function" ? await settings.trustNow() : settings.trust) === "granted" ? "granted" : "not"), granted: (name) => (settings.models ?? []).some((m) => m.model === name) || model.grant?.model === name };
   const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [], extensionsFrom: filesOf(live, root) }), ...(memories?.asRules() ?? [])], { files, named, ...extending, trust: await extending.trust() })).text;
   /** The project's skills, custom agents and hooks, each with its state: loaded, asked or refused. A hook is never run. */
   const extensions = async () => admitExtensions(extensionsIn(filesOf(live, root)), { decide: extending.extend, trust: await extending.trust(), granted: extending.granted });

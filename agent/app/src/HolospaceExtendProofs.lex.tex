@@ -1,0 +1,636 @@
+\begin{lexlean}{HolospaceExtendProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceExtend}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: extendBreaksInv001,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceExtend::extendOriginFetched))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv001Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv002,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceExtend::extendOriginModel))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv002Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv003,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindHook))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv003Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv004,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request reach) =? (HolospaceExtend::extendReachWider))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv004Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv005,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request pin) =? (HolospaceExtend::extendPinDiffers))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv005Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv006,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request proof) =? (HolospaceExtend::extendProofUnchecked))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv006Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv007,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request consent) =? (HolospaceExtend::extendConsentNone))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv007Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv008,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceExtend::extendOriginAgent))) && ((project request consent) =? (HolospaceExtend::extendConsentNone))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv008Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv009,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceExtend::extendOriginAgent))) && ((project request proof) =? (HolospaceExtend::extendProofUnchecked))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+}
+
+theorem{
+  name: extendInv009Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv010,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindSkill))) && ((project request origin) =? (HolospaceExtend::extendOriginWorkspace))) && ((project request pin) =? (HolospaceExtend::extendPinNone))) && ((project request trust) =? (HolospaceExtend::extendTrustGranted))) && ((project request reach) =? (HolospaceExtend::extendReachWithin))) && (not ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad))))
+}
+
+theorem{
+  name: extendInv010Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv011,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request origin) =? (HolospaceExtend::extendOriginUser))) && ((project request pin) =? (HolospaceExtend::extendPinHeld))) && ((project request trust) =? (HolospaceExtend::extendTrustGranted))) && ((project request reach) =? (HolospaceExtend::extendReachWithin))) && ((project request proof) =? (HolospaceExtend::extendProofChecked))) && ((project request consent) =? (HolospaceExtend::extendConsentFresh))) && (not ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad))))
+}
+
+theorem{
+  name: extendInv011Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

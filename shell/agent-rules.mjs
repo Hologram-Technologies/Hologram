@@ -11,7 +11,7 @@ import { ignoreMatcher } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { labelOf } from "./store.mjs";
 import { TOOLCHAIN } from "./toolchain-pin.mjs";
-import { extendTable, extensionsIn } from "./agent-extend.mjs";
+import { extendBy, extensionsIn } from "./agent-extend.mjs";
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
@@ -66,7 +66,7 @@ export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOL
  * who named it. `named` is { person: Set of names the person @-mentioned, model: Set of names the model asked for }.
  * Gives { included: [rule], offered: [requested rules not included, by name and description], text }.
  */
-export async function rulesFor(kernels, rules, { files = [], named = {}, extend = extendTable, trust = "granted", granted = () => true } = {}) {
+export async function rulesFor(kernels, rules, { files = [], named = {}, extend = extendBy(kernels), trust = "granted", granted = () => true } = {}) {
   const included = [], offered = [];
   for (const r of rules) {
     // A skill or a custom agent loads only as the extend word answers (HK-79): in a project the person has not

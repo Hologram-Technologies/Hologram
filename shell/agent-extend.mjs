@@ -2,9 +2,8 @@
 // commands and hooks): read from the project's own files, in Cursor's places, and loaded only as the `extend` word
 // answers.
 //
-// The decision is not made here. `decide({ kind, origin, pin, trust, reach })` gives load, ask or refuse: the
-// `extend` word's answer (HK-79, provisional; its rule table is written and waits to be placed in the agent kernel,
-// and `extendTable` below is that table until it is). What this file reads:
+// The decision is not made here. `decide({ kind, origin, pin, trust, reach, proof, consent })` gives load, ask or
+// refuse: the agent kernel's `extend` word (HK-79), proved by Lean's kernel. What this file reads:
 //   skills          .cursor/skills/<name>/SKILL.md, .agents/skills/<name>/SKILL.md, .claude/skills/<name>/SKILL.md
 //                   (front matter: name, description). A skill is text an agent reads when it is asked for: offered
 //                   by its description, or named by the person for a request ("use as a mode"). It is a rule like any
@@ -21,19 +20,16 @@
 // The Prism skill that `prism-code init` writes is not one of these: it is held to the pinned release's own label
 // (agent-rules.mjs) and nothing here changes that.
 import { cursorMcpServers } from "./agent-grants.mjs";
+import { ask } from "./agent-kernel.mjs";
 
 const dec = new TextDecoder();
 
-/** The extend word's rule table as written (HK-79, provisional): eight rules in order, otherwise load. */
-export const extendTable = async ({ kind, origin, pin, trust, reach }) => {
-  if (origin === "fetched" || origin === "model") return "refuse";
-  if (kind === "hook") return "refuse";
-  if (reach === "wider") return "refuse";
-  if (pin === "differs") return "refuse";
-  if ((origin === "plugin" || kind === "plugin") && pin === "none") return "refuse";
-  if (trust === "not") return "ask";
-  return "load";
-};
+/**
+ * The extend word asked of `kernels`: what is not given is the least it could be (not checked here, no yes from the
+ * person), so a skill or agent a project carries is decided as it always was, and a plugin or a learned skill must
+ * say it was checked and agreed to.
+ */
+export const extendBy = (kernels) => ({ kind, origin, pin, trust, reach, proof = "unchecked", consent = "none" }) => ask(kernels, "extend", { kind, origin, pin, trust, reach, proof, consent });
 
 /** A file's front matter (YAML's simple scalars only) and what follows it. */
 export function frontMatter(text) {
@@ -94,7 +90,7 @@ export function extensionsIn(files) {
  * refused, and a hook is always refused. `trust` is "granted" or "not"; `granted(model)` says whether a model a
  * custom agent names is one the person granted (one that is not asks for more than they gave: reach is wider).
  */
-export async function admitExtensions(found, { decide = extendTable, trust = "granted", granted = () => true } = {}) {
+export async function admitExtensions(found, { decide, trust = "granted", granted = () => true } = {}) {
   const stateOf = { load: "loaded", ask: "asked", refuse: "refused" };
   const one = async (e) => ({ ...e, state: stateOf[await decide({ kind: e.kind, origin: "workspace", pin: "none", trust, reach: e.kind === "agent" && e.model && !granted(e.model) ? "wider" : "within" })] ?? "refused" });
   // A server is added as the person's trust says; one that is a command to start is not one a browser can run.
