@@ -23,8 +23,8 @@ built in it. Creating a new app by voice and changing Hologram's own interface b
 4. **Hologram's own shell becomes a projection.** The shell's logic is modelled in LexLean: state, reducers, routing,
    layout decisions, the provider table and request shaping. That model is projected to TypeScript by LexLean's
    `ts-std` target. A thin hand-written host frame does what a pure model cannot: the DOM, events, fetch, workers,
-   storage and the microphone. This is Verdant's `<prism-frame>` pattern. Agents edit the model and never touch the
-   frame.
+   storage and the microphone. The frame swaps the projected UI in place, as VerdantUI's fixed shell does (section 7).
+   Agents edit the model and never touch the frame.
 5. **Voice drives the loop, and the change renders while you speak.** In order:
    - press to talk (`ide-voice.mjs`, local engines), and the words heard become Q's request;
    - Q writes `.lex.tex` on its branch;
@@ -144,7 +144,8 @@ The order of work this implies:
 - **(c)** Adopt `ts-std` when it is released in the pinned wasm, and generate the TypeScript under `.prism/` that the
   frame imports.
 - **(d)** Shrink each hand-written module to frame code as its logic moves into the model.
-- **(e)** Hot reload of the projection into the frame, for render as you speak.
+- **(e)** Hot reload of the projection into the frame, for render as you speak: VerdantUI's mount-and-unmount swap,
+  with a live path for look-and-feel (section 7).
 
 The kernel words already modelled in `agent/app/src` show this works for decisions. The shell is the same move,
 applied to logic.
@@ -173,7 +174,47 @@ This slice is hand-written JavaScript, made by an outside agent, because no shel
 frame-side plumbing plus a table. The provider table and request shaping are the first logic listed in step (b) to
 move into the model.
 
-## 7. Open decisions for the owner
+## 7. What VerdantUI teaches (read: afflom/VerdantUI at 0ba406c, v0.18.31)
+
+VerdantUI models only its rules in LexLean: 16 modules compiled into one proved Wasm guest with no capabilities. Its
+interface is hand-written React. So it is a step toward a projected shell, not the whole of one. There is no
+`<prism-frame>` in its sources. Five patterns are worth taking.
+
+1. **One narrow seam between model and frame.**
+   - **What it is:** the guest is a single function, `dispatch : Bytes -> Bytes`, with 61 request-to-response test
+     pairs inside the model.
+   - **The host refuses to dispatch until every pair replays** (`app/src/App.lex.tex`,
+     `src/host/verdantHoloHost.ts`).
+   - **For Hologram:** the projected shell logic carries its own tests, and the frame will not mount a projection
+     that fails them.
+2. **A fixed frame with a mount and unmount contract, and hot swap.**
+   - **What it is:** `src/main.tsx` is a vanilla-DOM shell that never changes.
+     `src/engine/verdantLiveUpdater.ts` verifies each new bundle's hash and waits until the user and inference are
+     idle. It then unmounts the old UI, mounts the new one (`src/appEntry.tsx`), and rolls back if the new one fails
+     within 3 seconds.
+   - **For Hologram:** this is the real-time render path for step 6. Use a BLAKE3 label instead of SHA-256.
+3. **Speech produces structured edits, never code.**
+   - **What it is:** VerdantUI's on-device agent outputs only structured JSON, refines by patching it, and produces
+     code deterministically (`src/engine/prismStudioAgent.ts`, decision DEC-009).
+   - **For Hologram:** this already holds, because Q's edit is a LexLean model. Speech becomes a model change, and
+     the projection makes the code.
+4. **Two speeds of change.**
+   - **What it is:** look-and-feel changes (design tokens, titles, regions) are pushed live and applied to the DOM in
+     place (`src/engine/verdantLiveChannel.ts`), gated by a model (`StudioApi.lex.tex`). Logic changes take a
+     rebuild and a swap.
+   - **For Hologram:** "make the header darker" should render within one frame. "Add a pane that lists my apps"
+     renders after check and projection. Its budgets are 16.7 ms per frame and 1 s per check
+     (`model/performance-budgets.json`).
+5. **The agent sees the same interface the person sees.**
+   - **What it is:** `Gui.lex.tex` proves `an_agent_gets_the_tree_a_person_gets`, and the tree is exposed as MCP
+     resources.
+   - **For Hologram:** Q, and Claude Code over the bridge, should read Hologram's own interface tree from the shell
+     model, which is what lets "move that button" resolve to a model element.
+
+VerdantUI's voice capture and Whisper engine exist but are not wired to anything. Hologram's voice loop
+(`ide-voice.mjs`) is already further along.
+
+## 8. Open decisions for the owner
 
 1. **The shell as a projection:** is the boundary right? Logic goes in LexLean and is projected; effects stay in a
    hand-written frame that agents never edit. Recommended: yes. And who may change the frame? Recommended: people
