@@ -224,7 +224,8 @@
   <main class="login">
     <div class="slot" id="slot"></div>
     <h1 class="wordmark">Hologram</h1>
-    <p class="lede">Your Sovereign Intelligence.</p>
+    <p class="who" id="who-name" hidden></p>
+    <p class="lede" id="who-sub">Your Sovereign Intelligence.</p>
     <div class="cta">
       <button class="btn solid" type="button" id="cta-login">Log in</button>
       <a class="guest" id="cta-guest" href="./agents.html">Continue as guest</a>
@@ -239,6 +240,21 @@
     <button type="button" data-feedback>Feedback</button>
   </nav>
 </div>
+<section id="lockscreen" aria-label="Lock screen" hidden>
+  <time id="ls-time"></time>
+  <p id="ls-date"></p>
+</section>
+<div id="pre-tray" class="pre-tray" aria-label="Status">
+  <svg id="pt-net" class="ic" aria-label="Network"><use href="#i-wifi"/></svg>
+  <span id="pt-bat" hidden><svg class="ic" aria-hidden="true"><use href="#i-battery"/></svg><span id="pt-bat-pct"></span></span>
+  <button type="button" id="pt-power" aria-label="Shut down"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
+</div>
+<section id="welcome" aria-live="polite" hidden>
+  <span class="avatar huge" id="welcome-avatar"></span>
+  <p id="welcome-name"></p>
+  <span class="spinner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+  <p class="welcome-word">Welcome</p>
+</section>
 <div id="desk" role="group" aria-label="Desktop"></div>
 <div id="windows" aria-live="off"></div>
 

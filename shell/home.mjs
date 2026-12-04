@@ -18,6 +18,8 @@ import { startWindows } from "./wm.mjs";
 import { startDesk } from "./desk.mjs";
 import { startQ } from "./q.mjs";
 import { desktopLocks } from "./polite-locks.mjs";
+import { startLockScreen, welcome } from "./lockscreen.mjs";
+import { paintAvatar } from "./login.mjs";
 import { startPanels, PANELS } from "./panels.mjs";
 import { device, deviceRows } from "./device.mjs";
 import { startEnterprise } from "./enterprise.mjs";
@@ -293,6 +295,11 @@ function boot() {
   const desktopKey = () => keyOf(who);
   const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
+  // Before anyone is in, the homepage is a computer's lock screen, then its sign-in screen (lockscreen.mjs).
+  body.classList.add("locked");
+  document.getElementById("lockscreen").hidden = false;
+  startLockScreen();
+  let wasIn = null;
   // The desktop's icons: apps, folders and a Trash, kept per account like the windows (desk.mjs).
   const desk = startDesk({
     layer: document.getElementById("desk"),
@@ -313,8 +320,15 @@ function boot() {
       who = now;
       // In a session (logged in, or a guest) the welcome steps away and the desktop is the person's own.
       const inSession = Boolean(now.signedIn || now.guest);
+      // Someone who has just come in from the sign-in screen sees a moment of Welcome, as on a computer.
+      if (inSession && wasIn === false && document.body.classList.contains("up")) {
+        welcome({ name: now.signedIn ? now.account.name : "Guest", paint: (el) => paintAvatar(el, now.signedIn ? now.account : null) });
+      }
+      wasIn = inSession;
+      if (inSession) { body.classList.remove("locked"); document.getElementById("lockscreen").hidden = true; }
       document.body.classList.toggle("in-session", inSession);
-      wallpaper.session(inSession);
+      // The wallpaper is there from the lock screen on: sharp there, blurred behind sign-in, sharp again on the desktop.
+      wallpaper.session(true);
       desk.load();
       const where = keyOf(now);
       if (where && where !== restoredFor && document.body.classList.contains("up")) { restoredFor = where; windows.restore(); }
