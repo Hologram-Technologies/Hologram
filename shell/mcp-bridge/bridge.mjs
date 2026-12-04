@@ -21,6 +21,18 @@ import { b64, fingerprint, importPublic, nonce, rawPublic, sign, unb64, verify, 
 
 const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
 export const DEFAULT_ORIGINS = Object.freeze(["https://gethologram.ai", "https://hologram-technologies.github.io"]);
+/**
+ * What an agent is told when it connects, before any tab is paired: where it is, and where the skill is. The skill
+ * itself is the pinned prism-code release's own text, handed over by the tab as prompts; nothing of it is restated here.
+ */
+export const INSTRUCTIONS = [
+  "This server is a holospace: a workspace in the person's browser tab, reached through holospace-mcp-bridge. Every tool call is decided in the tab, and an edit lands on a branch of your own, never on the person's files.",
+  "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. You need no prior knowledge of LexLean. Before you write or change a model, get the prompt `prism`: it is the Prism skill of the prism-code release this holospace pins. Its LexLean reference is the prompt `prism-lexlean-1.2`; prompts/list names the rest.",
+  "Check after every edit with lexlean_check (LexLean alone, milliseconds) and prism.check (Lean's kernel proves every theorem). A refusal carries what each of LexLean's codes means.",
+].join("\n\n");
+/** A skill file's prompt name: SKILL.md is `prism`; references/lexlean-1.2.md is `prism-lexlean-1.2`. */
+export const promptName = (path) => (path === "SKILL.md" ? "prism" : `prism-${path.replace(/^references\//, "").replace(/\.md$/, "").replace(/\//g, "-")}`);
+const describe = (path, text) => (path === "SKILL.md" ? (/^description:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? "The Prism skill.") : `The Prism skill's reference ${path.replace(/^references\//, "")}.`);
 const crypto = webcrypto;
 
 export async function loadKey(file) {
@@ -106,13 +118,23 @@ export async function bridgeCore({ keys, log = () => {}, now = () => Date.now() 
     const fail = (code, msg) => ({ jsonrpc: "2.0", id, error: { code, message: msg } });
     if (method === "initialize") {
       const version = SUPPORTED.includes(params?.protocolVersion) ? params.protocolVersion : SUPPORTED[0];
-      return ok({ protocolVersion: version, capabilities: { tools: {} }, serverInfo: { name: "holospace-mcp-bridge", version: "0.1.0" } });
+      return ok({ protocolVersion: version, capabilities: { tools: {}, prompts: {} }, serverInfo: { name: "holospace-mcp-bridge", version: "0.1.0" }, instructions: INSTRUCTIONS });
     }
     if (method === "notifications/initialized" || id === undefined) return null;
     if (method === "ping") return ok({});
     if (method === "tools/list") {
       const a = await toTab("list", {}).catch((e) => ({ body: { answer: "refused", reason: e.message } }));
       return a.body?.tools ? ok({ tools: a.body.tools }) : fail(-32000, `the holospace answered ${a.body?.answer}: ${a.body?.reason ?? ""}`);
+    }
+    if (method === "prompts/list" || method === "prompts/get") {
+      // The pinned Prism skill, as the tab holds it: asked of the tab each time, so it is never a copy kept here.
+      const a = await toTab("skill", {}).catch((e) => ({ body: { answer: "refused", reason: e.message } }));
+      if (a.t !== "skill") return fail(-32000, `the holospace answered ${a.body?.answer}: ${a.body?.reason ?? ""}`);
+      const files = Object.entries(a.body?.skill?.files ?? {});
+      if (method === "prompts/list") return ok({ prompts: files.map(([path, text]) => ({ name: promptName(path), description: describe(path, text) })) });
+      const found = files.find(([path]) => promptName(path) === params?.name);
+      if (!found) return fail(-32602, `${params?.name} is not a prompt of this holospace`);
+      return ok({ description: describe(found[0], found[1]), messages: [{ role: "user", content: { type: "text", text: found[1] } }], _meta: { "holospace/label": a.body.skill.label } });
     }
     if (method === "tools/call") {
       const a = await toTab("call", { tool: String(params?.name ?? ""), args: params?.arguments ?? {} }).catch((e) => ({ body: { answer: "refused", reason: e.message } }));

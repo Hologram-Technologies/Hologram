@@ -359,7 +359,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     return { code: EXIT.OK, json: `${archive.canonicalJson(value)}\n`, text: inspection.formatInspection(value) };
   }
   if (job.command === "generate") return generateJob(job, imp);
-  if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
+  if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief", "explain", "lexlean"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
@@ -370,6 +370,9 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     if (warm) warm.lexlean.set(job.lexlean.kappa, admitted);
   }
   job = { ...job, admitted: admitted.module };
+  // explain asks LexLean alone: no project, no kernel, nothing written.
+  if (job.command === "explain") return explainJob(job, lexlean);
+  if (job.command === "lexlean") return lexleanJob(job, lexlean);
   // Lean's kernel's files, labelled once per worker and kept by their pins: a kept worker does not label 23 MB again.
   const kernelKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
   let kernelStore = warm ? warm.kernelStores.get(kernelKey) : null;
@@ -603,6 +606,39 @@ function vectorText(request, bytes) {
   const [asked, answered] = [lexString(request), lexString(response)];
   if (asked === null || answered === null) return null;
   return "(record Foundation.View.Text.V1.Model::AcceptanceVector {request := (prim utf8_encode " + asked + " : Bytes), response := (prim utf8_encode " + answered + " : Bytes)})";
+}
+
+/** A LexLean diagnostic code, as LexLean writes one (LLP2003): nothing else is put to its command line. */
+export const LEXLEAN_CODE = /^LL[A-Z][0-9]{4}$/;
+
+/**
+ * `explain`: LexLean's own `explain <code>`, one run per distinct code, on no project. Gives the registered entry of
+ * each code LexLean knows, and the codes it does not (a code of prism-code's own, such as proof.rejected, is one).
+ */
+async function explainJob(job, lexlean) {
+  const explanations = {};
+  const unknown = [];
+  for (const code of [...new Set(job.codes ?? [])]) {
+    if (!LEXLEAN_CODE.test(code)) { unknown.push(code); continue; }
+    const ran = await lexlean.lexleanRun(job.admitted, new Map(), ["--diagnostic-format", "json", "explain", code]);
+    let result = null;
+    try { result = JSON.parse(dec.decode(ran.stdout)); } catch { /* no command result */ }
+    if (ran.exit === 0 && typeof result?.explanation === "string") explanations[code] = result.explanation;
+    else unknown.push(code);
+  }
+  return { code: unknown.length === 0 ? EXIT.OK : EXIT.FAILED, explanations, unknown, writes: [] };
+}
+
+/**
+ * `lexlean`: LexLean itself, with the arguments given, over the project's model files (none, where there is no
+ * project). The files are read only: this LexLean runs no command that changes a project on a host with no file lock
+ * (it answers LLV7010), so check, snapshot, fmt --check and explain answer, and fmt, build and verify say why not.
+ * Gives LexLean's own exit code and what it printed, unchanged.
+ */
+async function lexleanJob(job, lexlean) {
+  const modelFiles = job.project ? modelFilesOf(new Map(job.project.files), job.project.model) : new Map();
+  const ran = await lexlean.lexleanRun(job.admitted, modelFiles, (job.args ?? []).map(String));
+  return { code: ran.exit, stdout: dec.decode(ran.stdout), stderr: ran.stderr, writes: [] };
 }
 
 /**
