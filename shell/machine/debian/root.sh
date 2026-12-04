@@ -18,6 +18,12 @@
 #
 # HTTPS: the page ends the guest's TLS with certificates from the holospace's own authority (machine-net.mjs, HTTPS.md);
 # /usr/local/sbin/holospace-trust (net/) trusts it, run by the page at resume, as it sets the clock.
+#   sudo SPLASH=1 sh machine/debian/root.sh <out-folder>
+#
+# SPLASH=1 adds Debian's plymouth with Hologram's own theme (shell/plymouth/hologram, the files the website's
+# splash plays, or the folder SPLASH_THEME names) as its default, and the bochs DRM driver in the initrd, so
+# plymouthd draws the theme on the machine's display from the initrd on when the kernel is told `splash`
+# (machine/debian/splash/install.sh).
 #
 # writes <out-folder>/vmlinuz, initrd.img and disk.img, and SHA256SUMS for the three.
 #
@@ -41,6 +47,12 @@ case "$variant" in
   *) echo "VARIANT is base or desktop"; exit 64 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
+splash=${SPLASH:-}
+theme=${SPLASH_THEME:-$here/../../plymouth/hologram}
+if [ -n "$splash" ]; then
+  [ -f "$theme/hologram.plymouth" ] || { echo "SPLASH=1: no hologram.plymouth in $theme (SPLASH_THEME names the theme's folder)"; exit 66; }
+  extra=$extra,plymouth,plymouth-themes
+fi
 uuid=0f0e0d0c-0b0a-4908-8706-050403020100
 root=$(mktemp -d)
 mkdir -p "$out"
@@ -62,7 +74,7 @@ mmdebstrap --variant=minbase --architectures=amd64 ${slim:-} \
   --customize-hook='[ "'"$variant"'" != desktop ] || { install -D -m 644 "'"$here"'/desktop/10-holospace.conf" "$1/etc/X11/xorg.conf.d/10-holospace.conf" && install -m 644 "'"$here"'/desktop/xinitrc" "$1/root/.xinitrc" && install -D -m 644 "'"$here"'/desktop/policies.json" "$1/etc/firefox/policies/policies.json"; }' \
   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
-  --customize-hook='chroot "$1" update-initramfs -u -k all' \
+  --customize-hook='[ -z "'"$splash"'" ] || sh "'"$here"'/splash/install.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" update-initramfs -u -k all' \
   --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && cp "$1"/boot/initrd.img-* "'"$out"'/initrd.img"' \
   --customize-hook='chroot "$1" dpkg-query -W -f "\${Package} \${Version}\n" > "'"$out"'/packages.txt"' \
   trixie "$root" \

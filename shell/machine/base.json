@@ -1105,5 +1105,28 @@
       "systemctl is-system-running"
     ],
     "namedOnly": true
+  },
+  "debianSplash": {
+    "comment": "Debian 13 as the debian machine is, with Debian's plymouth and Hologram's own theme (shell/plymouth/hologram, the files the website's splash plays) as its default: machine/debian/root.sh with SPLASH=1 adds plymouth, installs the theme at /usr/share/plymouth/themes/hologram and puts the bochs DRM driver in the initrd. It boots with splash (and plymouth.ignore-serial-consoles, so plymouthd draws on the display although the kernel's console is the serial port), and machine/build-x64.mjs --debian-splash snapshots it once plymouthd has drawn the theme in the middle of the screen (splash.drawn of it differs from the corner) and run splash.settle more instructions: a page that resumes it shows plymouthd's splash at once and runs the rest of the boot, systemd's, to the login prompt on tty1. Its hot pack is the first splash.hot instructions after the snapshot, its warm pack the rest of the boot. The emulator is debian's (emulatorOf).",
+    "emulatorOf": "debian",
+    "root": {
+      "vmlinuz": {
+        "sha256": ""
+      },
+      "initrd.img": {
+        "sha256": ""
+      },
+      "disk.img": {
+        "sha256": ""
+      }
+    },
+    "ram": 1073741824,
+    "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600 splash plymouth.ignore-serial-consoles",
+    "splash": {
+      "drawn": 0.005,
+      "settle": 400000000,
+      "hot": 400000000
+    },
+    "snapshot": null
   }
 }
