@@ -85,3 +85,25 @@ test("the bridge process: another site's page is refused; the person's holospace
     socket.close();
   } finally { child.kill(); }
 });
+
+test("the bridge process with no --origin admits the published site at gethologram.ai and at github.io, and nothing else", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hs-bridge-"));
+  const port = PORT + 1000;
+  const child = spawn(process.execPath, [bridgePath, "--port", String(port), "--key", join(dir, "key.json")], { stdio: ["pipe", "pipe", "pipe"] });
+  let err = "";
+  child.stderr.on("data", (d) => { err += d; });
+  const status = (origin) => new Promise((resolve) => {
+    const req = request({ host: "127.0.0.1", port, headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": randomBytes(16).toString("base64"), Origin: origin } });
+    req.on("upgrade", (res, socket) => { socket.destroy(); resolve(res.statusCode); });
+    req.on("response", (res) => resolve(res.statusCode));
+    req.on("error", () => resolve("refused"));
+    req.end();
+  });
+  try {
+    await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`bridge did not start: ${err}`)), 15000); const check = () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); resolve(); } }; child.stderr.on("data", check); check(); });
+    assert.equal(await status("https://gethologram.ai"), 101);
+    assert.equal(await status("https://hologram-technologies.github.io"), 101);
+    assert.notEqual(await status("https://evil.example"), 101);
+    assert.notEqual(await status("https://www.gethologram.ai"), 101, "www redirects to the apex, so no page runs there");
+  } finally { child.kill(); }
+});

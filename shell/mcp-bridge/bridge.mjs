@@ -8,7 +8,10 @@
 // key, prints its full fingerprint for the person to compare with what the tab shows, signs every call (Foundry FA-97's
 // framing, mcp-frame.mjs), and takes only answers signed by the tab key it pinned at pairing. It decides nothing.
 //
-//   holospace-mcp-bridge [--port 7358] [--origin https://hologram-technologies.github.io] [--key <file>]
+//   holospace-mcp-bridge [--port 7358] [--origin https://gethologram.ai] [--key <file>]
+//
+// With no --origin it admits the published site at both its addresses: gethologram.ai, and the github.io address
+// that redirects there, since a tab opened before the move stays on the origin it was opened at.
 import { createServer } from "node:http";
 import { createHash, webcrypto } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -17,6 +20,7 @@ import { dirname, join } from "node:path";
 import { b64, fingerprint, importPublic, nonce, rawPublic, sign, unb64, verify, WINDOW_MS } from "../mcp-frame.mjs";
 
 const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
+export const DEFAULT_ORIGINS = Object.freeze(["https://gethologram.ai", "https://hologram-technologies.github.io"]);
 const crypto = webcrypto;
 
 export async function loadKey(file) {
@@ -125,7 +129,7 @@ async function main() {
   const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
   const port = Number(arg("--port", "7358"));
   const origins = process.argv.flatMap((a, i) => (a === "--origin" ? [process.argv[i + 1]] : []));
-  const allowed = origins.length ? origins : ["https://hologram-technologies.github.io"];
+  const allowed = origins.length ? origins : DEFAULT_ORIGINS;
   const keys = await loadKey(arg("--key", join(homedir(), ".holospace", "mcp-bridge-key.json")));
   const log = (text) => process.stderr.write(`${text}\n`);
   const core = await bridgeCore({ keys, log });
