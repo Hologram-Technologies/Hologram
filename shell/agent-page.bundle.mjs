@@ -15579,7 +15579,12 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
   const usedBy = (use) => ({ person: new Set((Array.isArray(use) ? use : []).map(String).filter((n) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(n)).slice(0, 8)) });
   const granted = async () => (typeof settings.modelsNow === "function" ? await settings.modelsNow() : settings.models) ?? [];
   async function modelFor(name) {
-    if (!name || name === "Auto") return model;
+    if (!name || name === "Auto") {
+      if (model.grant) return model;
+      const first = (await granted())[0];
+      const g2 = first ? grantFor({ models: [first] }, first.model) : null;
+      return g2 ? { provider: g2.provider, grant: g2.grant } : model;
+    }
     const g = grantFor({ models: await granted() }, String(name));
     if (!g) refuse20("agent.model", `${name} is not a model granted in this holospace`);
     return { provider: g.provider, grant: g.grant };
