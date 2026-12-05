@@ -20,7 +20,9 @@ const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const models = fileURLToPath(new URL("./.models/", import.meta.url));
 const SOURCE = { [MODEL]: MODEL, "index.js": "wllama.index.js", "wllama.wasm": "wllama.wasm", "wllama-compat.wasm": "wllama-compat.wasm" };
+// The page is cross-origin isolated, as a holospace may be (D22), so the engine may use threads.
 const server = createServer(async (request, response) => {
+  response.setHeader("cross-origin-opener-policy", "same-origin"); response.setHeader("cross-origin-embedder-policy", "require-corp");
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
     if (pathname === "/local-test.html") { response.setHeader("content-type", "text/html"); return response.end("<!doctype html><meta charset=\"utf-8\"><title>local</title>"); }
@@ -49,6 +51,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
     const browser = await playwright[name].launch();
     try {
       const page = await browser.newPage();
+      if (process.env.VERBOSE === "1") page.on("console", (m) => console.log(`# page: ${m.text()}`));
       await page.goto(`http://${host}/local-test.html`);
       const out = await page.evaluate(async () => {
         const { onDemandOf, openKernels } = await import("./kernel.mjs");
@@ -63,19 +66,24 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
         let online = true;
         const fetchVia = async (url, init) => { if (!online && !url.startsWith("models/")) throw new TypeError("network is off"); return fetch(at(url), init); };
         const r = {};
+        const said = (what) => console.log(`${Math.round(performance.now())} ms ${what}`);
+        said("kernels and store open");
         const asked = await openLocalChat({ kernels, store, fetch: fetchVia });
         r.first = [asked.answer, asked.size];
+        said(`asked: ${asked.answer} ${asked.size}`);
         let t0 = performance.now();
         const on = await openLocalChat({ kernels, store, fetch: fetchVia, approval: true });
+        said(`opened: ${on.answer}`);
         r.open = performance.now() - t0; r.load = on.engine?.stats.loadMs; r.threads = on.engine?.stats.threads; r.answer = on.answer;
         online = false;
         const provider = localChatProvider({ open: async () => on.engine });
         const request = provider.request({ model: "m", system: "You are Q. You change Hologram's LexLean models by calling tools. Answer with a tool call when one is needed.", messages: [{ role: "user", content: "Read the settings screen's interface, the surface module ui/app/src/AiSettingsSurface.lex.tex, before changing it." }], tools: toolList(), maxTokens: 128 });
         r.promptChars = request.body.prompt.length; r.offered = request.body.tools;
+        said(`prompt ${r.promptChars} characters, ${r.threads} threads, isolated ${globalThis.crossOriginIsolated}`);
         const events = [];
         t0 = performance.now();
         let first = null;
-        for await (const event of provider.run(request)) { first ??= performance.now() - t0; events.push(event); }
+        for await (const event of provider.run(request)) { first ??= performance.now() - t0; events.push(event); said(`event ${event.type} ${JSON.stringify(event).slice(0, 80)}`); }
         r.turnMs = performance.now() - t0; r.firstEventMs = first;
         r.events = events;
         await on.engine.exit();

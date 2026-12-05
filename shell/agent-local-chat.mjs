@@ -48,10 +48,14 @@ export function chatPrompt(system, messages, tools = []) {
   return `${out}<|im_start|>assistant\n`;
 }
 
-/** The model's reply: its words, and each <tool_call> it made, by a tool it was offered. A call it wrote wrong is said, not run. */
+/**
+ * The model's reply: its words, and each call it made, by a tool it was offered. A call is a <tool_call> block, as the
+ * template asks; a model this size also writes it in a <tools> block, as the template lists the tools (seen in
+ * Chromium, 2026-12-05), and that is read the same. A call it wrote wrong is said, not run.
+ */
 export function parseReply(text, offered = LOCAL_TOOLS) {
   const calls = [];
-  const said = String(text).replace(/<tool_call>\s*([\s\S]*?)\s*(<\/tool_call>|$)/g, (_, body) => {
+  const said = String(text).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body) => {
     let call = null;
     try { call = JSON.parse(body); } catch { /* not JSON */ }
     if (call && typeof call.name === "string" && offered.includes(call.name)) calls.push({ name: call.name, input: call.arguments && typeof call.arguments === "object" ? call.arguments : {} });
@@ -75,17 +79,22 @@ export function localChatProvider({ open }) {
     },
     async *run(request) {
       engine ??= await open();
-      let streamed = "", held = "";
+      let streamed = "", held = "", stopped = false;
       const pending = [];
       let wake = null;
-      const done = engine.complete(request.body.prompt, { maxTokens: request.body.max_tokens, onText: (chunk) => { pending.push(chunk); wake?.(); } }).finally(() => wake?.());
+      // `finished` is set before the loop is woken, so the last wake is never missed (it was: the turn hung).
       let finished = false;
-      done.then(() => { finished = true; }, () => { finished = true; });
+      const done = engine.complete(request.body.prompt, { maxTokens: request.body.max_tokens, onText: (chunk) => { pending.push(chunk); wake?.(); } }).finally(() => { finished = true; wake?.(); });
       // Words are given as they come, until a tool call begins: what follows is read whole, at the end.
       while (!finished || pending.length) {
         if (!pending.length) { await new Promise((r) => { wake = r; }); wake = null; continue; }
         held += pending.shift();
-        if (held.includes("<tool_call>") || held.includes("<|im_end|>")) continue;
+        // From the first "<" that may begin a tag (<tool_call>, <tools>, <|im_end|>) the rest is read whole, at the end.
+        if (!stopped) {
+          const at = held.search(/<(t|\||$)/);
+          if (at >= 0) { if (at > 0) { const piece = held.slice(0, at); held = held.slice(at); streamed += piece; yield { type: "text", text: piece }; } stopped = true; }
+        }
+        if (stopped) continue;
         const safe = held.length - 12;
         if (safe > 0) { const piece = held.slice(0, safe); held = held.slice(safe); streamed += piece; yield { type: "text", text: piece }; }
       }

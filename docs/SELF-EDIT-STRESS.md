@@ -122,7 +122,27 @@ here: go to definition, rename, the editor offline, Firefox and WebKit.
 
 ## 3. Q's model in the tab
 
-Measured in `shell/test/agent-local-chat.browser.test.mjs`; the numbers are added when its Chromium run completes.
+Qwen2.5-Coder-1.5B-Instruct (Apache-2.0), Q4_K_M, 986 MB, pinned by its piece table (941 pieces of 1 MiB,
+`blake3:0a9d6438…c156`) and run by the wllama 4.0.0 the Tab model already pins. Granted in Customize (an option of
+the settings screen's own LexLean model), with no key; the grant says the size and is the person's yes to fetch it
+once. It is offered only the eight tools a change to a model needs.
+
+Measured in `shell/test/agent-local-chat.browser.test.mjs`, Chromium, this machine's CPU, the page cross-origin
+isolated (4 threads), the pieces served from a stand-in of the pinned source:
+
+| Step | Measured |
+| --- | --- |
+| Before the grant | nothing fetched; the size said (997 MB with the engine's own files) |
+| Fetch, hold every piece to its label, load | 11.8 s (wllama's load 4.7 s) |
+| A request to read the settings screen: 1,073 prompt tokens, 32 out | 33.7 s to the tool call |
+| The call | `surface.read` of `ui/app/src/AiSettingsSurface.lex.tex`, the right tool and path, with the network off |
+
+What this means: a person with no key can now work with Q, and nothing they give it leaves the device. It is slow:
+about 35 prompt tokens a second on four threads, so each turn is tens of seconds, and a 1.5B model is not a planner.
+Two defects the real run found are fixed and tested: the model wrote its call in a `<tools>` block rather than
+`<tool_call>`, and a race in the stream loop left the turn waiting after the engine had finished.
+Not measured: Firefox and WebKit (the test takes `BROWSERS`), a second turn on the same context (wllama's reuse of
+the prompt's prefix), a whole edit by this model.
 
 ## 4. What was fixed
 

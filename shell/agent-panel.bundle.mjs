@@ -9886,7 +9886,7 @@ ${[...results, text].filter(Boolean).join("\n")}<|im_end|>
 }
 function parseReply(text, offered = LOCAL_TOOLS) {
   const calls = [];
-  const said = String(text).replace(/<tool_call>\s*([\s\S]*?)\s*(<\/tool_call>|$)/g, (_, body) => {
+  const said = String(text).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body) => {
     let call = null;
     try {
       call = JSON.parse(body);
@@ -9910,18 +9910,16 @@ function localChatProvider({ open }) {
     },
     async *run(request) {
       engine ??= await open();
-      let streamed = "", held = "";
+      let streamed = "", held = "", stopped = false;
       const pending = [];
       let wake = null;
+      let finished = false;
       const done = engine.complete(request.body.prompt, { maxTokens: request.body.max_tokens, onText: (chunk) => {
         pending.push(chunk);
         wake?.();
-      } }).finally(() => wake?.());
-      let finished = false;
-      done.then(() => {
+      } }).finally(() => {
         finished = true;
-      }, () => {
-        finished = true;
+        wake?.();
       });
       while (!finished || pending.length) {
         if (!pending.length) {
@@ -9932,7 +9930,19 @@ function localChatProvider({ open }) {
           continue;
         }
         held += pending.shift();
-        if (held.includes("<tool_call>") || held.includes("<|im_end|>")) continue;
+        if (!stopped) {
+          const at = held.search(/<(t|\||$)/);
+          if (at >= 0) {
+            if (at > 0) {
+              const piece = held.slice(0, at);
+              held = held.slice(at);
+              streamed += piece;
+              yield { type: "text", text: piece };
+            }
+            stopped = true;
+          }
+        }
+        if (stopped) continue;
         const safe = held.length - 12;
         if (safe > 0) {
           const piece = held.slice(0, safe);

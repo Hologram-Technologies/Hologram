@@ -29,6 +29,8 @@ test("the prompt is Qwen2.5's chat template: the tools, each turn, a tool call a
 test("a reply is read back: its words, and each call of a tool it was offered; one written wrong is said, not run", () => {
   assert.deepEqual(parseReply('I will read it.\n<tool_call>\n{"name": "read_file", "arguments": {"path": "a"}}\n</tool_call>'), { text: "I will read it.", calls: [{ name: "read_file", input: { path: "a" } }] });
   assert.deepEqual(parseReply("Done.<|im_end|>trailing"), { text: "Done.", calls: [] });
+  // As the 1.5B model wrote it in Chromium: the call in a <tools> block.
+  assert.deepEqual(parseReply('<tools>\n{"name": "surface.read", "arguments": {"path": "ui/app/src/AiSettingsSurface.lex.tex"}}\n</tools>'), { text: "", calls: [{ name: "surface.read", input: { path: "ui/app/src/AiSettingsSurface.lex.tex" } }] });
   const wrong = parseReply('<tool_call>{"name": "run_command", "arguments": {}}</tool_call><tool_call>not json</tool_call>');
   assert.deepEqual(wrong.calls, []);
   assert.match(wrong.text, /could not be read: \{"name": "run_command"/);
@@ -54,4 +56,15 @@ test("the provider offers only a model change's tools, streams the words, and gi
   assert.deepEqual(events.at(-2), { type: "usage", input: 400, output: 30 });
   assert.deepEqual(events.at(-1), { type: "stop", reason: "tool_use" });
   assert.equal(asked.length, 1);
+});
+
+test("the turn ends when the engine does, though its last words came before (the race that hung the real one)", async () => {
+  const provider = localChatProvider({ open: async () => ({ complete: async (prompt, { onText }) => { onText('<tools>\n{"name": "read_file", "arguments": {"path": "a"}}'); await new Promise((r) => setTimeout(r, 20)); onText("\n</tools>"); return { text: "", tokens: 9 }; } }) });
+  const request = provider.request({ model: "m", messages: [{ role: "user", content: "go" }], tools: TOOLS });
+  const events = [];
+  const ran = (async () => { for await (const event of provider.run(request)) events.push(event); })();
+  await Promise.race([ran, new Promise((_, no) => setTimeout(() => no(new Error("the turn did not end")), 2000))]);
+  assert.deepEqual(events.filter((e) => e.type === "text"), [], "no part of the call is shown as words");
+  assert.deepEqual(events.find((e) => e.type === "tool")?.input, { path: "a" });
+  assert.equal(events.at(-1).reason, "tool_use");
 });
