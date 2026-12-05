@@ -93,7 +93,7 @@ test("plugins: installing is the holo's proof and the person's yes; removing is 
   // The record alone, in a new tab: the plugin is opened from the store, verified and replayed again.
   const again = openPlugins({ kernels, store, records: saved.at(-1), settings: () => ({ allowed: "write", hosts: [], trust: "granted" }) });
   assert.equal((await again.tools()).length, 3);
-  assert.equal(plugins.remove(ok.label), true);
+  assert.equal(await plugins.remove(ok.label), true);
   assert.deepEqual(await plugins.tools(), []);
   assert.deepEqual(saved.at(-1), []);
 });

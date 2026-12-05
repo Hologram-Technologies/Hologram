@@ -40,6 +40,8 @@ export function checkSettings(s) {
   // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API origin.
   // Whether the person trusts this project's own skills and custom agents (agent-extend.mjs): unset is not trusted.
   if (s.trust !== undefined && s.trust !== "granted" && s.trust !== "not") refuse("agent.settings", "trust is granted or not");
+  // The person's plugins (agent-plugins.mjs): each a holo's label they said yes to, by name.
+  if (s.plugins !== undefined && !(Array.isArray(s.plugins) && s.plugins.every((r) => /^blake3:[0-9a-f]{64}$/.test(r?.label ?? "") && /^[a-z][a-z0-9-]{0,47}$/.test(r?.name ?? "") && r.consent === true))) refuse("agent.settings", "plugins name each holo by its label and name, with the person's yes");
   if (s.publish !== undefined) { try { if (typeof s.publish !== "object" || Object.keys(s.publish).some((k) => !["ipfs", "github", "secret"].includes(k)) || (s.publish.ipfs !== undefined && ipfsApi(s.publish.ipfs) !== s.publish.ipfs)
     || (s.publish.github !== undefined && (githubTarget(s.publish.github) === null || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(s.publish.secret ?? ""))) || (s.publish.ipfs !== undefined && s.publish.github !== undefined)) throw 0; } catch { refuse("agent.settings", "publish names one place: an IPFS node's API (http://127.0.0.1:<port>, or https://<host>), or a GitHub repository (owner/repo) and the name of its token"); } }
   return s;

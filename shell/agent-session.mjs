@@ -143,7 +143,9 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     await keep?.(proposal.path, enc8.encode(proposal.text));
     const recordDir = `${root}/${SKILL_RECORDS}`;
     if (!live.fs.exists(recordDir)) live.fs.mkdir(recordDir, { recursive: true });
-    live.fs.writeFile(`${recordDir}/${labelOf(enc8.encode(proposal.text)).slice(7)}`, enc8.encode(`${proposal.skill.module}\n`));
+    const record = `${SKILL_RECORDS}/${labelOf(enc8.encode(proposal.text)).slice(7)}`;
+    live.fs.writeFile(`${root}/${record}`, enc8.encode(`${proposal.skill.module}\n`));
+    await keep?.(record, enc8.encode(`${proposal.skill.module}\n`));
     return { answer, checks: summary, path: proposal.path };
   }
 
@@ -171,6 +173,22 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   });
   const own = (hs) => hs.branch.vfs;
   if (helpers) tools.useHelpers?.(helpers);
+
+  let last = null;
+  let proposed = null;
+  /** The person's "Save as skill" on the last run that finished: a proposal ({ name, when, steps }), or why not. */
+  async function learnLast({ model: modelName = null } = {}) {
+    if (!last) refuse("agent.skill", "no run has finished yet");
+    proposed = await learn({ ...last, model: modelName });
+    return { name: proposed.skill.module, when: proposed.skill.when, path: proposed.path, steps: proposed.skill.steps.map((st) => st.tool), variables: variablesOf(proposed.skill) };
+  }
+  /** The person's yes (or no) to the skill last proposed: adopted only as adopt decides. */
+  async function adoptLast({ consent = false, keep = null } = {}) {
+    if (!proposed) refuse("agent.skill", "no skill is proposed");
+    const out = await adopt(proposed, { consent, keep });
+    if (out.answer === "load" || !consent) proposed = null;
+    return out;
+  }
 
   /** The names the person gave for this request (a skill used as a mode, a custom agent), as the rules take them. */
   const usedBy = (use) => ({ person: new Set((Array.isArray(use) ? use : []).map(String).filter((n) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(n)).slice(0, 8)) });
@@ -370,6 +388,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" });
         const grounding = await tools.grounding?.(text);
         if (text) keep(chatId, [...messages, { role: "assistant", content: [{ type: "text", text }] }]);
+        // The last run that finished, for the person's "Save as skill" (learnLast): its request and every call it made.
+        last = { goal: typeof goal === "string" ? goal : "", calls };
         return { answer: text, turns: turn + 1, calls, ...(grounding ? { grounding } : {}), ...(compacted.length ? { compacted } : {}) };
       }
       // A helper's session holds only its role's tools (settings.scope): the tool word refuses any other by name.
@@ -409,5 +429,5 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
 
   /** What the model picker offers: the granted models, by name and provider (never a key or a secret's name). */
   const models = async () => (await granted()).map((m) => ({ model: m.model, provider: m.provider }));
-  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, extensions, models, skills, learn, adopt, helpers });
+  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, extensions, models, skills, learn, adopt, learnLast, adoptLast, helpers });
 }

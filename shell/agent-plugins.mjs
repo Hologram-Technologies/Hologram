@@ -121,12 +121,12 @@ export function openPlugins({ kernels, store, records = [], settings = () => ({}
     await store.putBlob(bytes);
     kept.set(read.label, { label: read.label, name: read.manifest.name });
     opened.set(read.label, read);
-    persist();
+    await persist();
     return { answer, label: read.label, manifest: read.manifest };
   }
 
   /** Removes one: one click, and its tools are gone from the next turn on. */
-  function remove(label) { const had = kept.delete(label); opened.delete(label); if (had) persist(); return had; }
+  async function remove(label) { const had = kept.delete(label); opened.delete(label); if (had) await persist(); return had; }
 
   /** A kept plugin, opened (verified and replayed again) the first time it is needed in this tab. */
   async function open(label) {
