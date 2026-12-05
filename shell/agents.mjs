@@ -26,6 +26,7 @@ import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { isSurface } from "./surface.mjs";
+import { SELF, readSelf, selfKeep } from "./self-source.mjs";
 import { projectIn } from "./toolchain.mjs";
 import { openPlugins } from "./agent-plugins.mjs";
 import { addSkill, openCatalogue } from "./agent-catalogue.mjs";
@@ -163,33 +164,32 @@ async function projectFor(id, firstWords) {
 }
 
 // ---- Hologram itself, as a project -----------------------------------------------------------------------------------
-// Hologram is written as LexLean models in its own repository, so building Hologram inside Hologram begins with that
-// repository open as a project (docs/SELF-EDIT-STRESS.md). Its model is read at one commit by github.mjs: GitHub's
-// API names the commit and lists its tree, each file is fetched at that commit and held to the git id the tree gives
-// it, and each is kept in this browser's store by its BLAKE3 label, so nothing already held is fetched twice. What is
-// read is the model: the root kernel's files and every LexLean project of the repository; the shell's own code and
-// its built files (97 MB) are not. The frozen core among them stays the door word's: an agent reads it and never
-// writes it. It is fetched once; after that the project is the person's, opened like any other.
-export const SELF = Object.freeze({
-  repository: "Hologram-Technologies/holospace", ref: "main", name: "hologram",
-  folders: Object.freeze(["app", "ui", "agent", "work", "runtime", "voice", "net", "model", "features", "plugins"]),
-  files: Object.freeze(["prism.toml", "prism.project", "template.lock", "template-contract.json", "AGENTS.md", "README.md"]),
-});
+// Hologram is written as LexLean models, so building Hologram inside Hologram begins with that model open as a
+// project (docs/SELF-EDIT-STRESS.md; self-source.mjs says what the model is and how the site names it by content).
+// The frozen core among its files stays the door word's: an agent reads it and never writes it. It is read once;
+// after that the project is the person's, opened like any other.
 export const SELF_ID = labelOf(enc.encode("holospace/self/1")).slice("blake3:".length);
-const selfKeep = (path, size) => size <= 4 << 20 && (SELF.files.includes(path) || SELF.folders.some((dir) => path.startsWith(`${dir}/`)));
 let openingSelf = null;
 const openSelf = () => (openingSelf ??= (async () => {
   if (remembered().some((p) => p.id === SELF_ID)) return choose(SELF_ID);
   const h = await library();
-  say("Reading Hologram's own model from its repository…");
-  const { readRepository } = await import("./github.mjs");
+  say("Reading Hologram's own model…");
+  // From this site, by content (self-source.mjs): the index names each file's label, each label is fetched once from
+  // this origin and held to itself. A site that publishes no index (a build made without git) has the model read
+  // from its repository instead, each file held to its git id (github.mjs).
   // (On this machine a test names where GitHub's two addresses are answered from; nowhere else is that read.)
-  const read = await readRepository(SELF.repository, { ref: SELF.ref, store: h.store, keep: selfKeep, ...(state.selfFrom ?? {}) });
+  const { repository: fromRepository = false, ...github } = state.selfFrom ?? {};
+  let read = fromRepository ? null : await readSelf({ labelOf });
+  const from = read ? "site" : "repository";
+  if (!read) {
+    const { readRepository } = await import("./github.mjs");
+    read = await readRepository(SELF.repository, { ref: SELF.ref, store: h.store, keep: selfKeep, ...github });
+  }
   const space = await h.blank({ id: SELF_ID });
   // A project already here (this browser forgot its list and kept its store) is the person's as it stands: nothing
   // of it is written over.
   if ((await space.workspace.readDirectory("").catch(() => [])).length === 0) {
-    say(`Writing ${read.files.length} files of Hologram at ${read.commit.slice(0, 7)}…`);
+    say(`Writing ${read.files.length} files of Hologram${read.commit ? ` at ${read.commit.slice(0, 7)}` : ""}…`);
     await space.workspace.writeFiles(read.files.map(([path, bytes]) => [path, bytes]));
   }
   // The person's own grants, as a project they begin has them. Its skills and custom agents are asked of the person
@@ -197,7 +197,7 @@ const openSelf = () => (openingSelf ??= (async () => {
   const mine = await readSettings(h.store, HOME);
   if (mine && !(await readSettings(h.store, space.id))) await writeSettings(h.store, space.id, { ...mine });
   remember([{ id: SELF_ID, name: SELF.name, at: Date.now(), chats: [], source: { repository: SELF.repository, commit: read.commit, files: read.files.length, fetched: read.fetched, fromStore: read.fromStore, ms: read.ms } }, ...remembered().filter((p) => p.id !== SELF_ID)]);
-  state.self = { commit: read.commit, files: read.files.length, fetched: read.fetched, fromStore: read.fromStore, fetchMs: read.ms };
+  state.self = { from, commit: read.commit, files: read.files.length, fetched: read.fetched, fromStore: read.fromStore ?? 0, fetchMs: read.ms };
   return choose(SELF_ID);
 })().catch((error) => { say(`Hologram's own model was not opened: ${error?.message ?? error}`); }).finally(() => { openingSelf = null; }));
 

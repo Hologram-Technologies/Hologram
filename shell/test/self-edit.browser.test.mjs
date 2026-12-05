@@ -15,6 +15,7 @@
 // Run `npm run precache` first, as for test/agents.browser.test.mjs.
 import assert from "node:assert/strict";
 import { execFileSync, execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -53,6 +54,9 @@ const TREE = execSync("git ls-tree -r -l -z HEAD", { cwd: repo, encoding: "utf8"
 });
 const BLOB = new Map(TREE.map((entry) => [entry.path, entry.sha]));
 const github = { files: 0 };
+// The site's own index of Hologram's model (self.mjs), made from this commit as the build makes it.
+execFileSync(process.execPath, ["self.mjs"], { cwd: root });
+const PUBLISHED = (() => { const index = JSON.parse(readFileSync(join(root, "self/index.json"), "utf8")); return { files: Object.keys(index.files).length, distinct: new Set(Object.values(index.files).map(([label]) => label)).size, first: Object.values(index.files)[0][0].slice("blake3:".length) }; })();
 
 const scratch = await mkdtemp(join(tmpdir(), "self-edit-"));
 test.after(() => rm(scratch, { recursive: true, force: true }));
@@ -194,14 +198,20 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const { page, chat } = s;
       const first = await s.choose();
+      // From the site itself, by content: the index names each file's label, and each distinct label was fetched once
+      // from this origin and held to itself. No other host was asked.
+      assert.equal(first.from, "site");
       assert.equal(first.commit, HEAD);
-      // (Files with the same bytes, such as a skill each project carries, have one git id: fetched once, then from the store.)
-      assert.equal(first.fetched + first.fromStore, first.files, "every file was fetched or already held, each under its git id");
-      assert.ok(first.fetched > 0 && github.files >= first.fetched);
-      t.diagnostic(`${name}: Hologram itself opened from its repository the first time: ${first.files} files at ${first.commit.slice(0, 7)} in ${first.ms} ms (the import alone ${first.fetchMs} ms; ${first.fetched} fetched, ${first.fromStore} the same bytes as one already fetched)`);
-      // Read again, nothing is fetched: each file is in this browser's store under its git id.
-      const again = await page.evaluate(async () => { const home = globalThis.holospaceHome; const { readRepository } = await import("./github.mjs"); const read = await readRepository("Hologram-Technologies/holospace", { ref: "main", store: home.h.store, keep: (path) => path.startsWith("ui/"), ...home.selfFrom }); return { files: read.files.length, fetched: read.fetched, fromStore: read.fromStore }; });
-      assert.ok(again.files > 0 && again.fetched === 0 && again.fromStore === again.files, `read again: ${JSON.stringify(again)}`);
+      assert.equal(first.files, PUBLISHED.files);
+      assert.equal(first.fetched, PUBLISHED.distinct, "each distinct file was fetched once");
+      assert.equal(github.files, 0, "the repository was not asked");
+      t.diagnostic(`${name}: Hologram itself opened from the site the first time: ${first.files} files at ${first.commit.slice(0, 7)} in ${first.ms} ms (read by label ${first.fetchMs} ms; ${first.fetched} distinct)`);
+      // Where a site publishes no index, the model is read from its repository, each file held to its git id and kept
+      // under it: read a second time, nothing is fetched.
+      const fromRepository = () => page.evaluate(async () => { const home = globalThis.holospaceHome; const { readRepository } = await import("./github.mjs"); const read = await readRepository("Hologram-Technologies/holospace", { ref: "main", store: home.h.store, keep: (path) => path.startsWith("ui/"), api: home.selfFrom.api, raw: home.selfFrom.raw }); return { files: read.files.length, fetched: read.fetched, fromStore: read.fromStore, commit: read.commit }; });
+      const once = await fromRepository(), again = await fromRepository();
+      assert.ok(once.commit === HEAD && once.files > 0 && once.fetched > 0 && once.fetched + once.fromStore === once.files, `from the repository: ${JSON.stringify(once)}`);
+      assert.ok(again.fetched === 0 && again.fromStore === again.files, `read again: ${JSON.stringify(again)}`);
       // Opened again from the list, as on a later visit: its files copied for Q's branch.
       const openMs = await s.reopen();
       t.diagnostic(`${name}: Hologram's project opened again for Q (its files copied for the branch): ${openMs} ms`);
@@ -434,6 +444,24 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await chat.locator(".thread").getByText(/model/i).first().waitFor({ timeout: 120_000 });
       const said = await chat.locator(".thread").innerText();
       assert.match(said, /Customize|grant a model|add a key/i, `the thread says: ${said.replace(/\s+/g, " ").slice(0, 200)}`);
+    } finally { await browser.close(); }
+  });
+
+  // The planted defect for the site's own index: one file's bytes are not the label the index names.
+  test(`${name}: a file of Hologram's model whose bytes are not its label is refused, and no project is made`, { timeout: 300_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await context.route(`**/self/kappa/${PUBLISHED.first}`, (route) => route.fulfill({ status: 200, headers: { "content-type": "application/octet-stream" }, body: "these are not the bytes the label names" }));
+      const page = await context.newPage();
+      await page.goto(`${url}agents.html`);
+      await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
+      await page.click("#start-pick");
+      await page.click("#pick .opt >> text=Hologram itself");
+      await page.waitForFunction(() => /not opened/.test(document.getElementById("status")?.textContent ?? ""), null, { timeout: 120_000, polling: 50 });
+      assert.match(await page.textContent("#status"), /Hologram's own model was not opened: .*(not that label|is not a file of the model)/);
+      assert.equal(await page.evaluate(() => globalThis.holospaceHome.open ?? null), null, "no project is open");
+      assert.equal(await page.evaluate(() => localStorage.getItem("holospace-home-projects") ?? "[]"), "[]", "and none is remembered");
     } finally { await browser.close(); }
   });
 }
