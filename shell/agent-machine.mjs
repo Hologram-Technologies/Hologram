@@ -44,6 +44,7 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
   let printed = "";
   const watchers = new Set();
   const consoles = new Set();
+  const typists = new Set();
   const timings = {};
   const set = (next, detail = {}) => { state = next; for (const f of watchers) f(next, detail); };
   const across = fetchAcross(places);
@@ -83,9 +84,13 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     if (kept?.machine === entry.machine) own = await store.getBlob(kept.manifest).catch(() => null);
     set("waking", { phase: own ? "own" : "published" });
     const t1 = now();
-    machine = await start(parts, { fetchOut, own, tasks: true, ...options });
+    // One machine for every page of this origin that runs it (the IDE's terminal included): named by its record.
+    machine = await start(parts, { fetchOut, own, tasks: true, shared: sharedName(entry.machine), ...options });
     timings.startMs = Math.round(now() - t1);
-    timings.from = own ? "sleep" : "published";
+    timings.from = machine.joined ? "joined" : own ? "sleep" : "published";
+    printed = machine.recent?.() ?? "";
+    machine.onTyped?.(() => { for (const f of typists) f(); });
+    if (printed) for (const f of consoles) f(printed);
     machine.output((text) => { printed = (printed + text).slice(-262_144); for (const f of consoles) f(text); });
     const { answered } = await machine.ready;
     timings.readyMs = Math.round(now() - t0);
@@ -162,8 +167,7 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
       if (!record?.display) {
         const typed = String(text) + keys.map((k) => CONSOLE_KEYS[k] ?? "").join("");
         if (!typed) return { sent: false, why: "nothing to type" };
-        const handle = m.terminal(() => {});
-        try { await handle.write(typed); } finally { handle.close(); }
+        await m.agentType(typed);
         return { sent: true, bytes: enc.encode(typed).length };
       }
       const events = [];
@@ -183,8 +187,17 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
   return Object.freeze({
     state: () => state,
     wake, sleep, look, input,
-    /** A command run in the machine (machine-tasks.mjs runTask): { stdout, stderr, exitCode, timedOut, ms }. */
-    run: (command, options = {}) => using((m) => m.task(command, options)),
+    /**
+     * A command run in the machine (machine-tasks.mjs runTask): { stdout, stderr, exitCode, timedOut, ms }. Every view of
+     * the machine's console, the Computer tab and the IDE's terminal, shows it marked as Q's, and what came back.
+     */
+    run: (command, options = {}) => using(async (m) => {
+      const line = (text) => text.replace(/\r?\n/g, "\r\n");
+      await m.note(line(`\nQ# ${String(command).trim()}\n`)).catch(() => {});
+      const r = await m.task(command, options);
+      await m.note(line(`${r.stdout}${r.stderr}${r.stdout || r.stderr ? (/\n$/.test(r.stdout + r.stderr) ? "" : "\n") : ""}${Number.isInteger(r.exitCode) ? `(exit ${r.exitCode})` : "(no exit code)"}\n`)).catch(() => {});
+      return r;
+    }),
     /** The console, for the person's view: `listener(text)` gets what was printed, then each new print. */
     console(listener) {
       listener(printed.slice(-65_536));
@@ -197,6 +210,8 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     display: () => (machine && record?.display ? machine.display : null),
     hasDisplay: () => Boolean(record?.display),
     watch: (f) => { watchers.add(f); return () => watchers.delete(f); },
+    /** `f()` is told each time the person types at the machine, here or in another page (the IDE's terminal). */
+    onPersonTyped: (f) => { typists.add(f); return () => typists.delete(f); },
     status: async () => ({ state, timings: { ...timings }, ...(machine ? { lazy: await machine.lazyStatus().catch(() => null) } : {}) }),
     timings,
     /** For a page that leaves: the worker ended, nothing kept beyond the last sleep. */
@@ -253,8 +268,24 @@ export function machineTools(computer, { cwd = "", onOutput = null } = {}) {
   });
 }
 
+/** The name every page of this origin opens a machine by, so they share one: its published record's label. */
+export const sharedName = (machineLabel) => `holospace-machine ${machineLabel}`;
+
+/**
+ * The person's own sleep of the machine `machineLabel`, when there is one: its manifest's bytes, for a page that runs
+ * that machine (the IDE's) to wake it as the person left it, not as published.
+ */
+export async function keptSleep(store, machineLabel, os = "debian") {
+  try {
+    const label = await store.getTag(COMPUTER_TAG, os);
+    if (!label) return null;
+    const kept = JSON.parse(dec.decode(await store.getBlob(label)));
+    return kept?.schema === SCHEMA && kept.machine === machineLabel ? (await store.getBlob(kept.manifest)) ?? null : null;
+  } catch { return null; }
+}
+
 /** An agent's own folder under /workspace, from its name: Q works in /workspace itself. */
-export const folderOf = (agentName) => (agentName ? String(agentName).toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) : "");
+export const folderOf = (agentName) => (agentName ? String(agentName).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) : "");
 
 /** Where the machines are served: the link's own #kappa, then machine/sources.json's places, then this site's copy. */
 export async function machinePlaces({ kappa = null, base = location.href } = {}) {

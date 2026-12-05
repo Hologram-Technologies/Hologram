@@ -16,6 +16,8 @@
 //
 // Gives { pass(), stop(), status() }: pass() runs one now (and settles when it is done), stop() ends the timer.
 
+import { TASKS } from "./machine-tasks.mjs";
+
 const MiB = 1024 * 1024;
 
 /** Every file under `root` on one side: path → size. Folders are walked; their own entries are not kept. */
@@ -25,6 +27,8 @@ async function filesOf(list, root = "") {
     const entries = (await list(dir)) ?? [];
     for (const { name, dir: isDir, size } of entries) {
       const path = dir ? `${dir}/${name}` : name;
+      // The agent's task channel (machine-tasks.mjs) is the machine's own, never the person's files.
+      if (path === TASKS) continue;
       if (isDir) await walk(path);
       else out.set(path, size ?? 0);
     }

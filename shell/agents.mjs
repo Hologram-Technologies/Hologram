@@ -170,7 +170,11 @@ const computerNow = Object.freeze({
     await writeSettings(h.store, HOME, { ...own, machine: yes === true });
   },
 });
-computerOf().then((c) => { state.computer = c; c.watch((s, detail) => { computerWhy = detail?.error ?? detail?.sleepError ?? ""; for (const f of computerWatchers) f(s, detail); }); }).catch(() => {});
+computerOf().then((c) => {
+  state.computer = c;
+  // The person typing at the machine anywhere, the IDE's terminal included, takes it: the hold word decides.
+  c.onPersonTyped(() => { library().then((h) => { const hold = machineHoldOf(h); if (hold.holder("machine") !== "person") hold.personInput("machine"); }).catch(() => {}); });
+  c.watch((s, detail) => { computerWhy = detail?.error ?? detail?.sleepError ?? ""; for (const f of computerWatchers) f(s, detail); }); }).catch(() => {});
 // The machine's input is held once for the page: it is the person's one machine, whichever project is open.
 const machineHold = { hold: null };
 const machineHoldOf = (h) => {

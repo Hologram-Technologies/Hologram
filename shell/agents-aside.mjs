@@ -340,12 +340,12 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     } else if (String(step.name).startsWith("machine.") && computer) {
       // What Q does on the computer: the command it runs, then what came back and how it ended; a look or keys, said.
       const what = step.name === "machine.run" ? String(input.command ?? "") : step.name === "machine.input" ? `(keys) ${String(input.text ?? "")}${(input.keys ?? []).join(" ")}` : "(looks at the screen)";
-      if (step.phase === "start") { machineTyped(`\nQ# ${what}\n`); front("computer"); }
+      // A command that runs is shown by the machine itself, on every view of its console (agent-machine.mjs run): here
+      // only what never reached it, a refusal, is written.
+      if (step.phase === "start") front("computer");
       else if (refused) machineTyped(`\nQ# ${what}\n(not run: ${step.answer})\n`);
-      else if (step.answer === "ok" && step.name === "machine.run") {
-        const r = step.result ?? {};
-        machineTyped(typeof r.error === "string" ? `refused: ${r.message ?? r.error}\n` : `${r.stdout ?? ""}${r.stderr ?? ""}${Number.isInteger(r.exit_code) ? `(exit ${r.exit_code})\n` : ""}`);
-      }
+      else if (step.answer === "ok" && typeof step.result?.error === "string") machineTyped(`\nQ# ${what}\nrefused: ${step.result.message ?? step.result.error}\n`);
+      else if (step.answer === "ok" && step.name !== "machine.run") machineTyped(`\nQ# ${what}\n`);
     } else if (step.surface === "view") {
       if (step.phase === "start" && appView) front("app");
     } else if (step.phase === "done" && step.answer === "ok" && ["write_file", "delete_file", "surface.patch"].includes(step.name) && typeof input.path === "string" && !(step.result && typeof step.result.error === "string")) {

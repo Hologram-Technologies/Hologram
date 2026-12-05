@@ -164,6 +164,16 @@ export function echoEnd(seen, line) {
   return seen.indexOf("\n", i);
 }
 
+/** A shared worker's port for the machine named `name`, started; or null where there is none (or no name). */
+function sharedPort(worker, name) {
+  if (!name || typeof SharedWorker !== "function" || /AppleWebKit/.test(globalThis.navigator?.userAgent ?? "") && !/Chrome|Chromium/.test(globalThis.navigator?.userAgent ?? "")) return null;
+  try {
+    const port = new SharedWorker(scriptURL(worker), { type: "module", name }).port;
+    port.start();
+    return Object.assign(port, { terminate: () => port.close() });
+  } catch { return null; }
+}
+
 /**
  * Resume a fetched machine in a worker (machine-worker.mjs, given the bytes checked above) and answer
  * command lines from it, one at a time. Gives { run(command), output(listener), stop(), loadMs, resumeMs }.
@@ -174,11 +184,17 @@ export function echoEnd(seen, line) {
  * `own`: a manifest a sleep gave, to wake that machine instead of the published one (the record's pieces still serve
  * what it shares with it). `tasks`: write the task runner into the shared folder at this wake (default yes).
  */
-export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own = null, tasks = true, keep = true } = {}) {
-  const process = new Worker(scriptURL(worker), { type: "module" });
+export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own = null, tasks = true, keep = true, shared = null } = {}) {
+  // `shared`: a name every page of this origin that runs this machine gives, so they run one machine, not one each
+  // (Q's home and the IDE's terminal). Where the browser gives no module shared worker, each page has its own.
+  const port = sharedPort(worker, shared);
+  const process = port ?? new Worker(scriptURL(worker), { type: "module" });
   const moduleUrl = URL.createObjectURL(new Blob([machine.module], { type: "text/javascript" }));
+  const end = () => { process.terminate(); URL.revokeObjectURL(moduleUrl); };
   const waiting = new Map();
   const listeners = new Set();
+  // Told whenever the person types at this machine, on this page or another that runs it.
+  const typedBy = new Set();
   let next = 0;
   // A machine built with its boot kept starts with that boot printed, as it was, then its live output after.
   let printed = machine.boot ? new TextDecoder().decode(machine.boot) : "";
@@ -193,12 +209,15 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     if (data.kind === "ready") { settle({ answered: data.answered }); return; }
     if (data.kind === "output") {
       // The shell asks the terminal where its cursor is and waits for the answer; there is no terminal here.
-      if (terminals === 0 && data.text.includes("\u001b[6n")) call("input", { text: "\u001b[1;1R" }).catch(() => {});
+      if (terminals === 0 && data.text.includes("\u001b[6n")) call("input", { text: "\u001b[1;1R", who: "page" }).catch(() => {});
       printed += data.text;
       for (const listener of listeners) listener(data.text);
       return;
     }
     if (data.kind === "halted") { printed += "\n[the machine powered off]\n"; return; }
+    // What another page did on this machine, shown on every view of its console as that page marked it (Q's commands).
+    if (data.kind === "note") { printed += data.text; for (const listener of listeners) listener(data.text); return; }
+    if (data.kind === "typed") { for (const f of typedBy) f(); return; }
     // The guest's network asks the page to fetch a URL it may not (machine-net.mjs): the whole request, through
     // `fetchOut` (the router extension's CORS-free fetch), or not at all; the whole answer goes back, or why not.
     if (data.kind === "fetch-out") {
@@ -271,7 +290,9 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   }
   const clip = (text) => { const bytes = enc.encode(text); return bytes.length <= maximum ? text : new TextDecoder().decode(bytes.subarray(bytes.length - maximum)).replace(/^�+/, ""); };
 
-  const shared = Object.freeze({
+  // Joined a machine another page runs: what its console printed lately is this page's start.
+  if (started.joined && started.recent) printed = started.recent;
+  const folder = Object.freeze({
     list: (path) => call("wsList", { path }),
     read: async (path) => { const bytes = await call("wsRead", { path }); return bytes ? new Uint8Array(bytes) : undefined; },
     write: (path, bytes) => { const copy = new Uint8Array(bytes).slice(); return call("wsWrite", { path, bytes: copy.buffer }, [copy.buffer]); },
@@ -289,11 +310,21 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     /** Settles with { answered } once the guest's shell answers at its prompt (answered: false if it did not in time). */
     ready,
     /** The machine's shared folder (the guest's /workspace), as machine-workspace.mjs's `guest`. */
-    shared,
+    shared: folder,
+    /** `f()` is told each time the person types at the machine, from any page; gives a function that stops it. */
+    onTyped: (f) => { typedBy.add(f); return () => typedBy.delete(f); },
+    /** Keys from an agent: typed at the console, and not taken for the person's. */
+    agentType: (text) => call("input", { text: String(text), who: "agent" }),
+    /** What its console printed lately, as this page has it. */
+    recent: () => printed,
+    /** Whether this page joined a machine another page of this origin started (`shared`). */
+    joined: Boolean(started.joined),
+    /** A line for every page's view of this machine's console, shown and not typed (what Q ran there). */
+    note: (text) => call("note", { text }),
     /** A command run through the shared folder, with its output and exit code (machine-tasks.mjs runTask's options). */
-    task: (command, options = {}) => (started.runner ? runTask(shared, command, options) : Promise.reject(Object.assign(new Error("this machine runs no tasks: it has no shared folder or no shell"), { code: "machine.tasks" }))),
+    task: (command, options = {}) => (started.runner ? runTask(folder, command, options) : Promise.reject(Object.assign(new Error("this machine runs no tasks: it has no shared folder or no shell"), { code: "machine.tasks" }))),
     /** To sleep by name: { manifest, pieces, fresh, ms }. The worker is ended after. */
-    sleep: async () => { const slept = await call("sleep"); process.terminate(); URL.revokeObjectURL(moduleUrl); return { ...slept, manifest: new Uint8Array(slept.manifest) }; },
+    sleep: async () => { const slept = await call("sleep"); end(); return { ...slept, manifest: new Uint8Array(slept.manifest) }; },
     run: (command) => (queue = queue.then(() => answer(command), () => answer(command))),
     output: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
     /**
@@ -323,6 +354,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       frame: ({ full = false } = {}) => call("frame", { full }),
       send: (events) => call("inputs", { events }),
     },
-    stop: () => { process.terminate(); URL.revokeObjectURL(moduleUrl); },
+    // A shared machine runs on while another page holds it: this page only lets go of it.
+    stop: () => end(),
   };
 }

@@ -15,6 +15,14 @@ import { labelOf } from "./store.mjs";
 import { nextBand } from "./display-rows.mjs";
 
 const enc = new TextEncoder();
+// The pages this machine answers. As a dedicated worker, its one page; as a shared worker (machine-app.mjs `shared`),
+// every page of the origin that opened it by its name: the home's Computer tab and Q's tools, and the IDE's terminal,
+// drive one machine. What the machine says (its output, that it is ready, that it stopped) is told to all of them.
+const pages = new Set();
+const tell = (message, transfer = []) => { for (const port of pages) { try { port.postMessage(message, port === [...pages][0] ? transfer : []); } catch { /* a page that left */ } } };
+// What the console printed lately, and whether its shell answered: given to a page that joins a running machine.
+let recent = "";
+let readySaid = null;
 const CURSOR_QUERY = "\u001b[6n";
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 
@@ -80,7 +88,9 @@ async function connectNet(mirror, from, authority = null) {
     const fid = ++nextOut;
     outbound.set(fid, { resolve, reject });
     const sent = body?.length ? new Uint8Array(body).slice().buffer : null;
-    self.postMessage({ kind: "fetch-out", fid, url, method, headers, body: sent }, sent ? [sent] : []);
+    // One page answers it: the first that is there (the router extension is a page's).
+    const first = [...pages][0];
+    first?.postMessage({ kind: "fetch-out", fid, url, method, headers, body: sent }, sent ? [sent] : []);
   });
   let tls = null;
   if (authority) {
@@ -201,7 +211,7 @@ function tellSize() {
 let held = [];
 function setDate() {
   // A machine whose clock is not set here is ready as soon as it runs.
-  if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") { self.postMessage({ kind: "ready", answered: false }); return; }
+  if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") { readySaid = { kind: "ready", answered: false }; tell(readySaid); return; }
   // A long limit, for a guest that is slow to answer (an interpreter in a loaded browser): until then, input waits.
   shellPrompt = true;
   hiding = { text: "", until: performance.now() + 120_000, done: CLOCK_SET };
@@ -270,7 +280,7 @@ function pump() {
     if (set || performance.now() > hiding.until) {
       text = set ? hiding.text.slice(set.index + set[0].length) : hiding.text;
       // The clock's prompt back: the guest's shell answers, the first moment a person could type to it.
-      if (hiding.done === CLOCK_SET) self.postMessage({ kind: "ready", answered: Boolean(set) });
+      if (hiding.done === CLOCK_SET) { readySaid = { kind: "ready", answered: Boolean(set) }; tell(readySaid); }
       hiding = null;
       // A size asked for meanwhile is told before what was typed: it is one more hidden line.
       tellSize();
@@ -278,10 +288,11 @@ function pump() {
     }
   }
   if (text) {
-    self.postMessage({ kind: "output", text });
+    recent = (recent + text).slice(-65_536);
+    tell({ kind: "output", text });
     busyUntil = performance.now() + QUIET_MS;
   }
-  if (halted) return self.postMessage({ kind: "halted", missing: machine.missingPage?.() });
+  if (halted) return tell({ kind: "halted", missing: machine.missingPage?.() });
   // Behind the page's clock and catching up: the next idle slice at once.
   const catching = state === 1 && ahead() < 0 && (machine.guestMillis?.() ?? 0) > guestBefore;
   if (idleAware ? state === 0 || catching : performance.now() < busyUntil) soon();
@@ -318,7 +329,8 @@ const handlers = {
    * before then is fetched on the spot. Every piece is checked against its name by the emulator.
    */
   async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true, authority = null, own = null, runner = null, keep = true }) {
-    if (machine) refuse("machine.running", "the machine is already running");
+    // A page that joins a machine already running (a shared worker another page started): it is given that machine.
+    if (machine) return joined();
     const started = performance.now();
     const store = keep ? await storeOf() : null;
     // A hot pack published gzipped, fetched here only when the store lacks some of it: unpacked and held to its label.
@@ -426,8 +438,11 @@ const handlers = {
     soon();
     return { loadMs: Math.round(loaded - started), assembleMs: Math.round(assembled - loaded), bootMs: Math.round(performance.now() - assembled) };
   },
-  input({ text }) {
+  input({ text, who = "person" }) {
     if (!machine) refuse("machine.not-running", "the machine is not running");
+    // Every page is told the person typed: the hold word, which a page keeps, gives them the machine wherever they typed.
+    // A terminal's own answers (where its cursor is, its focus) are not the person typing.
+    if (who === "person" && text && !/^(?:\u001b\[\d+;\d+R|\u001b\[[IO])+$/.test(text)) tell({ kind: "typed" });
     if (hiding !== null) held.push(enc.encode(text));
     else machine.feed_input(enc.encode(text));
     if (text) lineOpen = !/[\r\n]$/.test(text);
@@ -611,4 +626,18 @@ function serve(target) {
     }
   };
 }
-self.onmessage = serve(self);
+/** What a page that joins a running machine is told: what was printed lately, and whether its shell answered. */
+function joined() {
+  if (readySaid) queueMicrotask(() => tell(readySaid));
+  return { loadMs: 0, resumeMs: 0, joined: true, recent, runner: runnerWritten, stored: pieceStore ? pieceStore.count : null };
+}
+/** A note from one page for every page's view of the console (what Q ran, marked as Q's): shown, never typed. */
+handlers.note = ({ text }) => { tell({ kind: "note", text: String(text) }); return true; };
+
+if (typeof self.postMessage === "function" && !("onconnect" in self)) {
+  pages.add(self);
+  self.onmessage = serve(self);
+} else {
+  // A shared worker: each page that opens it by name is one more port.
+  self.onconnect = ({ ports: [port] }) => { pages.add(port); port.onmessage = serve(port); port.start(); };
+}
