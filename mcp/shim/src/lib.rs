@@ -1,6 +1,6 @@
 // The ABI of UOR-Foundation/mcp's step root for a WebAssembly host: bytes in, bytes out, nothing decided here.
-// `run` is LexLean's export of the root unedited; this only copies the turn in and the step out.
-use mcp_step::{run, Bytes};
+// `run` is LexLean's export of Hologram's root (UorMcp.Hologram.hologramRun) unedited; this only copies the turn in and the step out.
+use hologram_mcp::{run, Bytes};
 use std::cell::RefCell;
 
 thread_local! { static OUT: RefCell<Vec<u8>> = RefCell::new(Vec::new()); }

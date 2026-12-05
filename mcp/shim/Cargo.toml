@@ -1,5 +1,5 @@
 [package]
-name = "mcp_core_shim"
+name = "hologram_mcp_shim"
 version = "0.1.0"
 edition = "2021"
 publish = false
@@ -9,8 +9,8 @@ crate-type = ["cdylib"]
 path = "src/lib.rs"
 
 [dependencies]
-# The generated package of UOR-Foundation/mcp at 2f307e2 (crates/lifecycle-oracle/generated/<name>), copied beside this folder.
-mcp_step = { path = "../mcp_step" }
+# LexLean's export of UorMcp.Hologram.hologramRun (mcp/README.md), put beside this folder by the build.
+hologram_mcp = { path = "../hologram_mcp" }
 
 [profile.release]
 opt-level = 3
