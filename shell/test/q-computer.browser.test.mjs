@@ -83,6 +83,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       });
       // What the machine's places were asked for, from the reload on: a pack's label is a piece fetched.
       const asked = { on: false, packs: [], bytes: 0 };
+      // 100% serverless: every request the page makes is to its own static site, to the folder serving the machine's
+      // objects by their BLAKE3 labels, or to the model provider the person named. Nothing else, and no WebSocket.
+      const elsewhere = [];
+      page.on("websocket", (ws) => elsewhere.push(`websocket ${ws.url()}`));
+      context.on("request", (request) => {
+        const at = request.url();
+        if (at.startsWith(url) || at.startsWith(SOURCE) || at.startsWith("https://api.anthropic.com/") || /^(data|blob):/.test(at)) return;
+        if ([KAPPA, ...sources.sources].some((place) => at.startsWith(place) && /^[0-9a-f]{64}$/.test(at.slice(place.length)))) return;
+        elsewhere.push(at);
+      });
       context.on("requestfinished", async (request) => {
         if (!asked.on || !request.url().startsWith(KAPPA)) return;
         const hex = request.url().slice(KAPPA.length);
@@ -218,6 +228,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         assert.deepEqual(asked.packs, [], "a second visit fetches no piece the browser already holds");
       }
       assert.deepEqual(errors, []);
+      assert.deepEqual(elsewhere, [], "no request but to the static site, the machine's objects by label, and the person's model");
       console.log(`MEASURED ${JSON.stringify(measured)}`);
     } finally {
       await browser.close();

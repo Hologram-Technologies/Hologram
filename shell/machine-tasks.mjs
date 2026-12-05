@@ -80,7 +80,7 @@ function tail(bytes, maximum) {
 export async function runTask(shared, command, { cwd = "", timeoutMs = 120_000, maximum = 65_536, pollMs = 50, onOutput = null, now = () => performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const line = String(command ?? "");
   if (!line.trim()) throw Object.assign(new Error("no command was given"), { code: "machine.command" });
-  if (cwd !== "" && !FOLDER.test(cwd)) throw Object.assign(new Error(`${JSON.stringify(cwd)} is not a folder under /workspace`), { code: "machine.cwd" });
+  if (cwd !== "" && (!FOLDER.test(cwd) || cwd.split("/").some((part) => part === "." || part === ".."))) throw Object.assign(new Error(`${JSON.stringify(cwd)} is not a folder under /workspace`), { code: "machine.cwd" });
   const id = idOf();
   const at = (ext) => `${TASKS}/${id}.${ext}`;
   const started = now();
