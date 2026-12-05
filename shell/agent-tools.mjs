@@ -77,6 +77,12 @@ export const TOOLS = Object.freeze({
   "plugins.install": { effect: "write", description: "Propose installing a Prism app (.holo) of the workspace as one of your plugins: it must verify with every vector replayed, offer only what the person granted, and the person says yes before it is installed. Its tools are offered to you from your next turn.", schema: obj({ holo: str("the .holo, relative to the workspace") }) },
   // Skills Q learned (skill.mjs): one call replays a kept skill's steps, each decided again by the tool word.
   "skill.run": { effect: "write", description: "Run a skill you learned: its steps, as tool calls, with its variables filled in. Use it when a learned skill applies to the request; it takes the place of doing those steps one by one.", schema: obj({ name: str("the skill's name, as offered"), vars: { type: "object", description: "the skill's variables, each a string", additionalProperties: { type: "string" } } }, ["name"]) },
+  // Helpers Q starts (agent-helpers.mjs): each on its own branch, in a role of Hologram's model, its class never wider
+  // than Q's; the delegate word decides the start and the merge.
+  "agents.start": { effect: "read", description: "Start a helper agent in the background, on its own branch, and get its id at once. Roles: explorer (reads only, fast model), modeller (writes the LexLean model, strong model), reviewer (runs the checks and reads the diff), designer (changes interfaces by surface patches only). Start several in one turn to split a task; then call agents.wait.", schema: obj({ role: { type: "string", enum: ["explorer", "modeller", "reviewer", "designer"], description: "the helper's role" }, goal: str("what the helper is to do, in full: it sees nothing of this conversation"), model: str("a granted model by name; leave out for the role's own"), class: { type: "string", enum: ["read", "write"], description: "narrow the role's class further; leave out for the role's" } }, ["role", "goal"]) },
+  "agents.wait": { effect: "read", description: "Wait for helpers to finish (all of them when no ids are given): each one's answer, the files its branch changed, its turns and tool calls.", schema: obj({ ids: { type: "array", items: { type: "string" }, description: "helper ids, as agents.start gave them" } }, []) },
+  "agents.merge": { effect: "write", description: "Merge a finished helper's branch into yours: only once the LexLean it changed checks, and only where you have not changed the same file since.", schema: obj({ id: str("the helper's id") }) },
+  "agents.discard": { effect: "read", description: "Discard a helper's branch: nothing of it reaches yours.", schema: obj({ id: str("the helper's id") }) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
@@ -119,6 +125,16 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   // The skills this session may run (agent-session.mjs gives them): [{ name, skill }], loaded by the extend word.
   let skillsNow = async () => [];
   const useSkills = (fn) => { skillsNow = fn; };
+  // The helpers this session may start (agent-session.mjs gives them).
+  let helpers = null;
+  const useHelpers = (h) => { helpers = h; };
+  async function helping(name, input, caller) {
+    if (!helpers) return { error: "this session starts no helpers" };
+    if (name === "agents.start") return helpers.start({ role: input.role, goal: input.goal, model: input.model ?? null, class: input.class ?? null, holder: caller.allowed });
+    if (name === "agents.wait") return helpers.wait(Array.isArray(input.ids) ? input.ids.map(String) : null);
+    if (name === "agents.merge") return helpers.merge(String(input.id ?? ""));
+    return helpers.discard(String(input.id ?? ""));
+  }
   // The person's plugins' tools (agent-plugins.mjs), read again before each request that offers tools (refresh).
   let pluginTools = new Map();
   const refresh = async () => { pluginTools = new Map(plugins ? (await plugins.tools()).filter((t) => !TOOLS[t.name]).map((t) => [t.name, t]) : []); };
@@ -302,6 +318,12 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     for (const [i, c] of calls.entries()) {
       const answer = answers[i];
       if (answer !== "ok") { out.push({ id: c.id, name: c.name, answer }); continue; }
+      if (c.name.startsWith("agents.") && TOOLS[c.name]) {
+        let result;
+        try { result = await helping(c.name, c.input ?? {}, caller); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+        out.push({ id: c.id, name: c.name, answer, result });
+        continue;
+      }
       if (c.name === "skill.run") {
         // Each step is a call of its own, decided by the kernel as if the model had made it, in order; the first that
         // is not run stops the skill there, and the model is told where.
@@ -338,5 +360,5 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   const grounding = async (answer) => (hits.length && base ? { ...(await base.cite(answer, hits)), sources: hits.map((h) => ({ n: h.n, path: h.path, ...(h.page ? { page: h.page } : {}), ...(h.line ? { line: h.line } : {}), ...(h.marked ? { marked: h.marked } : {}) })) } : null);
   const sourcesReset = () => { hits.length = 0; candidates.clear(); };
   const all = () => [...toolList(), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
-  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, list: all, effectOf, session });
+  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
 }

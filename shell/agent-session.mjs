@@ -19,6 +19,8 @@ import { admitExtensions, extendBy, extensionsIn } from "./agent-extend.mjs";
 import { filesOf, prismProjects } from "./agent-branch.mjs";
 import { applies, generalise, isSkillPath, readSkill, stepsOf, variablesOf, writeSkill } from "./skill.mjs";
 import { labelOf } from "./store.mjs";
+import { agentTools } from "./agent-tools.mjs";
+import { openHelpers } from "./agent-helpers.mjs";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
 export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
@@ -31,7 +33,7 @@ const textOf = (events) => events.filter((e) => e.type === "text").map((e) => e.
  * allowed (the in-tab agent's class), budget: { left } }. `ask(calls)` asks the person about calls the tool word
  * answered "ask", giving the set of call ids they said yes to.
  */
-export function agentSession({ kernels, vault, store, live, branch, tools, memo, model, session, root = "/workspace", settings = {}, ask = async () => new Set(), memories = null }) {
+export function agentSession({ kernels, vault, store, live, branch, tools, memo, model, session, root = "/workspace", settings = {}, ask = async () => new Set(), memories = null, helperTools = null, onHelpers = () => {} }) {
   const t = transcript(store, session);
   const privacy = settings.privacy ?? "open";
   const budget = settings.budget ?? { left: Infinity };
@@ -145,6 +147,31 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     return { answer, checks: summary, path: proposal.path };
   }
 
+  // Helpers (agent-helpers.mjs; docs/Q-HARNESS.md, feature 3): each a session of its own over a branch of Q's branch,
+  // with its role's tools only, its class within Q's, and the same kernel words. `helperTools(branch)` makes a helper's
+  // tools as the page makes Q's (with a Prism shell when there is one); a helper starts no helpers of its own.
+  const helpers = settings.scope ? null : openHelpers({
+    kernels, store, branch, root, allowed: settings.allowed ?? "write", granted: () => granted(), prefer: settings.helperModels ?? null, onChange: onHelpers,
+    sessionFor: ({ name, branch: own, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => new Set(), memories: null }),
+    // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
+    check: async (hs, paths) => {
+      const projects = [...prismProjects(filesOf(own(hs), root))];
+      const lex = paths.filter((p) => p.endsWith(".lex.tex"));
+      if (!lex.length) return true;
+      const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "read", consent: new Set() };
+      for (const path of lex) {
+        const project = projects.filter((f) => f === "" || path.startsWith(`${f}/`)).sort((a, b) => b.length - a.length)[0];
+        if (project === undefined) return false;
+        const file = path.slice(project ? project.length + 1 : 0).replace(/^app\//, "");
+        const [r] = await hs.tools.call([{ id: "merge-check", name: "lexlean_check", input: { project: project || ".", files: [file] } }], caller);
+        if (r.answer !== "ok" || r.result?.status !== 0) return false;
+      }
+      return true;
+    },
+  });
+  const own = (hs) => hs.branch.vfs;
+  if (helpers) tools.useHelpers?.(helpers);
+
   /** The names the person gave for this request (a skill used as a mode, a custom agent), as the rules take them. */
   const usedBy = (use) => ({ person: new Set((Array.isArray(use) ? use : []).map(String).filter((n) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(n)).slice(0, 8)) });
   // The models the person granted, read when asked, so a model granted a moment ago is offered and may be called.
@@ -162,11 +189,12 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [], named = {}, use: chosen = model } = {}) {
     system = [system, await rules(files, named)].filter(Boolean).join("\n\n");
     if (withTools) await tools.refresh?.();
-    const out = await callModel({ kernels, vault, store, provider: chosen.provider, grant: chosen.grant, pack: p, system, messages, tools: withTools ? tools.list() : [], budget, maxTokens, onEvent });
+    const offered = withTools ? tools.list().filter((x) => !settings.scope || settings.scope.has(x.name)) : [];
+    const out = await callModel({ kernels, vault, store, provider: chosen.provider, grant: chosen.grant, pack: p, system, messages, tools: offered, budget, maxTokens, onEvent });
     budget.left -= out.usage.input + out.usage.output;
     if (p.pack.untrusted) await tools.taintBy?.("remote");
     // What this request put in the window (agent-compact.mjs): the provider's count, and its parts, estimated.
-    out.context = { used: out.usage.held || out.usage.input, window: WINDOW, parts: partsOf({ system, files: p.text ?? "", tools: withTools ? tools.list() : [], messages }) };
+    out.context = { used: out.usage.held || out.usage.input, window: WINDOW, parts: partsOf({ system, files: p.text ?? "", tools: offered, messages }) };
     return out;
   }
 
@@ -344,7 +372,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         if (text) keep(chatId, [...messages, { role: "assistant", content: [{ type: "text", text }] }]);
         return { answer: text, turns: turn + 1, calls, ...(grounding ? { grounding } : {}), ...(compacted.length ? { compacted } : {}) };
       }
-      const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: classOf, consent: new Set() };
+      // A helper's session holds only its role's tools (settings.scope): the tool word refuses any other by name.
+      const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: classOf, consent: new Set() };
       // A turn runs at most maxCalls calls; the rest are refused as capped, and the model is told so.
       const within = wanted.slice(0, maxCalls);
       let results = await tools.call(within, caller);
@@ -380,5 +409,5 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
 
   /** What the model picker offers: the granted models, by name and provider (never a key or a secret's name). */
   const models = async () => (await granted()).map((m) => ({ model: m.model, provider: m.provider }));
-  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, extensions, models, skills, learn, adopt });
+  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, extensions, models, skills, learn, adopt, helpers });
 }

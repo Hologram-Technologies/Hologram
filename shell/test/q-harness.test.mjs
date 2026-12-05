@@ -162,3 +162,65 @@ test("plugins: a warm tool call adds under 50 ms beyond the model", async () => 
   console.log(`plugin tool call: p50 ${p50.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms`);
   assert.ok(p95 < 50, `p95 ${p95} ms`);
 });
+
+/** A recorded host for several agents at once: each request is answered from the script whose key its first message holds. */
+function byGoal(scripts) {
+  const seen = [];
+  const fetch = async (url, init) => {
+    const body = JSON.parse(dec.decode(init.body));
+    seen.push(body);
+    const first = JSON.stringify(body.messages.find((m) => m.role === "user")?.content ?? "");
+    const key = Object.keys(scripts).find((k) => first.includes(k));
+    return new Response((key && scripts[key].shift()) ?? textReply("(no more replies)"), { status: 200, headers: { "content-type": "text/event-stream" } });
+  };
+  return { fetch, seen };
+}
+
+test("helpers: Q starts an explorer and a designer in one turn, each on its own branch with its role's tools only", async () => {
+  const EXPLORE = "List the surfaces of the app.";
+  const DESIGN = "Add the subheading Every day under the title of app/src/HomeSurface.lex.tex.";
+  const host = byGoal({
+    "Split this across helpers": [
+      toolsReply(["s1", "agents.start", { role: "explorer", goal: EXPLORE }], ["s2", "agents.start", { role: "designer", goal: DESIGN }]),
+      toolsReply(["w1", "agents.wait", {}]),
+      toolsReply(["m1", "agents.merge", { id: "designer-2" }], ["d1", "agents.discard", { id: "explorer-1" }]),
+      textReply("The explorer found one surface; the designer's change waits for its check."),
+    ],
+    [EXPLORE]: [toolsReply(["e1", "list_files", { dir: "app/src" }], ["e2", "write_file", { path: "app/src/Note.lex.tex", content: "x" }]), textReply("One surface: HomeSurface.")],
+    [DESIGN]: [toolsReply(["p1", "surface.patch", { path: HOME, patches: [{ add: { id: "sub", parent: "home", slot: "subheading", text: "Every day" }, after: "title" }] }]), textReply("Added.")],
+  });
+  const { writeSurface } = await import("../surface.mjs");
+  const { s, branch } = await q(host, { files: { [HOME]: enc.encode(writeSurface({ module: "HomeSurface", elements: [{ id: "home", parent: "", slot: "page", text: "", variant: "", action: "" }, { id: "title", parent: "home", slot: "heading", text: "Habits", variant: "", action: "" }] })) } });
+  const out = await s.run("Split this across helpers: find the surfaces, and add a subheading.", { maxTurns: 5 });
+  assert.equal(out.answer, "The explorer found one surface; the designer's change waits for its check.");
+  const started = out.calls.filter((c) => c.name === "agents.start").map((c) => c.result);
+  assert.deepEqual(started.map((r) => [r.id, r.role, r.class, r.state]), [["explorer-1", "explorer", "read", "running"], ["designer-2", "designer", "write", "running"]]);
+  for (const r of started) assert.ok(r.startMs < 200, `starting a helper took ${r.startMs} ms`);
+  const waited = out.calls.find((c) => c.id === "w1").result;
+  assert.deepEqual(waited.map((h) => [h.id, h.state, h.changed, h.answer]), [["explorer-1", "done", [], "One surface: HomeSurface."], ["designer-2", "done", [HOME], "Added."]]);
+  // Each helper was offered its role's tools only, and the explorer's write was refused by name.
+  const explorerAsked = host.seen.find((b) => JSON.stringify(b.messages.find((m) => m.role === "user")).includes(EXPLORE));
+  assert.deepEqual(explorerAsked.tools.map((t) => t.function.name).sort(), ["codebase_search", "diff", "list_files", "read_file", "search", "surface__read"]);
+  assert.equal(s.helpers.list().find((h) => h.id === "explorer-1").calls, 2);
+  // Planted defect: no Prism shell here, so the designer's LexLean cannot be checked, and the delegate word keeps nothing.
+  const merged = out.calls.find((c) => c.id === "m1").result;
+  assert.equal(merged.answer, "refuse");
+  assert.equal(readSurface(dec.decode(branch.vfs.fs.readFile(`/workspace/${HOME}`))).elements.length, 2, "Q's branch is as it was");
+  assert.deepEqual(out.calls.find((c) => c.id === "d1").result, { id: "explorer-1", discarded: true });
+});
+
+test("helpers: a helper's class only narrows Q's, and its model must be granted (the delegate word refuses the rest)", async () => {
+  const host = byGoal({
+    "Plan it": [
+      toolsReply(["a", "agents.start", { role: "modeller", goal: "Write the model." }], ["b", "agents.start", { role: "modeller", goal: "Read the model.", class: "read" }], ["c", "agents.start", { role: "explorer", goal: "Look.", model: "some-model-never-granted" }]),
+      textReply("Done planning."),
+    ],
+  });
+  const { s } = await q(host);
+  const out = await s.run("Plan it with helpers.", { mode: "plan", maxTurns: 2 });
+  const by = Object.fromEntries(out.calls.filter((c) => !c.within).map((c) => [c.id, c.result]));
+  assert.equal(by.a.error, "agent.delegate", "Plan mode reads: a writing helper is wider than Q holds");
+  assert.equal(by.b.class, "read", "narrowed to read, it starts");
+  assert.equal(by.c.error, "agent.delegate", "a model the person never granted");
+  await s.helpers.wait();
+});

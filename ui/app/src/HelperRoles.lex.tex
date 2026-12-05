@@ -1,0 +1,49 @@
+\begin{lexlean}{HelperRoles}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: effectRead, parameters: [], result: Nat, body: 0}
+
+definition{name: effectWrite, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: HelperRole,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: name, type: String},
+    {name: effect, type: Nat},
+    {name: model, type: String},
+    {name: tools, type: String},
+    {name: about, type: String}
+  ]
+}
+
+definition{
+  name: roles,
+  parameters: [],
+  result: (List HelperRole),
+  body: (cons (record HelperRole {name := "explorer", effect := 0, model := "fast", tools := "read_file list_files search codebase_search diff surface.read", about := "Reads the project and reports what it found: where things are, what they do. Changes nothing."}) (cons (record HelperRole {name := "modeller", effect := 1, model := "strong", tools := "read_file list_files search codebase_search write_file surface.read lexlean_check prism.check diff", about := "Writes the LexLean model: modules of app/src and their proofs. Writes nothing else."}) (cons (record HelperRole {name := "reviewer", effect := 1, model := "strong", tools := "read_file list_files search diff lexlean_check prism.check", about := "Runs the checks and reads the diff, and reports what fails and why. Changes nothing of the model."}) (cons (record HelperRole {name := "designer", effect := 1, model := "fast", tools := "surface.read surface.patch read_file list_files", about := "Changes interfaces only by surface patches: words, order, components."}) (nil HelperRole)))))
+}
+
+definition{
+  name: reachesBeyondWrite,
+  parameters: [list : (List HelperRole)],
+  result: Bool,
+  body: (match list
+    | List.nil => false
+    | List.cons head rest => (((effectWrite) <? (project head effect)) || (reachesBeyondWrite rest))),
+  recursive_argument: list
+}
+
+theorem{
+  name: no_helper_reaches_the_network,
+  parameters: [],
+  statement: ((reachesBeyondWrite (roles)) = false),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

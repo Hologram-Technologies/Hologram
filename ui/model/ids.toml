@@ -38,3 +38,10 @@ level = "build"
 suite = "app"
 statement = "The app answers every request with the request itself"
 theorems = ["App.answers_with_the_request"]
+
+[[id]]
+id = "UI-01"
+level = "build"
+suite = "app"
+statement = "Every role Q may start a helper in reads or writes the workspace, and none reaches the network"
+theorems = ["HelperRoles.no_helper_reaches_the_network"]

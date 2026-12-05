@@ -105,3 +105,9 @@ export const SURFACES = Object.freeze({
     Object.freeze({"id":"status","parent":"settings","slot":"region","text":"","variant":"","action":""}),
   ]),
 });
+export const ROLES = Object.freeze([
+  Object.freeze({"name":"explorer","effect":"read","model":"fast","tools":["read_file","list_files","search","codebase_search","diff","surface.read"],"about":"Reads the project and reports what it found: where things are, what they do. Changes nothing."}),
+  Object.freeze({"name":"modeller","effect":"write","model":"strong","tools":["read_file","list_files","search","codebase_search","write_file","surface.read","lexlean_check","prism.check","diff"],"about":"Writes the LexLean model: modules of app/src and their proofs. Writes nothing else."}),
+  Object.freeze({"name":"reviewer","effect":"write","model":"strong","tools":["read_file","list_files","search","diff","lexlean_check","prism.check"],"about":"Runs the checks and reads the diff, and reports what fails and why. Changes nothing of the model."}),
+  Object.freeze({"name":"designer","effect":"write","model":"fast","tools":["surface.read","surface.patch","read_file","list_files"],"about":"Changes interfaces only by surface patches: words, order, components."}),
+]);
