@@ -499,16 +499,34 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
       | Standard library: a `Json` value written by `LexLeanStd.Json::writeJson` | 97 ms | yes |
       | Fixed key order, each String through `LexLeanStd.Json::escapeString` | 36 ms | yes |
       | The same, with a per-byte scan that skips Strings needing nothing | 25 ms | yes |
-      | **The whole document escaped at once with native `split_exact` and `join`** | **7.2 ms** | **yes** |
+      | Each field escaped on its own with native `split_exact` and `join` | 28 ms | yes |
+      | The whole document at once with native `split_exact` and `join`, U+FFFF as the quote | 7.2 ms | yes, but not a text holding U+FFFF |
+      | **The same, counting the quotes, and per field when a text holds U+FFFF** | **7.0 to 9.5 ms** | **yes, always** |
 
     - **Why the standard library is slow here:** its escaping visits every byte in the interpreter, and `writeJson`
       also sorts each object's keys. A surface's escaping is not per byte at all: it is 34 replacements (`\`, `"`
       and the 32 controls), each one native `split_exact` and `join` over the whole document.
-    - **The kept router** builds the surface as one String, with U+FFFF, a Unicode noncharacter, as its
-      structural quote. It escapes the whole document with those 34 native replacements, and then makes U+FFFF the
-      quote. Its texts may hold anything but U+FFFF. It is equal to the projection, element for element.
-    - **Planted texts parse back exactly:** a quote, a backslash, a newline and a tab in one text, and the controls
-      U+0001, U+001F, U+000C and U+0000 in another.
+    - **The kept router** has two paths and is exact on every input:
+      - **Fast (7.0 to 9.5 ms):** it builds the surface as one String, with U+FFFF, a Unicode noncharacter, as its
+        structural quote. It escapes the whole document with those 34 native replacements, then splits at U+FFFF.
+        A surface of n elements holds exactly 24n of them (4 for each of 6 members). When the split finds exactly
+        that many, no text held U+FFFF, and joining with `"` is the answer.
+      - **Exact (about 23 ms, only when a text holds U+FFFF):** each field is escaped on its own by `jsonText`.
+      - The count costs nothing extra: it is the same split that turns the marker into quotes.
+    - **Canonical JSON:** members are written in sorted key order (action, id, parent, slot, text, variant), so
+      equal surfaces get equal κ, with no sort at run time.
+    - **One `Json` module** holds `escapeText : String → String` and `jsonText`, the names LexLean will propose for
+      `LexLeanStd.Json`, so the move upstream is an import swap. Its eight laws are stated over String: plain
+      text unchanged, quote, backslash, backslash before quote, the named controls, the other controls, non-ASCII
+      kept, and `jsonText` quoting.
+    - **Not proved yet:** Lean's `decide` cannot reduce String equality through `split_exact` and `join`
+      (LLV7002), the same limit as for Bytes. The planted texts below check the behaviour; the proof form is with
+      the LexLean session.
+    - It is equal to the projection, element for element.
+    - **Planted texts parse back exactly:**
+      - a quote, a backslash, a newline and a tab in one text;
+      - the controls U+0001, U+001F, U+000C and U+0000 in another;
+      - U+FFFF with quotes in a third, which takes the exact path.
     - **Workspace:** a project that imports `LexLeanStd` must sit in a workspace. In the wasm host the workspace
       is "/", the project its own member (for example "surface"), and the request names it in `params.project`.
       The kept router imports nothing, so it needs none.
