@@ -516,12 +516,24 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
     - **Canonical JSON:** members are written in sorted key order (action, id, parent, slot, text, variant), so
       equal surfaces get equal κ, with no sort at run time.
     - **One `Json` module** holds `escapeText : String → String` and `jsonText`, the names LexLean will propose for
-      `LexLeanStd.Json`, so the move upstream is an import swap. Its eight laws are stated over String: plain
-      text unchanged, quote, backslash, backslash before quote, the named controls, the other controls, non-ASCII
-      kept, and `jsonText` quoting.
-    - **Not proved yet:** Lean's `decide` cannot reduce String equality through `split_exact` and `join`
-      (LLV7002), the same limit as for Bytes. The planted texts below check the behaviour; the proof form is with
-      the LexLean session.
+      `LexLeanStd.Json`, so the move upstream is an import swap.
+    - **How it is proved:** Lean's `decide` cannot reduce a String through `split_exact` or `join` (LexLean #376,
+      LLV7002), so the laws are not stated over `escapeText` itself.
+      - **A reference spec**, `escapeCodes` and `jsonCodes`, works on UTF-8 byte values (`List Nat`) with no
+        split, join or utf8 primitive. Every escaped character is ASCII, and no ASCII byte occurs inside a longer
+        UTF-8 sequence, so escaping bytes is escaping characters.
+      - **Eight laws, decided by Lean,** cover the spec: plain text unchanged, quote, backslash, backslash before
+        quote, the named controls, the other controls, non-ASCII kept, and `jsonCodes` quoting. `lexlean verify`
+        passed on the whole module (attestation `blake3:fc67126956ec952d920a17e07b8380141e090de6b1014328e6bfb8665b1c13ca`,
+        6 min natively).
+      - **The fast escape is tied to the spec by regression vectors.** A second facet,
+        `application/vnd.hologram.escape-check`, takes a vector as its seed and says whether `escapeText` and
+        `jsonText` give the spec's bytes. It also returns the fast output, which the harness parses back to the
+        vector.
+      - **Vectors:** 14 planted (quotes, backslashes, every control class, U+FFFF, non-ASCII, emoji, a literal
+        `\u0000`) and 300 random over an alphabet of those characters. 314 of 314 pass.
+      - **The vectors bite:** a planted defect (U+001F escaped as `\u001e`) fails 113 of them.
+      - When #376 is fixed, the vectors become one theorem: `escapeText s` equals the spec on every `s`.
     - It is equal to the projection, element for element.
     - **Planted texts parse back exactly:**
       - a quote, a backslash, a newline and a tab in one text;
