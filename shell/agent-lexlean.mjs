@@ -9,6 +9,43 @@ const enc = new TextEncoder();
 const CODE = /^LL[A-Z][0-9]{4}$/;
 const joined = (...parts) => parts.filter((p) => p !== "" && p !== null && p !== undefined).join("/");
 
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const named = (message) => [...String(message).matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+
+/**
+ * A diagnostic put where its cause is written, for the two the pinned LexLean places elsewhere
+ * (docs/SELF-EDIT-STRESS.md; docs/LEXLEAN-IDE-TEST.md holds both as to-do tests of the toolchain):
+ *   LLT4001, a name that is not bound: LexLean points at the first line of the declaration that uses it; the name's
+ *            first use at or after that line, inside that declaration, is where it is written;
+ *   LLR3005, an import of a module the project does not have: LexLean points at the manifest's first line; the
+ *            module's own \importmodule line is where it is written.
+ * Only in the module the editor handed over, whose text is known here, and only when the name is found: otherwise the
+ * diagnostic is LexLean's as it was. One so placed says `placed: "shell"`, and keeps LexLean's place in `stated`.
+ */
+export function placed(d, rel, text) {
+  if (text === null) return d;
+  const lines = text.split("\n");
+  const put = (line, column, length) => ({ ...d, path: rel, line: line + 1, column: column + 1, endLine: line + 1, endColumn: column + 1 + length, placed: "shell", stated: { path: d.path, line: d.line, column: d.column } });
+  if (d.code === "LLT4001" && d.path === rel) {
+    const [name] = named(d.message);
+    if (!name) return d;
+    const word = new RegExp(`(^|[^A-Za-z0-9_.'])${escaped(name)}(?![A-Za-z0-9_'])`);
+    for (let i = d.line - 1; i < lines.length; i += 1) {
+      const found = word.exec(lines[i]);
+      if (found) return put(i, found.index + found[1].length, name.length);
+      if (i > d.line - 1 && /^\}\s*$/.test(lines[i])) break; // the declaration ended
+    }
+    return d;
+  }
+  if (d.code === "LLR3005") {
+    const [module, imported] = named(d.message);
+    if (!imported || rel.split("/").pop() !== `${String(module).split(".").pop()}.lex.tex`) return d;
+    const at = lines.findIndex((line) => line.includes(`\\importmodule{${imported}}`));
+    return at < 0 ? d : put(at, lines[at].indexOf(imported), imported.length);
+  }
+  return d;
+}
+
 /**
  * `lexlean({ dir, args, overlay })` runs the pinned LexLean over the project at `dir` of the person's workspace and
  * gives { code, stdout, stderr, model } or null where there is no project. `explain(codes)` gives { explanations }.
@@ -38,11 +75,11 @@ export function editorCheck({ lexlean, explain, projectOf }) {
     }
     const diagnostics = list.map((d) => {
       const at = d.primary ?? {};
-      return {
+      return placed({
         path: joined(dir, ran.model, String(at.path ?? "")), code: String(d.code ?? ""), severity: d.severity === "warning" ? "warning" : "error", message: String(d.message ?? ""),
         line: at.line_start | 0 || 1, column: at.column_start | 0 || 1, endLine: at.line_end | 0 || at.line_start | 0 || 1, endColumn: at.column_end | 0 || at.column_start | 0 || 1,
         explanation: meanings.get(d.code) ?? null,
-      };
+      }, rel, typeof text === "string" ? text : null);
     });
     return { checked: true, ok: result.success === true, modules: Array.isArray(result.modules) ? result.modules : [], diagnostics };
   };
