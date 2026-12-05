@@ -24,6 +24,9 @@ concurrency:
 defaults:
   run:
     working-directory: shell
+# The one test the browsers' `v64` part runs and their `rest` part skips, by its name.
+env:
+  V64: "x86-64 Linux boots on v64 to Alpine's root shell"
 jobs:
   plan:
     name: plan
@@ -132,9 +135,19 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # The x86-64 machine's boot to Alpine (test/browser.test.mjs, v64) takes about ten minutes alone, more than half
+      # of a browser's whole run, and the tests of that file run one after another: it gets a runner of its own in the
+      # two browsers that run it (WebKit skips it), and the rest run beside it, so a browser's wall time is the longer
+      # of the two, not their sum. Every test runs in exactly one part: `v64` asks for that one test by name, `rest`
+      # skips it by the same name.
       matrix:
-        browser: [chromium, firefox, webkit]
-    name: ${{ matrix.browser }}, online and offline
+        include:
+          - { browser: chromium, part: rest }
+          - { browser: chromium, part: v64 }
+          - { browser: firefox, part: rest }
+          - { browser: firefox, part: v64 }
+          - { browser: webkit, part: rest }
+    name: ${{ matrix.browser }}, online and offline${{ matrix.part == 'v64' && ', x86-64 machine' || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -218,9 +231,17 @@ jobs:
           npm install -g playwright@1.56.1
           npx playwright install --with-deps ${{ matrix.browser }}
       - name: The browser tests, in ${{ matrix.browser }}
+        if: matrix.part == 'rest'
         env:
           BROWSERS: ${{ matrix.browser }}
-        run: npm run test:browser
+        run: npm run test:browser -- "--test-skip-pattern=${V64}"
+      - name: The x86-64 machine's boot, in ${{ matrix.browser }}
+        if: matrix.part == 'v64'
+        env:
+          BROWSERS: ${{ matrix.browser }}
+        run: |
+          node frame/build.mjs && node bundle.mjs && node precache.mjs
+          node --test "--test-name-pattern=${V64}" test/browser.test.mjs
 
   # Phase 2's open budgets, measured under fixed throttling (measure-cold.mjs): a first open of an app under 200 KB in
   # 600 ms, and the same app opened again in 50 ms, at 50 Mbps down, 10 up, 40 ms round trip. Chromium only: Playwright

@@ -26,7 +26,7 @@ base=${BASE:-}
 repo=${REPO:-}
 out=${GITHUB_OUTPUT:-/dev/stdout}
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
-WHOLE=("chromium, online and offline" "firefox, online and offline" "webkit, online and offline" "shell")
+WHOLE=("chromium, online and offline" "chromium, online and offline, x86-64 machine" "firefox, online and offline" "firefox, online and offline, x86-64 machine" "webkit, online and offline" "shell")
 
 kappa=${KAPPA:-$(node "$(dirname "${BASH_SOURCE[0]}")/ci-kappa.mjs")}
 
