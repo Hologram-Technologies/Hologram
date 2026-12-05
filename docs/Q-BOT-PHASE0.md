@@ -13,6 +13,8 @@ The two desktops are not usable on any budget today:
 
 Most of that wait is the machine standing still while one 4 KiB piece after another is fetched over the network: 83 to 89 s of Alpine's 95 to 102 s. A return visit fetches 96 to 300 MB again, because nothing the page fetched by range is kept.
 
+On the three workloads, `debian` in Chromium is 13 to 44 times slower than this machine natively, and 260 times slower unpacking many small files (section 7).
+
 Of the "fully functional" list in section 7.0, two lines pass today (`systemctl is-system-running` answers `running`, and a file written to `/workspace` reaches the holospace's workspace) and one passes in part (a desktop opens). The rest fail or cannot run: the Debian image has no compiler, no Python, no git and no curl, and with no way out for the guest `apt-get update` answers 502.
 
 ## The machine
@@ -44,7 +46,7 @@ At the owner's request, the released objects of `debian`, `debian-desktop` and `
 
 Its public link, which does not expire, is `https://link.storjshare.io/raw/jwzzna5hwljfanr7jjkokbsxelsq/holo-linux/<64 hex>`. It answers with `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=31536000, immutable`, and served a 17 MB object in 1.0 s here. Every run below opened the page with `#kappa=` naming that folder, so Storj is the first place asked.
 
-- **One fault seen.** The first share link worked from 15:10 to about 15:19 UTC and then answered 403 "Access denied" to every object, while the bucket stayed intact. The owner made a second, then a third with no expiry. A watcher asked the third every minute from 15:26 to the end of the session, and it answered 200 every time.
+- **One fault seen.** The first share link worked from 15:10 to about 15:19 UTC and then answered 403 "Access denied" to every object, while the bucket stayed intact. The owner made a second, then a third with no expiry. A watcher asked the third once a minute from 15:26 to 20:40 UTC: it answered 200 all 318 times.
 - **Not changed.** `shell/machine/sources.json` is not changed by this work. Adding Storj to it is the owner's decision.
 
 ## Method
@@ -174,7 +176,17 @@ The repository's own CI run 47513051551 (main at f653241, 2026-12-05, GitHub's U
 
 ## 6. Firefox ESR inside `debianDesktop`
 
-Run in Chromium only. The snapshot already holds Firefox ESR open on its welcome page, drawn at the first frame (18 s). Restarted from root's shell, it had drawn no window 25 s later in either of two runs (screenshots kept with the results, not in the repository). The first timing loop looked for xdotool or xwininfo, which the image lacks, so its window times are void. A re-run that watches the screen itself was queued but had not finished when this was written. **Not settled:** Firefox ESR's start time and whether it loads a page. It cannot load a network page today: the guest's network refused all 3 connections it tried.
+**Firefox ESR does not start in usable time today. It loads no page, local or from the network.** Run in Chromium, two sessions, four restarts in all.
+
+- **From the snapshot.** The snapshot already holds Firefox ESR open on its welcome page. That page is drawn at the first frame (18 s), so a person sees a browser at once. It is a picture of the moment the machine was built: the guest's shell, and so anything typed, answers only minutes later (section 1).
+- **Restarted.** Firefox ESR was stopped from root's shell and started again with a local page (`file:///tmp/qb.html`), four times. Each time a `firefox-esr` process was running, and no window was drawn:
+  - 25 s later in each of the first two restarts;
+  - in the second session, within 5 minutes plus 30 s, measured as the first redraw of a third of the screen and confirmed by screenshots.
+- **Why.** The guest is mostly standing still. Its clock advanced about one minute over about fifteen minutes of wall time, because it waits on pieces fetched one at a time (section 1).
+- **A network page.** `firefox-esr http://example.com/` drew 64 KB in 90 s, which is no window. The guest's network refused 9 connections. With no router extension, the page cannot fetch for it (section 8).
+- **The bench's first loop is void.** It looked for `xdotool` or `xwininfo` to time the window, and the image has neither, nor `wmctrl` or `xprop`. The second session's loop watches the screen instead.
+
+The tab's largest process peaked at 4.6 GB with the desktop and Firefox ESR running.
 
 ## 7. Speed against native, three workloads in `debian`
 
@@ -186,12 +198,31 @@ Run in Chromium only. The snapshot already holds Firefox ESR open on its welcome
 | A Python loop | `perl loop.pl` | `loop.py`'s loop: three million iterations, sum 5999999 |
 | Unpack an archive | `tar xzf archive.tar.gz` | 400 files, 8.4 MB, 1.1 MB gzipped; `mkarchive.py` makes the same bytes every time |
 
-**Not measured in the guest.** The guest run of `image.sh` was queued in all three engines but had not finished when this was written. The native side is done:
+**The result.** `debian` runs these 13 to 44 times slower than this machine natively in Chromium, and 25 to 109 times slower in WebKit. Unpacking many small files is far slower still: 260 times in Chromium and 620 times in WebKit.
 
-| Native, five runs, median | perl loop | `tar xzf` | `gzip -9` |
+| Median of three, wall clock | perl loop | `tar xzf` | `gzip -9` |
 |---|---|---|---|
-| WSL2 Ubuntu (perl 5.40.1) | 167 ms | 30 ms | 994 ms |
-| Windows, Git Bash (perl 5.42.2) | 208 ms | 451 ms | 1,052 ms |
+| `debian` in Chromium | 9.8 s (9.0 to 17.7) | 7.4 s (7.3 to 9.2) | 15.1 s (14.7 to 17.2) |
+| `debian` in WebKit | 24.2 s (20.9 to 39.9) | 17.4 s (15.7 to 18.2) | 29.6 s (26.1 to 36.2) |
+| `debian` in Firefox | not measured | not measured | not measured |
+| Native, WSL2 Ubuntu (perl 5.40.1, gzip 1.14), two passes of five | 167 and 222 ms | 30 and 28 ms | 994 and 1,179 ms |
+| Native, Windows, Git Bash (perl 5.42.2, gzip 1.14), two passes of five | 208 and 259 ms | 451 and 396 ms | 1,052 and 1,452 ms |
+
+| Slower than native WSL2 by (second pass, same files) | perl loop | `tar xzf` | `gzip -9` |
+|---|---|---|---|
+| Chromium | 44 times | 263 times | 13 times |
+| WebKit | 109 times | 621 times | 25 times |
+
+**How the guest runs were timed:**
+
+- **By the page's wall clock.** Each workload was one shell line, timed by the page from typing it to its marker coming back. Typing an empty command (`true`) costs 21 ms in Chromium and 41 ms in WebKit, which is small against these times.
+- **Not by the guest's clock.** It counts emulated instructions, not real time: a first pass that timed itself inside the guest read about 950 s for work that took 177 s of wall time. That pass is discarded.
+- **The same inputs.** The guest's `archive.tar.gz` and `loop.pl` have the same SHA-256 as the native ones (`7ed1611d…`, `11bf4e40…`). The outputs matched too: 400 files, a 1,059,966-byte `gzip -9` output, and the sum 5999999.
+- **First runs are slower.** In each engine the first perl run is the slowest, plausibly code being compiled or pages arriving on first use.
+- **Firefox is not measured.** Copying the archive into the guest by typing it as base64 had not finished after 20 minutes in Firefox, so the run was stopped.
+- **Native, under load.** The native passes ran while the machine was loaded, the second beside a browser run, which is why the two passes differ.
+
+The unpack's ratio is the largest, plausibly because creating 400 files exercises the guest's kernel and its virtio disk more than its CPU. That is not verified.
 
 The guest's CPU reports SSE2 and nothing newer: no SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT or AVX. That is the x86-64-v1 baseline, as Holo Linux's `Kernel.Cpu` records. The guest has one CPU and 959 MB of RAM.
 
@@ -214,7 +245,7 @@ Run in `debian` from the page, in Chromium, Firefox and WebKit, with the same re
 | `git clone` over HTTPS | **not possible today** | no `git`, no `curl`, and no way out |
 | A file written in `/workspace` appears in the IDE | **pass, in part** | The guest wrote `/workspace/qbot-phase0.txt`; the page's workspace link (`shell/machine-workspace.mjs`) copied it out on its next pass (`copiedOut: 1`). That is the workspace the IDE opens, but the IDE itself was not opened to look. |
 | A desktop opens | **pass, slowly** | Both desktops draw their screens: Alpine's at 12 s, Debian's at 18 s. Their shells answer at 97 s and after more than 170 s. |
-| A browser in it loads a page | **not settled**: Firefox ESR shows its welcome page from the snapshot; a restarted one drew no window within 25 s; no network page can load (section 6) | |
+| A browser in it loads a page | **fail** | The snapshot shows Firefox ESR's welcome page as built. Restarted four times, Firefox ESR drew no window within 25 s to 5.5 minutes, and no network page can load (section 6). |
 | A sound plays | **fail** | no sound card: `/dev/snd` holds only `seq` and `timer`, there is no `/proc/asound/cards`, and no `aplay` |
 | All of it survives suspend, reload and resume | **not possible today** | the page that runs a named machine has no suspend (section 5) |
 
@@ -268,7 +299,8 @@ Phase 2 (the machine as Q's computer) was started on 2026-12-05 in its own sessi
 - **Suspend of a named machine.** There is no suspend for it (section 5). The console's local build also failed on the blocked gateway.
 - **The compile workload and the Python loop as asked.** There is no toolchain in the image (section 7).
 - **The desktops' click.** The "click answered" times only show that the screen changed after a right click; no menu was seen on screen.
-- **Firefox and WebKit desktops.** One run each, cold and warm; WebKit's Debian desktop failed with `space.failed` and its message was not captured.
+- **Firefox and WebKit desktops.** They ran one run each, cold and warm. WebKit's Debian desktop failed with `space.failed`, and its message was not captured; the bench now keeps it, but the re-run was stopped with the queue.
+- **Speed in Firefox.** Copying the workload archive into the guest by typing had not finished after 20 minutes, so the run was stopped.
 - **Clean conditions.** Every figure was taken while other sessions ran browser tests and builds on the same machine.
 - **The cause of Firefox's 70 s cold wake.** Not settled (section 1).
 
