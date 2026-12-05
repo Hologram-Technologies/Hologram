@@ -347,7 +347,7 @@ On 2026-12-05 the owner told the session that wrote this brief to "proceed with 
 |---|---|---|---|
 | B1 | Routines | Run only while Hologram is open on one of the person's devices. No relay. The answer to "while I am away" is a device the person leaves on, using the headless agent that exists (`shell/mcp-bridge/agent-cli.mjs`, `--background`) and capsules. A missed run happens once on the next open and says it was late | The only form with no server. Grok's own routines run late; an honest "late" is better than a hidden service |
 | B2 | Web actions | Order A, then C, then B. An extension is acceptable as an option the person adds, always labelled, never needed for anything in Phases 1 to 3 | A meets every constraint. C is the only fast path to arbitrary sites with no server |
-| B3 | Guest network | A machine may reach the internet through the page's own `fetch`, and through the optional labelled extension. No relay of ours. The `reach` word (HK-87) decides every connection and is wired into `shell/machine-net.mjs` first. This supersedes "no way out for a guest for now" (`docs/NET-KERNEL.md`, Q7) | A Linux that cannot `apt install` is not fully functional. The page already ends the guest's TLS; the decision only lacked its word |
+| B3 | Guest network | A machine may reach the internet through the page's own `fetch`, and through the optional labelled extension. No relay of ours. The `reach` word (HK-87) decides every connection and is wired into `shell/machine-net.mjs` first. This supersedes "no way out for a guest for now" (`docs/NET-KERNEL.md`, Q7); the owner confirmed it on 2026-12-05 | A Linux that cannot `apt install` is not fully functional. The page already ends the guest's TLS; the decision only lacked its word |
 | B4 | Cross-origin isolation | Do not move hosting. One thread by default, as `docs/ARCHITECTURE.md` and decision D3 say. In Phase 5, measure a machine page that the service worker serves with isolation headers, as an accelerator only. `VERIFY` that this works in each engine with the IDE frame present | Keeps GitHub Pages and Safari. Isolation stays optional and only accelerates |
 | B5 | Machines | One machine per person, shared by all their agents. Each agent gets its own terminal and working folder under `/workspace`. The machine is not a boundary and the interface says so. The boundary is each agent's grants, decided in the kernel | A second 1 GiB guest does not fit a tab. Grok makes the same choice |
 | B6 | Default machine | `debian` on the console. A desktop wakes only when a task needs a screen | Seconds instead of a desktop's wake; most work needs a shell |
@@ -364,7 +364,6 @@ On 2026-12-05 the owner told the session that wrote this brief to "proceed with 
 Still the owner's, and not blocking Phase 0 or Phase 1:
 
 - Accept the licence notice of B15.
-- Confirm B3 in review, since it reverses an earlier answer.
 - Set the absolute speed bar of B9 and confirm the budgets of B7 once measured.
 - Correct Holo Linux's README to match B8, in that repository.
 - Run Qortara's checks with its runtime; none was available to this session.

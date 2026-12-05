@@ -20,7 +20,8 @@
   {
    "id": "B3",
    "answer": "A machine may reach the internet through the page's own fetch and through the optional labelled extension, with every connection decided by the reach word (HK-87). No relay of ours.",
-   "supersedes": "docs/NET-KERNEL.md, Q7: no way out to the internet for a guest for now"
+   "supersedes": "docs/NET-KERNEL.md, Q7: no way out to the internet for a guest for now",
+   "confirmed": "The owner confirmed this answer individually in the same session on 2026-12-05, in the words 'Keep B3'."
   },
   {
    "id": "B4",
@@ -76,14 +77,12 @@
  ],
  "still_open": [
   "Owner's acceptance of the licence notice (B15); this cannot be delegated.",
-  "Owner's confirmation of B3 in review, since it reverses an earlier answer.",
   "The absolute speed bar (B9) and the budgets (B7), once Phase 0 has measured them.",
   "Holo Linux's README corrected to match B8, in Hologram-Technologies/holo-linux.",
   "Run Qortara's mandatory checks (repository-documents, architecture-index, all) with the Qortara runtime; none was available to the session."
  ],
  "owner_todo": [
   "Review B1 to B15 in the pull request and say if any should change.",
-  "Confirm B3.",
   "Accept the licence notice when it is drafted.",
   "Run Qortara's checks, then close this action with that evidence."
  ],
