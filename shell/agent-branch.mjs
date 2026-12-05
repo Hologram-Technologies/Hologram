@@ -209,6 +209,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     write: (path, bytes, { expect } = {}) => change("write", path, bytes, expect),
     remove: (path, { expect } = {}) => change("remove", path, null, expect),
     checkpoint, restore, diff, promote, undoPromote,
+    /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */
+    snapshot: keepLive,
     checkpoints: () => points.slice(),
   });
 }

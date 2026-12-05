@@ -23,7 +23,7 @@ export const RESOURCE = Object.freeze({
   "terminal.open": "terminal", "terminal.input": "terminal", "terminal.resize": "terminal", "terminal.close": "terminal",
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
-  "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai", "ai.undoPromote": "ai",
+  "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai", "ai.undoPromote": "ai", "ai.snapshotLive": "ai",
   "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.models": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai", "ai.trustProject": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
@@ -266,6 +266,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       return { answer: out.answer ?? null, turns: out.turns };
     }
     if (call === "ai.undoPromote") return ai.branch.undoPromote(String(o.undo ?? ""), { accept: o.accept === true });
+    if (call === "ai.snapshotLive") return { undo: await ai.branch.snapshot() };
     return ai.branch.promote({ accept: o.accept === true, only: Array.isArray(o.only) ? o.only.map(String) : null });
   }
   if (call === "storage.readFile") return space.storage.readFile(settingsPath(first));

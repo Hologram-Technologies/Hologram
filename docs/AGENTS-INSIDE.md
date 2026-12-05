@@ -600,6 +600,48 @@ doors (irreversible): make them slowly, deliberately, at the top.
   six-field card;
 - read-only held-out checks for `ui/`.
 
+## 8b. Converging to real time, fully automated
+
+**The loop:** intent, then Q, then a LexLean patch, then the check, then the projection, then the screen. Each step's
+cost was measured in this work (Chromium, warm unless said):
+
+| Step | Now | How it was measured | Path to real time |
+| --- | --- | --- | --- |
+| Apply a surface patch | 0.4 to 0.7 ms (p95) | stress test, 1,000 elements | done |
+| Write the module | 1.4 to 3.5 ms | stress test | write only the changed record (an incremental writer) |
+| LexLean check in the tab | 37 to 41 ms | live, Hologram's settings model | CL-38 to CL-40 delta check: 114 ms to 55 ms on MNIST so far, target under 50 ms |
+| Redraw one change | under 2 ms; under one frame at 5,000 elements | three browsers | done |
+| Model, first text (Featherless) | GLM-5.3-Flash 2.1 s; Qwen3-Coder-Next 2.8 s | live | κ-cached prompt prefixes (Q's rules and pack rarely change) |
+| Model, first token (in the tab) | 59 s cold; 1.25 s held; 1.29 s after a reload, the state restored by κ in 0.09 s | hologram-compute session, Chromium, one thread | keep the held state by κ across sessions; WebGPU and threads |
+| A whole edit by Q | 31 to 63 s | live, one read and one patch | most of this is the model's turn, not Hologram |
+
+**What makes it feel immediate:**
+1. **Optimistic two-way doors.** A look-and-feel patch is drawn within a frame, before its check, because it is a
+   two-way door. If the check refuses it, the health window rolls it back. One-way doors never run ahead.
+2. **Everything addressed by κ.** Prompts, prefixes, model states, modules and screens are named by their BLAKE3
+   label, so nothing is computed twice: a model state is restored by κ in 0.09 s, and an unchanged module is not
+   checked again.
+3. **Two models, by role.** A fast model makes the small structured patches (a surface edit is a few hundred tokens),
+   and a strong model plans and writes logic. Q picks them, as the helper roles in the Q harness session propose.
+4. **Fully automated within two-way doors.** Q writes, checks, projects and draws without asking, because every one of
+   those steps can be undone (HK-92). The person is asked only at a one-way door, which keeps the gate load low: the
+   lesson of "Software Factory to Solution Factory".
+5. **Self-improvement graded by checks Q cannot write.** Q's harness (prompts, skills, roles) is LexLean in `ui/` and
+   the agent project. A change to it is kept only when Lean proves the gates and a held-out scoreboard improves (the
+   AIDE² lesson), and the editor is measured apart from the target ("Waiting for Gödel").
+
+**VerdantUI, assessed for this goal:**
+- **Take:**
+  - the shape: propose, a proved rule decides, a grant, then it lands;
+  - the live updater's health window;
+  - one-way ratchets;
+  - the six-field approval card.
+- **Already done better here:**
+  - the facts are measured by the frame, not stated by the proposer;
+  - the quarantine survives a reload;
+  - reversibility is a typed fact that a proved word gates on (HK-92).
+- **Not to take:** self-attested checks and unchecked approver names.
+
 ## 9. Open decisions for the owner
 
 1. **The shell as a projection:** is the boundary right? Logic goes in LexLean and is projected; effects stay in a
