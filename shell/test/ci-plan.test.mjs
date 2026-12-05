@@ -23,7 +23,7 @@ const plan = (env) => {
   execFileSync(bash, [script.replace(/\\/g, "/")], { cwd: dir, env: { ...process.env, GITHUB_OUTPUT: out.replace(/\\/g, "/"), GITHUB_STEP_SUMMARY: "/dev/null", REPO: "o/r", PASSED: "", ...env } });
   return Object.fromEntries(execFileSync(bash, ["-c", `cat '${out.replace(/\\/g, "/")}'`], { encoding: "utf8" }).trim().split("\n").map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]));
 };
-const whole = (id, over = {}) => ["chromium, online and offline", "firefox, online and offline", "webkit, online and offline", "shell", "cold open and return, chromium, throttled"].map((name) => `${id}\t${name}\t${over[name] ?? "success"}`).join("\n");
+const whole = (id, over = {}) => ["chromium, online and offline", "chromium, online and offline, x86-64 machine", "firefox, online and offline", "firefox, online and offline, x86-64 machine", "webkit, online and offline", "shell", "cold open and return, chromium, throttled"].map((name) => `${id}\t${name}\t${over[name] ?? "success"}`).join("\n");
 
 // main, then a branch that holds main and adds a file; merged with a merge commit, the merge's tree is the branch's.
 git("init", "-q", "-b", "main");
