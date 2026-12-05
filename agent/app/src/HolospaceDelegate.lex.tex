@@ -18,6 +18,8 @@ definition{name: delegateToPeer, parameters: [], result: Nat, body: 1}
 
 definition{name: delegateToOther, parameters: [], result: Nat, body: 2}
 
+definition{name: delegateToTab, parameters: [], result: Nat, body: 3}
+
 definition{name: delegateGrantSubset, parameters: [], result: Nat, body: 0}
 
 definition{name: delegateGrantWider, parameters: [], result: Nat, body: 1}
@@ -84,7 +86,7 @@ definition{
   name: delegateParseTo,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x646576696365 : Bool) then (ctor Option.some [Nat] (delegateToDevice)) else (if (prim equal value 0x70656572 : Bool) then (ctor Option.some [Nat] (delegateToPeer)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (delegateToOther)) else (ctor Option.none [Nat]))))
+  body: (if (prim equal value 0x646576696365 : Bool) then (ctor Option.some [Nat] (delegateToDevice)) else (if (prim equal value 0x70656572 : Bool) then (ctor Option.some [Nat] (delegateToPeer)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (delegateToOther)) else (if (prim equal value 0x746162 : Bool) then (ctor Option.some [Nat] (delegateToTab)) else (ctor Option.none [Nat])))))
 }
 
 definition{
@@ -239,39 +241,74 @@ definition{
   name: delegateRule4,
   parameters: [request : DelegateRequest],
   result: Bool,
-  body: ((project request signature) =? (delegateSignatureInvalid))
+  body: (((project request to) =? (delegateToTab)) && ((project request stage) =? (delegateStageSend)))
 }
 
 definition{
   name: delegateRule5,
   parameters: [request : DelegateRequest],
   result: Bool,
-  body: ((project request signature) =? (delegateSignatureNone))
+  body: (((project request to) =? (delegateToTab)) && ((project request stage) =? (delegateStageRun)))
 }
 
 definition{
   name: delegateRule6,
   parameters: [request : DelegateRequest],
   result: Bool,
-  body: ((project request stage) =? (delegateStageSend))
+  body: (((project request to) =? (delegateToTab)) && ((project request shape) =? (delegateShapeOther)))
 }
 
 definition{
   name: delegateRule7,
   parameters: [request : DelegateRequest],
   result: Bool,
-  body: ((project request stage) =? (delegateStageRun))
+  body: (((project request to) =? (delegateToTab)) && ((project request proof) =? (delegateProofUnchecked)))
 }
 
 definition{
   name: delegateRule8,
   parameters: [request : DelegateRequest],
   result: Bool,
-  body: ((project request shape) =? (delegateShapeOther))
+  body: ((project request to) =? (delegateToTab))
 }
 
 definition{
   name: delegateRule9,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request signature) =? (delegateSignatureInvalid))
+}
+
+definition{
+  name: delegateRule10,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request signature) =? (delegateSignatureNone))
+}
+
+definition{
+  name: delegateRule11,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request stage) =? (delegateStageSend))
+}
+
+definition{
+  name: delegateRule12,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request stage) =? (delegateStageRun))
+}
+
+definition{
+  name: delegateRule13,
+  parameters: [request : DelegateRequest],
+  result: Bool,
+  body: ((project request shape) =? (delegateShapeOther))
+}
+
+definition{
+  name: delegateRule14,
   parameters: [request : DelegateRequest],
   result: Bool,
   body: (((project request to) =? (delegateToPeer)) && ((project request proof) =? (delegateProofUnchecked)))
@@ -281,7 +318,7 @@ definition{
   name: delegateJudge,
   parameters: [request : DelegateRequest],
   result: Nat,
-  body: (if (delegateRule1 request) then (delegateAnswerRefuse) else (if (delegateRule2 request) then (delegateAnswerRefuse) else (if (delegateRule3 request) then (delegateAnswerRefuse) else (if (delegateRule4 request) then (delegateAnswerRefuse) else (if (delegateRule5 request) then (delegateAnswerRefuse) else (if (delegateRule6 request) then (delegateAnswerSend) else (if (delegateRule7 request) then (delegateAnswerRun) else (if (delegateRule8 request) then (delegateAnswerRefuse) else (if (delegateRule9 request) then (delegateAnswerRefuse) else (delegateAnswerKeep))))))))))
+  body: (if (delegateRule1 request) then (delegateAnswerRefuse) else (if (delegateRule2 request) then (delegateAnswerRefuse) else (if (delegateRule3 request) then (delegateAnswerRefuse) else (if (delegateRule4 request) then (delegateAnswerSend) else (if (delegateRule5 request) then (delegateAnswerRun) else (if (delegateRule6 request) then (delegateAnswerRefuse) else (if (delegateRule7 request) then (delegateAnswerRefuse) else (if (delegateRule8 request) then (delegateAnswerKeep) else (if (delegateRule9 request) then (delegateAnswerRefuse) else (if (delegateRule10 request) then (delegateAnswerRefuse) else (if (delegateRule11 request) then (delegateAnswerSend) else (if (delegateRule12 request) then (delegateAnswerRun) else (if (delegateRule13 request) then (delegateAnswerRefuse) else (if (delegateRule14 request) then (delegateAnswerRefuse) else (delegateAnswerKeep)))))))))))))))
 }
 
 definition{

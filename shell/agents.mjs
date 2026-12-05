@@ -25,6 +25,9 @@ import { aside } from "./agents-aside.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
 import { projectIn } from "./toolchain.mjs";
+import { openPlugins } from "./agent-plugins.mjs";
+import { addSkill, openCatalogue } from "./agent-catalogue.mjs";
+import { ask as askWord } from "./agent-kernel.mjs";
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
@@ -44,7 +47,7 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
+const state = { HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, plugins: null, catalogue: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
 // The page's state is not offered as a global: the chat's frame is a page of this same origin, and a global would
 // put the vault and the store one property away from any script that ever ran there. A test on a loopback address
 // is given it, to read what the page did.
@@ -76,6 +79,41 @@ async function settingsFor(h, space) {
   return (await effectiveSettings({ kernels: h.kernels, store: h.store, space, settings: own, verify: async () => { throw new Error("no Prism ID"); }, origin: location.origin })).settings;
 }
 
+/**
+ * The person's plugins (agent-plugins.mjs), one registry for this page: kept in the settings given on this page, so
+ * every project has them, as it has the models granted here. Each is installed by the extend word on the person's yes.
+ */
+/** The catalogue (agent-catalogue.mjs), read from this site when first searched. */
+const catalogueOf = () => (state.catalogue ??= openCatalogue({ load: () => fetch(new URL("./catalogue.json", import.meta.url)).then((r) => r.json()) }));
+
+/** The skills the person added (AI settings, Skills): each one's text, from the store by its label, for every session. */
+async function skillsOf(h) {
+  const own = await readSettings(h.store, HOME);
+  const out = [];
+  for (const k of own?.skills ?? []) {
+    const bytes = await h.store.getBlob(k.label);
+    if (bytes && labelOf(bytes) === k.label) out.push({ name: k.name, description: k.description ?? "", text: new TextDecoder().decode(bytes) });
+  }
+  return out;
+}
+
+/** The person's Add on a catalogue skill: fetched at its pin and decided by the kernel's words (agent-catalogue.mjs). */
+async function addSkillNamed(h, name) {
+  const record = await catalogueOf().find("skill", name);
+  if (!record) return { answer: "missing", why: `${name} is not in the catalogue` };
+  const own = await readSettings(h.store, HOME);
+  return addSkill({ kernels: h.kernels, store: h.store, record, privacy: own?.privacy ?? "open", ask: askWord });
+}
+
+async function pluginsOf(h) {
+  return (state.plugins ??= (async () => {
+    const own = await readSettings(h.store, HOME);
+    return openPlugins({ kernels: h.kernels, store: h.store, records: own?.plugins ?? [],
+      settings: async () => { const s = await readSettings(h.store, HOME); return { allowed: s?.allowed ?? "write", hosts: s?.web?.hosts ?? [], trust: "granted" }; },
+      onChange: async (records) => { const s = await readSettings(h.store, HOME); if (s) await writeSettings(h.store, HOME, { ...s, plugins: records }); } });
+  })());
+}
+
 /** A project of the person's, begun here (id given: one begun before) and, when new, started with prism-code's init. */
 async function projectFor(id, firstWords) {
   const h = await library();
@@ -101,8 +139,9 @@ async function projectFor(id, firstWords) {
     remember([{ id, name, at: Date.now(), chats: [] }, ...remembered().filter((p) => p.id !== id)]);
   }
   // The agent's verbs run in a project holospace of its own, never in the person's workspace (agent-host.mjs execFor).
+  // Each branch has one of its own (Q's and each helper's), so one branch's files never reach another's verbs.
   const execFor = async (branch) => {
-    const own = labelOf(enc.encode(`holospace/agent-project/1 ${space.id}`)).slice("blake3:".length);
+    const own = labelOf(enc.encode(`holospace/agent-project/1 ${space.id}${branch.repository === "agent/ide" ? "" : ` ${branch.repository}`}`)).slice("blake3:".length);
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${own}"\n`) } });
     return prismExec({ project, shell: project.shell({ toolchain: state.toolchain }), branch });
   };
@@ -115,7 +154,8 @@ async function projectFor(id, firstWords) {
   };
   const check = editorCheck({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), explain: (codes) => state.toolchain.explain(codes), projectOf });
   const setTrust = trustSetter(h, space);
-  const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check });
+  const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check,
+    plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   return { id, name, space, ai, live };
 }
@@ -310,6 +350,12 @@ async function fromPanel(m) {
     else if (m.type === "fork") { if (state.open) await door("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null); }
     else if (m.type === "forget") { if (state.open) await door("ai.forget", { chat: m.chat }).catch(() => null); }
     else if (m.type === "consent") await door("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
+    // Q's helpers, as Cursor shows background agents: kept (merged into Q's branch) or undone (discarded) by the person.
+    else if (m.type === "helper") { if (state.open) { const result = await door("ai.helpers", { action: m.action === "merge" ? "merge" : "discard", id: m.id }); post({ type: "helpers", helpers: await door("ai.helpers", {}), result }); await review(); } }
+    // "Save as skill": Q proposes one from the last run that finished; the person's yes keeps it (after its checks pass).
+    else if (m.type === "helpers") { if (state.open) post({ type: "helpers", helpers: await door("ai.helpers", {}) }); }
+    else if (m.type === "learn") { if (state.open) post({ type: "skill", proposal: await door("ai.learn", { model: m.model }) }); }
+    else if (m.type === "adopt") { if (state.open) post({ type: "skill", adopted: await door("ai.adopt", { consent: m.consent === true }) }); }
     else if (m.type === "restore") { await door("ai.restore", { n: m.n }); await review(); }
     else if (m.type === "open" && state.open) window.open(`./space.html#new=${state.open.id}`, "_blank", "noopener");
   } catch (error) {
@@ -442,7 +488,7 @@ $("customize").addEventListener("click", async () => {
   settingsOpened ??= (async () => {
     const h = await library();
     const { agentPanel } = await import("./agent-panel.mjs");
-    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME });
+    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), addSkill: (name) => addSkillNamed(h, name) });
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
 });
 $("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); });

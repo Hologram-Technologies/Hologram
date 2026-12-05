@@ -1,0 +1,6 @@
+name = "PrismSurfaceKit"
+version = "0.1.0"
+defaultTargets = ["PrismSurfaceKit"]
+
+[[lean_lib]]
+name = "PrismSurfaceKit"
