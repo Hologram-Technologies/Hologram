@@ -27,7 +27,7 @@ const sseOf = (events) => events.map((d) => `event: ${d.type}\ndata: ${JSON.stri
 const textReply = (text) => sseOf([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } }, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 5 } }]);
 const toolReply = (id, name, input) => sseOf([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } }, { type: "content_block_start", index: 0, content_block: { type: "tool_use", id, name } }, { type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 5 } }]);
 const newStore = () => openStore(memoryBacking(new Map()), kernels);
-const AGENT = { name: "Scout helper", role: "Reads the project and says what it found.", effect: "write", hosts: [], memory: "own" };
+const AGENT = { name: "Scout helper", role: "Reads the project and says what it found.", effect: "write", hosts: [], memory: "own", model: "" };
 
 // ---- a named agent is a LexLean module ---------------------------------------------------------------------------------
 test("a named agent: the writer's module reads back as itself, and anything else is refused", () => {
@@ -344,4 +344,40 @@ test("the desk's words are the model's: read in the writer's form, each key once
   assert.equal(sayWith(DESK, "no.such.key"), "no.such.key", "a key the model does not hold is never guessed");
   // On screen the word is agent: no word of the desk says bot.
   assert.deepEqual(words.filter((w) => /\bbots?\b/i.test(w.text)), []);
+});
+
+// ---- the agent's details: what it may hold, and its model (B11) --------------------------------------------------------
+test("details: an agent's model is one the person granted, or Q's own; changing it is the roster word's, on the person's yes", async () => {
+  // The model is part of the module, and none is Q's own.
+  const withModel = { ...AGENT, model: "claude-sonnet-5-5" };
+  assert.deepEqual(readAgent(writeAgent(withModel)), withModel);
+  assert.equal(readAgent(writeAgent({ ...AGENT, model: "" })).model, "");
+  // A model the person did not grant is wider than Q holds.
+  const q = { allowed: "write", hosts: [], models: ["claude-sonnet-5-5"] };
+  assert.equal(reachFact(withModel, q), "within");
+  assert.equal(reachFact({ ...AGENT, model: "ungranted" }, q), "wider");
+  const w = rosterWorld({ q });
+  const made = await w.roster.create({ name: "Ada" });
+  assert.equal((await w.read(made.agent.id)).model, "", "a new agent uses Q's model");
+  assert.equal((await w.roster.grant(made.agent.id, { effect: "write", model: "ungranted" }, { consent: true, read: w.read })).answer, "wider");
+  assert.equal((await w.roster.grant(made.agent.id, { effect: "read", model: "claude-sonnet-5-5" }, { read: w.read })).answer, "ask", "only on the person's yes");
+  assert.equal((await w.roster.grant(made.agent.id, { effect: "read", model: "claude-sonnet-5-5" }, { consent: true, read: w.read })).answer, "allow");
+  assert.deepEqual(await w.read(made.agent.id), { name: "Ada", role: "", effect: "read", hosts: [], memory: "own", model: "claude-sonnet-5-5" });
+  assert.equal(classWithin(await w.read(made.agent.id), "write"), "read", "its sessions now only read");
+  for (const key of ["agents.details", "agents.holds", "agents.holds.read", "agents.holds.write", "agents.model", "agents.model.q", "agents.details.hint", "restore.stopped"]) assert.ok(DESK[key], key);
+});
+
+test("a run that stopped before it answered is kept as an exchange, and comes back after a reload as stopped", async () => {
+  const first = await world([textReply("Going.")]);
+  await first.s.chat("Hello?", { chat: "c-2" });
+  // The person's Stop, at the first boundary: nothing was answered.
+  const out = await first.s.run("Rename every module.", { chat: "c-2", boundary: () => ({ stop: true }) });
+  assert.equal(out.stopped, "person");
+  // And a run cut off at its most turns.
+  const second = await world([toolReply("r1", "read_file", { path: "app/src/Game.lex.tex" })], first.store);
+  assert.equal((await second.s.run("Read the game.", { chat: "c-3", maxTurns: 1 })).stopped, "maxTurns");
+  const restored = await (await world([], first.store)).s.restore();
+  const by = Object.fromEntries(restored.map((c) => [c.chat, c.turns.map((x) => [x.person, x.stopped ?? null])]));
+  assert.deepEqual(by, { "c-2": [["Hello?", null], ["Rename every module.", "person"]], "c-3": [["Read the game.", "maxTurns"]] });
+  assert.deepEqual(restored.find((c) => c.chat === "c-3").turns[0].steps.map((x) => x.name), ["read_file"]);
 });

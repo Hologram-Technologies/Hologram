@@ -198,7 +198,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     });
     return box;
   }
-  if (hold && typeof window !== "undefined") window.addEventListener("blur", () => { if (appFrame && document.activeElement === appFrame && hold.holder("view") !== "person") hold.personInput("view"); });
+  // A press or a key inside the app takes it too: the page hears it from the View itself (view.mjs serveTouched).
 
   // ---- following the agent ------------------------------------------------------------------------------------------
   const wide = () => (typeof matchMedia === "function" ? matchMedia("(min-width: 60.01rem)").matches : true);

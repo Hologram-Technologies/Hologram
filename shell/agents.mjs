@@ -177,10 +177,12 @@ async function mountApp(frame) {
   const opened = await state.h.open(new Uint8Array(bytes));
   if (opened.verdict !== "verified") return { shown: false, why: "blocked" };
   if (!opened.view) return { shown: false, why: "none" };
-  const { driveView, mountView, serveHeight, serveIntents, viewDocument, viewFiles } = await import("./view.mjs");
+  const { driveView, mountView, serveIntents, serveTouched, viewDocument, viewFiles } = await import("./view.mjs");
   const runner = state.h.run(opened);
   project.desk.stopView?.();
-  const stops = [serveIntents(frame, async (request) => (await runner.step(request)).at(-1) ?? "")];
+  const stops = [serveIntents(frame, async (request) => (await runner.step(request)).at(-1) ?? ""),
+    // The person's own press or key in the app takes it (the hold word decides): Q's next input there is refused.
+    serveTouched(frame, () => { if (project.desk.hold.holder("view") !== "person") project.desk.hold.personInput("view"); })];
   project.desk.stopView = () => { for (const stop of stops) stop?.(); };
   await mountView(frame, viewDocument(viewFiles(opened.view), { local: {} }));
   project.desk.frame = frame;
@@ -254,7 +256,9 @@ async function projectFor(id, firstWords) {
   // A named agent (agent-roster.mjs) is this project's own module: its name is who answers, and its class only narrows Q's.
   const entry = remembered().find((p) => p.id === id);
   const named = entry?.agent ? await space.workspace.readFile(pathOf(entry.name)).then((bytes) => readAgent(new TextDecoder().decode(bytes)), () => null) : null;
-  const settingsNow = async () => { const s = await settingsFor(h, space.id); return s && named ? { ...s, allowed: classWithin(named, s.allowed ?? "write"), agentName: named.name, agentRole: named.role } : s; };
+  // Read from the project each time it is asked: a change of the agent's details counts from its next request.
+  const box = { agent: named };
+  const settingsNow = async () => { const s = await settingsFor(h, space.id); const a = box.agent; return s && a ? { ...s, allowed: classWithin(a, s.allowed ?? "write"), agentName: a.name, agentRole: a.role } : s; };
   // LexLean on the person's own files as they stand (agent-lexlean.mjs), as the editor has it: for the File tab of
   // the right panel, and for Tab's check where an editor is attached. The project is the folder that holds a model.
   const projectOf = async (path) => {
@@ -273,7 +277,7 @@ async function projectFor(id, firstWords) {
     wrap: (tools, settings) => withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
-  return { id, name, space, ai, live, desk, library: openLibrary({ store: h.store, key: id }), agent: named };
+  return { id, name, space, ai, live, desk, library: openLibrary({ store: h.store, key: id }), get agent() { return box.agent; }, set agent(a) { box.agent = a; } };
 }
 
 // ---- the panel, served as the editor's extension serves it ----------------------------------------------------------
@@ -367,7 +371,7 @@ async function restoreChats() {
   if (state.early === project.id) { state.early = null; return; }
   state.early = null;
   state.restoring = { t0, chats: chats.length };
-  post({ type: "restore", chats: chats.filter((c) => c.chat), note: DESK["restore.note"], replace: true });
+  post({ type: "restore", chats: chats.filter((c) => c.chat), note: DESK["restore.note"], stopped: DESK["restore.stopped"], replace: true });
 }
 
 // A question handed over in the address (#ask=…): the desktop's Q sends what it cannot do itself here. It is put to
@@ -408,7 +412,8 @@ function place(m) {
 // Cursor's model picker: Auto, then every model granted in the AI settings, offered when the panel is ready and again
 // when the settings close (a model granted a moment ago is there). The one picked goes with each request; the session
 // calls it with its own key, or refuses a name it has no grant for.
-const picked = (m) => (typeof m.model === "string" && m.model !== "Auto" ? { model: m.model } : {});
+// A named agent with a model of its own (B11) uses it when the picker says Auto; a model picked for one request wins.
+const picked = (m) => (typeof m.model === "string" && m.model !== "Auto" ? { model: m.model } : state.open?.agent?.model ? { model: state.open.agent.model } : {});
 async function offerModels() {
   // In a project, the models its own session may call (what the menu offers is what a request reaches); before one is
   // open, the person's own grants.
@@ -440,7 +445,7 @@ async function fromPanel(m) {
           const chats = await conversationsOf(h.store, transcriptOf(last)).catch(() => []);
           if (state.early !== last || state.open) return;
           state.restoring = { t0, chats: chats.length };
-          post({ type: "restore", chats: chats.filter((c) => c.chat), note: DESK["restore.note"], replace: true });
+          post({ type: "restore", chats: chats.filter((c) => c.chat), note: DESK["restore.note"], stopped: DESK["restore.stopped"], replace: true });
         }).catch(() => {});
         await choose(last);
       }
@@ -573,7 +578,7 @@ const agentsList = agentsSide({
   // A new agent begins as a project does, by init, under its own name; it is listed as an agent, not as a project.
   begin: async (name) => { await library(); const made = await projectFor("", name); remember(remembered().map((p) => (p.id === made.id ? { ...p, name, agent: { pinned: false } } : p))); return made; },
   project: async (id) => (state.open?.id === id ? state.open : projectFor(id, "")),
-  q: async () => { const s = await settingsFor(await library(), HOME).catch(() => null); return { allowed: s?.allowed ?? "write", hosts: s?.web?.hosts ?? [] }; },
+  q: async () => { const s = await settingsFor(await library(), HOME).catch(() => null); return { allowed: s?.allowed ?? "write", hosts: s?.web?.hosts ?? [], models: (s?.models ?? []).map((m) => m.model) }; },
   forget: (id) => forgetProject(id),
   menu: (button, groups) => openPick(button, { groups }),
   working: (id) => state.working.has(id),

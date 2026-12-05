@@ -73,7 +73,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The model's turns. Two of them wait for the person: the third until they have taken the terminal over, the
       // fourth until they have handed it back, so "mid-run" is a place in the run and not a race.
       const prompts = [];
-      const gate = { taken: defer(), back: defer() };
+      const gate = { taken: defer(), back: defer(), stop: defer() };
       let model = null;
       await context.route("https://api.anthropic.com/**", async (route) => {
         const request = route.request();
@@ -86,10 +86,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const turn = prompts.length;
         if (turn === 3) await gate.taken.wait;
         if (turn === 4) await gate.back.wait;
+        if (turn === 6) await gate.stop.wait;
         const text = turn === 1 ? reply([["r1", "read_file", { path: MODEL }]], "I will read the model.")
           : turn === 2 ? reply([["w1", "write_file", { path: MODEL, content: String(model).replace(BEFORE, THEOREM + BEFORE) }], ["b1", "prism.build", { dir: "." }]], "I will state the guarantee and build.")
           : turn === 3 ? reply([["c1", "prism.check", { dir: "." }]], "I will check it once more.")
           : turn === 4 ? reply([["c2", "prism.check", { dir: "." }]], "You hold the terminal. I will check when it is handed back.")
+          : turn === 6 ? reply([["r9", "read_file", { path: MODEL }]], "Reading it again.")
           : reply([], DONE);
         await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
       });
@@ -146,7 +148,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const said = await open.ai.check({ path: pathOf("Scout") });
         return { id: open.id, record: readAgent(text), checked: said.checked, ok: said.ok, path: pathOf("Scout") };
       });
-      assert.deepEqual(agent.record, { name: "Scout", role: "", effect: "write", hosts: [], memory: "own" });
+      assert.deepEqual(agent.record, { name: "Scout", role: "", effect: "write", hosts: [], memory: "own", model: "" });
       assert.deepEqual([agent.checked, agent.ok, agent.path], [true, true, "app/src/ScoutAgent.lex.tex"], "the module is a LexLean module LexLean accepts");
       // A second agent of that name is refused; the card closes with Escape.
       await page.click("#new-agent");
@@ -214,6 +216,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.fill(".aside-line", "lexlean --version");
       await page.press(".aside-line", "Enter");
       await page.waitForFunction(() => /\$ lexlean --version\nlexlean \d+\.\d+\.\d+/.test(document.querySelector(".aside-screen")?.textContent ?? ""), null, { timeout: 120_000, polling: 200 });
+      // What the tab's own LexLean says it is, recorded with the measurements (docs/Q-BOT-PHASE1.md, section 6).
+      measured.lexlean = (await page.textContent(".aside-screen")).match(/\$ lexlean --version\n([^\n]*)/)?.[1] ?? null;
 
       // ---- hand back: the run carries on and finishes -------------------------------------------------------------------
       await page.click('.aside-hold-act[data-act="handback"]');
@@ -235,7 +239,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await until("the built app to be shown", async () => (await page.getAttribute(".aside-app-tab", "data-shown").catch(() => null)) === "true", 300_000);
       assert.equal(await page.isVisible(".aside-app"), true);
       assert.deepEqual([await page.getAttribute('.aside-hold[data-hold="view"]', "data-holder"), await page.textContent('.aside-hold[data-hold="view"] .says')], ["agent", DESK["hold.agent.view"]]);
-      await page.click('.aside-hold[data-hold="view"] .aside-hold-act');
+      // A click inside the app is the person's input: it takes the app, with no press of Take over.
+      await page.frameLocator(".aside-app").locator("body").click();
       await until("the app to be the person's", async () => (await page.getAttribute('.aside-hold[data-hold="view"]', "data-holder")) === "person");
       // The agent's press on the app is refused while they hold it, and the terminal is still the agent's.
       const pressed = await home(async () => {
@@ -284,6 +289,21 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click('.aside-card[data-card="file"]');
       await until("the Library after the reload", async () => (await page.$$eval(".aside-library [data-made]", (all) => all.map((x) => `${x.dataset.made}:${x.dataset.state}`).join())) === `${MODEL}:kept`);
       await page.click(".aside-tab.active .x");
+
+      // ---- a run the person stops is there after a reload, as stopped ----------------------------------------------------
+      await after.locator("textarea").fill("Read the model again.");
+      await after.locator("textarea").press("Enter");
+      await until("the sixth turn to be asked", async () => prompts.length >= 6);
+      await after.locator(".send.stop").click();
+      gate.stop.go();
+      await until("the stop to be kept", () => home(async () => { const { conversationsOf } = await import("./agent-session.mjs"); const h = globalThis.holospaceHome.h; const id = globalThis.holospaceHome.open.id; return (await conversationsOf(h.store, `home-${id.slice(0, 40)}`)).some((c) => c.turns.some((x) => x.stopped === "person")); }), 120_000);
+      await page.reload();
+      await ready();
+      await until("the agent open again after the stop", () => home(() => globalThis.holospaceHome.open?.agent?.name === "Scout" && Number.isFinite(globalThis.holospaceHome.timings.restore)), 300_000);
+      const stoppedView = page.frameLocator("#chat");
+      await stoppedView.locator(".error", { hasText: DESK["restore.stopped"] }).waitFor({ timeout: 60_000 });
+      assert.deepEqual(await stoppedView.locator(".msg.user .text").allTextContents(), [TASK, "Read the model again."]);
+      assert.equal(prompts.length, 6, "the stopped run asked no more of the model");
 
       // ---- 375 px wide: the agents, and every tab of the panel -----------------------------------------------------------
       await page.setViewportSize({ width: 375, height: 740 });
@@ -337,11 +357,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const more = () => page.click(`#agents [aria-label="${DESK["agents.more"].replace("{name}", "Scout")}"], #agents .agent-more`);
       await more();
       await page.waitForSelector("#pick:not([hidden])");
-      assert.deepEqual(await page.$$eval("#pick .opt .name", (all) => all.map((x) => x.textContent)), [DESK["agents.rename"], DESK["agents.pin"], DESK["agents.delete"]]);
+      assert.deepEqual(await page.$$eval("#pick .opt .name", (all) => all.map((x) => x.textContent)), [DESK["agents.details"], DESK["agents.rename"], DESK["agents.pin"], DESK["agents.delete"]]);
       await page.locator("#pick .opt", { hasText: DESK["agents.pin"] }).click();
       await until("the pin", () => home(() => JSON.parse(localStorage.getItem("holospace-home-projects")).some((p) => p.agent?.pinned === true)));
       await more();
-      assert.deepEqual(await page.$$eval("#pick .opt .name", (all) => all.map((x) => x.textContent)), [DESK["agents.rename"], DESK["agents.unpin"], DESK["agents.delete"]]);
+      assert.deepEqual(await page.$$eval("#pick .opt .name", (all) => all.map((x) => x.textContent)), [DESK["agents.details"], DESK["agents.rename"], DESK["agents.unpin"], DESK["agents.delete"]]);
+      // Details: what it may hold, and its model. The choices are what Q holds and the models the person granted.
+      await page.locator("#pick .opt", { hasText: DESK["agents.details"] }).click();
+      await page.waitForSelector("#agent-details:not([hidden])");
+      assert.equal(await page.isHidden("#agent-name"), true);
+      assert.deepEqual(await page.$$eval("#agent-holds option", (all) => all.map((x) => [x.value, x.textContent])), [["read", DESK["agents.holds.read"]], ["write", DESK["agents.holds.write"]]]);
+      assert.deepEqual(await page.$$eval("#agent-model option", (all) => all.map((x) => [x.value, x.textContent])), [["", DESK["agents.model.q"]], ["m", "m"]]);
+      assert.deepEqual([await page.inputValue("#agent-holds"), await page.inputValue("#agent-model")], ["write", ""]);
+      await page.selectOption("#agent-holds", "read");
+      await page.selectOption("#agent-model", "m");
+      await page.click("#agent-yes");
+      await page.waitForSelector("#agent-card", { state: "hidden" });
+      const detailed = await home(async () => { const { readAgent, pathOf } = await import("./agent-roster.mjs"); const open = globalThis.holospaceHome.open; return { record: readAgent(new TextDecoder().decode(await open.space.workspace.readFile(pathOf("Scout")))), live: open.agent }; });
+      assert.deepEqual([detailed.record.effect, detailed.record.model, detailed.live.effect, detailed.live.model], ["read", "m", "read", "m"], "the module says so, LexLean accepted it, and the open agent works under it");
+      await more();
       await page.locator("#pick .opt", { hasText: DESK["agents.rename"] }).click();
       await page.waitForSelector("#agent-card:not([hidden])");
       assert.equal(await page.inputValue("#agent-name"), "Scout");

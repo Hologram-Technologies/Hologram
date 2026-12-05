@@ -109,7 +109,7 @@ Everything is in the existing home, panel and tabs (brief section 5). Nothing ne
 
 ## 4. Tests and measurements
 
-- **Node** (pinned agent kernel, recorded provider, no network): `test/q-desk.test.mjs` (13 tests),
+- **Node** (pinned agent kernel, recorded provider, no network): `test/q-desk.test.mjs` (15 tests), `test/lexlean-level.test.mjs` (1),
   `test/q-desk-kernel.test.mjs` (7), `test/kernels.test.mjs` (182, roster included), and the existing tests of every
   file changed.
 - **Browser:** `test/q-desk.browser.test.mjs`, one journey per engine, through `shell/test/run.mjs`:
@@ -124,11 +124,11 @@ WebKit 26.0 (Playwright 1.56.1); one run each, the model recorded, so the model'
 
 | Measure | Target | Chromium | Firefox | WebKit |
 | --- | --- | --- | --- | --- |
-| Home ready after load | none set | 288 ms | 233 ms | 370 ms |
-| Send to first word Q shows | none set | 244 ms | 939 ms | 941 ms |
-| Take-over to Q stopped (press to the hold word's answer) | under 100 ms | 1 ms | 2 ms | 6 ms |
-| Conversation restored (chain read to the panel drawn) | | 30 ms | 249 ms | 141 ms |
-| Conversation restored, from the reload's start | under 1 s / 2 s / 2 s | 239 ms | 791 ms | 516 ms |
+| Home ready after load | none set | 247 ms | 301 ms | 452 ms |
+| Send to first word Q shows | none set | 381 ms | 917 ms | 978 ms |
+| Take-over to Q stopped (press to the hold word's answer) | under 100 ms | 0.9 ms | under 1 ms | 15 ms |
+| Conversation restored (chain read to the panel drawn) | | 55 ms | 126 ms | 142 ms |
+| Conversation restored, from the reload's start | under 1 s / 2 s / 2 s | 271 ms | 665 ms | 481 ms |
 
 - **A miss, fixed.** The first full run restored the conversation 2,147 ms (Firefox) and 2,567 ms (WebKit) after the
   reload began, past the 2 s target: the page waited for the whole project to reopen (its files mirrored, its branch
@@ -142,18 +142,34 @@ WebKit 26.0 (Playwright 1.56.1); one run each, the model recorded, so the model'
 - **These are open figures, not proved,** and are not yet budgets in `model/ids.toml` (B7: a budget becomes a gate
   only after a measured run meets it).
 
-## 5. Not done
+## 5. Closed after the first review
 
-- **Changing what an agent may hold has no screen.** The roster word decides it (`grant`), and `openRoster().grant`
-  does it, tested in Node; the agent's details where a person would do it are not built. A new agent starts with Q's
-  class for the workspace and no host.
-- **Model override per agent (B11)** is not built: an agent uses Q's model and the existing picker.
+Each of these was listed as not done in the first version of this report, and is now built and tested.
+
+- **An agent's details** (Details in its menu): what it may hold (read the project, or change it) and its model (B11:
+  Q's model, or one the person granted). Only what Q holds now is offered, the roster word decides again on Save
+  (the person's fresh yes), and the module is rewritten and checked by LexLean. The open agent works under the new
+  details from its next request; a model picked for one request still wins over the agent's. The model is a field of
+  the agent's module, and the roster's `reach` counts it: a model the person did not grant is `wider`.
+- **A stopped run comes back after a reload.** A run the person stops, or one cut off at its most turns, is kept as an
+  exchange marked stopped, with what it said and the steps it took, and is shown after a reload as it was left.
+- **Clicking inside the app takes it over.** The View's own page (`view.mjs`, its shim) now tells the shell of the
+  person's press or key there (`holospaceTouched`, a trusted event only, at most one in 250 ms, nothing of what was
+  pressed), and the shell gives them the app's input by the hold word. The agent's driven presses are synthetic, so
+  they never take it. A View's script could send the same message; all it could do is take the input from the agent,
+  the safe way round. Focus was tried first and fails in Firefox, which tells the page no blur. The browser test now
+  clicks the app's own page, in three engines.
+- **Which LexLean checks a module in the tab** (`test/lexlean-level.test.mjs`): the pinned toolchain's own LexLean
+  says `lexlean 0.4.3`, the same in the page in three engines. It checks language 1.2: it accepts the agent's module in
+  init's language 1.2 project, and refuses a glossary version it lacks (LLR3001) and an unknown language (LLC0103), so
+  the acceptance is a check. "0.4.3" is LexLean's own release number, not the language level.
+
+## 6. Not done
+
 - **Memory per agent:** the module records `memory: own`, and each agent is a project of its own, so its memories are
   that project's. Nothing more is built (Phase 6).
-- **A run that stopped** (Stop, or the most turns) is not kept as an exchange, so it is not restored: only exchanges
-  that ended with an answer are.
-- **Clicking inside the app takes it over** only through the window losing focus to the app's frame; the browser test
-  uses the Take over button, so a click inside the frame is *not verified*. Typing in the terminal is tested.
+- **An agent's hosts** have no screen: none is offered until the egress word's hosts are granted to Q, and a new agent
+  starts with none.
 - **`lexlean_check`** is not put to the hold word: it reads, and runs in the agent's own project, not on the person's
   terminal.
 - **The budget can pass the limit by one call:** the word decides a spend from the most a call may write, and what the
@@ -162,18 +178,21 @@ WebKit 26.0 (Playwright 1.56.1); one run each, the model recorded, so the model'
 - **Phones** are not in Phase 1 (B13). Every tab works at 375 px in the three desktop engines.
 - **The Machine screen tab, `machine.*` tools, routines and notifications** are Phases 2 and 3.
 
-## 6. Not verified, and owner actions
+## 7. Owners, and what is not verified
 
-- **The LexLean session did not answer** which LexLean checks a 1.2 module in the tab (PR #95 saw 0.4.3, language
-  1.0). The agent's module was accepted by the page's pinned LexLean in all three engines, and by `prism-code build`
-  with Lean's kernel proving its theorem; whether that is language 1.2 in the tab is *not verified*.
-- **The Cursor parity and IDE workbench owner** did not answer. The session that wrote the brief and the Hologram
-  session said they have no open work on these files; the self-edit session listed the lines it changed in
-  `agents.mjs` and `agents-aside.mjs` (branch `claude/self-edit-stress-352c21`), and these changes keep to their own
-  lines there. `panel.js` changed in three small places (the step lines, a restored chat, a "restore" message); the
+- **Cursor parity and the IDE workbench:** owner not reachable. Its session (local_0a955240, "Cursor-parity prompt and
+  3-phase plan") is no longer listed; its last PR, #89, merged on 2026-12-05. The Hologram session asked that this be
+  recorded as not reachable, not as retired. The self-edit session (PR #100) has live work in `agents.mjs` and
+  `agents-aside.mjs`; this PR keeps to its own lines there, and that session is told when this lands. `panel.js`
+  changed in four small places (the step lines, a restored chat, a stopped run, a "restore" message); the
   extension's copy reaches Prism IDE only at its next pin.
+- **LexLean** (its coordinator session, 2026-12-05, from reading LexLean's v0.4.3 tag): 0.4.3 accepts languages 1.0,
+  1.1 and 1.2 per project, the level coming from the project's `lexlean.toml`, not from the binary; so "language 1.0"
+  in PR #95 was that project's declared level, not a ceiling. It did not inspect the wasm this page pins; the test above
+  does, and agrees.
 - **This stacks on PR #99 and PR #95.** PR #95's branch is merged in because Q's `prism.build` is refused in the page
-  without its one-line fix to `agent-host.mjs`.
-- **The agent kernel is re-pinned.** PR #97 (agents over MCP) drafts two agent-kernel words; whichever lands second
-  runs `node tools/derive.mjs --resolve` and `node tools/derive.mjs`.
-- **Qortara's checks** were not run: no runtime was available. Owner policy stays NOT_ESTABLISHED.
+  without its one-line fix to `agent-host.mjs`. Merging this carries both into `main`.
+- **The agent kernel is re-pinned.** PRs #96 and #97 add agent-kernel words (HK-94, HK-95); whichever lands second runs
+  `node tools/derive.mjs --resolve` and `node tools/derive.mjs`. Their session was told.
+- **Qortara's checks were not run.** No Qortara runtime is installed on this machine or published to npm, so this
+  cannot be closed here. Owner policy stays NOT_ESTABLISHED; running them is the owner's open action.

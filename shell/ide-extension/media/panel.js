@@ -312,13 +312,15 @@
   // name, so a follow-up continues it; what was said, what was answered, and the steps taken, as cards. It is put
   // only while nothing runs: into a panel where nothing has been said, or, when the host says the panel now shows another
   // project (`replace`), in place of the chats that were open, which were the other project's.
-  function restoreChats(chats, note, replace = false) {
+  // A run that stopped before it answered comes back as it was left: what it said, its steps, and that it stopped.
+  function restoreChats(chats, note, replace = false, stopped = "") {
     const tabs = (Array.isArray(chats) ? chats : []).filter((c) => /^[A-Za-z0-9._:-]{1,64}$/.test(c?.chat ?? "") && Array.isArray(c.turns) && c.turns.length).slice(-8).map((c) => ({
       id: c.chat,
       title: ((t) => (t.length > 48 ? `${t.slice(0, 47)}…` : t))(String(c.turns[0].person ?? "") || "Chat"),
       thread: [...(typeof note === "string" && note ? [{ role: "note", text: note.slice(0, 200) }] : []), ...c.turns.flatMap((x, n) => [
         { role: "user", text: String(x.person ?? ""), pills: [], mode: "agent" },
-        { role: "assistant", text: String(x.answer ?? ""), calls: (Array.isArray(x.steps) ? x.steps : []).slice(0, 200).map((s, i) => ({ id: `kept-${n}-${i}`, name: String(s.name ?? ""), answer: String(s.answer ?? ""), input: {} })), grounding: null }])],
+        { role: "assistant", text: String(x.answer ?? ""), calls: (Array.isArray(x.steps) ? x.steps : []).slice(0, 200).map((s, i) => ({ id: `kept-${n}-${i}`, name: String(s.name ?? ""), answer: String(s.answer ?? ""), input: {} })), grounding: null },
+        ...(x.stopped ? [{ role: "error", text: String(stopped || `Stopped. What ${AGENT} wrote so far is on its branch, for you to keep or undo.`).slice(0, 200) }] : [])])],
     }));
     if (state.running == null && (replace === true || (tabs.length && state.tabs.every((x) => x.thread.length === 0)))) { state.tabs = tabs.length ? tabs : [newTab()]; state.tab = state.tabs.length - 1; state.pills = []; state.review = []; state.kept = false; state.helpers = []; state.skill = null; paint(); drawThread(); }
     requestAnimationFrame(() => vscode.postMessage({ type: "restored", chats: tabs.length }));
@@ -611,7 +613,7 @@
     }
     if (m.type === "extensions") { const ok = (e) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(e?.name ?? ""); projectExtras = [...(Array.isArray(m.skills) ? m.skills : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "skill", name: e.name }, does: String(e.description ?? "").slice(0, 120) })), ...(Array.isArray(m.agents) ? m.agents : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "agent", name: e.name }, does: String(e.description ?? "").slice(0, 120) }))].slice(0, 60); }
     else if (m.type === "fill") { if (typeof m.text === "string") { input.value = m.text.slice(0, 10000); paint(); input.focus(); } }
-    else if (m.type === "restore") { restoreChats(m.chats, m.note, m.replace === true); }
+    else if (m.type === "restore") { restoreChats(m.chats, m.note, m.replace === true, typeof m.stopped === "string" ? m.stopped : ""); }
     else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.
     else if (m.type === "stop") { if (state.running) stop(); }

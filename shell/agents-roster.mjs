@@ -70,9 +70,14 @@ export function agentsSide({ list, card, kernels, remembered, remember, open, ch
   const title = el("h3", { id: "agent-card-title" });
   const field = el("input", { id: "agent-name", type: "text", maxlength: "30", autocomplete: "off", spellcheck: "false", "aria-labelledby": "agent-card-title" });
   const note = el("p", { id: "agent-note", role: "status" });
+  // The details: what the agent may hold, and its model (B11). Each choice offers only what Q holds now.
+  const holds = el("select", { id: "agent-holds", "aria-label": DESK["agents.holds"] });
+  const modelPick = el("select", { id: "agent-model", "aria-label": DESK["agents.model"] });
+  const details = el("div", { id: "agent-details", hidden: true },
+    el("label", {}, el("span", { text: DESK["agents.holds"] }), holds), el("label", {}, el("span", { text: DESK["agents.model"] }), modelPick));
   const yes = el("button", { id: "agent-yes", type: "button" });
   const no = el("button", { id: "agent-no", type: "button", text: DESK["agents.cancel"] });
-  card.replaceChildren(title, field, note, yes, no);
+  card.replaceChildren(title, field, details, note, yes, no);
   let act = null;
   const close = () => { card.hidden = true; act = null; };
   const refusal = (answer) => (answer === "unchecked" ? sayWith(DESK, "agents.unchecked", { name: field.value.trim() }) : DESK[`roster.${answer}`] ?? answer);
@@ -89,7 +94,8 @@ export function agentsSide({ list, card, kernels, remembered, remember, open, ch
   yes.addEventListener("click", submit);
   no.addEventListener("click", close);
   card.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } else if (event.key === "Escape") { event.preventDefault(); close(); } });
-  function ask({ heading, button, value = null, hint = "", run }) {
+  function ask({ heading, button, value = null, hint = "", run, detail = false }) {
+    details.hidden = !detail;
     title.textContent = heading;
     yes.textContent = button;
     field.hidden = value === null;
@@ -99,7 +105,7 @@ export function agentsSide({ list, card, kernels, remembered, remember, open, ch
     note.className = "";
     act = run;
     card.hidden = false;
-    (value === null ? no : field).focus();
+    (detail ? holds : value === null ? no : field).focus();
     if (value !== null) field.select();
   }
 
@@ -122,9 +128,27 @@ export function agentsSide({ list, card, kernels, remembered, remember, open, ch
     return out.answer === "allow" && open()?.id === a.id ? { ...out, go: "" } : out;
   } });
   const pin = async (a) => { await roster().pin(a.id, !a.pinned); changed(); };
+  /**
+   * Details: what the agent may hold (reading, or changing the project) and its model. The choices are only what Q
+   * holds now and the models the person granted, and the roster word decides again on Save, the person's fresh yes.
+   */
+  const detailsOf = async (a) => {
+    const [now, held] = await Promise.all([read(a.id), q()]);
+    holds.replaceChildren(...["read", "write"].filter((e) => e === "read" || held.allowed !== "read").map((e) => el("option", { value: e, text: DESK[`agents.holds.${e}`] })));
+    holds.value = now.effect;
+    modelPick.replaceChildren(el("option", { value: "", text: DESK["agents.model.q"] }), ...(held.models ?? []).map((m) => el("option", { value: m, text: m })));
+    modelPick.value = (held.models ?? []).includes(now.model) ? now.model : "";
+    ask({ heading: `${DESK["agents.details"]}: ${a.name}`, button: DESK["agents.save"], hint: DESK["agents.details.hint"], detail: true, run: async () => {
+      const out = await roster().grant(a.id, { effect: holds.value, hosts: now.hosts, model: modelPick.value }, { consent: true, read });
+      // The open agent works under its new details from its next request.
+      if (out.answer === "allow" && open()?.id === a.id) open().agent = await read(a.id);
+      return out;
+    } });
+  };
 
   /** What an agent's menu offers, as the page's picker takes it. */
   const actions = (a) => [{ title: a.name, options: [
+    { name: DESK["agents.details"], icon: ICON.more, pick: () => detailsOf(a) },
     { name: DESK["agents.rename"], icon: ICON.edit, pick: () => rename(a) },
     { name: a.pinned ? DESK["agents.unpin"] : DESK["agents.pin"], icon: ICON.pin, pick: () => pin(a) },
     { name: DESK["agents.delete"], icon: ICON.trash, pick: () => remove(a) },

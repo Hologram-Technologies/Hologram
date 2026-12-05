@@ -15004,6 +15004,14 @@ var DESK = Object.freeze({
   "agents.more": "More for {name}",
   "agents.making": "Making {name}\u2026",
   "agents.unchecked": "{name} was not kept: LexLean refused its module.",
+  "agents.details": "Details",
+  "agents.holds": "It may",
+  "agents.holds.read": "Read the project",
+  "agents.holds.write": "Change the project",
+  "agents.model": "Model",
+  "agents.model.q": "Q's model",
+  "agents.details.hint": "Never more than Q holds. Saving is your yes.",
+  "restore.stopped": "Stopped before it answered. What it wrote is on its branch.",
   "hold.take": "Take over",
   "hold.back": "Hand back",
   "hold.agent.terminal": "Q may type here. Type or press Take over and it stops.",
@@ -15160,7 +15168,7 @@ async function conversationsOf(store, session) {
     if (record?.schema !== SAID) continue;
     const name = chatNameOf(record.chat) ?? "";
     if (!byChat.has(name)) byChat.set(name, []);
-    byChat.get(name).push({ person: String(record.person ?? ""), answer: String(record.answer ?? ""), at: turn.at ?? null, steps: mine });
+    byChat.get(name).push({ person: String(record.person ?? ""), answer: String(record.answer ?? ""), at: turn.at ?? null, steps: mine, ...record.stopped === "person" || record.stopped === "maxTurns" ? { stopped: record.stopped } : {} });
   }
   return [...byChat].map(([chat, turns]) => ({ chat, turns }));
 }
@@ -15413,7 +15421,11 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
   }
   const forget = (chat2) => chats.delete(chatName(chat2) ?? "");
   const plain = (content) => typeof content === "string" ? content : (content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("\n");
-  const saidOf = async (chatId, person, answer) => (await store.putBlob(enc82.encode(JSON.stringify({ schema: SAID, chat: chatName(chatId), person: plain(person).slice(0, 2e4), answer: String(answer).slice(0, 2e5) })))).label;
+  const saidOf = async (chatId, person, answer, stopped = null) => (await store.putBlob(enc82.encode(JSON.stringify({ schema: SAID, chat: chatName(chatId), person: plain(person).slice(0, 2e4), answer: String(answer).slice(0, 2e5), ...stopped ? { stopped } : {} })))).label;
+  const keptStopped = async (chatId, goal, messages, stopped) => {
+    const said2 = messages.filter((m) => m.role === "assistant").map((m) => plain(m.content)).filter(Boolean).join("\n\n");
+    await t.append({ note: `run: stopped (${stopped})`, said: await saidOf(chatId, goal, said2, stopped), at: Date.now() });
+  };
   async function restore() {
     const found = await conversationsOf(store, session);
     for (const { chat: name, turns } of found) {
@@ -15521,6 +15533,7 @@ Predict their next edit in this file, usually the same change carried on somewhe
       const steer = boundary?.();
       if (steer?.stop) {
         keep2(chatId, messages);
+        await keptStopped(chatId, goal, messages, "person");
         return { answer: null, turns: turn, calls, stopped: "person" };
       }
       if (steer?.inject?.length) {
@@ -15585,6 +15598,7 @@ Predict their next edit in this file, usually the same change carried on somewhe
       messages.push({ role: "user", content: results.filter((r) => !r.within).map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
     }
     keep2(chatId, messages);
+    await keptStopped(chatId, goal, messages, "maxTurns");
     return { answer: null, turns: maxTurns, calls, gates, stopped: "maxTurns" };
   }
   const review = openReview({ kernels, branch, live, root });

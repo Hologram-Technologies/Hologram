@@ -50,7 +50,7 @@ export async function conversationsOf(store, session) {
     if (record?.schema !== SAID) continue;
     const name = chatNameOf(record.chat) ?? "";
     if (!byChat.has(name)) byChat.set(name, []);
-    byChat.get(name).push({ person: String(record.person ?? ""), answer: String(record.answer ?? ""), at: turn.at ?? null, steps: mine });
+    byChat.get(name).push({ person: String(record.person ?? ""), answer: String(record.answer ?? ""), at: turn.at ?? null, steps: mine, ...(record.stopped === "person" || record.stopped === "maxTurns" ? { stopped: record.stopped } : {}) });
   }
   return [...byChat].map(([chat, turns]) => ({ chat, turns }));
 }
@@ -341,7 +341,13 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // record's label. The transcript is a chain, so reading it back from its head gives every exchange in order, each
   // re-read by its label. Nothing the model was sent is rebuilt from a provider's request: the record is the page's own.
   const plain =(content) => (typeof content === "string" ? content : (content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("\n"));
-  const saidOf = async (chatId, person, answer) => (await store.putBlob(enc8.encode(JSON.stringify({ schema: SAID, chat: chatName(chatId), person: plain(person).slice(0, 20000), answer: String(answer).slice(0, 200000) })))).label;
+  const saidOf = async (chatId, person, answer, stopped = null) => (await store.putBlob(enc8.encode(JSON.stringify({ schema: SAID, chat: chatName(chatId), person: plain(person).slice(0, 20000), answer: String(answer).slice(0, 200000), ...(stopped ? { stopped } : {}) })))).label;
+  // A run that stopped before it answered (the person's Stop, or the most turns) is an exchange too: what the person
+  // asked, what was said on the way, and that it stopped, so it is there after a reload as it was before.
+  const keptStopped = async (chatId, goal, messages, stopped) => {
+    const said = messages.filter((m) => m.role === "assistant").map((m) => plain(m.content)).filter(Boolean).join("\n\n");
+    await t.append({ note: `run: stopped (${stopped})`, said: await saidOf(chatId, goal, said, stopped), at: Date.now() });
+  };
   /**
    * The conversations this session's transcript holds, oldest first: [{ chat, turns: [{ person, answer, at, steps }] }],
    * `steps` being the tool calls made on the way to that answer ({ name, answer }). A chat not in memory is given its
@@ -466,7 +472,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       // Between turns (agent-steer.mjs): the person's stop ends the run here, its branch as it is; what they sent
       // "now" joins the last message to the model, after the tools' results.
       const steer = boundary?.();
-      if (steer?.stop) { keep(chatId, messages); return { answer: null, turns: turn, calls, stopped: "person" }; }
+      if (steer?.stop) { keep(chatId, messages); await keptStopped(chatId, goal, messages, "person"); return { answer: null, turns: turn, calls, stopped: "person" }; }
       if (steer?.inject?.length) {
         const last = messages[messages.length - 1];
         if (typeof last.content === "string") last.content = [{ type: "text", text: last.content }];
@@ -529,6 +535,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       messages.push({ role: "user", content: results.filter((r) => !r.within).map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
     }
     keep(chatId, messages);
+    await keptStopped(chatId, goal, messages, "maxTurns");
     return { answer: null, turns: maxTurns, calls, gates, stopped: "maxTurns" };
   }
 
