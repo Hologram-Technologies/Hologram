@@ -97,9 +97,9 @@ export function placeNew(count, area) {
   return fit({ x: area.x + (area.w - w) / 2 + step, y: area.y + (area.h - h) / 2 + step - 12, w, h }, area);
 }
 
-export function startWindows({ layer, dock, onChange = () => {}, key = () => null }) {
-  // The space windows use: the screen below the bar, with a thin 4px margin.
-  const area = () => ({ x: 4, y: TOP + 4, w: innerWidth - 8, h: innerHeight - TOP - DOCK - 8 });
+export function startWindows({ layer, dock, onChange = () => {}, key = () => null, bar = () => TOP }) {
+  // The space windows use: the screen below the bar, with a thin 4px margin; with no bar (the homepage), all of it.
+  const area = () => { const top = bar(), m = top ? 4 : 0; return { x: m, y: top + m, w: innerWidth - 2 * m, h: innerHeight - top - DOCK - 2 * m }; };
   const open = new Map(); // id -> { el, frame, box, max, min, snap }
   let z = 10;
   const narrow = () => innerWidth < 720;
@@ -328,7 +328,14 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     if (!open.has(id)) {
       const win = make({ id, title, body, onClose }, null);
       // A window of a given size (a settings or an about window) opens centred, as such windows do.
-      if (size) { const a = area(); win.box = fit({ x: a.x + (a.w - size.w) / 2, y: a.y + Math.max(0, (a.h - size.h) / 2.4), w: size.w, h: size.h }, a); }
+      // `max`: the whole screen. `fit`: as tall as its content, so nothing in it scrolls (up to the screen's height).
+      if (size) {
+        const a = area();
+        let h = size.h;
+        if (size.fit) { Object.assign(win.el.style, { width: `${size.w}px`, height: "auto" }); h = win.el.offsetHeight || h; }
+        win.box = fit({ x: a.x + (a.w - size.w) / 2, y: a.y + Math.max(0, (a.h - h) / 2.4), w: size.w, h }, a);
+        if (size.max) win.max = true;
+      }
     }
     focus(id);
   };

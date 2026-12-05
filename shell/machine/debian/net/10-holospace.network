@@ -1,0 +1,6 @@
+# The machine's network card, on the NAT the page carries: its address by DHCP (10.0.2.15, gateway 10.0.2.2).
+[Match]
+Type=ether
+
+[Network]
+DHCP=ipv4

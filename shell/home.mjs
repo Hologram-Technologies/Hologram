@@ -18,7 +18,9 @@ import { startWindows } from "./wm.mjs";
 import { startDesk } from "./desk.mjs";
 import { startQ } from "./q.mjs";
 import { desktopLocks } from "./polite-locks.mjs";
-import { startPanels, PANELS } from "./panels.mjs";
+import { welcome } from "./lockscreen.mjs";
+import { paintAvatar } from "./login.mjs";
+import { startPanels, PANELS, BEFORE_SESSION } from "./panels.mjs";
 import { device, deviceRows } from "./device.mjs";
 import { startEnterprise } from "./enterprise.mjs";
 import { startFeedback } from "./feedback.mjs";
@@ -291,8 +293,9 @@ function boot() {
   let who = null; // the login state, as login.mjs last told it
   const keyOf = (now) => (now?.signedIn && now.account?.prism ? `holo.windows:${now.account.prism}` : null);
   const desktopKey = () => keyOf(who);
-  const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
+  const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, bar: () => (document.body.classList.contains("in-session") ? 32 : 0), onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
+  let wasIn = null;
   // The desktop's icons: apps, folders and a Trash, kept per account like the windows (desk.mjs).
   const desk = startDesk({
     layer: document.getElementById("desk"),
@@ -313,8 +316,17 @@ function boot() {
       who = now;
       // In a session (logged in, or a guest) the welcome steps away and the desktop is the person's own.
       const inSession = Boolean(now.signedIn || now.guest);
+      // Someone who has just come in from the sign-in screen sees a moment of Welcome, as on a computer.
+      if (inSession && wasIn === false && document.body.classList.contains("up")) {
+        welcome({ name: now.signedIn ? now.account.name : "Guest", paint: (el) => paintAvatar(el, now.signedIn ? now.account : null) });
+      }
+      wasIn = inSession;
+      // The Earth behind the sign-in page plays only there, and not for someone who asks for less motion.
+      const earth = document.getElementById("signin-video");
+      if (earth) { if (inSession || matchMedia("(prefers-reduced-motion: reduce)").matches) earth.pause(); else earth.play().catch(() => {}); }
       document.body.classList.toggle("in-session", inSession);
-      wallpaper.session(inSession);
+      // The wallpaper is there from the sign-in page on, and stays for the desktop.
+      wallpaper.session(true);
       desk.load();
       const where = keyOf(now);
       if (where && where !== restoredFor && document.body.classList.contains("up")) { restoredFor = where; windows.restore(); }
@@ -379,7 +391,50 @@ function boot() {
   startDesktop({ showLog: () => toggle(true), status: systemFacts });
   // The menus' own items open in windows of their own once the desktop is the person's (panels.mjs).
   const panels = startPanels({ windows, facts: systemFacts, prepare: { wallpaper: () => wallpaper.prepare() } });
-  const pop = (id) => { if (document.body.classList.contains("in-session") && PANELS[id]) panels.open(id); else try { document.getElementById(id).showPopover(); } catch { /* open */ } };
+  // About: five pages, each a screen, turned by its arrows, its dots or the arrow keys; never a scroll.
+  const turnAbout = (about, to) => {
+    const slides = [...about.querySelectorAll(".about-slide")];
+    const page = Math.max(0, Math.min(slides.length - 1, to));
+    about.dataset.page = String(page);
+    slides.forEach((slide, i) => { slide.hidden = i !== page; });
+    about.querySelectorAll(".about-dots button").forEach((dot, i) => dot.toggleAttribute("aria-current", i === page));
+    about.querySelector('[data-about="prev"]').disabled = page === 0;
+    about.querySelector('[data-about="next"]').disabled = page === slides.length - 1;
+  };
+  // Each page fits its window: the type steps down from its full size until nothing overflows, and back up when the
+  // window grows. Never below 60%; below that the window is too small to read in, and it scrolls instead.
+  const fitAbout = (about) => {
+    const box = about.closest(".panel-win");
+    if (!box || !box.clientHeight) return;
+    let k = 1;
+    about.style.setProperty("--k", "1");
+    while (box.scrollHeight > box.clientHeight + 1 && k > 0.6) { k = Math.round((k - 0.04) * 100) / 100; about.style.setProperty("--k", String(k)); }
+  };
+  const aboutPage = document.querySelector(".about");
+  if (aboutPage && typeof ResizeObserver === "function") new ResizeObserver(() => fitAbout(aboutPage)).observe(aboutPage);
+  document.addEventListener("click", (event) => {
+    const control = event.target.closest?.("[data-about]");
+    const about = control?.closest(".about");
+    if (!about) return;
+    const page = Number(about.dataset.page || 0), to = control.dataset.about;
+    turnAbout(about, to === "next" ? page + 1 : to === "prev" ? page - 1 : Number(to));
+    fitAbout(about);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const about = document.querySelector(".panel-about .about");
+    if (!about || about.closest(".win")?.hidden || event.target.closest?.("input, textarea")) return;
+    turnAbout(about, Number(about.dataset.page || 0) + (event.key === "ArrowRight" ? 1 : -1));
+    fitAbout(about);
+  });
+  // About's Open Hologram: the page closes, and the way in as a guest is taken, as on the homepage.
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest?.("[data-guest]")) return;
+    event.preventDefault();
+    windows.close("panel:about");
+    document.getElementById("cta-guest").click();
+  });
+  const pop = (id) => { if (PANELS[id] && (document.body.classList.contains("in-session") || BEFORE_SESSION.includes(id))) panels.open(id); else try { document.getElementById(id).showPopover(); } catch { /* open */ } };
   // Q, the voice assistant: its orb in the corner, and the desktop's acts in its hands (q.mjs).
   startQ({
     desktop: { windows, desk, wallpaper, panels, facts: systemFacts, pop, click: (selector) => document.querySelector(selector)?.click() },

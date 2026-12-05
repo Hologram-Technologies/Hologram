@@ -6,8 +6,12 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import * as zlib from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { fetchPinned, inlineSnippets, vmlinuxOf } from "../build-x64.mjs";
+import { machineNet } from "../../machine-net.mjs";
+import { guestTls } from "../../machine-tls.mjs";
+import { makeAuthority, pemOf } from "../../machine-ca.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -55,9 +59,41 @@ if (typeof machine.describeDevicesInAcpi === "function") machine.describeDevices
 else console.log("this emulator cannot describe its devices in ACPI: Debian's kernel will find no disk");
 // JIT_HEAT: the compiler tier on, code reached that many times run as WebAssembly (the page's own path).
 if (process.env.JIT_HEAT) machine.enableCompiledBlocks(Number(process.env.JIT_HEAT));
+// CENSUS=1: count, by why and by opcode, every instruction run outside a compiled block (the core's block census),
+// and write the ranking and the compiler tier's counts to census.json beside the console when the probe ends.
+if (process.env.CENSUS) machine.setBlockCensus(true);
+const census = async () => {
+  if (!process.env.CENSUS) return;
+  const rows = JSON.parse(machine.blockCensus());
+  const stats = JSON.parse(machine.blockStats());
+  await writeFile(process.env.CENSUS_OUT ?? join(folder, "census.json"), JSON.stringify({ stats, rows: rows.slice(0, 200) }, null, 1));
+  const total = rows.reduce((a, r) => a + r[2], 0);
+  console.log(`\n[probe: census: ${(stats.blockInsns / 1e9).toFixed(2)} billion instructions compiled of ${(stats.insns / 1e9).toFixed(2)}; outside blocks ${(total / 1e9).toFixed(2)} billion, top ${rows.slice(0, 12).map(([w, op, n]) => `${w}:${op.toString(16)}=${(100 * n / total).toFixed(1)}%`).join(" ")}]`);
+};
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
+// The machine's network as a page carries it (machine-net.mjs): HTTP on port 80, each request fetched over HTTPS
+// (Node minds no CORS, as the router extension does not), and HTTPS on port 443 ended by the page as each name, with
+// a certificate from this run's own authority (machine-ca.mjs, machine-tls.mjs), which the guest trusts once it runs
+// holospace-trust. No mirror: Debian's archive is signed, apt checks it.
+const authority = await makeAuthority();
+const net = typeof machine.egress_outbound === "function" ? machineNet({
+  send: (frame) => machine.egress_inbound(frame),
+  object: async () => { throw new Error("no mirror"); },
+  fetchOut: async (url, { method = "GET", headers, body } = {}) => {
+    const r = await fetch(url, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(120_000) });
+    return { status: r.status, statusText: r.statusText, headers: r.headers, body: new Uint8Array(await r.arrayBuffer()) };
+  },
+  tls: await guestTls(await readFile(at("../../machine-tls.wasm")), authority),
+  authority: pemOf(authority.cert),
+}) : null;
+const pumpNet = async () => {
+  if (!net) return;
+  for (let f = machine.egress_outbound(); f !== undefined; f = machine.egress_outbound()) net.frame(f);
+  await new Promise((done) => setImmediate(done));
+  while (net.pending > 0) await new Promise((done) => setTimeout(done, 2));
+};
 const started = performance.now();
 let out = "";
 let chunks = 0;
@@ -66,6 +102,7 @@ const until = async (what, from, seen) => {
   for (;;) {
     if (machine.run(CHUNK)) { await save(); throw new Error(`the machine halted before ${what}:\n${out.slice(-2000)}`); }
     chunks++;
+    await pumpNet();
     let delta = dec.decode(machine.terminal_delta());
     if (delta.includes("\u001b[6n")) { machine.feed_input(enc.encode("\u001b[1;1R")); delta = delta.replaceAll("\u001b[6n", ""); }
     if (delta) process.stdout.write(delta);
@@ -78,7 +115,9 @@ const until = async (what, from, seen) => {
 const ask = async (line, tag) => {
   const mark = out.length;
   machine.feed_input(enc.encode(`${line}; echo ${tag}-done\n`));
-  await until(tag, mark, (o) => new RegExp(`\\n${tag}-done\\r?\\n[^\\n]*# $`).test(o));
+  // Control codes dropped first: a command that prints nothing has its marker right after bash's ESC [?2004l, and a
+  // stray reply to the shell's cursor question may follow the prompt.
+  await until(tag, mark, (o) => new RegExp(`[\\r\\n]${tag}-done\\r?\\n[^\\n]*# R?$`).test(o.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")));
   return out.slice(mark);
 };
 
@@ -88,9 +127,91 @@ console.log(`\n[probe: login prompt after ${(login.instructions / 1e9).toFixed(1
 let mark = out.length;
 machine.feed_input(enc.encode("root\n"));
 await until("root's shell", mark, (o) => /\n[^\n]*# $/.test(o));
+// The clock, as the page sets it on resume: the guest starts in 1999, before Debian's signatures are valid.
+await ask(`date -s @${Math.floor(Date.now() / 1000)} >/dev/null`, "clock");
 await ask("stty cols 200; uname -r; uname -m; . /etc/os-release; echo $PRETTY_NAME $VERSION_CODENAME", "facts");
 await ask("systemctl is-system-running --wait", "verdict");
 await ask("systemctl --failed --no-pager --plain; for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do journalctl -b -u $u --no-pager | tail -15; done", "failed");
 await ask("systemd-analyze --no-pager; free -m; df -h /; cat /proc/cpuinfo | grep -m1 flags", "analyze");
 await save();
+
+// NET=1: Debian on the page's network: its address by DHCP, then apt from Debian's own archive over HTTP.
+if (process.env.NET) {
+  await ask("networkctl --no-pager status eth0 2>/dev/null | grep -E 'State|Address|Gateway' ; ip -br addr", "addr");
+  await ask("apt-get update -q 2>&1 | tail -3; echo apt-update-$?; apt-get install -y -q --no-install-recommends hello >/tmp/apt.log 2>&1; echo apt-install-$?; hello", "apt");
+  console.log(`
+[probe: network ${JSON.stringify(net?.stats)}]`);
+  await save();
+}
+
+// HTTPS=1 (with NET=1): the guest trusts the page's authority (holospace-trust, as at resume), then HTTPS to the web,
+// curl's own timings for each stage, and apt from Debian's archive over https.
+if (process.env.NET && process.env.HTTPS) {
+  await ask("holospace-trust; apt-get install -y -q --no-install-recommends curl >/tmp/curl.log 2>&1; echo curl-install-$?", "trust");
+  await ask("curl -sS https://example.com/ | head -c 200; echo; curl -sS -o /dev/null -w '%{http_code}\\n' https://deb.debian.org/debian/", "https");
+  await ask("curl -sS -o /dev/null -w 'connect %{time_connect} tls %{time_appconnect} first-byte %{time_starttransfer} total %{time_total}\\n' https://deb.debian.org/debian/", "timing");
+  await ask("sed -i 's#http://#https://#' /etc/apt/sources.list; apt-get update -q 2>&1 | tail -3; echo apt-https-$?", "apt-https");
+  console.log(`
+[probe: network ${JSON.stringify(net?.stats)}]`);
+  await save();
+}
+
+// DESKTOP=1: the desktop root's Xorg, panel and terminal started from root's shell as a person would, then Firefox
+// ESR opened on it; how many instructions each took, and the screen as it stood, as PNGs beside the console.
+if (process.env.DESKTOP) {
+  const covered = () => {
+    const mode = machine.displayMode();
+    if (!mode) return 0;
+    const [w, h, , line, first] = mode;
+    const fb = new Uint32Array(machine.framebuffer().slice().buffer);
+    let lit = 0;
+    for (let y = first; y < first + h; y += 4) for (let x = 0; x < w; x += 4) if (fb[y * line + x] & 0xffffff) lit++;
+    return lit / ((w / 4) * (h / 4));
+  };
+  const shot = async (name) => {
+    const [w, h, , line, first] = machine.displayMode();
+    const fb = new Uint32Array(machine.framebuffer().slice().buffer);
+    const raw = Buffer.alloc((w * 3 + 1) * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = fb[(first + y) * line + x], o = y * (w * 3 + 1) + 1 + x * 3;
+      raw[o] = (p >> 16) & 255; raw[o + 1] = (p >> 8) & 255; raw[o + 2] = p & 255;
+    }
+    const chunk = (type, data) => {
+      const head = Buffer.alloc(8); head.writeUInt32BE(data.length, 0); head.write(type, 4, "latin1");
+      const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(Buffer.concat([head.subarray(4), data])) >>> 0, 0);
+      return Buffer.concat([head, data, crc]);
+    };
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+    await writeFile(join(folder, `${name}.png`), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]));
+    console.log(`\n[probe: ${name}.png, ${w}x${h}]`);
+  };
+  // Run until the screen is drawn (`share` of it not black) and stays drawn for `settle` more instructions.
+  const draw = async (what, share, settle) => {
+    const from = chunks;
+    for (let i = 1; ; i++) {
+      await until(what, out.length, () => true);
+      if (i % 50 === 0 && covered() >= share) break;
+      if (performance.now() - started > LIMIT) throw new Error(`no ${what} after ${LIMIT / 60_000} minutes`);
+    }
+    const drawn = (chunks - from) * CHUNK;
+    for (let i = 0; i < settle / CHUNK; i++) await until(what, out.length, () => true);
+    console.log(`\n[probe: ${what} drawn after ${(drawn / 1e9).toFixed(1)} billion instructions, ${Math.round((performance.now() - started) / 1000)} s since boot]`);
+  };
+  await ask("(startx >/tmp/x.log 2>&1 &); echo started", "x");
+  // X is up when it answers (xset q), not when the screen is lit: a lean desktop's own pixels may be dark.
+  const xStarted = chunks;
+  await ask("for i in $(seq 1 600); do DISPLAY=:0 xset q >/dev/null 2>&1 && break; sleep 1; done; DISPLAY=:0 xset q >/dev/null 2>&1; echo x-up-$?; tail -3 /tmp/x.log", "xup");
+  console.log(`
+[probe: X answered ${((chunks - xStarted) * CHUNK / 1e9).toFixed(1)} billion instructions after startx]`);
+  await draw("the desktop", 0.5, 4e9);
+  await shot("desktop");
+  await ask("firefox-esr --version; (DISPLAY=:0 firefox-esr about:blank >/tmp/firefox.log 2>&1 &); echo opened", "firefox");
+  const before = chunks;
+  for (let i = 0; i < Number(process.env.FIREFOX_BILLIONS ?? 40) * 1e9 / CHUNK; i++) await until("Firefox", out.length, () => true);
+  console.log(`\n[probe: Firefox given ${((chunks - before) * CHUNK / 1e9).toFixed(0)} billion instructions]`);
+  await shot("firefox");
+  await ask("pgrep -a firefox | head -3; tail -5 /tmp/firefox.log; free -m; tail -3 /tmp/x.log", "after");
+  await save();
+}
+await census();
 console.log(`\n[probe: done in ${Math.round((performance.now() - started) / 1000)} s, ${(chunks * CHUNK / 1e9).toFixed(1)} billion instructions]`);
