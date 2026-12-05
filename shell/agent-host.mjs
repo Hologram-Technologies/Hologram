@@ -39,7 +39,9 @@ export async function mirrorOf(workspace, { root = "/workspace", limit = 20000 }
 export function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace", execFor = null, wrap = (tools) => tools }) {
   const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
   let made = null;
-  const exec = execFor ? async (line) => (await (made ??= Promise.resolve(execFor(branch)).catch((error) => { made = null; throw error; })))(line) : null;
+  // The options go with the line: `verb` says the line is a prism-code verb, whose writes are the toolchain's (HK-71).
+  // Dropped, every verb's own output (build's CONFORMANCE.md, init's template) was refused as the agent's write.
+  const exec = execFor ? async (line, options) => (await (made ??= Promise.resolve(execFor(branch)).catch((error) => { made = null; throw error; })))(line, options) : null;
   // `wrap` adds tools the page has and this module does not know of (the network's: agent-net.mjs; the app's View:
   // agent-drive.mjs). It is given the settings too, for a tool that follows the person's run mode.
   const tools = wrap(agentTools({ kernels, branch, store, root, exec, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] }), settings);

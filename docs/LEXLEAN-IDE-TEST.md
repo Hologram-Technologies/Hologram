@@ -1,0 +1,172 @@
+# LexLean in the IDE, tested: Q writes only the model, code is a projection (2026-12-05)
+
+The answer first. The rule holds: in a Prism project Q can write a LexLean module and nothing else, by any tool, and every refusal says why. The projection is a function of the model: the same model gave the same bytes twice, and in Chromium, Firefox and WebKit. It is not yet the default everywhere, not live in two of three engines, and what is called code in each language is a thin client around one WebAssembly guest, not the logic in that language. Two defects that broke Q's own loop in the shipped page were found and fixed here. Six gaps are held as to-do tests.
+
+Tested on `main` at 70ce8ea plus this branch, prism-code 0.11.14, one Windows 11 machine, Playwright 1.56.1 (its Chromium, Firefox and WebKit builds), and the desktop app's built-in Chromium against `shell/` served on localhost. Other sessions were working on the same machine, so every time below is an upper figure.
+
+## 1. What About promises
+
+From `shell/index.html` (`#about`); the published page at https://gethologram.ai carries the same sentences.
+
+- "Hologram is an operating system in your browser where AI agents never write code directly. They write a precise specification, a machine checks it with a mathematical proof, and the code follows from it."
+- "In Hologram, an agent does not edit code. It edits a model of your app in LexLean."
+- "The code is derived from the proved model, never written by hand or by an agent. That is not a guideline: it is a rule of Hologram's agent kernel, itself proved in Lean, and asked before every file an agent writes."
+- "From that same model, Hologram generates the code. Today that is typed code in JavaScript with TypeScript types, Rust and Python, each calling the one proved program rather than restating its logic."
+- "Agents will write and edit only verified specifications. Code in any language will be projected from them."
+- "Hologram is early. Today it proves models and generates typed code in the browser; certified code in any language is the road ahead."
+
+## 2. What the LexLean session said
+
+Nothing. The session named `LexLean` was asked at the start what it wants tested: which LexLean build prism-code 0.11.14 ships, which projections are certified, what real time can mean for each, and its known limits. The message was delivered to its inbox and was not answered by the time this was written. Silence is not agreement, so nothing below is attributed to it. No session named `Cursor` was listed, so none was told.
+
+What could be read without it:
+
+| Question | What was observed | Where |
+| --- | --- | --- |
+| The LexLean in the tab | `lexlean 0.4.3`, `language 1.0`, `variant check-only`, `lean4 v4.32.2` | `lexlean --version` in the page's shell |
+| The language of the models | the template uses glossaries at `@1.2.0`; the local LexLean gateway lists its profiles as language `1.2` | `app/src/App.lex.tex`; the gateway's profile list |
+| Semantic module format | `/2` in every holo prism-code 0.11.14 builds; LexLean main is at `/3` | `docs/KERNELS.md`, not re-checked against LexLean main |
+| Certified projections | none in the tab: `lexlean_export` answers that the production export "needs its full compiler and Lean, which do not run in a tab" | `shell/agent-tools.mjs` |
+| What the clients are | `shell/agent-project.mjs` calls them "Bindings: a typed client that calls the verified app. Not a projection of the model." | the shell's own words |
+
+Open for the LexLean session: why the tab's compiler says language 1.0 while the models and the gateway say 1.2, and whether that is a naming difference or a drift.
+
+## 3. Scenarios
+
+### 3.1 The default: where a build starts
+
+| Path | Lands in a LexLean model | Evidence |
+| --- | --- | --- |
+| Home, Continue as guest, one sentence in Q's composer ("Start from scratch") | yes: `init` writes `prism.toml`, `app/src/App.lex.tex`, the registers | built-in Chromium; `lexlean-projection.browser.test.mjs`, three engines |
+| Q's `prism.init` in an empty workspace | yes, as the toolchain's write | `agent-register.test.mjs` (existing) |
+| `init` typed in the Terminal | yes | `lexlean-derived.browser.test.mjs` |
+| The IDE link from Q's page (`space.html#new=<id>`) | yes: the same project | read in `agents.mjs` |
+| Code Editor on the desktop, Q's "open a new code editor", New Project (`space.html#new`) | no: an empty workspace under the starter app; no `prism.toml`, so the rule is in `open` mode and Q only reads | to-do test, three engines |
+| Open File, Open Link, another device | only if what is opened is a Prism project | read in `space.mjs` |
+| `project.html`, the SDK, a GitHub import | no: a plain code workspace | read in `project.mjs` |
+
+Pass for Q's own flow, with no setting touched. Fail as "every build": three entry points do not begin with a model.
+
+Also seen: with no model granted, the first sentence makes the project and then the chat says only "the model word answered invalid". It does not say that a model must be connected, or where.
+
+### 3.2 Q writes only the model
+
+The model was a recorded one behind the provider's address, as `agents.browser.test.mjs` uses; the only key was the test value `sk-test-not-real`. In the built-in Chromium the same tools were called directly from the page. The page offers no local model that can call tools.
+
+| Step | Result |
+| --- | --- |
+| Q adds a theorem to `app/src/App.lex.tex` | written on its branch |
+| `prism.register` APP-02 naming `App.answers_twice` | the toolchain writes `model/ids.toml` and the scenario |
+| `prism.build` | **failed on main**: "CONFORMANCE.md is not a LexLean module". Fixed here. Then: 2 theorems proved, 2 IDs, 1 vector |
+| Q's branch after | `App.lex.tex` (Q), `model/ids.toml`, `features/suites/app.feature`, `CONFORMANCE.md` (toolchain) |
+
+Sixteen attempts to write anything else, each refused with `agent.source`, in all three engines:
+
+| Attempt | Reason given |
+| --- | --- |
+| `write_file` or `delete_file` on `app/view/index.html`, `app/view/app.js` | "the app's page, which is code: an agent writes only LexLean modules" |
+| `write_file` `src/client.js`, `client.rs`, `client.py`, `CONFORMANCE.md` | "not a LexLean module" |
+| `write_file` `model/ids.toml`, `features/suites/app.feature`, `prism.toml` | "a register or manifest ... call prism.register" (the last clause added here) |
+| `write_file` under `.prism/generate/`, the built `.holo` | "derived from the model: change the model, and build or generate it again" |
+| `write_file` `template.lock`, `template-contract.json` | "not a LexLean module" (the `source` word answers before `door` is asked) |
+| `run_command` `echo x >` the page, a register | refused, and the file taken back out |
+| `run_command` `echo x >` a file under `.prism/` | **not refused on main**: the edit stayed. Fixed here |
+
+Pass after the two fixes. Not tested: a write inside one of Hologram's kernel projects, which is the `door` word's (`door.test.mjs`).
+
+### 3.3 Projection: the code is made again after each edit
+
+Q's path, by its tools (`write_file`, `prism.check`, `prism.build`, `prism.generate`), medians of 4 edits:
+
+| | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Edit to checked model | 1.5 s | 8.7 s | 8.2 s |
+| of which the check itself | 0.46 s | 0.41 s | 3.2 s |
+| Edit to built app | 2.8 s | 19 s | 13.6 s |
+| One client (js, rust or python), each | 1.4 to 1.7 s | 10.4 to 10.8 s | 6.5 to 6.8 s |
+
+Most of Q's time is not the toolchain. Each tool call copies the branch into the agent's project and reads every file of it back, one store request per file, before and after the line (`agent-prism.mjs`). In Firefox that is about 8 s around a 0.4 s check.
+
+The person's path, a save in the editor's page (`window.holospace.prepare`, what a save runs), medians of 5:
+
+| | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Edit to Lean's verdict (`latency.browser.test.mjs`) | 179 ms | 361 ms | 2.4 s |
+| Edit to checked, Terminal (`save-path.browser.test.mjs`) | 192 ms | 300 ms | 2.3 s |
+| Edit to the client in all three languages | 0.7 to 1.3 s | 4.3 s | 6.9 s |
+
+The figures to verify (507 ms, 1.86 s, 4.9 s) are out of date: 192 ms, 300 ms and 2.3 s now.
+
+| Check | Result |
+| --- | --- |
+| All three languages made again with no person or agent editing them | pass: 15 files at first, the 9 that carry the model after each edit |
+| Derived files read-only in the IDE and marked | pass by existing tests (`files.readonlyInclude` for `**/.prism/**`, the "Derived from the model" status item, the bridge's refusal); not re-run in a live workbench here |
+| The label on a derived file | always "not projected": nothing in the product supplies the facts for "bindings", "intact" or "projected" |
+| A hand edit through the IDE | refused by the bridge with the `source` word's answer (existing tests) |
+| A hand edit in the Terminal | fail: accepted with status 0; overwritten at the next derivation and nothing is said. To-do test |
+| The running app and its View updated after an edit | not live: the build is made ahead and kept, and the running app is replaced only when the person runs `build` and `run`. Read in `space.mjs`, not measured |
+| Q's derived files reach the person | no: they stay in the agent's own project; after Keep the person has the model and no client until their own page derives it |
+
+### 3.4 Fidelity: the projection is a function of the model
+
+| Check | Result |
+| --- | --- |
+| Same model, same bytes, twice (A, B, A, B) | pass: the holo's address and all 15 file labels equal, each engine |
+| Same model, same bytes, across engines | pass: Chromium, Firefox and WebKit equal |
+| A change to one module moves only what depends on it | pass: editing `App` changed `App`'s module κ and linked κ and no label of `Foundation.View.Text.V1.Model`; of the clients, the `world.*` bindings did not move |
+| The client answers what the vector says | pass: the generated JavaScript client, run in Node over the holo's guest, answers `hello` to `hello` |
+
+Not tested: a change to an imported module moving its importers' linked κ (the template's only imported modules are the toolchain's own). `prism-generate.json` names its files by SHA-256, not BLAKE3; the tool's report gives BLAKE3.
+
+### 3.5 The Cursor-like loop
+
+The sibling session measures this loop on Hologram's own model; only what bears on the projection was tested here.
+
+| Check | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Editor's LexLean check as one types (budget 300 ms) | 26 to 66 ms warm, 277 ms first | not measured | not measured |
+| Save to verdict (budget 300 ms) | 179 ms, pass | 361 ms, fail | 2.4 s, fail |
+| Save to regenerated code (budget 1 s) | 0.7 to 1.3 s, at the line | 4.3 s, fail | 6.9 s, fail |
+
+| Check | Result |
+| --- | --- |
+| A diagnostic on the right line | fail: a misspelt name on line 18 is reported at line 8, column 1, the module's first declaration. To-do test |
+| A failing theorem shown where it is stated | fail: `proof.rejected` has no file or line; `contract.theorem-unproved` points at the register's row. To-do test |
+| Cleared on the fix | pass in the editor's check |
+| Hunks kept or dropped, undo | not re-tested; `agents.browser.test.mjs`, `ide-panel.browser.test.mjs`, `agent-review.test.mjs` hold them |
+
+## 4. Fixed here
+
+| Defect | Fix | Test |
+| --- | --- | --- |
+| In the page, every prism-code verb Q ran was treated as Q's own command, so `prism.build` was refused for writing `CONFORMANCE.md`. Q could not build what it registered | `agent-host.mjs` passes the verb flag on (one line) | `agent-derived.test.mjs`; `lexlean-projection.browser.test.mjs` |
+| Q's `run_command` could change, plant or remove a file under `.prism/` in its project, and nothing refused it | `agent-prism.mjs` puts such a change to the `source` word and puts the file back | `agent-derived.test.mjs`; `lexlean-projection.browser.test.mjs` |
+| A refused register write told Q the person writes it, and not what Q can do | the reason now names `prism.register` | `lexlean-projection.browser.test.mjs` |
+
+No kernel pin, `.holo` or `kernel.json` was changed. `agent-page.bundle.mjs` is rebuilt from the changed sources.
+
+## 5. The gaps, furthest from the vision first
+
+1. **The code is not the model in each language.** A generated client is `invoke(request) -> bytes` around one WebAssembly guest: "the model describes no typed operations, so the client sends bytes". No logic is projected into JavaScript, Rust or Python, and nothing is certified. LexLean's certified Rust export does not run in a tab. This is the distance between today and "all code in any language will be a real time projection". Needs LexLean and prism-code, not the shell.
+2. **The View is hand-written code.** `app/view/index.html` and `app.js` come from the template and the build reports `"page": "authored"`. Q is refused there, so Q cannot change what the app looks like unless the app uses a surface module (`surface.patch`). The page is neither projected nor Q's to change.
+3. **Not the default for every build.** `space.html#new`, the desktop's Code Editor and New Project open an empty workspace. Q can only read there until someone runs `init`. To-do test.
+4. **Not live outside Chromium.** Save to regenerated code is 4.3 s in Firefox and 6.9 s in WebKit against a 1 s budget; WebKit's verdict alone is 2.4 s (no kept worker). On Q's path it is 9 to 19 s in Firefox, almost all of it file copying per tool call, which is the shell's to fix.
+5. **The running app does not follow the model.** After a save the build is ready and the app on screen is the old one until `build` and `run`.
+6. **Problems are shown in the wrong place.** A link error at the module's first declaration; a failed proof with no place at all. Both from the pinned toolchain. Two to-do tests.
+7. **A person can still edit derived code by hand in the Terminal**, and the overwrite is silent. To-do test. Needs the shell's write path to ask the `source` word; whether the word needs a new field for it was not determined.
+8. **Derived files are never labelled as what they are.** Every one reads "not projected", including the bindings.
+9. **Q's derived files do not reach the person**, and Q's registered claim is prose Q chose (already recorded in `CURSOR-PARITY.md`).
+10. **No model, no guidance.** The first message with no model granted answers "the model word answered invalid".
+11. **Tab completion and the next-edit suggestion** are a model's text inserted by the person's accept, in any file. Read in `agent-session.mjs`, not tested: the rule is asked for Q's writes, not for what a person accepts into a code file.
+12. **Two version questions for LexLean**: language 1.0 against 1.2, and semantic-module `/2` against `/3`.
+
+## 6. Tests added
+
+| File | Holds |
+| --- | --- |
+| `shell/test/agent-derived.test.mjs` | Q's command line cannot change a derived file; the page hands a verb on as a verb |
+| `shell/test/lexlean-projection.browser.test.mjs` | scenarios 1 to 4 on Q's path in three engines, and equal bytes across them |
+| `shell/test/lexlean-derived.browser.test.mjs` | the person's save derives every client again; to-do: Terminal hand edit, `#new` |
+| `shell/test/lexlean-places.test.mjs` | to-do: a diagnostic on its line, a failed theorem where it is stated |
+
+Run one with `BROWSERS=chromium node --test test/lexlean-projection.browser.test.mjs` from `shell/`, after `npm run precache`.
