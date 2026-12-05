@@ -489,6 +489,81 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
 
 All of it is independent of `ts-std`, because a surface is data the model holds, not projected code.
 
+## 8a. Safe self-editing: two-way doors (VerdantUI's lessons, and Bezos's rule)
+
+The aim: Hologram can be developed, improved and edited from inside Hologram, fast, through Q and a Cursor-like
+panel, without breaking its core or doing anything that cannot be undone.
+
+**What VerdantUI does** (read: afflom/VerdantUI at `0ba406c`, v0.18.31):
+- **The loop.** An agent proposes through a closed Studio API (`scripts/verdant-host.ts`; DEC-023). The on-device
+  model emits weights JSON, never code (DEC-009). Proved rules decide (`app/src/VerdantUI/StudioApi.lex.tex`, such as
+  `proposal_promotion_requires_maintainer_grant`), and only the maintainer promotes.
+- **Branches only.** Agents write only `refs/heads/<agent>/...`, and main needs a steward grant
+  (`scripts/verdant-forge-bridge.ts`).
+- **Rollback.** After a live swap there is a 3-second health window. One previous good version is kept, and a
+  failing one is quarantined (`src/engine/verdantLiveUpdater.ts`).
+- **Staged rollout.** Canary, then staged, then general, advancing only on "healthy" receipts that carry increasing
+  numbers (`verdantReleaseDeployer.ts`).
+- **One-way ratchets.** A frozen core (`src/main.tsx`), parts whose ceilings only tighten (`verdantStewardship.ts`),
+  locked IDs, and gates that must first reject a planted defect (`scripts/ratchet-gate.ts`).
+- **Weak spots, to fix rather than copy:**
+  - proposals record their own `checksPassed: true`;
+  - the approver's identity is an unchecked string;
+  - the facts the rules decide on default to true;
+  - quarantine lives in memory only;
+  - "reversible" is free text shown to the approver, never gated;
+  - the proposer writes its own probes.
+
+**Bezos's rule.** Most decisions are two-way doors (reversible): make them fast, close to the work. A few are one-way
+doors (irreversible): make them slowly, deliberately, at the top.
+
+**The design for Hologram:**
+1. **Reversibility is a typed fact, and the frame measures it, never Q.**
+   - **Two-way doors:**
+     - every write and checkpoint on Q's branch;
+     - restoring a checkpoint;
+     - promoting to the live tree, now that each promote keeps the live tree's κ snapshot just before it, so Undo
+       Promote restores it exactly;
+     - a surface or UI change, which the live updater can roll back.
+   - **One-way doors:**
+     - anything that leaves the device: share, publish to IPFS, a push to GitHub's main, a merge;
+     - deleting the person's data with no snapshot;
+     - changing or revealing a key;
+     - changing the frozen core: the kernel words (`agent/`, `voice/`, `net/`), the renderer and `ui-sync.mjs`,
+       `template.lock`, the toolchain pins.
+2. **A `door` kernel word in LexLean decides each action** from facts the frame measured: the action's class, whether
+   check and build passed (run by the host, never stated by Q), the person's fresh consent, and the principal.
+   - **Two-way doors** run at once within the person's grants: fast, as Cursor's Agent mode.
+   - **One-way doors** need the person's fresh yes on a screen that says what cannot be undone, all gates passed as
+     measured, and a two-way alternative offered first (a branch, a draft, a revocable grant).
+   - **Proof:** the word comes with theorems ("no one-way door without fresh consent", "the agent never crosses a
+     one-way door alone") and a planted defect it refuses.
+3. **The frozen core is a ratchet.** The source rule gains a rule that Q may propose changes to the kernel words and
+   the frame only as a separate, one-way-door pull request a person reviews, never as a promote. Gates only tighten:
+   a change that loosens one is refused.
+4. **A health window for live changes.** When a promoted surface or projection reaches the screen, the shell watches
+   it for 3 seconds (render errors, a failed check, the panel's own probe). If it fails, it rolls back to the
+   last-known-good κ. The quarantine is kept in the store by κ, so it survives a reload.
+5. **Held-out checks Q cannot author.** Probes and acceptance vectors for Hologram's own screens live in `ui/` under
+   ids Q's source rule marks read only, so Q's self-improvement is graded by tests it did not write.
+6. **The six-field approval card, typed.** Every one-way door shows what changes, why, what it touches, what is
+   measured, whether it can be undone (from the fact, not free text), and what the two-way alternative is. This is
+   Cursor's Keep or Undo, extended to irreversible steps.
+
+**What exists already:**
+- the branch, checkpoints and restore (`agent-branch.mjs`);
+- the apply word (write, restore and promote; conflict on a moved base);
+- the source rule (agents write only models);
+- forward-only GitHub pushes (`github-push.mjs`, never forced);
+- every blob kept by κ.
+
+**What is missing:**
+- Undo Promote;
+- the `door` word;
+- the frozen-core rule;
+- the health window with a persistent quarantine;
+- read-only held-out checks.
+
 ## 9. Open decisions for the owner
 
 1. **The shell as a projection:** is the boundary right? Logic goes in LexLean and is projected; effects stay in a
