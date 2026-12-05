@@ -179,10 +179,11 @@ Medians: 10 saves with no change, 20 edits of one module (`Mnist/Model`).
 | First check | 1.0 s | 1.1 s | 3.2 s |
 | Save with no change, check | 4.2 ms | 13 ms | 4 ms |
 | Edit to checked (budget 300 ms) | 78 ms, pass | 268 ms, pass | 55 ms, pass |
-| Edit that breaks a name, to its diagnostic | 321 ms | 1.1 s | 222 ms |
+| Edit that breaks a name, to its diagnostic, check only | 321 ms | 1.1 s | 222 ms |
 | First check with projection to Rust | 2.6 s | 4.0 s | 6.2 s |
 | Save with no change, with projection | 440 ms | 1.2 s | 291 ms |
 | Edit to projected Rust (budget 1 s) | 782 ms, pass | 2.4 s, fail | 730 ms, pass |
+| Edit that breaks a name, with projection asked | 1.4 s | 4.5 s | 1.1 s |
 | Memory, check only, after 20 edits | 149 MiB | 149 MiB | 149 MiB |
 | Memory, with projection, after 20 edits | 174 MiB | 174 MiB | 174 MiB |
 
@@ -199,10 +200,13 @@ A second build, later the same day: `lexlean-a1f7f91fa7-check-only.wasm` (SHA-25
 | --- | --- | --- | --- |
 | Save with no change, check | 2.9 ms | 9 ms | 3 ms |
 | Edit to checked (budget 300 ms) | 70 ms, pass | 293 ms, pass | 66 ms, pass |
-| Edit that breaks a name, to its diagnostic | 45 ms | 167 ms | 46 ms |
+| Edit that breaks a name, to its diagnostic, check only | 45 ms | 167 ms | 46 ms |
 | Save with no change, with projection | 3.6 ms (was 440) | 14 ms (was 1,224) | 4 ms (was 291) |
 | Edit to projected Rust (budget 1 s) | 385 ms, pass (was 782) | 1.5 s, fail (was 2.4 s) | 378 ms, pass (was 730) |
+| Edit that breaks a name, with projection asked | 486 ms | 1.7 s | 426 ms |
 | Memory after 20 edits, with projection | 174 MiB | 174 MiB | 174 MiB |
+
+The broken-name rows were questioned by the LexLean session and checked again in Chromium with a different unknown name in each of five cycles, each after a good state: the answer is refused every time (`success` false, LLT4001, the projection facet refused), at 38 ms for the check alone and 477 ms with projection asked on this build, 262 ms and 1.2 s on the first. The check-only row is the editor's case; with projection it agrees with the authors' native figure of about 510 ms. In both builds LLT4001 is placed at line 7, the start of the module's block, though the unknown name is in a definition added at its end: the wrong-line defect of section 3.5 is in v0.5 too.
 
 Kept equals fresh, back to the original, and the same κ across engines all pass again, and every κ equals the first build's: the two builds give the same answers for the same files. The answer is still the whole 3.0 MB. Firefox is still about four times slower than the others on an edit with projection and is the one engine over the 1 s budget.
 
