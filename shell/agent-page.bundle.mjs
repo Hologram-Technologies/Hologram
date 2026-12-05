@@ -14249,7 +14249,20 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
         } catch {
         }
       }
-      return { status, ...report ? { report } : { output: text.slice(0, 65536) }, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
+      const unproved = (report?.diagnostics ?? []).filter((d) => d?.code === "proof.rejected" && !d.file && typeof d.message === "string").map((d) => d.message.split(":")[0].trim().split(".").pop()).filter((n) => /^[A-Za-z_][\w']*$/.test(n));
+      const places = [];
+      if (unproved.length) {
+        const dir = rel(input.dir ?? "").replace(/^\.$/, "").replace(/\/+$/, "");
+        for (const [path, bytes] of filesOf(branch.vfs, root)) {
+          if (!path.endsWith(".lex.tex") || path.split("/").includes(".prism") || dir !== "" && !path.startsWith(`${dir}/`)) continue;
+          const lines = (typeof bytes === "string" ? bytes : dec14.decode(bytes)).split("\n");
+          for (const theorem of unproved) {
+            const at = lines.findIndex((line, i) => line.trim() === `name: ${theorem},` && /^\s*theorem\{\s*$/.test(lines[i - 1] ?? ""));
+            if (at >= 0) places.push({ theorem, file: path, line: at + 1, column: lines[at].indexOf("name:") + 1 });
+          }
+        }
+      }
+      return { status, ...report ? { report } : { output: text.slice(0, 65536) }, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
     }
     return { error: "no such tool" };
   }
@@ -14420,7 +14433,10 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
     weights: "remote",
     budget: budget.left >= maxTokens ? "within" : "over"
   });
-  if (answer !== "call") refuse17("agent.model", `the model word answered ${answer}`, { answer });
+  if (answer !== "call") {
+    const why = !(grant && grant.model) ? "No model is granted yet, so nothing was sent. Open Customize, seal a key for a provider and grant a model; then send this again" : budget.left < maxTokens ? "Today's token budget is used up, so nothing was sent. Raise Tokens a day in Customize, or wait until tomorrow" : null;
+    refuse17("agent.model", why ? `${why} (the model word answered ${answer}).` : `the model word answered ${answer}`, { answer });
+  }
   const request = provider.request({ model: grant.model, system: [system, pack.text].filter(Boolean).join("\n\n"), messages, tools, maxTokens });
   const body2 = requestBytes(request);
   const prompt = (await store.putBlob(body2)).label;

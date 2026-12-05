@@ -271,15 +271,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const held = resultsOf(proof.bodies[4])[0]?.text ?? "";
       assert.doesNotMatch(failed, /"ok":\s*true/, `a false theorem is not proved: ${failed.slice(0, 400)}`);
       assert.match(failed, /answers_twice/, "the refusal names the theorem");
-      assert.match(held, /"theoremsVerified":\s*2/, `the fixed theorem is proved: ${held.slice(0, 400)}`);
+      const heldSummary = JSON.parse(held).report?.summary ?? {};
+      assert.ok(JSON.parse(held).report?.ok === true && heldSummary.theoremsVerified === heldSummary.theoremsDeclared && heldSummary.theoremsDeclared >= 2, `the fixed theorem is proved: ${held.slice(0, 400)}`);
       t.diagnostic(`${name}: a false theorem refused in ${proof.tools[1]} ms; its fix proved in ${proof.tools[3]} ms`);
-      // Where the refusal points: the line of the theorem in the module, as the model has to find it.
-      const at = /"line(?:_start)?":\s*(\d+)/.exec(failed)?.[1] ?? null;
-      const wanted = model.slice(0, model.indexOf(BEFORE)).split("\n").length;
-      t.diagnostic(`${name}: the refusal's first line is ${at}; the theorem was written at line ${wanted}`);
-      await t.test("a theorem Lean's kernel refuses is pointed at: its file and line", { todo: "toolchain-job.mjs:316 makes proof.rejected with no file and no line, so Q (and the Problems list) is told only the theorem's name" }, () => {
-        assert.equal(Number(at), wanted, `the refusal names line ${at}; the theorem is at line ${wanted}: ${failed.slice(failed.indexOf('"diagnostics"'), failed.indexOf('"diagnostics"') + 300)}`);
-      });
+      // Where the refusal points. prism-code's report names the theorem with no file and no line
+      // (toolchain-job.mjs: proof.rejected; its members are prism-code's own), so the tool's answer carries the place
+      // beside the report (agent-tools.mjs `places`): the module and the line that names the theorem.
+      const wanted = model.slice(0, model.indexOf(BEFORE)).split("\n").length + 1;
+      assert.deepEqual(JSON.parse(failed).places, [{ theorem: "answers_twice", file: UI_MODEL, line: wanted, column: 3 }], "Q is told where the refused theorem is stated");
       await chat.getByText("Undo all", { exact: false }).last().click().catch(() => {});
 
       // The budget: each step's median, for this engine.
@@ -360,7 +359,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 
-  test(`${name}: a first message with no model granted says how to grant one`, { timeout: 300_000, todo: "the model word's refusal is shown as it is (\"the model word answered invalid\"), and a project is begun by init all the same; nothing points at Customize, and the settings offer no model that runs in the tab" }, async () => {
+  test(`${name}: a first message with no model granted says how to grant one`, { timeout: 300_000 }, async () => {
     const browser = await playwright[name].launch();
     try {
       const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });

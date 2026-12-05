@@ -28,7 +28,14 @@ export async function callModel({ kernels, vault, store, provider, grant, pack, 
     weights: "remote",
     budget: budget.left >= maxTokens ? "within" : "over",
   });
-  if (answer !== "call") refuse("agent.model", `the model word answered ${answer}`, { answer });
+  // The refusal says what to do next. With no model granted the word's answer alone ("invalid") told a person on
+  // their first message nothing: it is said in plain words first, and the word's answer after it.
+  if (answer !== "call") {
+    const why = !(grant && grant.model) ? "No model is granted yet, so nothing was sent. Open Customize, seal a key for a provider and grant a model; then send this again"
+      : budget.left < maxTokens ? "Today's token budget is used up, so nothing was sent. Raise Tokens a day in Customize, or wait until tomorrow"
+      : null;
+    refuse("agent.model", why ? `${why} (the model word answered ${answer}).` : `the model word answered ${answer}`, { answer });
+  }
   const request = provider.request({ model: grant.model, system: [system, pack.text].filter(Boolean).join("\n\n"), messages, tools, maxTokens });
   const body = requestBytes(request);
   const prompt = (await store.putBlob(body)).label;
