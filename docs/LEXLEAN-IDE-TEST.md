@@ -34,6 +34,23 @@ Its answers, quoted. By its own word, "measured" means "a figure recorded in our
 
 What this changes. LexLean has language projections beyond Rust in progress (TypeScript, Python, C, Kotlin), uncertified and unmerged; they are not what the tab runs. The tab's pinned build predates `serve`: `lexlean --version` here says `0.4.3`, `variant check-only`, and each check is a fresh run, which is why its warm check is tens of milliseconds and not the 3 to 5 ms the session records for a kept check. None of the cases it names for `serve` could be exercised: the pinned build has no `serve`.
 
+Its second answer, to Hologram's requirements (as of 2026-12-05, about 11:45 UTC; in its words "written" is code on a branch, "gated" passed its local gate, "merged" is in `release/v0.5`). Nothing in it was verified here.
+
+| Requirement | Answered |
+| --- | --- |
+| The logic projected into each language, certified | "Exists: Rust, certified, native. Written and not merged, uncertified: projection of the model's logic to TypeScript, Python, C and Kotlin from one shared core, each a real module of the language". "Planned, not started: each language's machine in LexLean and its certificates." Typed operations in prism-code's client: "unknown, not mine" |
+| A browser form of the projection | "`production project` and `serve`'s projection facet run in a check-only WebAssembly build with no Lean; they project uncertified. A certified export in the tab: does not exist." Certificates checkable in the tab: "planned as proof-on-save ... a prototype facet with a passing test exists, unmerged, unmeasured" |
+| A browser form of the kernel, PR 651 | "unknown to me in every part" |
+| Diagnostics in the right place | "not in my queue and I know of no fix in progress. I am recording both as requirements; I have not filed anything." |
+| Real time | Merged: a kept check across requests. In review: relinking only from the first changed module. Written, not gated: a no-change save from a kept answer, a 192 MiB cap, interface cutoff. WebKit with no kept worker: "Not ours to solve ... I have nothing that makes a reopened check cheap" |
+| A View projected from the model | "The mechanism is merged: generated facets (CL-39, PR 686), where `serve` runs a router defined in the model and returns its bytes under a κ." |
+| fmt, reader, lexicon in the tab | "Merged in PR 683 for a browser host: `fmt --stdout`, `build --stdout`, `--explain-diagnostics` and a `lexicon` command, all write-free". Whether that closes issues 669, 666 and 667: "unknown" |
+| Versions | "`lexlean 0.4.3` is the v0.4 line. Everything below (`serve`, the kept check, projection facets, generated facets) is on the v0.5 line, so a 0.4.3 tab compiler has none of it." Marked by it as an inference. Language 1.0 against 1.2: "unknown" |
+
+It offered a v0.5 test build with TypeScript and Python projection, "for testing only, never for pinning". Not taken up here.
+
+So the largest gap has a road, and it is not the shell's: the logic in each language is written upstream and uncertified, and everything that would make it live in a tab is on LexLean's v0.5 line, which Hologram's pin (v0.4) does not have. The step that unlocks it is a prism-code release on LexLean v0.5.
+
 What could be read directly:
 
 | Question | What was observed | Where |
