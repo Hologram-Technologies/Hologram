@@ -81,7 +81,15 @@ Each run records:
 | debian-desktop | Chromium | warm | never (129 to 137 s), n=3 | never within 30 s more | 7.1 (6.6 to 16.3) | 63.7 (52.0 to 64.2), unverified |
 | alpine-desktop | Chromium | cold | 97.0 (95.2 to 102.1), n=3 | 97.2 (95.4 to 102.5) | 11.7 (11.6 to 12.1) | 98.6 (98.5 to 104.3) |
 | alpine-desktop | Chromium | warm | 64.4 (64.2 to 76.0), n=3 | 64.7 (64.4 to 76.2) | 6.3 (4.9 to 7.8) | 76.7 (64.7 to 137.1) |
-<!-- DESKTOP-OTHER-ENGINES -->
+| debian-desktop | Firefox | cold | never (shell silent at 144 s), n=1 | never within 30 s more | 20.1 | 87.2, unverified |
+| debian-desktop | Firefox | warm | never (129 s), n=1 | never within 30 s more | 5.1 | 50.9, unverified |
+| debian-desktop | WebKit | cold | failed at 18.5 s with `space.failed`, n=1; a re-run to capture the message was still queued when this was written | | | |
+| alpine-desktop | Firefox | cold | 91.5, n=1 | 92.2 | 11.1 | 94.0 |
+| alpine-desktop | Firefox | warm | 66.6, n=1 | 67.4 | 3.4 | 68.6 |
+| alpine-desktop | WebKit | cold | 26.2, n=1 | 27.1 | 17.5 | 56.4 |
+| alpine-desktop | WebKit | warm | 79.1, n=1 | 79.5 | 14.5 | 80.0 |
+
+Firefox and WebKit desktops ran once each, cold and warm, to fit the session; Chromium three times. Firefox stood still 120 s on 691 to 1,034 on-demand pieces in the Debian desktop and 59 to 76 s on 415 to 434 in Alpine's. WebKit's cold Alpine desktop fetched only 24 pieces on demand (7.7 s) and answered at 26 s; its warm run fetched 401 (62 s). Why one run needed so few is not known.
 
 Medians, with the least and most in brackets.
 
@@ -139,7 +147,7 @@ The largest single process's private bytes at its peak, then the whole browser's
 |---|---|---|---|
 | debian, at the prompt, cold | 2,335 MB (1,592 to 2,335); tree 2,411 MB | 2,677 MB (2,115 to 2,755); tree 3,261 MB | 4,678 MB (3,759 to 5,846); tree 6,056 MB |
 | debian, warm | 1,525 MB; tree 1,904 MB | 2,325 MB; tree 2,882 MB | 4,699 MB; tree 6,150 MB |
-| debian, all of it in and the workloads run | 3,092 MB | <!-- MEM-FF --> | <!-- MEM-WK --> |
+| debian, all of it in and the workloads run | 3,092 MB; tree 3,363 MB | 3,034 MB; tree 3,614 MB | 4,511 MB; tree 5,146 MB |
 | debian-desktop | 2,532 MB; tree 2,621 MB | | |
 | debian-desktop with Firefox ESR started in it | 4,593 MB; tree 4,975 MB | | |
 | alpine-desktop | 2,341 MB; tree 2,426 MB | | |
@@ -166,7 +174,7 @@ The repository's own CI run 47513051551 (main at f653241, 2026-12-05, GitHub's U
 
 ## 6. Firefox ESR inside `debianDesktop`
 
-<!-- ESR -->
+Run in Chromium only. The snapshot already holds Firefox ESR open on its welcome page, drawn at the first frame (18 s). Restarted from root's shell, it had drawn no window 25 s later in either of two runs (screenshots kept with the results, not in the repository). The first timing loop looked for xdotool or xwininfo, which the image lacks, so its window times are void. A re-run that watches the screen itself was queued but had not finished when this was written. **Not settled:** Firefox ESR's start time and whether it loads a page. It cannot load a network page today: the guest's network refused all 3 connections it tried.
 
 ## 7. Speed against native, three workloads in `debian`
 
@@ -178,7 +186,12 @@ The repository's own CI run 47513051551 (main at f653241, 2026-12-05, GitHub's U
 | A Python loop | `perl loop.pl` | `loop.py`'s loop: three million iterations, sum 5999999 |
 | Unpack an archive | `tar xzf archive.tar.gz` | 400 files, 8.4 MB, 1.1 MB gzipped; `mkarchive.py` makes the same bytes every time |
 
-<!-- RATIO -->
+**Not measured in the guest.** The guest run of `image.sh` was queued in all three engines but had not finished when this was written. The native side is done:
+
+| Native, five runs, median | perl loop | `tar xzf` | `gzip -9` |
+|---|---|---|---|
+| WSL2 Ubuntu (perl 5.40.1) | 167 ms | 30 ms | 994 ms |
+| Windows, Git Bash (perl 5.42.2) | 208 ms | 451 ms | 1,052 ms |
 
 The guest's CPU reports SSE2 and nothing newer: no SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT or AVX. That is the x86-64-v1 baseline, as Holo Linux's `Kernel.Cpu` records. The guest has one CPU and 959 MB of RAM.
 
@@ -191,7 +204,7 @@ The asked workloads, natively, for later comparison (`shell/bench/workloads/run.
 
 ## 8. The "fully functional" list of section 7.0
 
-Run in `debian` from the page, in Chromium and Firefox (WebKit: <!-- WK70 -->):
+Run in `debian` from the page, in Chromium, Firefox and WebKit, with the same result in all three:
 
 | Line | Result | Why |
 |---|---|---|
@@ -201,7 +214,7 @@ Run in `debian` from the page, in Chromium and Firefox (WebKit: <!-- WK70 -->):
 | `git clone` over HTTPS | **not possible today** | no `git`, no `curl`, and no way out |
 | A file written in `/workspace` appears in the IDE | **pass, in part** | The guest wrote `/workspace/qbot-phase0.txt`; the page's workspace link (`shell/machine-workspace.mjs`) copied it out on its next pass (`copiedOut: 1`). That is the workspace the IDE opens, but the IDE itself was not opened to look. |
 | A desktop opens | **pass, slowly** | Both desktops draw their screens: Alpine's at 12 s, Debian's at 18 s. Their shells answer at 97 s and after more than 170 s. |
-| A browser in it loads a page | <!-- ESR-LINE --> | |
+| A browser in it loads a page | **not settled**: Firefox ESR shows its welcome page from the snapshot; a restarted one drew no window within 25 s; no network page can load (section 6) | |
 | A sound plays | **fail** | no sound card: `/dev/snd` holds only `seq` and `timer`, there is no `/proc/asound/cards`, and no `aplay` |
 | All of it survives suspend, reload and resume | **not possible today** | the page that runs a named machine has no suspend (section 5) |
 
@@ -212,7 +225,7 @@ Two lines pass, two pass in part or slowly, and the rest fail or cannot run.
 | Budget | Chromium | Firefox | WebKit |
 |---|---|---|---|
 | Wake a suspended machine to a prompt Q can use: 5 s, 15 s, 15 s | **missed**: 9.0 s cold, 6.6 s warm | **missed** cold (70.6 s), **met** warm (7.0 s) | **missed** cold (16.4 s), **met** warm (10.9 s) |
-| Wake to a desktop the person can click: 10 s, 30 s, 30 s | **missed**: Alpine's shell 97 s, Debian's never; the screens draw at 12 and 18 s | <!-- BUDGET-DESK-FF --> | <!-- BUDGET-DESK-WK --> |
+| Wake to a desktop the person can click: 10 s, 30 s, 30 s | **missed**: Alpine's shell 97 s, Debian's never; the screens draw at 12 and 18 s | **missed**: Alpine 91.5 s, Debian never | **met once**: Alpine 26.2 s cold, 79.1 s warm; Debian failed |
 | First visit, bytes before a prompt: 60 MB | **met**: 59.3 MB (one run of 61.9 MB) | **met**: 54.4 MB | **met**: 52.5 MB |
 | Key press to echo, median: 30 ms, 60 ms, 60 ms | **met**: 6.5 ms | **met**: 23 ms | **met**: 16 ms |
 | Tab memory at peak, one machine: 1.5 GB, 1.5 GB, 1.2 GB | **missed**: 2.3 GB at the prompt, 3.1 GB at work | **missed**: 2.7 GB | **missed**: 4.7 GB, up to 6.5 GB |
@@ -255,7 +268,7 @@ Phase 2 (the machine as Q's computer) was started on 2026-12-05 in its own sessi
 - **Suspend of a named machine.** There is no suspend for it (section 5). The console's local build also failed on the blocked gateway.
 - **The compile workload and the Python loop as asked.** There is no toolchain in the image (section 7).
 - **The desktops' click.** The "click answered" times only show that the screen changed after a right click; no menu was seen on screen.
-- **Firefox and WebKit desktops.** <!-- DESK-NOTE -->
+- **Firefox and WebKit desktops.** One run each, cold and warm; WebKit's Debian desktop failed with `space.failed` and its message was not captured.
 - **Clean conditions.** Every figure was taken while other sessions ran browser tests and builds on the same machine.
 - **The cause of Firefox's 70 s cold wake.** Not settled (section 1).
 

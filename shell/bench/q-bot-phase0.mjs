@@ -137,6 +137,7 @@ async function wake(context, id, { counter, label }) {
   run.ms.pageReady = at();
   const state = await page.evaluate(() => ({ error: window.holospace.error ?? null, verdict: window.holospace.verdict, machine: window.holospace.machine ?? null, os: window.holospace.os ?? null, source: window.holospace.source ?? null }));
   Object.assign(run, state);
+  if (state.error) run.errorMessage = await page.evaluate(() => window.holospace.events.filter((e) => e.type === "error").map((e) => e.message).join(" | ").slice(0, 600));
   if (state.error || !state.machine) return { page, run };
   // --verbose: how the machine is getting on, every five seconds, on stderr.
   const ticker = rest.includes("--verbose") ? setInterval(async () => {
