@@ -281,7 +281,14 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    * person granted, with its own key and provider. A name not granted is refused before anything is sent.
    */
   async function modelFor(name) {
-    if (!name || name === "Auto") return model;
+    if (!name || name === "Auto") {
+      // Auto is the session's own model; where the session began with none granted, the first the person has granted
+      // since (Customize while the project is open). Before, such a grant was not seen until the project was opened again.
+      if (model.grant) return model;
+      const first = (await granted())[0];
+      const g = first ? grantFor({ models: [first] }, first.model) : null;
+      return g ? { provider: g.provider, grant: g.grant } : model;
+    }
     const g = grantFor({ models: await granted() }, String(name));
     if (!g) refuse("agent.model", `${name} is not a model granted in this holospace`);
     return { provider: g.provider, grant: g.grant };

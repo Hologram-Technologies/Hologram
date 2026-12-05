@@ -868,6 +868,17 @@ var init_agent_providers = __esm({
   }
 });
 
+// agent-pieces.mjs
+var PIECE, enc4;
+var init_agent_pieces = __esm({
+  "agent-pieces.mjs"() {
+    init_agent_context();
+    init_store();
+    PIECE = 1 << 20;
+    enc4 = new TextEncoder();
+  }
+});
+
 // prism-github.mjs
 function githubTarget(text) {
   const m = /^(?:github:)?([^/@]+)\/([^/@]+)(?:@(.+))?$/.exec(String(text ?? ""));
@@ -888,10 +899,10 @@ var init_prism_github = __esm({
 });
 
 // vfs.mjs
-var enc6;
+var enc8;
 var init_vfs = __esm({
   "vfs.mjs"() {
-    enc6 = new TextEncoder();
+    enc8 = new TextEncoder();
   }
 });
 
@@ -922,7 +933,7 @@ var init_source_kind = __esm({
 });
 
 // agent-branch.mjs
-var enc7, dec5;
+var enc9, dec6;
 var init_agent_branch = __esm({
   "agent-branch.mjs"() {
     init_vfs();
@@ -932,18 +943,18 @@ var init_agent_branch = __esm({
     init_door();
     init_source_kind();
     init_source_kind();
-    enc7 = new TextEncoder();
-    dec5 = new TextDecoder();
+    enc9 = new TextEncoder();
+    dec6 = new TextDecoder();
   }
 });
 
 // agent-embed.mjs
-var enc9;
+var enc11;
 var init_agent_embed = __esm({
   "agent-embed.mjs"() {
     init_agent_context();
     init_store();
-    enc9 = new TextEncoder();
+    enc11 = new TextEncoder();
   }
 });
 
@@ -9789,6 +9800,204 @@ var init_src = __esm({
 init_agent_context();
 init_agent_providers();
 
+// agent-local.mjs
+init_agent_kernel();
+init_agent_context();
+init_agent_pieces();
+init_store();
+init_trusted_types();
+var HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-GGUF/resolve/01c1b8072277dfbfd0d051ec95b7a43bb23d2f6a/";
+var NPM = ["https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/", "https://unpkg.com/@wllama/wllama@4.0.0/esm/"];
+var LOCAL_TAB = Object.freeze({
+  name: "Qwen2.5-Coder-0.5B Q4_0",
+  licence: "Apache-2.0",
+  engine: "wllama 4.0.0 (MIT)",
+  files: {
+    model: { label: "blake3:8d5c0c31770e7cb7d0f2c6da0495b4400ba0fc2d21cd70dcf13484ee88f1871c", sources: [`${HF}Qwen2.5-Coder-0.5B-Q4_0.gguf`] },
+    module: { label: "blake3:6ad42dbd01ef399aa0c7ee8c20d97cd097f030c8d5ccbbea571e0922fea13585", sources: NPM.map((b) => `${b}index.js`) },
+    wasm: { label: "blake3:220c9830f7c99d32ebcdb12c733fc6050b2d6797e4906310265ad8a63e72893d", sources: NPM.map((b) => `${b}wasm/wllama.wasm`) }
+  }
+});
+var LOCAL_TAB_COMPAT = Object.freeze({
+  name: "wllama compat build",
+  licence: "MIT",
+  files: { compat: { label: "blake3:6f46471d3c7ac07a35019751d7aa29877033632710836f8895dece6e39c728bf", sources: ["https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm", "https://unpkg.com/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm"] } }
+});
+var RELAXED = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]);
+var enc5 = new TextEncoder();
+var dec4 = new TextDecoder();
+var CANARY = Object.freeze({ prefix: 'def is_legal(board, square):\n    """A move is legal only to an empty square."""\n    return ', suffix: "\n", maxTokens: 24, answer: "board[square] == 0" });
+
+// agent-local-chat.mjs
+var HF2 = "https://huggingface.co/bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/1af47f78b1f9b0c242fabe43f7a365d5a67f3207/";
+var LOCAL_CHAT = Object.freeze({
+  name: "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+  model: "qwen2.5-coder-1.5b-instruct",
+  licence: "Apache-2.0",
+  engine: "wllama 4.0.0 (MIT)",
+  size: 986048800,
+  files: {
+    model: { label: "blake3:0a9d643844c050b1e93c37bdd05de3047f7ab78f581c07fdb92539f4660cc156", sources: [`${HF2}Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf`] },
+    module: LOCAL_TAB.files.module,
+    wasm: LOCAL_TAB.files.wasm
+  }
+});
+var LOCAL_TOOLS = Object.freeze(["list_files", "read_file", "search", "surface.read", "surface.patch", "write_file", "lexlean_check", "prism.check"]);
+var firstSentence = (text) => String(text ?? "").split(/(?<=\.)\s/)[0].slice(0, 240);
+var textOf = (content) => typeof content === "string" ? content : (Array.isArray(content) ? content : []).filter((b) => b?.type === "text").map((b) => b.text).join("");
+var resultOf = (content) => typeof content === "string" ? content : Array.isArray(content) ? content.map((b) => b?.type === "text" ? b.text : JSON.stringify(b)).join("") : JSON.stringify(content ?? null);
+function chatPrompt(system, messages, tools = []) {
+  const head = tools.length ? `${system ? `${system}
+
+` : ""}# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+${tools.map((t) => JSON.stringify({ type: "function", function: { name: t.name, description: firstSentence(t.description), parameters: t.schema ?? { type: "object", properties: {} } } })).join("\n")}
+</tools>
+
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call>` : system;
+  let out = head ? `<|im_start|>system
+${head}<|im_end|>
+` : "";
+  for (const m of messages) {
+    const blocks = typeof m.content === "string" ? [{ type: "text", text: m.content }] : Array.isArray(m.content) ? m.content : [];
+    if (m.role === "assistant") {
+      const calls = blocks.filter((b) => b.type === "tool_use").map((b) => `<tool_call>
+${JSON.stringify({ name: b.name, arguments: b.input ?? {} })}
+</tool_call>`);
+      out += `<|im_start|>assistant
+${[textOf(blocks), ...calls].filter(Boolean).join("\n")}<|im_end|>
+`;
+    } else {
+      const results = blocks.filter((b) => b.type === "tool_result").map((b) => `<tool_response>
+${resultOf(b.content).slice(0, 6e3)}
+</tool_response>`);
+      const text = textOf(blocks.filter((b) => b.type === "text"));
+      out += `<|im_start|>user
+${[...results, text].filter(Boolean).join("\n")}<|im_end|>
+`;
+    }
+  }
+  return `${out}<|im_start|>assistant
+`;
+}
+var PROMPT_MOST = 16e3;
+var SYSTEM_MOST = 1600;
+function withinBudget(system, messages, tools = []) {
+  const at = String(system).indexOf("You are ");
+  const own = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
+  const size = (ms) => chatPrompt(own, ms, tools).length;
+  if (size(messages) <= PROMPT_MOST) return { system: own, messages, dropped: String(system).length > own.length ? { system: String(system).length - own.length } : null };
+  const [first, ...rest] = messages;
+  const tail = [];
+  for (let i = rest.length - 1; i >= 0; i -= 1) {
+    if (size([first, rest[i], ...tail]) > PROMPT_MOST) break;
+    tail.unshift(rest[i]);
+  }
+  while (tail.length && tail[0].role === "user" && Array.isArray(tail[0].content) && tail[0].content.some((b) => b?.type === "tool_result")) tail.shift();
+  return { system: own, messages: [first, ...tail], dropped: { system: String(system).length - own.length, messages: rest.length - tail.length } };
+}
+function parseReply(text, offered = LOCAL_TOOLS) {
+  const calls = [];
+  const said = String(text).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body) => {
+    let call = null;
+    try {
+      call = JSON.parse(body);
+    } catch {
+    }
+    if (call && typeof call.name === "string" && offered.includes(call.name)) calls.push({ name: call.name, input: call.arguments && typeof call.arguments === "object" ? call.arguments : {} });
+    else return `(a tool call that could not be read: ${body.slice(0, 200)})`;
+    return "";
+  }).replace(/<\|im_end\|>[\s\S]*$/, "").trim();
+  return { text: said, calls };
+}
+function localChatProvider({ open }) {
+  let engine = null;
+  return Object.freeze({
+    name: "local",
+    inTab: true,
+    host: null,
+    request({ model, system = "", messages, tools = [], maxTokens = 1024 }) {
+      const offered = tools.filter((t) => LOCAL_TOOLS.includes(t.name));
+      const kept = withinBudget(system, messages, offered);
+      return { url: "local:", headers: {}, body: { model, max_tokens: Math.min(maxTokens, 1024), tools: offered.map((t) => t.name), prompt: chatPrompt(kept.system, kept.messages, offered), ...kept.dropped ? { dropped: kept.dropped } : {} } };
+    },
+    async *run(request) {
+      engine ??= await open();
+      let streamed = "", held = "", stopped = false;
+      const pending = [];
+      let wake = null;
+      let finished = false;
+      const done = engine.complete(request.body.prompt, { maxTokens: request.body.max_tokens, onText: (chunk) => {
+        pending.push(chunk);
+        wake?.();
+      } }).finally(() => {
+        finished = true;
+        wake?.();
+      });
+      while (!finished || pending.length) {
+        if (!pending.length) {
+          await new Promise((r) => {
+            wake = r;
+          });
+          wake = null;
+          continue;
+        }
+        held += pending.shift();
+        if (!stopped) {
+          const at = held.search(/<(t|\||$)/);
+          if (at >= 0) {
+            if (at > 0) {
+              const piece = held.slice(0, at);
+              held = held.slice(at);
+              streamed += piece;
+              yield { type: "text", text: piece };
+            }
+            stopped = true;
+          }
+        }
+        if (stopped) continue;
+        const safe = held.length - 12;
+        if (safe > 0) {
+          const piece = held.slice(0, safe);
+          held = held.slice(safe);
+          streamed += piece;
+          yield { type: "text", text: piece };
+        }
+      }
+      const out = await done;
+      const reply = parseReply(streamed + held, request.body.tools);
+      const rest = reply.text.startsWith(streamed.trim()) ? reply.text.slice(streamed.trim().length) : reply.text.slice(streamed.length);
+      if (rest.trim()) yield { type: "text", text: rest };
+      let n = 0;
+      for (const c of reply.calls) yield { type: "tool", id: `local-${Date.now().toString(36)}-${n++}`, name: c.name, input: c.input };
+      yield { type: "usage", input: out.promptTokens ?? Math.ceil(request.body.prompt.length / 4), output: out.tokens ?? 0 };
+      yield { type: "stop", reason: reply.calls.length ? "tool_use" : "end_turn" };
+    }
+  });
+}
+var opener = null;
+var opened = null;
+var localProvider = () => localChatProvider({
+  open: async () => {
+    if (!opener) throw Object.assign(new Error("this page cannot run a model in the tab"), { code: "local.unavailable" });
+    opened ??= Promise.resolve(opener()).then((got) => {
+      if (got?.answer !== "run") throw Object.assign(new Error(got?.answer === "ask" ? `the model in the tab is not fetched yet (${Math.round((got.size ?? 0) / 1e6)} MB): grant it in Customize to fetch it once` : `the weights word answered ${got?.answer}`), { code: "local.weights" });
+      return got.engine;
+    }).catch((error) => {
+      opened = null;
+      throw error;
+    });
+    return opened;
+  }
+});
+
 // prism-ipfs.mjs
 init_store();
 init_agent_kernel();
@@ -9810,16 +10019,17 @@ function ipfsApi(text = "http://127.0.0.1:5001") {
 // agent-grants.mjs
 init_prism_github();
 var SETTINGS_SCHEMA = "holospace/agent-settings/1";
-var enc4 = new TextEncoder();
-var dec4 = new TextDecoder();
+var enc6 = new TextEncoder();
+var dec5 = new TextDecoder();
 var refuse5 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
-var PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless });
+var PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless, local: localProvider });
+var grantOk = (m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && (m.provider === "local" ? m.secret === null && m.providerClass === "local" : /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass));
 var CLASSES = ["read", "write", "network"];
 function checkSettings(s) {
   if (s?.schema !== SETTINGS_SCHEMA) refuse5("agent.settings", "not agent settings");
-  if (!Array.isArray(s.models) || !s.models.every((m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass))) refuse5("agent.settings", "a model grant names a model, a provider, a secret and a provider class");
+  if (!Array.isArray(s.models) || !s.models.every(grantOk)) refuse5("agent.settings", "a model grant names a model, a provider, a secret and a provider class; the model in the tab names no secret");
   if (!["open", "private", "local"].includes(s.privacy)) refuse5("agent.settings", "privacy is open, private or local");
   if (!CLASSES.includes(s.allowed)) refuse5("agent.settings", "the agent's class is read, write or network");
   if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse5("agent.settings", "a daily budget in tokens");
@@ -9858,7 +10068,7 @@ var repositoryOf = (space) => {
 };
 var tagOf = (space) => space.slice("blake3:".length);
 async function writeSettings(store, space, settings) {
-  const { label } = await store.putBlob(enc4.encode(canonical(checkSettings(settings))));
+  const { label } = await store.putBlob(enc6.encode(canonical(checkSettings(settings))));
   await store.setTag(repositoryOf(space), tagOf(space), label);
   return label;
 }
@@ -9866,7 +10076,7 @@ async function readSettings(store, space) {
   const label = await store.getTag(repositoryOf(space), tagOf(space));
   if (!label) return null;
   try {
-    return checkSettings(JSON.parse(dec4.decode(await store.getBlob(label))));
+    return checkSettings(JSON.parse(dec5.decode(await store.getBlob(label))));
   } catch {
     return null;
   }
@@ -9945,7 +10155,7 @@ init_agent_context();
 var PROTOCOL = "holospace/mcp-bridge/1";
 var WINDOW_MS = 6e4;
 var NONCE = /^[0-9a-f]{32}$/;
-var enc5 = new TextEncoder();
+var enc7 = new TextEncoder();
 var ALG = { name: "ECDSA", namedCurve: "P-256" };
 var SIGN = { name: "ECDSA", hash: "SHA-256" };
 var b64 = (bytes) => {
@@ -9964,7 +10174,7 @@ async function fingerprint(raw, crypto2 = globalThis.crypto) {
 }
 var importPublic = (raw, crypto2 = globalThis.crypto) => crypto2.subtle.importKey("raw", raw, ALG, true, ["verify"]);
 var nonce = (crypto2 = globalThis.crypto) => hex(crypto2.getRandomValues(new Uint8Array(16)));
-var signed = (kind, body) => enc5.encode(`${PROTOCOL}
+var signed = (kind, body) => enc7.encode(`${PROTOCOL}
 ${kind}
 ${canonical(body)}`);
 async function sign(privateKey, kind, body, crypto2 = globalThis.crypto) {
@@ -10005,11 +10215,11 @@ var TOOLCHAIN = Object.freeze({
 
 // agent-extend.mjs
 init_agent_kernel();
-var dec6 = new TextDecoder();
+var dec7 = new TextDecoder();
 
 // agent-rules.mjs
-var dec7 = new TextDecoder();
-var enc8 = new TextEncoder();
+var dec8 = new TextDecoder();
+var enc10 = new TextEncoder();
 
 // agent-index.mjs
 init_agent_kernel();
@@ -10017,8 +10227,8 @@ init_agent_context();
 init_agent_branch();
 init_store();
 init_agent_embed();
-var enc10 = new TextEncoder();
-var dec8 = new TextDecoder();
+var enc12 = new TextEncoder();
+var dec9 = new TextDecoder();
 var FILE_MOST = 1 << 20;
 
 // surface.mjs
@@ -10093,8 +10303,8 @@ var RECORD = new RegExp(String.raw`\(record SurfaceElement \{` + FIELDS2.map((f)
 init_src();
 init_agent_kernel();
 init_store();
-var enc11 = new TextEncoder();
-var dec9 = new TextDecoder();
+var enc13 = new TextEncoder();
+var dec10 = new TextDecoder();
 var PLUGIN_TOOL_SCHEMA = Object.freeze({
   type: "object",
   properties: {
@@ -10112,8 +10322,8 @@ var STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
 
 // agent-tools.mjs
 var COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
-var enc12 = new TextEncoder();
-var dec10 = new TextDecoder();
+var enc14 = new TextEncoder();
+var dec11 = new TextDecoder();
 var CLASS = Object.freeze(["read", "write", "network", "other"]);
 var SELECTION = {
   project: { type: "string", description: "the project folder, the one that holds prism.toml" },
@@ -10194,7 +10404,7 @@ var mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, descri
 
 // agent-mcp.mjs
 init_store();
-var dec11 = new TextDecoder();
+var dec12 = new TextDecoder();
 function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null }) {
   const seen = /* @__PURE__ */ new Map();
   const prune = () => {
@@ -10262,7 +10472,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
         if (msg.t === "skill") {
           const files = skill ? await skill() : null;
           const main = files?.get("SKILL.md") ?? null;
-          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec11.decode(bytes)])) } : null });
+          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec12.decode(bytes)])) } : null });
           return;
         }
         const [out] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
@@ -10532,6 +10742,7 @@ var SURFACES = Object.freeze({
     Object.freeze({ "id": "agent-model-provider-openai", "parent": "agent-model-provider", "slot": "option", "text": "OpenAI", "variant": "", "action": "openai" }),
     Object.freeze({ "id": "agent-model-provider-gemini", "parent": "agent-model-provider", "slot": "option", "text": "Google Gemini", "variant": "", "action": "gemini" }),
     Object.freeze({ "id": "agent-model-provider-featherless", "parent": "agent-model-provider", "slot": "option", "text": "Featherless (open models)", "variant": "", "action": "featherless" }),
+    Object.freeze({ "id": "agent-model-provider-local", "parent": "agent-model-provider", "slot": "option", "text": "In this tab, no key (Qwen2.5-Coder 1.5B, 986 MB once)", "variant": "", "action": "local" }),
     Object.freeze({ "id": "agent-model-id-field", "parent": "agent-model-form", "slot": "label", "text": "Model", "variant": "", "action": "" }),
     Object.freeze({ "id": "agent-model-id", "parent": "agent-model-id-field", "slot": "input", "text": "claude-opus-5-5", "variant": "text", "action": "" }),
     Object.freeze({ "id": "model-suggest", "parent": "agent-model-form", "slot": "region", "text": "", "variant": "", "action": "" }),
@@ -10737,8 +10948,13 @@ var PROVIDERS2 = Object.freeze({
   anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "", models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] },
   openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
   gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
-  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] }
+  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] },
+  // The model that runs in this tab (agent-local-chat.mjs): no key, no host; granting it is the yes to fetch it once.
+  local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model] }
 });
+var KEY_PREFIXES = Object.freeze([["anthropic", /^sk-ant-/], ["featherless", /^rc_[0-9a-f]{16,}$/], ["gemini", /^AIza/], ["openai", /^sk-proj-/]]);
+var keyOwner = (key) => KEY_PREFIXES.find(([, shape]) => shape.test(String(key).trim()))?.[0] ?? null;
+var KEYED = Object.freeze(Object.keys(PROVIDERS2).filter((name) => !PROVIDERS2[name].local));
 var CLASSES2 = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 var EMPTY = Object.freeze({ schema: SETTINGS_SCHEMA, models: [], privacy: "private", allowed: "write", budget: { perDay: 2e5 }, mcp: [], secrets: [] });
 function el(tag, props = {}, ...children) {
@@ -10821,6 +11037,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
     $("agent-model-id")?.setAttribute("placeholder", p.models[0] ?? "model name");
     if ((settings.secrets ?? []).includes(value("agent-model-provider")) && $("agent-model-key")) $("agent-model-key").value = value("agent-model-provider");
+    if (p.local && $("agent-model-id")) $("agent-model-id").value = p.models[0];
   };
   const submit = {
     // Keys: given once, sealed in the secret worker, listed by name and host only.
@@ -10830,6 +11047,8 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       const typed2 = value("agent-key-value");
       $("agent-key-value").value = "";
       if (!typed2) return tell("Not kept: no key was typed.");
+      const owner = keyOwner(typed2);
+      if (owner && owner !== provider) return tell(`Not kept: that looks like a ${PROVIDERS2[owner].label} key, and the provider chosen is ${p.label}. Choose ${PROVIDERS2[owner].label} and paste it again.`);
       try {
         await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed2 });
         $("agent-model-provider").value = provider;
@@ -10842,6 +11061,12 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     // Models: which may be called, through which key, at which provider class.
     "agent-model-form": async () => {
       const model = value("agent-model-id").trim();
+      if (PROVIDERS2[value("agent-model-provider")]?.local) {
+        const others2 = settings.models.filter((m) => m.model !== LOCAL_CHAT.model);
+        await save({ ...settings, models: [{ model: LOCAL_CHAT.model, provider: "local", secret: null, providerClass: "local" }, ...others2] }, `${LOCAL_CHAT.name} runs in this tab: its ${Math.round(LOCAL_CHAT.size / 1e6)} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.`);
+        $("agent-model-id").value = "";
+        return;
+      }
       if (!model || !value("agent-model-key")) return tell("Not granted: a model needs its name and a key.");
       const others = settings.models.filter((m) => m.model !== model);
       await save({ ...settings, models: [...others, { model, provider: value("agent-model-provider"), secret: value("agent-model-key"), providerClass: value("agent-model-class") }] }, `${model} may be called in this holospace.`);
@@ -10993,7 +11218,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       if (nextKey && held2.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
       nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
-    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
+    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: m.provider === "local" ? `${m.model} (in this tab, no key, nothing leaves this device)` : `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
     const set = (id, v) => {
       if ($(id)) $(id).value = v;
     };
@@ -11141,8 +11366,10 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
 }
 export {
   EMPTY,
+  KEYED,
   PROVIDERS2 as PROVIDERS,
   agentPanel,
   bridgeLink,
+  keyOwner,
   secrets as secretsOf
 };
