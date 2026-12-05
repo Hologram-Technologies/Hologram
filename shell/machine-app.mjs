@@ -69,8 +69,11 @@ export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byNa
   if (byName && record.named) {
     const early = [record.named.hot?.index, record.named.hot?.pack, record.named.warm?.index].filter(Boolean);
     const zipped = { [record.named.hot?.pack]: record.named.hot?.gz };
+    // The console's boot, as the machine printed it when it was built (`boot`, up to its login prompt): shown first in
+    // a terminal on its console, as a computer's screen shows its boot. Only the bytes its label names; else none.
+    const boot = record.boot ? byLabel(record.boot, "boot log").catch(() => null) : null;
     const [module, wasm, manifest, ...packs] = await Promise.all([unzipped(record.emulator?.module, record.emulator?.gz?.module, "emulator module"), unzipped(record.emulator?.wasm, record.emulator?.gz?.wasm, "emulator"), byLabel(record.named.manifest, "manifest"), ...early.map((l) => unzipped(l, zipped[l], "hot pack"))]);
-    return { record, module, wasm, manifest, packs: Object.fromEntries(early.map((l, i) => [l, packs[i]])), from, fetchMs: Math.round(performance.now() - started), checkMs: 0 };
+    return { record, module, wasm, manifest, packs: Object.fromEntries(early.map((l, i) => [l, packs[i]])), boot: await boot, from, fetchMs: Math.round(performance.now() - started), checkMs: 0 };
   }
   const [module, wasm, packed] = await Promise.all([unzipped(record.emulator?.module, record.emulator?.gz?.module, "emulator module"), unzipped(record.emulator?.wasm, record.emulator?.gz?.wasm, "emulator"), byLabel(record.snapshot?.packed, "snapshot")]);
   const fetched = performance.now();
@@ -165,16 +168,23 @@ export function echoEnd(seen, line) {
  *   run(command)   resolves to what the machine printed for it, up to its next prompt, at most `maximum`
  *                  bytes (the end is kept), or what it had printed when `timeoutMs` passed
  */
-export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, blocks = null, compiled = true } = {}) {
+export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true } = {}) {
   const process = new Worker(scriptURL(worker), { type: "module" });
   const moduleUrl = URL.createObjectURL(new Blob([machine.module], { type: "text/javascript" }));
   const waiting = new Map();
   const listeners = new Set();
   let next = 0;
-  let printed = "";
+  // A machine built with its boot kept starts with that boot printed, as it was, then its live output after.
+  let printed = machine.boot ? new TextDecoder().decode(machine.boot) : "";
   // Terminals open on the console (terminal()): while there is one, it answers the shell's questions.
   let terminals = 0;
+  // Settled once the guest's shell answers (the worker says so when its clock's prompt is back); a machine whose
+  // shell is not set a clock (a PC whose screen is its console) is ready once it runs.
+  let settle;
+  const ready = new Promise((resolve) => { settle = resolve; });
+  if (!machine.record?.prompt) settle({ answered: false });
   process.onmessage = ({ data }) => {
+    if (data.kind === "ready") { settle({ answered: data.answered }); return; }
     if (data.kind === "output") {
       // The shell asks the terminal where its cursor is and waits for the answer; there is no terminal here.
       if (terminals === 0 && data.text.includes("\u001b[6n")) call("input", { text: "\u001b[1;1R" }).catch(() => {});
@@ -183,13 +193,16 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       return;
     }
     if (data.kind === "halted") { printed += "\n[the machine powered off]\n"; return; }
-    // The guest's network asks the page to fetch a URL it may not (machine-net.mjs): through `fetchOut`
-    // (the router extension's CORS-free fetch), or not at all.
+    // The guest's network asks the page to fetch a URL it may not (machine-net.mjs): the whole request, through
+    // `fetchOut` (the router extension's CORS-free fetch), or not at all; the whole answer goes back, or why not.
     if (data.kind === "fetch-out") {
-      Promise.resolve(fetchOut ? fetchOut(data.url) : null).catch(() => null).then((answer) => {
+      const init = { method: data.method ?? "GET", headers: data.headers ?? [], body: data.body ? new Uint8Array(data.body) : undefined };
+      Promise.resolve(fetchOut ? fetchOut(data.url, init) : null).then((answer) => {
         const body = answer?.body ? new Uint8Array(answer.body).slice().buffer : null;
-        call("fetchedOut", { fid: data.fid, answer: body ? { status: answer.status, body } : null }, body ? [body] : []).catch(() => {});
-      });
+        const headers = Array.isArray(answer?.headers) ? answer.headers : [];
+        const sent = body ? { status: answer.status, statusText: answer.statusText ?? "", headers, body, url: answer.url ?? null, redirected: Boolean(answer.redirected) } : null;
+        call("fetchedOut", { fid: data.fid, answer: sent }, body ? [body] : []).catch(() => {});
+      }, (error) => call("fetchedOut", { fid: data.fid, answer: { error: String(error?.message ?? error) } }).catch(() => {}));
       return;
     }
     const done = waiting.get(data.id);
@@ -206,7 +219,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   if (machine.manifest) {
     const manifest = machine.manifest.slice().buffer;
     const packs = Object.fromEntries(Object.entries(machine.packs ?? {}).map(([l, b]) => [l, b.slice().buffer]));
-    started = await call("startLazy", { module: moduleUrl, wasm, manifest, packs, named: machine.record.named, from: machine.places ?? machine.from, mirror: machine.record.mirror ?? null, blocks, compiled: compiled ? machine.record.compiled ?? null : null, setClock: Boolean(machine.record.prompt) }, [wasm, manifest, ...Object.values(packs)]);
+    started = await call("startLazy", { module: moduleUrl, wasm, manifest, packs, named: machine.record.named, from: machine.places ?? machine.from, mirror: machine.record.mirror ?? null, blocks, compiled: compiled ? machine.record.compiled ?? null : null, setClock: Boolean(machine.record.prompt), authority }, [wasm, manifest, ...Object.values(packs)]);
   } else {
     const snapshot = machine.snapshot.slice().buffer;
     started = await call("start", { module: moduleUrl, wasm, snapshot, arch: machine.record.arch }, [wasm, snapshot]);
@@ -257,27 +270,42 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     hotBytes: started.hotBytes ?? null,
     /** For a machine resumed by name: what has arrived so far, and how. */
     lazyStatus: () => call("lazyStatus"),
+    /** Settles with { answered } once the guest's shell answers at its prompt (answered: false if it did not in time). */
+    ready,
+    /** The machine's shared folder (the guest's /workspace), as machine-workspace.mjs's `guest`. */
+    shared: Object.freeze({
+      list: (path) => call("wsList", { path }),
+      read: async (path) => { const bytes = await call("wsRead", { path }); return bytes ? new Uint8Array(bytes) : undefined; },
+      write: (path, bytes) => { const copy = new Uint8Array(bytes).slice(); return call("wsWrite", { path, bytes: copy.buffer }, [copy.buffer]); },
+      remove: (path) => call("wsDelete", { path }),
+    }),
     run: (command) => (queue = queue.then(() => answer(command), () => answer(command))),
     output: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
     /**
      * A terminal on the machine's console, for an editor's terminal panel: `write(text)` sends keys as they
      * are, and `listener(text)` is given what the machine prints, starting with the last of what it has
-     * printed so far, so a terminal opened late shows the prompt. While one is open it answers the shell's
-     * cursor question itself, so this module stops answering it.
+     * printed so far (its boot included, when the build kept it), so a terminal opened late shows the prompt. While one is open it answers the shell's
+     * cursor question itself, so this module stops answering it. `resize(cols, rows)` tells the guest's console the
+     * terminal's size (stty, hidden), once no line is being typed.
      */
     terminal: (listener) => {
       terminals++;
       listeners.add(listener);
-      listener(printed.slice(-4096));
-      return { write: (text) => call("input", { text: String(text) }), close: () => { if (listeners.delete(listener)) terminals--; } };
+      listener(printed.slice(-65536));
+      return {
+        write: (text) => call("input", { text: String(text) }),
+        resize: (cols, rows) => call("size", { cols, rows }).catch(() => false),
+        close: () => { if (listeners.delete(listener)) terminals--; },
+      };
     },
     /**
-     * The machine's display and its input (machine-display.mjs draws one): `frame()` resolves to
-     * { width, height, pixels } (RGBA) when the screen changed, else null; `send(events)` hands the
-     * keyboard (device 0) and tablet (1) evdev events, [device, kind, code, value] each.
+     * The machine's display and its input (machine-display.mjs draws one): `frame({ full })` resolves to
+     * { width, height, y0, rows, pixels } when the screen changed, else null: the rows y0 to y0 + rows that
+     * changed, pixels as the guest keeps them (B, G, R, unused); a new mode or `full` gives all of them.
+     * `send(events)` hands the keyboard (device 0) and tablet (1) evdev events, [device, kind, code, value] each.
      */
     display: {
-      frame: () => call("frame"),
+      frame: ({ full = false } = {}) => call("frame", { full }),
       send: (events) => call("inputs", { events }),
     },
     stop: () => { process.terminate(); URL.revokeObjectURL(moduleUrl); },

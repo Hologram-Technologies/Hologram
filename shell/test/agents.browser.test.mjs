@@ -89,9 +89,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
       });
 
-      // The site's root, with nothing named, is the home (home.mjs).
+      // The site's root boots into the desktop; Continue as guest lands on it, clear. The home (Q's window) is then
+      // met as its own page, as its window shows it.
       await page.goto(url);
-      await page.waitForURL(`${url}agents.html`, { timeout: 30_000 });
+      await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
+      await page.click("#cta-guest");
+      await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
+      // From here on, what the agent's own page reaches is counted: the desktop before it asks only for its wallpaper.
+      hosts.clear();
+      await page.goto(`${url}agents.html`);
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
       // The home as it is met: nothing begun, the IDE link to a new project, "Start from scratch" chosen.
       assert.equal(await page.textContent("#title"), "", "a new chat says nothing at the top");
