@@ -46,25 +46,28 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const ran = spawnSync(process.execPath, [...args, ...files.map((name) => `test/${name}`)], { stdio: "inherit", cwd });
     process.exit(ran.status ?? 1);
   }
-  // A browser test that fails is run once more, by its name, in this same job: a flaky one (a network wait, a busy
-  // runner) passes the second time and is reported as flaky, where it once cost a re-run of the whole job; a broken
-  // one fails twice and fails the job. Only the tests that failed are run again, from the files that hold them.
+  process.exit(await runWithRetry(args, files, cwd));
+}
+
+/**
+ * Runs node --test with `args` over `files` (names under `cwd`test/) and gives its exit status. A test that fails is run
+ * once more, by its name, in this same job: a flaky one (a network wait, a busy runner) passes the second time and is
+ * reported as flaky, where it once cost a re-run of the whole job; a broken one fails twice and fails the run. Only
+ * the tests that failed are run again, from the files that hold them.
+ */
+export async function runWithRetry(args, files, cwd) {
   const first = await tee([...args, ...files.map((name) => `test/${name}`)], cwd);
   const failed = failedTests(first.output);
-  if (first.status === 0 || failed.length === 0) process.exit(first.status);
+  if (first.status === 0 || failed.length === 0) return first.status;
   const found = files.filter((name) => failed.some((t) => t.file === `test/${name}` || readFileSync(`${cwd}test/${name}`, "utf8").includes(t.stem)));
   // A test whose name its file writes from a value (`${corpus.apps.length} registered apps`) is found in no file by
   // its text: then every browser file is given, and the name pattern picks the test. Given no file at all, node --test
   // ran every file under test/, helpers included, and failed the job on them.
   const held = found.length ? found : files;
   console.log(`\n# ${failed.length} failed; run once more, by name: ${failed.map((t) => t.name).join(" | ")}`);
-  const again = await tee([...args, ...failed.filter((t) => !t.file).map((t) => `--test-name-pattern=^${escape(t.name)}$`), ...held.map((name) => `test/${name}`)], cwd);
-  const still = new Set(failedTests(again.output).map((t) => t.name));
-  for (const t of failed) {
-    if (still.has(t.name) || again.status !== 0) continue;
-    console.log(`::warning title=flaky test::${t.name} failed, then passed when run again`);
-  }
-  process.exit(again.status);
+  const again = await tee([...args, ...failed.filter((t) => !t.file).map((t) => `--test-name-pattern=^${escapeRegExp(t.name)}$`), ...held.map((name) => `test/${name}`)], cwd);
+  if (again.status === 0) for (const t of failed) console.log(`::warning title=flaky test::${t.name} failed, then passed when run again`);
+  return again.status;
 }
 
 /**
@@ -85,12 +88,20 @@ export function failedTests(output) {
   return out;
 }
 
-const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// A function declaration, so the code above may call it: a const here is not yet set when the run starts.
+function escapeRegExp(text) { return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
-/** Runs node with `args` in `cwd`, its output shown as it comes and kept: { status, output }. */
+/**
+ * Runs node with `args` in `cwd`, its output shown as it comes and kept: { status, output }. The run reports in TAP
+ * whatever it is started from (a terminal would get the spec reporter, and a run started inside another test run a
+ * private one), since the failures are read from TAP.
+ */
 function tee(args, cwd) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, args, { cwd, stdio: ["inherit", "pipe", "inherit"] });
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const reporter = args.some((arg) => arg.startsWith("--test-reporter")) ? [] : ["--test-reporter=tap"];
+    const child = spawn(process.execPath, [...reporter, ...args], { cwd, env, stdio: ["inherit", "pipe", "inherit"] });
     let output = "";
     child.stdout.on("data", (chunk) => { output += chunk; process.stdout.write(chunk); });
     child.on("close", (status) => done({ status: status ?? 1, output }));
