@@ -482,6 +482,71 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
       marked production in that wasm, and send any refusal to the LexLean session.
     - Serialize with a fold or by halving: that interpreter has no explicit stack yet, so recursing once per element
       tops out near a few hundred levels.
+  - **Tried, 2026-12-05, on that wasm (SHA-256 9098e252…, BLAKE3 e0adb22f…): it works.**
+    - A scratch project held a copy of `ui`'s AiSettingsSurface, marked production, and a router `SurfaceFacet`.
+      The router serializes with `prim list_fold` and turns each String into Bytes with `prim utf8_encode`.
+    - String fields are production-eligible: `check` passed with no diagnostics, and nothing was refused.
+    - `serve` answered `application/vnd.hologram.surface+json` with 101 elements, labelled by κ (spec
+      `lexlean/generated/1`). They are equal, element for element, to `SURFACES.AiSettingsSurface` in
+      `shell/ui-surfaces.mjs`.
+    - Timings on one kept instance (Node 22, WSL): wasm load 216 ms, once; first request 107 ms, once; kept check
+      1.8 ms; surface facet 4.1 ms median over 20 runs (3.4 to 16.7 ms), without escaping.
+    - That first router quoted each String without JSON escaping. The routers tried, timed the same way:
+
+      | Router | Facet, median | Escapes |
+      | --- | --- | --- |
+      | No escaping (the first router) | 4.1 ms | no |
+      | Standard library: a `Json` value written by `LexLeanStd.Json::writeJson` | 97 ms | yes |
+      | Fixed key order, each String through `LexLeanStd.Json::escapeString` | 36 ms | yes |
+      | The same, with a per-byte scan that skips Strings needing nothing | 25 ms | yes |
+      | Each field escaped on its own with native `split_exact` and `join` | 28 ms | yes |
+      | The whole document at once with native `split_exact` and `join`, U+FFFF as the quote | 7.2 ms | yes, but not a text holding U+FFFF |
+      | **The same, counting the quotes, and per field when a text holds U+FFFF** | **7.0 to 9.5 ms** | **yes, always** |
+
+    - **Why the standard library is slow here:** its escaping visits every byte in the interpreter, and `writeJson`
+      also sorts each object's keys. A surface's escaping is not per byte at all: it is 34 replacements (`\`, `"`
+      and the 32 controls), each one native `split_exact` and `join` over the whole document.
+    - **The kept router** has two paths and is exact on every input:
+      - **Fast (7.0 to 9.5 ms):** it builds the surface as one String, with U+FFFF, a Unicode noncharacter, as its
+        structural quote. It escapes the whole document with those 34 native replacements, then splits at U+FFFF.
+        A surface of n elements holds exactly 24n of them (4 for each of 6 members). When the split finds exactly
+        that many, no text held U+FFFF, and joining with `"` is the answer.
+      - **Exact (about 23 ms, only when a text holds U+FFFF):** each field is escaped on its own by `jsonText`.
+      - The count costs nothing extra: it is the same split that turns the marker into quotes.
+    - **Canonical JSON:** members are written in sorted key order (action, id, parent, slot, text, variant), so
+      equal surfaces get equal κ, with no sort at run time.
+    - **One `Json` module** holds `escapeText : String → String` and `jsonText`, the names LexLean will propose for
+      `LexLeanStd.Json`, so the move upstream is an import swap.
+    - **How it is proved:** Lean's `decide` cannot reduce a String through `split_exact` or `join` (LexLean #376,
+      LLV7002), so the laws are not stated over `escapeText` itself.
+      - **A reference spec**, `escapeCodes` and `jsonCodes`, works on UTF-8 byte values (`List Nat`) with no
+        split, join or utf8 primitive. Every escaped character is ASCII, and no ASCII byte occurs inside a longer
+        UTF-8 sequence, so escaping bytes is escaping characters.
+      - **Eight laws, decided by Lean,** cover the spec: plain text unchanged, quote, backslash, backslash before
+        quote, the named controls, the other controls, non-ASCII kept, and `jsonCodes` quoting. `lexlean verify`
+        passed on the whole module (attestation `blake3:fc67126956ec952d920a17e07b8380141e090de6b1014328e6bfb8665b1c13ca`,
+        6 min natively).
+      - **The fast escape is tied to the spec by regression vectors.** A second facet,
+        `application/vnd.hologram.escape-check`, takes a vector as its seed and says whether `escapeText` and
+        `jsonText` give the spec's bytes. It also returns the fast output, which the harness parses back to the
+        vector.
+      - **Vectors:** 14 planted (quotes, backslashes, every control class, U+FFFF, non-ASCII, emoji, a literal
+        `\u0000`) and 300 random over an alphabet of those characters. 314 of 314 pass.
+      - **The vectors bite:** a planted defect (U+001F escaped as `\u001e`) fails 113 of them.
+      - When #376 is fixed, the vectors become one theorem: `escapeText s` equals the spec on every `s`.
+    - It is equal to the projection, element for element.
+    - **Planted texts parse back exactly:**
+      - a quote, a backslash, a newline and a tab in one text;
+      - the controls U+0001, U+001F, U+000C and U+0000 in another;
+      - U+FFFF with quotes in a third, which takes the exact path.
+    - **Workspace:** a project that imports `LexLeanStd` must sit in a workspace. In the wasm host the workspace
+      is "/", the project its own member (for example "surface"), and the request names it in `params.project`.
+      The kept router imports nothing, so it needs none.
+    - **Upstream:** the native escape belongs in LexLean's standard library, as a String escape beside
+      `escapeString`. It is proposed to the LexLean session, so it stays in one place.
+    - **Host notes:** on Windows, `node:wasi` cannot list a directory (os error 52). On Linux, Node 22 needs
+      `--no-turbo-fast-api-calls` or it crashes. The tab's own in-memory WASI host (prism-code's `wasi-memory.mjs`)
+      has neither limit, but it gives `serve` no standard input yet.
   - **Theorems over surfaces** (for example, every action names a known request) work today in LexLean 1.2:
     - write each as a Bool function proved with `decide{}`, as Verdant's laws are;
     - compare by index or tag, not by string, because Lean's kernel cannot decide ByteArray equality.
