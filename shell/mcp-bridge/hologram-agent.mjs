@@ -5,7 +5,8 @@
 // No server of anyone's is started or reached, except npm's registry, from which the pinned toolchain is fetched once
 // by label and kept (the tab fetches the same files the same way).
 //
-//   hologram-agent [--dir <folder>] [--home <folder>] [--allow read|write|network] [--promote] [--http <port>] [--origin <origin>]...
+//   hologram-agent [--site <url>] [--engine chromium|firefox|webkit] [--http <port>]     the agent's Hologram in a browser tab
+//   hologram-agent --node [--dir <folder>] [--home <folder>] [--allow read|write|network] [--promote] [--http <port>] [--origin <origin>]...
 //
 // --dir     the workspace (default: the current folder). It is read when the command starts; every write lands on the
 //           agent's branch in the store, never in the folder.
@@ -290,6 +291,29 @@ export function serveStdio({ handle, input = process.stdin, output = process.std
   });
 }
 
+/**
+ * The agent's Hologram in a browser tab, for an agent that has no browser of its own (docs/AGENTS-MCP.md 8e): a
+ * headless browser opens `site`/agent.html with a profile kept under `home`, so the tab's store and the agent's Prism ID
+ * are there the next time, and each message is handed to the tab's `hologram.mcp`. Everything is decided in the tab;
+ * this only carries messages. Playwright drives the browser: the package `playwright`, or `PLAYWRIGHT_MODULE`.
+ */
+export async function browserRelay({ site = "https://gethologram.ai", home, engine = "chromium", log = () => {} }) {
+  let playwright;
+  try { playwright = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : "playwright"); }
+  catch { throw Object.assign(new Error("a headless browser is needed: npm i -g playwright && npx playwright install chromium (or run with --node)"), { code: "usage" }); }
+  const browser = playwright[engine] ?? playwright.default?.[engine];
+  if (!browser) throw Object.assign(new Error(`--engine is chromium, firefox or webkit, not ${engine}`), { code: "usage" });
+  const context = await browser.launchPersistentContext(join(home, "browser", engine), { headless: true });
+  const page = context.pages()[0] ?? await context.newPage();
+  page.on("pageerror", (e) => log(`hologram-agent: the tab: ${e}`));
+  const t0 = Date.now();
+  await page.goto(new URL("agent.html", site.endsWith("/") ? site : `${site}/`).href);
+  await page.waitForFunction(() => globalThis.hologram?.ready !== undefined, null, { timeout: 60_000 });
+  await page.evaluate(() => hologram.ready);
+  log(`hologram-agent: Hologram is open in a ${engine} tab at ${site} (${Date.now() - t0} ms)`);
+  return { mcp: (message) => page.evaluate((m) => hologram.mcp(m), message), close: () => context.close() };
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   const option = (name, fallback) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : fallback; };
@@ -299,6 +323,25 @@ async function main() {
   // --model <provider>:<model>, the key from the provider's variable in the environment (MODEL_PROVIDERS): the agent's own.
   const asked = option("--model", null);
   const model = asked ? (() => { const [provider, ...rest] = asked.split(":"); return { provider, model: rest.join(":"), key: process.env[MODEL_PROVIDERS[provider]?.env ?? ""] ?? "" }; })() : null;
+  // The agent's Hologram is a browser tab (the default), or with --node this process.
+  if (!argv.includes("--node")) {
+    let tab;
+    try { tab = await browserRelay({ site: option("--site", "https://gethologram.ai"), home, engine: option("--engine", "chromium"), log }); }
+    catch (e) { log(`hologram-agent: ${e.message}`); process.exit(e.code === "usage" ? 2 : 1); }
+    serveStdio({ handle: tab.mcp });
+    const port = option("--http", null);
+    if (port !== null) {
+      const relay = async (req, res) => {
+        const chunks = []; for await (const c of req) chunks.push(c);
+        let message; try { message = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } })); return; }
+        const out = await tab.mcp(message);
+        if (out === null) { res.writeHead(202); res.end(); return; }
+        res.writeHead(out.error && out.error.code === -32602 ? 400 : 200, { "content-type": "application/json" }); res.end(JSON.stringify(out));
+      };
+      serveHttp({ handle: tab.mcp, port: Number(port), origins: argv.flatMap((a, i) => (a === "--origin" ? [argv[i + 1]] : [])), log, core: relay });
+    }
+    return;
+  }
   let runtime;
   try { runtime = await hologramAgent({ dir, home, allow: option("--allow", "write"), promote: argv.includes("--promote"), model, log }); }
   catch (e) { log(`hologram-agent: ${e.message}`); process.exit(e.code === "usage" ? 2 : 1); }
