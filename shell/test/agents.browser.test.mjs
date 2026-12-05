@@ -138,7 +138,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#start-pick");
       await page.waitForSelector("#pick:not([hidden])");
       assert.equal(await page.getAttribute("#pick-search", "placeholder"), "Search projects…");
-      assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Recents", "Start from scratch"]);
+      assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Recents", "Start from scratch", "Hologram itself"]);
       assert.equal(await page.getAttribute("#pick .opt", "aria-selected"), "true");
       await page.keyboard.press("Escape");
       await page.waitForSelector("#pick", { state: "hidden" });

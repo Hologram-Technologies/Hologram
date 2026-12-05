@@ -14,14 +14,14 @@
 //
 // Run `npm run precache` first, as for test/agents.browser.test.mjs.
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-import { TOOLCHAIN, memoryBacking, openHolospace } from "../holospace.mjs";
+import { TOOLCHAIN, labelOf, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
 import { noting } from "./page-errors.mjs";
@@ -42,11 +42,17 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml" };
 
-// Hologram's own project, as git has it: the root kernel's files and every LexLean project of the repository.
-const PROJECTS = ["app", "ui", "agent", "work", "runtime", "voice", "net", "model", "features"];
-const ROOT_FILES = ["prism.toml", "prism.project", "template.lock", "template-contract.json"];
-const SELF = execSync("git ls-files", { cwd: repo, encoding: "utf8", maxBuffer: 1 << 26 }).split(/\r?\n/)
-  .filter((path) => ROOT_FILES.includes(path) || PROJECTS.some((dir) => path.startsWith(`${dir}/`)));
+// GitHub, as github.mjs asks it, answered from this checkout's own git: the commit, its tree with each file's git id
+// and size, and each file's bytes as git holds them. The page holds every file to the id the tree names, so what is
+// tested is the real import; only the two addresses are this machine's.
+const HEAD = execSync("git rev-parse HEAD", { cwd: repo, encoding: "utf8" }).trim();
+const TREE = execSync("git ls-tree -r -l -z HEAD", { cwd: repo, encoding: "utf8", maxBuffer: 1 << 26 }).split("\0").filter(Boolean).map((line) => {
+  const [meta, path] = line.split("\t");
+  const [mode, type, sha, size] = meta.split(/\s+/);
+  return { path, mode, type, sha, size: Number(size) };
+});
+const BLOB = new Map(TREE.map((entry) => [entry.path, entry.sha]));
+const github = { files: 0 };
 
 const scratch = await mkdtemp(join(tmpdir(), "self-edit-"));
 test.after(() => rm(scratch, { recursive: true, force: true }));
@@ -56,12 +62,15 @@ await fillMirror(await h.toolchain({ fetchBytes: mirrored, kernelFetch: async (u
 const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-    if (pathname === "/__self/list.json") { response.setHeader("content-type", "application/json"); return response.end(JSON.stringify(SELF)); }
-    if (pathname.startsWith("/__self/")) {
-      const rel = pathname.slice("/__self/".length);
-      assert.ok(SELF.includes(rel));
+    const repository = "Hologram-Technologies/holospace";
+    if (pathname === `/__gh/api/repos/${repository}/commits/main`) { response.setHeader("content-type", "text/plain"); return response.end(HEAD); }
+    if (pathname === `/__gh/api/repos/${repository}/git/trees/${HEAD}`) { response.setHeader("content-type", "application/json"); return response.end(JSON.stringify({ sha: HEAD, truncated: false, tree: TREE })); }
+    if (pathname.startsWith(`/__gh/raw/${repository}/${HEAD}/`)) {
+      const sha = BLOB.get(pathname.slice(`/__gh/raw/${repository}/${HEAD}/`.length));
+      assert.ok(sha);
+      github.files += 1;
       response.setHeader("content-type", "application/octet-stream");
-      return response.end(await readFile(join(repo, rel)));
+      return response.end(execFileSync("git", ["cat-file", "blob", sha], { cwd: repo, maxBuffer: 1 << 28 }));
     }
     const path = resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
     assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
@@ -84,7 +93,8 @@ const reply = (calls, text = "") => sse([start,
 
 const SURFACE = "ui/app/src/AiSettingsSurface.lex.tex";
 const UI_MODEL = "ui/app/src/App.lex.tex";
-const ID = "5e1f".repeat(16);
+// The project Hologram itself is opened as (agents.mjs SELF_ID).
+const ID = labelOf(new TextEncoder().encode("holospace/self/1")).slice("blake3:".length);
 const median = (values) => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)]; };
 const worst = (values) => Math.max(...values);
 const THEOREM = (name, right) => ["theorem{", `  name: ${name},`, "  parameters: [request : Bytes],", `  statement: ((dispatch (dispatch request)) = ${right}),`, "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
@@ -124,31 +134,34 @@ async function opened(name, t) {
   await page.goto(`${url}agents.html`);
   await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
   const ready = Math.round(performance.now() - began);
-  // The person's grants (a test key, to the secret worker alone), and Hologram's repository as a project of theirs.
-  const seeded = await page.evaluate(async ([id]) => {
+  // The person's grants (a test key, to the secret worker alone), and where GitHub's two addresses are answered from.
+  await page.evaluate(async () => {
     const { writeSettings, SETTINGS_SCHEMA } = await import("./agent-grants.mjs");
     const home = globalThis.holospaceHome;
     await home.vault.secrets.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test-not-real" });
     const settings = { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [], secrets: ["anthropic"], models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] };
     await writeSettings(home.h.store, home.HOME, settings);
-    const list = await (await fetch("/__self/list.json")).json();
-    const files = await Promise.all(list.map(async (path) => [path, new Uint8Array(await (await fetch(`/__self/${path}`)).arrayBuffer())]));
-    const space = await home.h.blank({ id });
-    const started = performance.now();
-    await space.workspace.writeFiles(files);
-    const written = Math.round(performance.now() - started);
-    await writeSettings(home.h.store, space.id, { ...settings, trust: "granted" });
-    localStorage.setItem("holospace-home-projects", JSON.stringify([{ id, name: "hologram", at: Date.now(), chats: [] }]));
-    return { files: files.length, bytes: files.reduce((n, [, b]) => n + b.length, 0), written };
-  }, [ID]);
-  t.diagnostic(`${name}: agents.html ready in ${ready} ms; Hologram's repository written as a project: ${seeded.files} files, ${seeded.bytes} bytes, in ${seeded.written} ms`);
-  // The project is chosen where a person chooses it: the start picker.
+    home.selfFrom = { api: `${location.origin}/__gh/api`, raw: `${location.origin}/__gh/raw` };
+  });
+  t.diagnostic(`${name}: agents.html ready in ${ready} ms`);
+  // Hologram itself is opened where a person opens it: the start picker. Its model is read from its repository, each
+  // file held to its git id, written as a project, and copied for Q's branch.
   const chat = page.frameLocator("#chat");
   const choose = async () => {
     const from = performance.now();
     await page.click("#start-pick");
+    await page.click("#pick .opt >> text=Hologram itself");
+    await page.waitForFunction((id) => globalThis.holospaceHome.open?.id === id, ID, { timeout: 300_000, polling: 20 });
+    return { ms: Math.round(performance.now() - from), ...(await page.evaluate(() => globalThis.holospaceHome.self)) };
+  };
+  /** The project left and opened again from the list, as on a later visit: ms. */
+  const reopen = async () => {
+    await page.click("#new-chat");
+    await page.waitForFunction(() => !globalThis.holospaceHome.open, null, { timeout: 30_000, polling: 20 });
+    const from = performance.now();
+    await page.click("#start-pick");
     await page.click("#pick .opt >> text=hologram");
-    await page.waitForFunction((id) => globalThis.holospaceHome.open?.id === id, ID, { timeout: 120_000, polling: 20 });
+    await page.waitForFunction((id) => globalThis.holospaceHome.open?.id === id, ID, { timeout: 300_000, polling: 20 });
     return Math.round(performance.now() - from);
   };
   /** A goal sent as a person sends one, under `script`; gives the times once `done` is in the thread. */
@@ -172,7 +185,7 @@ async function opened(name, t) {
     return null;
   }, [path, text, not, most]);
   const review = () => page.evaluate(async () => (await globalThis.holospaceHome.open.ai.review.files()).map((f) => f.path));
-  return { browser, context, page, chat, errors, model, choose, ask, read, review, until, ready, seeded };
+  return { browser, context, page, chat, errors, model, choose, reopen, ask, read, review, until, ready };
 }
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
@@ -180,8 +193,18 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const s = await opened(name, t);
     try {
       const { page, chat } = s;
-      const openMs = await s.choose();
-      t.diagnostic(`${name}: Hologram's project opened for Q (its files copied for the branch): ${openMs} ms`);
+      const first = await s.choose();
+      assert.equal(first.commit, HEAD);
+      // (Files with the same bytes, such as a skill each project carries, have one git id: fetched once, then from the store.)
+      assert.equal(first.fetched + first.fromStore, first.files, "every file was fetched or already held, each under its git id");
+      assert.ok(first.fetched > 0 && github.files >= first.fetched);
+      t.diagnostic(`${name}: Hologram itself opened from its repository the first time: ${first.files} files at ${first.commit.slice(0, 7)} in ${first.ms} ms (the import alone ${first.fetchMs} ms; ${first.fetched} fetched, ${first.fromStore} the same bytes as one already fetched)`);
+      // Read again, nothing is fetched: each file is in this browser's store under its git id.
+      const again = await page.evaluate(async () => { const home = globalThis.holospaceHome; const { readRepository } = await import("./github.mjs"); const read = await readRepository("Hologram-Technologies/holospace", { ref: "main", store: home.h.store, keep: (path) => path.startsWith("ui/"), ...home.selfFrom }); return { files: read.files.length, fetched: read.fetched, fromStore: read.fromStore }; });
+      assert.ok(again.files > 0 && again.fetched === 0 && again.fromStore === again.files, `read again: ${JSON.stringify(again)}`);
+      // Opened again from the list, as on a later visit: its files copied for Q's branch.
+      const openMs = await s.reopen();
+      t.diagnostic(`${name}: Hologram's project opened again for Q (its files copied for the branch): ${openMs} ms`);
 
       // 1. One small change to the interface, ROUNDS times: read the surface, patch one word, check the project.
       const steps = { first: [], read: [], patch: [], drawn: [], check: [], total: [], keep: [] };
@@ -225,7 +248,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         out[step] = { median: median(times), worst: worst(times) };
         t.diagnostic(`${name}: ${said[step]}: median ${median(times)} ms, worst ${worst(times)} ms, of ${times.join(", ")}`);
       }
-      console.log(`# self-edit ${name} ${JSON.stringify({ ready: s.ready, seed: s.seeded, open: openMs, ...out })}`);
+      console.log(`# self-edit ${name} ${JSON.stringify({ ready: s.ready, first, open: openMs, ...out })}`);
 
       // Undo after Keep all puts the person's file back as it was before that keep.
       const last = `text := "Agents ${ROUNDS - 1}"`;
@@ -320,11 +343,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       });
       if (!(await page.isHidden("#settings"))) await page.click("#settings-close");
 
-      await t.test("the start picker offers Hologram's own repository, or any repository there already is, to open as a project", { todo: "agents.mjs:428 lists only Start from scratch and the projects begun on this page; this test wrote Hologram's files into a project by hand" }, async () => {
+      await t.test("the start picker offers any other repository there already is, to open as a project", { todo: "agents.mjs offers Start from scratch, Hologram itself and the projects begun on this page; a person's own repository is not yet opened from here (github.mjs reads any public one the same way)" }, async () => {
         await page.click("#start-pick");
-        const offered = await page.$eval("#pick .opt .name", (all) => all.map((x) => x.textContent));
+        const offered = await page.$$eval("#pick .opt .name", (all) => all.map((x) => x.textContent));
         await page.keyboard.press("Escape");
-        assert.ok(offered.some((option) => /repositor|github|folder|hologram itself/i.test(option)), `offered: ${offered.join(", ")}`);
+        assert.ok(offered.some((option) => /repositor|github|folder/i.test(option)), `offered: ${offered.join(", ")}`);
       });
 
       await t.test("the IDE link opens this project with the files the person kept", async () => {
