@@ -9,10 +9,10 @@ name: shell test
 on:
   push:
     branches: [main]
-    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/workflows/shell-test.yml"]
+    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/workflows/shell-test.yml"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/workflows/shell-test.yml"]
+    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/workflows/shell-test.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,7 @@ jobs:
     outputs:
       tests: ${{ steps.plan.outputs.tests }}
       browsers: ${{ steps.plan.outputs.browsers }}
+      kappa: ${{ steps.plan.outputs.kappa }}
     defaults:
       run:
         working-directory: .
@@ -71,17 +72,46 @@ jobs:
       # the daily pin workflow fails on it: re-pinning is a person's call, with the IDE's pin beside it.
       - name: Is the toolchain's prism-code npm's latest?
         run: node toolchain/pin.mjs --check || echo "::warning title=prism-code is behind npm::$(node toolchain/pin.mjs --check | head -1)"
+      # The Linux machine (machine/build.mjs) is a function of the files its build reads, under the tools that ran it, so it
+      # is kept by the label of those inputs, the same key pages.yml keeps it under: built once per input, by whichever
+      # run meets those inputs first, and booted again (about 7 minutes) only when one changed. Kept from main only, so a
+      # pull request's copies never crowd main's out of the repository's cache.
+      - name: The prism-code the shell pins
+        run: echo "PRISM_CODE=$(node -p "require('./toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+      - name: The tools the machine's build is keyed on
+        run: echo "TOOLS=${RUNNER_OS}-node$(node -p 'process.versions.node')-zlib$(node -p 'process.versions.zlib')-prism-code${PRISM_CODE}" >> "$GITHUB_ENV"
+      - name: The Linux machine's last build, when its inputs are unchanged
+        id: machine
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/dist
+          key: machine-dist-${{ env.TOOLS }}-${{ hashFiles('shell/machine/**', 'shell/machine-net.mjs', 'shell/vendor/prism-code/src/blake3.mjs') }}
       # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
       # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
-      # held to its SHA-256.
-      - name: Keep the machines' pinned inputs
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      # held to its SHA-256. Fetched only when the machine is to be built.
+      - name: The machines' pinned inputs
+        id: inputs
+        if: steps.machine.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: shell/machine/cache
           key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
           restore-keys: machine-inputs-
       - name: Build the Linux machine's snapshot, which must be the pinned one
+        if: steps.machine.outputs.cache-hit != 'true'
         run: npm run machine
+      - name: Keep the machines' pinned inputs, from main
+        if: steps.machine.outputs.cache-hit != 'true' && steps.inputs.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/cache
+          key: ${{ steps.inputs.outputs.cache-primary-key }}
+      - name: Keep the Linux machine for the next run with these inputs, from main
+        if: steps.machine.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/dist
+          key: ${{ steps.machine.outputs.cache-primary-key }}
       # The frame every Prism app opens in lives here (frame/source/, since template/2 left it): its files match frame.lock,
       # its Prism ID matches stitch's lock, and its own tests run the whole Prism ID flow in Chromium, per-app sessions too.
       - name: The frame and its Prism ID
@@ -112,28 +142,64 @@ jobs:
           node-version: 22
       - name: Collect the compatibility corpus
         run: npm run collect
+      # The Linux machine (machine/build.mjs) is a function of the files its build reads, under the tools that ran it, so it
+      # is kept by the label of those inputs, the same key pages.yml keeps it under: built once per input, by whichever
+      # run meets those inputs first, and booted again (about 7 minutes) only when one changed. Kept from main only, so a
+      # pull request's copies never crowd main's out of the repository's cache.
+      - name: The prism-code the shell pins
+        run: echo "PRISM_CODE=$(node -p "require('./toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+      - name: The tools the machine's build is keyed on
+        run: echo "TOOLS=${RUNNER_OS}-node$(node -p 'process.versions.node')-zlib$(node -p 'process.versions.zlib')-prism-code${PRISM_CODE}" >> "$GITHUB_ENV"
+      - name: The Linux machine's last build, when its inputs are unchanged
+        id: machine
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/dist
+          key: machine-dist-${{ env.TOOLS }}-${{ hashFiles('shell/machine/**', 'shell/machine-net.mjs', 'shell/vendor/prism-code/src/blake3.mjs') }}
       # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
       # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
-      # held to its SHA-256.
-      - name: Keep the machines' pinned inputs
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      # held to its SHA-256. Fetched only when the machine is to be built.
+      - name: The machines' pinned inputs
+        id: inputs
+        if: steps.machine.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: shell/machine/cache
           key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
           restore-keys: machine-inputs-
       - name: Build the Linux machine's snapshot, which must be the pinned one
+        if: steps.machine.outputs.cache-hit != 'true'
         run: npm run machine
+      - name: Keep the machines' pinned inputs, from main
+        if: steps.machine.outputs.cache-hit != 'true' && steps.inputs.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/cache
+          key: ${{ steps.inputs.outputs.cache-primary-key }}
+      - name: Keep the Linux machine for the next run with these inputs, from main
+        if: steps.machine.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/dist
+          key: ${{ steps.machine.outputs.cache-primary-key }}
       # The released machines a test runs (keep-release.mjs), in this site's machine/dist/kappa/: the last place
       # the page asks, after the gateways machine/sources.json lists. Kept between runs under the release, so a
       # gateway that throttles costs the test a wait, not the machine.
-      - name: Keep the released machines the tests run
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - name: The released machines the tests run, as last kept
+        id: released
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: shell/machine/release-kept
           key: release-kept-${{ hashFiles('shell/machine/sources.json') }}
           restore-keys: release-kept-
       - name: The released machines the tests run, in machine/dist/kappa
         run: node machine/keep-release.mjs alpine debian
+      - name: Keep the released machines, from main
+        if: steps.released.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/release-kept
+          key: ${{ steps.released.outputs.cache-primary-key }}
       # The IDE the loop test runs is the one ide.json pins, fetched by label from where it is published. Kept between
       # runs under its label, so a run asks the network only for a newly pinned IDE; the page still checks every file.
       - name: Keep the pinned Prism IDE
@@ -202,3 +268,51 @@ jobs:
         run: sudo safaridriver --enable
       - name: The home and the start page, in Safari
         run: node --test test/safari.mac.test.mjs
+
+  # The one check that stands for the whole workflow: it always runs, and fails when a job the plan asked for did not
+  # pass. A run whose every job passed keeps the mark of that pass under the κ of its inputs (.github/ci-kappa.mjs),
+  # an artifact named shell-test-pass-<κ hex>: the plan of any later run on the same inputs, a pull request's, main's
+  # after a squash or rebase merge, a re-push's, finds it and runs nothing (.github/ci-plan.sh). After
+  # UOR-Foundation/lexlean's qualification job.
+  qualification:
+    needs: [plan, shell, browsers, cold-open, safari]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Every job the plan asked for passed
+        env:
+          TESTS: ${{ needs.plan.outputs.tests }}
+          BROWSERS: ${{ needs.plan.outputs.browsers }}
+          PLAN: ${{ needs.plan.result }}
+          SHELL: ${{ needs.shell.result }}
+          BROWSER_JOBS: ${{ needs.browsers.result }}
+          COLD: ${{ needs.cold-open.result }}
+          SAFARI: ${{ needs.safari.result }}
+        run: |
+          fail=0
+          [ "$PLAN" = success ] || { echo "plan: $PLAN"; fail=1; }
+          if [ "$TESTS" = true ]; then [ "$SHELL" = success ] || { echo "shell: $SHELL"; fail=1; }; fi
+          if [ "$BROWSERS" = true ]; then
+            for pair in "browsers:$BROWSER_JOBS" "cold-open:$COLD" "safari:$SAFARI"; do
+              [ "${pair#*:}" = success ] || { echo "$pair"; fail=1; }
+            done
+          fi
+          exit $fail
+      - name: The κ of these inputs, for the mark
+        if: ${{ needs.plan.outputs.tests == 'true' && needs.plan.outputs.browsers == 'true' }}
+        env:
+          KAPPA: ${{ needs.plan.outputs.kappa }}
+        run: |
+          mkdir -p pass && printf '%s\n' "$KAPPA" > pass/kappa
+          echo "MARK=shell-test-pass-${KAPPA#blake3:}" >> "$GITHUB_ENV"
+      - name: Keep the mark of a whole pass on these inputs
+        if: ${{ needs.plan.outputs.tests == 'true' && needs.plan.outputs.browsers == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.MARK }}
+          path: pass/kappa
+          retention-days: 90
