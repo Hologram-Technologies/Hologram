@@ -29,6 +29,32 @@ import { openHelpers } from "./agent-helpers.mjs";
  */
 const SELF_PROMPT = "Build from the person's intent, spec first. 1. In the Prism project, write the spec: one row per capability in model/ids.toml (id, level build, statement, the theorems that prove it) and a scenario for each in features/suites/. 2. Write the LexLean model in app/src that meets it, with those theorems and acceptance vectors for its examples. 3. Run prism.build. Done is when it passes; until then read what it refuses and change the model. Write only the model: never anything prism-code derives.";
 
+/** An exchange that ended, as the store keeps it: what the person said and what was answered (agentSession restore). */
+const SAID = "holospace/agent-said/1";
+const chatNameOf = (chat) => (typeof chat === "string" && /^[A-Za-z0-9._:-]{1,64}$/.test(chat) ? chat : null);
+
+/**
+ * The conversations a session's transcript chain holds, read from the store alone, oldest first:
+ * [{ chat, turns: [{ person, answer, at, steps }] }], `steps` being the tool calls made on the way to that answer
+ * ({ name, answer }). It needs no session, so a page can show a conversation while it is still opening the project.
+ * Each turn is re-read by its label; a record that is not the session's own form is left out.
+ */
+export async function conversationsOf(store, session) {
+  const byChat = new Map();
+  let steps = [];
+  for (const turn of await transcript(store, session).read()) {
+    if (!turn.said) { steps.push(...(turn.tools ?? []).map((x) => ({ name: x.name, answer: x.answer }))); continue; }
+    let record = null;
+    try { record = JSON.parse(new TextDecoder().decode(await store.getBlob(turn.said))); } catch { record = null; }
+    const mine = steps; steps = [];
+    if (record?.schema !== SAID) continue;
+    const name = chatNameOf(record.chat) ?? "";
+    if (!byChat.has(name)) byChat.set(name, []);
+    byChat.get(name).push({ person: String(record.person ?? ""), answer: String(record.answer ?? ""), at: turn.at ?? null, steps: mine });
+  }
+  return [...byChat].map(([chat, turns]) => ({ chat, turns }));
+}
+
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
 export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
 
@@ -314,8 +340,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // store as one small record, what the person said and what was answered, and the turn that ended it names that
   // record's label. The transcript is a chain, so reading it back from its head gives every exchange in order, each
   // re-read by its label. Nothing the model was sent is rebuilt from a provider's request: the record is the page's own.
-  const SAID = "holospace/agent-said/1";
-  const plain = (content) => (typeof content === "string" ? content : (content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("\n"));
+  const plain =(content) => (typeof content === "string" ? content : (content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("\n"));
   const saidOf = async (chatId, person, answer) => (await store.putBlob(enc8.encode(JSON.stringify({ schema: SAID, chat: chatName(chatId), person: plain(person).slice(0, 20000), answer: String(answer).slice(0, 200000) })))).label;
   /**
    * The conversations this session's transcript holds, oldest first: [{ chat, turns: [{ person, answer, at, steps }] }],
@@ -323,22 +348,11 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    * conversation back, so a follow-up is sent with what came before, as if the page had never closed.
    */
   async function restore() {
-    const byChat = new Map();
-    let steps = [];
-    for (const turn of await t.read()) {
-      if (!turn.said) { steps.push(...(turn.tools ?? []).map((x) => ({ name: x.name, answer: x.answer }))); continue; }
-      let record = null;
-      try { record = JSON.parse(new TextDecoder().decode(await store.getBlob(turn.said))); } catch { record = null; }
-      const mine = steps; steps = [];
-      if (record?.schema !== SAID) continue;
-      const name = chatName(record.chat) ?? "";
-      if (!byChat.has(name)) byChat.set(name, []);
-      byChat.get(name).push({ person: String(record.person ?? ""), answer: String(record.answer ?? ""), at: turn.at ?? null, steps: mine });
-    }
-    for (const [name, turns] of byChat) {
+    const found = await conversationsOf(store, session);
+    for (const { chat: name, turns } of found) {
       if (name && !chats.has(name)) keep(name, turns.flatMap((x) => [{ role: "user", content: x.person }, { role: "assistant", content: [{ type: "text", text: x.answer }] }]));
     }
-    return [...byChat].map(([chat, turns]) => ({ chat, turns }));
+    return found;
   }
 
   /** Ask mode: a question about the code, with the files named. Nothing is written. */

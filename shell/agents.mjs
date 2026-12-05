@@ -36,6 +36,7 @@ import { withDriveTools } from "./agent-drive.mjs";
 import { openLibrary } from "./agent-library.mjs";
 import { storedBudget } from "./agent-budget.mjs";
 import { sayWith } from "./desk-words.mjs";
+import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -206,13 +207,15 @@ async function forgetProject(id) {
   const h = await library();
   const space = await h.blank({ id }).catch(() => null);
   if (space) for (const e of await walk(space.workspace, { path: "", limit: 20000 }).catch(() => [])) if (!e.dir) await space.workspace.delete(e.path).catch(() => null);
-  await h.store.deleteTag?.(`agent/home-${id.slice(0, 40)}`, "head").catch?.(() => null);
+  await h.store.deleteTag?.(`agent/${transcriptOf(id)}`, "head").catch?.(() => null);
   await openLibrary({ store: h.store, key: id }).clear().catch(() => null);
   remember(remembered().filter((p) => p.id !== id));
   if (localStorage.getItem(LAST) === id) localStorage.removeItem(LAST);
 }
 /** The agent last open here: opened again after a reload, with its conversation. */
 const LAST = "holospace-home-agent";
+/** The transcript chain a project's conversation is kept in. */
+const transcriptOf = (id) => `home-${String(id).slice(0, 40)}`;
 
 /** A project of the person's, begun here (id given: one begun before) and, when new, started with prism-code's init. */
 async function projectFor(id, firstWords) {
@@ -263,7 +266,7 @@ async function projectFor(id, firstWords) {
   const setTrust = trustSetter(h, space);
   const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: settingsNow, execFor, check,
     // Each project's conversation is a chain of its own, so it is found again after a reload (agent-session.mjs restore).
-    transcript: `home-${id.slice(0, 40)}`,
+    transcript: transcriptOf(id),
     // The day's budget is the person's, stored once for every project (the budget word, HK-98).
     budget: budgetOf(h),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
@@ -339,9 +342,11 @@ async function choose(id, { visit = true } = {}) {
   state.open = null;
   if (id !== "") {
     say("Opening the project…");
-    try { state.open = await projectFor(id, ""); say(""); offerModels().catch(() => {}); } catch (error) { say(`Not opened: ${error?.message ?? error}`); }
+    state.choosing = projectFor(id, "");
+    try { state.open = await state.choosing; say(""); offerModels().catch(() => {}); } catch (error) { say(`Not opened: ${error?.message ?? error}`); } finally { state.choosing = null; }
   } else say("");
-  post({ type: "new" });
+  // A reopened agent's conversation may already be on screen (state.early): it is not cleared for a new chat.
+  if (state.early !== id) post({ type: "new" });
   shown();
   // The agent last open is the one a reload comes back to; "New chat" is Q's, and comes back to nothing.
   try { if (id !== "" && remembered().find((p) => p.id === id)?.agent) localStorage.setItem(LAST, id); else localStorage.removeItem(LAST); } catch { /* not remembered */ }
@@ -357,6 +362,10 @@ async function restoreChats() {
   const t0 = performance.now();
   const chats = await project.ai.restore().catch(() => []);
   if (state.open !== project) return;
+  // Shown already, read straight from the store while the project opened: the session now holds the same chats, so a
+  // follow-up is sent with them, and nothing is drawn again.
+  if (state.early === project.id) { state.early = null; return; }
+  state.early = null;
   state.restoring = { t0, chats: chats.length };
   post({ type: "restore", chats: chats.filter((c) => c.chat), note: DESK["restore.note"], replace: true });
 }
@@ -419,7 +428,22 @@ async function fromPanel(m) {
       await offerModels();
       // After a reload, the agent that was open is opened again, with its conversation.
       const last = (() => { try { return localStorage.getItem(LAST); } catch { return null; } })();
-      if (last && !state.open && !location.hash && remembered().some((p) => p.id === last && p.agent)) { state.reopened = true; await choose(last); }
+      if (last && !state.open && !location.hash && remembered().some((p) => p.id === last && p.agent)) {
+        state.reopened = true;
+        // The conversation is read from the store as soon as the store is open, and shown while the project itself is
+        // still being opened (its files mirrored, its branch opened): reading it needs no session (conversationsOf).
+        state.early = last;
+        $("start").value = last;
+        $("title").textContent = remembered().find((p) => p.id === last)?.name ?? "";
+        library().then(async (h) => {
+          const t0 = performance.now();
+          const chats = await conversationsOf(h.store, transcriptOf(last)).catch(() => []);
+          if (state.early !== last || state.open) return;
+          state.restoring = { t0, chats: chats.length };
+          post({ type: "restore", chats: chats.filter((c) => c.chat), note: DESK["restore.note"], replace: true });
+        }).catch(() => {});
+        await choose(last);
+      }
     } else if (m.type === "restored") {
       // The panel has drawn the conversation it was given: how long that took, and since the page began when it was the reload's own.
       if (state.restoring) { state.timings.restore = performance.now() - state.restoring.t0; if (state.reopened) { state.timings.restoredSinceLoad ??= performance.now(); } state.restoring = null; }
@@ -427,6 +451,8 @@ async function fromPanel(m) {
       state.sent += 1;
       // The person's first message begins the project: from scratch, a new Prism app by init; else the one chosen.
       // (A project begun by the first message is where this visit now is, for back and forward.)
+      // A project being opened (a reopened agent) is waited for: what is typed into its conversation is its own.
+      if (!state.open && state.choosing) await state.choosing.catch(() => {});
       if (!state.open) { state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); offerModels().catch(() => {}); }
       const project = state.open;
       say("");

@@ -15139,6 +15139,31 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
 
 // agent-session.mjs
 var SELF_PROMPT = "Build from the person's intent, spec first. 1. In the Prism project, write the spec: one row per capability in model/ids.toml (id, level build, statement, the theorems that prove it) and a scenario for each in features/suites/. 2. Write the LexLean model in app/src that meets it, with those theorems and acceptance vectors for its examples. 3. Run prism.build. Done is when it passes; until then read what it refuses and change the model. Write only the model: never anything prism-code derives.";
+var SAID = "holospace/agent-said/1";
+var chatNameOf = (chat) => typeof chat === "string" && /^[A-Za-z0-9._:-]{1,64}$/.test(chat) ? chat : null;
+async function conversationsOf(store, session) {
+  const byChat = /* @__PURE__ */ new Map();
+  let steps = [];
+  for (const turn of await transcript(store, session).read()) {
+    if (!turn.said) {
+      steps.push(...(turn.tools ?? []).map((x) => ({ name: x.name, answer: x.answer })));
+      continue;
+    }
+    let record = null;
+    try {
+      record = JSON.parse(new TextDecoder().decode(await store.getBlob(turn.said)));
+    } catch {
+      record = null;
+    }
+    const mine = steps;
+    steps = [];
+    if (record?.schema !== SAID) continue;
+    const name = chatNameOf(record.chat) ?? "";
+    if (!byChat.has(name)) byChat.set(name, []);
+    byChat.get(name).push({ person: String(record.person ?? ""), answer: String(record.answer ?? ""), at: turn.at ?? null, steps: mine });
+  }
+  return [...byChat].map(([chat, turns]) => ({ chat, turns }));
+}
 var MODES2 = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
 var refuse20 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
@@ -15387,34 +15412,14 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     return { forked: true, messages: end };
   }
   const forget = (chat2) => chats.delete(chatName(chat2) ?? "");
-  const SAID = "holospace/agent-said/1";
   const plain = (content) => typeof content === "string" ? content : (content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("\n");
   const saidOf = async (chatId, person, answer) => (await store.putBlob(enc82.encode(JSON.stringify({ schema: SAID, chat: chatName(chatId), person: plain(person).slice(0, 2e4), answer: String(answer).slice(0, 2e5) })))).label;
   async function restore() {
-    const byChat = /* @__PURE__ */ new Map();
-    let steps = [];
-    for (const turn of await t.read()) {
-      if (!turn.said) {
-        steps.push(...(turn.tools ?? []).map((x) => ({ name: x.name, answer: x.answer })));
-        continue;
-      }
-      let record = null;
-      try {
-        record = JSON.parse(new TextDecoder().decode(await store.getBlob(turn.said)));
-      } catch {
-        record = null;
-      }
-      const mine = steps;
-      steps = [];
-      if (record?.schema !== SAID) continue;
-      const name = chatName(record.chat) ?? "";
-      if (!byChat.has(name)) byChat.set(name, []);
-      byChat.get(name).push({ person: String(record.person ?? ""), answer: String(record.answer ?? ""), at: turn.at ?? null, steps: mine });
-    }
-    for (const [name, turns] of byChat) {
+    const found = await conversationsOf(store, session);
+    for (const { chat: name, turns } of found) {
       if (name && !chats.has(name)) keep2(name, turns.flatMap((x) => [{ role: "user", content: x.person }, { role: "assistant", content: [{ type: "text", text: x.answer }] }]));
     }
-    return [...byChat].map(([chat2, turns]) => ({ chat: chat2, turns }));
+    return found;
   }
   async function chat(question, { files = [], context = [], onEvent, images = [], chat: chatId = null, use = [], model: modelName = null } = {}) {
     const chosen2 = await modelFor(modelName);
