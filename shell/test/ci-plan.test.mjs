@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { ciKappa } from "../../.github/ci-kappa.mjs";
 
 const script = fileURLToPath(new URL("../../.github/ci-plan.sh", import.meta.url));
 const bash = process.platform === "win32" ? "bash.exe" : "bash";
@@ -19,7 +20,7 @@ const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8",
 const plan = (env) => {
   const out = join(dir, `out-${Math.random()}`);
   writeFileSync(out, "");
-  execFileSync(bash, [script.replace(/\\/g, "/")], { cwd: dir, env: { ...process.env, GITHUB_OUTPUT: out.replace(/\\/g, "/"), GITHUB_STEP_SUMMARY: "/dev/null", REPO: "o/r", ...env } });
+  execFileSync(bash, [script.replace(/\\/g, "/")], { cwd: dir, env: { ...process.env, GITHUB_OUTPUT: out.replace(/\\/g, "/"), GITHUB_STEP_SUMMARY: "/dev/null", REPO: "o/r", PASSED: "", ...env } });
   return Object.fromEntries(execFileSync(bash, ["-c", `cat '${out.replace(/\\/g, "/")}'`], { encoding: "utf8" }).trim().split("\n").map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]));
 };
 const whole = (id, over = {}) => ["chromium, online and offline", "firefox, online and offline", "webkit, online and offline", "shell", "cold open and return, chromium, throttled"].map((name) => `${id}\t${name}\t${over[name] ?? "success"}`).join("\n");
@@ -65,4 +66,21 @@ test("planted: a head never tested, one whose browsers were skipped or failed, a
   writeFileSync(join(dir, "e"), "e\n"); git("add", "."); git("commit", "-q", "-m", "e");
   all({ PRIOR_RUNS: whole(44) });
   void same;
+});
+
+test("inputs a run already passed whole run nothing, on any event but a request; the κ is the tree's and the image's", () => {
+  const tree = git("rev-parse", "HEAD^{tree}");
+  const kappa = ciKappa({ tree, image: `${process.env.ImageOS ?? "local"} ${process.env.ImageVersion ?? "local"}` });
+  assert.equal(plan({ EVENT: "pull_request", DRAFT: "false", BASE: "main" }).kappa, kappa);
+  for (const env of [{ EVENT: "pull_request", DRAFT: "false", BASE: "main" }, { EVENT: "pull_request", DRAFT: "true", BASE: "main" }, { EVENT: "push" }]) {
+    const out = plan({ ...env, PASSED: "123" });
+    assert.deepEqual([out.tests, out.browsers], ["false", "false"], JSON.stringify(env));
+    assert.match(out.why, /passed whole in run 123/);
+  }
+  // A request runs everything whatever passed: it is how a person asks for a run again.
+  assert.deepEqual(Object.values(plan({ EVENT: "workflow_dispatch", PASSED: "123" })).slice(0, 2), ["true", "true"]);
+  // Another tree is another κ, and another runner image too.
+  assert.notEqual(ciKappa({ tree: "0".repeat(40), image: "ubuntu24 1" }), ciKappa({ tree: "1".repeat(40), image: "ubuntu24 1" }));
+  assert.notEqual(ciKappa({ tree: "0".repeat(40), image: "ubuntu24 1" }), ciKappa({ tree: "0".repeat(40), image: "ubuntu24 2" }));
+  assert.throws(() => ciKappa({ tree: "main", image: "x" }), /no git tree id/);
 });
