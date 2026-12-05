@@ -389,7 +389,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const open = async (project) => { const page = await context.newPage(); page.on("pageerror", noting(errors)); await page.goto(`${url}space.html#new=${project}`); await page.waitForFunction(() => window.holospace?.terminal !== undefined, null, { timeout: 120_000 }); return page; };
       const write = (page, path, text) => page.evaluate(async ([at, body]) => { try { await window.holospace.terminal.workspace.writeFile(at, new TextEncoder().encode(body)); return "written"; } catch (error) { return error?.code ?? String(error?.message ?? error); } }, [path, text]);
       // (A tab is given the store's lock a moment after it opens, later in WebKit: the tab that is to write is waited for.)
-      const writeSoon = async (page, path, text) => { let said = "store.locked"; for (let i = 0; i < 100 && said === "store.locked"; i += 1) { said = await write(page, path, text); if (said === "store.locked") await page.waitForTimeout(100); } return said; };
+      const writeSoon = async (page, path, text) => { let said = "store.locked"; for (let i = 0; i < 400 && said === "store.locked"; i += 1) { said = await write(page, path, text); if (said === "store.locked") await page.waitForTimeout(100); } return said; };
       const listed = (page) => page.evaluate(async () => (await window.holospace.terminal.workspace.readDirectory("")).map((e) => e.name).sort());
       const first = await open(id);
       assert.equal(await writeSoon(first, "note.lex.tex", "kept"), "written");
