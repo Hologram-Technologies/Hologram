@@ -22,12 +22,18 @@ const sameBytes = (a, b) => { if (a === b) return true; if (!a || !b || a.length
 export async function mirrorOf(workspace, { root = "/workspace", limit = 20000 } = {}) {
   const live = createVfs();
   live.fs.mkdir(root, { recursive: true });
+  // Files with the same bytes have one label (a stored workspace names it for each file of its tree): each is read
+  // once. Of Hologram's own model, 330 of 629 files are copies of another (the skill each project carries), and a read
+  // through the gated workspace is 3.6 ms in Chromium and 22 ms in Firefox (docs/SELF-EDIT-STRESS.md).
+  const read = new Map();
   for (const entry of await walk(workspace, { path: "", limit })) {
     if (entry.dir || entry.path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part))) continue;
     if ((entry.size ?? 0) > FILE_MOST) continue;
     const at = `${root}/${entry.path}`, dir = at.slice(0, at.lastIndexOf("/"));
     if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
-    live.fs.writeFile(at, await workspace.readFile(entry.path));
+    let bytes = entry.label ? read.get(entry.label) : undefined;
+    if (bytes === undefined) { bytes = await workspace.readFile(entry.path); if (entry.label) read.set(entry.label, bytes); }
+    live.fs.writeFile(at, bytes);
   }
   return live;
 }

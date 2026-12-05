@@ -205,6 +205,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Opened again from the list, as on a later visit: its files copied for Q's branch.
       const openMs = await s.reopen();
       t.diagnostic(`${name}: Hologram's project opened again for Q (its files copied for the branch): ${openMs} ms`);
+      // What one read costs, by the route it takes: the gated workspace (one request for its tag, one for the bytes,
+      // each asked of the capability gate), the store by label, and the store's tag alone. Reported, not held.
+      const cost = await page.evaluate(async () => {
+        const home = globalThis.holospaceHome, ws = home.open.space.workspace;
+        const files = (await ws.tree("")).filter((e) => !e.dir && e.label).slice(0, 100);
+        const timed = async (work) => { const from = performance.now(); for (const f of files) await work(f); return Math.round((performance.now() - from) / files.length * 10) / 10; };
+        const together = async () => { const from = performance.now(); await Promise.all(files.map((f) => ws.readFile(f.path))); return Math.round((performance.now() - from) / files.length * 10) / 10; };
+        return { n: files.length, workspaceRead: await timed((f) => ws.readFile(f.path)), storeBlob: await timed((f) => home.h.store.getBlob(f.label)), storeTag: await timed(() => home.h.store.getTag("self-edit", "none")), workspaceReadTogether: await together(), stat: await timed((f) => ws.stat(f.path)) };
+      });
+      t.diagnostic(`${name}: one read, ms each over ${cost.n} files: through the workspace ${cost.workspaceRead}; the store by label ${cost.storeBlob}; the store's tag ${cost.storeTag}; a stat ${cost.stat}; workspace reads asked together ${cost.workspaceReadTogether}`);
 
       // 1. One small change to the interface, ROUNDS times: read the surface, patch one word, check the project.
       const steps = { first: [], read: [], patch: [], drawn: [], check: [], total: [], keep: [] };

@@ -64,11 +64,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   const points = [];
   let projects = null;
 
-  // Bytes this branch has already put in the store are not put again: a checkpoint (one at every message) and the
-  // tree kept before a promote then cost what changed since the last, not one store request for every file.
-  const put = new WeakSet();
-  const keep = async (bytes) => { if (typeof bytes !== "object" || bytes === null) return store.putBlob(bytes); if (put.has(bytes)) return; await store.putBlob(bytes); put.add(bytes); };
-  /** The label of bytes a tree holds, found once for those bytes. */
+  /** The label of bytes a tree holds (8 MB of files are labelled in about 30 ms; a vfs hands out a copy at each read, so nothing is kept by the bytes). */
   const labelKnown = (bytes) => { let label = known.get(bytes); if (label === undefined) { label = labelOf(bytes); known.set(bytes, label); } return label; };
   const full = (path) => {
     const base = root.replace(/\/$/, "");
@@ -129,7 +125,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   async function checkpoint(note = "") {
     const files = filesOf(vfs, root);
     const { label: tree, listing } = treeLabelOf(files, known);
-    for (const bytes of files.values()) await keep(bytes);
+    for (const bytes of files.values()) await store.putBlob(bytes);
     const record = { schema: CHECKPOINT_SCHEMA, session, n: points.length, parent: points.length ? points[points.length - 1].label : null, base: base.label, tree, files: listing, note: String(note) };
     const { label } = await store.putBlob(enc.encode(canonical(record)));
     await store.setTag(repository, `cp-${points.length}`, label);
@@ -193,7 +189,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   async function keepLive() {
     const files = filesOf(live, root);
     const { label: tree, listing } = treeLabelOf(files, known);
-    for (const bytes of files.values()) await keep(bytes);
+    for (const bytes of files.values()) await store.putBlob(bytes);
     const { label } = await store.putBlob(enc.encode(canonical({ schema: LIVE_SCHEMA, session, tree, files: listing })));
     await store.setTag(repository, `live-${tree.slice(-16)}`, label);
     return label;

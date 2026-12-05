@@ -1308,13 +1308,6 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
   const repository = `agent/${session}`;
   const points = [];
   let projects = null;
-  const put = /* @__PURE__ */ new WeakSet();
-  const keep2 = async (bytes) => {
-    if (typeof bytes !== "object" || bytes === null) return store.putBlob(bytes);
-    if (put.has(bytes)) return;
-    await store.putBlob(bytes);
-    put.add(bytes);
-  };
   const labelKnown = (bytes) => {
     let label = known.get(bytes);
     if (label === void 0) {
@@ -1374,7 +1367,7 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
   async function checkpoint(note = "") {
     const files = filesOf(vfs, root);
     const { label: tree, listing } = treeLabelOf(files, known);
-    for (const bytes of files.values()) await keep2(bytes);
+    for (const bytes of files.values()) await store.putBlob(bytes);
     const record = { schema: CHECKPOINT_SCHEMA, session, n: points.length, parent: points.length ? points[points.length - 1].label : null, base: base.label, tree, files: listing, note: String(note) };
     const { label } = await store.putBlob(enc4.encode(canonical(record)));
     await store.setTag(repository, `cp-${points.length}`, label);
@@ -1428,7 +1421,7 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
   async function keepLive() {
     const files = filesOf(live, root);
     const { label: tree, listing } = treeLabelOf(files, known);
-    for (const bytes of files.values()) await keep2(bytes);
+    for (const bytes of files.values()) await store.putBlob(bytes);
     const { label } = await store.putBlob(enc4.encode(canonical({ schema: LIVE_SCHEMA, session, tree, files: listing })));
     await store.setTag(repository, `live-${tree.slice(-16)}`, label);
     return label;
@@ -16204,12 +16197,18 @@ var sameBytes = (a, b) => {
 async function mirrorOf(workspace, { root = "/workspace", limit = 2e4 } = {}) {
   const live = createVfs();
   live.fs.mkdir(root, { recursive: true });
+  const read = /* @__PURE__ */ new Map();
   for (const entry of await walk(workspace, { path: "", limit })) {
     if (entry.dir || entry.path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part))) continue;
     if ((entry.size ?? 0) > FILE_MOST2) continue;
     const at = `${root}/${entry.path}`, dir = at.slice(0, at.lastIndexOf("/"));
     if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
-    live.fs.writeFile(at, await workspace.readFile(entry.path));
+    let bytes = entry.label ? read.get(entry.label) : void 0;
+    if (bytes === void 0) {
+      bytes = await workspace.readFile(entry.path);
+      if (entry.label) read.set(entry.label, bytes);
+    }
+    live.fs.writeFile(at, bytes);
   }
   return live;
 }

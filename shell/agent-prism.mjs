@@ -26,7 +26,7 @@ async function workspaceFiles(workspace) {
   }
   return out;
 }
-// A file's label, found once for the bytes the branch holds (its vfs gives the same bytes until they are written).
+// A file's label (found again at each line: the vfs hands out a copy at each read; 8 MB of files take about 30 ms).
 const labels = new WeakMap();
 const labelFor = (bytes) => { let label = labels.get(bytes); if (label === undefined) { label = labelOf(bytes); labels.set(bytes, label); } return label; };
 const sameBytes = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false; return true; };
