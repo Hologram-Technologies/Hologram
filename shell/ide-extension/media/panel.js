@@ -66,7 +66,7 @@
   const CHATS = `c${Math.random().toString(36).slice(2, 8)}`;
   let chatSeq = 0;
   const newTab = (title = "New Chat") => ({ title, thread: [], id: `${CHATS}-${chatSeq += 1}` });
-  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], chats: [], menu: null, next: 1 };
+  const state = { helpers: [], skill: null, voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], kept: false, chats: [], menu: null, next: 1 };
   Object.defineProperty(state, "thread", { get: () => state.tabs[state.tab].thread, set: (v) => { state.tabs[state.tab].thread = v; } });
   Object.defineProperty(state, "title", { get: () => state.tabs[state.tab].title, set: (v) => { state.tabs[state.tab].title = v; } });
   const tabOf = (id) => state.tabs.find((x) => x.thread.some((m) => m.id === id)) ?? null;
@@ -177,7 +177,7 @@
     chips.replaceChildren(...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
     // A chat with nothing said may still hold a card that stands on its own (a question asked before any message, data-loose:
     // trusting a project, the voice's download): it is shown, and the chat is not drawn empty. (The Voice session's rule.)
-    const bare = state.thread.length === 0 && ![...thread.children].some((c) => c.classList.contains("notice") || c.dataset.loose);
+    const bare = state.thread.length === 0 && !state.helpers.some((h) => h.state !== "discarded") && !state.skill && ![...thread.children].some((c) => c.classList.contains("notice") || c.dataset.loose);
     app.classList.toggle("fresh", bare);
     app.classList.toggle("solo", state.tabs.length === 1); // one chat open: a window that lists chats elsewhere may hide the strip
     told();
@@ -241,11 +241,13 @@
     const [ic, verb] = TOOL[c.name] ?? (c.name?.startsWith("prism.") ? ["shield", `Ran ${c.name}`] : c.name?.startsWith("mcp.") ? ["cube", c.name] : ["term", c.name]);
     const what = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.name ?? c.input?.query ?? "";
     if (c.answer === "running") return [el("div", { class: "tool" }, icon(ic), el("span", { class: "name shimmer", text: `${verb}${what ? ` ${what}` : ""}` }))];
-    const ok = c.answer === "ok";
+    // Allowed by the tool word, and still refused by the tool itself (the source rule, the frozen core): said as refused.
+    const failed = c.answer === "ok" && c.result && typeof c.result === "object" && typeof c.result.error === "string";
+    const ok = c.answer === "ok" && !failed;
     const target = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.pattern ?? c.input?.name ?? "";
-    const detail = ok ? (c.result?.report ? (c.result.report.ok ? "passed" : `failed · ${c.result.report.diagnostics?.length ?? 0} diagnostics`) : "") : (c.answer === "ask" ? "waiting for you" : `refused by the kernel: ${c.answer}`);
+    const detail = failed ? `refused: ${String(c.result.message ?? c.result.error).slice(0, 160)}` : ok ? (c.result?.report ? (c.result.report.ok ? "passed" : `failed · ${c.result.report.diagnostics?.length ?? 0} diagnostics`) : "") : (c.answer === "ask" ? "waiting for you" : `refused by the kernel: ${c.answer}`);
     const body = el("div", { class: "tool-body", hidden: true, text: JSON.stringify(c.result ?? c.answer, null, 2).slice(0, 4000) });
-    const row = el("button", { class: `tool${ok ? "" : " refused"}`, "aria-expanded": "false", on: { click: () => { body.hidden = !body.hidden; row.setAttribute("aria-expanded", String(!body.hidden)); } } }, icon(ic), el("span", { class: "name", text: `${verb}${target ? ` ${target}` : ""}` }), el("span", { class: "detail", text: detail }));
+    const row = el("button", { class: `tool${ok ? "" : " refused"}`, "aria-expanded": "false", on: { click: () => { body.hidden = !body.hidden; row.setAttribute("aria-expanded", String(!body.hidden)); } } }, icon(ic), el("span", { class: "name", text: `${failed ? `Not ${verb.toLowerCase()}` : verb}${target ? ` ${target}` : ""}` }), el("span", { class: "detail", text: detail }));
     return [row, body];
   }
   /** A call the kernel answered ask: Cursor's approval card, Run or Skip, for the person. */
@@ -275,6 +277,35 @@
       ...state.review.map((f) => el("div", { class: "file", role: "button", tabindex: "0", on: { click: () => vscode.postMessage({ type: "review", path: f.path }) } }, icon("file"), el("span", { class: "path", text: f.path }), el("span", { class: "add", text: `+${f.added}` }), el("span", { class: "del", text: `−${f.removed}` }))));
   }
 
+  // Q's helpers, as Cursor lists background agents: each with its role, model and progress; a finished one's branch is
+  // kept (merged into Q's) or undone (discarded) here. What is kept still waits, with Q's own changes, for Keep all.
+  function helpersCard() {
+    const shown = state.helpers.filter((h) => h.state !== "discarded");
+    if (!shown.length) return null;
+    return el("div", { class: "changes helpers", role: "group", "aria-label": "Helpers" },
+      el("div", { class: "changes-head" }, el("span", { class: "count", text: `${shown.length} helper${shown.length === 1 ? "" : "s"}` }), el("span", { class: "spacer" })),
+      ...shown.map((h) => el("div", { class: "file helper", "data-helper": h.id },
+        icon(h.role === "explorer" ? "eye" : "branch"),
+        el("span", { class: "path", text: `${h.role} · ${h.model}`, title: h.goal }),
+        el("span", { class: h.state === "done" ? "add" : h.state === "failed" || h.state === "refused" ? "del" : "count", text: h.state === "running" ? "working…" : h.state === "done" ? `${h.calls} calls${h.changed.length ? `, ${h.changed.length} file${h.changed.length === 1 ? "" : "s"}` : ""}` : h.state }),
+        h.state === "done" && h.changed.length ? el("button", { class: "btn", on: { click: () => vscode.postMessage({ type: "helper", action: "discard", id: h.id }) } }, "Undo") : null,
+        h.state === "done" && h.changed.length ? el("button", { class: "btn primary", title: `Merge ${h.id}'s branch into ${AGENT}'s`, on: { click: () => vscode.postMessage({ type: "helper", action: "merge", id: h.id }) } }, "Keep") : null)));
+  }
+  // A run that changed something and whose checks passed may become a skill: one click proposes it, a second keeps it.
+  const CHECKS = ["prism.check", "prism.build", "lexlean_check"];
+  const learnable = (calls = []) => calls.some((c) => CHECKS.includes(c.name) && c.answer === "ok" && c.result?.status === 0) && calls.some((c) => c.answer === "ok" && !CHECKS.includes(c.name) && !/^(read_file|list_files|search|codebase_search|knowledge_search|diff|surface.read|read_rule)$/.test(c.name));
+  function skillCard() {
+    const k = state.skill;
+    if (!k) return null;
+    if (k.adopted) return el("div", { class: k.adopted.answer === "load" ? "waits taken" : "error", role: "status", text: k.adopted.answer === "load" ? `Kept the skill ${k.proposal.name}: ${AGENT} runs it when a request fits.` : `Not kept (${k.adopted.answer}): ${k.adopted.checks?.map((c) => `${c.tool} ${c.status}`).join(", ") ?? ""}` });
+    return el("div", { class: "approve", role: "group", "aria-label": "Keep this skill" },
+      el("div", { class: "approve-head" }, icon("shield"), el("span", { text: `Keep the skill ${k.proposal.name}?` })),
+      el("div", { class: "approve-text", text: `${k.proposal.when} Steps: ${k.proposal.steps.join(", ")}.${k.proposal.variables.length ? ` It takes: ${k.proposal.variables.join(", ")}.` : ""} It is checked and built with your project before it is kept, as LexLean in ${k.proposal.path}.` }),
+      el("div", { class: "approve-actions" },
+        el("button", { class: "btn", on: { click: () => { state.skill = null; vscode.postMessage({ type: "adopt", consent: false }); drawThread(); } } }, "Not now"),
+        el("button", { class: "btn primary", on: { click: () => vscode.postMessage({ type: "adopt", consent: true }) } }, "Keep skill")));
+  }
+
   function drawThread() {
     // A card that stands on its own (data-loose) stays until it is answered; the rest is drawn again.
     thread.replaceChildren(...[...thread.children].filter((c) => c.dataset.loose));
@@ -286,7 +317,8 @@
           !m.waits ? el("button", { class: "restore fork", title: "Continue from before this message in a chat of its own", on: { click: () => forkAt(state.thread.indexOf(m)) } }, icon("branch"), "Fork from here") : null,
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
-        thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding)));
+        thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding),
+          m === state.thread.filter((x) => x.role === "assistant").at(-1) && learnable(m.calls) && !state.skill ? el("button", { class: "restore", title: `Make what ${AGENT} just did a skill it can run again`, on: { click: () => vscode.postMessage({ type: "learn", model: state.model }) } }, icon("branch"), "Save as skill") : null));
       } else if (m.role === "thinking") {
         // Live progress: tool cards as they happen and the answer as it streams, until the final answer replaces it.
         const live = el("div", { class: "msg assistant" }, ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []), ...(m.asking ?? []).map((c) => approval(m, c)));
@@ -295,8 +327,16 @@
       }
       else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert", text: m.text }));
     }
+    const helping = helpersCard();
+    if (helping) thread.append(helping);
+    const skill = skillCard();
+    if (skill) thread.append(skill);
     const changes = changesCard();
     if (changes) thread.append(changes);
+    // Keeping is a two-way door: the live files as they were just before are kept, and Undo puts them back exactly.
+    else if (state.kept) thread.append(el("div", { class: "changes kept" },
+      el("div", { class: "changes-head" }, el("span", { class: "count", text: "Kept" }), el("span", { class: "spacer" }),
+        el("button", { class: "btn", title: "Put the files back as they were before Keep all", on: { click: () => { state.kept = false; vscode.postMessage({ type: "undoKeep" }); drawThread(); } } }, "Undo"))));
     thread.scrollTop = thread.scrollHeight;
   }
 
@@ -516,11 +556,14 @@
       if (m.kind === "context") { tabOf(m.stream).context = { used: m.used, window: m.window, parts: m.parts ?? {}, compacted: m.compacted ?? 0 }; paintRing(); return; }
       if (m.kind === "text") live.streamed += m.text;
       else if (m.kind === "tool") live.calls.push({ id: m.id, name: m.name, input: m.input, answer: "running" });
-      else if (m.kind === "calls") for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); }
+      else if (m.kind === "calls") { for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); } if ((m.calls ?? []).some((c) => String(c.name).startsWith("agents."))) vscode.postMessage({ type: "helpers" }); }
       else if (m.kind === "ask") live.asking = (m.calls ?? []).map((c) => ({ ...c, input: live.calls.find((x) => x.id === c.id)?.input ?? {} }));
       if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
       schedule();
     } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }
+    else if (m.type === "kept") { state.kept = m.undo === true; drawThread(); }
+    else if (m.type === "helpers") { state.helpers = Array.isArray(m.helpers) ? m.helpers : []; paint(); drawThread(); }
+    else if (m.type === "skill") { if (m.proposal) state.skill = { proposal: m.proposal }; else if (m.adopted && state.skill) state.skill.adopted = m.adopted; paint(); drawThread(); }
     else if (m.type === "docs") { state.docs = Array.isArray(m.docs) ? m.docs.map(String) : []; }
     else if (m.type === "files") { state.files = m.files ?? []; if (state.menu && input.value.includes("@")) openMenu(input, contextMenu(input.value.slice(input.value.lastIndexOf("@") + 1, input.selectionStart))); }
     else if (m.type === "pills") { for (const p of m.pills ?? []) addPill(p); }

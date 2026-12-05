@@ -1,0 +1,6 @@
+name = "PrismHologramUi"
+version = "0.1.0"
+defaultTargets = ["PrismHologramUi"]
+
+[[lean_lib]]
+name = "PrismHologramUi"

@@ -90,6 +90,26 @@ export function storeFolder(store, name) {
       }
       return [...names.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     }
+    if (op === "tree") {
+      // Everything under a folder in one answer, in the order a folder-by-folder walk gives it (each folder's
+      // entries in name order, a folder followed by what is in it): a walk is one request, not one per folder.
+      if (!isFolder(path)) return null;
+      const prefix = path === "" ? "" : `${path}/`;
+      const found = new Map();
+      for (const [key, node] of nodes) {
+        if (!key.startsWith(prefix)) continue;
+        const parts = key.slice(prefix.length).split("/");
+        for (let i = 1; i < parts.length; i += 1) found.set(prefix + parts.slice(0, i).join("/"), { dir: true, size: 0 });
+        found.set(key, node === null ? { dir: true, size: 0 } : { dir: false, size: node.size, label: node.label });
+      }
+      const order = (a, b) => {
+        const x = a.slice(prefix.length).split("/");
+        const y = b.slice(prefix.length).split("/");
+        for (let i = 0; i < Math.min(x.length, y.length); i += 1) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+        return x.length - y.length;
+      };
+      return [...found.keys()].sort(order).map((key) => ({ path: key, ...found.get(key) }));
+    }
     if (op === "read") {
       const node = nodes.get(path);
       // The store re-derives the label from the bytes it returns; bytes that fail are never handed out.

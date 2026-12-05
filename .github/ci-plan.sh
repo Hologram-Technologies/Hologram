@@ -5,15 +5,20 @@
 #   tests=true|false     the shell's Node tests (the `shell` job)
 #   browsers=true|false  the three browser jobs and the cold-open measurement
 #   why=<one line>       said in the job's summary
+#   kappa=blake3:<hex>   the κ of this run's inputs (.github/ci-kappa.mjs): the repository's tree and the runner image
 #
 # - A draft pull request, or one whose base is not `main` (a stacked one: it cannot land on main, and the pull request
 #   that carries the stack into main runs everything), runs the Node tests alone. A head pushed again before it is
 #   final then costs one job, not five.
 # - A ready pull request into `main`, and a request (workflow_dispatch), run everything.
+# - Any run but a request whose κ a run of this workflow already passed whole runs nothing: the inputs are the ones that
+#   run tested. The `qualification` job keeps the mark of a whole pass, an artifact named shell-test-pass-<κ hex>, which
+#   any later run of the repository finds, on a pull request, on main, after a squash or rebase merge or a re-push.
 # - A push to `main` that merges a head whose tree it equals (the pull request already held main), where the whole
 #   workflow passed on that head, runs nothing: the tree is the one that run tested. Any other push runs everything.
 #
-# test/ci-plan.test.mjs runs this against planted events. PRIOR_RUNS, when set, stands in for GitHub's answer.
+# test/ci-plan.test.mjs runs this against planted events. PRIOR_RUNS and PASSED (the run that kept κ's mark, or empty),
+# when set, stand in for GitHub's answers; KAPPA for the κ.
 set -euo pipefail
 event=${EVENT:?EVENT names the workflow event}
 draft=${DRAFT:-}
@@ -21,12 +26,30 @@ base=${BASE:-}
 repo=${REPO:-}
 out=${GITHUB_OUTPUT:-/dev/stdout}
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
-WHOLE=("chromium, online and offline" "firefox, online and offline" "webkit, online and offline" "shell")
+WHOLE=("chromium, online and offline" "chromium, online and offline, x86-64 machine" "firefox, online and offline" "firefox, online and offline, x86-64 machine" "webkit, online and offline" "shell")
+
+kappa=${KAPPA:-$(node "$(dirname "${BASH_SOURCE[0]}")/ci-kappa.mjs")}
 
 emit() {
-  printf 'tests=%s\nbrowsers=%s\nwhy=%s\n' "$1" "$2" "$3" >> "$out"
+  printf 'tests=%s\nbrowsers=%s\nwhy=%s\nkappa=%s\n' "$1" "$2" "$3" "$kappa" >> "$out"
   printf '%s\n' "$3" >> "$summary"
 }
+
+# The run that kept the mark of a whole pass on these inputs (an unexpired shell-test-pass-<κ hex>), or nothing.
+passed_kappa() {
+  local found
+  if [ -n "${PASSED+x}" ]; then found=$PASSED
+  else
+    found=$(gh api "repos/$repo/actions/artifacts?name=shell-test-pass-${kappa#blake3:}&per_page=5" \
+      --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id // empty') || return 1
+  fi
+  [ -n "$found" ] && printf '%s\n' "$found"
+}
+
+if [ "$event" != workflow_dispatch ] && run=$(passed_kappa); then
+  emit false false "These inputs, ${kappa:0:19}…, passed whole in run $run of this workflow: nothing is run again."
+  exit 0
+fi
 
 # The id of a run of this workflow that passed whole on commit $1 as a pull request or a request, or nothing.
 # One line per job of each successful run: "<run id>\t<job name>\t<conclusion>".

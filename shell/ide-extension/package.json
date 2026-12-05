@@ -42,7 +42,8 @@
       { "command": "holospace.undoFile", "title": "Undo File", "category": "Holospace", "icon": "$(discard)" },
       { "command": "holospace.nextFile", "title": "Next File", "category": "Holospace", "icon": "$(arrow-down)" },
       { "command": "holospace.previousFile", "title": "Previous File", "category": "Holospace", "icon": "$(arrow-up)" },
-      { "command": "holospace.toggleTab", "title": "Toggle Tab", "category": "Holospace" }
+      { "command": "holospace.toggleTab", "title": "Toggle Tab", "category": "Holospace" },
+      { "command": "holospace.surfacePreview", "title": "Open Preview to the Side", "category": "Holospace", "icon": "$(open-preview)" }
     ],
     "keybindings": [
       { "command": "holospace.newAgent", "key": "ctrl+shift+l", "mac": "cmd+shift+l", "when": "!editorHasSelection" },
@@ -62,14 +63,16 @@
       { "command": "holospace.keepFile", "key": "ctrl+enter", "mac": "cmd+enter", "when": "holospace.reviewing && editorTextFocus" },
       { "command": "holospace.undoFile", "key": "ctrl+shift+backspace", "mac": "cmd+shift+backspace", "when": "holospace.reviewing && editorTextFocus" },
       { "command": "holospace.nextFile", "key": "alt+down", "when": "holospace.reviewing && editorTextFocus" },
-      { "command": "holospace.previousFile", "key": "alt+up", "when": "holospace.reviewing && editorTextFocus" }
+      { "command": "holospace.previousFile", "key": "alt+up", "when": "holospace.reviewing && editorTextFocus" },
+      { "command": "holospace.surfacePreview", "key": "ctrl+k v", "mac": "cmd+k v", "when": "holospace.surface && editorTextFocus && !editorHasSelection" }
     ],
     "menus": {
       "editor/title": [
         { "command": "holospace.undoFile", "when": "resourceScheme == holospace-branch", "group": "navigation@1" },
         { "command": "holospace.keepFile", "when": "resourceScheme == holospace-branch", "group": "navigation@2" },
         { "command": "holospace.previousFile", "when": "resourceScheme == holospace-branch", "group": "navigation@3" },
-        { "command": "holospace.nextFile", "when": "resourceScheme == holospace-branch", "group": "navigation@4" }
+        { "command": "holospace.nextFile", "when": "resourceScheme == holospace-branch", "group": "navigation@4" },
+        { "command": "holospace.surfacePreview", "when": "holospace.surface", "group": "navigation@0" }
       ],
       "editor/context": [
         { "command": "holospace.addToChat", "when": "editorHasSelection", "group": "holospace@1" },

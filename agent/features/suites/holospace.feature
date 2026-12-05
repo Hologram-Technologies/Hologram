@@ -146,9 +146,9 @@ Feature: holospace
     And requests that begin with policy are answered by the agent kernel, by HolospacePolicy
 
   @HK-34 @build
-  Scenario: A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here
+  Scenario: A task is delegated only to the person's devices, a peer they granted, or a helper in this tab, with grants no wider than the delegator's; a capsule and its result are signed and have an expiry; a result is kept only as a branch, and a peer's or a helper's only once checked here
     Given the model in app/src/HolospaceDelegateProofs.lex.tex
-    When prism-code check proves its 9 theorems with Lean's kernel
+    When prism-code check proves its 15 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with delegate are answered by the agent kernel, by HolospaceDelegate
 
@@ -200,6 +200,27 @@ Feature: holospace
     When prism-code check proves its 8 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with source are answered by the agent kernel, by HolospaceSource
+
+  @HK-92 @build
+  Scenario: A change that can be undone goes ahead at once; one that cannot waits for the person's fresh yes, with the host's own checks passed and a way that can be undone offered first; an agent never changes the frozen core
+    Given the model in app/src/HolospaceDoorProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with door are answered by the agent kernel, by HolospaceDoor
+
+  @HK-79 @build
+  Scenario: Nothing fetched, no model's reply and no hook extends the agent; a plugin loads only as a verified holo held to its label with the person's yes, a skill the agent learned only once it checks and builds and the person says yes, and nothing that reaches wider than the person's grant
+    Given the model in app/src/HolospaceExtendProofs.lex.tex
+    When prism-code check proves its 11 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with extend are answered by the agent kernel, by HolospaceExtend
+
+  @HK-93 @build
+  Scenario: A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent changes its own improver, and without the person's yes only when self-improvement is on and it measured better
+    Given the model in app/src/HolospaceImproveProofs.lex.tex
+    When prism-code check proves its 9 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with improve are answered by the agent kernel, by HolospaceImprove
 
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11

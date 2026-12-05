@@ -36,27 +36,32 @@ export async function mirrorOf(workspace, { root = "/workspace", limit = 20000 }
  * holospace of the agent's own), made at the first verb the agent runs: without it prism-code's and LexLean's verbs
  * answer that no Prism shell is attached, which is all an agent could do in the page before this was given.
  */
-export function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace", execFor = null, wrap = (tools) => tools }) {
+export function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace", execFor = null, wrap = (tools) => tools, plugins = null, onHelpers = () => {}, catalogue = null }) {
   const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
-  let made = null;
-  const exec = execFor ? async (line) => (await (made ??= Promise.resolve(execFor(branch)).catch((error) => { made = null; throw error; })))(line) : null;
+  // Each branch runs prism-code's verbs in a project holospace of its own, made at its first verb (Q's and each helper's).
+  const execOf = (b) => {
+    let made = null;
+    return execFor ? async (line) => (await (made ??= Promise.resolve(execFor(b)).catch((error) => { made = null; throw error; })))(line) : null;
+  };
   // `wrap` adds tools the page has and this module does not know of (the network's: agent-net.mjs; the app's View:
-  // agent-drive.mjs). It is given the settings too, for a tool that follows the person's run mode.
-  const tools = wrap(agentTools({ kernels, branch, store, root, exec, runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [] }), settings);
-  return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session, root,
+  // agent-drive.mjs). It is given the settings too, for a tool that follows the person's run mode. `plugins` are the
+  // person's (agent-plugins.mjs), offered to Q and its helpers alike.
+  const toolsOn = (b) => wrap(agentTools({ kernels, branch: b, store, root, exec: execOf(b), runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [], plugins, catalogue, personSkills: async () => (typeof settings?.skillsNow === "function" ? await settings.skillsNow() : []) }), settings);
+  return agentSession({ kernels, vault, store, live, branch, tools: toolsOn(branch), memo: createMemo({ kernels }), session, root,
     model: granted ? { provider: granted.provider, grant: granted.grant } : { provider: null, grant: null },
-    settings: { ...(settings ?? {}), allowed: settings?.allowed ?? "read", budget: dailyBudget(settings) } });
+    settings: { ...(settings ?? {}), allowed: settings?.allowed ?? "read", budget: dailyBudget(settings) }, helperTools: toolsOn, onHelpers });
 }
 
 /**
  * The page's agent for the IDE: { ai, live }. `workspace` is the holospace's gated workspace; `settings()` gives the
  * effective settings or null. `ai.branch.promote` also writes each accepted change to `workspace`. `execFor` as sessionOn takes it.
  */
-export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null, wrap }) {
+export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null, wrap, plugins = null, onHelpers = () => {}, catalogue = null, skills = async () => [] }) {
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
-  // Trust in the project is read from the settings when it is needed, so a yes the person gives counts at once.
-  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null }, session, root, execFor, wrap });
+  // Trust and the granted models are read from the settings when they are needed, so a yes the person gives, or a
+  // model they grant, counts at once.
+  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [], skillsNow: skills }, session, root, execFor, wrap, plugins, onHelpers, catalogue });
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {
@@ -65,6 +70,20 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
     }
     return out;
   };
+  // Undo a promote (a two-way door, HK-92): the live tree back to the one kept just before it, and each file the
+  // promote changed written back to the workspace (or removed), through its gated calls.
+  const undoPromote = async (undo, options) => {
+    const before = new Map([...walkLive()].map(([path, bytes]) => [path, bytes]));
+    const out = await s.branch.undoPromote(undo, options);
+    if (out.answer !== "apply") return out;
+    const after = walkLive();
+    for (const path of before.keys()) if (!after.has(path)) await workspace.delete(path).catch(() => null);
+    for (const [path, bytes] of after) if (before.get(path) !== bytes) await workspace.writeFile(path, bytes);
+    return out;
+  };
+  const walkLive = () => { const out = new Map(); const visit = (dir) => { for (const e of live.fs.readdir(dir, { withFileTypes: true })) { const at = `${dir}/${e.name}`; if (e.isDirectory()) visit(at); else out.set(at.slice(root.length + 1), live.fs.readFile(at)); } }; if (live.fs.exists(root)) visit(root); return out; };
   // `check` is the editor's LexLean (agent-lexlean.mjs editorCheck), over the person's own workspace, not the branch.
-  return { ai: Object.freeze({ ...s, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote }) }), live };
+  // A skill the person keeps is written to the workspace too, as a promote writes, so it is there after a reload.
+  const adoptLast = (o = {}) => s.adoptLast({ ...o, keep: (path, bytes) => workspace.writeFile(path, bytes) });
+  return { ai: Object.freeze({ ...s, adoptLast, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
 }

@@ -176,8 +176,8 @@ theorems = ["HolospacePolicyProofs.policyInv001Holds", "HolospacePolicyProofs.po
 id = "HK-34"
 level = "build"
 suite = "holospace"
-statement = "A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here"
-theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds"]
+statement = "A task is delegated only to the person's devices, a peer they granted, or a helper in this tab, with grants no wider than the delegator's; a capsule and its result are signed and have an expiry; a result is kept only as a branch, and a peer's or a helper's only once checked here"
+theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds", "HolospaceDelegateProofs.delegateInv010Holds", "HolospaceDelegateProofs.delegateInv011Holds", "HolospaceDelegateProofs.delegateInv012Holds", "HolospaceDelegateProofs.delegateInv013Holds", "HolospaceDelegateProofs.delegateInv014Holds", "HolospaceDelegateProofs.delegateInv015Holds"]
 
 [[id]]
 id = "HK-64"
@@ -227,6 +227,27 @@ level = "build"
 suite = "holospace"
 statement = "An agent writes a project's LexLean modules and nothing else, and only where the model is the source: never a register or manifest, the app's page, a file of a project whose files are code, or anything else; what is derived from the model is written only by the pinned toolchain, never by hand or by an agent"
 theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds", "HolospaceSourceProofs.sourceInv006Holds", "HolospaceSourceProofs.sourceInv007Holds", "HolospaceSourceProofs.sourceInv008Holds"]
+
+[[id]]
+id = "HK-92"
+level = "build"
+suite = "holospace"
+statement = "A change that can be undone goes ahead at once; one that cannot waits for the person's fresh yes, with the host's own checks passed and a way that can be undone offered first; an agent never changes the frozen core"
+theorems = ["HolospaceDoorProofs.doorInv001Holds", "HolospaceDoorProofs.doorInv002Holds", "HolospaceDoorProofs.doorInv003Holds", "HolospaceDoorProofs.doorInv004Holds", "HolospaceDoorProofs.doorInv005Holds", "HolospaceDoorProofs.doorInv006Holds"]
+
+[[id]]
+id = "HK-79"
+level = "build"
+suite = "holospace"
+statement = "Nothing fetched, no model's reply and no hook extends the agent; a plugin loads only as a verified holo held to its label with the person's yes, a skill the agent learned only once it checks and builds and the person says yes, and nothing that reaches wider than the person's grant"
+theorems = ["HolospaceExtendProofs.extendInv001Holds", "HolospaceExtendProofs.extendInv002Holds", "HolospaceExtendProofs.extendInv003Holds", "HolospaceExtendProofs.extendInv004Holds", "HolospaceExtendProofs.extendInv005Holds", "HolospaceExtendProofs.extendInv006Holds", "HolospaceExtendProofs.extendInv007Holds", "HolospaceExtendProofs.extendInv008Holds", "HolospaceExtendProofs.extendInv009Holds", "HolospaceExtendProofs.extendInv010Holds", "HolospaceExtendProofs.extendInv011Holds"]
+
+[[id]]
+id = "HK-93"
+level = "build"
+suite = "holospace"
+statement = "A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent changes its own improver, and without the person's yes only when self-improvement is on and it measured better"
+theorems = ["HolospaceImproveProofs.improveInv001Holds", "HolospaceImproveProofs.improveInv002Holds", "HolospaceImproveProofs.improveInv003Holds", "HolospaceImproveProofs.improveInv004Holds", "HolospaceImproveProofs.improveInv005Holds", "HolospaceImproveProofs.improveInv006Holds", "HolospaceImproveProofs.improveInv007Holds", "HolospaceImproveProofs.improveInv008Holds", "HolospaceImproveProofs.improveInv009Holds"]
 
 [[id]]
 id = "CP-C1"
