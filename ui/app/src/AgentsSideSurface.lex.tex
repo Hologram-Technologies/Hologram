@@ -1,0 +1,28 @@
+\begin{lexlean}{AgentsSideSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "side-body", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "side-icons", parent := "side-body", slot := "toolbar", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "side-hide", parent := "side-icons", slot := "button", text := "Hide the sidebar", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "side-find", parent := "side-icons", slot := "button", text := "Search chats, files and actions", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "side-spacer", parent := "side-icons", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "side-back", parent := "side-icons", slot := "button", text := "Back", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "side-forward", parent := "side-icons", slot := "button", text := "Forward", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "side-rows", parent := "side-body", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "new-chat", parent := "side-rows", slot := "button", text := "New chat", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "side-search", parent := "side-rows", slot := "button", text := "Search", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "customize", parent := "side-rows", slot := "button", text := "Customize", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "side-new-section", parent := "side-rows", slot := "button", text := "New section", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "projects", parent := "side-body", slot := "region", text := "", variant := "", action := ""}) (nil SurfaceElement))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}
