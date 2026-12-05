@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mcpServe, WELCOME } from "../mcp-serve.mjs";
 import { hologramAgent } from "../mcp-bridge/hologram-agent.mjs";
+import { wireName } from "../agent-surface.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
 const temp = (n) => mkdtemp(join(tmpdir(), `gate-${n}-`));
@@ -61,7 +62,7 @@ async function agent(options) {
   const handle = mcpServe({ name: "gate", list: a.list, call: a.call, skill: a.skill, resources: [WELCOME] });
   let id = 0;
   const call = async (name, args) => {
-    const r = await handle({ jsonrpc: "2.0", id: ++id, method: "tools/call", params: { name, arguments: args } });
+    const r = await handle({ jsonrpc: "2.0", id: ++id, method: "tools/call", params: { name: wireName(name), arguments: args } });
     const text = r.result?.content?.[0]?.text ?? "";
     let json = null; try { json = JSON.parse(text); } catch { /* a refusal's text */ }
     return { isError: r.result?.isError, text, json };
@@ -74,7 +75,8 @@ test("every tool offered to an agent has a case here, and every case is a tool o
   const dir = await temp("list"), home = await temp("list-home");
   try {
     const { listed } = await agent({ dir, home });
-    assert.deepEqual([...listed].sort(), Object.keys(CASES).sort());
+    assert.deepEqual([...listed].sort(), Object.keys(CASES).map(wireName).sort(), "every tool is offered under its wire name");
+    assert.ok(listed.every((n) => /^[A-Za-z0-9_-]{1,64}$/.test(n) && `mcp__hologram__${n}`.length <= 64), "a name every agent's API takes, prefix included");
     assert.ok(listed.length <= 48, `the surface is at most 48 tools (docs/AGENTS-MCP.md section 5); it is ${listed.length}`);
   } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
 });

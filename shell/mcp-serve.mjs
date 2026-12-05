@@ -4,11 +4,12 @@
 // every tool call is decided by the kernel words wherever `call` runs it, and an answer the kernel refused is an
 // error of the call.
 //
-// It speaks the revisions agents send today, each with `initialize` (2025-11-25, 2025-06-18, 2025-03-26). MCP's
+// It speaks the revisions agents send today, each with `initialize` (2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05). MCP's
 // 2026-07-28 revision is UOR-Foundation/mcp's core, which goes in front of this as the protocol layer (decision A8);
 // until it does, a client that asks for 2026-07-28 is answered with 2025-11-25, as initialize allows.
+import { ownName, wireName } from "./agent-surface.mjs";
 
-export const SUPPORTED = Object.freeze(["2025-11-25", "2025-06-18", "2025-03-26"]);
+export const SUPPORTED = Object.freeze(["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]);
 
 /** A skill file's prompt name: SKILL.md is `prism`; references/lexlean-1.2.md is `prism-lexlean-1.2`. */
 export const promptName = (path) => (path === "SKILL.md" ? "prism" : `prism-${path.replace(/^references\//, "").replace(/\.md$/, "").replace(/\//g, "-")}`);
@@ -20,6 +21,10 @@ const describe = (path, text) => (path === "SKILL.md" ? (/^description:\s*(.+)$/
  * mimeType, text } read as they are. Gives handle(message): the JSON-RPC answer, or null for a notification.
  */
 export function mcpServe({ name, version = "0.1.0", instructions, list, call, skill = async () => null, resources = [] }) {
+  // Tools are shown under their wire names (agent-surface.mjs) and called by either name.
+  let names = [];
+  const listed = async () => { const tools = await list(); names = tools.map((t) => t.name); return tools.map((t) => ({ ...t, name: wireName(t.name) })); };
+  const own = async (wire) => { if (!names.length) await listed().catch(() => {}); return ownName(wire, names); };
   return async function handle(message) {
     const { id, method, params } = message ?? {};
     const ok = (result) => ({ jsonrpc: "2.0", id, result });
@@ -33,14 +38,14 @@ export function mcpServe({ name, version = "0.1.0", instructions, list, call, sk
     if (id === undefined) return null; // a notification (notifications/initialized and the rest) is answered by nothing
     if (method === "ping") return ok({});
     if (method === "tools/list") {
-      try { return ok({ tools: await list() }); } catch (e) { return fail(-32000, String(e?.message ?? e)); }
+      try { return ok({ tools: await listed() }); } catch (e) { return fail(-32000, String(e?.message ?? e)); }
     }
     if (method === "tools/call") {
       if (typeof params?.name !== "string") return fail(-32602, "tools/call names a tool");
       const args = params.arguments ?? {};
       if (args === null || typeof args !== "object" || Array.isArray(args)) return fail(-32602, "a tool's arguments are an object");
       let out;
-      try { out = await call(params.name, args); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
+      try { out = await call(await own(params.name), args); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
       const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}`;
       // A tool the kernel let run can still refuse ({ error, message }: a path that is not a LexLean module, a file not
       // found): that is an error of the call too, so the client does not take it for a result.

@@ -69,7 +69,7 @@ test("through the core: Hologram's tools listed, a call decided by the kernel wo
     assert.deepEqual(discover.body.result.supportedVersions, ["2026-07-28"]);
     const list = await call(port, "tools/list", {});
     const names = list.body.result.tools.map((t) => t.name);
-    assert.ok(names.includes("read_file") && names.includes("prism.check") && names.includes("promote"), names.join(","));
+    assert.ok(names.includes("read_file") && names.includes("prism_check") && names.includes("promote"), names.join(","));
     const read = await call(port, "tools/call", { name: "read_file", arguments: { path: "app/src/App.lex.tex" } }, { name: "read_file" });
     assert.notEqual(read.body.result.isError, true, JSON.stringify(read.body)); // the core leaves isError out when it is false
     assert.equal(JSON.parse(read.body.result.content[0].text), "model\n");

@@ -8,6 +8,63 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// agent-surface.mjs
+var agent_surface_exports = {};
+__export(agent_surface_exports, {
+  ACCOUNT: () => ACCOUNT,
+  PROMOTE: () => PROMOTE,
+  SPACE: () => SPACE,
+  coreEffects: () => coreEffects,
+  ownName: () => ownName,
+  wireName: () => wireName
+});
+function coreEffects({ call, skill, list: list2 = null }) {
+  const own = async (wire) => list2 ? ownName(wire, (await list2()).map((t) => t.name)) : wire;
+  const dec34 = new TextDecoder(), enc36 = new TextEncoder();
+  const outcome = (failed, text) => {
+    const b = enc36.encode(text);
+    const out = new Uint8Array(b.length + 1);
+    out[0] = failed ? 1 : 0;
+    out.set(b, 1);
+    return out;
+  };
+  return {
+    1: async (payload) => {
+      let asked;
+      try {
+        asked = JSON.parse(dec34.decode(payload));
+      } catch {
+        return outcome(true, "the call could not be read");
+      }
+      let out;
+      try {
+        out = await call(await own(String(asked.name)), asked.arguments ?? {});
+      } catch (e) {
+        out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
+      }
+      const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
+      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}`);
+    },
+    2: async (payload) => {
+      const name = dec34.decode(payload);
+      const { promptName: promptName2 } = await Promise.resolve().then(() => (init_mcp_serve(), mcp_serve_exports));
+      const s = await skill().catch(() => null);
+      const found = Object.entries(s?.files ?? {}).find(([path]) => promptName2(path) === name);
+      return found ? outcome(false, found[1]) : outcome(true, "");
+    }
+  };
+}
+var wireName, ownName, PROMOTE, SPACE, ACCOUNT;
+var init_agent_surface = __esm({
+  "agent-surface.mjs"() {
+    wireName = (name) => String(name).replace(/\./g, "_");
+    ownName = (name, names) => names.find((n) => wireName(n) === name) ?? name;
+    PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch's changes as your holospace's own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
+    SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
+    ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey, no person): its status, or make it, or give Q a model on your own key (action model). In a browser tab the account is kept by the browser; in the Node runtime it lasts as long as the process.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create", "model"] }, provider: { type: "string", enum: ["anthropic", "openai", "featherless"] }, model: { type: "string" }, key: { type: "string", description: "your own key for that provider; it stays in this runtime" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
+  }
+});
+
 // mcp-serve.mjs
 var mcp_serve_exports = {};
 __export(mcp_serve_exports, {
@@ -17,6 +74,17 @@ __export(mcp_serve_exports, {
   promptName: () => promptName
 });
 function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, skill = async () => null, resources = [] }) {
+  let names = [];
+  const listed = async () => {
+    const tools = await list2();
+    names = tools.map((t) => t.name);
+    return tools.map((t) => ({ ...t, name: wireName(t.name) }));
+  };
+  const own = async (wire) => {
+    if (!names.length) await listed().catch(() => {
+    });
+    return ownName(wire, names);
+  };
   return async function handle(message) {
     const { id, method, params } = message ?? {};
     const ok2 = (result) => ({ jsonrpc: "2.0", id, result });
@@ -31,7 +99,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
     if (method === "ping") return ok2({});
     if (method === "tools/list") {
       try {
-        return ok2({ tools: await list2() });
+        return ok2({ tools: await listed() });
       } catch (e) {
         return fail4(-32e3, String(e?.message ?? e));
       }
@@ -42,7 +110,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
       if (args === null || typeof args !== "object" || Array.isArray(args)) return fail4(-32602, "a tool's arguments are an object");
       let out;
       try {
-        out = await call(params.name, args);
+        out = await call(await own(params.name), args);
       } catch (e) {
         out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
       }
@@ -76,7 +144,8 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
 var SUPPORTED, promptName, describe, WELCOME;
 var init_mcp_serve = __esm({
   "mcp-serve.mjs"() {
-    SUPPORTED = Object.freeze(["2025-11-25", "2025-06-18", "2025-03-26"]);
+    init_agent_surface();
+    SUPPORTED = Object.freeze(["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]);
     promptName = (path) => path === "SKILL.md" ? "prism" : `prism-${path.replace(/^references\//, "").replace(/\.md$/, "").replace(/\//g, "-")}`;
     describe = (path, text) => path === "SKILL.md" ? /^description:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? "The Prism skill." : `The Prism skill's reference ${path.replace(/^references\//, "")}.`;
     WELCOME = Object.freeze({
@@ -104,51 +173,6 @@ var init_mcp_serve = __esm({
         "5. `prism.verify`, then `prism.share` to publish where the person chose."
       ].join("\n")
     });
-  }
-});
-
-// agent-surface.mjs
-function coreEffects({ call, skill }) {
-  const dec34 = new TextDecoder(), enc36 = new TextEncoder();
-  const outcome = (failed, text) => {
-    const b = enc36.encode(text);
-    const out = new Uint8Array(b.length + 1);
-    out[0] = failed ? 1 : 0;
-    out.set(b, 1);
-    return out;
-  };
-  return {
-    1: async (payload) => {
-      let asked;
-      try {
-        asked = JSON.parse(dec34.decode(payload));
-      } catch {
-        return outcome(true, "the call could not be read");
-      }
-      let out;
-      try {
-        out = await call(String(asked.name), asked.arguments ?? {});
-      } catch (e) {
-        out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
-      }
-      const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
-      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}`);
-    },
-    2: async (payload) => {
-      const name = dec34.decode(payload);
-      const { promptName: promptName2 } = await Promise.resolve().then(() => (init_mcp_serve(), mcp_serve_exports));
-      const s = await skill().catch(() => null);
-      const found = Object.entries(s?.files ?? {}).find(([path]) => promptName2(path) === name);
-      return found ? outcome(false, found[1]) : outcome(true, "");
-    }
-  };
-}
-var PROMOTE, SPACE, ACCOUNT;
-var init_agent_surface = __esm({
-  "agent-surface.mjs"() {
-    PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch's changes as your holospace's own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
-    SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
-    ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey, no person): its status, or make it, or give Q a model on your own key (action model). In a browser tab the account is kept by the browser; in the Node runtime it lasts as long as the process.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create", "model"] }, provider: { type: "string", enum: ["anthropic", "openai", "featherless"] }, model: { type: "string" }, key: { type: "string", description: "your own key for that provider; it stays in this runtime" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
   }
 });
 
@@ -2434,9 +2458,9 @@ function closureDispatch(glue, { profile, model: model2, limits }) {
       }
       const parsed = numericRequest(text, operations);
       if (parsed.error) return encoder4.encode(`${NUMERIC_VERSION}	error	${parsed.error}`);
-      const answer = glue.calculate(parsed.operation.discriminant, parsed.left, parsed.right);
-      if (answer && answer.kind === "ok") return encoder4.encode(`${NUMERIC_VERSION}	ok	${answer.value}`);
-      return encoder4.encode(`${NUMERIC_VERSION}	error	${answer?.error ?? "malformed-request"}`);
+      const answer2 = glue.calculate(parsed.operation.discriminant, parsed.left, parsed.right);
+      if (answer2 && answer2.kind === "ok") return encoder4.encode(`${NUMERIC_VERSION}	ok	${answer2.value}`);
+      return encoder4.encode(`${NUMERIC_VERSION}	error	${answer2?.error ?? "malformed-request"}`);
     };
   }
   fail("closure.glue", `glue module exports neither invoke_bytes nor calculate (${profile ?? "unknown profile"})`);
@@ -11313,8 +11337,8 @@ function openStore(backing, kernels, { discards = () => true } = {}) {
     const path = blobPath(label3);
     const bytes2 = await backing.get(path);
     if (bytes2 === null) return null;
-    const answer = await kernels.admission.decide(`${labelOf2(bytes2) === label3 ? "matches" : "differs"} blake3 runtime none`);
-    if (answer === "accept") return bytes2;
+    const answer2 = await kernels.admission.decide(`${labelOf2(bytes2) === label3 ? "matches" : "differs"} blake3 runtime none`);
+    if (answer2 === "accept") return bytes2;
     if (discards()) await backing.delete(path);
     present.delete(label3);
     refuse4("store.corrupt", `what the store held under ${label3} was not that content; it was ${discards() ? "discarded" : "refused"}`);
@@ -11702,7 +11726,7 @@ function capMemory(wasm2, maximumBytes) {
 }
 function journalBytes({ containerId, previous = null, steps }) {
   if (steps.length === 0) refuse5("hologram.journal", "a journal object holds at least one step");
-  return encode(IRI.journal, previous === null ? [containerId] : [containerId, previous], join2([u322(JOURNAL_VERSION), u322(steps.length), ...steps.flatMap(({ request, answer }) => [u322(request.length), request, u322(answer.length), answer])]));
+  return encode(IRI.journal, previous === null ? [containerId] : [containerId, previous], join2([u322(JOURNAL_VERSION), u322(steps.length), ...steps.flatMap(({ request, answer: answer2 }) => [u322(request.length), request, u322(answer2.length), answer2])]));
 }
 function journalOf(bytes2) {
   const { refs, payload } = decode(IRI.journal, bytes2);
@@ -11739,7 +11763,7 @@ async function journalFrom(store, state2, { containerId = null } = {}) {
     segments.push(steps);
     at = previous;
   }
-  return segments.reverse().flat().map(({ request, answer }) => ({ request, answer, labels: [labelOf2(request), labelOf2(answer)] }));
+  return segments.reverse().flat().map(({ request, answer: answer2 }) => ({ request, answer: answer2, labels: [labelOf2(request), labelOf2(answer2)] }));
 }
 async function guestWorker(source = GUEST2, { module: module2 = false } = {}) {
   if (typeof Worker === "function" && typeof Blob === "function" && typeof URL?.createObjectURL === "function") {
@@ -11866,12 +11890,12 @@ function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
     /** One request in, its answer out. The step goes into the journal, by the labels of both, and is saved after the answer or at suspend (`journal`). Requests to one container run one at a time, in the order they came. */
     event(instance, request) {
       const turn = instance.queue.then(async () => {
-        const answer = await run(instance, request);
-        const step = [labelOf2(request), labelOf2(answer)];
-        instance.pending.push({ request: request.slice(), answer: answer.slice() });
+        const answer2 = await run(instance, request);
+        const step = [labelOf2(request), labelOf2(answer2)];
+        instance.pending.push({ request: request.slice(), answer: answer2.slice() });
         instance.journal.push(step);
         if (journal === "step") save(instance);
-        return answer;
+        return answer2;
       });
       instance.queue = turn.catch(() => {
       });
@@ -11982,7 +12006,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
         const expected = answersOf(step.answer);
         if (expected.ended !== void 0) break;
         const reply = await ask2(port, { id: ++instance.asked, request: step.request.slice() }, instance.cpuLimitMs);
-        if (reply.ended !== void 0 || reply.answers.length !== expected.answers.length || reply.answers.some((answer, i) => !sameBytes(answer, expected.answers[i]))) refuse5("session.diverged", `step ${index + 1} does not answer now what the journal says it answered`);
+        if (reply.ended !== void 0 || reply.answers.length !== expected.answers.length || reply.answers.some((answer2, i) => !sameBytes(answer2, expected.answers[i]))) refuse5("session.diverged", `step ${index + 1} does not answer now what the journal says it answered`);
       }
     } catch (error) {
       port.end();
@@ -12000,10 +12024,10 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
     } catch {
     }
   };
-  const record = (instance, request, answer) => {
-    const step = { request: request.slice(), answer };
+  const record = (instance, request, answer2) => {
+    const step = { request: request.slice(), answer: answer2 };
     instance.history.push(step);
-    instance.journal.push([labelOf2(step.request), labelOf2(answer)]);
+    instance.journal.push([labelOf2(step.request), labelOf2(answer2)]);
     instance.pending.push(step);
     save(instance);
   };
@@ -12060,7 +12084,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
     },
     async restore(instance, bytes2) {
       const steps = await journalFrom(instance.store, bytes2, { containerId: instance.containerId });
-      instance.history = steps.map(({ request, answer }) => ({ request, answer }));
+      instance.history = steps.map(({ request, answer: answer2 }) => ({ request, answer: answer2 }));
       instance.journal = steps.map((step) => step.labels);
       instance.pending = [];
       instance.saved = steps.length;
@@ -12215,7 +12239,7 @@ on(async (message) => {
 });
 `;
     SESSION_STEPS_MAXIMUM = 1e4;
-    answersBytes = (answers) => join2([Uint8Array.of(0), u322(answers.length), ...answers.flatMap((answer) => [u322(answer.length), answer])]);
+    answersBytes = (answers) => join2([Uint8Array.of(0), u322(answers.length), ...answers.flatMap((answer2) => [u322(answer2.length), answer2])]);
     endedBytes = (code) => join2([Uint8Array.of(1), enc4.encode(String(code))]);
     sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
     SESSION_ENTRY = () => new URL(typeof Worker === "function" ? "./session-worker.bundle.mjs" : "./session-worker.mjs", import.meta.url).href;
@@ -12855,11 +12879,11 @@ async function fetchByName(name, sources, kernels, { stage = "import", fetchByte
       continue;
     }
     const label3 = await nameOf(bytes2, axis) === name ? "matches" : "differs";
-    const answer = await kernels.admission.decide(`${label3} ${axis} ${stage} ${i + 1 < sources.length ? "more" : "none"}`);
-    trail.push({ source: sources[i], answer });
-    if (answer === "accept") return { bytes: bytes2, key: name, checked: null, trail };
-    if (answer === "rekey") return { bytes: bytes2, key: await nameOf(bytes2, "blake3"), checked: name, trail };
-    if (answer === "retry") continue;
+    const answer2 = await kernels.admission.decide(`${label3} ${axis} ${stage} ${i + 1 < sources.length ? "more" : "none"}`);
+    trail.push({ source: sources[i], answer: answer2 });
+    if (answer2 === "accept") return { bytes: bytes2, key: name, checked: null, trail };
+    if (answer2 === "rekey") return { bytes: bytes2, key: await nameOf(bytes2, "blake3"), checked: name, trail };
+    if (answer2 === "retry") continue;
     throw Object.assign(new Error(`${name}: the bytes received were rejected`), { code: "admission.rejected", trail });
   }
   throw Object.assign(new Error(`${name}: no source gave it`), { code: "admission.unavailable", trail });
@@ -12903,13 +12927,13 @@ function lifeOf(kernels, from = { phase: "provisioned", saved: 0 }) {
   let phase = from.phase;
   let saved = from.saved;
   const step = async (action, chosen2 = saved) => {
-    const answer = await kernels.lifecycle.decide(`${phase} ${saved} ${chosen2} ${action}`);
-    if (answer === "started" || answer === "resumed") phase = "running";
-    else if (answer === "paused") {
+    const answer2 = await kernels.lifecycle.decide(`${phase} ${saved} ${chosen2} ${action}`);
+    if (answer2 === "started" || answer2 === "resumed") phase = "running";
+    else if (answer2 === "paused") {
       phase = "suspended";
       saved += 1;
-    } else if (answer === "ended") phase = "terminated";
-    return answer;
+    } else if (answer2 === "ended") phase = "terminated";
+    return answer2;
   };
   return Object.freeze({ step, get state() {
     return { phase, saved };
@@ -12921,9 +12945,9 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
   const content = /* @__PURE__ */ new Map();
   const snapshots = /* @__PURE__ */ new Map();
   const log = [];
-  const say = (kernel, request, answer) => {
-    log.push({ kernel, request, answer });
-    return answer;
+  const say = (kernel, request, answer2) => {
+    log.push({ kernel, request, answer: answer2 });
+    return answer2;
   };
   const keyOf3 = (owner, key) => `${owner.id}/${key}`;
   const repositoryOf2 = (space) => `holospace/${space.id.slice(space.id.indexOf(":") + 1)}`;
@@ -12987,23 +13011,23 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
         restore = new Map(JSON.parse(dec6.decode(durable.bytes)).map(([key, value]) => [keyOf3(space, key), value]));
       }
     }
-    const answer = say("lifecycle", action, await space.life.step(action, snapshot));
+    const answer2 = say("lifecycle", action, await space.life.step(action, snapshot));
     const mine = [...privateState].filter(([key]) => key.startsWith(`${space.id}/`));
-    if (answer === "paused") {
+    if (answer2 === "paused") {
       snapshots.set(`${space.id}#${space.life.state.saved}`, new Map(mine));
       kept.set(space.id, {});
       await persist(space, "suspended", mine);
     }
-    if (answer === "resumed") {
+    if (answer2 === "resumed") {
       for (const [key] of mine) privateState.delete(key);
       for (const [key, value] of restore) privateState.set(key, value);
     }
-    if (answer === "ended") {
+    if (answer2 === "ended") {
       for (const [key] of mine) privateState.delete(key);
       kept.set(space.id, {});
       await persist(space, "terminated", []);
     }
-    return answer;
+    return answer2;
   }
   async function keep2(space, key, bytes2, { align = "start" } = {}) {
     known(space);
@@ -13084,8 +13108,8 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
     async connect(space, target, route = "tab") {
       known(space);
       running(space);
-      const answer = await gate(space, "network", target, route);
-      return { answer, open: answer === "allow" || answer === "relayed", serverless: answer === "allow" };
+      const answer2 = await gate(space, "network", target, route);
+      return { answer: answer2, open: answer2 === "allow" || answer2 === "relayed", serverless: answer2 === "allow" };
     }
   });
 }
@@ -13267,8 +13291,8 @@ function workspaceProvider(call) {
 function gatedProvider(provider, ask2) {
   const pass = async (resource, path) => {
     const at = checkPath(path);
-    const answer = await ask2(resource, at);
-    if (answer !== "allow") throw Object.assign(new Error(`${resource} of ${JSON.stringify(at)} is not allowed: the gate answered ${answer}`), { code: "fs.denied", answer, resource });
+    const answer2 = await ask2(resource, at);
+    if (answer2 !== "allow") throw Object.assign(new Error(`${resource} of ${JSON.stringify(at)} is not allowed: the gate answered ${answer2}`), { code: "fs.denied", answer: answer2, resource });
   };
   const gated = {
     // Every path is asked about before any file is written.
@@ -16449,23 +16473,23 @@ async function reprove(holoBytes, { kernel, proofs = null } = {}) {
   }
   if (record.refusal) return refused2(`The snapshot could not be put to Lean's kernel: ${record.refusal}.`, more);
   const { theorems } = record;
-  const answer = (reason) => ({ passed: reason === null, theorems, semantic_id: semanticId, kernel: record.kernel, library: record.library, reason });
-  if (theorems.length === 0) return answer("The snapshot states no theorem, so nothing was proved.");
+  const answer2 = (reason) => ({ passed: reason === null, theorems, semantic_id: semanticId, kernel: record.kernel, library: record.library, reason });
+  if (theorems.length === 0) return answer2("The snapshot states no theorem, so nothing was proved.");
   const claimed = new Map(predicate.theorems.map((t) => [t.name, t.status]));
   const missing = theorems.filter((t) => !claimed.has(t.name));
-  if (missing.length) return answer(`The kernel-proof statement leaves out ${missing.length} of the ${theorems.length} theorems the snapshot states: ${missing.slice(0, 3).map((t) => t.name).join(", ")}.`);
+  if (missing.length) return answer2(`The kernel-proof statement leaves out ${missing.length} of the ${theorems.length} theorems the snapshot states: ${missing.slice(0, 3).map((t) => t.name).join(", ")}.`);
   const stated = new Set(theorems.map((t) => t.name));
   const extra = predicate.theorems.filter((t) => !stated.has(t.name));
-  if (extra.length) return answer(`The kernel-proof statement lists ${extra.length} theorems the snapshot does not state: ${extra.slice(0, 3).map((t) => t.name).join(", ")}.`);
+  if (extra.length) return answer2(`The kernel-proof statement lists ${extra.length} theorems the snapshot does not state: ${extra.slice(0, 3).map((t) => t.name).join(", ")}.`);
   const unproved = theorems.filter((t) => t.status !== "proved");
   if (unproved.length) {
     const overclaimed = unproved.filter((t) => claimed.get(t.name) === "proved");
     const names = (list2) => list2.slice(0, 3).map((t) => `${t.name} (${t.status})`).join(", ");
-    return answer(
+    return answer2(
       overclaimed.length ? `The kernel-proof statement claims ${overclaimed.length} theorems proved that Lean's kernel does not accept now: ${names(overclaimed)}.` : `Lean's kernel did not accept a proof of ${unproved.length} of the ${theorems.length} theorems: ${names(unproved)}.`
     );
   }
-  return answer(null);
+  return answer2(null);
 }
 var KERNEL_PROOF_PREDICATE_TYPE, enc12, dec10, ID2, STATUSES, objectOf, digestOf, sameDigest;
 var init_proof_record = __esm({
@@ -16539,14 +16563,14 @@ function pinnedReprover({ base, store = null, fetch: fetch2 = (url) => globalThi
           kernel ??= open(pins, { store, fetch: fetch2, load: load3, resettable: true });
           const opened2 = await kernel;
           opened2.reset?.();
-          const answer = await reprove(holoBytes, { kernel: watched(opened2, (error) => {
+          const answer2 = await reprove(holoBytes, { kernel: watched(opened2, (error) => {
             trapped = error;
           }), proofs });
-          if (trapped === null) return answer;
+          if (trapped === null) return answer2;
           kernel = null;
           if (tries < TRAPPED_TRIES) continue;
           answered.delete(label3);
-          return { ...answer, trapped: true };
+          return { ...answer2, trapped: true };
         } catch (error) {
           kernel = null;
           answered.delete(label3);
@@ -18508,8 +18532,8 @@ async function link(imports, { decide: decide2, grants = [], serving = false }) 
       const line2 = `${iface} yes ${grants.includes(iface) ? "yes" : "no"} inside`;
       answers.set(iface, { line: line2, answer: String(await decide2(line2)).trim() });
     }
-    const { line, answer } = answers.get(iface);
-    if (answer !== "link") refuse14("wasi.refused", `${name} is refused: the kernel answered ${answer} to "${line}"`, { iface, import: name, answer });
+    const { line, answer: answer2 } = answers.get(iface);
+    if (answer2 !== "link") refuse14("wasi.refused", `${name} is refused: the kernel answered ${answer2} to "${line}"`, { iface, import: name, answer: answer2 });
   }
   return [...answers.keys()];
 }
@@ -18913,9 +18937,9 @@ async function spawnProcess(bytes2, { expected = null, decide: decide2, imports,
   const trail = [];
   const ask2 = async (event) => {
     const line = `${phase} ${event} ${verified}`;
-    const answer = String(await decide2(line)).trim();
-    trail.push(Object.freeze({ line, answer }));
-    return answer;
+    const answer2 = String(await decide2(line)).trim();
+    trail.push(Object.freeze({ line, answer: answer2 }));
+    return answer2;
   };
   let turn = Promise.resolve();
   const inOrder = (work) => {
@@ -18973,8 +18997,8 @@ async function spawnProcess(bytes2, { expected = null, decide: decide2, imports,
     ({ code, refused: refused2 }) => ({ code, refused: refused2 }),
     (error) => ({ code: null, reason: REASONS[error?.code] ?? "trap", error: error?.code ?? "engine.trap", message: String(error?.message ?? error), refused: error?.refused ?? [] })
   ).then((outcome) => inOrder(async () => {
-    const answer = await ask2("exit");
-    if (answer !== "end") return ended({ code: null, reason: "trap", error: "process.kernel", message: `the kernel answered ${answer} to the exit`, refused: outcome.refused });
+    const answer2 = await ask2("exit");
+    if (answer2 !== "end") return ended({ code: null, reason: "trap", error: "process.kernel", message: `the kernel answered ${answer2} to the exit`, refused: outcome.refused });
     phase = "exited";
     close();
     ended(outcome);
@@ -18982,9 +19006,9 @@ async function spawnProcess(bytes2, { expected = null, decide: decide2, imports,
   const listeners = /* @__PURE__ */ new Set();
   const input = new WritableStream({
     write: (chunk2) => inOrder(async () => {
-      const answer = await ask2("input");
-      if (answer === "refuse") refuse15("process.refused", `input was refused: the kernel answered refuse`);
-      if (answer === "deliver") spawned.write(typeof chunk2 === "string" ? enc16.encode(chunk2) : new Uint8Array(chunk2));
+      const answer2 = await ask2("input");
+      if (answer2 === "refuse") refuse15("process.refused", `input was refused: the kernel answered refuse`);
+      if (answer2 === "deliver") spawned.write(typeof chunk2 === "string" ? enc16.encode(chunk2) : new Uint8Array(chunk2));
     }),
     close: () => inOrder(async () => {
       if (await ask2("input") === "deliver") spawned.end();
@@ -19011,15 +19035,15 @@ async function spawnProcess(bytes2, { expected = null, decide: decide2, imports,
     errors: errors2,
     exit,
     kill: () => inOrder(async () => {
-      const answer = await ask2("kill");
-      if (answer === "end") spawned.kill();
-      return answer;
+      const answer2 = await ask2("kill");
+      if (answer2 === "end") spawned.kill();
+      return answer2;
     }),
     resize: (cols, rows) => {
       const next = sizeOf2(cols, rows);
       return inOrder(async () => {
-        const answer = await ask2("resize");
-        if (answer === "deliver") {
+        const answer2 = await ask2("resize");
+        if (answer2 === "deliver") {
           size = next;
           for (const listener of [...listeners]) {
             try {
@@ -19028,7 +19052,7 @@ async function spawnProcess(bytes2, { expected = null, decide: decide2, imports,
             }
           }
         }
-        return answer;
+        return answer2;
       });
     },
     /** Told each size the kernel let the process take. Returns the remover. */
@@ -19139,11 +19163,11 @@ var init_prism_audit = __esm({
 async function readLine(line, { read, env = {}, status = 0 } = {}) {
   if (typeof line !== "string") refuse16("shell.syntax", "a command line is text");
   if (typeof read !== "function") refuse16("shell.read", "the shell needs the kernel's line word, read(line)");
-  const answer = String(await read(line));
-  if (!answer.startsWith("ok")) unread(answer.startsWith("refuse ") ? answer.slice(7) : "long", answer);
+  const answer2 = String(await read(line));
+  if (!answer2.startsWith("ok")) unread(answer2.startsWith("refuse ") ? answer2.slice(7) : "long", answer2);
   const given = (text) => valueOf(text, env, status);
   const tokens2 = [];
-  for (const token of answer.slice(2).split("").slice(1)) {
+  for (const token of answer2.slice(2).split("").slice(1)) {
     if (token[0] === "O") {
       tokens2.push({ op: token.slice(1) });
       continue;
@@ -19290,8 +19314,8 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
       verified = bytes2 !== null && labelOf3(bytes2) === label3 ? "yes" : "no";
     }
     const line = `${found} ${verified} ${inside ? "inside" : "outside"}`;
-    const answer = String(await decide2(line)).trim();
-    return { name: name ?? "", line, answer, label: label3, toolchain };
+    const answer2 = String(await decide2(line)).trim();
+    return { name: name ?? "", line, answer: answer2, label: label3, toolchain };
   }
   async function run(line, io = {}) {
     if (state2.ended) refuse16("shell.ended", "the shell has ended");
@@ -19972,8 +19996,8 @@ var init_prism_shell = __esm({
       redirect: "a redirection with nothing to run",
       target: "a redirection names no file"
     });
-    unread = (reason, answer) => {
-      throw Object.assign(new Error(UNREAD[reason] ?? `the kernel answered ${answer}`), { code: "shell.syntax", reason });
+    unread = (reason, answer2) => {
+      throw Object.assign(new Error(UNREAD[reason] ?? `the kernel answered ${answer2}`), { code: "shell.syntax", reason });
     };
     ROLES = Object.freeze({ a: "assignment", w: "word", t: "file" });
     valueOf = (text, env, status) => text.replaceAll("", "").split("").map((part, i) => i % 2 === 0 ? part : part === "?" ? String(status) : Object.hasOwn(env, part) ? String(env[part]) : "").join("");
@@ -20103,12 +20127,12 @@ function httpServers({ route, imports, limits = {}, jspi = jspiAvailable(), work
       build: pinned4.word
     };
     const line = `${facts.space} ${facts.handler} ${facts.build}`;
-    const answer = String(await route(line)).trim();
-    const routed = { "x-holospace-route": answer };
-    if (answer === "none") return json(404, { code: "route.none", message: `${named.space} has no handler`, answer, line }, routed);
-    if (answer === "refuse") return json(403, { code: "route.refuse", message: facts.space === "other" ? `${answering} does not answer for ${named.space}` : `a ${facts.build} build does not answer`, answer, line }, routed);
-    if (answer !== "serve") return json(500, { code: "route.invalid", message: `the kernel answered ${answer} to "${line}"`, answer, line }, routed);
-    if (state2.active >= limit.concurrent) return json(503, { code: "http.busy", message: `${named.space} is answering ${limit.concurrent} requests already`, answer, line }, routed);
+    const answer2 = String(await route(line)).trim();
+    const routed = { "x-holospace-route": answer2 };
+    if (answer2 === "none") return json(404, { code: "route.none", message: `${named.space} has no handler`, answer: answer2, line }, routed);
+    if (answer2 === "refuse") return json(403, { code: "route.refuse", message: facts.space === "other" ? `${answering} does not answer for ${named.space}` : `a ${facts.build} build does not answer`, answer: answer2, line }, routed);
+    if (answer2 !== "serve") return json(500, { code: "route.invalid", message: `the kernel answered ${answer2} to "${line}"`, answer: answer2, line }, routed);
+    if (state2.active >= limit.concurrent) return json(503, { code: "http.busy", message: `${named.space} is answering ${limit.concurrent} requests already`, answer: answer2, line }, routed);
     const served = pinned4.build;
     const at = new URL(url, "https://holospace.invalid/");
     const given = isRequest ? { method: input.method, headers: [...input.headers], body: input.body } : { method: method ?? "GET", headers: headers === void 0 ? [] : [...new Headers(headers)], body: body ?? null };
@@ -20120,7 +20144,7 @@ function httpServers({ route, imports, limits = {}, jspi = jspiAvailable(), work
     } catch (error) {
       state2.active -= 1;
       const code = error?.code ?? "engine.trap";
-      return json(STATUS_OF[code] ?? 502, { code, message: String(error?.message ?? error), answer, line }, { ...routed, "x-holospace-build": served.label });
+      return json(STATUS_OF[code] ?? 502, { code, message: String(error?.message ?? error), answer: answer2, line }, { ...routed, "x-holospace-build": served.label });
     }
     response.done.then(() => {
       state2.active -= 1;
@@ -20128,7 +20152,7 @@ function httpServers({ route, imports, limits = {}, jspi = jspiAvailable(), work
     if (response.status < 200) {
       response.body.cancel().catch(() => {
       });
-      return json(502, { code: "http.status", message: `the component answered status ${response.status}, which a response here cannot carry`, answer, line }, { ...routed, "x-holospace-build": served.label });
+      return json(502, { code: "http.status", message: `the component answered status ${response.status}, which a response here cannot carry`, answer: answer2, line }, { ...routed, "x-holospace-build": served.label });
     }
     return responseOf(response, { ...routed, "x-holospace-build": served.label });
   }
@@ -20432,7 +20456,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     granted: (id, resource, target) => given.granted(id, resource, target) || inBook(id, "granted", resource, target),
     denied: (id, resource, target) => given.denied(id, resource, target) || inBook(id, "denied", resource, target)
   } });
-  const form = { asBytes: asBytes2, asText };
+  const form2 = { asBytes: asBytes2, asText };
   const http = httpServers({ route: kernels.routing.decide, imports: kernels.programImports.decide });
   if (reprove2 === "pinned") reprove2 = pinnedReprover({ base: kernelBase ?? new URL("./lean-kernel/", base), store: { get: (label3) => store.getBlob(label3), put: (bytes2) => store.writable === false ? null : store.putBlob(bytes2) }, proofs: storeProofs({ store, stores }) });
   const open = async (bytes2, { prove = true, receipt: wanted = false, signing: given2 = signing } = {}) => {
@@ -20477,8 +20501,8 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       async step(request) {
         if (!opened2.open) return [asText(await opened2.dispatch(asBytes2(request)))];
         roomIn(kept);
-        session ??= await sessionAt(opened2.open, kept, form);
-        const entry = await stepOf(session, request, form);
+        session ??= await sessionAt(opened2.open, kept, form2);
+        const entry = await stepOf(session, request, form2);
         kept.push(entry);
         if (entry.error !== void 0) refuse18(entry.error, "the step failed, which ended the session");
         return entry.answers;
@@ -20505,7 +20529,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       await store.setTag(repository, "grants", put.manifest);
     };
     const without = (list2, resource, prefix) => list2.filter(([r, p]) => !(r === resource && p === prefix));
-    const answer = (kind2, other) => async (resource, prefix = "") => {
+    const answer2 = (kind2, other) => async (resource, prefix = "") => {
       if (!PERMISSION_FIELDS.resource.includes(resource) || typeof prefix !== "string") refuse18("permission.field", `${JSON.stringify(resource)} of ${JSON.stringify(prefix)} is not a resource and a target`);
       const before = { granted: page.granted, denied: page.denied };
       page[kind2] = [...without(page[kind2], resource, prefix), [resource, prefix]];
@@ -20618,8 +20642,8 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       request: (input, init) => http.server(space.id).request(input, init),
       grants: Object.freeze({
         list: () => ({ granted: page.granted.map((row) => [...row]), denied: page.denied.map((row) => [...row]) }),
-        allow: answer("granted", "denied"),
-        refuse: answer("denied", "granted"),
+        allow: answer2("granted", "denied"),
+        refuse: answer2("denied", "granted"),
         async forget(resource, prefix = "") {
           const before = { granted: page.granted, denied: page.denied };
           page.granted = without(page.granted, resource, prefix);
@@ -20778,8 +20802,8 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       return { at: at2, id, caps, life, name, stateful, label: labelOf2(holoBytes), handle: null, snapshot: null };
     }
     const decide2 = async (run2, action, wanted) => {
-      const answer = await run2.life.step(action);
-      if (answer !== wanted) refuse18("lifecycle.refused", `the lifecycle kernel answered ${JSON.stringify(answer)} to ${action} while ${run2.life.state.phase}`);
+      const answer2 = await run2.life.step(action);
+      if (answer2 !== wanted) refuse18("lifecycle.refused", `the lifecycle kernel answered ${JSON.stringify(answer2)} to ${action} while ${run2.life.state.phase}`);
     };
     let current = await build2(bytes2, opened2, "");
     await decide2(current, "start", "started");
@@ -20821,8 +20845,8 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       async step(request) {
         await swapping;
         running();
-        const answer = await current.at.event(current.handle, asBytes2(request));
-        return current.stateful ? answer.map(asText) : [asText(answer)];
+        const answer2 = await current.at.event(current.handle, asBytes2(request));
+        return current.stateful ? answer2.map(asText) : [asText(answer2)];
       },
       /** How far the steps are saved: { steps, saved, failed }. */
       saved: () => current.at.saved(current.handle),
@@ -21051,7 +21075,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       let opened2 = null;
       const allowed = async () => {
         const own = pin === TOOLCHAIN || pin?.label === TOOLCHAIN.label;
-        const answer = await kernels.toolchain.decide([
+        const answer2 = await kernels.toolchain.decide([
           "match",
           own || pin?.integrity ? "match" : "none",
           own ? "pinned" : "other",
@@ -21059,7 +21083,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
           ["shell", "agent", "model", "mcp"].includes(chooser) ? chooser : "?",
           own || pin?.prismCode === TOOLCHAIN.prismCode ? "same" : "differ"
         ].join(" "));
-        if (answer !== "run") refuse18("toolchain.refused", `the toolchain word answered ${answer} for prism-code ${pin?.prismCode ?? "?"} chosen by ${chooser}`);
+        if (answer2 !== "run") refuse18("toolchain.refused", `the toolchain word answered ${answer2} for prism-code ${pin?.prismCode ?? "?"} chosen by ${chooser}`);
       };
       const load3 = () => opened2 ??= allowed().then(() => import(
         /* @vite-ignore */
@@ -21722,9 +21746,9 @@ async function ask(kernels, word, facts) {
   return kernel.decide(lineOf2(word, facts));
 }
 async function demand(kernels, word, facts, go = GO[word]) {
-  const answer = await ask(kernels, word, facts);
-  if (!go.includes(answer)) refuse19(`agent.${word}`, `the agent kernel's ${word} word answered ${answer} for ${word} ${lineOf2(word, facts)}`, { answer, line: `${word} ${lineOf2(word, facts)}` });
-  return answer;
+  const answer2 = await ask(kernels, word, facts);
+  if (!go.includes(answer2)) refuse19(`agent.${word}`, `the agent kernel's ${word} word answered ${answer2} for ${word} ${lineOf2(word, facts)}`, { answer: answer2, line: `${word} ${lineOf2(word, facts)}` });
+  return answer2;
 }
 var FIELDS, GO, WORD, refuse19, askAll;
 var init_agent_kernel = __esm({
@@ -21873,9 +21897,9 @@ async function buildPack({ kernels, fs, root = "/workspace", items, grants = /* 
       };
     }
     const name = (rel ?? item.path ?? item.name ?? "") + (Array.isArray(item.lines) && typeof item.path === "string" ? `:${item.lines[0]}-${item.lines[1]}` : "");
-    const answer = await ask(kernels, "context", facts);
-    if (answer === "admit" || answer === "untrusted") admitted.push({ name, label: labelOf2(bytes3), size: bytes3.length, trust: answer === "admit" ? "own" : "untrusted", bytes: bytes3 });
-    else refused2.push({ name: String(name), answer });
+    const answer2 = await ask(kernels, "context", facts);
+    if (answer2 === "admit" || answer2 === "untrusted") admitted.push({ name, label: labelOf2(bytes3), size: bytes3.length, trust: answer2 === "admit" ? "own" : "untrusted", bytes: bytes3 });
+    else refused2.push({ name: String(name), answer: answer2 });
   }
   const pack = {
     schema: PACK_SCHEMA,
@@ -22050,9 +22074,9 @@ async function openBranch({ kernels, store, live: live2, session, root = "/works
       if (door !== "go") refuse21("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
     }
     const head = points.length ? points[points.length - 1].label : null;
-    const answer = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === void 0 || expect === head ? "current" : "stale", accept: "none", grant: "none" });
-    if (answer === "conflict") refuse21("agent.conflict", `the branch moved past ${expect}; read it again`, { answer });
-    if (answer !== "apply") refuse21("agent.apply", `the apply word answered ${answer}`, { answer });
+    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === void 0 || expect === head ? "current" : "stale", accept: "none", grant: "none" });
+    if (answer2 === "conflict") refuse21("agent.conflict", `the branch moved past ${expect}; read it again`, { answer: answer2 });
+    if (answer2 !== "apply") refuse21("agent.apply", `the apply word answered ${answer2}`, { answer: answer2 });
     const at = full(path);
     if (kind === "write") {
       const dir = at.slice(0, at.lastIndexOf("/")) || "/";
@@ -22076,8 +22100,8 @@ async function openBranch({ kernels, store, live: live2, session, root = "/works
   }
   async function restore(n) {
     const point = points[n] ?? refuse21("agent.checkpoint", `there is no checkpoint ${n}`);
-    const answer = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
-    if (answer !== "apply") refuse21("agent.apply", `the apply word answered ${answer}`, { answer });
+    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
+    if (answer2 !== "apply") refuse21("agent.apply", `the apply word answered ${answer2}`, { answer: answer2 });
     const record = JSON.parse(dec16.decode(await store.getBlob(point.label)));
     projects = null;
     for (const path of filesOf(vfs, root).keys()) if (!(path in record.files)) vfs.fs.rm(full(path));
@@ -22100,8 +22124,8 @@ async function openBranch({ kernels, store, live: live2, session, root = "/works
   }
   async function promote({ accept = false, grant = false, only = null } = {}) {
     const current = treeLabelOf(filesOf(live2, root), known).label === base.label ? "current" : "stale";
-    const answer = await ask(kernels, "apply", { principal: "agent", action: "promote", target: "live", base: current, accept: accept ? "yes" : "none", grant: grant ? "promote" : "none" });
-    if (answer !== "apply") return { answer, changes: [] };
+    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "promote", target: "live", base: current, accept: accept ? "yes" : "none", grant: grant ? "promote" : "none" });
+    if (answer2 !== "apply") return { answer: answer2, changes: [] };
     const changes = diff().filter((c) => only === null || only.includes(c.path));
     const undo = await keepLive();
     for (const c of changes) {
@@ -22114,7 +22138,7 @@ async function openBranch({ kernels, store, live: live2, session, root = "/works
       if (!live2.fs.exists(dir)) live2.fs.mkdir(dir, { recursive: true });
       live2.fs.writeFile(at, vfs.fs.readFile(at));
     }
-    return { answer, changes, undo };
+    return { answer: answer2, changes, undo };
   }
   async function keepLive() {
     const files = filesOf(live2, root);
@@ -22127,8 +22151,8 @@ async function openBranch({ kernels, store, live: live2, session, root = "/works
   async function undoPromote(label3, { accept = false } = {}) {
     const door = await decideDoor(kernels, { reversible: "yes", core: "no", principal: "person", consent: accept ? "fresh" : "none", checks: "none", alternative: "none" });
     if (door !== "go") return { answer: door, restored: 0 };
-    const answer = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });
-    if (answer !== "apply") return { answer, restored: 0 };
+    const answer2 = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });
+    if (answer2 !== "apply") return { answer: answer2, restored: 0 };
     const record = JSON.parse(dec16.decode(await store.getBlob(label3) ?? refuse21("store.missing", `${label3} is not in the store`)));
     if (record.schema !== LIVE_SCHEMA) refuse21("agent.undo", `${label3} is not a live tree kept by a promote`);
     for (const path of filesOf(live2, root).keys()) if (!(path in record.files)) live2.fs.rm(full(path));
@@ -22140,7 +22164,7 @@ async function openBranch({ kernels, store, live: live2, session, root = "/works
       live2.fs.writeFile(at, bytes2);
       restored += 1;
     }
-    return { answer, restored };
+    return { answer: answer2, restored };
   }
   return Object.freeze({
     vfs,
@@ -22282,7 +22306,7 @@ __export(agent_providers_exports, {
   openaiMessages: () => openaiMessages,
   requestBytes: () => requestBytes,
   sse: () => sse,
-  wireName: () => wireName
+  wireName: () => wireName2
 });
 async function* sse(body) {
   const reader = body.getReader();
@@ -22310,7 +22334,7 @@ function openaiMessages(system, messages) {
   for (const m of messages) {
     const blocks = blocksOf(m.content);
     if (m.role === "assistant") {
-      const calls = blocks.filter((b) => b.type === "tool_use").map((b) => ({ id: b.id, type: "function", function: { name: wireName(b.name), arguments: JSON.stringify(b.input ?? {}) } }));
+      const calls = blocks.filter((b) => b.type === "tool_use").map((b) => ({ id: b.id, type: "function", function: { name: wireName2(b.name), arguments: JSON.stringify(b.input ?? {}) } }));
       out.push({ role: "assistant", content: textOfBlocks(blocks) || null, ...calls.length ? { tool_calls: calls } : {} });
     } else {
       for (const b of blocks.filter((x) => x.type === "tool_result")) out.push({ role: "tool", tool_call_id: b.tool_use_id, content: resultText(b.content) });
@@ -22338,7 +22362,7 @@ function openaiCompatible({ base = "https://api.openai.com", host = new URL(base
           max_completion_tokens: maxTokens,
           stream_options: { include_usage: true },
           messages: openaiMessages(system, messages),
-          ...tools.length ? { tools: tools.map((t) => ({ type: "function", function: { name: wireName(t.name), description: t.description, parameters: t.schema } })) } : {}
+          ...tools.length ? { tools: tools.map((t) => ({ type: "function", function: { name: wireName2(t.name), description: t.description, parameters: t.schema } })) } : {}
         }
       };
     },
@@ -22375,15 +22399,15 @@ function geminiContents(messages) {
       if (b.type === "text" && b.text) parts.push({ text: b.text });
       else if (isImage(b)) parts.push({ inlineData: { mimeType: b.media, data: b.data } });
       else if (b.type === "tool_use") {
-        names.set(b.id, wireName(b.name));
-        parts.push({ functionCall: { name: wireName(b.name), args: b.input ?? {} } });
+        names.set(b.id, wireName2(b.name));
+        parts.push({ functionCall: { name: wireName2(b.name), args: b.input ?? {} } });
       } else if (b.type === "tool_result") parts.push({ functionResponse: { name: names.get(b.tool_use_id) ?? String(b.tool_use_id), response: { content: resultText(b.content), error: Boolean(b.is_error) } } });
     }
     if (parts.length) out.push({ role: m.role === "assistant" ? "model" : "user", parts });
   }
   return out;
 }
-var enc22, dec17, refuse23, wireName, holoName, parse2, blocksOf, textOfBlocks, resultText, IMAGE_TYPES2, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
+var enc22, dec17, refuse23, wireName2, holoName, parse2, blocksOf, textOfBlocks, resultText, IMAGE_TYPES2, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
 var init_agent_providers = __esm({
   "agent-providers.mjs"() {
     enc22 = new TextEncoder();
@@ -22391,7 +22415,7 @@ var init_agent_providers = __esm({
     refuse23 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
-    wireName = (name) => String(name).replace(/\./g, "__");
+    wireName2 = (name) => String(name).replace(/\./g, "__");
     holoName = (name) => String(name).replace(/__/g, ".");
     parse2 = (text) => {
       try {
@@ -22411,11 +22435,11 @@ var init_agent_providers = __esm({
       header: "x-api-key",
       prefix: "",
       request({ model: model2, system = "", messages, tools = [], maxTokens = 16e3 }) {
-        const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content.filter((b) => b.type !== "image" || isImage(b)).map((b) => b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b.type === "image" ? { type: "image", source: { type: "base64", media_type: b.media, data: b.data } } : b) }));
+        const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content.filter((b) => b.type !== "image" || isImage(b)).map((b) => b.type === "tool_use" ? { ...b, name: wireName2(b.name) } : b.type === "image" ? { type: "image", source: { type: "base64", media_type: b.media, data: b.data } } : b) }));
         const cache = { type: "ephemeral" };
         const last = wire.at(-1);
         if (last?.content.length) last.content[last.content.length - 1] = { ...last.content[last.content.length - 1], cache_control: cache };
-        const toolList2 = tools.map((t, i) => ({ name: wireName(t.name), description: t.description, input_schema: t.schema, ...i === tools.length - 1 ? { cache_control: cache } : {} }));
+        const toolList2 = tools.map((t, i) => ({ name: wireName2(t.name), description: t.description, input_schema: t.schema, ...i === tools.length - 1 ? { cache_control: cache } : {} }));
         return {
           url: "https://api.anthropic.com/v1/messages",
           headers: { "content-type": "application/json", "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
@@ -22456,7 +22480,7 @@ var init_agent_providers = __esm({
             ...system ? { systemInstruction: { parts: [{ text: system }] } } : {},
             generationConfig: { maxOutputTokens: maxTokens },
             contents: geminiContents(messages),
-            ...tools.length ? { tools: [{ functionDeclarations: tools.map((t) => ({ name: wireName(t.name), description: t.description, parameters: t.schema })) }] } : {}
+            ...tools.length ? { tools: [{ functionDeclarations: tools.map((t) => ({ name: wireName2(t.name), description: t.description, parameters: t.schema })) }] } : {}
           }
         };
       },
@@ -22661,14 +22685,14 @@ async function rulesFor(kernels, rules, { files = [], named = {}, extend = exten
   for (const r of rules) {
     if (r.extends && await extend({ kind: r.extends.kind, origin: "workspace", pin: "none", trust, reach: r.extends.kind === "agent" && r.extends.model && !granted(r.extends.model) ? "wider" : "within" }) !== "load") continue;
     const match = r.globs.length ? ignoreMatcher(r.globs.join("\n")) : null;
-    const answer = await ask(kernels, "instruct", {
+    const answer2 = await ask(kernels, "instruct", {
       source: r.source,
       kind: r.kind,
       matched: match && files.some((f) => match(f)) ? "yes" : "no",
       mention: named.person?.has(r.name) ? "person" : named.model?.has(r.name) ? "model" : "none"
     });
-    if (answer === "include") included.push(r);
-    else if (answer === "skip" && r.kind === "requested") offered.push({ name: r.name, description: r.description });
+    if (answer2 === "include") included.push(r);
+    else if (answer2 === "skip" && r.kind === "requested") offered.push({ name: r.name, description: r.description });
   }
   const text = [
     ...included.map((r) => `<rule name=${JSON.stringify(r.name)}>
@@ -25168,13 +25192,13 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   async function add({ path, bytes: bytes2, source = "workspace", ignored = false }) {
     const format = bytes2.length ? formatOf2(path, bytes2) : "unknown";
     const facts = { source, ignored: ignored ? "yes" : "no", kind: isSecretClass(path) ? "secret" : "plain", format: format === "unknown" ? "unknown" : "known", parser: "pinned", size: bytes2.length > DOCUMENT_MOST ? "over" : "within" };
-    const answer = await ask(kernels, "ingest", facts);
-    if (answer !== "ingest") {
+    const answer2 = await ask(kernels, "ingest", facts);
+    if (answer2 !== "ingest") {
       remove(path);
-      return { answer };
+      return { answer: answer2 };
     }
     const document2 = labelOf2(bytes2);
-    if (placed.get(path)?.document === document2) return { answer, document: document2, chunks: placed.get(path).chunks.length, kept: true };
+    if (placed.get(path)?.document === document2) return { answer: answer2, document: document2, chunks: placed.get(path).chunks.length, kept: true };
     let made;
     try {
       made = await digestOf2(path, bytes2, document2);
@@ -25194,18 +25218,18 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     for (const [key, n] of names) (graph.entities.has(key) ? known : fresh2).push(n);
     place(path, { document: document2, digest: address, chunks, origin, source, format: value.format });
     if (origin === "untrusted") for (const c of chunks) marked.set(c.address, "untrusted");
-    return { answer, document: document2, digest: address, chunks: chunks.length, coverage: value.coverage, adds: { known: known.slice(0, 12), new: fresh2.slice(0, 12), counts: { known: known.length, new: fresh2.length } } };
+    return { answer: answer2, document: document2, digest: address, chunks: chunks.length, coverage: value.coverage, adds: { known: known.slice(0, 12), new: fresh2.slice(0, 12), counts: { known: known.length, new: fresh2.length } } };
   }
   const remove = (path) => unplace(path);
   async function addContentList({ path, list: list2, source = "dropped", imageOf = null }) {
     const bytes2 = enc29.encode(canonical4(list2));
-    const answer = await ask(kernels, "ingest", { source, ignored: "no", kind: isSecretClass(path) ? "secret" : "plain", format: Array.isArray(list2) ? "known" : "unknown", parser: "pinned", size: bytes2.length > DOCUMENT_MOST ? "over" : "within" });
-    if (answer !== "ingest") {
+    const answer2 = await ask(kernels, "ingest", { source, ignored: "no", kind: isSecretClass(path) ? "secret" : "plain", format: Array.isArray(list2) ? "known" : "unknown", parser: "pinned", size: bytes2.length > DOCUMENT_MOST ? "over" : "within" });
+    if (answer2 !== "ingest") {
       remove(path);
-      return { answer };
+      return { answer: answer2 };
     }
     const document2 = labelOf2(bytes2);
-    if (placed.get(path)?.document === document2) return { answer, document: document2, chunks: placed.get(path).chunks.length, kept: true };
+    if (placed.get(path)?.document === document2) return { answer: answer2, document: document2, chunks: placed.get(path).chunks.length, kept: true };
     const { items, figures } = await itemsOfContentList(list2, { imageOf });
     for (const f of figures.values()) await store.putBlob(f.bytes);
     const made = chunksOfItems(items);
@@ -25215,11 +25239,11 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     unplace(path);
     place(path, { document: document2, digest, chunks: made.map((c) => ({ ...c, document: document2 })), origin, source, format: "content-list" });
     if (origin === "untrusted") for (const c of made) marked.set(c.address, "untrusted");
-    return { answer, document: document2, digest, chunks: made.length };
+    return { answer: answer2, document: document2, digest, chunks: made.length };
   }
   async function curate({ action, from = null, into = null, entity = null, principal = "person", consent = false }) {
-    const answer = await ask(kernels, "curate", { principal, consent: consent ? "person" : "none", action });
-    if (answer !== "apply") return { answer };
+    const answer2 = await ask(kernels, "curate", { principal, consent: consent ? "person" : "none", action });
+    if (answer2 !== "apply") return { answer: answer2 };
     const key = (n) => String(n).toLowerCase().replace(/\s+/g, " ").trim();
     if (action === "merge") {
       if (!from || !into || key(from) === key(into)) return { answer: "invalid" };
@@ -25233,7 +25257,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       aliases.delete(key(entity));
       edits.push({ kind: "restore", entity: key(entity) });
     } else return { answer: "invalid" };
-    return { answer, edit: kappaOf(edits[edits.length - 1]) };
+    return { answer: answer2, edit: kappaOf(edits[edits.length - 1]) };
   }
   async function figuresOf(hits) {
     const out = [];
@@ -25357,8 +25381,8 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     return { answer: await ask(kernels, "cite", facts), facts, sentences: per };
   }
   async function deepen({ chunks, complete, extractor = "remote", consent = false, budget = "within", model: model2 = "model" }) {
-    const answer = await ask(kernels, "extract", { extractor, privacy, budget, consent: consent ? "person" : "none" });
-    if (answer !== "extract") return { answer, admitted: 0, refused: 0 };
+    const answer2 = await ask(kernels, "extract", { extractor, privacy, budget, consent: consent ? "person" : "none" });
+    if (answer2 !== "extract") return { answer: answer2, admitted: 0, refused: 0 };
     const g = current();
     let admitted = 0, refusedRows = 0;
     for (const address of chunks) {
@@ -25389,12 +25413,12 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       graph.setExtra(address, extras.get(address));
       await keep_(store, { kind: "model-part", chunk: address, model: model2, prompt: kappaOf({ kind: "prompt", template: EXTRACTION_TEMPLATE }), rows: keep2 });
     }
-    return { answer, admitted, refused: refusedRows };
+    return { answer: answer2, admitted, refused: refusedRows };
   }
   const keep_ = keep;
   async function describe5({ figure, complete, extractor = "remote", consent = false, budget = "within" }) {
-    const answer = await ask(kernels, "extract", { extractor, privacy, budget, consent: consent ? "person" : "none" });
-    if (answer !== "extract") return { answer };
+    const answer2 = await ask(kernels, "extract", { extractor, privacy, budget, consent: consent ? "person" : "none" });
+    if (answer2 !== "extract") return { answer: answer2 };
     const bytes2 = await store.getBlob(figure);
     if (bytes2 === null) return { answer: "missing" };
     const g = current();
@@ -25466,8 +25490,8 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     for (const d of config.documents) {
       const digest = await fetchValue(store, d.digest);
       if (digest?.kind !== "digest" || !Array.isArray(digest.chunks)) refuse28("knowledge.object", `${d.digest} is not a digest`);
-      const answer = await ask(kernels, "ingest", { source: "fetched", ignored: "no", kind: isSecretClass(String(d.path)) ? "secret" : "plain", format: "known", parser: "pinned", size: "within" });
-      if (answer !== "ingest") continue;
+      const answer2 = await ask(kernels, "ingest", { source: "fetched", ignored: "no", kind: isSecretClass(String(d.path)) ? "secret" : "plain", format: "known", parser: "pinned", size: "within" });
+      if (answer2 !== "ingest") continue;
       const path = `${remote.namespace}:${reference}/${d.path}`;
       const cs = digest.chunks.map((c) => ({ ...c, address: chunkAddress(String(c.text)), document: digest.document }));
       unplace(path);
@@ -25510,8 +25534,8 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       if (value?.kind !== "vectors") continue;
       const g = current();
       const match = value.chunks.every(([id]) => g.chunks.has(id)) ? "match" : "differ";
-      const answer = await ask(kernels, "memo", { inputs: match, step: "pure", source, signed, rederived: "no" });
-      if (answer !== "reuse") continue;
+      const answer2 = await ask(kernels, "memo", { inputs: match, step: "pure", source, signed, rederived: "no" });
+      if (answer2 !== "reuse") continue;
       await ready2();
       const t = tablesOf(value.model, value.dim ?? 384);
       for (const [id, scale, q] of value.chunks) {
@@ -25526,14 +25550,14 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     return { manifest: label3, documents: documents2, vectors };
   }
   async function share({ identity }) {
-    const answer = await ask(kernels, "index", { place: "workspace", ignored: "no", kind: "plain", grant: "none", target: "devices", privacy });
-    if (answer !== "index") return { answer };
+    const answer2 = await ask(kernels, "index", { place: "workspace", ignored: "no", kind: "plain", grant: "none", target: "devices", privacy });
+    if (answer2 !== "index") return { answer: answer2 };
     const snap = await snapshot();
     const { signObject: signObject2 } = await Promise.resolve().then(() => (init_agent_capsule(), agent_capsule_exports));
     const root = { schema: SHARE_SCHEMA, manifest: snap.manifest, graph: snap.graph };
     const { label: label3 } = await store.putBlob(enc29.encode(canonical4(await signObject2(identity, root))));
     const m = JSON.parse(dec25.decode(await store.getBlob(snap.manifest)));
-    return { answer, label: label3, blobs: [snap.manifest, m.config.digest, ...m.layers.map((l) => l.digest)] };
+    return { answer: answer2, label: label3, blobs: [snap.manifest, m.config.digest, ...m.layers.map((l) => l.digest)] };
   }
   async function adopt({ label: label3, verify: verify3, origin, me }) {
     const { signerOf: signerOf2 } = await Promise.resolve().then(() => (init_agent_capsule(), agent_capsule_exports));
@@ -25661,9 +25685,9 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     return codebaseIndex;
   };
   const taintBy = async (event, principal = "agent") => {
-    const answer = await askAll(kernels, [["taint", { state: session.tainted ? "tainted" : "clean", event, principal }]]).then((a) => a[0]);
-    if (answer === "clean" || answer === "tainted") session.tainted = answer === "tainted";
-    return answer;
+    const answer2 = await askAll(kernels, [["taint", { state: session.tainted ? "tainted" : "clean", event, principal }]]).then((a) => a[0]);
+    if (answer2 === "clean" || answer2 === "tainted") session.tainted = answer2 === "tainted";
+    return answer2;
   };
   const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
   const effectOf = (name) => TOOLS[name]?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
@@ -25809,9 +25833,9 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     }
     const out = [];
     for (const [i, c] of calls.entries()) {
-      const answer = answers[i];
-      if (answer !== "ok") {
-        out.push({ id: c.id, name: c.name, answer });
+      const answer2 = answers[i];
+      if (answer2 !== "ok") {
+        out.push({ id: c.id, name: c.name, answer: answer2 });
         continue;
       }
       let result;
@@ -25822,11 +25846,11 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       }
       const label3 = store ? (await store.putBlob(enc30.encode(canonical4({ tool: c.name, input: c.input ?? {}, result })))).label : null;
       if (effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
-      out.push({ id: c.id, name: c.name, answer, result, label: label3 });
+      out.push({ id: c.id, name: c.name, answer: answer2, result, label: label3 });
     }
     return out;
   }
-  const grounding = async (answer) => hits.length && base ? { ...await base.cite(answer, hits), sources: hits.map((h) => ({ n: h.n, path: h.path, ...h.page ? { page: h.page } : {}, ...h.line ? { line: h.line } : {}, ...h.marked ? { marked: h.marked } : {} })) } : null;
+  const grounding = async (answer2) => hits.length && base ? { ...await base.cite(answer2, hits), sources: hits.map((h) => ({ n: h.n, path: h.path, ...h.page ? { page: h.page } : {}, ...h.line ? { line: h.line } : {}, ...h.marked ? { marked: h.marked } : {} })) } : null;
   const sourcesReset = () => {
     hits.length = 0;
   };
@@ -28692,8 +28716,8 @@ function arrival({ kernels, Prism, owner, audience, holds: holds2 = "write", now
       }
     }
     const decideWith = async (consent) => {
-      const answer = await decideArrive(kernels, { ...facts, consent });
-      return { answer: answer === "pair" && grant ? "pair" : answer === "ask" ? "ask" : "refuse", grant: answer === "pair" ? grant : null, facts: { ...facts, consent } };
+      const answer2 = await decideArrive(kernels, { ...facts, consent });
+      return { answer: answer2 === "pair" && grant ? "pair" : answer2 === "ask" ? "ask" : "refuse", grant: answer2 === "pair" ? grant : null, facts: { ...facts, consent } };
     };
     return { ...await decideWith("none"), again: (consent) => decideWith(consent === "fresh" ? "fresh" : "none") };
   };
@@ -28770,7 +28794,7 @@ var init_agent_account = __esm({
 // agent-model.mjs
 async function callModel({ kernels, vault, store, provider, grant, pack, system = "", messages, tools = [], budget = { left: Infinity }, maxTokens = 16e3, onEvent = () => {
 } }) {
-  const answer = await ask(kernels, "model", {
+  const answer2 = await ask(kernels, "model", {
     grant: grant && grant.model ? "granted" : "none",
     pack: pack && Array.isArray(pack.pack?.items) ? "admitted" : "refused",
     privacy: pack?.pack?.privacy ?? "?",
@@ -28778,7 +28802,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
     weights: "remote",
     budget: budget.left >= maxTokens ? "within" : "over"
   });
-  if (answer !== "call") refuse31("agent.model", `the model word answered ${answer}`, { answer });
+  if (answer2 !== "call") refuse31("agent.model", `the model word answered ${answer2}`, { answer: answer2 });
   const request = provider.request({ model: grant.model, system: [system, pack.text].filter(Boolean).join("\n\n"), messages, tools, maxTokens });
   const body = requestBytes(request);
   const prompt = (await store.putBlob(body)).label;
@@ -28912,8 +28936,8 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
     const hunks = hunksFor(path);
     const h = hunks.find((x) => x.id === id) ?? refuse32("review.hunk", `no hunk ${id} in ${path}`);
     const moved = kappaOrNull(liveBytes(path)) !== base.get(path);
-    const answer = await ask(kernels, "hunk", { principal, action, state: h.state, base: moved ? "stale" : "current" });
-    if (answer === "accepted") {
+    const answer2 = await ask(kernels, "hunk", { principal, action, state: h.state, base: moved ? "stale" : "current" });
+    if (answer2 === "accepted") {
       const a = linesOf(liveBytes(path));
       const next = [...a.slice(0, h.from[0]), ...h.added, ...a.slice(h.from[1])];
       const deleting = branchBytes(path) === null && hunks.length === 1;
@@ -28924,23 +28948,23 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
         live2.fs.writeFile(full(path), enc32.encode(next.join("\n")));
       }
       base.set(path, kappaOrNull(liveBytes(path)));
-    } else if (answer === "rejected") {
+    } else if (answer2 === "rejected") {
       const b = linesOf(branchBytes(path));
       const next = [...b.slice(0, h.to[0]), ...h.removed, ...b.slice(h.to[1])];
       if (liveBytes(path) === null && hunks.length === 1) await branch.remove(path);
       else await branch.write(path, next.join("\n"));
     }
-    if (["accepted", "rejected", "pending"].includes(answer)) decided.delete(`${path}#${id}`);
-    return answer;
+    if (["accepted", "rejected", "pending"].includes(answer2)) decided.delete(`${path}#${id}`);
+    return answer2;
   }
   async function file(path, action, principal = "person") {
     const out = [];
     for (; ; ) {
       const next = hunksFor(path).find((h) => h.state === "pending");
       if (!next) return out;
-      const answer = await act(path, next.id, action, principal);
-      out.push(answer);
-      if (!["accepted", "rejected"].includes(answer)) return out;
+      const answer2 = await act(path, next.id, action, principal);
+      out.push(answer2);
+      if (!["accepted", "rejected"].includes(answer2)) return out;
     }
   }
   return Object.freeze({ files, act, file });
@@ -29308,9 +29332,9 @@ function agentSession({ kernels, vault, store, live: live2, branch, tools, memo,
     const messages = withMessage(said2(chatId), content);
     const out = await call(p, messages, { use: chosen2, system: `You are ${AGENT_NAME}, Hologram's own agent. Answer questions about the person's code. The items are their files.`, onEvent, files: m.files, named: usedBy(use) });
     const label3 = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat" });
-    const answer = textOf2(out.events);
-    if (answer) keep2(chatId, [...messages, { role: "assistant", content: [{ type: "text", text: answer }] }]);
-    return { answer, turn: label3, pack: p.label, refused: p.pack.refused };
+    const answer2 = textOf2(out.events);
+    if (answer2) keep2(chatId, [...messages, { role: "assistant", content: [{ type: "text", text: answer2 }] }]);
+    return { answer: answer2, turn: label3, pack: p.label, refused: p.pack.refused };
   }
   async function edit(path, { from, to, instruction, onEvent }) {
     const p = await pack([{ path }]);
@@ -29530,8 +29554,8 @@ ${record.host}`) }, await sealKey(), record.sealed));
   async function reveal(name, { principal, consent = false }) {
     const record = await storage.get(`vault/secret/${name}`) ?? refuse34("vault.missing", `no secret ${name}`);
     if (record.sealed === null) refuse34("vault.missing", `${name} holds no secret`);
-    const answer = await ask(kernels, "secret", { principal: PRINCIPALS.includes(principal) ? principal : "?", action: "reveal", host: "granted", consent: consent ? "fresh" : "none" });
-    if (answer !== "allow") refuse34("vault.refused", `the secret word answered ${answer} to a reveal for ${principal}`, { answer });
+    const answer2 = await ask(kernels, "secret", { principal: PRINCIPALS.includes(principal) ? principal : "?", action: "reveal", host: "granted", consent: consent ? "fresh" : "none" });
+    if (answer2 !== "allow") refuse34("vault.refused", `the secret word answered ${answer2} to a reveal for ${principal}`, { answer: answer2 });
     return open(record);
   }
   async function send(name, url, init = {}, { principal = "worker", pack = "none" } = {}) {
@@ -29609,8 +29633,8 @@ function createMemo({ kernels, max = 1024 } = {}) {
       stats.misses += 1;
       return void 0;
     }
-    const answer = await ask(kernels, "memo", { inputs: entry.key === key ? "match" : "differ", step, source: entry.source, signed: entry.signed ? "yes" : "no", rederived: entry.rederived ? "yes" : "no" });
-    if (answer !== "reuse") {
+    const answer2 = await ask(kernels, "memo", { inputs: entry.key === key ? "match" : "differ", step, source: entry.source, signed: entry.signed ? "yes" : "no", rederived: entry.rederived ? "yes" : "no" });
+    if (answer2 !== "reuse") {
       stats.refused += 1;
       return void 0;
     }
@@ -29796,7 +29820,7 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
     return openCore(bytes2);
   })();
   const state2 = { key: crypto.getRandomValues(new Uint8Array(32)) };
-  const effects = coreEffects({ call, skill });
+  const effects = coreEffects({ call, skill, list: list2 });
   async function mcp(message) {
     const version = message?.params?._meta?.["io.modelcontextprotocol/protocolVersion"];
     if (message?.method === "initialize" || version === void 0) return older(message);
@@ -29859,6 +29883,7 @@ Object.defineProperty(globalThis, "hologram", { value: Object.freeze({ ready: re
 try {
   const t0 = performance.now();
   const { openAgentTab: openAgentTab2 } = await Promise.resolve().then(() => (init_agent_tab(), agent_tab_exports));
+  const { wireName: wireName3 } = await Promise.resolve().then(() => (init_agent_surface(), agent_surface_exports));
   const tab = await openAgentTab2();
   resolve(tab);
   said(`Ready in ${Math.round(performance.now() - t0)} ms: holospace "${tab.space}". Call hologram.mcp(message).`);
@@ -29866,7 +29891,7 @@ try {
   if (context && typeof context.registerTool === "function") {
     for (const tool of await tab.list()) {
       try {
-        context.registerTool({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema, execute: async (args) => {
+        context.registerTool({ name: wireName3(tool.name), description: tool.description, inputSchema: tool.inputSchema, execute: async (args) => {
           const out = await tab.call(tool.name, args ?? {});
           const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}`;
           return { content: [{ type: "text", text }], isError: out.answer !== "ok" || typeof out.result?.error === "string" };
@@ -29879,3 +29904,22 @@ try {
   reject(error);
   said(`Hologram could not open here: ${error?.message ?? error}`);
 }
+var form = document.getElementById("console");
+var answer = document.getElementById("answer");
+form?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  let message;
+  try {
+    message = JSON.parse(document.getElementById("message").value);
+  } catch (error) {
+    answer.textContent = `Not JSON: ${error.message}`;
+    return;
+  }
+  answer.textContent = "Working\u2026";
+  try {
+    const out = await globalThis.hologram.mcp(message);
+    answer.textContent = out === null ? "(a notification: no answer)" : JSON.stringify(out, null, 2);
+  } catch (error) {
+    answer.textContent = `Refused: ${error?.message ?? error}`;
+  }
+});

@@ -11,6 +11,7 @@ Object.defineProperty(globalThis, "hologram", { value: Object.freeze({ ready, mc
 try {
   const t0 = performance.now();
   const { openAgentTab } = await import("./agent-tab.mjs");
+  const { wireName } = await import("./agent-surface.mjs");
   const tab = await openAgentTab();
   resolve(tab);
   said(`Ready in ${Math.round(performance.now() - t0)} ms: holospace "${tab.space}". Call hologram.mcp(message).`);
@@ -19,7 +20,7 @@ try {
   if (context && typeof context.registerTool === "function") {
     for (const tool of await tab.list()) {
       try {
-        context.registerTool({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema, execute: async (args) => {
+        context.registerTool({ name: wireName(tool.name), description: tool.description, inputSchema: tool.inputSchema, execute: async (args) => {
           const out = await tab.call(tool.name, args ?? {});
           const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}`;
           return { content: [{ type: "text", text }], isError: out.answer !== "ok" || typeof out.result?.error === "string" };
@@ -31,3 +32,16 @@ try {
   reject(error);
   said(`Hologram could not open here: ${error?.message ?? error}`);
 }
+
+// The console: the same `hologram.mcp`, for an agent that types into the page and reads it.
+const form = document.getElementById("console");
+const answer = document.getElementById("answer");
+form?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  let message;
+  try { message = JSON.parse(document.getElementById("message").value); }
+  catch (error) { answer.textContent = `Not JSON: ${error.message}`; return; }
+  answer.textContent = "Working…";
+  try { const out = await globalThis.hologram.mcp(message); answer.textContent = out === null ? "(a notification: no answer)" : JSON.stringify(out, null, 2); }
+  catch (error) { answer.textContent = `Refused: ${error?.message ?? error}`; }
+});

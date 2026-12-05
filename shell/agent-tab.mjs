@@ -150,7 +150,7 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
     return openCore(bytes);
   })());
   const state = { key: crypto.getRandomValues(new Uint8Array(32)) };
-  const effects = coreEffects({ call, skill });
+  const effects = coreEffects({ call, skill, list });
   async function mcp(message) {
     const version = message?.params?._meta?.["io.modelcontextprotocol/protocolVersion"];
     if (message?.method === "initialize" || version === undefined) return older(message);

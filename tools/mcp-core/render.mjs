@@ -11,6 +11,7 @@
 // it the prompts are read from mcp/prompts.json. --check exits 1 when the module on disk differs.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { wireName } from "../../shell/agent-surface.mjs";
 
 const ROOT = new URL("../../", import.meta.url);
 const OUT = new URL("mcp/src/HologramCatalogue.lex.tex", ROOT);
@@ -43,7 +44,7 @@ export const plain = (text) => String(text).replace(/\\/g, "/").replace(/"/g, "'
 
 /** The module's text from the tools ({ name, description, inputSchema }), the welcome and the prompts. */
 export function render({ tools, welcome, prompts }) {
-  const toolItems = tools.map((t) => `(Fixture::plainTool ${str(t.name)} ${str(plain(t.description))} ${object(JSON.parse(JSON.stringify(t.inputSchema).replace(/\\\\/g, "/").replace(/\\"/g, "'")))})`);
+  const toolItems = tools.map((t) => `(Fixture::plainTool ${str(wireName(t.name))} ${str(plain(t.description))} ${object(JSON.parse(JSON.stringify(t.inputSchema).replace(/\\\\/g, "/").replace(/\\"/g, "'")))})`);
   const promptItems = prompts.map((p) => `(record Content::Prompt {name := ${str(p.name)}, title := (ctor Option.none [String]), icons := (ctor Option.none [(List Common::Icon)]), description := (ctor Option.some [String] ${str(plain(p.description))}), arguments := (ctor Option.none [(List Content::PromptArgument)]), meta := (ctor Option.none [Json::JsonObject])})`);
   const lines = welcome.text.split("\n").map((l) => str(plain(l)));
   return [

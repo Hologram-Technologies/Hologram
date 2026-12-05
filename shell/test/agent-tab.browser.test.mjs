@@ -48,7 +48,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const init = await mcp(page, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "gate" } });
       assert.equal(init.result.protocolVersion, "2025-11-25");
       const listed = (await mcp(page, "tools/list")).result.tools.map((t) => t.name);
-      for (const t of ["account", "space", "promote", "agent.run", "prism.check", "write_file"]) assert.ok(listed.includes(t), t);
+      for (const t of ["account", "space", "promote", "agent_run", "prism_check", "write_file"]) assert.ok(listed.includes(t), t);
       // The account: no person, no passkey; the account word decides (HK-94).
       const made = (await tool(page, "account", { action: "create" })).json;
       assert.equal(made.kind, "agent");
@@ -67,6 +67,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(discover.result._meta["io.modelcontextprotocol/serverInfo"].name, "hologram");
       assert.equal((await mcp(page, "tools/call", { name: "nope", arguments: {} }, { core: true })).error.code, -32602);
       assert.equal((await tool(page, "list_files", { dir: "" }, { core: true })).r.result.isError, undefined);
+      // The console, as an agent that types and clicks uses it: a message in the box, Send, the answer on the page.
+      await page.fill("#message", JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "account", arguments: { action: "status" } } }));
+      await page.click("#send");
+      await page.waitForFunction(() => document.getElementById("answer").textContent.includes('"jsonrpc"'), null, { timeout: 30_000 });
+      assert.match(await page.textContent("#answer"), new RegExp(made.prism.replace("sha256:", "")));
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

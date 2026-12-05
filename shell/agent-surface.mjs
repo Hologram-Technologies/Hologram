@@ -2,6 +2,15 @@
 // copy for every place an agent's Hologram runs, the tab (agent-tab.mjs) and the command (mcp-bridge/hologram-agent.mjs).
 // No Node and no DOM here: definitions and byte formats only. Nothing is decided here; the kernel words decide.
 
+/**
+ * A tool's name as every agent is shown it: letters, digits, underscores and hyphens, at most 64 (OpenAI's and
+ * Anthropic's APIs refuse a dot; Cursor drops such tools). Hologram's own names keep their dots (prism.check); an agent
+ * sees and calls prism_check, and a dotted name it already knows is still taken.
+ */
+export const wireName = (name) => String(name).replace(/\./g, "_");
+/** The tool a wire name calls: the one of `names` whose wire name it is, else the name as given. */
+export const ownName = (name, names) => names.find((n) => wireName(n) === name) ?? name;
+
 export const PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch\'s changes as your holospace\'s own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
 
 export const SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
@@ -12,13 +21,15 @@ export const ACCOUNT = Object.freeze({ name: "account", description: "Your Prism
  * is {"name", "arguments"} as JSON, and 2 reads a prompt by its name. Each outcome is one byte, 0 or 1 for an error,
  * then the text the client is shown; the call itself goes to `call`, and so to the kernel words.
  */
-export function coreEffects({ call, skill }) {
+export function coreEffects({ call, skill, list = null }) {
+  // The core's catalogue carries wire names; the call goes to the tool's own name.
+  const own = async (wire) => (list ? ownName(wire, (await list()).map((t) => t.name)) : wire);
   const dec = new TextDecoder(), enc = new TextEncoder();
   const outcome = (failed, text) => { const b = enc.encode(text); const out = new Uint8Array(b.length + 1); out[0] = failed ? 1 : 0; out.set(b, 1); return out; };
   return {
     1: async (payload) => {
       let asked; try { asked = JSON.parse(dec.decode(payload)); } catch { return outcome(true, "the call could not be read"); }
-      let out; try { out = await call(String(asked.name), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
+      let out; try { out = await call(await own(String(asked.name)), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
       const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
       return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}`);
     },
