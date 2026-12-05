@@ -97,14 +97,16 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
-      # Each other kernel is a template project of its own folder, and everything its build reads or writes beside the
-      # holo is a file of that folder: its model, registers, scenarios, manifest, page and policy files. Its build is
-      # kept under the κ of every file of the folder (hashFiles), with the tools above. When none changed, the build is
-      # not run again, and verify still runs on what it wrote: Lean's kernel proves every theorem again, check holds
-      # the folder to the template contract (CONFORMANCE.md the generation of model/ids.toml included), and the holo
-      # must be the build of the sources and page as they are now and answer every acceptance vector.
+      # Each other kernel is a template project of its own folder. Its build is always run, on its app/.prism and
+      # session.json as the nearest earlier run left them, and prism-code decides by content address what is built
+      # already (journey/build-cache.mjs): the build key is the κ (BLAKE3) of prism-code's version and every input
+      # file of the folder, and the model key the same without the page. The same build key answers the kept build
+      # only while its holo is still the bytes of its BLAKE3 label, and CONFORMANCE.md is written again either way; the
+      # same model key reuses the judged model and writes only the holo. Anything else is built in full. verify then
+      # runs as always: Lean's kernel proves every theorem again from the holo, and the holo must be the build of the
+      # sources and page as they are now. What is restored is never trusted, so the cache key only says what to keep.
       # The work kernel is a workspace of its own, in work/: the same gates, there.
-      - name: The work kernel's last build, when every file of work/ is unchanged
+      - name: The work kernel's kept builds, by their BLAKE3 names
         id: kernel-work
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -112,15 +114,15 @@ jobs:
             work/app/.prism
             work/app/session.json
           key: kernel-work-${{ env.TOOLS }}-${{ hashFiles('work/**') }}
+          restore-keys: kernel-work-${{ env.TOOLS }}-
       - name: Build the work kernel
-        if: steps.kernel-work.outputs.cache-hit != 'true'
         working-directory: work
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the work kernel
         working-directory: work
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The runtime kernel, in runtime/: how Node workloads run in a holospace (HK-17, HK-18). The same gates, there.
-      - name: The runtime kernel's last build, when every file of runtime/ is unchanged
+      - name: The runtime kernel's kept builds, by their BLAKE3 names
         id: kernel-runtime
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -128,15 +130,15 @@ jobs:
             runtime/app/.prism
             runtime/app/session.json
           key: kernel-runtime-${{ env.TOOLS }}-${{ hashFiles('runtime/**') }}
+          restore-keys: kernel-runtime-${{ env.TOOLS }}-
       - name: Build the runtime kernel
-        if: steps.kernel-runtime.outputs.cache-hit != 'true'
         working-directory: runtime
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the runtime kernel
         working-directory: runtime
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The agent kernel, in agent/: what the agent surface may do (HK-23 to HK-29, HK-37, HK-39). The same gates, there.
-      - name: The agent kernel's last build, when every file of agent/ is unchanged
+      - name: The agent kernel's kept builds, by their BLAKE3 names
         id: kernel-agent
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -144,15 +146,15 @@ jobs:
             agent/app/.prism
             agent/app/session.json
           key: kernel-agent-${{ env.TOOLS }}-${{ hashFiles('agent/**') }}
+          restore-keys: kernel-agent-${{ env.TOOLS }}-
       - name: Build the agent kernel
-        if: steps.kernel-agent.outputs.cache-hit != 'true'
         working-directory: agent
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the agent kernel
         working-directory: agent
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The voice kernel, in voice/ (made by npx prism-code init): the voice loop (HK-70 voice, HK-72 turn).
-      - name: The voice kernel's last build, when every file of voice/ is unchanged
+      - name: The voice kernel's kept builds, by their BLAKE3 names
         id: kernel-voice
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -160,15 +162,15 @@ jobs:
             voice/app/.prism
             voice/app/session.json
           key: kernel-voice-${{ env.TOOLS }}-${{ hashFiles('voice/**') }}
+          restore-keys: kernel-voice-${{ env.TOOLS }}-
       - name: Build the voice kernel
-        if: steps.kernel-voice.outputs.cache-hit != 'true'
         working-directory: voice
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the voice kernel
         working-directory: voice
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The net kernel, in net/: what crosses between two tabs (HK-83 to HK-86). The same gates, there.
-      - name: The net kernel's last build, when every file of net/ is unchanged
+      - name: The net kernel's kept builds, by their BLAKE3 names
         id: kernel-net
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -176,15 +178,15 @@ jobs:
             net/app/.prism
             net/app/session.json
           key: kernel-net-${{ env.TOOLS }}-${{ hashFiles('net/**') }}
+          restore-keys: kernel-net-${{ env.TOOLS }}-
       - name: Build the net kernel
-        if: steps.kernel-net.outputs.cache-hit != 'true'
         working-directory: net
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the net kernel
         working-directory: net
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The homepage's boot, in home/: the splash step and when the greeter appears (HOME-01 to HOME-04). The same gates, there.
-      - name: The boot app's last build, when every file of home/ is unchanged
+      - name: The boot app's kept builds, by their BLAKE3 names
         id: kernel-home
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -192,15 +194,15 @@ jobs:
             home/app/.prism
             home/app/session.json
           key: kernel-home-${{ env.TOOLS }}-${{ hashFiles('home/**') }}
+          restore-keys: kernel-home-${{ env.TOOLS }}-
       - name: Build the boot app
-        if: steps.kernel-home.outputs.cache-hit != 'true'
         working-directory: home
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the boot app
         working-directory: home
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
-      # build writes CONFORMANCE.md from model/ids.toml; the committed bytes must be that output (R1). A kernel whose
-      # build was kept is held to the same rule by its verify, whose check compares CONFORMANCE.md with model/ids.toml.
+      # build writes CONFORMANCE.md from model/ids.toml, also when it reuses a kept build; the committed bytes must be
+      # that output (R1).
       - name: CONFORMANCE.md is generated, not edited
         run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md
       # Kept only now, once every kernel is built, verified and its CONFORMANCE.md is the generated one: a build that
