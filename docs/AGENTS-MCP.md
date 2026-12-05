@@ -150,6 +150,8 @@ Open: version control beyond checkpoints, and a debugger, are not in the table. 
 
 As the brief's section 5, with these changes from the decisions: Phase 2 builds no gateway; Phase 5's run starts from the site's discovery file and one command, and is run with two agent programs.
 
+Added by the owner on 2026-12-05: once Phase 3 is done and published, an agent stress test. Outside agents (at least two programs) are given only the published command and the welcome, and use Hologram as a user would: every gap they hit, every refusal that did not explain itself, every step that needed a person, and every feature they ask for to make it more valuable and seamless, written up as findings with the transcript that shows each. Phase 4 starts from those findings.
+
 ## 8a. Phase 1 progress (2026-12-05)
 
 Built on branch `claude/agents-account-words`.

@@ -17,8 +17,11 @@ export const STORE_TAG = 4;
 const BODY_MOST = 16 << 20;
 const WINDOW_MS = 60_000;
 
-/** A host for `core`: answer(req) for Node's http. */
-export function coreHost(core, { now = () => Date.now(), key = randomBytes(32), log = () => {} } = {}) {
+/**
+ * A host for `core`: answer(req, res) for Node's http. `effects` maps a tag to (payload) => outcome bytes, for the
+ * effects a provider asks for beyond the task store; any other tag is answered 500 and nothing is carried out.
+ */
+export function coreHost(core, { now = () => Date.now(), key = randomBytes(32), log = () => {}, effects = {} } = {}) {
   let table = new Uint8Array(0);
   let window = null, calls = 0, tasks = 0;
   const t0 = performance.now();
@@ -35,7 +38,10 @@ export function coreHost(core, { now = () => Date.now(), key = randomBytes(32), 
     if (counted) calls += 1;
     try {
       const out = await serve(core, frame, async (tag, payload) => {
-        if (tag !== STORE_TAG) throw Object.assign(new Error(`the core asked for effect ${tag}, which this host does not carry out`), { code: "core.effect" });
+        if (tag !== STORE_TAG) {
+          if (!Object.hasOwn(effects, tag)) throw Object.assign(new Error(`the core asked for effect ${tag}, which this host does not carry out`), { code: "core.effect" });
+          return effects[tag](payload);
+        }
         const length = new DataView(payload.buffer, payload.byteOffset).getUint32(0);
         table = payload.slice(4, 4 + length);
         return new Uint8Array(4);
