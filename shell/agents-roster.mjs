@@ -42,7 +42,7 @@ export function agentsSide({ list, card, kernels, remembered, remember, open, ch
     const by = new Map(next.map((a) => [a.id, a]));
     remember(remembered().filter((p) => !p.agent || by.has(p.id)).map((p) => (by.has(p.id) ? { ...p, name: by.get(p.id).name, agent: { pinned: by.get(p.id).pinned === true } } : p)));
   };
-  const check = async (p, path) => { const said = await p.ai.check(path).catch(() => null); return said?.checked === true && said.ok === true; };
+  const check = async (p, path) => { const said = await p.ai.check({ path }).catch(() => null); return said?.checked === true && said.ok === true; };
   const read = async (id) => { const p = await project(id); const mine = agents().find((a) => a.id === id); return readAgent(dec.decode(await p.space.workspace.readFile(pathOf(mine.name)))); };
   const roster = () => openRoster({
     kernels: kernels(), list: agents, save, q,
