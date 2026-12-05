@@ -24,6 +24,8 @@ const memory = () => { const m = new Map(); return { get: async (k) => m.get(k),
 async function world({ channel = "peer", share = true, approve = async () => ({ allowed: "write" }) } = {}) {
   const live = createVfs();
   live.fs.mkdir("/workspace/app", { recursive: true });
+  // A Prism project, the person's: an agent writes only its LexLean modules (HK-71).
+  live.fs.writeFile("/workspace/app/prism.toml", "[app]\nname = \"app\"\n");
   live.fs.writeFile("/workspace/app/model.lex.tex", "% a model\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "mcp-peer" });

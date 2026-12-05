@@ -1,0 +1,190 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: effectRead, parameters: [], result: Nat, body: 0}
+
+definition{name: effectWrite, parameters: [], result: Nat, body: 1}
+
+definition{name: effectNetwork, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: PluginTool,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: name, type: Bytes},
+    {name: effect, type: Nat},
+    {name: about, type: Bytes}
+  ]
+}
+
+definition{
+  name: tools,
+  parameters: [],
+  result: (List PluginTool),
+  body: (cons (record PluginTool {name := 0x6b69742e63617264, effect := 1, about := 0x4164642061207469746c6564206361726420746f206120737572666163653a2067697665207061746820287468652073757266616365206d6f64756c65292c20706172656e742028616e20656c656d656e74207468617420686f6c6473206368696c6472656e292c206964202861206e657720656c656d656e742069642920616e642074657874202874686520636172642773207469746c65292e20546865206361726420676574732061206865616465722c2061207469746c6520616e64206120636f6e74656e7420617265612e}) (cons (record PluginTool {name := 0x6b69742e73746174, effect := 1, about := 0x4164642061207374617420746f206120737572666163653a206769766520706174682c20706172656e742c20696420616e642074657874202874686520737461742773206c6162656c293b206974732076616c75652073746172747320617420302e}) (cons (record PluginTool {name := 0x6b69742e6775696465, effect := 0, about := 0x5265616420686f7720746865206b69742773207069656365732066697420507269736d277320636174616c6f6775653a20776869636820706172656e747320686f6c6420612063617264206f72206120737461742e}) (nil PluginTool))))
+}
+
+definition{
+  name: reachesNetwork,
+  parameters: [list : (List PluginTool)],
+  result: Bool,
+  body: (match list
+    | List.nil => false
+    | List.cons head rest => (((project head effect) =? (effectNetwork)) || (reachesNetwork rest))),
+  recursive_argument: list
+}
+
+definition{
+  name: effectName,
+  parameters: [effect : Nat],
+  result: Bytes,
+  body: (if (effect =? (effectRead)) then 0x72656164 else (if (effect =? (effectWrite)) then 0x7772697465 else 0x6e6574776f726b))
+}
+
+definition{
+  name: toolJson,
+  parameters: [tool : PluginTool],
+  result: Bytes,
+  body: (prim append 0x7b226e616d65223a22 (prim append (project tool name) (prim append 0x222c22636c617373223a22 (prim append (effectName (project tool effect)) (prim append 0x222c226465736372697074696f6e223a22 (prim append (project tool about) 0x227d : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: toolsJson,
+  parameters: [list : (List PluginTool), lead : Nat],
+  result: Bytes,
+  body: (match list
+    | List.nil => 0x
+    | List.cons head rest => (prim append (if (lead =? 1) then 0x else 0x2c) (prim append (toolJson head) (toolsJson rest 0) : Bytes) : Bytes)),
+  recursive_argument: list
+}
+
+definition{
+  name: manifest,
+  parameters: [],
+  result: Bytes,
+  body: (prim append 0x7b226e616d65223a22737572666163652d6b6974222c2276657273696f6e223a22302e312e30222c226465736372697074696f6e223a2252656164792d6d61646520706965636573206f6620507269736d2073757266616365733a2061206361726420616e64206120737461742c2061646465642062792070617463686573222c22746f6f6c73223a5b (prim append (toolsJson (tools) 1) 0x5d2c22686f737473223a5b5d2c227375726661636573223a5b2263617264222c2273746174225d7d : Bytes) : Bytes)
+}
+
+definition{
+  name: guide,
+  parameters: [],
+  result: Bytes,
+  body: 0x41206361726420676f657320696e206120706167652c2067726f75702c20636172642d636f6e74656e74206f72206c6973742d6974656d3b2061207374617420676f657320696e206120706167652c2067726f7570206f7220636172642d636f6e74656e742e204769766520656163682070696563652061206e65772069643a206974732070617274732074616b6520746861742069642077697468202d6865616465722c202d7469746c652c202d636f6e74656e742c202d6c6162656c20616e64202d76616c75652061667465722069742e
+}
+
+definition{
+  name: invalid,
+  parameters: [],
+  result: Bytes,
+  body: 0x696e76616c6964
+}
+
+definition{
+  name: card,
+  parameters: [ident : Bytes, words : Bytes],
+  result: Bytes,
+  body: (prim append 0x5b7b22616464223a7b226964223a22 (prim append ident (prim append 0x222c22706172656e74223a2224706172656e74222c22736c6f74223a2263617264227d7d2c7b22616464223a7b226964223a22 (prim append ident (prim append 0x2d686561646572222c22706172656e74223a22 (prim append ident (prim append 0x222c22736c6f74223a22636172642d686561646572227d7d2c7b22616464223a7b226964223a22 (prim append ident (prim append 0x2d7469746c65222c22706172656e74223a22 (prim append ident (prim append 0x2d686561646572222c22736c6f74223a22636172642d7469746c65222c2274657874223a22 (prim append words (prim append 0x227d7d2c7b22616464223a7b226964223a22 (prim append ident (prim append 0x2d636f6e74656e74222c22706172656e74223a22 (prim append ident (prim append 0x222c22736c6f74223a22636172642d636f6e74656e74227d7d2c7b22616464223a7b226964223a22 (prim append ident (prim append 0x2d626f6479222c22706172656e74223a22 (prim append ident 0x2d636f6e74656e74222c22736c6f74223a2274657874222c2274657874223a224e6f7468696e672068657265207965742e227d7d5d : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: stat,
+  parameters: [ident : Bytes, words : Bytes],
+  result: Bytes,
+  body: (prim append 0x5b7b22616464223a7b226964223a22 (prim append ident (prim append 0x222c22706172656e74223a2224706172656e74222c22736c6f74223a2273746174227d7d2c7b22616464223a7b226964223a22 (prim append ident (prim append 0x2d6c6162656c222c22706172656e74223a22 (prim append ident (prim append 0x222c22736c6f74223a22737461742d6c6162656c222c2274657874223a22 (prim append words (prim append 0x227d7d2c7b22616464223a7b226964223a22 (prim append ident (prim append 0x2d76616c7565222c22706172656e74223a22 (prim append ident 0x222c22736c6f74223a22737461742d76616c7565222c2274657874223a2230227d7d5d : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: spaceAt,
+  parameters: [value : Bytes, offset : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => offset
+    | Nat.succ rest => (match (prim index value offset : (Option UInt8))
+      | Option.none => offset
+      | Option.some byte => (if ((prim to_nat byte : Nat) =? 32) then offset else (spaceAt value (offset + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: part,
+  parameters: [value : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice value start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some chunk => chunk)
+}
+
+definition{
+  name: toolOf,
+  parameters: [word : Nat],
+  result: Nat,
+  body: (if (word =? 1) then 1 else (if (word =? 2) then 2 else 0))
+}
+
+definition{
+  name: piece,
+  parameters: [word : Nat, ident : Bytes, words : Bytes],
+  result: Bytes,
+  body: (if (((prim length ident : Nat) =? 0) || ((prim length words : Nat) =? 0)) then (invalid) else (if ((toolOf word) =? 1) then (card ident words) else (if ((toolOf word) =? 2) then (stat ident words) else (invalid))))
+}
+
+definition{
+  name: wordOf,
+  parameters: [word : Bytes],
+  result: Nat,
+  body: (if (prim equal word 0x6b69742e63617264 : Bool) then 1 else (if (prim equal word 0x6b69742e73746174 : Bool) then 2 else 0))
+}
+
+definition{
+  name: withArguments,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (let size : Nat := (prim length request : Nat); (let gap : Nat := (spaceAt request 0 size); (let rest : Bytes := (part request (gap + 1) (prim subtract (prim subtract size gap : Nat) 1 : Nat)); (let split : Nat := (spaceAt rest 0 (prim length rest : Nat)); (piece (wordOf (part request 0 gap)) (part rest 0 split) (part rest (split + 1) (prim subtract (prim subtract (prim length rest : Nat) split : Nat) 1 : Nat)))))))
+}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (prim equal request 0x6d616e6966657374 : Bool) then (manifest) else (if (prim equal request 0x6b69742e6775696465 : Bool) then (guide) else (withArguments request)))
+}
+
+theorem{
+  name: no_tool_reaches_the_network,
+  parameters: [],
+  statement: ((reachesNetwork (tools)) = false),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknownRefused,
+  parameters: [word : Nat],
+  result: Bool,
+  body: (((word =? 0) || (2 <? word)) && (not ((toolOf word) =? 0)))
+}
+
+theorem{
+  name: an_unknown_tool_is_refused,
+  parameters: [word : Nat],
+  statement: ((breaksUnknownRefused word) = false),
+  proof: linear_arithmetic{
+    definitions: [breaksUnknownRefused, toolOf]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "surface-kit", cargoName := "prism-surface-kit", cargoVersion := "0.1.0", cargoDescription := "A Q plugin: ready-made pieces of Prism surfaces.", cargoRepository := "https://github.com/Hologram-Technologies/holospace", cargoHomepage := "", libraryRoots := (cons "PrismSurfaceKit.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6d616e6966657374, response := 0x7b226e616d65223a22737572666163652d6b6974222c2276657273696f6e223a22302e312e30222c226465736372697074696f6e223a2252656164792d6d61646520706965636573206f6620507269736d2073757266616365733a2061206361726420616e64206120737461742c2061646465642062792070617463686573222c22746f6f6c73223a5b7b226e616d65223a226b69742e63617264222c22636c617373223a227772697465222c226465736372697074696f6e223a224164642061207469746c6564206361726420746f206120737572666163653a2067697665207061746820287468652073757266616365206d6f64756c65292c20706172656e742028616e20656c656d656e74207468617420686f6c6473206368696c6472656e292c206964202861206e657720656c656d656e742069642920616e642074657874202874686520636172642773207469746c65292e20546865206361726420676574732061206865616465722c2061207469746c6520616e64206120636f6e74656e7420617265612e227d2c7b226e616d65223a226b69742e73746174222c22636c617373223a227772697465222c226465736372697074696f6e223a224164642061207374617420746f206120737572666163653a206769766520706174682c20706172656e742c20696420616e642074657874202874686520737461742773206c6162656c293b206974732076616c75652073746172747320617420302e227d2c7b226e616d65223a226b69742e6775696465222c22636c617373223a2272656164222c226465736372697074696f6e223a225265616420686f7720746865206b69742773207069656365732066697420507269736d277320636174616c6f6775653a20776869636820706172656e747320686f6c6420612063617264206f72206120737461742e227d5d2c22686f737473223a5b5d2c227375726661636573223a5b2263617264222c2273746174225d7d}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6b69742e6775696465, response := 0x41206361726420676f657320696e206120706167652c2067726f75702c20636172642d636f6e74656e74206f72206c6973742d6974656d3b2061207374617420676f657320696e206120706167652c2067726f7570206f7220636172642d636f6e74656e742e204769766520656163682070696563652061206e65772069643a206974732070617274732074616b6520746861742069642077697468202d6865616465722c202d7469746c652c202d636f6e74656e742c202d6c6162656c20616e64202d76616c75652061667465722069742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6b69742e636172642068616269747320486162697473, response := 0x5b7b22616464223a7b226964223a22686162697473222c22706172656e74223a2224706172656e74222c22736c6f74223a2263617264227d7d2c7b22616464223a7b226964223a226861626974732d686561646572222c22706172656e74223a22686162697473222c22736c6f74223a22636172642d686561646572227d7d2c7b22616464223a7b226964223a226861626974732d7469746c65222c22706172656e74223a226861626974732d686561646572222c22736c6f74223a22636172642d7469746c65222c2274657874223a22486162697473227d7d2c7b22616464223a7b226964223a226861626974732d636f6e74656e74222c22706172656e74223a22686162697473222c22736c6f74223a22636172642d636f6e74656e74227d7d2c7b22616464223a7b226964223a226861626974732d626f6479222c22706172656e74223a226861626974732d636f6e74656e74222c22736c6f74223a2274657874222c2274657874223a224e6f7468696e672068657265207965742e227d7d5d}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6b69742e737461742073747265616b2053747265616b, response := 0x5b7b22616464223a7b226964223a2273747265616b222c22706172656e74223a2224706172656e74222c22736c6f74223a2273746174227d7d2c7b22616464223a7b226964223a2273747265616b2d6c6162656c222c22706172656e74223a2273747265616b222c22736c6f74223a22737461742d6c6162656c222c2274657874223a2253747265616b227d7d2c7b22616464223a7b226964223a2273747265616b2d76616c7565222c22706172656e74223a2273747265616b222c22736c6f74223a22737461742d76616c7565222c2274657874223a2230227d7d5d}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6b69742e7061696e7420782079, response := 0x696e76616c6964}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6b69742e6361726420686162697473, response := 0x696e76616c6964}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))), entryRoot := "PrismSurfaceKit.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (160 : UInt32), responseMaximum := (2048 : UInt32), guestAllocationMaximum := (512 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "surface-kit", heading := "surface-kit", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}

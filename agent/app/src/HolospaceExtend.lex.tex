@@ -1,0 +1,333 @@
+\begin{lexlean}{HolospaceExtend}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: extendKindSkill, parameters: [], result: Nat, body: 0}
+
+definition{name: extendKindAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: extendKindCommand, parameters: [], result: Nat, body: 2}
+
+definition{name: extendKindPlugin, parameters: [], result: Nat, body: 3}
+
+definition{name: extendKindHook, parameters: [], result: Nat, body: 4}
+
+definition{name: extendOriginWorkspace, parameters: [], result: Nat, body: 0}
+
+definition{name: extendOriginUser, parameters: [], result: Nat, body: 1}
+
+definition{name: extendOriginPlugin, parameters: [], result: Nat, body: 2}
+
+definition{name: extendOriginFetched, parameters: [], result: Nat, body: 3}
+
+definition{name: extendOriginModel, parameters: [], result: Nat, body: 4}
+
+definition{name: extendOriginAgent, parameters: [], result: Nat, body: 5}
+
+definition{name: extendPinHeld, parameters: [], result: Nat, body: 0}
+
+definition{name: extendPinDiffers, parameters: [], result: Nat, body: 1}
+
+definition{name: extendPinNone, parameters: [], result: Nat, body: 2}
+
+definition{name: extendTrustGranted, parameters: [], result: Nat, body: 0}
+
+definition{name: extendTrustNot, parameters: [], result: Nat, body: 1}
+
+definition{name: extendReachWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: extendReachWider, parameters: [], result: Nat, body: 1}
+
+definition{name: extendProofChecked, parameters: [], result: Nat, body: 0}
+
+definition{name: extendProofUnchecked, parameters: [], result: Nat, body: 1}
+
+definition{name: extendConsentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: extendConsentFresh, parameters: [], result: Nat, body: 1}
+
+definition{name: extendAnswerLoad, parameters: [], result: Nat, body: 0}
+
+definition{name: extendAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: extendAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: ExtendRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: origin, type: Nat},
+    {name: pin, type: Nat},
+    {name: trust, type: Nat},
+    {name: reach, type: Nat},
+    {name: proof, type: Nat},
+    {name: consent, type: Nat}
+  ]
+}
+
+definition{
+  name: extendByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x736b696c6c : Bool) then (ctor Option.some [Nat] (extendKindSkill)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (extendKindAgent)) else (if (prim equal value 0x636f6d6d616e64 : Bool) then (ctor Option.some [Nat] (extendKindCommand)) else (if (prim equal value 0x706c7567696e : Bool) then (ctor Option.some [Nat] (extendKindPlugin)) else (if (prim equal value 0x686f6f6b : Bool) then (ctor Option.some [Nat] (extendKindHook)) else (ctor Option.none [Nat]))))))
+}
+
+definition{
+  name: extendParseOrigin,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x776f726b7370616365 : Bool) then (ctor Option.some [Nat] (extendOriginWorkspace)) else (if (prim equal value 0x75736572 : Bool) then (ctor Option.some [Nat] (extendOriginUser)) else (if (prim equal value 0x706c7567696e : Bool) then (ctor Option.some [Nat] (extendOriginPlugin)) else (if (prim equal value 0x66657463686564 : Bool) then (ctor Option.some [Nat] (extendOriginFetched)) else (if (prim equal value 0x6d6f64656c : Bool) then (ctor Option.some [Nat] (extendOriginModel)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (extendOriginAgent)) else (ctor Option.none [Nat])))))))
+}
+
+definition{
+  name: extendParsePin,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x68656c64 : Bool) then (ctor Option.some [Nat] (extendPinHeld)) else (if (prim equal value 0x64696666657273 : Bool) then (ctor Option.some [Nat] (extendPinDiffers)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (extendPinNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: extendParseTrust,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (extendTrustGranted)) else (if (prim equal value 0x6e6f74 : Bool) then (ctor Option.some [Nat] (extendTrustNot)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: extendParseReach,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (extendReachWithin)) else (if (prim equal value 0x7769646572 : Bool) then (ctor Option.some [Nat] (extendReachWider)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: extendParseProof,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636865636b6564 : Bool) then (ctor Option.some [Nat] (extendProofChecked)) else (if (prim equal value 0x756e636865636b6564 : Bool) then (ctor Option.some [Nat] (extendProofUnchecked)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: extendParseConsent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (extendConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (extendConsentFresh)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: extendSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: extendFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (extendByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (extendFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: extendDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option ExtendRequest),
+  body: (let e : Nat := (extendFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extendParseConsent (extendSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtendRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ExtendRequest] (record ExtendRequest {kind := v1, origin := v2, pin := v3, trust := v4, reach := v5, proof := v6, consent := v7})) else (ctor Option.none [ExtendRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option ExtendRequest),
+  body: (let e : Nat := (extendFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extendParseProof (extendSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtendRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (extendDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [ExtendRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option ExtendRequest),
+  body: (let e : Nat := (extendFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extendParseReach (extendSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtendRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (extendDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [ExtendRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ExtendRequest),
+  body: (let e : Nat := (extendFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extendParseTrust (extendSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtendRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (extendDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [ExtendRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ExtendRequest),
+  body: (let e : Nat := (extendFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extendParsePin (extendSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtendRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (extendDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ExtendRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ExtendRequest),
+  body: (let e : Nat := (extendFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extendParseOrigin (extendSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtendRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (extendDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ExtendRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ExtendRequest),
+  body: (let e : Nat := (extendFieldEnd s start (Foundation.Bytes::byteLength s)); (match (extendParseKind (extendSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ExtendRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (extendDecodeField2 s (e + 1) v1) else (ctor Option.none [ExtendRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendRule1,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: ((project request origin) =? (extendOriginFetched))
+}
+
+definition{
+  name: extendRule2,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: ((project request origin) =? (extendOriginModel))
+}
+
+definition{
+  name: extendRule3,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: ((project request kind) =? (extendKindHook))
+}
+
+definition{
+  name: extendRule4,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: ((project request reach) =? (extendReachWider))
+}
+
+definition{
+  name: extendRule5,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: ((project request pin) =? (extendPinDiffers))
+}
+
+definition{
+  name: extendRule6,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: (((project request kind) =? (extendKindPlugin)) && ((project request pin) =? (extendPinNone)))
+}
+
+definition{
+  name: extendRule7,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: (((project request origin) =? (extendOriginPlugin)) && ((project request pin) =? (extendPinNone)))
+}
+
+definition{
+  name: extendRule8,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: (((project request kind) =? (extendKindPlugin)) && ((project request proof) =? (extendProofUnchecked)))
+}
+
+definition{
+  name: extendRule9,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: (((project request origin) =? (extendOriginAgent)) && ((project request proof) =? (extendProofUnchecked)))
+}
+
+definition{
+  name: extendRule10,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: (((project request kind) =? (extendKindPlugin)) && ((project request consent) =? (extendConsentNone)))
+}
+
+definition{
+  name: extendRule11,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: (((project request origin) =? (extendOriginAgent)) && ((project request consent) =? (extendConsentNone)))
+}
+
+definition{
+  name: extendRule12,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: ((project request trust) =? (extendTrustNot))
+}
+
+definition{
+  name: extendJudge,
+  parameters: [request : ExtendRequest],
+  result: Nat,
+  body: (if (extendRule1 request) then (extendAnswerRefuse) else (if (extendRule2 request) then (extendAnswerRefuse) else (if (extendRule3 request) then (extendAnswerRefuse) else (if (extendRule4 request) then (extendAnswerRefuse) else (if (extendRule5 request) then (extendAnswerRefuse) else (if (extendRule6 request) then (extendAnswerRefuse) else (if (extendRule7 request) then (extendAnswerRefuse) else (if (extendRule8 request) then (extendAnswerRefuse) else (if (extendRule9 request) then (extendAnswerRefuse) else (if (extendRule10 request) then (extendAnswerAsk) else (if (extendRule11 request) then (extendAnswerAsk) else (if (extendRule12 request) then (extendAnswerAsk) else (extendAnswerLoad)))))))))))))
+}
+
+definition{
+  name: extendEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (extendAnswerLoad)) then 0x6c6f6164 else (if (code =? (extendAnswerAsk)) then 0x61736b else (if (code =? (extendAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: extendDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (extendDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (extendEncodeAnswer (extendJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

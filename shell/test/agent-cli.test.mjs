@@ -85,11 +85,13 @@ test("2.8: holospace-agent runs the tab's agent on a goal and prints the branch 
   try {
     await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`bridge did not start: ${err}`)), 15000); const check = () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); resolve(); } else setTimeout(check, 50); }; check(); });
     const live = createVfs();
-    live.fs.mkdir("/workspace/src", { recursive: true });
-    live.fs.writeFile("/workspace/src/check.js", "export const ok = false;\n");
+    // A Prism project, the person's: an agent writes only its LexLean modules (HK-71).
+    live.fs.mkdir("/workspace/app/src", { recursive: true });
+    live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"check\"\n");
+    live.fs.writeFile("/workspace/app/src/Check.lex.tex", "export const ok = false;\n");
     const store = openStore(memoryBacking(new Map()), kernels);
     const branch = await openBranch({ kernels, store, live, session: "cli-1" });
-    const replies = [write("src/check.js", "export const ok = true;\n"), text("The check passes now.")];
+    const replies = [write("app/src/Check.lex.tex", "export const ok = true;\n"), text("The check passes now.")];
     const fetch = async () => new Response(replies.shift() ?? text("(done)"), { status: 200 });
     const vault = createVault({ kernels, storage: memoryStorage(), fetch });
     await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
@@ -102,12 +104,12 @@ test("2.8: holospace-agent runs the tab's agent on a goal and prints the branch 
     const result = JSON.parse(out);
     assert.equal(result.answer, "The check passes now.");
     assert.match(result.branch, /^blake3:[0-9a-f]{64}$/);
-    assert.deepEqual(result.changed, ["src/check.js"]);
+    assert.deepEqual(result.changed, ["app/src/Check.lex.tex"]);
     const manifest = JSON.parse(dec.decode(await store.getBlob(result.branch)));
     assert.equal(manifest.tree, result.tree, "the checkpoint in the tab's store names the tree");
-    assert.equal(dec.decode(await store.getBlob(manifest.files["src/check.js"])), "export const ok = true;\n");
+    assert.equal(dec.decode(await store.getBlob(manifest.files["app/src/Check.lex.tex"])), "export const ok = true;\n");
     assert.match(result.transcript, /^blake3:[0-9a-f]{64}$/);
-    assert.equal(dec.decode(live.fs.readFile("/workspace/src/check.js")), "export const ok = false;\n", "the live tree is untouched");
+    assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Check.lex.tex")), "export const ok = false;\n", "the live tree is untouched");
     socket.close();
   } finally { child.kill(); }
 });

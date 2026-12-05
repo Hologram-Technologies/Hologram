@@ -140,7 +140,10 @@ export async function bridgeCore({ keys, log = () => {}, now = () => Date.now() 
       const a = await toTab("call", { tool: String(params?.name ?? ""), args: params?.arguments ?? {} }).catch((e) => ({ body: { answer: "refused", reason: e.message } }));
       const body = a.body ?? {};
       const text = body.answer === "ok" ? JSON.stringify(body.result) : `the holospace's kernel answered ${body.answer}${body.reason ? `: ${body.reason}` : ""}`;
-      return ok({ content: [{ type: "text", text }], isError: body.answer !== "ok", ...(body.label ? { _meta: { "holospace/label": body.label } } : {}) });
+      // A tool the kernel let run can still refuse ({ error, message }: a path that is not a LexLean module, a file not
+      // found): that is an error of the call too, so the client does not take it for a result.
+      const refusedByTool = body.answer === "ok" && body.result !== null && typeof body.result === "object" && typeof body.result.error === "string";
+      return ok({ content: [{ type: "text", text }], isError: body.answer !== "ok" || refusedByTool, ...(body.label ? { _meta: { "holospace/label": body.label } } : {}) });
     }
     return fail(-32601, `${method} is not a method of this bridge`);
   }

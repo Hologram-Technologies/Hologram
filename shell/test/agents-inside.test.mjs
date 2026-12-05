@@ -46,6 +46,8 @@ async function q(host, provider, model, secret) {
   const live = createVfs();
   live.fs.mkdir("/workspace/app/src", { recursive: true });
   live.fs.writeFile("/workspace/app/src/Home.lex.tex", "the home screen greets the person\n");
+  // A Prism app: where the workspace holds one, an agent writes its LexLean modules (the source word, HK-71).
+  live.fs.writeFile("/workspace/prism.toml", '[application]\nname = "home"\n');
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "q1" });
   const granted = grantFor(settings(provider.name, model, secret), model);

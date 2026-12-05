@@ -289,7 +289,7 @@
   {
    "name": "agent",
    "holo": "kernels/holospace-agent-kernel.holo",
-   "blake3": "blake3:d45c36867cc9f1e8bc61ea7df61aa1024c60768f718158e8e499191c5636decf",
+   "blake3": "blake3:4ec93bd0729aebf85ee37d712e8e21c7e0eb95ffc7a18b7ce58974a2f1258732",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -304,8 +304,8 @@
     },
     {
      "name": "HolospaceAgent",
-     "kappa": "blake3:140e933e065d2831bebfa46a8e31975d96b98578cb61ddaf40e9d46e2a6bb137",
-     "linked": "blake3:e148349638e383f1d78814168a112439fe81ac5d1ea0295d0570dcd919d0d024"
+     "kappa": "blake3:5c5f71099915c724831094d6caf523be1712ec311729509d7e9e49c7d459a338",
+     "linked": "blake3:35833bcb32274e4040be56ba898369ca89d6153270274175a94e42a9445d7b18"
     },
     {
      "name": "HolospaceApply",
@@ -369,13 +369,23 @@
     },
     {
      "name": "HolospaceDelegate",
-     "kappa": "blake3:d65fc236c02ffccb9968318910ea9316f6eda95a80229d964cd4efb5292122c2",
-     "linked": "blake3:e4769d31b85669c44aa7d28751e5d90fdc40010a7d1f7cc53276b976d8c103d7"
+     "kappa": "blake3:ec6715636e3e5d45524c6e2d9b321fc88691491f9f8ecdf7e434fdbc61359f60",
+     "linked": "blake3:aa8c0c08aed7a624af930d423ee8a0fff60ba6b64c49b1f0207720f5d67cb77d"
     },
     {
      "name": "HolospaceDelegateProofs",
-     "kappa": "blake3:e18b6280f45923ddf67cd641723fcec1b3f857eb6ba4e7fa319e0ffc24887e42",
-     "linked": "blake3:eaca06bb218ac0ec5577f99b583427435af3d915c5056cf0a6859488edafb99a"
+     "kappa": "blake3:2313527565164d4c08a51b6eab9e8e6e7188a4622e73253d574ebc758e5af7d7",
+     "linked": "blake3:065f14d3e59ab65e5c36cdb24136bb5266c7d097f36c0be45a6d6f348ead5af7"
+    },
+    {
+     "name": "HolospaceDoor",
+     "kappa": "blake3:6fb707ca68c2ab71ce8d23cf9be9ec21e66ac6c949e53b674efea793268e9f52",
+     "linked": "blake3:5f27b21b00220edbc26d6d7f997ad73c6e4635959e527ec942aac4a977beaf57"
+    },
+    {
+     "name": "HolospaceDoorProofs",
+     "kappa": "blake3:7340600a17196b4ddd8cf794d968c5bcab5af70edf91d4e68509b6a56a8b4c2f",
+     "linked": "blake3:38093e3e8b288b6772dd846d83c4e69977a5268df8cea56b7997037ad0c818f8"
     },
     {
      "name": "HolospaceEgress",
@@ -396,6 +406,16 @@
      "name": "HolospaceExecProofs",
      "kappa": "blake3:9a5e0d630ba7c2f76487f1e3ace8ddb22e4ed4348c3f86245de6754208af7777",
      "linked": "blake3:dcd0b5da98cda05927bb61c79defd9ef7d9b1dcbc038606071856e772bf575e4"
+    },
+    {
+     "name": "HolospaceExtend",
+     "kappa": "blake3:5bda97272c53be37d6de080253a8499300c80ae14f73d2eac4674bc8fe6f822c",
+     "linked": "blake3:dee5888da8def9cff63fbcd0ac5e2ab715a8075a1ba5000eeab4251b5097d294"
+    },
+    {
+     "name": "HolospaceExtendProofs",
+     "kappa": "blake3:369b92dcbb27464040314e6368f86b40820a9726cf9cf895cc516d9d680e9799",
+     "linked": "blake3:db37dcd202228c057f4025e03012a4d6f9c0ae6cd81b825e342bf9bd3770d415"
     },
     {
      "name": "HolospaceExtract",
@@ -436,6 +456,16 @@
      "name": "HolospaceHunkProofs",
      "kappa": "blake3:5a11853921f345e6c3a0e36378d2fa403a31fbe00261c7d60985007abcdabdba",
      "linked": "blake3:e4fd6926d3ef4bc9f59e55d39852f6b6dfc450106e9d981ea050ef44658552c3"
+    },
+    {
+     "name": "HolospaceImprove",
+     "kappa": "blake3:5935c135bb194ae9cd23f1e3fcbe4ccf04069434fa9a38a1730bf2b56deaba9b",
+     "linked": "blake3:05476081d20dae0fe5376c384d5309e85233028b9b126d9710ff6389730ab0b7"
+    },
+    {
+     "name": "HolospaceImproveProofs",
+     "kappa": "blake3:6f9d407bb41071d9aaced5d8448cf393cd61c19f90c17b8ef06f7219e30d4f4b",
+     "linked": "blake3:17acf47c273aab606de5c33a45b524b9e71f07030a35a305639062bbbebd930c"
     },
     {
      "name": "HolospaceIndex",
@@ -539,13 +569,13 @@
     },
     {
      "name": "HolospaceSource",
-     "kappa": "blake3:7fab2277657a4b723c7041cf1905f5457a9bc7bc124862c11e287cefea4e8c8a",
-     "linked": "blake3:e677b8486386adb0864cb6de49289ca45bbdd7a8c1406624aa5b428c8b0a17ee"
+     "kappa": "blake3:d8d2f0712e1ab73a2288132d8eace6ddcd993eb3e586b2f03434ae297918668d",
+     "linked": "blake3:ab68ed56d6486761dd007862d3709b8d2b496dacd2fe39e7b1b6dbddc5bd9c06"
     },
     {
      "name": "HolospaceSourceProofs",
-     "kappa": "blake3:7edbaf770182df090c60e13b737e9c9f4410929626f2370742fda39207ab5a4d",
-     "linked": "blake3:004bae61f433ecb03fbf57171a8c6c1dc83fcd4c40ec078758d4028da54cfe32"
+     "kappa": "blake3:967facb6a1b2f1d81672c1b7b6f7f35cadeda7938584ea3b991727a791530bd5",
+     "linked": "blake3:0a69480d42d69acf9b7fbc33d8bd2185f3d010b5d5f78b339744cdd3d32f1e8d"
     },
     {
      "name": "HolospaceTaint",

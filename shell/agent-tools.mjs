@@ -9,9 +9,12 @@
 import { askAll } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
+import { registered } from "./agent-register.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { openIndex } from "./agent-index.mjs";
 import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surface.mjs";
+import { reachOf } from "./agent-plugins.mjs";
+import { stepsWith } from "./skill.mjs";
 
 /** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
 const COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...(c.variants ? { variants: c.variants } : {}), ...(c.text ? { text: true } : {}), ...(c.kids ? { children: true } : {}), ...(c.action ? { action: true } : {}) }]));
@@ -58,8 +61,8 @@ export const TOOLS = Object.freeze({
   codebase_search: { effect: "read", description: "Search the codebase for a question's words: where they are defined first, then the files that use them together. Ignored and secret files are never in the index.", schema: obj({ query: str("what to look for, in words or names") }) },
   knowledge_search: { effect: "read", description: "Search the holospace's knowledge base: every document of the workspace (Markdown, text, code, PDF, Word, PowerPoint, Excel, CSV, OpenDocument, EPUB, HTML), by names, the links between them and meaning. Each source comes numbered; cite the sentence it supports with [n].", schema: obj({ query: str("the question, in words"), mode: { type: "string", enum: ["mix", "local", "global", "hybrid", "naive"], description: "LightRAG's modes: mix (default: names, the graph, words and meaning), local (names and their neighbours), global (relations between names), hybrid (both), naive (words and meaning only)" } }, ["query"]) },
   search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str("folder to search; \"\" for all") }, ["pattern"]) },
-  write_file: { effect: "write", description: "Write a file on the agent's branch (never the live tree).", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
-  delete_file: { effect: "write", description: "Delete a file on the agent's branch.", schema: obj({ path: str("path relative to the workspace") }) },
+  write_file: { effect: "write", description: "Write a LexLean module (.lex.tex) on the agent's branch (never the live tree), in a workspace that holds a Prism project. Any other file is refused: registers, manifests, the app's page and code are not an agent's to write.", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
+  delete_file: { effect: "write", description: "Delete a LexLean module (.lex.tex) on the agent's branch. Any other file is refused.", schema: obj({ path: str("path relative to the workspace") }) },
   read_rule: { effect: "read", description: "Read one of the project's rules by its name, when the instructions offer it.", schema: obj({ name: str("the rule's name, as offered") }) },
   diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj({}, []) },
   checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its κ.", schema: obj({ note: str("what this step did") }, []) },
@@ -70,7 +73,21 @@ export const TOOLS = Object.freeze({
   // written back as the module's canonical LexLean on the branch. One renderer draws every surface in Prism's catalogue.
   "surface.read": { effect: "read", description: "Read an interface: a surface module of the model (app/src/<Name>Surface.lex.tex) as the tree the person sees, each element's id, component (slot), text, variant and action, with the components a surface may use and their variants. Change it with surface.patch, never with write_file.", schema: obj({ path: str("the surface module, relative to the workspace") }) },
   "surface.patch": { effect: "write", description: "Change an interface, or start one, by patches applied in order: {set: id, field: text|variant|action|slot, value}, {add: {id, parent, slot, text?, variant?, action?}, after?: id}, {move: id, parent, after?: id}, {remove: id}. The module is written again on your branch as canonical LexLean; a patch that would break the surface is refused and nothing changes. Every element names its slot (a component surface.read lists). To start one, give module (its LexLean name, e.g. HomeSurface) and add the root first with parent \"\", in one call: {module: \"HomeSurface\", path: \"app/src/HomeSurface.lex.tex\", patches: [{add: {id: \"home\", parent: \"\", slot: \"page\"}}, {add: {id: \"title\", parent: \"home\", slot: \"heading\", text: \"Habits\"}}, {add: {id: \"add\", parent: \"home\", slot: \"button\", text: \"Add habit\", variant: \"brand\", action: \"habit add\"}}]}. An action is a request line the app's model answers.", schema: obj({ path: str("the surface module, relative to the workspace"), patches: { type: "array", items: { type: "object" }, description: "the patches, in order" }, module: str("the module's name, only when starting a new surface") }, ["path", "patches"]) },
+  // Plugins (agent-plugins.mjs): Q may propose installing a holo of the workspace as a plugin; the extend word decides,
+  // and it waits for the person's yes. The installed plugins' own tools are offered beside these, each with its class.
+  "plugins.install": { effect: "write", description: "Propose installing a Prism app (.holo) of the workspace as one of your plugins: it must verify with every vector replayed, offer only what the person granted, and the person says yes before it is installed. Its tools are offered to you from your next turn.", schema: obj({ holo: str("the .holo, relative to the workspace") }) },
+  // Skills Q learned (skill.mjs): one call replays a kept skill's steps, each decided again by the tool word.
+  "skill.run": { effect: "write", description: "Run a skill you learned: its steps, as tool calls, with its variables filled in. Use it when a learned skill applies to the request; it takes the place of doing those steps one by one.", schema: obj({ name: str("the skill's name, as offered"), vars: { type: "object", description: "the skill's variables, each a string", additionalProperties: { type: "string" } } }, ["name"]) },
+  // Helpers Q starts (agent-helpers.mjs): each on its own branch, in a role of Hologram's model, its class never wider
+  // than Q's; the delegate word decides the start and the merge.
+  "agents.start": { effect: "read", description: "Start a helper agent in the background, on its own branch, and get its id at once. Roles: explorer (reads only, fast model), modeller (writes the LexLean model, strong model), reviewer (runs the checks and reads the diff), designer (changes interfaces by surface patches only). Start several in one turn to split a task; then call agents.wait.", schema: obj({ role: { type: "string", enum: ["explorer", "modeller", "reviewer", "designer"], description: "the helper's role" }, goal: str("what the helper is to do, in full: it sees nothing of this conversation"), model: str("a granted model by name; leave out for the role's own"), class: { type: "string", enum: ["read", "write"], description: "narrow the role's class further; leave out for the role's" } }, ["role", "goal"]) },
+  "agents.wait": { effect: "read", description: "Wait for helpers to finish (all of them when no ids are given): each one's answer, the files its branch changed, its turns and tool calls.", schema: obj({ ids: { type: "array", items: { type: "string" }, description: "helper ids, as agents.start gave them" } }, []) },
+  "agents.merge": { effect: "write", description: "Merge a finished helper's branch into yours: only once the LexLean it changed checks, and only where you have not changed the same file since.", schema: obj({ id: str("the helper's id") }) },
+  "agents.discard": { effect: "read", description: "Discard a helper's branch: nothing of it reaches yours.", schema: obj({ id: str("the helper's id") }) },
+  // The catalogue (agent-catalogue.mjs): Skillz and the Hermes marketplace, one search, answered from data kept here.
+  "catalogue.search": { effect: "read", description: "Find skills, MCP servers and plugins for what the person needs (Skillz and the Hermes Agent marketplace): each with what it does, where it comes from, its licence, and where it runs. A skill that runs here is added by the person in one click (AI settings, Skills); tell them its name.", schema: obj({ query: str("what is needed, in words"), kind: { type: "string", enum: ["skill", "mcp", "plugin"], description: "only this kind" } }, ["query"]) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
+  "prism.register": { effect: "write", description: "Register a capability the model proves: its ID, one line that states it, and the theorems of the model that prove it (Module.name). The toolchain writes the row in model/ids.toml and its scenario in features/suites/, in the template's form; an ID already registered is written again. An agent cannot write those files itself. Run prism.build after: it writes CONFORMANCE.md from the register and refuses the row unless Lean's kernel proves every theorem named.", schema: { type: "object", properties: { dir: str("the project folder, relative to the workspace (\".\" for the workspace itself)"), id: str("the ID, as APP-02"), statement: str("what is claimed, one line"), theorems: { type: "array", items: { type: "string" }, description: "the theorems that prove it, each Module.name" }, then: str("the scenario's outcome, one line; the statement when left out") }, required: ["id", "statement", "theorems"], additionalProperties: false } },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
   "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
@@ -97,7 +114,8 @@ export const mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ nam
 const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 
 /**
- * The tools over a branch. `exec(line)` runs a Prism shell line in the branch's workspace and gives { status, out };
+ * The tools over a branch. `exec(line, { verb })` runs a Prism shell line in the branch's workspace and gives { status, out }
+ * (`verb`: the line is a prism-code verb of these tools, whose writes are the toolchain's, not the agent's);
  * `store` keeps results. `session` is { tainted, offline } for the tool word.
  * `call(calls, caller)` decides and runs a turn's calls: calls [{ id, name, input }]; caller { granted, live, signed,
  * bound, scope: Set | "all", allowed: "read" | "write" | "network", consent: Set of call ids the person said yes to }.
@@ -108,7 +126,23 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null }) {
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null, catalogue = null, personSkills = async () => [] }) {
+  // The skills this session may run (agent-session.mjs gives them): [{ name, skill }], loaded by the extend word.
+  let skillsNow = async () => [];
+  const useSkills = (fn) => { skillsNow = fn; };
+  // The helpers this session may start (agent-session.mjs gives them).
+  let helpers = null;
+  const useHelpers = (h) => { helpers = h; };
+  async function helping(name, input, caller) {
+    if (!helpers) return { error: "this session starts no helpers" };
+    if (name === "agents.start") return helpers.start({ role: input.role, goal: input.goal, model: input.model ?? null, class: input.class ?? null, holder: caller.allowed });
+    if (name === "agents.wait") return helpers.wait(Array.isArray(input.ids) ? input.ids.map(String) : null);
+    if (name === "agents.merge") return helpers.merge(String(input.id ?? ""));
+    return helpers.discard(String(input.id ?? ""));
+  }
+  // The person's plugins' tools (agent-plugins.mjs), read again before each request that offers tools (refresh).
+  let pluginTools = new Map();
+  const refresh = async () => { pluginTools = new Map(plugins ? (await plugins.tools()).filter((t) => !TOOLS[t.name]).map((t) => [t.name, t]) : []); };
   // The knowledge base over the branch (knowledge.mjs): brought to the branch's files before each search; a file it
   // has seen is not read again (its digest is found by its address). The hits of this request are kept for citing.
   let base = knowledge;
@@ -126,9 +160,54 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   // Remote MCP servers' tools (agent-mcp-client.mjs), each with the class the person gave it, "other" if none.
   const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
   // A lexlean-mcp tool not carried out here only reads: it is answered with why, and what to use instead.
-  const effectOf = (name) => TOOLS[name]?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
+  const effectOf = (name) => TOOLS[name]?.effect ?? pluginTools.get(name)?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
   const rel = (p) => String(p ?? "").replace(/^\/+/, "");
+  /** A surface module on the branch, patched and written again as canonical LexLean (surface.patch and plugins). */
+  async function patchSurface(path, patches, module = "") {
+    if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
+    const at = `${root}/${path}`;
+    const held = branch.vfs.fs.exists(at) ? readSurface(dec.decode(branch.vfs.fs.readFile(at))) : null;
+    const name = held?.module ?? String(module ?? "");
+    const elements = applyPatch(held?.elements ?? [], Array.isArray(patches) ? patches : []);
+    await branch.write(path, writeSurface({ module: name, elements }));
+    return { written: path, module: name, elements: elements.length };
+  }
+  const candidates = new Map();
+  /** A holo of the branch read as a plugin, once per request: what install is judged on and what it installs. */
+  const candidate = async (holo) => {
+    const path = rel(holo);
+    if (!candidates.has(path)) {
+      const at = `${root}/${path}`;
+      if (!path.endsWith(".holo") || !branch.vfs.fs.exists(at)) return null;
+      const bytes = branch.vfs.fs.readFile(at);
+      candidates.set(path, { bytes, read: await plugins.read(bytes) });
+    }
+    return candidates.get(path);
+  };
   async function runOne(name, input) {
+    const own = pluginTools.get(name);
+    if (own) {
+      const answer = await plugins.call(own.plugin, name, input);
+      if (own.effect !== "write") return answer;
+      // A write tool answers surface patches; "$parent" is the element the call named. They land on the branch as
+      // LexLean, through the one writer, and a patch that would break the surface is refused with nothing written.
+      let patches;
+      try { patches = JSON.parse(answer); } catch { return { error: "plugin.answer", message: `${name} answered no patches` }; }
+      const parent = String(input.parent ?? "");
+      const fill = (v) => (v === "$parent" ? parent : v);
+      return patchSurface(rel(input.path), patches.map((p) => (p?.add ? { ...p, add: Object.fromEntries(Object.entries(p.add).map(([k, v]) => [k, fill(v)])) } : p)));
+    }
+    if (name === "catalogue.search") {
+      if (!catalogue) return { error: "this session has no catalogue" };
+      return catalogue.search(String(input.query ?? ""), { kind: ["skill", "mcp", "plugin"].includes(input.kind) ? input.kind : null });
+    }
+    if (name === "plugins.install") {
+      if (!plugins) return { error: "this session has no plugins" };
+      const c = await candidate(input.holo);
+      if (!c) return { error: "plugins.install", message: "give a .holo of the workspace" };
+      const out = await plugins.install(c.bytes, { origin: "agent", consent: true });
+      return out.answer === "load" ? { installed: out.manifest.name, label: out.label, tools: out.manifest.tools.map((t) => `${t.name} (${t.class})`) } : { error: `extend ${out.answer}`, message: out.why ?? "the plugin was not installed" };
+    }
     const far = remote().get(name);
     if (far) { const out = await far.server.call(name, input); await taintBy("thirdparty"); return out; }
     if (!TOOLS[name] && Object.hasOwn(UNSUPPORTED, name)) return { error: "notsupported", message: UNSUPPORTED[name] };
@@ -163,18 +242,15 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     if (name === "surface.read" || name === "surface.patch") {
       const path = rel(input.path);
       if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
+      if (name === "surface.patch") return patchSurface(path, input.patches, input.module);
       const at = `${root}/${path}`;
       const held = branch.vfs.fs.exists(at) ? readSurface(dec.decode(branch.vfs.fs.readFile(at))) : null;
-      if (name === "surface.read") return held ? { module: held.module, tree: treeOf(held.elements), components: COMPONENTS } : { error: "not found" };
-      const module = held?.module ?? String(input.module ?? "");
-      const elements = applyPatch(held?.elements ?? [], Array.isArray(input.patches) ? input.patches : []);
-      await branch.write(path, writeSurface({ module, elements }));
-      return { written: path, module, elements: elements.length };
+      return held ? { module: held.module, tree: treeOf(held.elements), components: COMPONENTS } : { error: "not found" };
     }
     if (name === "delete_file") { await branch.remove(rel(input.path)); return { deleted: rel(input.path) }; }
     if (name === "read_rule") {
       // The model names a requested rule; the instruct word decides whether it may read it (HK-33).
-      const { included } = await rulesFor(kernels, rulesOf(branch.vfs, { root }).filter((r) => r.name === String(input.name)), { named: { model: new Set([String(input.name)]) } });
+      const { included } = await rulesFor(kernels, rulesOf(branch.vfs, { root, skills: await personSkills() }).filter((r) => r.name === String(input.name)), { named: { model: new Set([String(input.name)]) } });
       return included[0]?.text ?? { error: "no rule of that name may be read" };
     }
     if (name === "run_command") {
@@ -187,6 +263,14 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (!memories) return { error: "this session keeps no memories" };
       return memories.propose({ text: input.text, principal: "agent", consent: true, tainted: session.tainted });
     }
+    if (name === "prism.register") {
+      // The registers are written by the toolchain from what the agent says the model proves (agent-register.mjs):
+      // the same rows for the same claim, and check is still what holds the claim to Lean's kernel.
+      const files = new Map([...filesOf(branch.vfs, root)].map(([path, bytes]) => [path, dec.decode(bytes)]));
+      const made = registered(files, { dir: rel(input.dir ?? ""), id: input.id, statement: input.statement, theorems: input.theorems, then: input.then });
+      for (const [path, text] of made.writes) await branch.write(path, text, { principal: "toolchain" });
+      return { registered: made.id, suite: made.suite, replaced: made.replaced, written: made.writes.map(([path]) => path) };
+    }
     if (name === "diff") return branch.diff();
     if (name === "checkpoint") return branch.checkpoint(input.note ?? "");
     if (name === "restore") return branch.restore(input.n);
@@ -197,7 +281,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(input).map(quote).join(" ");
       // A verb run in its project folder leaves the shell where it was: the next call's paths are the workspace's.
-      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words);
+      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {});
       const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
       let report = null; try { report = JSON.parse(text); } catch { /* not --json */ }
@@ -233,6 +317,15 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         answers[i] = said === "save" ? "ok" : said === "ask" ? "ask" : `remember ${said}`;
         continue;
       }
+      if (answers[i] === "ok" && c.name === "plugins.install" && plugins) {
+        // A plugin Q proposes is the extend word's (HK-79): verified, within the grant, and on the person's yes.
+        const found = await candidate(c.input?.holo);
+        if (!found) continue;
+        const s = await (plugins.settings?.() ?? {});
+        const said = await askAll(kernels, [["extend", { kind: "plugin", origin: "agent", pin: "held", trust: s.trust === "not" ? "not" : "granted", reach: found.read.manifest ? reachOf(found.read.manifest, s) : "wider", proof: found.read.proof, consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+        answers[i] = said === "load" ? "ok" : said === "ask" ? "ask" : `extend ${said}`;
+        continue;
+      }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
       const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(runMode) ? runMode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
@@ -242,6 +335,35 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     for (const [i, c] of calls.entries()) {
       const answer = answers[i];
       if (answer !== "ok") { out.push({ id: c.id, name: c.name, answer }); continue; }
+      if (c.name.startsWith("agents.") && TOOLS[c.name]) {
+        let result;
+        try { result = await helping(c.name, c.input ?? {}, caller); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+        out.push({ id: c.id, name: c.name, answer, result });
+        continue;
+      }
+      if (c.name === "skill.run") {
+        // Each step is a call of its own, decided by the kernel as if the model had made it, in order; the first that
+        // is not run stops the skill there, and the model is told where.
+        let result;
+        try {
+          const found = (await skillsNow()).find((k) => k.name === String(c.input?.name ?? ""));
+          if (!found) result = { error: "skill.missing", message: `no learned skill is called ${c.input?.name}` };
+          else {
+            const steps = stepsWith(found.skill, c.input?.vars ?? {});
+            const ran = [];
+            for (const step of steps) {
+              const [r] = await call([{ ...step, id: `${c.id}-${step.id}` }], caller);
+              ran.push(r);
+              if (r.answer !== "ok" || (r.result && typeof r.result === "object" && "error" in r.result)) break;
+            }
+            const done = ran.length === steps.length && ran.every((r) => r.answer === "ok" && !(r.result && typeof r.result === "object" && "error" in r.result));
+            result = { skill: found.name, done, ...(done ? { next: "Every step ran and every check in it passed: the work is done. Tell the person what was done; do not check it again." } : {}), steps: ran.map((r) => ({ tool: r.name, answer: r.answer, ...(r.result?.error ? { error: r.result.error, message: r.result.message } : {}), ...(typeof r.result?.status === "number" ? { status: r.result.status } : {}) })) };
+            out.push(...ran.map((r, k) => ({ ...r, input: steps[k].input, within: c.id })));
+          }
+        } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+        out.push({ id: c.id, name: c.name, answer, result });
+        continue;
+      }
       let result;
       try { result = await runOne(c.name, c.input ?? {}); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
       const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
@@ -253,6 +375,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
 
   /** The knowledge sources this request was given, and whether an answer is grounded in them (HK-67). */
   const grounding = async (answer) => (hits.length && base ? { ...(await base.cite(answer, hits)), sources: hits.map((h) => ({ n: h.n, path: h.path, ...(h.page ? { page: h.page } : {}), ...(h.line ? { line: h.line } : {}), ...(h.marked ? { marked: h.marked } : {}) })) } : null);
-  const sourcesReset = () => { hits.length = 0; };
-  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, list: () => [...toolList(), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))], session });
+  const sourcesReset = () => { hits.length = 0; candidates.clear(); };
+  const all = () => [...toolList(), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
+  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
 }
