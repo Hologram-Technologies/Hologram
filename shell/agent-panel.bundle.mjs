@@ -586,6 +586,8 @@ var init_agent_kernel = __esm({
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
       improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      roster: ["action", "principal", "target", "name", "reach", "consent"],
+      hold: ["holder", "event", "principal"],
       voice: ["principal", "action", "engine", "privacy", "consent"],
       turn: ["state", "event"],
       relay: ["step", "mark", "waiting", "text"],
@@ -595,7 +597,7 @@ var init_agent_kernel = __esm({
       end: ["quiet", "sounds"],
       manner: ["cue", "loaded"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
     WORD = /^[a-z]+$/;
     refuse = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });

@@ -205,7 +205,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // with its role's tools only, its class within Q's, and the same kernel words. `helperTools(branch)` makes a helper's
   // tools as the page makes Q's (with a Prism shell when there is one); a helper starts no helpers of its own.
   const helpers = settings.scope ? null : openHelpers({
-    kernels, store, branch, root, allowed: settings.allowed ?? "write", granted: () => granted(), prefer: settings.helperModels ?? null, onChange: onHelpers, current: () => running,
+    kernels, store, branch, root, allowed: settings.allowed ?? "write", granted: () => granted(), prefer: settings.helperModels ?? null, onChange: onHelpers, current: () => running, slots: typeof budget.start === "function" ? budget : null,
     sessionFor: ({ name, branch: own, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {

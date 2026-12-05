@@ -26,9 +26,10 @@ export async function callModel({ kernels, vault, store, provider, grant, pack, 
     privacy: pack?.pack?.privacy ?? "?",
     provider: grant?.providerClass ?? "?",
     weights: "remote",
-    budget: budget.left >= maxTokens ? "within" : "over",
+    // A stored budget (agent-budget.mjs) asks the budget word (HK-98); one kept in memory compares, as before.
+    budget: typeof budget.fits === "function" ? await budget.fits(maxTokens) : budget.left >= maxTokens ? "within" : "over",
   });
-  if (answer !== "call") refuse("agent.model", `the model word answered ${answer}`, { answer });
+  if (answer !== "call") refuse("agent.model", `the model word answered ${answer}`, { answer, ...(typeof budget.refusal === "function" && budget.refusal() ? { recovery: budget.refusal() } : {}) });
   const request = provider.request({ model: grant.model, system: [system, pack.text].filter(Boolean).join("\n\n"), messages, tools, maxTokens });
   const body = requestBytes(request);
   const prompt = (await store.putBlob(body)).label;

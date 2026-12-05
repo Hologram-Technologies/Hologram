@@ -457,17 +457,20 @@ function checkPath(path) {
   return trimmed;
 }
 async function walk(provider, { path = "", limit = 500 } = {}) {
-  const out = [];
+  const whole2 = typeof provider.tree === "function" ? await provider.tree(path) : null;
+  if (whole2) return whole2.slice(0, limit).map((entry) => entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size });
+  let seen = 0;
   const visit = async (folder) => {
-    for (const entry of await provider.readDirectory(folder)) {
-      if (out.length >= limit) return;
+    if (seen >= limit) return [];
+    const entries = await provider.readDirectory(folder);
+    seen += entries.length;
+    const below = await Promise.all(entries.map((entry) => entry.dir ? visit(folder === "" ? entry.name : `${folder}/${entry.name}`) : []));
+    return entries.flatMap((entry, i) => {
       const at = folder === "" ? entry.name : `${folder}/${entry.name}`;
-      out.push(entry.label ? { path: at, dir: entry.dir, size: entry.size, label: entry.label } : { path: at, dir: entry.dir, size: entry.size });
-      if (entry.dir) await visit(at);
-    }
+      return [entry.label ? { path: at, dir: entry.dir, size: entry.size, label: entry.label } : { path: at, dir: entry.dir, size: entry.size }, ...below[i]];
+    });
   };
-  await visit(checkPath(path));
-  return out;
+  return (await visit(checkPath(path))).slice(0, limit);
 }
 var refuse, PATH_MAXIMUM, FILE_RESOURCE;
 var init_workspace = __esm({
@@ -1059,6 +1062,8 @@ var init_agent_kernel = __esm({
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
       improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      roster: ["action", "principal", "target", "name", "reach", "consent"],
+      hold: ["holder", "event", "principal"],
       voice: ["principal", "action", "engine", "privacy", "consent"],
       turn: ["state", "event"],
       relay: ["step", "mark", "waiting", "text"],
@@ -1068,7 +1073,7 @@ var init_agent_kernel = __esm({
       end: ["quiet", "sounds"],
       manner: ["cue", "loaded"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
     WORD = /^[a-z]+$/;
     refuse2 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -1934,9 +1939,9 @@ function isUorc(bytes) {
 }
 function chain(preimage) {
   let c = sha256([TAG, Uint8Array.of(0)]);
-  const whole = preimage.length - preimage.length % 64;
-  for (let at = 0; at < whole; at += 64) c = sha256([TAG, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
-  const tail = preimage.subarray(whole);
+  const whole2 = preimage.length - preimage.length % 64;
+  for (let at = 0; at < whole2; at += 64) c = sha256([TAG, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
+  const tail = preimage.subarray(whole2);
   return sha256([TAG, Uint8Array.of(2), c, Uint8Array.of(tail.length), tail]);
 }
 function uleb(n) {
@@ -1986,9 +1991,9 @@ function layout(bytes, budget = APPLICATION_BUDGET, sealed = void 0) {
   const seal = bytes.subarray(bytes.length - SEAL_LENGTH);
   let label = null;
   if (sealed === void 0 && format === 6) {
-    const [own, whole] = blake3Extended2(preimage, seal);
+    const [own, whole2] = blake3Extended2(preimage, seal);
     sealed = equal(own, seal);
-    label = `blake3:${toHex(whole)}`;
+    label = `blake3:${toHex(whole2)}`;
   } else if (sealed === void 0) {
     sealed = equal(sealOf(format, preimage), seal);
   }
@@ -4142,11 +4147,11 @@ var init_verify = __esm({
       function sha256Hex2(bytes) {
         const h = H0.slice();
         const w = new Uint32Array(64);
-        const whole = bytes.length - bytes.length % 64;
-        for (let at = 0; at < whole; at += 64) compress2(h, w, bytes, at);
-        const rest = bytes.length - whole;
+        const whole2 = bytes.length - bytes.length % 64;
+        for (let at = 0; at < whole2; at += 64) compress2(h, w, bytes, at);
+        const rest = bytes.length - whole2;
         const tail = new Uint8Array(rest < 56 ? 64 : 128);
-        tail.set(bytes.subarray(whole));
+        tail.set(bytes.subarray(whole2));
         tail[rest] = 128;
         const bits = bytes.length * 8;
         const view = new DataView(tail.buffer);
@@ -4366,9 +4371,9 @@ var init_verify = __esm({
       const sha = (parts) => fromHex3(sha256Hex2(concat3(parts)));
       function chainHex(preimage) {
         let c = sha([TAG2, Uint8Array.of(0)]);
-        const whole = preimage.length - preimage.length % 64;
-        for (let at = 0; at < whole; at += 64) c = sha([TAG2, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
-        const tail = preimage.subarray(whole);
+        const whole2 = preimage.length - preimage.length % 64;
+        for (let at = 0; at < whole2; at += 64) c = sha([TAG2, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
+        const tail = preimage.subarray(whole2);
         return sha256Hex2(concat3([TAG2, Uint8Array.of(2), c, Uint8Array.of(tail.length), tail]));
       }
       function readUleb2(bytes, at) {
@@ -14396,9 +14401,10 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
     privacy: pack?.pack?.privacy ?? "?",
     provider: grant?.providerClass ?? "?",
     weights: "remote",
-    budget: budget.left >= maxTokens ? "within" : "over"
+    // A stored budget (agent-budget.mjs) asks the budget word (HK-98); one kept in memory compares, as before.
+    budget: typeof budget.fits === "function" ? await budget.fits(maxTokens) : budget.left >= maxTokens ? "within" : "over"
   });
-  if (answer !== "call") refuse17("agent.model", `the model word answered ${answer}`, { answer });
+  if (answer !== "call") refuse17("agent.model", `the model word answered ${answer}`, { answer, ...typeof budget.refusal === "function" && budget.refusal() ? { recovery: budget.refusal() } : {} });
   const request = provider.request({ model: grant.model, system: [system, pack.text].filter(Boolean).join("\n\n"), messages, tools, maxTokens });
   const body2 = requestBytes(request);
   const prompt = (await store.putBlob(body2)).label;
@@ -14976,7 +14982,7 @@ var refuse19 = (code, message, extra = {}) => {
 var RANK = ["read", "write", "network"];
 var narrower = (a, b) => RANK.indexOf(a) >= 0 && RANK.indexOf(a) <= RANK.indexOf(b);
 function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "write", granted = async () => [], prefer = null, sessionFor, check, roles = ROLES, onChange = () => {
-}, current = () => null }) {
+}, current = () => null, slots = null }) {
   const helpers = /* @__PURE__ */ new Map();
   let n = 0;
   const view = (h) => ({ id: h.id, role: h.role.name, model: h.model, goal: h.goal, state: h.state, turns: h.out?.turns ?? h.turns, calls: h.out?.calls?.length ?? h.calls, changed: h.changed ?? [], answer: h.out?.answer ?? null, ms: h.ms ?? null, error: h.error ?? null });
@@ -14997,6 +15003,8 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     const facts = { to: "tab", grant: within2 && name !== "ungranted" ? "subset" : "wider", expiry: "live", signature: "none", shape: "branch", proof: "unchecked" };
     const said = await ask(kernels, "delegate", { stage: "send", ...facts });
     if (said !== "send") refuse19("agent.delegate", `the delegate word answered ${said}: a helper may not hold more than ${holder}, nor a model the person did not grant`, { answer: said });
+    const room = slots ? await slots.start() : "start";
+    if (room !== "start") refuse19("agent.budget", room, { answer: room });
     n += 1;
     const id = `${role.name}-${n}`;
     const own = await openBranch({ kernels, store, live: branch.vfs, session: `helper-${id}`, root });
@@ -15018,7 +15026,7 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
       h.changed = own.diff().map((d) => d.path);
       h.ms = Math.round(performance.now() - t0);
       changed();
-    })();
+    })().finally(() => slots?.finish());
     changed();
     return { id, role: role.name, model: h.model, class: cls, state: h.state, startMs: Math.round(performance.now() - t0) };
   }
@@ -15209,6 +15217,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     prefer: settings.helperModels ?? null,
     onChange: onHelpers,
     current: () => running,
+    slots: typeof budget.start === "function" ? budget : null,
     sessionFor: ({ name, branch: own2, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own2, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own2), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {
@@ -15474,8 +15483,87 @@ Predict their next edit in this file, usually the same change carried on somewhe
   return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, extensions, models, skills, learn, adopt, trial, learnLast, adoptLast, helpers });
 }
 
-// toolchain-job.mjs
+// agent-budget.mjs
+init_agent_context();
+var BUDGET_SCHEMA = "holospace/agent-budget/1";
+var HELPERS_AT_ONCE = 4;
+var MOST2 = 999999999;
+var enc19 = new TextEncoder();
 var dec20 = new TextDecoder();
+var whole = (n) => Math.max(0, Math.min(MOST2, Math.floor(Number.isFinite(n) ? n : 0)));
+var dayOf = (ms) => Math.floor(ms / 864e5);
+var RUNNING = /* @__PURE__ */ new WeakMap();
+var budgetLine = ({ event, limit, spent, amount = 0, cap, running }) => [event, whole(limit), whole(spent), whole(amount), whole(cap), whole(running)].join(" ");
+function storedBudget({ kernels, store, key = "person", settings = () => null, now = () => Date.now() }) {
+  const repository = `agent-budget/${String(key).replace(/[^a-z0-9-]/gi, "-").slice(0, 80)}`;
+  const counts = RUNNING.get(store) ?? /* @__PURE__ */ new Map();
+  RUNNING.set(store, counts);
+  let record = null;
+  let last = null;
+  let writing = Promise.resolve();
+  const limits = async () => {
+    const s = (typeof settings === "function" ? await settings() : settings) ?? {};
+    return { limit: whole(s.budget?.perDay ?? 0), cap: whole(s.budget?.helpers ?? HELPERS_AT_ONCE) };
+  };
+  let known = { limit: 0, cap: HELPERS_AT_ONCE };
+  async function load3() {
+    if (!record) {
+      let stored = null;
+      try {
+        const label = await store.getTag(repository, "day");
+        stored = label ? JSON.parse(dec20.decode(await store.getBlob(label))) : null;
+      } catch {
+        stored = null;
+      }
+      record = stored?.schema === BUDGET_SCHEMA && Number.isSafeInteger(stored.day) ? { day: stored.day, spent: whole(stored.spent) } : { day: dayOf(now()), spent: 0 };
+    }
+    if (record.day !== dayOf(now())) record = { day: dayOf(now()), spent: 0 };
+    known = await limits();
+    return record;
+  }
+  const save = () => writing = writing.then(async () => {
+    const { label } = await store.putBlob(enc19.encode(canonical({ schema: BUDGET_SCHEMA, day: record.day, spent: record.spent })));
+    await store.setTag(repository, "day", label);
+  }).catch(() => {
+  });
+  const running = () => counts.get(repository) ?? 0;
+  const ask2 = async (event, amount = 0) => {
+    const r = await load3();
+    const answer = String(await kernels.budget.decide(budgetLine({ event, limit: known.limit, spent: r.spent, amount, cap: known.cap, running: running() })));
+    if (answer !== event) last = answer;
+    return answer;
+  };
+  return Object.freeze({
+    fits: async (amount) => await ask2("spend", amount) === "spend" ? "within" : "over",
+    refusal: () => last,
+    get left() {
+      return record ? Math.max(0, known.limit - record.spent) : Infinity;
+    },
+    set left(value) {
+      if (!record || !Number.isFinite(value)) return;
+      record.spent = whole(known.limit - value);
+      save();
+    },
+    async start() {
+      const answer = await ask2("start");
+      if (answer === "start") counts.set(repository, running() + 1);
+      return answer;
+    },
+    async finish() {
+      const answer = await ask2("finish");
+      if (answer === "finish") counts.set(repository, running() - 1);
+      return answer;
+    },
+    async state() {
+      const r = await load3();
+      return { day: r.day, limit: known.limit, spent: r.spent, cap: known.cap, running: running() };
+    },
+    settled: () => writing
+  });
+}
+
+// toolchain-job.mjs
+var dec21 = new TextDecoder();
 var SPECIFIER = /(\bfrom\s*|(?:^|[\n;])\s*import\s*|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"\n]+)\2/g;
 function resolveIn(from, spec) {
   const parts = from.split("/").slice(0, -1);
@@ -15534,11 +15622,11 @@ function withNodeStandIns(modules) {
     let bytes = given;
     if (path === "generate/model.mjs") {
       const from = "new URL('./core-wasm.wit', import.meta.url)";
-      const source = dec20.decode(bytes);
+      const source = dec21.decode(bytes);
       if (!source.includes(from)) throw Object.assign(new Error("generate/model.mjs no longer reads its WIT as this toolchain knows"), { code: "toolchain.generate" });
       bytes = new TextEncoder().encode(source.replace(from, "'generate/core-wasm.wit'"));
     }
-    const text = dec20.decode(bytes);
+    const text = dec21.decode(bytes);
     if (!NODE_IMPORT.test(text)) {
       out.set(path, bytes);
       continue;
@@ -15559,7 +15647,7 @@ function blobMount(modules) {
     if (!modules.has(path)) throw Object.assign(new Error(`${path} is not a module of the toolchain`), { code: "toolchain.module" });
     if (making.has(path)) throw Object.assign(new Error(`${path} imports itself round about`), { code: "toolchain.cycle" });
     making.add(path);
-    const text = dec20.decode(modules.get(path)).replace(SPECIFIER, (all, lead, quote2, spec) => {
+    const text = dec21.decode(modules.get(path)).replace(SPECIFIER, (all, lead, quote2, spec) => {
       const target = resolveIn(path, spec);
       return target !== null && modules.has(target) ? `${lead}${quote2}${urlOf(target)}${quote2}` : all;
     });
@@ -16047,7 +16135,7 @@ async function explainJob(job, lexlean) {
     const ran = await lexlean.lexleanRun(job.admitted, /* @__PURE__ */ new Map(), ["--diagnostic-format", "json", "explain", code]);
     let result = null;
     try {
-      result = JSON.parse(dec20.decode(ran.stdout));
+      result = JSON.parse(dec21.decode(ran.stdout));
     } catch {
     }
     if (ran.exit === 0 && typeof result?.explanation === "string") explanations[code] = result.explanation;
@@ -16059,7 +16147,7 @@ async function lexleanJob(job, lexlean) {
   const modelFiles = job.project ? modelFilesOf(new Map(job.project.files), job.project.model) : /* @__PURE__ */ new Map();
   for (const [path, bytes] of job.project?.extra ?? []) if (typeof path === "string" && path.startsWith("/") && !path.includes("/../") && bytes instanceof Uint8Array) modelFiles.set(path, bytes);
   const ran = await lexlean.lexleanRun(job.admitted, modelFiles, (job.args ?? []).map(String));
-  return { code: ran.exit, stdout: dec20.decode(ran.stdout), stderr: ran.stderr, writes: [] };
+  return { code: ran.exit, stdout: dec21.decode(ran.stdout), stderr: ran.stderr, writes: [] };
 }
 async function evalJob(job, m, { admitted, lexlean, done }) {
   const modelFiles = modelFilesOf(new Map(job.project.files), job.project.model);
@@ -16116,26 +16204,26 @@ async function generateJob(job, imp) {
     globalThis.__prismFiles = void 0;
   }
   const [{ sha256Hex: sha256Hex2 }, { blake3Hex: blake3Hex2 }] = await Promise.all([imp("sha256.mjs"), imp("blake3.mjs")]);
-  const enc25 = new TextEncoder();
+  const enc26 = new TextEncoder();
   let all = "";
   for (const name of [...files.keys()].filter((p) => /^generate\/[^/]+\.(mjs|wit)$/.test(p)).map((p) => p.slice("generate/".length)).sort()) {
-    const text = dec20.decode(files.get(`generate/${name}`)).replace(/\r\n/g, "\n");
+    const text = dec21.decode(files.get(`generate/${name}`)).replace(/\r\n/g, "\n");
     all += `${name}
-${enc25.encode(text).length}
+${enc26.encode(text).length}
 ${text}`;
   }
   const record = {
     schema: "prismpm/generate-record/1",
     language: job.language,
-    generator: { name: "prism-code", version: job.version, sha256: await sha256Hex2(enc25.encode(all)) },
+    generator: { name: "prism-code", version: job.version, sha256: await sha256Hex2(enc26.encode(all)) },
     world: { contract: model.world.contract, blake3: model.world.digest.blake3, sha256: model.world.digest.sha256 },
     model: { blake3: model.application.model.blake3, sha256: model.application.model.sha256 },
-    files: Object.fromEntries(await Promise.all(written.map(async ([name, text]) => [name, await sha256Hex2(enc25.encode(text))])))
+    files: Object.fromEntries(await Promise.all(written.map(async ([name, text]) => [name, await sha256Hex2(enc26.encode(text))])))
   };
   const sort = (v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v;
   const recordText = `${JSON.stringify(sort(record), null, 2)}
 `;
-  return { code: EXIT.OK, files: [...written, ["prism-generate.json", recordText]].map(([name, text]) => [name, text, `blake3:${blake3Hex2(enc25.encode(text))}`]) };
+  return { code: EXIT.OK, files: [...written, ["prism-generate.json", recordText]].map(([name, text]) => [name, text, `blake3:${blake3Hex2(enc26.encode(text))}`]) };
 }
 var keptOpen = () => ({ mounted: /* @__PURE__ */ new Map(), lexlean: /* @__PURE__ */ new Map(), kernel: null, kernelStores: /* @__PURE__ */ new Map(), evaluators: /* @__PURE__ */ new Map() });
 if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope) {
@@ -16165,7 +16253,7 @@ async function mirrorOf(workspace, { root = "/workspace", limit = 2e4 } = {}) {
   return live;
 }
 function sessionOn({ kernels, vault, store, live, branch, settings, session, root = "/workspace", execFor = null, wrap: wrap2 = (tools) => tools, plugins = null, onHelpers = () => {
-}, catalogue = null }) {
+}, catalogue = null, budget = null }) {
   const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
   const execOf = (b) => {
     let made = null;
@@ -16186,16 +16274,21 @@ function sessionOn({ kernels, vault, store, live, branch, settings, session, roo
     session,
     root,
     model: granted ? { provider: granted.provider, grant: granted.grant } : { provider: null, grant: null },
-    settings: { ...settings ?? {}, allowed: settings?.allowed ?? "read", budget: dailyBudget(settings) },
+    settings: {
+      ...settings ?? {},
+      allowed: settings?.allowed ?? "read",
+      // The day's budget is stored and decided by the budget word (HK-98) wherever the kernel has it; a caller may give its own.
+      budget: budget ?? (kernels?.budget ? storedBudget({ kernels, store, settings: () => settings }) : dailyBudget(settings))
+    },
     helperTools: toolsOn,
     onHelpers
   });
 }
 async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null, wrap: wrap2, plugins = null, onHelpers = () => {
-}, catalogue = null, skills = async () => [] }) {
+}, catalogue = null, skills = async () => [], budget = null }) {
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
-  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...await settings() ?? {}, trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [], skillsNow: skills }, session, root, execFor, wrap: wrap2, plugins, onHelpers, catalogue });
+  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...await settings() ?? {}, trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [], skillsNow: skills }, session, root, execFor, wrap: wrap2, plugins, onHelpers, catalogue, budget });
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {
@@ -16231,7 +16324,7 @@ async function pageAgent({ kernels, store, workspace, vault, settings, session =
 
 // agent-prism.mjs
 init_agent_branch();
-var dec21 = new TextDecoder();
+var dec22 = new TextDecoder();
 async function workspaceFiles(workspace, dir = "") {
   const out = /* @__PURE__ */ new Map();
   const visit = async (at) => {
@@ -16252,7 +16345,7 @@ function prismExec({ project, shell, branch, root = "/workspace" }) {
     const changed = [...mine].filter(([path, bytes]) => !same(theirs.get(path), bytes));
     if (changed.length) await project.workspace.writeFiles(changed);
     const out = [], err = [];
-    const result = await shell.run(line, { out: (b) => out.push(dec21.decode(b)), err: (b) => err.push(dec21.decode(b)) });
+    const result = await shell.run(line, { out: (b) => out.push(dec22.decode(b)), err: (b) => err.push(dec22.decode(b)) });
     const after = await workspaceFiles(project.workspace);
     const order = [...after].sort(([a], [b]) => (b === "prism.toml" || b.endsWith("/prism.toml")) - (a === "prism.toml" || a.endsWith("/prism.toml")));
     let refused2 = null;
@@ -16274,7 +16367,7 @@ function prismExec({ project, shell, branch, root = "/workspace" }) {
 }
 
 // agent-lexlean.mjs
-var enc19 = new TextEncoder();
+var enc20 = new TextEncoder();
 var CODE2 = /^LL[A-Z][0-9]{4}$/;
 var joined = (...parts) => parts.filter((p) => p !== "" && p !== null && p !== void 0).join("/");
 function editorCheck({ lexlean, explain, projectOf }) {
@@ -16286,7 +16379,7 @@ function editorCheck({ lexlean, explain, projectOf }) {
     const dir = await projectOf(rel);
     if (dir === null || dir === void 0) return { checked: false, reason: "no Prism project holds this file" };
     const inProject = dir === "" ? rel : rel.slice(dir.length + 1);
-    const ran = await lexlean({ dir, args: ["--diagnostic-format", "json", "check", "--all"], overlay: typeof text === "string" ? [[inProject, enc19.encode(text)]] : [] });
+    const ran = await lexlean({ dir, args: ["--diagnostic-format", "json", "check", "--all"], overlay: typeof text === "string" ? [[inProject, enc20.encode(text)]] : [] });
     if (!ran) return { checked: false, reason: "no Prism project holds this file" };
     let result = null;
     try {
@@ -16393,8 +16486,8 @@ init_vfs();
 init_agent_branch();
 init_agent_capsule();
 var SNAPSHOT_SCHEMA = "holospace/agent-snapshot/1";
-var enc20 = new TextEncoder();
-var dec22 = new TextDecoder();
+var enc21 = new TextEncoder();
+var dec23 = new TextDecoder();
 var refuse21 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
@@ -16416,13 +16509,13 @@ function lazyStore(store, { pull, admit }) {
   return Object.freeze(wrapped);
 }
 async function resume({ kernels, verify: verify3, origin, me, held, store, label, makeSession, root = "/workspace", now = Date.now(), runOptions = {} }) {
-  const envelope = JSON.parse(dec22.decode(await store.getBlob(label) ?? refuse21("store.missing", `${label} is not here, and no device gave it`)));
+  const envelope = JSON.parse(dec23.decode(await store.getBlob(label) ?? refuse21("store.missing", `${label} is not here, and no device gave it`)));
   const { value: snap, who, signature } = await signerOf(envelope, { verify: verify3, origin });
   if (snap.schema !== SNAPSHOT_SCHEMA) refuse21("move.shape", "not an agent snapshot");
   const order = ["read", "write", "network"];
   const said = await ask(kernels, "delegate", { stage: "run", to: who?.account === me ? "device" : "other", grant: order.indexOf(snap.grants?.allowed) <= order.indexOf(held?.allowed) && order.includes(snap.grants?.allowed) ? "subset" : "wider", expiry: now <= snap.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
   if (said !== "run") refuse21("move.refused", `the delegate word answered ${said}`, { answer: said });
-  const point = JSON.parse(dec22.decode(await store.getBlob(snap.checkpoint)));
+  const point = JSON.parse(dec23.decode(await store.getBlob(snap.checkpoint)));
   const live = createVfs();
   for (const [path, l] of Object.entries(point.files)) {
     const at = `${root}/${path}`, dir = at.slice(0, at.lastIndexOf("/"));
@@ -16430,7 +16523,7 @@ async function resume({ kernels, verify: verify3, origin, me, held, store, label
     live.fs.writeFile(at, await store.getBlob(l));
   }
   if (!live.fs.exists(root)) live.fs.mkdir(root, { recursive: true });
-  const messages = JSON.parse(dec22.decode(await store.getBlob(snap.messages)));
+  const messages = JSON.parse(dec23.decode(await store.getBlob(snap.messages)));
   if (snap.head) {
     await store.getBlob(snap.head);
     await store.setTag(`agent/${snap.session}`, "head", snap.head);
@@ -16453,8 +16546,8 @@ var KNOWN = /* @__PURE__ */ new Set(["schema", "name", "providers", "models", "m
 var PRIVACY = ["open", "private", "local"];
 var CLASSES4 = ["read", "write", "network"];
 var RUN = ["ask", "allowlist", "auto", "everything"];
-var enc21 = new TextEncoder();
-var dec23 = new TextDecoder();
+var enc22 = new TextEncoder();
+var dec24 = new TextDecoder();
 var lower = (order, a, b) => b === void 0 ? a : order[Math.min(order.indexOf(a), order.indexOf(b))];
 function narrowed(settings, policy2) {
   if (Object.keys(policy2).some((k) => !KNOWN.has(k)) || policy2.autoRun !== void 0 && policy2.autoRun !== false) return { settings, change: "widens" };
@@ -16477,14 +16570,14 @@ async function effectiveSettings({ kernels, store, space, settings, verify: veri
   if (!settings) return { settings: null, applied: [] };
   const signers = new Set(settings.team?.signers ?? []), revoked = new Set(settings.team?.revoked ?? []);
   const listing = await store.getTag(POLICY_TAG, space.slice(7));
-  const labels = listing ? JSON.parse(dec23.decode(await store.getBlob(listing))).policies : [];
+  const labels = listing ? JSON.parse(dec24.decode(await store.getBlob(listing))).policies : [];
   let now = settings;
   const applied = [];
   for (const label of labels) {
     const bytes = await store.getBlob(label);
     let envelope = null;
     try {
-      envelope = JSON.parse(dec23.decode(bytes));
+      envelope = JSON.parse(dec24.decode(bytes));
     } catch {
     }
     let signed;
@@ -16509,7 +16602,7 @@ async function effectiveSettings({ kernels, store, space, settings, verify: veri
 }
 
 // agent-inbox.mjs
-var dec24 = new TextDecoder();
+var dec25 = new TextDecoder();
 var refuse22 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
@@ -16524,7 +16617,7 @@ function agentInbox({ kernels, store: local, sync, identity, verify: verify3, or
   async function take(label) {
     let envelope, value;
     try {
-      envelope = JSON.parse(dec24.decode(await store.getBlob(label)));
+      envelope = JSON.parse(dec25.decode(await store.getBlob(label)));
       value = JSON.parse(envelope.text);
     } catch {
       return null;
@@ -16593,8 +16686,8 @@ init_agent_branch();
 init_agent_capsule();
 var OPEN_SCHEMA = "holospace/open/1";
 var LABEL4 = /^blake3:[0-9a-f]{64}$/;
-var enc22 = new TextEncoder();
-var dec25 = new TextDecoder();
+var enc23 = new TextEncoder();
+var dec26 = new TextDecoder();
 var refuse23 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
@@ -16603,7 +16696,7 @@ function projectLinks({ identity, verify: verify3, origin, store, sync }) {
   async function take(label) {
     let envelope;
     try {
-      envelope = JSON.parse(dec25.decode(await store.getBlob(label)));
+      envelope = JSON.parse(dec26.decode(await store.getBlob(label)));
     } catch {
       return null;
     }
@@ -16638,10 +16731,10 @@ function projectLinks({ identity, verify: verify3, origin, store, sync }) {
         await store.putBlob(content);
         bytes += content.length;
       }
-      const kept = await store.putBlob(enc22.encode(canonical(listing)));
+      const kept = await store.putBlob(enc23.encode(canonical(listing)));
       if (kept.label !== tree) refuse23("open.store", "the store kept the project's list under another label");
       const signed = await signObject(identity, { schema: OPEN_SCHEMA, name: String(name ?? "").slice(0, 200), tree, files: files.size, bytes, from: me.key, at: now });
-      const { label } = await store.putBlob(enc22.encode(JSON.stringify(signed)));
+      const { label } = await store.putBlob(enc23.encode(JSON.stringify(signed)));
       const shared = await sync.share(label);
       return { label, tree, files: files.size, bytes, shared };
     },
@@ -16650,12 +16743,12 @@ function projectLinks({ identity, verify: verify3, origin, store, sync }) {
       const listed = await sync.want(offer.tree);
       let listing;
       try {
-        listing = JSON.parse(dec25.decode(listed.bytes));
+        listing = JSON.parse(dec26.decode(listed.bytes));
       } catch {
         refuse23("open.tree", "the project's list is not a list");
       }
       const paths = Object.keys(listing);
-      if (canonical(listing) !== dec25.decode(listed.bytes) || paths.length !== offer.files || paths.some((path) => !LABEL4.test(listing[path]))) refuse23("open.tree", "the project's list is not the one offered");
+      if (canonical(listing) !== dec26.decode(listed.bytes) || paths.length !== offer.files || paths.some((path) => !LABEL4.test(listing[path]))) refuse23("open.tree", "the project's list is not the one offered");
       let fetched = 0;
       const read = async (path) => {
         const at = listing[path] ?? refuse23("open.path", `${path} is not a file of this project`);
@@ -16713,7 +16806,7 @@ var LABEL5 = /^blake3:[0-9a-f]{64}$/;
 var DEVICE = /^sha256:[0-9a-f]{64}$/;
 var SESSION = /^[0-9a-f]{32}$/;
 var B64U2 = /^[A-Za-z0-9_-]*$/;
-var enc23 = new TextEncoder();
+var enc24 = new TextEncoder();
 var refuse24 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
@@ -16729,7 +16822,7 @@ function signalText({ type, from, to, session, at, sdp = null }) {
 }
 async function signSignal(identity, fields) {
   const signal = signalText(fields);
-  const { signature, delegation } = await identity.sign(enc23.encode(signal));
+  const { signature, delegation } = await identity.sign(enc24.encode(signal));
   return { kind: SIGNAL, signal, signature, delegation };
 }
 async function checkSignal(message, { verify: verify3, account, origin, now = Date.now(), seen = null }) {
@@ -16756,7 +16849,7 @@ async function checkSignal(message, { verify: verify3, account, origin, now = Da
   let valid = false;
   try {
     const key = await crypto.subtle.importKey("raw", fromB64u2(who.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-    valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u2(message.signature), enc23.encode(message.signal));
+    valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u2(message.signature), enc24.encode(message.signal));
   } catch {
     valid = false;
   }
@@ -17088,7 +17181,7 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
         if (who.key !== value.from) found = { party: "stranger" };
         else {
           const key = await crypto.subtle.importKey("raw", fromB64u2(who.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-          const signed = typeof value.signature === "string" && B64U2.test(value.signature) && await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u2(value.signature), enc23.encode(wantText(value.label, value.from, value.at)));
+          const signed = typeof value.signature === "string" && B64U2.test(value.signature) && await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u2(value.signature), enc24.encode(wantText(value.label, value.from, value.at)));
           if (!signed) found = { proof: "invalid" };
           else if (!Number.isSafeInteger(value.at) || Math.abs(Date.now() - value.at) > SIGNAL_LIMITS.age) found = { fresh: "no" };
         }
@@ -17228,7 +17321,7 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
         });
       });
       const at = Date.now();
-      const proof = party === "device" ? {} : await identity.sign(enc23.encode(wantText(label, me.key, at)));
+      const proof = party === "device" ? {} : await identity.sign(enc24.encode(wantText(label, me.key, at)));
       await ch.send({ kind: SYNC, op: "want", label, from: me.key, at, ...proof });
       if (!await arrived) refuse24("sync.unreachable", `no device of yours gave ${label}`);
       return { label, bytes: await store.getBlob(label), via: "relay" };
@@ -17244,8 +17337,8 @@ var SHARE_LIMITS = Object.freeze({ ttl: 864e5, name: 200, part: 3e3 });
 var LABEL6 = /^blake3:[0-9a-f]{64}$/;
 var B64U3 = /^[A-Za-z0-9_-]+$/;
 var FIELDS3 = ["expires", "name", "secret", "tree", "v"];
-var enc24 = new TextEncoder();
-var dec26 = new TextDecoder();
+var enc25 = new TextEncoder();
+var dec27 = new TextDecoder();
 var refuse25 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
@@ -17255,20 +17348,20 @@ var toB64u2 = (bytes) => {
   return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 var fromB64u3 = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text.length % 4) % 4)), (c) => c.charCodeAt(0));
-var derived = (purpose, secret) => blake32(enc24.encode(`${SHARE}
+var derived = (purpose, secret) => blake32(enc25.encode(`${SHARE}
 ${purpose}
 ${secret}`));
 function makeInvite({ tree, name = "project", ttl = SHARE_LIMITS.ttl, now = Date.now() }) {
   if (!LABEL6.test(tree)) refuse25("share.shape", "a share names a tree by its BLAKE3 label");
   const invite = { v: SHARE, tree, name: String(name).slice(0, SHARE_LIMITS.name), secret: toB64u2(crypto.getRandomValues(new Uint8Array(32))), expires: now + ttl };
-  return { invite, fragment: `share=${toB64u2(enc24.encode(canonical(invite)))}` };
+  return { invite, fragment: `share=${toB64u2(enc25.encode(canonical(invite)))}` };
 }
 function readInvite(fragment, { now = Date.now() } = {}) {
   const text = String(fragment ?? "").replace(/^#/, "");
   const packed = /(?:^|&)share=([A-Za-z0-9_-]+)(?:&|$)/.exec(text)?.[1] ?? refuse25("share.shape", "this link carries no share");
   let invite;
   try {
-    invite = JSON.parse(dec26.decode(fromB64u3(packed)));
+    invite = JSON.parse(dec27.decode(fromB64u3(packed)));
   } catch {
     refuse25("share.shape", "the share is not readable");
   }
@@ -17276,7 +17369,7 @@ function readInvite(fragment, { now = Date.now() } = {}) {
   const extra = Object.keys(invite).filter((key) => !FIELDS3.includes(key));
   if (extra.length > 0) refuse25("share.steer", `the share carries ${extra.map((k) => JSON.stringify(k)).join(", ")}, which an invite never does: a link does not say where to go`, { fields: extra });
   if (invite.v !== SHARE || !LABEL6.test(invite.tree) || typeof invite.name !== "string" || invite.name.length > SHARE_LIMITS.name || typeof invite.secret !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(invite.secret) || !Number.isSafeInteger(invite.expires)) refuse25("share.shape", "the share is not an invite");
-  if (canonical(invite) !== dec26.decode(fromB64u3(packed))) refuse25("share.shape", "the share is not in its one form");
+  if (canonical(invite) !== dec27.decode(fromB64u3(packed))) refuse25("share.shape", "the share is not in its one form");
   if (invite.expires <= now) refuse25("share.expired", "this share has expired");
   return Object.freeze(invite);
 }
@@ -17310,7 +17403,7 @@ async function inviteIdentity(keys, origin) {
 function sealedChannel(transport, keys) {
   const seal = async (value) => {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, keys.seal, enc24.encode(JSON.stringify(value))));
+    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, keys.seal, enc25.encode(JSON.stringify(value))));
     const out = new Uint8Array(12 + sealed.length);
     out.set(iv);
     out.set(sealed, 12);
@@ -17318,10 +17411,10 @@ function sealedChannel(transport, keys) {
   };
   const open = async (text) => {
     const bytes = fromB64u3(String(text));
-    return JSON.parse(dec26.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, keys.seal, bytes.subarray(12))));
+    return JSON.parse(dec27.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, keys.seal, bytes.subarray(12))));
   };
   return async (listen) => {
-    const whole = /* @__PURE__ */ new Map();
+    const whole2 = /* @__PURE__ */ new Map();
     const inner = await transport((text) => {
       let part;
       try {
@@ -17330,12 +17423,12 @@ function sealedChannel(transport, keys) {
         return;
       }
       if (typeof part?.m !== "string" || !Number.isSafeInteger(part.i) || !Number.isSafeInteger(part.n) || part.n < 1 || part.n > 256 || typeof part.x !== "string") return;
-      const entry = whole.get(part.m) ?? { n: part.n, parts: /* @__PURE__ */ new Map() };
-      whole.set(part.m, entry);
+      const entry = whole2.get(part.m) ?? { n: part.n, parts: /* @__PURE__ */ new Map() };
+      whole2.set(part.m, entry);
       entry.parts.set(part.i, part.x);
-      if (whole.size > 64) whole.delete(whole.keys().next().value);
+      if (whole2.size > 64) whole2.delete(whole2.keys().next().value);
       if (entry.parts.size < entry.n) return;
-      whole.delete(part.m);
+      whole2.delete(part.m);
       open(Array.from({ length: entry.n }, (_, i) => entry.parts.get(i)).join("")).then(listen, () => {
       });
     });
@@ -17378,7 +17471,7 @@ async function shareProject({ kernels, net, store, live, root = "/workspace", na
     const files = filesOf(vfs, root);
     const { label, listing } = treeLabelOf(files);
     for (const content of files.values()) within2.add((await store.putBlob(content)).label);
-    within2.add((await store.putBlob(enc24.encode(canonical(listing)))).label);
+    within2.add((await store.putBlob(enc25.encode(canonical(listing)))).label);
     return { tree: label, files: files.size };
   };
   let head = await keep2(live);
@@ -17388,7 +17481,7 @@ async function shareProject({ kernels, net, store, live, root = "/workspace", na
   let revoked = false;
   let guest = null;
   const following = /* @__PURE__ */ new Set();
-  const told = () => enc24.encode(`${JSON.stringify({ tree: head.tree, files: head.files })}
+  const told = () => enc25.encode(`${JSON.stringify({ tree: head.tree, files: head.files })}
 `);
   const ports = /* @__PURE__ */ new Map([["head", (duplex) => {
     following.add(duplex);
@@ -17454,11 +17547,11 @@ async function openShare({ fragment, kernels, net, store, transport, origin = gl
     }
     let listing2;
     try {
-      listing2 = JSON.parse(dec26.decode(got.bytes));
+      listing2 = JSON.parse(dec27.decode(got.bytes));
     } catch {
       refuse25("share.tree", "the project's list is not a list");
     }
-    if (canonical(listing2) !== dec26.decode(got.bytes) || Object.values(listing2).some((label) => !LABEL6.test(label))) refuse25("share.tree", "the project's list is not in its one form");
+    if (canonical(listing2) !== dec27.decode(got.bytes) || Object.values(listing2).some((label) => !LABEL6.test(label))) refuse25("share.tree", "the project's list is not in its one form");
     return listing2;
   };
   let tree = invite.tree;
@@ -17492,7 +17585,7 @@ async function openShare({ fragment, kernels, net, store, transport, origin = gl
       let text = "";
       let working = Promise.resolve();
       duplex.ondata = (chunk) => {
-        text += dec26.decode(chunk);
+        text += dec27.decode(chunk);
         for (let at = text.indexOf("\n"); at >= 0; at = text.indexOf("\n")) {
           const line = text.slice(0, at);
           text = text.slice(at + 1);
