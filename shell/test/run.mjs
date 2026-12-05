@@ -59,11 +59,11 @@ export async function runWithRetry(args, files, cwd) {
   const first = await tee([...args, ...files.map((name) => `test/${name}`)], cwd);
   const failed = failedTests(first.output);
   if (first.status === 0 || failed.length === 0) return first.status;
-  const found = files.filter((name) => failed.some((t) => t.file === `test/${name}` || readFileSync(`${cwd}test/${name}`, "utf8").includes(t.stem)));
-  // A test whose name its file writes from a value (`${corpus.apps.length} registered apps`) is found in no file by
-  // its text: then every browser file is given, and the name pattern picks the test. Given no file at all, node --test
-  // ran every file under test/, helpers included, and failed the job on them.
-  const held = found.length ? found : files;
+  // The files that hold a failed test, found by its name's text. A name built from a value (`opens every one of the
+  // ${n} registered apps`) is in no file as text: then every file is given, and the name pattern picks the test.
+  // Never no file at all: node --test given none runs everything under test/, helpers among them.
+  const holds = (t, name) => t.file === `test/${name}` || readFileSync(`${cwd}test/${name}`, "utf8").includes(t.stem);
+  const held = failed.every((t) => files.some((name) => holds(t, name))) ? files.filter((name) => failed.some((t) => holds(t, name))) : files;
   console.log(`\n# ${failed.length} failed; run once more, by name: ${failed.map((t) => t.name).join(" | ")}`);
   const again = await tee([...args, ...failed.filter((t) => !t.file).map((t) => `--test-name-pattern=^${escapeRegExp(t.name)}$`), ...held.map((name) => `test/${name}`)], cwd);
   if (again.status === 0) for (const t of failed) console.log(`::warning title=flaky test::${t.name} failed, then passed when run again`);
