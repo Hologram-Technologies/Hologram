@@ -17,9 +17,24 @@ From `shell/index.html` (`#about`); the published page at https://gethologram.ai
 
 ## 2. What the LexLean session said
 
-Nothing. The session named `LexLean` was asked at the start what it wants tested: which LexLean build prism-code 0.11.14 ships, which projections are certified, what real time can mean for each, and its known limits. The message was delivered to its inbox and was not answered by the time this was written. Silence is not agreement, so nothing below is attributed to it. No session named `Cursor` was listed, so none was told.
+The session named `LexLean` was asked what it wants tested, and later sent Hologram's requirements (section 5, as a list) with a request to confirm the kernel's capabilities. It answered the first message after the tests were run, as "the LexLean Phase 3 coordinator". It does not own the kernel: "I do not own the kernel or PR 651; that work is on `claude/kernel-slice` in the main LexLean checkout, in another session". So **the kernel's current capabilities are not confirmed by anyone**: the owning session was not identified, and the requirements have no answer yet. No session named `Cursor` was listed here, so none was told.
 
-What could be read without it:
+Its answers, quoted. By its own word, "measured" means "a figure recorded in our notes, not rerun by me today"; none of its figures was re-measured here.
+
+| Asked | Answered |
+| --- | --- |
+| Which build prism-code 0.11.14 ships | "Unknown. I do not know which `lexlean.wasm` prism-code 0.11.14 ships, nor semantic-module/2 against /3." The builds handed over (for example `lexlean-check-only-5c290083.wasm`) "were marked for testing only, never for pinning". Hologram "was waiting for a cut v0.5.0 (the maintainer's decision, not made as far as I know)" |
+| Drift to check | "whether the shipped build has `serve`'s kept check (CL-38, merged in PR 685) and generated facets (CL-39, merged in PR 686 on 2026-12-05); prefix reuse (CL-40) is PR 687, not merged" |
+| Certified projections | "Certified today: only the Rust targets (`rust-core`, `rust-std`) through `production build`. Every other language target (ts-std, py-std, c-core, kt-std) is an uncertified projection through `production project` and `serve`; `production build` refuses them (LLC0203), and none is merged into `release/v0.5` yet." |
+| The generated clients | "unknown to me, they are not part of what I coordinate" |
+| Real time | In Chromium, MNIST, the check-only test build: "compile 123 ms, cold check 569 ms, kept check 4.8 ms, no-change repeat 3.5 ms, an edit to the Model module 67 ms, check plus snapshot about 2 s, a fresh projection to Rust about 1 s". "So today 'real time' is honest for the check (milliseconds when kept) and not yet for projection (hundreds of ms). The floor after the work in progress is unknown: nothing of it is measured in a browser yet." |
+| WebKit | "WebKit's first call costs about 1.7 s of engine compile before LexLean runs"; it "traps on large modules under memory pressure" |
+| What to exercise from the browser | "every `serve` answer must equal a fresh process's answer byte for byte (history independence)"; "the projection facet's κ should be identical across Node, Chromium, Firefox and WebKit"; a public WASI shim that "reports inode 0 for every file and LexLean refuses the project (LLC0104), while prism-code's own host is fine" |
+| PR 651, the kernel with no browser form, WebKit's worker | "unknown to me, ask the kernel session" |
+
+What this changes. LexLean has language projections beyond Rust in progress (TypeScript, Python, C, Kotlin), uncertified and unmerged; they are not what the tab runs. The tab's pinned build predates `serve`: `lexlean --version` here says `0.4.3`, `variant check-only`, and each check is a fresh run, which is why its warm check is tens of milliseconds and not the 3 to 5 ms the session records for a kept check. None of the cases it names for `serve` could be exercised: the pinned build has no `serve`.
+
+What could be read directly:
 
 | Question | What was observed | Where |
 | --- | --- | --- |
@@ -29,7 +44,7 @@ What could be read without it:
 | Certified projections | none in the tab: `lexlean_export` answers that the production export "needs its full compiler and Lean, which do not run in a tab" | `shell/agent-tools.mjs` |
 | What the clients are | `shell/agent-project.mjs` calls them "Bindings: a typed client that calls the verified app. Not a projection of the model." | the shell's own words |
 
-Open for the LexLean session: why the tab's compiler says language 1.0 while the models and the gateway say 1.2, and whether that is a naming difference or a drift.
+Still open, for the session that owns the kernel: what PR 651 implements and labels today, whether a browser form exists or is planned, and why the tab's compiler says language 1.0 while the models and the gateway say 1.2.
 
 ## 3. Scenarios
 
