@@ -55,8 +55,9 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
 export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null, wrap }) {
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
-  // Trust in the project is read from the settings when it is needed, so a yes the person gives counts at once.
-  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null }, session, root, execFor, wrap });
+  // Trust and the granted models are read from the settings when they are needed, so a yes the person gives, or a
+  // model they grant, counts at once.
+  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [] }, session, root, execFor, wrap });
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {
@@ -65,6 +66,18 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
     }
     return out;
   };
+  // Undo a promote (a two-way door, HK-92): the live tree back to the one kept just before it, and each file the
+  // promote changed written back to the workspace (or removed), through its gated calls.
+  const undoPromote = async (undo, options) => {
+    const before = new Map([...walkLive()].map(([path, bytes]) => [path, bytes]));
+    const out = await s.branch.undoPromote(undo, options);
+    if (out.answer !== "apply") return out;
+    const after = walkLive();
+    for (const path of before.keys()) if (!after.has(path)) await workspace.delete(path).catch(() => null);
+    for (const [path, bytes] of after) if (before.get(path) !== bytes) await workspace.writeFile(path, bytes);
+    return out;
+  };
+  const walkLive = () => { const out = new Map(); const visit = (dir) => { for (const e of live.fs.readdir(dir, { withFileTypes: true })) { const at = `${dir}/${e.name}`; if (e.isDirectory()) visit(at); else out.set(at.slice(root.length + 1), live.fs.readFile(at)); } }; if (live.fs.exists(root)) visit(root); return out; };
   // `check` is the editor's LexLean (agent-lexlean.mjs editorCheck), over the person's own workspace, not the branch.
-  return { ai: Object.freeze({ ...s, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote }) }), live };
+  return { ai: Object.freeze({ ...s, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
 }

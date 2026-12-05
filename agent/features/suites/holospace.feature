@@ -201,6 +201,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with source are answered by the agent kernel, by HolospaceSource
 
+  @HK-92 @build
+  Scenario: A change that can be undone goes ahead at once; one that cannot waits for the person's fresh yes, with the host's own checks passed and a way that can be undone offered first; an agent never changes the frozen core
+    Given the model in app/src/HolospaceDoorProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with door are answered by the agent kernel, by HolospaceDoor
+
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs

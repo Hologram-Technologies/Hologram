@@ -1,0 +1,72 @@
+/* The surface preview in the editor: the IDE's own theme (its colours and font; a quiet light or dark one where the
+   page is shown without it), and Prism's components drawn in that theme, so a surface reads here as the app draws it
+   with prism.css. */
+:root {
+  color-scheme: light dark;
+  --fg: var(--vscode-foreground, #1f2328);
+  --muted: var(--vscode-descriptionForeground, #59636e);
+  --bg: var(--vscode-editor-background, #ffffff);
+  --raised: var(--vscode-editorWidget-background, #f6f8fa);
+  --line: var(--vscode-panel-border, #d1d9e0);
+  --hover: var(--vscode-list-hoverBackground, #eef1f4);
+  --focus: var(--vscode-focusBorder, #0969da);
+  --accent: var(--vscode-button-background, #0969da);
+  --on-accent: var(--vscode-button-foreground, #ffffff);
+  --second: var(--vscode-button-secondaryBackground, #e7ebef);
+  --on-second: var(--vscode-button-secondaryForeground, #1f2328);
+  --link: var(--vscode-textLink-foreground, #0969da);
+  --warn: var(--vscode-editorWarning-foreground, #9a6700);
+  --danger: var(--vscode-errorForeground, #cf222e);
+  --ok: var(--vscode-testing-iconPassed, #1a7f37);
+  --badge: var(--vscode-badge-background, #e7ebef);
+  --on-badge: var(--vscode-badge-foreground, #1f2328);
+  --font: var(--vscode-font-family, system-ui, -apple-system, "Segoe UI", sans-serif);
+  --size: var(--vscode-font-size, 13px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: var(--vscode-foreground, #e6edf3); --muted: var(--vscode-descriptionForeground, #9198a1); --bg: var(--vscode-editor-background, #0d1117);
+    --raised: var(--vscode-editorWidget-background, #151b23); --line: var(--vscode-panel-border, #3d444d); --hover: var(--vscode-list-hoverBackground, #1f2630);
+    --second: var(--vscode-button-secondaryBackground, #262c36); --on-second: var(--vscode-button-secondaryForeground, #e6edf3);
+    --badge: var(--vscode-badge-background, #262c36); --on-badge: var(--vscode-badge-foreground, #e6edf3);
+  }
+}
+body { margin: 0; font-family: var(--font); font-size: var(--size); color: var(--fg); background: var(--bg); }
+.bar { position: sticky; top: 0; z-index: 1; padding: 5px 16px; font-size: 12px; color: var(--muted); background: var(--raised); border-bottom: 1px solid var(--line); }
+.bar[data-tone="warn"] { color: var(--warn); }
+.bar[data-tone="q"] { color: var(--link); }
+.surface { padding: 20px 16px; }
+
+[data-surface-id] { cursor: default; }
+[data-surface-id]:hover { outline: 1px dashed var(--focus); outline-offset: 2px; }
+[data-selected] { outline: 2px solid var(--focus) !important; outline-offset: 2px; }
+
+[data-slot="page"] { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; }
+[data-slot="toolbar"] { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.6em; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; line-height: 1.5; }
+[data-slot="card"] { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+[data-slot="card"][data-variant="muted"] { background: transparent; }
+[data-slot="card-title"] { margin: 0; font-size: 1.1em; font-weight: 600; }
+[data-slot="card-description"], [data-slot="stat-label"], [data-slot="empty"] { color: var(--muted); }
+[data-slot="card-footer"], [data-slot="card-header"] { display: flex; gap: 8px; align-items: center; }
+[data-slot="list"] { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+[data-slot="list-item"] { padding: 8px 10px; border-radius: 8px; background: var(--hover); }
+[data-slot="button"] { justify-self: start; font: inherit; font-weight: 500; padding: 6px 14px; border-radius: 8px; border: 1px solid transparent; color: var(--on-accent); background: var(--accent); }
+[data-slot="button"][data-variant="secondary"], [data-slot="button"][data-variant="ghost"] { color: var(--on-second); background: var(--second); }
+[data-slot="button"][data-variant="outline"] { color: var(--fg); background: transparent; border-color: var(--line); }
+[data-slot="button"][data-variant="link"] { color: var(--link); background: transparent; text-decoration: underline; padding-inline: 0; }
+[data-slot="button"][data-variant="destructive"] { color: #fff; background: var(--danger); }
+[data-slot="badge"] { justify-self: start; display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 0.85em; color: var(--on-badge); background: var(--badge); }
+[data-slot="badge"][data-variant="outline"] { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+[data-slot="badge"][data-variant="success"] { color: #fff; background: var(--ok); }
+[data-slot="badge"][data-variant="destructive"] { color: #fff; background: var(--danger); }
+[data-slot="stat"] { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; }
+[data-slot="stat"][data-tone="success"] [data-slot="stat-value"] { color: var(--ok); }
+[data-slot="stat"][data-tone="destructive"] [data-slot="stat-value"] { color: var(--danger); }
+[data-slot="stat-value"] { font-size: 1.8em; font-weight: 600; letter-spacing: -0.01em; }
+[data-slot="alert"] { display: grid; gap: 4px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); }
+[data-slot="alert"][data-variant="destructive"] { border-color: var(--danger); }
+[data-slot="alert"][data-variant="success"] { border-color: var(--ok); }
+[data-slot="alert-title"] { font-weight: 600; }
+[data-slot="separator"] { border: 0; border-top: 1px solid var(--line); width: 100%; }

@@ -201,10 +201,18 @@ jobs:
       - name: Verify the boot app
         working-directory: home
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # Hologram's interface model, in ui/ (made by npx prism-code init): its screens as LexLean surfaces, projected
+      # into shell/ui-surfaces.mjs (shell/ui-sync.mjs; test/ui-surfaces.test.mjs holds the projection to the model).
+      - name: Build the interface model
+        working-directory: ui
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the interface model
+        working-directory: ui
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # build writes CONFORMANCE.md from model/ids.toml, also when it reuses a kept build; the committed bytes must be
       # that output (R1).
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md
+        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md
       # Kept only now, once every kernel is built, verified and its CONFORMANCE.md is the generated one: a build that
       # failed a gate is never kept. A pull request's are kept for that pull request alone (GitHub scopes a cache to
       # its branch); main's are what every later run starts from.

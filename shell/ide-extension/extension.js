@@ -274,17 +274,27 @@ function activate(context) {
 
   // ---- the Agent panel -------------------------------------------------------------------------------------------
   const pills = [];
+  // Cursor's model picker: Auto, then each model the person granted in the holospace's AI settings (Claude,
+  // Featherless's open models, any other), by name. The one picked goes with each request; the holospace calls it with
+  // its own key, in the secret worker, or refuses a name it has no grant for. Asked again whenever the panel shows,
+  // so a model granted a moment ago is there.
+  const pick = (m) => (typeof m.model === "string" && m.model !== "Auto" ? { model: m.model } : {});
+  const offerModels = async () => {
+    const list = await call("ai.models", {}).catch(() => []);
+    view?.webview.postMessage({ type: "models", models: (Array.isArray(list) ? list : []).map((x) => String(x.model)) });
+  };
   sub(vscode.window.registerWebviewViewProvider("holospace.agent", {
     resolveWebviewView(webviewView) {
       view = webviewView;
       panelReady = false; // a new webview says ready again
+      webviewView.onDidChangeVisibility?.(() => { if (webviewView.visible) offerModels(); });
       const { webview } = webviewView;
       webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, "media")] };
       const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
       webview.html = panelHtml({ nonce, cspSource: webview.cspSource, css: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", "panel.css")).toString(), js: webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", "panel.js")).toString() });
       webview.onDidReceiveMessage(async (m) => {
         try {
-          if (m.type === "ready") { panelReady = true; if (heldNew) { webview.postMessage(heldNew); heldNew = null; } webview.postMessage({ type: "pills", pills }); pills.length = 0; webview.postMessage({ type: "history", chats: context.globalState.get("holospace.chats", []) }); await refreshReview(); }
+          if (m.type === "ready") { panelReady = true; offerModels(); if (heldNew) { webview.postMessage(heldNew); heldNew = null; } webview.postMessage({ type: "pills", pills }); pills.length = 0; webview.postMessage({ type: "history", chats: context.globalState.get("holospace.chats", []) }); await refreshReview(); }
           else if (m.type === "send") {
             // A file named alone is one of `files`; any other @ mention goes as `context` (agent-mentions.mjs).
             // Problems are the IDE's own diagnostics, read here; the terminal's output is the holospace's, not ours.
@@ -297,8 +307,8 @@ function activate(context) {
             // A message the person spoke (voice) has its answer spoken too, by the holospace.
             const voice = m.voice === true;
             const result = m.mode === "ask"
-              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) })
-              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}) });
+              ? await call("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...pick(m) })
+              : await call("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...pick(m) });
             // A message sent now was handed to the run under way: it has no answer of its own.
             if (result?.steered === true) { webview.postMessage({ type: "steered", id: m.id }); return; }
             webview.postMessage({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -481,9 +491,92 @@ function activate(context) {
       vscode.window.showInformationMessage(picked.item.kind === "result" ? `Kept as a branch: ${out.changed.length} files changed. Review it before promoting.` : `Done: ${String(out.answer ?? "").slice(0, 120)}`);
     } catch (error) { vscode.window.showErrorMessage(`Not done: ${error?.message ?? error}`); }
   });
+  // ---- Surfaces: an interface as LexLean data, previewed live beside its module (docs/AGENTS-INSIDE.md section 8) --
+  // As Markdown's preview: Open Preview to the Side (Ctrl/Cmd+K V, or the editor title's button) on a surface module
+  // draws it in a panel beside the editor, again at every keystroke, saved or not, with the one renderer every surface
+  // is drawn by (media/surface-render.mjs, the shell's own, held equal by a test). When Q changes a surface, the
+  // preview follows Q's branch as each patch lands (and opens beside, the first time), marked as not yet kept. A click
+  // on an element selects its record in the module, so Ctrl/Cmd+L puts that element in a chat with Q.
+  const SURFACE = /\n {2}name: surface,\n {2}parameters: \[\],\n {2}result: \(List SurfaceElement\),\n/;
+  const isSurfaceDoc = (doc) => Boolean(doc?.uri) && typeof doc.getText === "function" && isLex(doc) && SURFACE.test(doc.getText().replace(/\r\n/g, "\n"));
+  const previews = new Map(); // path -> { panel, source }
+  const paintSurfaceContext = (editor) => vscode.commands.executeCommand("setContext", "holospace.surface", isSurfaceDoc(editor?.document));
+  if (vscode.window.onDidChangeActiveTextEditor) sub(vscode.window.onDidChangeActiveTextEditor(paintSurfaceContext));
+  paintSurfaceContext(vscode.window.activeTextEditor);
+  const docOf = (path) => vscode.workspace.textDocuments?.find((d) => relOf(d.uri) === path) ?? (relOf(vscode.window.activeTextEditor?.document.uri ?? {}) === path ? vscode.window.activeTextEditor.document : null);
+  function surfaceHtml(webview, nonce) {
+    const media = (f) => webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, "media", f)).toString();
+    const policy = `default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}' ${webview.cspSource}; img-src ${webview.cspSource} data:; font-src ${webview.cspSource};`;
+    return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${policy}">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<link rel="stylesheet" href="${media("surface-preview.css")}">\n<title>Preview</title>\n</head>\n<body>\n<header id="bar" class="bar" role="status"></header>\n<div id="surface" class="surface"></div>\n<script type="module" nonce="${nonce}" src="${media("surface-preview.mjs")}"></script>\n</body>\n</html>`;
+  }
+  function openPreview(path, { focus = false } = {}) {
+    let p = previews.get(path);
+    if (!p) {
+      const name = path.split("/").pop().replace(/\.lex\.tex$/, "");
+      const panel = vscode.window.createWebviewPanel("holospace.surface", `Preview ${name}`, { viewColumn: vscode.ViewColumn?.Beside ?? -2, preserveFocus: !focus },
+        { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, "media")] });
+      const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      panel.webview.html = surfaceHtml(panel.webview, nonce);
+      p = { panel, source: "editor", text: null, ready: false };
+      previews.set(path, p);
+      panel.onDidDispose?.(() => previews.delete(path));
+      panel.webview.onDidReceiveMessage(async (m) => {
+        if (m?.type === "ready") { p.ready = true; if (p.text !== null) panel.webview.postMessage({ type: "surface", text: p.text, source: p.source }); return; }
+        if (m?.type === "select" && typeof m.id === "string") await selectRecord(path, m.id);
+      });
+    }
+    return p;
+  }
+  const show = (path, text, source) => {
+    const p = previews.get(path);
+    if (!p) return;
+    p.text = text; p.source = source;
+    if (p.ready) p.panel.webview.postMessage({ type: "surface", text, source });
+  };
+  // The element's record in the module, selected and shown: what Ctrl/Cmd+L then adds to a chat.
+  async function selectRecord(path, id) {
+    const doc = docOf(path);
+    if (!doc) return;
+    const text = doc.getText();
+    const at = text.indexOf(`(record SurfaceElement {id := ${JSON.stringify(id)},`);
+    if (at < 0) return;
+    const end = text.indexOf("})", at) + 2;
+    const editor = await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn?.One ?? 1, preserveFocus: false });
+    const from = doc.positionAt(at), to = doc.positionAt(end);
+    editor.selection = new vscode.Selection(from, to);
+    editor.revealRange(new vscode.Range(from.line, from.character, to.line, to.character));
+  }
+  reg("holospace.surfacePreview", (uri) => {
+    const doc = uri ? docOf(relOf(uri)) : vscode.window.activeTextEditor?.document;
+    if (!isSurfaceDoc(doc)) { vscode.window.showInformationMessage("Open a surface module (a LexLean module whose definition is surface) to preview it."); return; }
+    const path = relOf(doc.uri);
+    openPreview(path, { focus: false });
+    show(path, doc.getText(), "editor");
+  });
+  // Every keystroke in a previewed module redraws it: the renderer changes only what changed, so it keeps up.
+  sub(vscode.workspace.onDidChangeTextDocument((ev) => {
+    const path = relOf(ev.document.uri);
+    if (path !== null && previews.has(path) && ev.contentChanges.length) show(path, ev.document.getText(), "editor");
+    if (ev.document === vscode.window.activeTextEditor?.document) paintSurfaceContext(vscode.window.activeTextEditor);
+  }));
+  // Q's patches, as they land on its branch: the preview draws the branch's module, marked as Q's and not yet kept.
+  async function followSurfaces(calls) {
+    for (const c of calls ?? []) {
+      if (c?.name !== "surface.patch" || c.answer !== "ok" || typeof c.result?.written !== "string") continue;
+      const path = c.result.written;
+      const text = await call("ai.read", { path }).catch(() => null);
+      if (typeof text !== "string") continue;
+      openPreview(path);
+      show(path, text, "q");
+    }
+  }
+
   // Progress from the holospace (the IDE host forwards { event: "ai", value } to this command): text as it streams and
   // each tool call as it happens, drawn at once in the panel.
-  reg("holospace.event", (value) => { if (value && Number.isSafeInteger(value.stream)) view?.webview.postMessage({ type: "stream", ...value }); });
+  reg("holospace.event", (value) => {
+    if (value && Number.isSafeInteger(value.stream)) view?.webview.postMessage({ type: "stream", ...value });
+    if (value?.kind === "calls") return followSurfaces(value.calls);
+  });
   return { call, refreshReview };
 }
 

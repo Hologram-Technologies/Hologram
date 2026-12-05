@@ -73,11 +73,12 @@
     "cite",
     "publish",
     "curate",
-    "source"
+    "source",
+    "door"
    ],
-   "blake3": "blake3:afab94fdf34ec75b7f5055fe10c369dca30ff69cc11ac6a88a4191afeb564c31",
-   "sha256": "sha256:98bd45dce07d1e610649ce10aac7cd0fedfa93f0e86da8479902faef990be71d",
-   "vectors": 366,
+   "blake3": "blake3:9968592c4f2815581003ff405bdc5385c70f84fa84cad20a384a915cb76a6cbe",
+   "sha256": "sha256:392593d7edb8bdfb6b4f38c1d044cc660fdca8035685a616236fb02b05a671cb",
+   "vectors": 383,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   },
   {
