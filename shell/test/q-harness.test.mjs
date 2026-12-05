@@ -195,6 +195,7 @@ test("helpers: Q starts an explorer and a designer in one turn, each on its own 
   assert.equal(out.answer, "The explorer found one surface; the designer's change waits for its check.");
   const started = out.calls.filter((c) => c.name === "agents.start").map((c) => c.result);
   assert.deepEqual(started.map((r) => [r.id, r.role, r.class, r.state]), [["explorer-1", "explorer", "read", "running"], ["designer-2", "designer", "write", "running"]]);
+  console.log(`helpers started in ${started.map((r) => r.startMs).join(", ")} ms`);
   for (const r of started) assert.ok(r.startMs < 200, `starting a helper took ${r.startMs} ms`);
   const waited = out.calls.find((c) => c.id === "w1").result;
   assert.deepEqual(waited.map((h) => [h.id, h.state, h.changed, h.answer]), [["explorer-1", "done", [], "One surface: HomeSurface."], ["designer-2", "done", [HOME], "Added."]]);

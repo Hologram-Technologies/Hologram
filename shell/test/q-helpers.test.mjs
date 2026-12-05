@@ -101,6 +101,7 @@ test("helpers: an explorer and a modeller; Q merges the modeller's checked LexLe
     const ms = Math.round(performance.now() - t0);
     assert.equal(out.answer, "Merged the modeller's Greeting, which checks; the broken module was not merged; the app checks.");
     const by = Object.fromEntries(out.calls.filter((c) => !c.within).map((c) => [c.id, c.result]));
+    console.log(`helpers started in ${["s1", "s2", "s3"].map((id) => by[id].startMs).join(", ")} ms`);
     for (const id of ["s1", "s2", "s3"]) assert.ok(by[id].startMs < 200, `${id} started in ${by[id].startMs} ms`);
     assert.deepEqual(by.w.map((x) => [x.id, x.state, x.changed]), [["explorer-1", "done", []], ["modeller-2", "done", ["app/app/src/Greeting.lex.tex"]], ["modeller-3", "done", ["app/app/src/Broken.lex.tex"]]]);
     assert.deepEqual(by.m1, { id: "modeller-2", answer: "keep", merged: ["app/app/src/Greeting.lex.tex"] });
