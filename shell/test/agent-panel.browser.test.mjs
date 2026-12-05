@@ -110,6 +110,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#agent-keys button[data-key=featherless]");
       await page.waitForFunction(() => /featherless removed/.test(document.getElementById("agent-status").textContent));
       assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, []);
+      // The model in the tab (agent-local-chat.mjs): granted with no key, its size said; no key is offered for it.
+      assert.ok(!(await page.$$eval("#agent-key-provider option", (o) => o.map((x) => x.value))).includes("local"));
+      await page.selectOption("#agent-model-provider", "local");
+      assert.equal(await page.inputValue("#agent-model-id"), "qwen2.5-coder-1.5b-instruct");
+      await page.click("#agent-model-form button[type=submit]");
+      await page.waitForFunction(() => /runs in this tab: its 986 MB are fetched once/.test(document.getElementById("agent-status").textContent));
+      assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, [{ model: "qwen2.5-coder-1.5b-instruct", provider: "local", secret: null, providerClass: "local" }]);
       // Publishing: an IPFS node that is not loopback over plain HTTP is refused; a loopback one is kept, then dropped.
       await page.fill("#agent-ipfs-api", "http://ipfs.example:5001");
       await page.click("#agent-ipfs-form button[type=submit]");

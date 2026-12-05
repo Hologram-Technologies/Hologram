@@ -15,6 +15,7 @@ import { githubTarget } from "./prism-github.mjs";
 import { BRIDGE_PORT } from "./agent-bridge.mjs";
 import { renderSurface } from "./surface-render.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
+import { LOCAL_CHAT } from "./agent-local-chat.mjs";
 import { labelOf } from "./store.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 export { bridgeLink } from "./agent-bridge.mjs";
@@ -30,7 +31,11 @@ export const PROVIDERS = Object.freeze({
   openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
   gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
   featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] },
+  // The model that runs in this tab (agent-local-chat.mjs): no key, no host; granting it is the yes to fetch it once.
+  local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model] },
 });
+/** The providers a key is sealed for: every one but the model in the tab, which needs none. */
+export const KEYED = Object.freeze(Object.keys(PROVIDERS).filter((name) => !PROVIDERS[name].local));
 const CLASSES = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 /** Cursor's run modes, by the names the exec word takes (agent-grants.mjs holds the setting to these four). */
 const RUN_MODES = [["ask", "only when you say Run"], ["allowlist", "at once when listed below; else ask"], ["auto", "at once while off the network; else ask"], ["everything", "at once, always"]];
@@ -112,6 +117,8 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
     $("agent-model-id")?.setAttribute("placeholder", p.models[0] ?? "model name");
     if ((settings.secrets ?? []).includes(value("agent-model-provider")) && $("agent-model-key")) $("agent-model-key").value = value("agent-model-provider");
+    // The model in the tab is one model, with no key and no provider class to choose.
+    if (p.local && $("agent-model-id")) $("agent-model-id").value = p.models[0];
   };
 
   const submit = {
@@ -132,6 +139,12 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     // Models: which may be called, through which key, at which provider class.
     "agent-model-form": async () => {
       const model = value("agent-model-id").trim();
+      if (PROVIDERS[value("agent-model-provider")]?.local) {
+        const others = settings.models.filter((m) => m.model !== LOCAL_CHAT.model);
+        await save({ ...settings, models: [{ model: LOCAL_CHAT.model, provider: "local", secret: null, providerClass: "local" }, ...others] }, `${LOCAL_CHAT.name} runs in this tab: its ${Math.round(LOCAL_CHAT.size / 1e6)} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.`);
+        $("agent-model-id").value = "";
+        return;
+      }
       if (!model || !value("agent-model-key")) return tell("Not granted: a model needs its name and a key.");
       const others = settings.models.filter((m) => m.model !== model);
       await save({ ...settings, models: [...others, { model, provider: value("agent-model-provider"), secret: value("agent-model-key"), providerClass: value("agent-model-class") }] }, `${model} may be called in this holospace.`);

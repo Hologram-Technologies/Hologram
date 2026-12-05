@@ -23,8 +23,10 @@ test("the AI settings screen is drawn from the model: its sections in Cursor's o
   for (const id of ["agent-limits", "agent-key-form", "agent-model-form", "agent-mcp-form", "agent-web-form", "agent-search-form", "agent-ipfs-form", "agent-github-form", "agent-key-provider", "agent-key-name", "agent-key-value", "agent-model-provider", "agent-model-id", "agent-model-key", "agent-model-class", "agent-allowed", "agent-run-mode", "agent-allowlist", "agent-privacy", "agent-budget", "agent-search-provider", "agent-search-key", "agent-ipfs-api", "agent-ipfs-clear", "agent-github-repo", "agent-github-token"]) assert.ok(ids.has(id), id);
   // The providers offered are exactly those the panel knows how to key (agent-panel.mjs PROVIDERS): one list, held to the other.
   const offered = (select) => settings.filter((e) => e.parent === select).map((e) => e.action);
-  return import("../agent-panel.mjs").then(({ PROVIDERS }) => {
-    assert.deepEqual(offered("agent-key-provider"), Object.keys(PROVIDERS));
+  // A key is sealed for every provider but the model in the tab, which needs none and is granted as a model.
+  return import("../agent-panel.mjs").then(({ PROVIDERS, KEYED }) => {
+    assert.deepEqual(offered("agent-key-provider"), KEYED);
     assert.deepEqual(offered("agent-model-provider"), Object.keys(PROVIDERS));
+    assert.ok(PROVIDERS.local?.local && !KEYED.includes("local"));
   });
 });

@@ -78,7 +78,7 @@ export async function openPinned({ kernels, store, fetch = globalThis.fetch, app
  * label, written once and checked by its size after (a browser may keep a large Blob in temporary storage it cannot
  * read back); a Blob of the bytes where there is no OPFS.
  */
-async function modelFile(bytes, label) {
+export async function modelFile(bytes, label) {
   const root = await globalThis.navigator?.storage?.getDirectory?.().catch(() => null);
   if (!root) return new Blob([bytes]);
   try {
