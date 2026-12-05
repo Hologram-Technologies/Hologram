@@ -11143,7 +11143,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       if (nextKey && held2.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
       nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
-    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
+    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: m.provider === "local" ? `${m.model} (in this tab, no key, nothing leaves this device)` : `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
     const set = (id, v) => {
       if ($(id)) $(id).value = v;
     };

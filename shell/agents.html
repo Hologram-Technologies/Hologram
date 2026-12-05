@@ -142,7 +142,8 @@
   #link button#link-yes { background: var(--text); color: var(--bg); }
   #status { margin-left: auto; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #chat { width: min(47.5rem, 100% - 2rem); flex: 1 1 0; min-height: 0; margin: 0 auto; border: 0; background: var(--bg); }
-  #settings { position: fixed; inset: 0 0 0 17rem; overflow: auto; padding: 1rem 1.5rem 3rem; background: var(--bg); }
+  /* Above the chat's floating pickers (#where.floating, z-index 2), which drew over the Keys row and took its clicks. */
+  #settings { position: fixed; inset: 0 0 0 17rem; z-index: 3; overflow: auto; padding: 1rem 1.5rem 3rem; background: var(--bg); }
   #settings[hidden] { display: none; }
   #settings h2 { margin: 1.25rem 0 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--line); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
   #settings h3 { margin: 0.75rem 0 0.25rem; font-size: 0.875rem; }
