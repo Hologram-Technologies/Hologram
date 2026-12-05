@@ -264,6 +264,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           assert.match(await page.textContent('.aside-session [data-surface-id="session-env"]'), /hologram/);
           assert.match(await page.textContent('.aside-session [data-surface-id="session-outputs"]'), /AiSettingsSurface/);
           await page.click(".aside-tab.active .x");
+          await page.click('.aside-tab [role=tab]:has-text("Preview")');
           await page.waitForSelector(".aside-surface");
           // Ctrl+Shift+D, the key the menu's model gives Changes: Q's branch as a diff, each hunk named by its κ-label.
           await page.click(".aside-path");
@@ -284,6 +285,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         steps.first.push(ran.first); steps.read.push(readMs); steps.patch.push(patchMs); steps.check.push(checkMs); steps.total.push(ran.total);
       }
       // Pointing Q at a part of the preview names that element to the chat: its module as a pill, its id in a line.
+      await page.click('.aside-tab [role=tab]:has-text("Preview")');
+      await page.waitForSelector(".aside-surface [data-surface-id]");
       await page.click('#aside [aria-label="Point Q at a part of the screen"]');
       assert.equal(await page.getAttribute('#aside [aria-label="Point Q at a part of the screen"]', "aria-pressed"), "true");
       await page.click('.aside-surface [data-surface-id="agents"]');
