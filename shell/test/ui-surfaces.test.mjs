@@ -30,3 +30,14 @@ test("the AI settings screen is drawn from the model: its sections in Cursor's o
     assert.ok(PROVIDERS.local?.local && !KEYED.includes("local"));
   });
 });
+
+// A key pasted while the form names another provider (found in the built-in browser: a Featherless key sealed as
+// "anthropic") is told apart by its prefix, and not sealed there.
+test("a key that is plainly another provider's is known by its prefix", async () => {
+  const { keyOwner } = await import("../agent-panel.mjs");
+  assert.equal(keyOwner("sk-ant-api03-abc"), "anthropic");
+  assert.equal(keyOwner(`rc_${"0a".repeat(32)}`), "featherless");
+  assert.equal(keyOwner("AIzaSyExample"), "gemini");
+  assert.equal(keyOwner("sk-proj-abc"), "openai");
+  assert.equal(keyOwner("sk-panel-test-not-real-0123456789"), null, "a key with no plain owner is the form's to name");
+});

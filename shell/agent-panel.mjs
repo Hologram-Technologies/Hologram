@@ -34,6 +34,9 @@ export const PROVIDERS = Object.freeze({
   // The model that runs in this tab (agent-local-chat.mjs): no key, no host; granting it is the yes to fetch it once.
   local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model] },
 });
+/** The provider whose key this plainly is, by the prefix each writes its keys with, or null where it is not plain. */
+const KEY_PREFIXES = Object.freeze([["anthropic", /^sk-ant-/], ["featherless", /^rc_[0-9a-f]{16,}$/], ["gemini", /^AIza/], ["openai", /^sk-proj-/]]);
+export const keyOwner = (key) => KEY_PREFIXES.find(([, shape]) => shape.test(String(key).trim()))?.[0] ?? null;
 /** The providers a key is sealed for: every one but the model in the tab, which needs none. */
 export const KEYED = Object.freeze(Object.keys(PROVIDERS).filter((name) => !PROVIDERS[name].local));
 const CLASSES = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
@@ -129,6 +132,11 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       const typed = value("agent-key-value");
       $("agent-key-value").value = ""; // the key leaves the page's field at once, whatever happens next
       if (!typed) return tell("Not kept: no key was typed.");
+      // A key that is plainly another provider's (each writes its keys with a prefix of its own) is not sealed for this
+      // one, where it would be sent to the wrong host and never work. Found in the built-in browser: a Featherless key
+      // pasted while the form still said Anthropic was sealed as "anthropic".
+      const owner = keyOwner(typed);
+      if (owner && owner !== provider) return tell(`Not kept: that looks like a ${PROVIDERS[owner].label} key, and the provider chosen is ${p.label}. Choose ${PROVIDERS[owner].label} and paste it again.`);
       try {
         await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed });
         // The model form turns to the provider just keyed, so its models are offered next.

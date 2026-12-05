@@ -10881,6 +10881,8 @@ var PROVIDERS2 = Object.freeze({
   // The model that runs in this tab (agent-local-chat.mjs): no key, no host; granting it is the yes to fetch it once.
   local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model] }
 });
+var KEY_PREFIXES = Object.freeze([["anthropic", /^sk-ant-/], ["featherless", /^rc_[0-9a-f]{16,}$/], ["gemini", /^AIza/], ["openai", /^sk-proj-/]]);
+var keyOwner = (key) => KEY_PREFIXES.find(([, shape]) => shape.test(String(key).trim()))?.[0] ?? null;
 var KEYED = Object.freeze(Object.keys(PROVIDERS2).filter((name) => !PROVIDERS2[name].local));
 var CLASSES2 = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 var EMPTY = Object.freeze({ schema: SETTINGS_SCHEMA, models: [], privacy: "private", allowed: "write", budget: { perDay: 2e5 }, mcp: [], secrets: [] });
@@ -10974,6 +10976,8 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       const typed2 = value("agent-key-value");
       $("agent-key-value").value = "";
       if (!typed2) return tell("Not kept: no key was typed.");
+      const owner = keyOwner(typed2);
+      if (owner && owner !== provider) return tell(`Not kept: that looks like a ${PROVIDERS2[owner].label} key, and the provider chosen is ${p.label}. Choose ${PROVIDERS2[owner].label} and paste it again.`);
       try {
         await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed2 });
         $("agent-model-provider").value = provider;
@@ -11295,5 +11299,6 @@ export {
   PROVIDERS2 as PROVIDERS,
   agentPanel,
   bridgeLink,
+  keyOwner,
   secrets as secretsOf
 };
