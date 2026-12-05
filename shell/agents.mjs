@@ -295,6 +295,9 @@ async function fromPanel(m) {
     } else if (m.type === "review") await review();
     else if (m.type === "keepAll" || m.type === "undoAll") {
       const files = await door("ai.review", {});
+      // Keeping is a two-way door: the live files are kept by their label before the first is accepted, so Undo puts
+      // back exactly what was there.
+      const before = m.type === "keepAll" ? (await door("ai.snapshotLive", {}).catch(() => null))?.undo ?? null : null;
       for (const f of files) await door("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" });
       // What the person kept goes to their own stored project, where the editor behind the IDE link and the panel's
       // File tab read it. Keeping a file puts it in the session's live tree (agent-review.mjs); the stored project is
@@ -307,15 +310,16 @@ async function fromPanel(m) {
           if (bytes === null) await project.space.workspace.delete(f.path).catch(() => null);
           else await project.space.workspace.writeFile(f.path, typeof bytes === "string" ? enc.encode(bytes) : bytes);
         }
-        const kept = await door("ai.promote", { accept: true }).catch(() => null);
-        // Keeping is a two-way door: the panel offers Undo, which puts the files back as they were just before.
-        state.undo = kept?.undo ?? null;
+        await door("ai.promote", { accept: true }).catch(() => null);
+        state.undo = before;
         post({ type: "kept", undo: Boolean(state.undo) });
-      } else if (m.type === "undoKeep" && state.undo) {
-        const undo = state.undo; state.undo = null;
-        await door("ai.undoPromote", { undo, accept: true }).catch(() => null);
-        post({ type: "kept", undo: false });
       }
+      await review();
+    } else if (m.type === "undoKeep") {
+      // The person's Undo after Keep all: the live tree, and their stored project, back to the snapshot taken before.
+      const undo = state.undo; state.undo = null;
+      if (undo) await door("ai.undoPromote", { undo, accept: true }).catch(() => null);
+      post({ type: "kept", undo: false });
       await review();
     } else if (m.type === "trust") { if (state.open) { await door("ai.trustProject", { trust: m.answer === true }).catch(() => null); await commands(); } }
     else if (m.type === "stop") await door("ai.stop", {}).catch(() => null);

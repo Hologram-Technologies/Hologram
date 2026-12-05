@@ -93,3 +93,20 @@ test("a promote is a two-way door: the person's Undo puts the live tree back exa
   const { TOOLS } = await import("../agent-tools.mjs");
   assert.ok(!Object.keys(TOOLS).some((name) => /undo|promote/.test(name)), "no tool of Q's undoes or promotes: the person does");
 });
+
+test("a Keep that accepts file by file is undone to the snapshot taken before it", async () => {
+  const live = createVfs();
+  live.fs.mkdir("/workspace/app/src", { recursive: true });
+  live.fs.writeFile("/workspace/prism.toml", '[application]\nname = "habits"\n');
+  live.fs.writeFile("/workspace/app/src/App.lex.tex", "before\n");
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "keep" });
+  const before = await branch.snapshot();
+  // As the review's Keep does: each accepted file lands in the live tree.
+  live.fs.writeFile("/workspace/app/src/App.lex.tex", "kept\n");
+  live.fs.writeFile("/workspace/app/src/Added.lex.tex", "added\n");
+  const undone = await branch.undoPromote(before);
+  assert.equal(undone.answer, "apply");
+  assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/App.lex.tex")), "before\n");
+  assert.equal(live.fs.exists("/workspace/app/src/Added.lex.tex"), false);
+});

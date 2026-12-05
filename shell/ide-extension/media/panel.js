@@ -241,11 +241,13 @@
     const [ic, verb] = TOOL[c.name] ?? (c.name?.startsWith("prism.") ? ["shield", `Ran ${c.name}`] : c.name?.startsWith("mcp.") ? ["cube", c.name] : ["term", c.name]);
     const what = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.name ?? c.input?.query ?? "";
     if (c.answer === "running") return [el("div", { class: "tool" }, icon(ic), el("span", { class: "name shimmer", text: `${verb}${what ? ` ${what}` : ""}` }))];
-    const ok = c.answer === "ok";
+    // Allowed by the tool word, and still refused by the tool itself (the source rule, the frozen core): said as refused.
+    const failed = c.answer === "ok" && c.result && typeof c.result === "object" && typeof c.result.error === "string";
+    const ok = c.answer === "ok" && !failed;
     const target = c.input?.command ?? c.input?.path ?? c.input?.dir ?? c.input?.pattern ?? c.input?.name ?? "";
-    const detail = ok ? (c.result?.report ? (c.result.report.ok ? "passed" : `failed · ${c.result.report.diagnostics?.length ?? 0} diagnostics`) : "") : (c.answer === "ask" ? "waiting for you" : `refused by the kernel: ${c.answer}`);
+    const detail = failed ? `refused: ${String(c.result.message ?? c.result.error).slice(0, 160)}` : ok ? (c.result?.report ? (c.result.report.ok ? "passed" : `failed · ${c.result.report.diagnostics?.length ?? 0} diagnostics`) : "") : (c.answer === "ask" ? "waiting for you" : `refused by the kernel: ${c.answer}`);
     const body = el("div", { class: "tool-body", hidden: true, text: JSON.stringify(c.result ?? c.answer, null, 2).slice(0, 4000) });
-    const row = el("button", { class: `tool${ok ? "" : " refused"}`, "aria-expanded": "false", on: { click: () => { body.hidden = !body.hidden; row.setAttribute("aria-expanded", String(!body.hidden)); } } }, icon(ic), el("span", { class: "name", text: `${verb}${target ? ` ${target}` : ""}` }), el("span", { class: "detail", text: detail }));
+    const row = el("button", { class: `tool${ok ? "" : " refused"}`, "aria-expanded": "false", on: { click: () => { body.hidden = !body.hidden; row.setAttribute("aria-expanded", String(!body.hidden)); } } }, icon(ic), el("span", { class: "name", text: `${failed ? `Not ${verb.toLowerCase()}` : verb}${target ? ` ${target}` : ""}` }), el("span", { class: "detail", text: detail }));
     return [row, body];
   }
   /** A call the kernel answered ask: Cursor's approval card, Run or Skip, for the person. */
