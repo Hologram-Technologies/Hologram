@@ -105,7 +105,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   // s.nelems") on its first builds, so React's pre-bundling fails there; esbuild-wasm's browser build passes 50 large
   // transforms in the same engine, in a page and in a worker. Run, and reported as to do, until it is seen on Safari
   // itself (Phase 3).
-  const todo = name === "webkit" ? "esbuild-wasm's Go runtime aborts in this WebKit build (Go allocator invariant)" : undefined;
+  // On Linux the same WebKit passes (Playwright's image, 2026-12-02): the abort is of the Windows build alone.
+  const todo = name === "webkit" && process.platform === "win32" ? "esbuild-wasm's Go runtime aborts in Playwright's WebKit for Windows (Go allocator invariant)" : undefined;
   test(`${name}: Vite React installs, starts, and Fast Refresh keeps a component's state across an edit`, { skip: !witness && "set VITE_WITNESS=1 to install Vite from the registry", todo, timeout: 300000 }, async (t) => {
     const browser = await playwright[name].launch();
     try {
