@@ -1,6 +1,8 @@
 name: shell test
-# The shell's tests, from shell/. Runs when the shell, the plan or this workflow changes; a change to the shell's
-# documents alone runs nothing.
+# The shell's tests, from shell/. A push to main runs it when the shell, the plan or this workflow changes; a pull
+# request always runs it, since its `qualification` job is the check a ruleset requires, and a workflow a path filter
+# never started would leave that check waiting. The shell's tests read files outside shell/ too (the kernels' pins,
+# the workflows). A run on inputs a run already passed whole costs only its plan (.github/ci-kappa.mjs).
 #
 # What a run costs is decided before it costs anything (the `plan` job, .github/ci-plan.sh, after
 # UOR-Foundation/lexlean's): a draft pull request, or one into a branch other than main, runs the Node tests alone; a
@@ -12,7 +14,6 @@ on:
     paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/workflows/shell-test.yml"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/workflows/shell-test.yml"]
   workflow_dispatch:
 permissions:
   contents: read
