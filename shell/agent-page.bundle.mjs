@@ -16197,10 +16197,12 @@ var sameBytes = (a, b) => {
 async function mirrorOf(workspace, { root = "/workspace", limit = 2e4 } = {}) {
   const live = createVfs();
   live.fs.mkdir(root, { recursive: true });
-  const read = /* @__PURE__ */ new Map();
-  for (const entry of await walk(workspace, { path: "", limit })) {
-    if (entry.dir || entry.path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part))) continue;
-    if ((entry.size ?? 0) > FILE_MOST2) continue;
+  const wanted = (await walk(workspace, { path: "", limit })).filter((entry) => !entry.dir && !entry.path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part)) && (entry.size ?? 0) <= FILE_MOST2);
+  const first = /* @__PURE__ */ new Map();
+  for (const entry of wanted) if (entry.label && !first.has(entry.label)) first.set(entry.label, entry.path);
+  const together = first.size > 1 && typeof workspace.readFiles === "function" ? await workspace.readFiles([...first.values()]) : null;
+  const read = new Map(together ? [...first].filter(([, path]) => together.has(path)).map(([label, path]) => [label, together.get(path)]) : []);
+  for (const entry of wanted) {
     const at = `${root}/${entry.path}`, dir = at.slice(0, at.lastIndexOf("/"));
     if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
     let bytes = entry.label ? read.get(entry.label) : void 0;

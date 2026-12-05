@@ -76,6 +76,18 @@ export function storeFolder(store, name) {
     if (kind !== "fs") refuse("fs.request", `unknown request ${kind}`);
     await load();
     if (op === "stat") return nodes.get(path) ? { dir: false, size: nodes.get(path).size, label: nodes.get(path).label } : isFolder(path) ? { dir: true, size: 0 } : null;
+    if (op === "readAll") {
+      // Many files in one request: the tag is read once for all of them, where a read of each alone reads it each
+      // time (8 ms in Firefox, 15 ms in WebKit: docs/SELF-EDIT-STRESS.md), and files with the same bytes, which have
+      // one label, are read from the store once. Each is still re-derived from its bytes by the store. A path that is
+      // not a file is answered null.
+      const asked = Array.isArray(files) ? files : [];
+      const labels = [...new Set(asked.map((at) => nodes.get(at)?.label).filter(Boolean))];
+      const held = new Map();
+      let next = 0;
+      await Promise.all(Array.from({ length: Math.min(16, labels.length) }, async () => { while (next < labels.length) { const label = labels[next++]; held.set(label, await store.getBlob(label)); } }));
+      return asked.map((at) => { const node = nodes.get(at); return [at, node ? held.get(node.label).slice().buffer : null]; });
+    }
     if (op === "list") {
       if (!isFolder(path)) return null;
       const prefix = path === "" ? "" : `${path}/`;

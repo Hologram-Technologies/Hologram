@@ -197,6 +197,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const s = await opened(name, t);
     try {
       const { page, chat } = s;
+      github.files = 0;
       const first = await s.choose();
       // From the site itself, by content: the index names each file's label, and each distinct label was fetched once
       // from this origin and held to itself. No other host was asked.
@@ -222,9 +223,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const files = (await ws.tree("")).filter((e) => !e.dir && e.label).slice(0, 100);
         const timed = async (work) => { const from = performance.now(); for (const f of files) await work(f); return Math.round((performance.now() - from) / files.length * 10) / 10; };
         const together = async () => { const from = performance.now(); await Promise.all(files.map((f) => ws.readFile(f.path))); return Math.round((performance.now() - from) / files.length * 10) / 10; };
-        return { n: files.length, workspaceRead: await timed((f) => ws.readFile(f.path)), storeBlob: await timed((f) => home.h.store.getBlob(f.label)), storeTag: await timed(() => home.h.store.getTag("self-edit", "none")), workspaceReadTogether: await together(), stat: await timed((f) => ws.stat(f.path)) };
+        return { n: files.length, workspaceRead: await timed((f) => ws.readFile(f.path)), storeBlob: await timed((f) => home.h.store.getBlob(f.label)), storeTag: await timed(() => home.h.store.getTag("self-edit", "none")), workspaceReadTogether: await together(), storeBlobTogether: await (async () => { const from = performance.now(); await Promise.all(files.map((f) => home.h.store.getBlob(f.label))); return Math.round((performance.now() - from) / files.length * 10) / 10; })(), stat: await timed((f) => ws.stat(f.path)) };
       });
-      t.diagnostic(`${name}: one read, ms each over ${cost.n} files: through the workspace ${cost.workspaceRead}; the store by label ${cost.storeBlob}; the store's tag ${cost.storeTag}; a stat ${cost.stat}; workspace reads asked together ${cost.workspaceReadTogether}`);
+      t.diagnostic(`${name}: one read, ms each over ${cost.n} files: through the workspace ${cost.workspaceRead}; the store by label ${cost.storeBlob}; the store's tag ${cost.storeTag}; a stat ${cost.stat}; workspace reads asked together ${cost.workspaceReadTogether}; store reads by label asked together ${cost.storeBlobTogether}`);
 
       // 1. One small change to the interface, ROUNDS times: read the surface, patch one word, check the project.
       const steps = { first: [], read: [], patch: [], drawn: [], check: [], total: [], keep: [] };
