@@ -1,0 +1,149 @@
+// Skills Q learns (docs/Q-HARNESS.md, feature 2): a skill is a LexLean module of the project's model,
+// app/src/<Name>Skill.lex.tex, saying when it applies (its words, and goals it must and must not match: its own
+// acceptance vectors) and the steps it takes, each a tool call. Hermes Agent keeps a learned skill as a Markdown file a
+// model wrote and scans; here it is a model module written by one fixed writer, checked and built with its project
+// before it is kept, and every step it takes is a tool call the kernel decides again each time it runs.
+//
+// As with surfaces, the module's text is the skill: `writeSkill` writes one canonical form, `readSkill` reads only
+// that form back.
+
+const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
+const MODULE = /^[A-Z][A-Za-z0-9]{0,40}Skill$/;
+const WORD = /^[a-z][a-z0-9-]{1,23}$/;
+const VAR = /\{\{([a-z][a-z0-9]{0,23})\}\}/g;
+
+/** A LexLean string literal, as surface.mjs writes one. */
+function literal(s) {
+  if (/[\u0000-\u0009\u000b-\u001f\u007f]/.test(s)) refuse("skill.text", "a skill's text holds no control character but a line break");
+  return `"${s.replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\n/g, "\\n")}"`;
+}
+const unliteral = (s) => s.replace(/\\(["\\n])/g, (_, c) => (c === "n" ? "\n" : c));
+
+/** Checks a skill: { module, when, words, steps: [{ tool, input }], examples: [{ goal, applies }] }. Gives it. */
+export function checkSkill(skill) {
+  if (!MODULE.test(skill?.module ?? "")) refuse("skill.module", `${JSON.stringify(skill?.module)} is not a skill's module name (a capital, then letters and digits, ending Skill)`);
+  if (typeof skill.when !== "string" || !skill.when.trim() || skill.when.length > 300) refuse("skill.when", "a skill says when it applies, in up to 300 characters");
+  if (!Array.isArray(skill.words) || skill.words.length < 1 || skill.words.length > 12 || !skill.words.every((w) => WORD.test(w))) refuse("skill.words", "a skill has 1 to 12 lower-case words it applies to");
+  if (!Array.isArray(skill.steps) || skill.steps.length < 1 || skill.steps.length > 24) refuse("skill.steps", "a skill takes 1 to 24 steps");
+  for (const s of skill.steps) {
+    if (!/^[a-z][a-z0-9_.-]{0,47}$/.test(s?.tool ?? "") || s.tool === "skill.run") refuse("skill.steps", `${JSON.stringify(s?.tool)} is not a step a skill may take`);
+    if (typeof s.input !== "string") refuse("skill.steps", "a step's input is its JSON text");
+    try { JSON.parse(s.input.replace(VAR, "x")); } catch { refuse("skill.steps", `${s.tool}'s input is not JSON`); }
+  }
+  if (!Array.isArray(skill.examples) || !skill.examples.some((e) => e.applies) || !skill.examples.some((e) => !e.applies)) refuse("skill.examples", "a skill has goals it applies to and goals it does not");
+  for (const e of skill.examples) if (typeof e.goal !== "string" || !e.goal || typeof e.applies !== "boolean") refuse("skill.examples", "an example is a goal and whether the skill applies");
+  const failing = skill.examples.filter((e) => applies(skill, e.goal) !== e.applies);
+  if (failing.length) refuse("skill.examples", `the skill's words do not answer its own examples: ${failing.map((e) => JSON.stringify(e.goal)).join(", ")}`);
+  return skill;
+}
+
+/** The goal's words, lower case. */
+const wordsOf = (goal) => new Set(String(goal ?? "").toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
+
+/** Whether a skill applies to a goal: every one of its words is in it. */
+export function applies(skill, goal) {
+  const have = wordsOf(goal);
+  return skill.words.every((w) => have.has(w));
+}
+
+/** The variables a skill's steps take: {{name}} in any input. */
+export const variablesOf = (skill) => [...new Set(skill.steps.flatMap((s) => [...s.input.matchAll(VAR)].map((m) => m[1])))].sort();
+
+/** A skill's steps with its variables given, as tool calls. A variable not given is refused. */
+export function stepsWith(skill, vars = {}) {
+  return skill.steps.map((s, i) => {
+    const text = s.input.replace(VAR, (_, name) => {
+      if (typeof vars[name] !== "string") refuse("skill.vars", `the skill needs ${name}`);
+      return JSON.stringify(vars[name]).slice(1, -1);
+    });
+    return { id: `step-${i + 1}`, name: s.tool, input: JSON.parse(text) };
+  });
+}
+
+/** The module's text, in LexLean's one canonical spelling. */
+export function writeSkill(skill) {
+  checkSkill(skill);
+  const list = (type, items) => items.reduceRight((rest, item) => `(cons ${item} ${rest})`, `(nil ${type})`);
+  const steps = list("SkillStep", skill.steps.map((s) => `(record SkillStep {tool := ${literal(s.tool)}, input := ${literal(s.input)}})`));
+  const examples = list("SkillExample", skill.examples.map((e) => `(record SkillExample {goal := ${literal(e.goal)}, applies := ${e.applies ? 1 : 0}})`));
+  const words = list("String", skill.words.map(literal));
+  const def = (name, result, body) => ["definition{", `  name: ${name},`, "  parameters: [],", `  result: ${result},`, `  body: ${body}`, "}"].join("\n");
+  return [
+    `\\begin{lexlean}{${skill.module}}`,
+    "\\useglossary{lexlean.std.bool@1.2.0}",
+    "\\useglossary{lexlean.std.nat@1.2.0}",
+    "\\useglossary{prism.arch@1.0.0}",
+    "\\title{Text application model}",
+    "\\begin{semanticmodule}",
+    "structure{\n  name: SkillStep,\n  type_parameters: [],\n  parameters: [],\n  fields: [\n    {name: tool, type: String},\n    {name: input, type: String}\n  ]\n}",
+    "",
+    "structure{\n  name: SkillExample,\n  type_parameters: [],\n  parameters: [],\n  fields: [\n    {name: goal, type: String},\n    {name: applies, type: Nat}\n  ]\n}",
+    "",
+    def("when", "String", literal(skill.when)),
+    "",
+    def("words", "(List String)", words),
+    "",
+    def("steps", "(List SkillStep)", steps),
+    "",
+    def("examples", "(List SkillExample)", examples),
+    "\\end{semanticmodule}",
+    "\\end{lexlean}",
+    "",
+  ].join("\n");
+}
+
+const STRING = String.raw`"(?:[^"\\]|\\.)*"`;
+const body = (src, name) => new RegExp(String.raw`\n  name: ${name},\n  parameters: \[\],\n  result: [^\n]+,\n  body: ([^\n]*)\n`).exec(src)?.[1] ?? refuse("skill.form", `no ${name} in the writer's form`);
+const strings = (text) => [...text.matchAll(new RegExp(STRING, "g"))].map((m) => unliteral(m[0].slice(1, -1)));
+
+/** Reads a module `writeSkill` wrote. Anything else is refused. */
+export function readSkill(text) {
+  const src = String(text ?? "").replace(/\r\n/g, "\n");
+  const module = /^\\begin\{lexlean\}\{([A-Za-z0-9]+)\}/.exec(src)?.[1] ?? refuse("skill.form", "not a LexLean module");
+  const steps = [...body(src, "steps").matchAll(new RegExp(String.raw`\(record SkillStep \{tool := (${STRING}), input := (${STRING})\}\)`, "g"))].map((m) => ({ tool: unliteral(m[1].slice(1, -1)), input: unliteral(m[2].slice(1, -1)) }));
+  const examples = [...body(src, "examples").matchAll(new RegExp(String.raw`\(record SkillExample \{goal := (${STRING}), applies := ([01])\}\)`, "g"))].map((m) => ({ goal: unliteral(m[1].slice(1, -1)), applies: m[2] === "1" }));
+  const skill = { module, when: strings(body(src, "when"))[0] ?? "", words: strings(body(src, "words")), steps, examples };
+  let again = null;
+  try { again = writeSkill(skill); } catch { /* refused below */ }
+  if (again !== src.replace(/\n*$/, "\n")) refuse("skill.form", "not a skill in the writer's form");
+  return skill;
+}
+
+/** True when a path is where a skill module lives: a project's app/src/<Name>Skill.lex.tex. */
+export const isSkillPath = (path) => /(^|\/)app\/src\/[A-Z][A-Za-z0-9]{0,40}Skill\.lex\.tex$/.test(path);
+
+/**
+ * The steps a run that succeeded took, kept for a skill: each write-class call that ran and did not fail, in order,
+ * with consecutive patches of one surface joined into one (the attempts that were refused never ran, so are not here),
+ * then the checks that passed. Reads, diffs and checkpoints are left out: the skill knows where it is going.
+ */
+export function stepsOf(calls, effectOf) {
+  const kept = [];
+  for (const c of calls) {
+    if (c.answer !== "ok" || (c.result && typeof c.result === "object" && "error" in c.result)) continue;
+    if (["checkpoint", "restore", "diff", "skill.run", "remember", "plugins.install"].includes(c.name)) continue;
+    const check = c.name === "prism.check" || c.name === "lexlean_check" || c.name === "prism.build";
+    if (check && c.result?.status !== 0) continue;
+    if (!check && effectOf(c.name) !== "write") continue;
+    const last = kept.at(-1);
+    if (c.name === "surface.patch" && last?.name === "surface.patch" && last.input.path === c.input.path) {
+      last.input = { ...last.input, patches: [...last.input.patches, ...c.input.patches] };
+      continue;
+    }
+    kept.push({ name: c.name, input: structuredClone(c.input ?? {}) });
+  }
+  return kept;
+}
+
+/**
+ * The steps as a skill's, with each literal the learner named turned into a variable: `vars` maps a variable's name to
+ * the literal text it replaces (`{ title: "Habits" }` makes every "Habits" in an input {{title}}).
+ */
+export function generalise(steps, vars = {}) {
+  const order = Object.entries(vars).filter(([k, v]) => /^[a-z][a-z0-9]{0,23}$/.test(k) && typeof v === "string" && v.length >= 2).sort((a, b) => b[1].length - a[1].length);
+  return steps.map((s) => {
+    let text = JSON.stringify(s.input);
+    for (const [name, value] of order) text = text.split(JSON.stringify(value).slice(1, -1)).join(`{{${name}}}`);
+    return { tool: s.name, input: text };
+  });
+}

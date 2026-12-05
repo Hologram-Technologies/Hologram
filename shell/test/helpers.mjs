@@ -52,6 +52,8 @@ export const SPECS = {
   curate: "./specs/curate.json",
   source: "./specs/source.json",
   door: "./specs/door.json",
+  extend: "./specs/extend.json",
+  improve: "./specs/improve.json",
   voice: "./specs/voice.json",
   turn: "./specs/turn.json",
   relay: "./specs/relay.json",
