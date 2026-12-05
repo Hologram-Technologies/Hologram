@@ -490,10 +490,30 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
       `lexlean/generated/1`). They are equal, element for element, to `SURFACES.AiSettingsSurface` in
       `shell/ui-surfaces.mjs`.
     - Timings on one kept instance (Node 22, WSL): wasm load 216 ms, once; first request 107 ms, once; kept check
-      1.8 ms; surface facet 4.1 ms median over 20 runs (3.4 to 16.7 ms).
-    - **Gap:** the router quotes each String without JSON escaping. No text in this surface holds a quote, a backslash
-      or a control character, so today's output parses. A text that does would break it, so escaping is the next step
-      before the tab reads this facet.
+      1.8 ms; surface facet 4.1 ms median over 20 runs (3.4 to 16.7 ms), without escaping.
+    - That first router quoted each String without JSON escaping. The routers tried, timed the same way:
+
+      | Router | Facet, median | Escapes |
+      | --- | --- | --- |
+      | No escaping (the first router) | 4.1 ms | no |
+      | Standard library: a `Json` value written by `LexLeanStd.Json::writeJson` | 97 ms | yes |
+      | Fixed key order, each String through `LexLeanStd.Json::escapeString` | 36 ms | yes |
+      | The same, with a per-byte scan that skips Strings needing nothing | 25 ms | yes |
+      | **The whole document escaped at once with native `split_exact` and `join`** | **7.2 ms** | **yes** |
+
+    - **Why the standard library is slow here:** its escaping visits every byte in the interpreter, and `writeJson`
+      also sorts each object's keys. A surface's escaping is not per byte at all: it is 34 replacements (`\`, `"`
+      and the 32 controls), each one native `split_exact` and `join` over the whole document.
+    - **The kept router** builds the surface as one String, with U+FFFF, a Unicode noncharacter, as its
+      structural quote. It escapes the whole document with those 34 native replacements, and then makes U+FFFF the
+      quote. Its texts may hold anything but U+FFFF. It is equal to the projection, element for element.
+    - **Planted texts parse back exactly:** a quote, a backslash, a newline and a tab in one text, and the controls
+      U+0001, U+001F, U+000C and U+0000 in another.
+    - **Workspace:** a project that imports `LexLeanStd` must sit in a workspace. In the wasm host the workspace
+      is "/", the project its own member (for example "surface"), and the request names it in `params.project`.
+      The kept router imports nothing, so it needs none.
+    - **Upstream:** the native escape belongs in LexLean's standard library, as a String escape beside
+      `escapeString`. It is proposed to the LexLean session, so it stays in one place.
     - **Host notes:** on Windows, `node:wasi` cannot list a directory (os error 52). On Linux, Node 22 needs
       `--no-turbo-fast-api-calls` or it crashes. The tab's own in-memory WASI host (prism-code's `wasi-memory.mjs`)
       has neither limit, but it gives `serve` no standard input yet.
