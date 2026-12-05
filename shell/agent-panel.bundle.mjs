@@ -397,12 +397,17 @@ function timed(probe) {
   }
   if (!pinned) chosen.blake3 = chosen.sha256 = best.wasm >= best.js ? "wasm" : "js";
 }
-var wasm, chosen, FIRST, pinned, bytesOf, ready;
+function blake32(bytes, length = 32) {
+  if (!usesWasm("blake3") || length !== 32 || !isBytes(bytes) || bytes.length < SMALL) return blake3(bytes, length);
+  return digestIn("b3", bytes);
+}
+var SMALL, wasm, chosen, FIRST, pinned, bytesOf, isBytes, ready, usesWasm, blake3Hex;
 var init_hash = __esm({
   "hash.mjs"() {
     init_blake3();
     init_sha256();
     init_wasm();
+    SMALL = 1024;
     wasm = null;
     chosen = { blake3: "js", sha256: "js" };
     FIRST = typeof globalThis.InternalError === "function" ? "js" : "wasm";
@@ -413,6 +418,7 @@ var init_hash = __esm({
       for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
       return out;
     };
+    isBytes = (value) => value instanceof Uint8Array;
     ready = (async () => {
       try {
         if (typeof WebAssembly !== "object" || typeof atob !== "function") return "js";
@@ -437,6 +443,8 @@ var init_hash = __esm({
         return "js";
       }
     })();
+    usesWasm = (digest) => wasm !== null && chosen[digest] === "wasm";
+    blake3Hex = (bytes) => toHex(blake32(bytes));
   }
 });
 
@@ -456,13 +464,131 @@ var init_backing = __esm({
 });
 
 // store.mjs
-var enc, dec;
+var enc, dec, labelOf;
 var init_store = __esm({
   "store.mjs"() {
     init_hash();
     init_backing();
     enc = new TextEncoder();
     dec = new TextDecoder();
+    labelOf = (bytes) => `blake3:${blake3Hex(bytes)}`;
+  }
+});
+
+// agent-kernel.mjs
+function lineOf(word, facts) {
+  const fields = FIELDS[word] ?? refuse("agent.word", `${JSON.stringify(word)} is not a word of the agent kernel`);
+  return fields.map((name) => {
+    const value = facts?.[name];
+    return typeof value === "string" && WORD.test(value) ? value : "?";
+  }).join(" ");
+}
+async function ask(kernels, word, facts) {
+  const kernel = kernels?.[word] ?? refuse("agent.kernel", `the agent kernel's ${word} word is not open`);
+  return kernel.decide(lineOf(word, facts));
+}
+var FIELDS, GO, WORD, refuse;
+var init_agent_kernel = __esm({
+  "agent-kernel.mjs"() {
+    FIELDS = Object.freeze({
+      egress: ["host", "scheme", "cors", "relay", "pack"],
+      secret: ["principal", "action", "host", "consent"],
+      model: ["grant", "pack", "privacy", "provider", "weights", "budget"],
+      context: ["place", "ignored", "kind", "grant", "origin", "fetch", "size"],
+      tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent"],
+      bridge: ["key", "signature", "nonce", "time", "session", "channel", "frame"],
+      apply: ["principal", "action", "target", "base", "accept", "grant"],
+      memo: ["inputs", "step", "source", "signed", "rederived"],
+      toolchain: ["files", "integrity", "version", "approval", "chooser", "pins"],
+      hunk: ["principal", "action", "state", "base"],
+      ghost: ["version", "cursor", "cancelled", "pack", "model"],
+      instruct: ["source", "kind", "matched", "mention"],
+      exec: ["mode", "listed", "network", "inside", "tainted", "consent"],
+      taint: ["state", "event", "principal"],
+      index: ["place", "ignored", "kind", "grant", "target", "privacy"],
+      claim: ["verdict", "tree", "toolchain", "scope"],
+      remember: ["principal", "consent", "tainted"],
+      weights: ["table", "pieces", "engine", "licence", "approval"],
+      review: ["action", "target", "effect"],
+      policy: ["signer", "signature", "change"],
+      delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"],
+      ingest: ["source", "ignored", "kind", "format", "parser", "size"],
+      extract: ["extractor", "privacy", "budget", "consent"],
+      ground: ["cites", "held", "found", "by", "origin"],
+      cite: ["refs", "held", "quote", "base"],
+      publish: ["host", "privacy", "sealed", "consent"],
+      curate: ["principal", "consent", "action"],
+      source: ["path", "principal", "mode"],
+      door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
+      voice: ["principal", "action", "engine", "privacy", "consent"],
+      turn: ["state", "event"],
+      relay: ["step", "mark", "waiting", "text"],
+      place: ["engine", "gpu", "canary"],
+      hear: ["device", "opened"],
+      speak: ["threads", "check"],
+      end: ["quiet", "sounds"],
+      manner: ["cue", "loaded"]
+    });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    WORD = /^[a-z]+$/;
+    refuse = (code, message, extra = {}) => {
+      throw Object.assign(new Error(message), { code, ...extra });
+    };
+  }
+});
+
+// agent-context.mjs
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+function compile(raw) {
+  let pattern = raw.trim();
+  if (pattern === "" || pattern.startsWith("#")) return null;
+  const negate = pattern.startsWith("!");
+  if (negate) pattern = pattern.slice(1);
+  const dirOnly = pattern.endsWith("/");
+  if (dirOnly) pattern = pattern.slice(0, -1);
+  const anchored = pattern.startsWith("/") || pattern.slice(0, -1).includes("/");
+  if (pattern.startsWith("/")) pattern = pattern.slice(1);
+  let re = "";
+  for (let i = 0; i < pattern.length; i += 1) {
+    const c = pattern[i];
+    if (c === "*" && pattern[i + 1] === "*") {
+      re += pattern[i + 2] === "/" ? "(?:.*/)?" : ".*";
+      i += pattern[i + 2] === "/" ? 2 : 1;
+    } else if (c === "*") re += "[^/]*";
+    else if (c === "?") re += "[^/]";
+    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  const test = new RegExp(anchored ? `^${re}$` : `(?:^|/)${re}$`);
+  return { negate, dirOnly, test };
+}
+function ignoreMatcher(...texts) {
+  const rules = texts.flatMap((t) => String(t ?? "").split(/\r?\n/)).map(compile).filter(Boolean);
+  const one = (path, dir) => {
+    let ignored = false;
+    for (const r of rules) if ((!r.dirOnly || dir) && r.test.test(path)) ignored = !r.negate;
+    return ignored;
+  };
+  return (path, dir = false) => {
+    const parts = path.split("/");
+    for (let i = 1; i < parts.length; i += 1) if (one(parts.slice(0, i).join("/"), true)) return true;
+    return one(path, dir);
+  };
+}
+var IGNORE_FILES, DEFAULT_IGNORES, SECRET_PATTERNS, enc2, dec2, secretMatcher;
+var init_agent_context = __esm({
+  "agent-context.mjs"() {
+    init_store();
+    init_agent_kernel();
+    IGNORE_FILES = Object.freeze([".cursorignore", ".holoignore", ".gitignore"]);
+    DEFAULT_IGNORES = Object.freeze([".env", ".env.*", ".git/", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]);
+    SECRET_PATTERNS = Object.freeze([".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa", "id_rsa*", "id_ed25519*", ".npmrc", ".netrc", "credentials.json", "*.keystore"]);
+    enc2 = new TextEncoder();
+    dec2 = new TextDecoder();
+    secretMatcher = ignoreMatcher(SECRET_PATTERNS.join("\n"));
   }
 });
 
@@ -470,6 +596,7 @@ var init_store = __esm({
 var agent_providers_exports = {};
 __export(agent_providers_exports, {
   anthropic: () => anthropic,
+  featherless: () => featherless,
   gemini: () => gemini,
   geminiContents: () => geminiContents,
   holoName: () => holoName,
@@ -510,7 +637,9 @@ function openaiMessages(system, messages) {
     } else {
       for (const b of blocks.filter((x) => x.type === "tool_result")) out.push({ role: "tool", tool_call_id: b.tool_use_id, content: resultText(b.content) });
       const text = textOfBlocks(blocks);
-      if (text) out.push({ role: "user", content: text });
+      const images = blocks.filter(isImage);
+      if (images.length) out.push({ role: "user", content: [...text ? [{ type: "text", text }] : [], ...images.map((b) => ({ type: "image_url", image_url: { url: `data:${b.media};base64,${b.data}` } }))] });
+      else if (text) out.push({ role: "user", content: text });
     }
   }
   return out;
@@ -566,6 +695,7 @@ function geminiContents(messages) {
     const parts = [];
     for (const b of blocksOf(m.content)) {
       if (b.type === "text" && b.text) parts.push({ text: b.text });
+      else if (isImage(b)) parts.push({ inlineData: { mimeType: b.media, data: b.data } });
       else if (b.type === "tool_use") {
         names.set(b.id, wireName(b.name));
         parts.push({ functionCall: { name: wireName(b.name), args: b.input ?? {} } });
@@ -575,12 +705,12 @@ function geminiContents(messages) {
   }
   return out;
 }
-var enc3, dec3, refuse, wireName, holoName, parse, blocksOf, textOfBlocks, resultText, anthropic, geminiCall, gemini, requestBytes;
+var enc3, dec3, refuse2, wireName, holoName, parse, blocksOf, textOfBlocks, resultText, IMAGE_TYPES, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
 var init_agent_providers = __esm({
   "agent-providers.mjs"() {
     enc3 = new TextEncoder();
     dec3 = new TextDecoder();
-    refuse = (code, message) => {
+    refuse2 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     wireName = (name) => String(name).replace(/\./g, "__");
@@ -595,13 +725,15 @@ var init_agent_providers = __esm({
     blocksOf = (content) => typeof content === "string" ? [{ type: "text", text: content }] : Array.isArray(content) ? content : [];
     textOfBlocks = (blocks) => blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
     resultText = (content) => typeof content === "string" ? content : JSON.stringify(content);
+    IMAGE_TYPES = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+    isImage = (b) => b.type === "image" && IMAGE_TYPES.has(b.media) && typeof b.data === "string";
     anthropic = Object.freeze({
       name: "anthropic",
       host: "api.anthropic.com",
       header: "x-api-key",
       prefix: "",
       request({ model, system = "", messages, tools = [], maxTokens = 16e3 }) {
-        const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content.map((b) => b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b) }));
+        const wire = messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content.filter((b) => b.type !== "image" || isImage(b)).map((b) => b.type === "tool_use" ? { ...b, name: wireName(b.name) } : b.type === "image" ? { type: "image", source: { type: "base64", media_type: b.media, data: b.data } } : b) }));
         const cache = { type: "ephemeral" };
         const last = wire.at(-1);
         if (last?.content.length) last.content[last.content.length - 1] = { ...last.content[last.content.length - 1], cache_control: cache };
@@ -617,7 +749,7 @@ var init_agent_providers = __esm({
         for await (const { data } of sse(body)) {
           const m = parse(data);
           if (!m) continue;
-          if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0 };
+          if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0) };
           else if (m.type === "content_block_start") blocks.set(m.index, { ...m.content_block, json: "" });
           else if (m.type === "content_block_delta") {
             if (m.delta?.type === "text_delta") yield { type: "text", text: m.delta.text };
@@ -628,7 +760,7 @@ var init_agent_providers = __esm({
           } else if (m.type === "message_delta") {
             if (m.usage) yield { type: "usage", input: 0, output: m.usage.output_tokens ?? 0 };
             if (m.delta?.stop_reason) yield { type: "stop", reason: m.delta.stop_reason };
-          } else if (m.type === "error") refuse("provider.error", m.error?.message ?? "the provider answered an error");
+          } else if (m.type === "error") refuse2("provider.error", m.error?.message ?? "the provider answered an error");
         }
       }
     });
@@ -663,6 +795,7 @@ var init_agent_providers = __esm({
         }
       }
     });
+    featherless = Object.freeze({ ...openaiCompatible({ base: "https://api.featherless.ai" }), name: "featherless" });
     requestBytes = (request) => enc3.encode(JSON.stringify(request.body));
   }
 });
@@ -670,106 +803,90 @@ var init_agent_providers = __esm({
 // prism-github.mjs
 function githubTarget(text) {
   const m = /^(?:github:)?([^/@]+)\/([^/@]+)(?:@(.+))?$/.exec(String(text ?? ""));
-  if (!m || !NAME.test(m[1]) || !REPO.test(m[2]) || m[2] === "." || m[2] === ".." || m[3] !== void 0 && !/^[A-Za-z0-9._/-]{1,200}$/.test(m[3])) refuse3("publish.github", `${text} is not owner/repository[@branch]`);
+  if (!m || !NAME.test(m[1]) || !REPO.test(m[2]) || m[2] === "." || m[2] === ".." || m[3] !== void 0 && !/^[A-Za-z0-9._/-]{1,200}$/.test(m[3])) refuse4("publish.github", `${text} is not owner/repository[@branch]`);
   return { owner: m[1], repo: m[2], branch: m[3] ?? null };
 }
-var MAX_GITHUB_BYTES, NAME, REPO, refuse3;
+var MAX_GITHUB_BYTES, NAME, REPO, refuse4;
 var init_prism_github = __esm({
   "prism-github.mjs"() {
     init_store();
     MAX_GITHUB_BYTES = 100 * 1024 * 1024;
     NAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
     REPO = /^[A-Za-z0-9._-]{1,100}$/;
-    refuse3 = (code, message) => {
+    refuse4 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
   }
 });
 
-// agent-context.mjs
-init_store();
-
-// agent-kernel.mjs
-var FIELDS = Object.freeze({
-  egress: ["host", "scheme", "cors", "relay", "pack"],
-  secret: ["principal", "action", "host", "consent"],
-  model: ["grant", "pack", "privacy", "provider", "weights", "budget"],
-  context: ["place", "ignored", "kind", "grant", "origin", "fetch", "size"],
-  tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent"],
-  bridge: ["key", "signature", "nonce", "time", "session", "channel", "frame"],
-  apply: ["principal", "action", "target", "base", "accept", "grant"],
-  memo: ["inputs", "step", "source", "signed", "rederived"],
-  toolchain: ["files", "integrity", "version", "approval", "chooser", "pins"],
-  hunk: ["principal", "action", "state", "base"],
-  ghost: ["version", "cursor", "cancelled", "pack", "model"],
-  instruct: ["source", "kind", "matched", "mention"],
-  exec: ["mode", "listed", "network", "inside", "tainted", "consent"],
-  taint: ["state", "event", "principal"],
-  index: ["place", "ignored", "kind", "grant", "target", "privacy"],
-  claim: ["verdict", "tree", "toolchain", "scope"],
-  remember: ["principal", "consent", "tainted"],
-  weights: ["table", "pieces", "engine", "licence", "approval"],
-  review: ["action", "target", "effect"],
-  policy: ["signer", "signature", "change"],
-  delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"],
-  source: ["path", "principal", "mode"]
-});
-var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], source: ["write"] });
-
-// agent-context.mjs
-var IGNORE_FILES = Object.freeze([".cursorignore", ".holoignore", ".gitignore"]);
-var DEFAULT_IGNORES = Object.freeze([".env", ".env.*", ".git/", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]);
-var SECRET_PATTERNS = Object.freeze([".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa", "id_rsa*", "id_ed25519*", ".npmrc", ".netrc", "credentials.json", "*.keystore"]);
-var enc2 = new TextEncoder();
-var dec2 = new TextDecoder();
-function canonical(value) {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`;
-  return JSON.stringify(value);
-}
-function compile(raw) {
-  let pattern = raw.trim();
-  if (pattern === "" || pattern.startsWith("#")) return null;
-  const negate = pattern.startsWith("!");
-  if (negate) pattern = pattern.slice(1);
-  const dirOnly = pattern.endsWith("/");
-  if (dirOnly) pattern = pattern.slice(0, -1);
-  const anchored = pattern.startsWith("/") || pattern.slice(0, -1).includes("/");
-  if (pattern.startsWith("/")) pattern = pattern.slice(1);
-  let re = "";
-  for (let i = 0; i < pattern.length; i += 1) {
-    const c = pattern[i];
-    if (c === "*" && pattern[i + 1] === "*") {
-      re += pattern[i + 2] === "/" ? "(?:.*/)?" : ".*";
-      i += pattern[i + 2] === "/" ? 2 : 1;
-    } else if (c === "*") re += "[^/]*";
-    else if (c === "?") re += "[^/]";
-    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+// vfs.mjs
+var enc6;
+var init_vfs = __esm({
+  "vfs.mjs"() {
+    enc6 = new TextEncoder();
   }
-  const test = new RegExp(anchored ? `^${re}$` : `(?:^|/)${re}$`);
-  return { negate, dirOnly, test };
-}
-function ignoreMatcher(...texts) {
-  const rules = texts.flatMap((t) => String(t ?? "").split(/\r?\n/)).map(compile).filter(Boolean);
-  const one = (path, dir) => {
-    let ignored = false;
-    for (const r of rules) if ((!r.dirOnly || dir) && r.test.test(path)) ignored = !r.negate;
-    return ignored;
-  };
-  return (path, dir = false) => {
-    const parts = path.split("/");
-    for (let i = 1; i < parts.length; i += 1) if (one(parts.slice(0, i).join("/"), true)) return true;
-    return one(path, dir);
-  };
-}
-var secretMatcher = ignoreMatcher(SECRET_PATTERNS.join("\n"));
+});
+
+// door.mjs
+var DOOR, CORE_PROJECTS;
+var init_door = __esm({
+  "door.mjs"() {
+    init_agent_kernel();
+    DOOR = Object.freeze({
+      fields: Object.freeze({ reversible: ["yes", "no"], core: ["no", "yes"], principal: ["agent", "person"], consent: ["none", "fresh"], checks: ["none", "passed", "failed"], alternative: ["none", "offered"] }),
+      rules: Object.freeze([
+        { when: { core: "yes", principal: "agent" }, then: "refuse" },
+        { when: { reversible: "yes", core: "no" }, then: "go" },
+        { when: { checks: "failed" }, then: "refuse" },
+        { when: { consent: "none" }, then: "ask" },
+        { when: { checks: "passed", alternative: "offered" }, then: "go" }
+      ]),
+      otherwise: "refuse"
+    });
+    CORE_PROJECTS = Object.freeze(["holospace", "holospace-agent-kernel", "holospace-voice-kernel", "holospace-net-kernel", "holospace-runtime-kernel", "holospace-work-kernel"]);
+  }
+});
+
+// source-kind.mjs
+var init_source_kind = __esm({
+  "source-kind.mjs"() {
+  }
+});
+
+// agent-branch.mjs
+var enc7, dec5;
+var init_agent_branch = __esm({
+  "agent-branch.mjs"() {
+    init_vfs();
+    init_store();
+    init_agent_kernel();
+    init_agent_context();
+    init_door();
+    init_source_kind();
+    init_source_kind();
+    enc7 = new TextEncoder();
+    dec5 = new TextDecoder();
+  }
+});
+
+// agent-embed.mjs
+var enc9;
+var init_agent_embed = __esm({
+  "agent-embed.mjs"() {
+    init_agent_context();
+    init_store();
+    enc9 = new TextEncoder();
+  }
+});
 
 // agent-grants.mjs
+init_agent_context();
 init_agent_providers();
 
 // prism-ipfs.mjs
 init_store();
-var refuse2 = (code, message) => {
+init_agent_kernel();
+var refuse3 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
 function ipfsApi(text = "http://127.0.0.1:5001") {
@@ -777,10 +894,10 @@ function ipfsApi(text = "http://127.0.0.1:5001") {
   try {
     u = new URL(text);
   } catch {
-    refuse2("publish.api", `${text} is not an origin`);
+    refuse3("publish.api", `${text} is not an origin`);
   }
   const loopback = u.hostname === "127.0.0.1" || u.hostname === "localhost" || u.hostname === "[::1]";
-  if (!(u.protocol === "https:" || u.protocol === "http:" && loopback) || u.pathname !== "/" && u.pathname !== "") refuse2("publish.api", `${text} is not an origin: http://127.0.0.1:<port>, or https://<host>`);
+  if (!(u.protocol === "https:" || u.protocol === "http:" && loopback) || u.pathname !== "/" && u.pathname !== "") refuse3("publish.api", `${text} is not an origin: http://127.0.0.1:<port>, or https://<host>`);
   return u.origin;
 }
 
@@ -789,21 +906,21 @@ init_prism_github();
 var SETTINGS_SCHEMA = "holospace/agent-settings/1";
 var enc4 = new TextEncoder();
 var dec4 = new TextDecoder();
-var refuse4 = (code, message) => {
+var refuse5 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
-var PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini });
+var PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless });
 var CLASSES = ["read", "write", "network"];
 function checkSettings(s) {
-  if (s?.schema !== SETTINGS_SCHEMA) refuse4("agent.settings", "not agent settings");
-  if (!Array.isArray(s.models) || !s.models.every((m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass))) refuse4("agent.settings", "a model grant names a model, a provider, a secret and a provider class");
-  if (!["open", "private", "local"].includes(s.privacy)) refuse4("agent.settings", "privacy is open, private or local");
-  if (!CLASSES.includes(s.allowed)) refuse4("agent.settings", "the agent's class is read, write or network");
-  if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse4("agent.settings", "a daily budget in tokens");
-  if (s.runMode !== void 0 && !["ask", "allowlist", "auto", "everything"].includes(s.runMode)) refuse4("agent.settings", "the run mode is ask, allowlist, auto or everything");
-  if (!Array.isArray(s.allowlist ?? []) || !(s.allowlist ?? []).every((c) => /^[A-Za-z0-9._-]{1,64}$/.test(c))) refuse4("agent.settings", "the allowlist holds command names");
-  if (!Array.isArray(s.secrets ?? []) || !(s.secrets ?? []).every((n) => /^[a-z0-9][a-z0-9-]{0,62}$/.test(n))) refuse4("agent.settings", "the vault's names are short lower-case names");
-  if (!Array.isArray(s.mcp ?? []) || !(s.mcp ?? []).every((m) => typeof m.name === "string" && typeof m.url === "string" && typeof m.grant === "string" && Object.values(m.classes ?? {}).every((c) => CLASSES.includes(c)))) refuse4("agent.settings", "an MCP server names its URL, its grant and its tools' classes");
+  if (s?.schema !== SETTINGS_SCHEMA) refuse5("agent.settings", "not agent settings");
+  if (!Array.isArray(s.models) || !s.models.every((m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass))) refuse5("agent.settings", "a model grant names a model, a provider, a secret and a provider class");
+  if (!["open", "private", "local"].includes(s.privacy)) refuse5("agent.settings", "privacy is open, private or local");
+  if (!CLASSES.includes(s.allowed)) refuse5("agent.settings", "the agent's class is read, write or network");
+  if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse5("agent.settings", "a daily budget in tokens");
+  if (s.runMode !== void 0 && !["ask", "allowlist", "auto", "everything"].includes(s.runMode)) refuse5("agent.settings", "the run mode is ask, allowlist, auto or everything");
+  if (!Array.isArray(s.allowlist ?? []) || !(s.allowlist ?? []).every((c) => /^[A-Za-z0-9._-]{1,64}$/.test(c))) refuse5("agent.settings", "the allowlist holds command names");
+  if (!Array.isArray(s.secrets ?? []) || !(s.secrets ?? []).every((n) => /^[a-z0-9][a-z0-9-]{0,62}$/.test(n))) refuse5("agent.settings", "the vault's names are short lower-case names");
+  if (!Array.isArray(s.mcp ?? []) || !(s.mcp ?? []).every((m) => typeof m.name === "string" && typeof m.url === "string" && typeof m.grant === "string" && Object.values(m.classes ?? {}).every((c) => CLASSES.includes(c)))) refuse5("agent.settings", "an MCP server names its URL, its grant and its tools' classes");
   const host = (h) => typeof h === "string" && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(h);
   const https = (u) => {
     try {
@@ -812,21 +929,22 @@ function checkSettings(s) {
       return false;
     }
   };
-  if (s.web?.search !== void 0 && !(["tavily", "exa"].includes(s.web.search.provider) && /^[a-z0-9][a-z0-9-]{0,62}$/.test(s.web.search.secret ?? ""))) refuse4("agent.settings", "web search names a provider (tavily or exa) and the name of its key");
-  if (s.web !== void 0 && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse4("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
+  if (s.web?.search !== void 0 && !(["tavily", "exa"].includes(s.web.search.provider) && /^[a-z0-9][a-z0-9-]{0,62}$/.test(s.web.search.secret ?? ""))) refuse5("agent.settings", "web search names a provider (tavily or exa) and the name of its key");
+  if (s.web !== void 0 && (typeof s.web !== "object" || !(s.web.hosts ?? []).every(host) || !(s.web.docs ?? []).every((d) => typeof d.name === "string" && /^[A-Za-z0-9 ._-]{1,64}$/.test(d.name) && https(d.url)))) refuse5("agent.settings", "web names granted hosts and docs pages by name and HTTPS address");
   const ids = (list) => Array.isArray(list ?? []) && (list ?? []).every((id) => typeof id === "string" && /^[A-Za-z0-9:._-]{8,200}$/.test(id));
-  if (s.team !== void 0 && (typeof s.team !== "object" || s.team === null || !ids(s.team.signers) || !ids(s.team.revoked))) refuse4("agent.settings", "team names the Prism IDs that may sign its policy, and those revoked");
+  if (s.team !== void 0 && (typeof s.team !== "object" || s.team === null || !ids(s.team.signers) || !ids(s.team.revoked))) refuse5("agent.settings", "team names the Prism IDs that may sign its policy, and those revoked");
+  if (s.trust !== void 0 && s.trust !== "granted" && s.trust !== "not") refuse5("agent.settings", "trust is granted or not");
   if (s.publish !== void 0) {
     try {
       if (typeof s.publish !== "object" || Object.keys(s.publish).some((k) => !["ipfs", "github", "secret"].includes(k)) || s.publish.ipfs !== void 0 && ipfsApi(s.publish.ipfs) !== s.publish.ipfs || s.publish.github !== void 0 && (githubTarget(s.publish.github) === null || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(s.publish.secret ?? "")) || s.publish.ipfs !== void 0 && s.publish.github !== void 0) throw 0;
     } catch {
-      refuse4("agent.settings", "publish names one place: an IPFS node's API (http://127.0.0.1:<port>, or https://<host>), or a GitHub repository (owner/repo) and the name of its token");
+      refuse5("agent.settings", "publish names one place: an IPFS node's API (http://127.0.0.1:<port>, or https://<host>), or a GitHub repository (owner/repo) and the name of its token");
     }
   }
   return s;
 }
 var repositoryOf = (space) => {
-  if (!/^blake3:[0-9a-f]{64}$/.test(space ?? "")) refuse4("agent.space", "a holospace is named by its \u03BA");
+  if (!/^blake3:[0-9a-f]{64}$/.test(space ?? "")) refuse5("agent.space", "a holospace is named by its \u03BA");
   return "holospace/agent";
 };
 var tagOf = (space) => space.slice("blake3:".length);
@@ -852,7 +970,7 @@ var SEARCH = Object.freeze({
 });
 
 // agent-mcp-client.mjs
-var refuse5 = (code, message, extra = {}) => {
+var refuse6 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 var VERSION = "2025-11-25";
@@ -871,10 +989,10 @@ async function answerOf(response, id) {
       if (m.id === id) return m;
     }
   }
-  refuse5("mcp.answer", `the server answered ${response.status} ${type || "with no type"}`);
+  refuse6("mcp.answer", `the server answered ${response.status} ${type || "with no type"}`);
 }
 function remoteMcp({ vault, server }) {
-  if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(server?.name ?? "")) refuse5("mcp.server", `${JSON.stringify(server?.name)} is not a server's name`);
+  if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(server?.name ?? "")) refuse6("mcp.server", `${JSON.stringify(server?.name)} is not a server's name`);
   let session = null, version = null, next2 = 0, listed = [];
   async function rpc(method, params, notification = false) {
     const id = notification ? void 0 : ++next2;
@@ -884,10 +1002,10 @@ function remoteMcp({ vault, server }) {
     const body = JSON.stringify({ jsonrpc: "2.0", ...notification ? {} : { id }, method, ...params ? { params } : {} });
     const { response } = await vault.send(server.grant, server.url, { method: "POST", headers, body: new TextEncoder().encode(body) }, { principal: "worker", pack: "none" });
     if (notification) return null;
-    if (!response.ok) refuse5("mcp.status", `${server.name} answered ${response.status}`, { status: response.status });
+    if (!response.ok) refuse6("mcp.status", `${server.name} answered ${response.status}`, { status: response.status });
     if (method === "initialize") session = response.headers.get("mcp-session-id");
     const answer = await answerOf(response, id);
-    if (answer?.error) refuse5("mcp.error", `${server.name}: ${answer.error.message}`, { error: answer.error });
+    if (answer?.error) refuse6("mcp.error", `${server.name}: ${answer.error.message}`, { error: answer.error });
     return answer?.result;
   }
   async function connect() {
@@ -909,6 +1027,619 @@ function remoteMcp({ vault, server }) {
 
 // agent-panel.mjs
 init_prism_github();
+
+// agent-mcp.mjs
+init_agent_kernel();
+
+// mcp-frame.mjs
+init_agent_context();
+var PROTOCOL = "holospace/mcp-bridge/1";
+var WINDOW_MS = 6e4;
+var NONCE = /^[0-9a-f]{32}$/;
+var enc5 = new TextEncoder();
+var ALG = { name: "ECDSA", namedCurve: "P-256" };
+var SIGN = { name: "ECDSA", hash: "SHA-256" };
+var b64 = (bytes) => {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+};
+var unb64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+var hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+var newKeyPair = (crypto = globalThis.crypto) => crypto.subtle.generateKey(ALG, false, ["sign", "verify"]);
+async function rawPublic(publicKey, crypto = globalThis.crypto) {
+  return new Uint8Array(await crypto.subtle.exportKey("raw", publicKey));
+}
+async function fingerprint(raw, crypto = globalThis.crypto) {
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", raw)));
+}
+var importPublic = (raw, crypto = globalThis.crypto) => crypto.subtle.importKey("raw", raw, ALG, true, ["verify"]);
+var nonce = (crypto = globalThis.crypto) => hex(crypto.getRandomValues(new Uint8Array(16)));
+var signed = (kind, body) => enc5.encode(`${PROTOCOL}
+${kind}
+${canonical(body)}`);
+async function sign(privateKey, kind, body, crypto = globalThis.crypto) {
+  return b64(new Uint8Array(await crypto.subtle.sign(SIGN, privateKey, signed(kind, body))));
+}
+async function verify(publicKey, kind, body, signature, crypto = globalThis.crypto) {
+  try {
+    return await crypto.subtle.verify(SIGN, publicKey, unb64(signature), signed(kind, body));
+  } catch {
+    return false;
+  }
+}
+
+// agent-tools.mjs
+init_agent_kernel();
+init_agent_context();
+init_agent_branch();
+
+// agent-rules.mjs
+init_agent_kernel();
+init_agent_context();
+init_agent_branch();
+init_store();
+
+// toolchain-pin.mjs
+var TOOLCHAIN = Object.freeze({
+  label: "blake3:c86898bc8312bb0f5e2903cfcbf0ab80875a1b6f827bfba81ffeece9b55797e6",
+  prismCode: "0.11.14",
+  listing: "toolchain/listing.json",
+  kept: "toolchain/kappa/",
+  source: "https://uor-foundation.github.io/prismpm/",
+  store: "kappa/",
+  // The release's Prism skill, SKILL.md's label (listing.json's skill/SKILL.md): the one skill that may become an
+  // agent's instruction (agent-rules.mjs) and that an outside agent is handed (agent-mcp.mjs). toolchain/pin.mjs
+  // writes it with the rest.
+  skill: "blake3:922d693ed8a95406a2842fde68c0eba2deda1ae4d3d8d7f6e59ba612e3638dee"
+});
+
+// agent-extend.mjs
+var dec6 = new TextDecoder();
+
+// agent-rules.mjs
+var dec7 = new TextDecoder();
+var enc8 = new TextEncoder();
+
+// agent-index.mjs
+init_agent_kernel();
+init_agent_context();
+init_agent_branch();
+init_store();
+init_agent_embed();
+var enc10 = new TextEncoder();
+var dec8 = new TextDecoder();
+var FILE_MOST = 1 << 20;
+
+// surface.mjs
+var refuse7 = (code, message) => {
+  throw Object.assign(new Error(message), { code });
+};
+var CATALOG = Object.freeze({
+  page: { tag: "main", kids: true },
+  // A plain container, for a screen drawn inside a page that already has its <main> (a settings pane, a dialog's body).
+  group: { tag: "div", kids: true, plain: true },
+  toolbar: { tag: "header", kids: true },
+  card: { tag: "section", kids: true, attr: "data-variant", variants: ["default", "muted"] },
+  "card-header": { tag: "div", kids: true },
+  "card-title": { tag: "h3", text: true },
+  "card-description": { tag: "p", text: true },
+  "card-content": { tag: "div", kids: true },
+  "card-footer": { tag: "div", kids: true },
+  list: { tag: "ul", kids: true },
+  "list-item": { tag: "li", text: true, kids: true },
+  button: { tag: "button", text: true, action: true, dom: true, attr: "data-variant", variants: ["default", "destructive", "outline", "secondary", "ghost", "link", "brand"] },
+  // Forms: the page's controls in the catalogue's words. A control's element id is its DOM id too, so a label, a test
+  // or the host finds it by name. A button with no action inside a form submits that form; the host answers the submit.
+  form: { tag: "form", kids: true, plain: true, dom: true },
+  label: { tag: "label", text: true, kids: true },
+  input: { tag: "input", text: true, placeholder: true, dom: true, attr: "type", variants: ["text", "password", "number", "url", "search"] },
+  select: { tag: "select", kids: true, dom: true, only: "option" },
+  option: { tag: "option", text: true, action: true, value: true, plain: true, within: "select" },
+  badge: { tag: "span", text: true, attr: "data-variant", variants: ["default", "secondary", "destructive", "outline", "ghost", "link", "success", "brand", "chip"] },
+  stat: { tag: "div", kids: true, attr: "data-tone", variants: ["default", "success", "destructive", "brand"] },
+  "stat-label": { tag: "p", text: true },
+  "stat-value": { tag: "p", text: true },
+  alert: { tag: "div", kids: true, attr: "data-variant", variants: ["default", "destructive", "success"] },
+  "alert-title": { tag: "p", text: true },
+  "alert-description": { tag: "p", text: true },
+  empty: { tag: "div", text: true, kids: true },
+  separator: { tag: "hr" },
+  heading: { tag: "h2", text: true, plain: true },
+  subheading: { tag: "h3", text: true, plain: true },
+  text: { tag: "p", text: true, plain: true },
+  // Where the page's host draws what it owns and the model does not yet hold (a live form, a list of the person's
+  // keys): the surface places it, names it by its id, and never draws into it; a redraw leaves what is in it alone.
+  region: { tag: "div", plain: true }
+});
+var ID = /^[a-z][a-z0-9-]{0,47}$/;
+var FIELDS2 = ["id", "parent", "slot", "text", "variant", "action"];
+var TEXT_MOST = 2e3;
+var ACTION = /^[^\n\r]{1,400}$/;
+function checkSurface(elements) {
+  if (!Array.isArray(elements) || elements.length === 0) refuse7("surface.empty", "a surface has at least its root");
+  const seen = /* @__PURE__ */ new Map();
+  elements.forEach((e, i) => {
+    for (const f of FIELDS2) if (typeof e?.[f] !== "string") refuse7("surface.field", `element ${i} has no ${f}`);
+    if (!ID.test(e.id)) refuse7("surface.id", `${JSON.stringify(e.id)} is not an element id (a-z, 0-9 and -, from a letter)`);
+    if (seen.has(e.id)) refuse7("surface.id", `${e.id} is there twice`);
+    const c = CATALOG[e.slot] ?? refuse7("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
+    if (i === 0 ? e.parent !== "" : !seen.has(e.parent)) refuse7("surface.parent", i === 0 ? "the first element is the root, with no parent" : `${e.id}'s parent ${JSON.stringify(e.parent)} is not before it`);
+    if (i > 0 && !CATALOG[seen.get(e.parent).slot].kids) refuse7("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds no elements`);
+    if (i > 0 && CATALOG[seen.get(e.parent).slot].only && CATALOG[seen.get(e.parent).slot].only !== e.slot) refuse7("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen.get(e.parent).slot].only}s`);
+    if (c.within && seen.get(e.parent)?.slot !== c.within) refuse7("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
+    if (e.text !== "" && !c.text) refuse7("surface.text", `${e.slot} ${e.id} holds no text`);
+    if (e.text.length > TEXT_MOST) refuse7("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
+    if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse7("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
+    if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse7("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+    seen.set(e.id, e);
+  });
+  return elements;
+}
+var STRING = String.raw`"(?:[^"\\]|\\.)*"`;
+var RECORD = new RegExp(String.raw`\(record SurfaceElement \{` + FIELDS2.map((f) => `${f} := (${STRING})`).join(", ") + String.raw`\}\)`, "g");
+
+// agent-tools.mjs
+var COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
+var enc11 = new TextEncoder();
+var dec9 = new TextDecoder();
+var CLASS = Object.freeze(["read", "write", "network", "other"]);
+var SELECTION = {
+  project: { type: "string", description: "the project folder, the one that holds prism.toml" },
+  files: { type: "array", items: { type: "string" }, description: "modules to select, as paths from the model folder (src/App.lex.tex); none selects the entrypoints" },
+  all: { type: "boolean", description: "every module beneath every source root; not with files" }
+};
+var selected = (a) => a.all === true ? ["--all"] : Array.isArray(a.files) ? a.files.map(String) : [];
+var UNSUPPORTED = Object.freeze({
+  lexlean_format_rewrite: "lexlean_format rewrites nothing here: the LexLean in this tab runs no command that changes a project (LLV7010; UOR-Foundation/lexlean#669). Call it with check_only: true to learn whether a module is canonical.",
+  lexlean_build: "LexLean's own build writes the project, which the LexLean in this tab does not do (LLV7010; UOR-Foundation/lexlean#669). prism.build builds the app here.",
+  lexlean_verify: "LexLean's own verify writes the project, which the LexLean in this tab does not do (LLV7010). prism.check proves every theorem with Lean's kernel here, and prism.verify judges a build.",
+  lexlean_verify_control: "there is no verification task to control here: prism.check and prism.verify answer when they are done.",
+  lexlean_draft_write: "there is no draft store here: a module is a file of your branch. Write it with write_file, then call lexlean_format and lexlean_check.",
+  lexlean_draft_read: "there is no draft store here: read a module with read_file. A module read as data needs LexLean's SDK within reach (UOR-Foundation/lexlean#666).",
+  lexlean_draft_assemble: "a module assembled from its data needs LexLean's SDK within reach, which this LexLean does not give (UOR-Foundation/lexlean#666). Write the module as text with write_file, then call lexlean_format and lexlean_check.",
+  lexlean_lexicon_search: "no command of this LexLean reads a lexicon (UOR-Foundation/lexlean#667). The lexicons a project uses are its own files under language/: use search and read_file.",
+  lexlean_lexicon_read: "no command of this LexLean reads a lexicon (UOR-Foundation/lexlean#667). The lexicons a project uses are its own files under language/: use read_file.",
+  lexlean_profiles: "profiles are a gateway's; here the project's own lexlean.toml says its language and lexicons: use read_file.",
+  lexlean_present: "presenting an attested rendering is a gateway's; here prism.audit reads a holo's proof record.",
+  lexlean_attestation: "attestations here are a holo's own: prism.inspect and prism.audit read them.",
+  lexlean_export: "LexLean's production export needs its full compiler and Lean, which do not run in a tab (LLC0205)."
+});
+var LEXLEAN_CODE = /^LL[A-Z][0-9]{4}$/;
+var str = (description) => ({ type: "string", description });
+var obj = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
+var dirArg = { dir: str('the project folder, relative to the workspace ("." for the workspace itself)') };
+var TOOLS = Object.freeze({
+  read_file: { effect: "read", description: "Read a file of the workspace (the agent's branch).", schema: obj({ path: str("path relative to the workspace") }) },
+  list_files: { effect: "read", description: "List the files of the workspace, or of a folder in it.", schema: obj({ dir: str('folder relative to the workspace; "" for all') }, []) },
+  codebase_search: { effect: "read", description: "Search the codebase for a question's words: where they are defined first, then the files that use them together. Ignored and secret files are never in the index.", schema: obj({ query: str("what to look for, in words or names") }) },
+  knowledge_search: { effect: "read", description: "Search the holospace's knowledge base: every document of the workspace (Markdown, text, code, PDF, Word, PowerPoint, Excel, CSV, OpenDocument, EPUB, HTML), by names, the links between them and meaning. Each source comes numbered; cite the sentence it supports with [n].", schema: obj({ query: str("the question, in words"), mode: { type: "string", enum: ["mix", "local", "global", "hybrid", "naive"], description: "LightRAG's modes: mix (default: names, the graph, words and meaning), local (names and their neighbours), global (relations between names), hybrid (both), naive (words and meaning only)" } }, ["query"]) },
+  search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str('folder to search; "" for all') }, ["pattern"]) },
+  write_file: { effect: "write", description: "Write a LexLean module (.lex.tex) on the agent's branch (never the live tree), in a workspace that holds a Prism project. Any other file is refused: registers, manifests, the app's page and code are not an agent's to write.", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
+  delete_file: { effect: "write", description: "Delete a LexLean module (.lex.tex) on the agent's branch. Any other file is refused.", schema: obj({ path: str("path relative to the workspace") }) },
+  read_rule: { effect: "read", description: "Read one of the project's rules by its name, when the instructions offer it.", schema: obj({ name: str("the rule's name, as offered") }) },
+  diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj({}, []) },
+  checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its \u03BA.", schema: obj({ note: str("what this step did") }, []) },
+  restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj({ n: { type: "integer", minimum: 0 } }) },
+  remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj({ text: str("the memory, one or two sentences") }) },
+  run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj({ command: str("the command line") }) },
+  // Interfaces as LexLean data (surface.mjs): read as the tree the person sees, changed only by patches, which are
+  // written back as the module's canonical LexLean on the branch. One renderer draws every surface in Prism's catalogue.
+  "surface.read": { effect: "read", description: "Read an interface: a surface module of the model (app/src/<Name>Surface.lex.tex) as the tree the person sees, each element's id, component (slot), text, variant and action, with the components a surface may use and their variants. Change it with surface.patch, never with write_file.", schema: obj({ path: str("the surface module, relative to the workspace") }) },
+  "surface.patch": { effect: "write", description: `Change an interface, or start one, by patches applied in order: {set: id, field: text|variant|action|slot, value}, {add: {id, parent, slot, text?, variant?, action?}, after?: id}, {move: id, parent, after?: id}, {remove: id}. The module is written again on your branch as canonical LexLean; a patch that would break the surface is refused and nothing changes. Every element names its slot (a component surface.read lists). To start one, give module (its LexLean name, e.g. HomeSurface) and add the root first with parent "", in one call: {module: "HomeSurface", path: "app/src/HomeSurface.lex.tex", patches: [{add: {id: "home", parent: "", slot: "page"}}, {add: {id: "title", parent: "home", slot: "heading", text: "Habits"}}, {add: {id: "add", parent: "home", slot: "button", text: "Add habit", variant: "brand", action: "habit add"}}]}. An action is a request line the app's model answers.`, schema: obj({ path: str("the surface module, relative to the workspace"), patches: { type: "array", items: { type: "object" }, description: "the patches, in order" }, module: str("the module's name, only when starting a new surface") }, ["path", "patches"]) },
+  "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...a.name ? ["--name", a.name] : []] },
+  "prism.register": { effect: "write", description: "Register a capability the model proves: its ID, one line that states it, and the theorems of the model that prove it (Module.name). The toolchain writes the row in model/ids.toml and its scenario in features/suites/, in the template's form; an ID already registered is written again. An agent cannot write those files itself. Run prism.build after: it writes CONFORMANCE.md from the register and refuses the row unless Lean's kernel proves every theorem named.", schema: { type: "object", properties: { dir: str('the project folder, relative to the workspace ("." for the workspace itself)'), id: str("the ID, as APP-02"), statement: str("what is claimed, one line"), theorems: { type: "array", items: { type: "string" }, description: "the theorems that prove it, each Module.name" }, then: str("the scenario's outcome, one line; the statement when left out") }, required: ["id", "statement", "theorems"], additionalProperties: false } },
+  "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
+  "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
+  "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
+  "prism.verify": { effect: "read", description: "prism-code verify --json: judge what was built and prove it again with Lean's kernel. Never remembered.", schema: obj(dirArg, []), argv: (a) => ["verify", a.dir ?? ".", "--json"] },
+  "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj({ holo: str("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...a.holo ? [a.holo] : [], "--json"] },
+  "prism.inspect": { effect: "read", description: "prism-code inspect --json: a holo's sections, digests, manifest and model, without running it.", schema: obj({ holo: str("the .holo") }), argv: (a) => ["inspect", a.holo, "--json"] },
+  "prism.run": { effect: "write", description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj({ dir: str("project folder"), input: str("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...a.input !== void 0 ? ["--input", a.input] : []] },
+  "lexlean_check": { effect: "read", description: "LexLean's check alone, in milliseconds: the model read, typed and linked, with LexLean's diagnostics (code, file, line, column) and what each code means. It proves nothing: prism.check also has Lean's kernel prove every theorem.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "check", ...selected(a)] },
+  "lexlean_snapshot": { effect: "read", description: "LexLean's semantic snapshot of the selection, when it checks; check's diagnostics when it does not.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "snapshot", ...selected(a)] },
+  "lexlean_format": { effect: "read", description: "LexLean's fmt --check: whether each selected module is in LexLean's one canonical spelling. Here check_only must be true: this LexLean does not rewrite a file.", schema: obj({ ...SELECTION, check_only: { type: "boolean", description: "compare only; must be true here" } }, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "fmt", "--check", ...selected(a)], unless: (a) => a.check_only === true ? null : UNSUPPORTED.lexlean_format_rewrite },
+  "lexlean_explain": { effect: "read", description: "LexLean's explain: what one or more of its diagnostic codes mean (LLP2003), each its registered entry. A failed prism.check already carries these for the codes it reports.", schema: obj({ codes: { type: "array", items: { type: "string" }, description: "diagnostic codes" } }, ["codes"]), argv: (a) => ["explain", "--json", ...(Array.isArray(a.codes) ? a.codes : []).filter((code) => LEXLEAN_CODE.test(String(code)))] },
+  "prism.eval": { effect: "read", description: "prism-code eval --json: what the model answers each request before anything is built (proves nothing, writes nothing); with vectors, every acceptance vector it states is run too.", schema: obj({ dir: str("project folder"), requests: { type: "array", items: { type: "string" }, description: "requests to answer" }, vectors: { type: "boolean", description: "also run every stated acceptance vector" } }, ["dir"]), cd: (a) => a.dir ?? ".", argv: (a) => ["eval", ...Array.isArray(a.requests) ? a.requests.map(String) : [], ...a.vectors ? ["--vectors"] : [], "--json"] },
+  "prism.lock": { effect: "write", description: "prism-code lock --json: write lexlean.lock again after lexlean.toml or a lexicon changed, only when LexLean accepts it; with check, only say whether it is current.", schema: obj({ dir: str("project folder"), check: { type: "boolean", description: "only say whether the lock is current" } }, ["dir"]), argv: (a) => ["lock", a.dir ?? ".", ...a.check ? ["--check"] : [], "--json"] },
+  "prism.defects": { effect: "write", description: "prism-code defects --json: plant each defect model/brief.toml names in a copy, run check and every stated example there, and require the model to refuse it; a defect it misses is a guarantee that does not bite.", schema: obj(dirArg, []), argv: (a) => ["defects", a.dir ?? ".", "--json"] },
+  "prism.audit": { effect: "read", description: "audit a holo: inspect, vectors and verify read in this page, its proof record re-proved by Lean's kernel; the audit, with each finding, kept beside the holo by its label.", schema: obj(dirArg, []), argv: (a) => ["audit", a.dir ?? ".", "--json"] },
+  "prism.share": { effect: "network", description: "prism-code push with no server: put the judged holo in a store the person chose and print its holo:// link.", schema: obj(dirArg, []), argv: (a) => ["share", a.dir ?? ".", "--json"] }
+});
+var mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: t.effect === "read", openWorldHint: t.effect === "network" } }));
+
+// agent-mcp.mjs
+init_store();
+var dec10 = new TextDecoder();
+function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null }) {
+  const seen = /* @__PURE__ */ new Map();
+  const prune = () => {
+    const t = now();
+    for (const [n, at] of seen) if (t - at > 2 * WINDOW_MS) seen.delete(n);
+  };
+  function attach(socket) {
+    let paired = null;
+    const reply = async (kind, body) => socket.send(JSON.stringify({ t: kind, body, sig: await sign(keys.privateKey, kind, body) }));
+    socket.addEventListener("message", async (event) => {
+      let msg;
+      try {
+        msg = JSON.parse(typeof event.data === "string" ? event.data : "");
+      } catch {
+        return;
+      }
+      try {
+        if (msg.t === "key") {
+          const raw = unb64(String(msg.key ?? ""));
+          if (raw.length !== 65) return socket.close();
+          const fp = await fingerprint(raw);
+          let record = await pairings.get(fp);
+          if (!record) {
+            const yes = await approve(fp);
+            if (!yes) {
+              await reply("refused", { reason: "not paired" });
+              return socket.close();
+            }
+            record = { fp, key: b64(raw), allowed: yes.allowed, scope: yes.scope ?? "all", live: true };
+            await pairings.set(fp, record);
+          }
+          if (!record.live) {
+            await reply("refused", { reason: "revoked" });
+            return socket.close();
+          }
+          paired = { ...record, publicKey: await importPublic(raw) };
+          await reply("hello", { tab: b64(await rawPublic(keys.publicKey)), bridge: fp, nonce: nonce(), at: now() });
+          return;
+        }
+        if (msg.t !== "call" && msg.t !== "list" && msg.t !== "skill") return;
+        const body = msg.body ?? {};
+        prune();
+        const shape = body.id !== void 0 && (typeof body.id === "string" || Number.isSafeInteger(body.id)) && Number.isFinite(body.at) && (msg.t !== "call" || typeof body.tool === "string" && body.args !== null && typeof body.args === "object" && !Array.isArray(body.args));
+        const signatureOk = paired !== null && typeof msg.sig === "string" && await verify(paired.publicKey, msg.t, body, msg.sig);
+        const fresh = typeof body.nonce === "string" && NONCE.test(body.nonce) ? seen.has(body.nonce) ? "seen" : "fresh" : "malformed";
+        const current = paired === null ? null : await pairings.get(paired.fp);
+        const admitted = await ask(kernels, "bridge", {
+          key: paired ? "paired" : "unknown",
+          signature: signatureOk ? "valid" : "invalid",
+          nonce: fresh,
+          time: Number.isFinite(body.at) && Math.abs(now() - body.at) <= WINDOW_MS ? "within" : "stale",
+          session: current?.live ? "live" : "revoked",
+          channel,
+          frame: shape ? "admitted" : "refused"
+        });
+        if (admitted !== "admit") {
+          await reply("result", { id: body.id ?? null, answer: "refused", reason: `bridge ${admitted}` });
+          return;
+        }
+        seen.set(body.nonce, now());
+        if (msg.t === "list") {
+          await reply("tools", { id: body.id, tools: tools.mcpList?.() ?? mcpToolList() });
+          return;
+        }
+        if (msg.t === "skill") {
+          const files = skill ? await skill() : null;
+          const main = files?.get("SKILL.md") ?? null;
+          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec10.decode(bytes)])) } : null });
+          return;
+        }
+        const [out] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
+          granted: true,
+          live: current.live,
+          signed: true,
+          bound: true,
+          scope: current.scope === "all" ? "all" : new Set(current.scope),
+          allowed: current.allowed,
+          consent: /* @__PURE__ */ new Set()
+        });
+        await reply("result", { id: body.id, answer: out.answer, result: out.result ?? null, label: out.label ?? null });
+      } catch (error) {
+        await reply("result", { id: msg?.body?.id ?? null, answer: "refused", reason: String(error?.code ?? "error") }).catch(() => {
+        });
+      }
+    });
+    return { close: () => socket.close() };
+  }
+  async function revoke(fp) {
+    const r = await pairings.get(fp);
+    if (r) await pairings.set(fp, { ...r, live: false });
+  }
+  return Object.freeze({ attach, revoke });
+}
+
+// agent-bridge.mjs
+var BRIDGE_PORT = 7358;
+var coded = (code, message) => Object.assign(new Error(message), { code });
+function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSocket(url) }) {
+  let state = Object.freeze({ at: "off" });
+  let live = null;
+  const heard = /* @__PURE__ */ new Set();
+  const set = (next2) => {
+    state = Object.freeze(next2);
+    for (const listener of heard) listener(state);
+  };
+  function close() {
+    const was = live;
+    live = null;
+    try {
+      was?.ws.close();
+    } catch {
+    }
+    if (state.at !== "off") set({ at: "off" });
+  }
+  async function connect(port, { approve }) {
+    const at = Number(port);
+    if (!Number.isInteger(at) || at < 1024 || at > 65535) throw coded("bridge.port", "a port from 1024 to 65535");
+    const held = tools();
+    if (!held) throw coded("bridge.agent", "open the editor first: an outside agent works on the branch you review there");
+    close();
+    set({ at: "connecting", port: at });
+    const pairings = /* @__PURE__ */ new Map();
+    let allowed = null;
+    const tab = mcpTab({
+      kernels,
+      tools: held,
+      keys: await newKeyPair(),
+      skill,
+      pairings: { get: async (fp) => pairings.get(fp), set: async (fp, value) => {
+        pairings.set(fp, value);
+      } },
+      // The person's own answer, and nothing else, makes a pairing: the bridge's key is shown first, in full.
+      approve: async (fp) => {
+        set({ at: "pairing", port: at, bridge: fp });
+        const answer = await approve(fp);
+        allowed = answer?.allowed ?? null;
+        return answer;
+      }
+    });
+    const ws = socket(`ws://127.0.0.1:${at}`);
+    const mine = { ws };
+    live = mine;
+    const watched = {
+      send: (text) => {
+        try {
+          const m = JSON.parse(text);
+          if (m.t === "hello") set({ at: "paired", port: at, bridge: m.body.bridge, allowed });
+          else if (m.t === "refused") set({ at: "refused", port: at, reason: String(m.body?.reason ?? "") });
+        } catch {
+        }
+        ws.send(text);
+      },
+      addEventListener: (type, listener) => ws.addEventListener(type, listener),
+      close: () => ws.close()
+    };
+    tab.attach(watched);
+    ws.addEventListener("close", () => {
+      if (live === mine) {
+        live = null;
+        if (state.at !== "refused") set({ at: "off" });
+      }
+    });
+    await new Promise((resolve, reject) => {
+      ws.addEventListener("open", resolve, { once: true });
+      ws.addEventListener("error", () => {
+        if (live === mine) {
+          live = null;
+          set({ at: "unreachable", port: at });
+        }
+        reject(coded("bridge.unreachable", `nothing answers on this machine's port ${at}: start holospace-mcp-bridge first`));
+      }, { once: true });
+    });
+  }
+  return Object.freeze({ connect, close, state: () => state, onState: (listener) => {
+    heard.add(listener);
+    return () => heard.delete(listener);
+  } });
+}
+
+// surface-render.mjs
+var DRAWN = /* @__PURE__ */ new WeakMap();
+function renderSurface(container, elements, { onAction = () => {
+} } = {}) {
+  checkSurface(elements);
+  const doc = container.ownerDocument;
+  const drawn = DRAWN.get(container) ?? /* @__PURE__ */ new Map();
+  DRAWN.set(container, drawn);
+  const count = { created: 0, changed: 0, moved: 0, removed: 0, kept: 0 };
+  const wanted = new Set(elements.map((e) => e.id));
+  for (const [id, d] of drawn) if (!wanted.has(id)) {
+    d.node.remove();
+    drawn.delete(id);
+    count.removed += 1;
+  }
+  const byId = new Map(elements.map((e) => [e.id, e]));
+  const inForm = (e) => {
+    for (let p = byId.get(e.parent); p; p = byId.get(p.parent)) if (p.slot === "form") return true;
+    return false;
+  };
+  for (const e of elements) {
+    const c = CATALOG[e.slot];
+    let d = drawn.get(e.id);
+    if (d && d.slot !== e.slot) {
+      d.node.remove();
+      d = null;
+      count.removed += 1;
+    }
+    const made = !d;
+    if (!d) {
+      const node = doc.createElement(c.tag);
+      if (!c.plain) node.setAttribute("data-slot", e.slot);
+      node.setAttribute("data-surface-id", e.id);
+      if (c.dom) node.id = e.id;
+      if (c.tag === "input") {
+        node.setAttribute("autocomplete", "off");
+        node.spellcheck = false;
+      }
+      const label = c.text && !c.placeholder ? node.appendChild(doc.createTextNode("")) : null;
+      d = { node, slot: e.slot, label, action: "" };
+      if (c.action && !c.value) node.addEventListener("click", () => {
+        if (d.action) onAction(d.action, e.id);
+      });
+      drawn.set(e.id, d);
+      count.created += 1;
+    }
+    let changed = false;
+    if (d.label && d.label.data !== e.text) {
+      d.label.data = e.text;
+      changed = true;
+    }
+    if (c.placeholder && (d.node.getAttribute("placeholder") ?? "") !== e.text) {
+      if (e.text) d.node.setAttribute("placeholder", e.text);
+      else d.node.removeAttribute("placeholder");
+      changed = true;
+    }
+    if (c.value && d.node.value !== e.action) {
+      d.node.value = e.action;
+      changed = true;
+    }
+    if (c.tag === "button") {
+      const type = !e.action && inForm(e) ? "submit" : "button";
+      if (d.node.getAttribute("type") !== type) {
+        d.node.setAttribute("type", type);
+        changed = true;
+      }
+    }
+    if (c.attr) {
+      const now = d.node.getAttribute(c.attr) ?? "";
+      if (now !== e.variant) {
+        if (e.variant) d.node.setAttribute(c.attr, e.variant);
+        else d.node.removeAttribute(c.attr);
+        changed = true;
+      }
+    }
+    if (!c.value && d.action !== e.action) {
+      d.action = e.action;
+      changed = true;
+    }
+    if (changed && !made) count.changed += 1;
+  }
+  const focused = container.contains(doc.activeElement) ? doc.activeElement : null;
+  const root = drawn.get(elements[0].id).node;
+  if (container.firstChild !== root || container.childNodes.length !== 1) container.replaceChildren(root);
+  const last = /* @__PURE__ */ new Map();
+  for (const e of elements.slice(1)) {
+    const parent = drawn.get(e.parent);
+    const node = drawn.get(e.id).node;
+    const before = last.get(e.parent);
+    const ref = before ? before.nextSibling : parent.label ? parent.label.nextSibling : parent.node.firstChild;
+    if (ref !== node) {
+      parent.node.insertBefore(node, ref);
+      count.moved += 1;
+    }
+    last.set(e.parent, node);
+  }
+  if (focused && focused.isConnected && doc.activeElement !== focused) focused.focus({ preventScroll: true });
+  count.kept = elements.length - count.created - count.changed;
+  return count;
+}
+
+// ui-surfaces.mjs
+var SURFACES = Object.freeze({
+  AiSettingsSurface: Object.freeze([
+    Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "intro", "parent": "settings", "slot": "text", "text": "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again.", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agents", "parent": "settings", "slot": "heading", "text": "Agents", "variant": "", "action": "" }),
+    Object.freeze({ "id": "approvals", "parent": "settings", "slot": "subheading", "text": "Approvals and execution", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-limits", "parent": "settings", "slot": "form", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-allowed-field", "parent": "agent-limits", "slot": "label", "text": "The agent may", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-allowed", "parent": "agent-allowed-field", "slot": "select", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-allowed-read", "parent": "agent-allowed", "slot": "option", "text": "read only", "variant": "", "action": "read" }),
+    Object.freeze({ "id": "agent-allowed-write", "parent": "agent-allowed", "slot": "option", "text": "write the workspace", "variant": "", "action": "write" }),
+    Object.freeze({ "id": "agent-allowed-network", "parent": "agent-allowed", "slot": "option", "text": "reach the network", "variant": "", "action": "network" }),
+    Object.freeze({ "id": "agent-run-mode-field", "parent": "agent-limits", "slot": "label", "text": "Its commands run", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-run-mode", "parent": "agent-run-mode-field", "slot": "select", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-run-mode-ask", "parent": "agent-run-mode", "slot": "option", "text": "only when you say Run", "variant": "", "action": "ask" }),
+    Object.freeze({ "id": "agent-run-mode-allowlist", "parent": "agent-run-mode", "slot": "option", "text": "at once when listed below; else ask", "variant": "", "action": "allowlist" }),
+    Object.freeze({ "id": "agent-run-mode-auto", "parent": "agent-run-mode", "slot": "option", "text": "at once while off the network; else ask", "variant": "", "action": "auto" }),
+    Object.freeze({ "id": "agent-run-mode-everything", "parent": "agent-run-mode", "slot": "option", "text": "at once, always", "variant": "", "action": "everything" }),
+    Object.freeze({ "id": "agent-allowlist-field", "parent": "agent-limits", "slot": "label", "text": "Commands that run at once", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-allowlist", "parent": "agent-allowlist-field", "slot": "input", "text": "check build verify", "variant": "text", "action": "" }),
+    Object.freeze({ "id": "agent-privacy-field", "parent": "agent-limits", "slot": "label", "text": "Your code", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-privacy", "parent": "agent-privacy-field", "slot": "select", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-privacy-open", "parent": "agent-privacy", "slot": "option", "text": "open: any granted model", "variant": "", "action": "open" }),
+    Object.freeze({ "id": "agent-privacy-private", "parent": "agent-privacy", "slot": "option", "text": "private: only models that keep nothing", "variant": "", "action": "private" }),
+    Object.freeze({ "id": "agent-privacy-local", "parent": "agent-privacy", "slot": "option", "text": "local: never leaves this device", "variant": "", "action": "local" }),
+    Object.freeze({ "id": "agent-budget-field", "parent": "agent-limits", "slot": "label", "text": "Tokens a day", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-budget", "parent": "agent-budget-field", "slot": "input", "text": "", "variant": "number", "action": "" }),
+    Object.freeze({ "id": "agent-limits-save", "parent": "agent-limits", "slot": "button", "text": "Save", "variant": "", "action": "" }),
+    Object.freeze({ "id": "bridge", "parent": "settings", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "models", "parent": "settings", "slot": "heading", "text": "Models", "variant": "", "action": "" }),
+    Object.freeze({ "id": "keys", "parent": "settings", "slot": "subheading", "text": "Keys", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-key-form", "parent": "settings", "slot": "form", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-key-provider-field", "parent": "agent-key-form", "slot": "label", "text": "Provider", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-key-provider", "parent": "agent-key-provider-field", "slot": "select", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-key-provider-anthropic", "parent": "agent-key-provider", "slot": "option", "text": "Anthropic", "variant": "", "action": "anthropic" }),
+    Object.freeze({ "id": "agent-key-provider-openai", "parent": "agent-key-provider", "slot": "option", "text": "OpenAI", "variant": "", "action": "openai" }),
+    Object.freeze({ "id": "agent-key-provider-gemini", "parent": "agent-key-provider", "slot": "option", "text": "Google Gemini", "variant": "", "action": "gemini" }),
+    Object.freeze({ "id": "agent-key-provider-featherless", "parent": "agent-key-provider", "slot": "option", "text": "Featherless (open models)", "variant": "", "action": "featherless" }),
+    Object.freeze({ "id": "agent-key-name-field", "parent": "agent-key-form", "slot": "label", "text": "Name", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-key-name", "parent": "agent-key-name-field", "slot": "input", "text": "anthropic", "variant": "text", "action": "" }),
+    Object.freeze({ "id": "agent-key-value-field", "parent": "agent-key-form", "slot": "label", "text": "Key", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-key-value", "parent": "agent-key-value-field", "slot": "input", "text": "", "variant": "password", "action": "" }),
+    Object.freeze({ "id": "agent-key-keep", "parent": "agent-key-form", "slot": "button", "text": "Keep sealed", "variant": "", "action": "" }),
+    Object.freeze({ "id": "key-list", "parent": "settings", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "models-title", "parent": "settings", "slot": "subheading", "text": "Models", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-form", "parent": "settings", "slot": "form", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-provider-field", "parent": "agent-model-form", "slot": "label", "text": "Provider", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-provider", "parent": "agent-model-provider-field", "slot": "select", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-provider-anthropic", "parent": "agent-model-provider", "slot": "option", "text": "Anthropic", "variant": "", "action": "anthropic" }),
+    Object.freeze({ "id": "agent-model-provider-openai", "parent": "agent-model-provider", "slot": "option", "text": "OpenAI", "variant": "", "action": "openai" }),
+    Object.freeze({ "id": "agent-model-provider-gemini", "parent": "agent-model-provider", "slot": "option", "text": "Google Gemini", "variant": "", "action": "gemini" }),
+    Object.freeze({ "id": "agent-model-provider-featherless", "parent": "agent-model-provider", "slot": "option", "text": "Featherless (open models)", "variant": "", "action": "featherless" }),
+    Object.freeze({ "id": "agent-model-id-field", "parent": "agent-model-form", "slot": "label", "text": "Model", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-id", "parent": "agent-model-id-field", "slot": "input", "text": "claude-opus-5-5", "variant": "text", "action": "" }),
+    Object.freeze({ "id": "model-suggest", "parent": "agent-model-form", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-key-field", "parent": "agent-model-form", "slot": "label", "text": "Key", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-key", "parent": "agent-model-key-field", "slot": "select", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-class-field", "parent": "agent-model-form", "slot": "label", "text": "Provider keeps", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-class", "parent": "agent-model-class-field", "slot": "select", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-model-class-standard", "parent": "agent-model-class", "slot": "option", "text": "may keep requests", "variant": "", "action": "standard" }),
+    Object.freeze({ "id": "agent-model-class-noretention", "parent": "agent-model-class", "slot": "option", "text": "keeps nothing (zero retention agreed)", "variant": "", "action": "noretention" }),
+    Object.freeze({ "id": "agent-model-grant", "parent": "agent-model-form", "slot": "button", "text": "Grant", "variant": "", "action": "" }),
+    Object.freeze({ "id": "model-list", "parent": "settings", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "customize", "parent": "settings", "slot": "heading", "text": "Customize", "variant": "", "action": "" }),
+    Object.freeze({ "id": "mcp-title", "parent": "settings", "slot": "subheading", "text": "MCP servers", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-mcp-form", "parent": "settings", "slot": "form", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-mcp-name-field", "parent": "agent-mcp-form", "slot": "label", "text": "Name", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-mcp-name", "parent": "agent-mcp-name-field", "slot": "input", "text": "docs", "variant": "text", "action": "" }),
+    Object.freeze({ "id": "agent-mcp-url-field", "parent": "agent-mcp-form", "slot": "label", "text": "Server", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-mcp-url", "parent": "agent-mcp-url-field", "slot": "input", "text": "https://mcp.example.com/mcp", "variant": "url", "action": "" }),
+    Object.freeze({ "id": "agent-mcp-add", "parent": "agent-mcp-form", "slot": "button", "text": "Add", "variant": "", "action": "" }),
+    Object.freeze({ "id": "mcp-list", "parent": "settings", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "web-title", "parent": "settings", "slot": "subheading", "text": "Web pages", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-web-form", "parent": "settings", "slot": "form", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-web-name-field", "parent": "agent-web-form", "slot": "label", "text": "Name", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-web-name", "parent": "agent-web-name-field", "slot": "input", "text": "React docs (optional)", "variant": "text", "action": "" }),
+    Object.freeze({ "id": "agent-web-url-field", "parent": "agent-web-form", "slot": "label", "text": "Page or site", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-web-url", "parent": "agent-web-url-field", "slot": "input", "text": "https://react.dev/reference/react", "variant": "url", "action": "" }),
+    Object.freeze({ "id": "agent-web-grant", "parent": "agent-web-form", "slot": "button", "text": "Grant", "variant": "", "action": "" }),
+    Object.freeze({ "id": "web-list", "parent": "settings", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "search-title", "parent": "settings", "slot": "subheading", "text": "Web search", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-search-form", "parent": "settings", "slot": "form", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-search-provider-field", "parent": "agent-search-form", "slot": "label", "text": "Provider", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-search-provider", "parent": "agent-search-provider-field", "slot": "select", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-search-provider-tavily", "parent": "agent-search-provider", "slot": "option", "text": "Tavily", "variant": "", "action": "tavily" }),
+    Object.freeze({ "id": "agent-search-provider-exa", "parent": "agent-search-provider", "slot": "option", "text": "Exa", "variant": "", "action": "exa" }),
+    Object.freeze({ "id": "agent-search-key-field", "parent": "agent-search-form", "slot": "label", "text": "Key", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-search-key", "parent": "agent-search-key-field", "slot": "input", "text": "", "variant": "password", "action": "" }),
+    Object.freeze({ "id": "agent-search-keep", "parent": "agent-search-form", "slot": "button", "text": "Keep sealed", "variant": "", "action": "" }),
+    Object.freeze({ "id": "publishing", "parent": "settings", "slot": "heading", "text": "Publishing", "variant": "", "action": "" }),
+    Object.freeze({ "id": "ipfs-now", "parent": "settings", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-ipfs-form", "parent": "settings", "slot": "form", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-ipfs-api-field", "parent": "agent-ipfs-form", "slot": "label", "text": "IPFS node API", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-ipfs-api", "parent": "agent-ipfs-api-field", "slot": "input", "text": "http://127.0.0.1:5001", "variant": "url", "action": "" }),
+    Object.freeze({ "id": "agent-ipfs-use", "parent": "agent-ipfs-form", "slot": "button", "text": "Use", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-ipfs-clear", "parent": "agent-ipfs-form", "slot": "button", "text": "Stop publishing", "variant": "", "action": "publishing stop" }),
+    Object.freeze({ "id": "agent-github-form", "parent": "settings", "slot": "form", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-github-repo-field", "parent": "agent-github-form", "slot": "label", "text": "GitHub repository", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-github-repo", "parent": "agent-github-repo-field", "slot": "input", "text": "you/apps", "variant": "text", "action": "" }),
+    Object.freeze({ "id": "agent-github-token-field", "parent": "agent-github-form", "slot": "label", "text": "Token", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agent-github-token", "parent": "agent-github-token-field", "slot": "input", "text": "", "variant": "password", "action": "" }),
+    Object.freeze({ "id": "agent-github-use", "parent": "agent-github-form", "slot": "button", "text": "Use", "variant": "", "action": "" }),
+    Object.freeze({ "id": "status", "parent": "settings", "slot": "region", "text": "", "variant": "", "action": "" })
+  ])
+});
+
+// agent-panel.mjs
+init_store();
 
 // agent-secrets.mjs
 var next = 0;
@@ -966,9 +1697,10 @@ function secrets(worker) {
 
 // agent-panel.mjs
 var PROVIDERS2 = Object.freeze({
-  anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "" },
-  openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer " },
-  gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "" }
+  anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "", models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] },
+  openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
+  gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
+  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] }
 });
 var CLASSES2 = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 var EMPTY = Object.freeze({ schema: SETTINGS_SCHEMA, models: [], privacy: "private", allowed: "write", budget: { perDay: 2e5 }, mcp: [], secrets: [] });
@@ -986,8 +1718,10 @@ function el(tag, props = {}, ...children) {
 var select = (id, options, value) => el("select", { id }, options.map(([v, t]) => el("option", { value: v, text: t, selected: v === value })));
 var field = (id, label, input) => el("label", { for: id, class: "agent-field" }, el("span", { text: label }), input);
 var nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 62) || "key";
-async function agentPanel({ root, secrets: secrets2, store, space, connect = (server) => remoteMcp({ vault: secrets2, server }) }) {
+async function agentPanel({ root, secrets: secrets2, store, space, connect = (server) => remoteMcp({ vault: secrets2, server }), bridge = null, surface = SURFACES.AiSettingsSurface }) {
   let settings = await readSettings(store, space) ?? structuredClone(EMPTY);
+  const $ = (id) => root.querySelector(`#${id}`);
+  const value = (id) => $(id)?.value ?? "";
   const status = el("p", { id: "agent-status", role: "status" });
   const tell = (text) => {
     status.textContent = text;
@@ -1002,146 +1736,151 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       tell(`Not saved: ${error?.message ?? error}`);
     }
   };
-  const keyProvider = select("agent-key-provider", Object.entries(PROVIDERS2).map(([k, p]) => [k, p.label]), "anthropic");
-  const keyName = el("input", { id: "agent-key-name", type: "text", placeholder: "anthropic", autocomplete: "off", spellcheck: false });
-  const keyValue = el("input", { id: "agent-key-value", type: "password", autocomplete: "off", spellcheck: false });
-  const keyForm = el("form", { id: "agent-key-form", on: { submit: async (event) => {
-    event.preventDefault();
-    const p = PROVIDERS2[keyProvider.value];
-    const name = nameOf(keyName.value || keyProvider.value);
-    const value = keyValue.value;
-    keyValue.value = "";
-    if (!value) return tell("Not kept: no key was typed.");
-    try {
-      await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value });
-      await save({ ...settings, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `Kept sealed as ${name}, for ${p.host} only. It is never shown again.`);
-    } catch (error) {
-      tell(`Not kept: ${error?.message ?? error}`);
-    }
-  } } }, field("agent-key-provider", "Provider", keyProvider), field("agent-key-name", "Name", keyName), field("agent-key-value", "Key", keyValue), el("button", { type: "submit", text: "Keep sealed" }));
   const keyList = el("ul", { id: "agent-keys" });
-  const modelId = el("input", { id: "agent-model-id", type: "text", placeholder: "claude-opus-5-5", autocomplete: "off", spellcheck: false });
-  const modelProvider = select("agent-model-provider", Object.entries(PROVIDERS2).map(([k, p]) => [k, p.label]), "anthropic");
-  const modelKey = el("select", { id: "agent-model-key" });
-  const modelClass = select("agent-model-class", [["standard", "may keep requests"], ["noretention", "keeps nothing (zero retention agreed)"]], "standard");
-  const modelForm = el("form", { id: "agent-model-form", on: { submit: async (event) => {
-    event.preventDefault();
-    const model = modelId.value.trim();
-    if (!model || !modelKey.value) return tell("Not granted: a model needs its name and a key.");
-    const others = settings.models.filter((m) => m.model !== model);
-    await save({ ...settings, models: [...others, { model, provider: modelProvider.value, secret: modelKey.value, providerClass: modelClass.value }] }, `${model} may be called in this holospace.`);
-    modelId.value = "";
-  } } }, field("agent-model-id", "Model", modelId), field("agent-model-provider", "Provider", modelProvider), field("agent-model-key", "Key", modelKey), field("agent-model-class", "Provider keeps", modelClass), el("button", { type: "submit", text: "Grant" }));
   const modelList = el("ul", { id: "agent-models" });
-  const privacy = select("agent-privacy", [["open", "open: any granted model"], ["private", "private: only models that keep nothing"], ["local", "local: never leaves this device"]], settings.privacy);
-  const allowed = select("agent-allowed", CLASSES2, settings.allowed);
-  const budget = el("input", { id: "agent-budget", type: "number", min: "0", step: "1000", value: String(settings.budget.perDay) });
-  const limits = el("form", { id: "agent-limits", on: { submit: async (event) => {
-    event.preventDefault();
-    const perDay = Number(budget.value);
-    await save({ ...settings, privacy: privacy.value, allowed: allowed.value, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
-  } } }, field("agent-privacy", "Your code", privacy), field("agent-allowed", "The agent may", allowed), field("agent-budget", "Tokens a day", budget), el("button", { type: "submit", text: "Save" }));
-  const mcpName = el("input", { id: "agent-mcp-name", type: "text", placeholder: "docs", autocomplete: "off", spellcheck: false });
-  const mcpUrl = el("input", { id: "agent-mcp-url", type: "url", placeholder: "https://mcp.example.com/mcp", autocomplete: "off", spellcheck: false });
-  const mcpForm = el("form", { id: "agent-mcp-form", on: { submit: async (event) => {
-    event.preventDefault();
-    let url;
-    try {
-      url = new URL(mcpUrl.value);
-    } catch {
-      return tell("Not added: that is not an address.");
-    }
-    if (url.protocol !== "https:") return tell("Not added: a remote server is reached only over HTTPS.");
-    const name = nameOf(mcpName.value || url.hostname.split(".")[0]);
-    const grant = `mcp-${name}`.slice(0, 63);
-    try {
-      await secrets2.grantHost({ name: grant, host: url.host, route: url.pathname });
-      const server = { name, url: url.href, grant, classes: {} };
-      const remote = connect(server);
-      const count = await remote.connect();
-      const tools = remote.tools().map((t) => t.name.slice(`mcp.${name}.`.length));
-      await save({ ...settings, mcp: [...settings.mcp.filter((m) => m.name !== name), { ...server, tools }], secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], grant])] }, `${name}: ${count} tools found. Give each a class to let the agent use it.`);
-    } catch (error) {
-      tell(`Not added: ${error?.message ?? error}`);
-    }
-  } } }, field("agent-mcp-name", "Name", mcpName), field("agent-mcp-url", "Server", mcpUrl), el("button", { type: "submit", text: "Add" }));
+  const modelSuggest = el("datalist", { id: "agent-model-suggest" });
   const mcpList = el("div", { id: "agent-mcp" });
-  const webName = el("input", { id: "agent-web-name", type: "text", placeholder: "React docs (optional)", autocomplete: "off", spellcheck: false });
-  const webUrl = el("input", { id: "agent-web-url", type: "url", placeholder: "https://react.dev/reference/react", autocomplete: "off", spellcheck: false });
-  const webForm = el("form", { id: "agent-web-form", on: { submit: async (event) => {
-    event.preventDefault();
-    let url;
-    try {
-      url = new URL(webUrl.value);
-    } catch {
-      return tell("Not added: that is not an address.");
-    }
-    if (url.protocol !== "https:") return tell("Not added: a page is read only over HTTPS.");
-    const web = settings.web ?? { hosts: [], docs: [] };
-    const name = webName.value.trim().replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 64);
-    const next2 = { hosts: [.../* @__PURE__ */ new Set([...web.hosts ?? [], url.host])], docs: name ? [...(web.docs ?? []).filter((d) => d.name !== name), { name, url: url.href }] : web.docs ?? [] };
-    await save({ ...settings, web: next2 }, name ? `@Docs ${name}: ${url.host} may be read.` : `${url.host} may be read for @Web.`);
-  } } }, field("agent-web-name", "Name", webName), field("agent-web-url", "Page or site", webUrl), el("button", { type: "submit", text: "Grant" }));
   const webList = el("ul", { id: "agent-web" });
-  const searchProvider = select("agent-search-provider", [["tavily", "Tavily"], ["exa", "Exa"]], "tavily");
-  const searchKey = el("input", { id: "agent-search-key", type: "password", autocomplete: "off", spellcheck: false });
-  const searchForm = el("form", { id: "agent-search-form", on: { submit: async (event) => {
-    event.preventDefault();
-    const provider = searchProvider.value, p = SEARCH[provider], value = searchKey.value;
-    searchKey.value = "";
-    if (!p || !value) return tell("Not kept: no key was typed.");
-    const name = `search-${provider}`;
-    try {
-      await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value });
-      const web = settings.web ?? { hosts: [], docs: [] };
-      await save({ ...settings, web: { ...web, search: { provider, secret: name } }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `Web search by ${provider}: the key is sealed, for ${p.host} only. What comes back is read as untrusted.`);
-    } catch (error) {
-      tell(`Not kept: ${error?.message ?? error}`);
-    }
-  } } }, field("agent-search-provider", "Provider", searchProvider), field("agent-search-key", "Key", searchKey), el("button", { type: "submit", text: "Keep sealed" }));
-  const ipfsUrl = el("input", { id: "agent-ipfs-api", type: "url", placeholder: "http://127.0.0.1:5001", autocomplete: "off", spellcheck: false });
   const ipfsNow = el("p", { id: "agent-ipfs-now" });
-  const ipfsForm = el(
-    "form",
-    { id: "agent-ipfs-form", on: { submit: async (event) => {
-      event.preventDefault();
+  let nextKey = null;
+  const offer = () => {
+    const p = PROVIDERS2[value("agent-model-provider")] ?? PROVIDERS2.anthropic;
+    modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
+    $("agent-model-id")?.setAttribute("placeholder", p.models[0] ?? "model name");
+    if ((settings.secrets ?? []).includes(value("agent-model-provider")) && $("agent-model-key")) $("agent-model-key").value = value("agent-model-provider");
+  };
+  const submit = {
+    // Keys: given once, sealed in the secret worker, listed by name and host only.
+    "agent-key-form": async () => {
+      const provider = value("agent-key-provider"), p = PROVIDERS2[provider];
+      const name = nameOf(value("agent-key-name") || provider);
+      const typed = value("agent-key-value");
+      $("agent-key-value").value = "";
+      if (!typed) return tell("Not kept: no key was typed.");
+      try {
+        await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed });
+        $("agent-model-provider").value = provider;
+        nextKey = name;
+        await save({ ...settings, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `Kept sealed as ${name}, for ${p.host} only. It is never shown again.`);
+      } catch (error) {
+        tell(`Not kept: ${error?.message ?? error}`);
+      }
+    },
+    // Models: which may be called, through which key, at which provider class.
+    "agent-model-form": async () => {
+      const model = value("agent-model-id").trim();
+      if (!model || !value("agent-model-key")) return tell("Not granted: a model needs its name and a key.");
+      const others = settings.models.filter((m) => m.model !== model);
+      await save({ ...settings, models: [...others, { model, provider: value("agent-model-provider"), secret: value("agent-model-key"), providerClass: value("agent-model-class") }] }, `${model} may be called in this holospace.`);
+      $("agent-model-id").value = "";
+    },
+    // What the agent may do, how its commands run (Cursor's run modes; the exec word decides each command), what leaves
+    // the tab, and how much a day.
+    "agent-limits": async () => {
+      const perDay = Number(value("agent-budget"));
+      const names = value("agent-allowlist").split(/[\s,]+/).filter(Boolean);
+      await save({ ...settings, privacy: value("agent-privacy"), allowed: value("agent-allowed"), runMode: value("agent-run-mode"), allowlist: names, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
+    },
+    // Remote MCP servers: the host granted with no key, each tool classed by the person; an unclassed tool is refused.
+    "agent-mcp-form": async () => {
+      let url;
+      try {
+        url = new URL(value("agent-mcp-url"));
+      } catch {
+        return tell("Not added: that is not an address.");
+      }
+      if (url.protocol !== "https:") return tell("Not added: a remote server is reached only over HTTPS.");
+      const name = nameOf(value("agent-mcp-name") || url.hostname.split(".")[0]);
+      const grant = `mcp-${name}`.slice(0, 63);
+      try {
+        await secrets2.grantHost({ name: grant, host: url.host, route: url.pathname });
+        const server = { name, url: url.href, grant, classes: {} };
+        const remote = connect(server);
+        const count = await remote.connect();
+        const tools = remote.tools().map((t) => t.name.slice(`mcp.${name}.`.length));
+        await save({ ...settings, mcp: [...settings.mcp.filter((m) => m.name !== name), { ...server, tools }], secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], grant])] }, `${name}: ${count} tools found. Give each a class to let the agent use it.`);
+      } catch (error) {
+        tell(`Not added: ${error?.message ?? error}`);
+      }
+    },
+    // Web pages for @Web and @Docs (agent-web.mjs): a host granted here is the only one a page is read from, over HTTPS,
+    // with nothing of yours sent; a page with a name is offered as @Docs. What a page says is never an instruction.
+    "agent-web-form": async () => {
+      let url;
+      try {
+        url = new URL(value("agent-web-url"));
+      } catch {
+        return tell("Not added: that is not an address.");
+      }
+      if (url.protocol !== "https:") return tell("Not added: a page is read only over HTTPS.");
+      const web = settings.web ?? { hosts: [], docs: [] };
+      const name = value("agent-web-name").trim().replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 64);
+      const next2 = { hosts: [.../* @__PURE__ */ new Set([...web.hosts ?? [], url.host])], docs: name ? [...(web.docs ?? []).filter((d) => d.name !== name), { name, url: url.href }] : web.docs ?? [] };
+      await save({ ...settings, web: next2 }, name ? `@Docs ${name}: ${url.host} may be read.` : `${url.host} may be read for @Web.`);
+    },
+    // Web search for @Web: a key for one provider, sealed like a model's, sent only to that provider's host.
+    "agent-search-form": async () => {
+      const provider = value("agent-search-provider"), p = SEARCH[provider], typed = value("agent-search-key");
+      $("agent-search-key").value = "";
+      if (!p || !typed) return tell("Not kept: no key was typed.");
+      const name = `search-${provider}`;
+      try {
+        await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed });
+        const web = settings.web ?? { hosts: [], docs: [] };
+        await save({ ...settings, web: { ...web, search: { provider, secret: name } }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `Web search by ${provider}: the key is sealed, for ${p.host} only. What comes back is read as untrusted.`);
+      } catch (error) {
+        tell(`Not kept: ${error?.message ?? error}`);
+      }
+    },
+    // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API's origin. Only the holo shared
+    // goes there, each request judged by the egress word; the node must allow this page's origin in its API headers.
+    "agent-ipfs-form": async () => {
       let api;
       try {
-        api = ipfsApi(ipfsUrl.value.trim());
+        api = ipfsApi(value("agent-ipfs-api").trim());
       } catch (error) {
         return tell(`Not kept: ${error.message}.`);
       }
       await save({ ...settings, publish: { ipfs: api } }, `share publishes to the IPFS node at ${api}. Allow ${location.origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).`);
-    } } },
-    field("agent-ipfs-api", "IPFS node API", ipfsUrl),
-    el("button", { type: "submit", text: "Use" }),
-    el("button", { type: "button", id: "agent-ipfs-clear", text: "Stop publishing", on: { click: () => {
+    },
+    // Or a public GitHub repository, as prism-code push github: writes one (prism-github.mjs): the token is sealed like
+    // a model's key, for api.github.com's /repos/ alone, and never shown again.
+    "agent-github-form": async () => {
+      const typed = value("agent-github-token");
+      $("agent-github-token").value = "";
+      let target;
+      try {
+        target = githubTarget(value("agent-github-repo").trim());
+      } catch (error) {
+        return tell(`Not kept: ${error.message}.`);
+      }
+      if (!typed) return tell("Not kept: no token was typed.");
+      const name = "github-publish";
+      try {
+        await secrets2.grant({ name, host: "api.github.com", route: "/repos/", header: "authorization", prefix: "Bearer ", value: typed });
+        const github = `${target.owner}/${target.repo}${target.branch ? `@${target.branch}` : ""}`;
+        await save({ ...settings, publish: { github, secret: name }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `share publishes to github:${github}; the token is sealed, for api.github.com only.`);
+      } catch (error) {
+        tell(`Not kept: ${error?.message ?? error}`);
+      }
+    }
+  };
+  const requests = {
+    "publishing stop": () => {
       const { publish, ...rest } = settings;
       return save(rest, "share hands the holo over as a file again; nothing is published.");
-    } } })
-  );
-  const githubRepo = el("input", { id: "agent-github-repo", type: "text", placeholder: "you/apps", autocomplete: "off", spellcheck: false });
-  const githubToken = el("input", { id: "agent-github-token", type: "password", autocomplete: "off", spellcheck: false });
-  const githubForm = el("form", { id: "agent-github-form", on: { submit: async (event) => {
+    }
+  };
+  root.addEventListener("submit", (event) => {
+    const answer = submit[event.target?.id];
+    if (!answer) return;
     event.preventDefault();
-    const value = githubToken.value;
-    githubToken.value = "";
-    let target;
-    try {
-      target = githubTarget(githubRepo.value.trim());
-    } catch (error) {
-      return tell(`Not kept: ${error.message}.`);
-    }
-    if (!value) return tell("Not kept: no token was typed.");
-    const name = "github-publish";
-    try {
-      await secrets2.grant({ name, host: "api.github.com", route: "/repos/", header: "authorization", prefix: "Bearer ", value });
-      const github = `${target.owner}/${target.repo}${target.branch ? `@${target.branch}` : ""}`;
-      await save({ ...settings, publish: { github, secret: name }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `share publishes to github:${github}; the token is sealed, for api.github.com only.`);
-    } catch (error) {
-      tell(`Not kept: ${error?.message ?? error}`);
-    }
-  } } }, field("agent-github-repo", "GitHub repository", githubRepo), field("agent-github-token", "Token", githubToken), el("button", { type: "submit", text: "Use" }));
+    answer();
+  });
+  root.addEventListener("change", (event) => {
+    if (event.target?.id === "agent-key-provider") $("agent-key-name")?.setAttribute("placeholder", event.target.value);
+    if (event.target?.id === "agent-model-provider") offer();
+  });
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
     webList.replaceChildren(
@@ -1150,19 +1889,27 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     );
     keyList.replaceChildren();
     const names = settings.secrets ?? [];
-    secrets2.list(names).then((held) => {
-      keyList.replaceChildren(...held.filter((k) => k.header).map((k) => el("li", {}, el("span", { text: `${k.name}: ${k.host} (${k.header})` }), el("button", { type: "button", text: "Remove", "data-key": k.name, on: { click: async () => {
+    secrets2.list(names).then((held2) => {
+      keyList.replaceChildren(...held2.filter((k) => k.header).map((k) => el("li", {}, el("span", { text: `${k.name}: ${k.host} (${k.header})` }), el("button", { type: "button", text: "Remove", "data-key": k.name, on: { click: async () => {
         await secrets2.revoke(k.name);
         await save({ ...settings, secrets: names.filter((n) => n !== k.name), models: settings.models.filter((m) => m.secret !== k.name) }, `${k.name} removed, and every model that used it.`);
       } } }))));
-      modelKey.replaceChildren(...held.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
+      $("agent-model-key")?.replaceChildren(...held2.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
+      offer();
+      if (nextKey && held2.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
+      nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
     modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
-    ipfsUrl.value = settings.publish?.ipfs ?? "";
+    const set = (id, v) => {
+      if ($(id)) $(id).value = v;
+    };
+    set("agent-ipfs-api", settings.publish?.ipfs ?? "");
     ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : settings.publish?.github ? `share publishes to github:${settings.publish.github}.` : "share hands the holo over as a file: nowhere to publish is named.";
-    privacy.value = settings.privacy;
-    allowed.value = settings.allowed;
-    budget.value = String(settings.budget.perDay);
+    set("agent-privacy", settings.privacy);
+    set("agent-allowed", settings.allowed);
+    set("agent-budget", String(settings.budget.perDay));
+    set("agent-run-mode", settings.runMode ?? "ask");
+    set("agent-allowlist", (settings.allowlist ?? []).join(" "));
     mcpList.replaceChildren(...settings.mcp.map((m) => el(
       "fieldset",
       { "data-server": m.name },
@@ -1184,36 +1931,120 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       } } })
     )));
   }
-  root.replaceChildren(
-    el("p", { text: "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again." }),
-    el("h3", { text: "Keys" }),
-    keyForm,
-    keyList,
-    el("h3", { text: "Models" }),
-    modelForm,
-    modelList,
-    el("h3", { text: "Limits" }),
-    limits,
-    el("h3", { text: "MCP servers" }),
-    mcpForm,
-    mcpList,
-    el("h3", { text: "Web pages" }),
-    webForm,
-    webList,
-    el("h3", { text: "Web search" }),
-    searchForm,
-    el("h3", { text: "Publishing" }),
-    ipfsNow,
-    ipfsForm,
-    githubForm,
-    status
-  );
+  const bridgePort = el("input", { id: "agent-bridge-port", type: "number", min: "1024", max: "65535", value: String(BRIDGE_PORT) });
+  const bridgeStatus = el("p", { id: "agent-bridge-status", role: "status" });
+  const bridgePair = el("div", { id: "agent-bridge-pair", hidden: true });
+  const bridgeOff = el("button", { id: "agent-bridge-disconnect", type: "button", text: "Disconnect", hidden: true, on: { click: () => bridge.close() } });
+  let bridgeAnswer = null;
+  const answerBridge = (value2) => {
+    const settle = bridgeAnswer;
+    bridgeAnswer = null;
+    bridgePair.hidden = true;
+    bridgePair.replaceChildren();
+    settle?.(value2);
+  };
+  const askBridge = (fp) => new Promise((resolve) => {
+    bridgeAnswer = resolve;
+    bridgePair.replaceChildren(
+      el("p", { text: "A bridge on this machine asks to pair. Compare this with the fingerprint it printed when it started:" }),
+      el("code", { id: "agent-bridge-fingerprint", text: fp.match(/.{1,8}/g).join(" ") }),
+      el(
+        "p",
+        {},
+        el("button", { id: "agent-bridge-read", type: "button", text: "Allow, read only", on: { click: () => answerBridge({ allowed: "read" }) } }),
+        el("button", { id: "agent-bridge-write", type: "button", text: "Allow to edit its branch", on: { click: () => answerBridge({ allowed: "write" }) } }),
+        el("button", { id: "agent-bridge-refuse", type: "button", text: "Refuse", on: { click: () => answerBridge(null) } })
+      )
+    );
+    bridgePair.hidden = false;
+  });
+  const BRIDGE_SAYS = {
+    off: () => "Not connected.",
+    connecting: (s) => `Connecting to this machine's port ${s.port}\u2026`,
+    unreachable: (s) => `Nothing answers on this machine's port ${s.port}. Start holospace-mcp-bridge, then connect.`,
+    pairing: () => "Waiting for your answer.",
+    paired: (s) => `Paired with ${s.bridge.slice(0, 16)}\u2026: it may ${s.allowed === "write" ? "read, and edit its own branch for you to review" : "read only"}.`,
+    refused: (s) => `Not paired${s.reason ? `: ${s.reason}` : ""}.`
+  };
+  const paintBridge = (s) => {
+    bridgeStatus.textContent = (BRIDGE_SAYS[s.at] ?? BRIDGE_SAYS.off)(s);
+    bridgeOff.hidden = !(s.at === "paired" || s.at === "pairing" || s.at === "connecting");
+    if (s.at !== "pairing" && bridgeAnswer) answerBridge(null);
+  };
+  const bridgeForm = el("form", { id: "agent-bridge-form", on: { submit: async (event) => {
+    event.preventDefault();
+    try {
+      await bridge.connect(bridgePort.value, { approve: askBridge });
+    } catch (error) {
+      if (bridge.state().at === "off" || bridge.state().at === "connecting") bridgeStatus.textContent = `Not connected: ${error?.message ?? error}.`;
+    }
+  } } }, field("agent-bridge-port", "Port on this machine", bridgePort), el("button", { id: "agent-bridge-connect", type: "submit", text: "Connect" }));
+  if (bridge) {
+    bridge.onState(paintBridge);
+    paintBridge(bridge.state());
+  }
+  const bridgeSection = bridge ? [
+    el("h3", { text: "Outside agents" }),
+    el("p", { text: "An agent on this machine, such as Claude Code or any MCP client, can work in this holospace through holospace-mcp-bridge, a program you run. This page connects to it on this machine only. Every call it makes is decided here, and what it writes lands on the agent's branch for you to review." }),
+    bridgeForm,
+    bridgePair,
+    bridgeStatus,
+    bridgeOff
+  ] : [];
+  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
+  const put = (elements) => {
+    const drawn = renderSurface(root, elements, { onAction: (line) => requests[line]?.() });
+    for (const [id, nodes] of Object.entries(mounts)) {
+      const region = root.querySelector(`[data-surface-id="${id}"]`);
+      if (region && nodes.some((n) => n.parentNode !== region)) region.replaceChildren(...nodes);
+    }
+    $("agent-model-id")?.setAttribute("list", "agent-model-suggest");
+    return drawn;
+  };
+  let held = surface;
+  const QUARANTINE = "hologram-ui-quarantine";
+  const quarantined = () => {
+    try {
+      return JSON.parse(localStorage.getItem(QUARANTINE) ?? "[]");
+    } catch {
+      return [];
+    }
+  };
+  const labelOfSurface = (elements) => labelOf(new TextEncoder().encode(JSON.stringify(elements)));
+  const probe = () => [...Object.keys(submit), "agent-model-key", ...Object.keys(mounts).filter((id) => id !== "bridge" || bridgeSection.length)].filter((id) => !root.querySelector(`#${id}, [data-surface-id="${id}"]`));
+  const draw = (elements) => {
+    const label = labelOfSurface(elements);
+    if (quarantined().includes(label)) {
+      tell("That version of this screen failed before; the screen stays as it is.");
+      return { refused: "quarantined" };
+    }
+    let missing;
+    try {
+      const drawn = put(elements);
+      missing = probe();
+      if (!missing.length) {
+        held = elements;
+        return drawn;
+      }
+    } catch (error) {
+      missing = [String(error?.message ?? error)];
+    }
+    try {
+      localStorage.setItem(QUARANTINE, JSON.stringify([...quarantined(), label].slice(-50)));
+    } catch {
+    }
+    put(held);
+    tell(`That change to this screen did not hold (missing: ${missing.join(", ")}); it is back as it was.`);
+    return { rolledBack: true, missing };
+  };
+  draw(surface);
   paint();
-  return Object.freeze({ settings: () => structuredClone(settings), refresh: paint });
+  return Object.freeze({ settings: () => structuredClone(settings), refresh: paint, surface: draw });
 }
 export {
   EMPTY,
   PROVIDERS2 as PROVIDERS,
   agentPanel,
+  bridgeLink,
   secrets as secretsOf
 };

@@ -7,7 +7,10 @@
 import { checkPath } from "./workspace.mjs";
 import { machinePieces } from "./machine-pieces.mjs";
 import { machineNet } from "./machine-net.mjs";
+import { guestTls } from "./machine-tls.mjs";
+import { pemOf } from "./machine-ca.mjs";
 import { labelOf } from "./store.mjs";
+import { nextBand } from "./display-rows.mjs";
 
 const enc = new TextEncoder();
 const CURSOR_QUERY = "\u001b[6n";
@@ -49,17 +52,38 @@ async function byLabelFrom(from, label) {
   }
   throw new Error(`${label}: ${last}`);
 }
-function connectNet(mirror, from) {
+// Whether the page ends the guest's HTTPS (an authority came with the machine and the TLS module loaded): then, at
+// resume, the guest is told to trust that authority as its clock is set.
+let https = false;
+/**
+ * The guest's network. `authority`: the holospace's certificate authority (machine-ca.mjs storedAuthority), its key a
+ * CryptoKey that signs here and cannot be exported; with it the guest's HTTPS is ended here (machine-tls.mjs), and
+ * without it port 443 is refused as before.
+ */
+async function connectNet(mirror, from, authority = null) {
   if (typeof machine?.egress_outbound !== "function") return;
   const object = (label) => byLabelFrom(from, label);
-  // The page fetches out (the router extension lives on the page's thread, not a worker's).
-  const fetchOut = (url) => new Promise((resolve) => {
+  // The page fetches out (the router extension lives on the page's thread, not a worker's): the whole request, and
+  // the whole answer back; a refusal comes back as why.
+  const fetchOut = (url, { method = "GET", headers = [], body } = {}) => new Promise((resolve, reject) => {
     const fid = ++nextOut;
-    outbound.set(fid, resolve);
-    self.postMessage({ kind: "fetch-out", fid, url });
+    outbound.set(fid, { resolve, reject });
+    const sent = body?.length ? new Uint8Array(body).slice().buffer : null;
+    self.postMessage({ kind: "fetch-out", fid, url, method, headers, body: sent }, sent ? [sent] : []);
   });
-  net = machineNet({ send: (frame) => { machine?.egress_inbound(frame); busyUntil = performance.now() + QUIET_MS; soon(); }, mirror, object, fetchOut });
+  let tls = null;
+  if (authority) {
+    try {
+      const module = await WebAssembly.compileStreaming(fetch(new URL("./machine-tls.wasm", import.meta.url)));
+      tls = await guestTls(module, authority);
+    } catch (error) {
+      tlsError = String(error?.message ?? error);
+    }
+  }
+  https = tls !== null;
+  net = machineNet({ send: (frame) => { machine?.egress_inbound(frame); busyUntil = performance.now() + QUIET_MS; soon(); }, mirror, object, fetchOut, tls, authority: tls ? pemOf(authority.cert) : null });
 }
+let tlsError = null;
 /**
  * The machine's published compiled code (holospace/machine/2 `compiled`, machine/build-x64.mjs): the
  * module gzipped and its index, each fetched by its BLAKE3 label and taken only if it is that label, the
@@ -111,8 +135,8 @@ let lazyStats = null;
 let compiledStats = {};
 // How the machine has been run: milliseconds inside the emulator, slices, and slices that ended idle.
 const runStats = { ms: 0, slices: 0, idle: 0 };
-// The display's last frame handed to the page (RGBA), to hand over only what changed.
-let lastFrame = null;
+// The display as the page last drew it (the guest's own pixels, packed), to hand over only the rows that changed.
+const shown = { previous: null, width: 0, height: 0 };
 
 // Run the guest in slices of about SLICE_MS and yield between them, so input and messages are never
 // starved. The yield is a message to this worker itself, which no browser delays the way it delays a
@@ -143,15 +167,37 @@ function ahead() {
 // A resumed machine's date is the snapshot's: it is set to the page's once, at the prompt, and what the
 // shell prints for that (its echo, the marker, the next prompt) is not shown.
 const CLOCK_SET = /hs-clock-set\r?\n[^\n]*?[#$] /;
+// A terminal's size, told the guest's console as a terminal tells its tty (stty rows and cols), hidden the same way:
+// a full-screen program (vim, htop, less) then draws to the terminal's size, not to 80 by 24.
+const SIZE_SET = /hs-size-set\r?\n[^\n]*?[#$] /;
 let hiding = null;
+// The size asked for while something else was hidden, or while a line was being typed: told once that is over.
+let wantSize = null;
+// Whether what was typed last left a line open (no Enter yet): a size is not typed into the middle of someone's line.
+let lineOpen = false;
+let shellPrompt = false;
+function tellSize() {
+  if (wantSize === null || hiding !== null || lineOpen || !machine) return;
+  const { cols, rows } = wantSize;
+  wantSize = null;
+  hiding = { text: "", until: performance.now() + 30_000, done: SIZE_SET };
+  machine.feed_input(enc.encode(`stty rows ${rows} cols ${cols}; echo hs-size-""set\n`));
+  busyUntil = performance.now() + QUIET_MS;
+  soon();
+}
 // What was typed while the clock was being set: held, and typed once its marker is back, so nothing a visitor or
 // an app types can land between the clock's command and its prompt, however slow the guest is.
 let held = [];
 function setDate() {
-  if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") return;
+  // A machine whose clock is not set here is ready as soon as it runs.
+  if (arch !== "x86_64" || typeof machine?.guestMillis !== "function") { self.postMessage({ kind: "ready", answered: false }); return; }
   // A long limit, for a guest that is slow to answer (an interpreter in a loaded browser): until then, input waits.
-  hiding = { text: "", until: performance.now() + 120_000 };
-  machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; echo hs-clock-""set\n`));
+  shellPrompt = true;
+  hiding = { text: "", until: performance.now() + 120_000, done: CLOCK_SET };
+  // With HTTPS ended here, the guest trusts the holospace's authority in the same breath (machine/debian/net/
+  // holospace-trust; a root without it skips it), so nothing typed after can reach a site before it does.
+  const trust = https ? "command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; " : "";
+  machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; ${trust}echo hs-clock-""set\n`));
 }
 const SLICE_MS = 8;
 const QUIET_MS = 400;
@@ -207,11 +253,15 @@ function pump() {
   if (hiding !== null) {
     hiding.text += text;
     text = "";
-    const set = CLOCK_SET.exec(hiding.text);
+    const set = hiding.done.exec(hiding.text);
     if (set || performance.now() > hiding.until) {
       text = set ? hiding.text.slice(set.index + set[0].length) : hiding.text;
+      // The clock's prompt back: the guest's shell answers, the first moment a person could type to it.
+      if (hiding.done === CLOCK_SET) self.postMessage({ kind: "ready", answered: Boolean(set) });
       hiding = null;
-      for (const bytes of held.splice(0)) machine.feed_input(bytes);
+      // A size asked for meanwhile is told before what was typed: it is one more hidden line.
+      tellSize();
+      if (hiding === null) for (const bytes of held.splice(0)) machine.feed_input(bytes);
     }
   }
   if (text) {
@@ -254,7 +304,7 @@ const handlers = {
    * the hot pack before it runs; the rest of its RAM is pushed in as it arrives, and anything reached
    * before then is fetched on the spot. Every piece is checked against its name by the emulator.
    */
-  async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true }) {
+  async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true, authority = null }) {
     if (machine) refuse("machine.running", "the machine is already running");
     const started = performance.now();
     const pieces = machinePieces(named, from, packs);
@@ -264,7 +314,7 @@ const handlers = {
     const loaded = performance.now();
     machine = emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), (label) => pieces.piece(label), (_index, label) => pieces.piece(label));
     pieces.learn(machine.names());
-    connectNet(mirror, from);
+    await connectNet(mirror, from, authority);
     // Compiled code by page (#167), when asked: a page of guest code run `blocks` times becomes WebAssembly.
     if (blocks) machine.enableCompiledBlocks?.(blocks);
     // The machine's own compiled code, published with it: installed once it is here, the machine running meanwhile.
@@ -292,13 +342,15 @@ const handlers = {
   /** How a machine resumed by name is getting on: what arrived, how, and what is still absent. */
   lazyStatus() {
     const blocks = machine?.blockStats ? JSON.parse(machine.blockStats()) : null;
-    return { ...(lazyStats ?? {}), ...compiledStats, absent: machine?.absentPages?.() ?? null, net: net?.stats ?? null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
+    return { ...(lazyStats ?? {}), ...compiledStats, absent: machine?.absentPages?.() ?? null, net: net ? { ...net.stats, https, ...(tlsError ? { tlsError } : {}) } : null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
   },
-  /** The page's answer to a fetch out: { status, body } or null. */
+  /** The page's answer to a fetch out: { status, statusText, headers, body, url, redirected }, or null, or { error }. */
   fetchedOut({ fid, answer }) {
     const done = outbound.get(fid);
     outbound.delete(fid);
-    done?.(answer ? { status: answer.status, body: new Uint8Array(answer.body) } : null);
+    if (!done) return true;
+    if (answer?.error) done.reject(new Error(answer.error));
+    else done.resolve(answer ? { ...answer, body: new Uint8Array(answer.body ?? new ArrayBuffer(0)) } : null);
     return true;
   },
   /** Load the emulator from bytes the shell checked, if it is not loaded yet, and resume a snapshot the shell checked. */
@@ -338,16 +390,37 @@ const handlers = {
     if (!machine) refuse("machine.not-running", "the machine is not running");
     if (hiding !== null) held.push(enc.encode(text));
     else machine.feed_input(enc.encode(text));
+    if (text) lineOpen = !/[\r\n]$/.test(text);
     // Do not wait out an idle gap: the next slice carries this key.
     busyUntil = performance.now() + QUIET_MS;
     soon();
+    tellSize();
     return true;
   },
+  /** A terminal's size for the console (a machine with a shell at its prompt only): told as soon as no line is open. */
+  size({ cols, rows }) {
+    if (!machine || !shellPrompt) return false;
+    if (!(Number.isInteger(cols) && Number.isInteger(rows) && cols > 0 && rows > 0 && cols <= 1000 && rows <= 1000)) refuse("machine.size", "a terminal's size is whole columns and rows, 1 to 1000");
+    wantSize = { cols, rows };
+    tellSize();
+    return true;
+  },
+  // The machine's shared folder (the guest's /workspace, 9p), for the page to keep it as the holospace's workspace
+  // (machine-workspace.mjs): a folder's entries, a file's bytes, a file written (parents made), a path removed.
+  wsList({ path = "" }) {
+    if (!machine || typeof machine.ws_list_path !== "function") return null;
+    const listed = path ? machine.ws_list_path(path) : machine.ws_list();
+    return listed ? JSON.parse(listed) : null;
+  },
+  wsRead({ path }) { return machine?.ws_read_path?.(path) ?? null; },
+  wsWrite({ path, bytes }) { if (!machine) refuse("machine.not-running", "the machine is not running"); machine.ws_write_path(path, new Uint8Array(bytes)); return true; },
+  wsDelete({ path }) { return machine?.ws_delete_path?.(path) ?? false; },
   /**
-   * What the machine's display shows, when it changed since the last frame asked for: { width, height,
-   * pixels } with pixels RGBA, handed over. Null without a display, or with nothing new.
+   * What changed on the machine's display since the last frame asked for: { width, height, y0, rows, pixels }, the
+   * band of rows from the first that changed to the last, pixels as the guest keeps them (B, G, R, unused), handed
+   * over. A new mode, or `full`, gives the whole screen. Null without a display, or with nothing new.
    */
-  frame() {
+  frame({ full = false } = {}) {
     // A legacy PC draws its text, CGA, EGA and VGA modes into a frame of its own on request; a machine
     // whose guest draws its frame itself has nothing to do here.
     machine?.refreshDisplay?.();
@@ -355,21 +428,17 @@ const handlers = {
     if (!mode) return null;
     const [width, height, bpp, line, first] = mode;
     if (bpp !== 32) return null;
-    // The framebuffer is a view of the emulator's memory: copied at once, as B, G, R, unused.
-    const raw = new Uint32Array(machine.framebuffer().slice().buffer, first * line * 4);
-    const pixels = new Uint32Array(width * height);
-    let changed = !lastFrame || lastFrame.length !== pixels.length;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0, s = y * line, d = y * width; x < width; x++) {
-        const p = raw[s + x];
-        const q = (0xff000000 | (p & 0xff00) | ((p >>> 16) & 0xff) | ((p & 0xff) << 16)) >>> 0;
-        if (!changed && lastFrame[d + x] !== q) changed = true;
-        pixels[d + x] = q;
-      }
-    }
-    if (!changed) return null;
-    lastFrame = pixels.slice();
-    return { width, height, pixels: pixels.buffer, transfer: [pixels.buffer] };
+    // The framebuffer is a view of the emulator's memory, read at once: compared where it is, and only the rows
+    // that changed are copied out (display-rows.mjs). A view not on a 4-byte boundary is copied first.
+    const fb = machine.framebuffer();
+    if (!fb) return null;
+    const start = first * line * 4;
+    const words = Math.floor((fb.byteLength - start) / 4);
+    if (words < (height - 1) * line + width) return null;
+    const raw = (fb.byteOffset + start) % 4 === 0 ? new Uint32Array(fb.buffer, fb.byteOffset + start, words) : new Uint32Array(fb.slice(start, start + words * 4).buffer);
+    if (full) shown.previous = null;
+    const band = nextBand(shown, raw, line, width, height);
+    return band && { ...band, transfer: [band.pixels] };
   },
   /** Keyboard and tablet events for the display's input: [device, kind, code, value] each (evdev's). */
   inputs({ events }) {

@@ -28,6 +28,17 @@ function workspace() {
   return vfs;
 }
 
+// A Prism project, as the person keeps it: the manifest that declares it and two LexLean modules. An agent writes
+// only LexLean modules, and only where a project is (HK-71), so the branch tests work on these.
+function project() {
+  const vfs = workspace();
+  vfs.fs.mkdir("/workspace/app/src", { recursive: true });
+  vfs.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"demo\"\n");
+  vfs.fs.writeFile("/workspace/app/src/Main.lex.tex", "answer: 42\n");
+  vfs.fs.writeFile("/workspace/app/src/Notes.lex.tex", "notes\n");
+  return vfs;
+}
+
 test("request lines follow each spec's field order, and a missing fact makes a line the kernel refuses", async () => {
   for (const [word, fields] of Object.entries(FIELDS)) {
     const spec = await json(`./specs/${word}.json`);
@@ -119,16 +130,21 @@ test("the memo reuses a pure step and a suggestion kept here, never a verify or 
 });
 
 test("an agent writes only its branch; checkpoints restore exactly; promote waits for the person, then lands", async () => {
-  const live = workspace();
+  const live = project();
   const s = store();
   const branch = await openBranch({ kernels, store: s, live, session: "fix-1" });
-  await branch.write("src/main.js", "export const answer = 43;\n");
-  await branch.write("src/new.js", "export {};\n");
+  await branch.write("app/src/Main.lex.tex", "answer: 43\n");
+  await branch.write("app/src/New.lex.tex", "new\n");
   const one = await branch.checkpoint("answer is 43");
-  await branch.remove("README.md");
-  const two = await branch.checkpoint("no readme");
-  assert.equal(dec.decode(live.fs.readFile("/workspace/src/main.js")), "export const answer = 42;\n", "the live tree is untouched");
-  assert.deepEqual(branch.diff().map((c) => [c.path, c.change]), [["README.md", "deleted"], ["src/main.js", "modified"], ["src/new.js", "added"]]);
+  await branch.remove("app/src/Notes.lex.tex");
+  const two = await branch.checkpoint("no notes");
+  assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Main.lex.tex")), "answer: 42\n", "the live tree is untouched");
+  const changes = [["app/src/Main.lex.tex", "modified"], ["app/src/New.lex.tex", "added"], ["app/src/Notes.lex.tex", "deleted"]];
+  assert.deepEqual(branch.diff().map((c) => [c.path, c.change]), changes);
+  // Code and prose are not an agent's to write or remove (HK-71): refused, and the branch's changes are the same three.
+  await assert.rejects(branch.write("src/main.js", "export const answer = 43;\n"), (e) => e.code === "agent.source" && e.answer === "refuse");
+  await assert.rejects(branch.remove("README.md"), (e) => e.code === "agent.source");
+  assert.deepEqual(branch.diff().map((c) => [c.path, c.change]), changes);
   // Restore then redo gives the same tree κ.
   await branch.restore(0);
   assert.equal((await branch.checkpoint("back to one")).tree, one.tree);
@@ -137,24 +153,25 @@ test("an agent writes only its branch; checkpoints restore exactly; promote wait
   // Each checkpoint is kept under a tag, so a sweep keeps it.
   assert.equal(await s.getTag("agent/fix-1", "cp-0"), one.label);
   // A write over a checkpoint the agent did not read last is a conflict.
-  await assert.rejects(branch.write("src/main.js", "x", { expect: one.label }), (e) => e.code === "agent.conflict");
+  await assert.rejects(branch.write("app/src/Main.lex.tex", "x", { expect: one.label }), (e) => e.code === "agent.conflict");
   // Promote: the person is asked; on accept it lands; the live tree then holds the branch's files.
   assert.equal((await branch.promote()).answer, "ask");
-  assert.equal(dec.decode(live.fs.readFile("/workspace/src/main.js")), "export const answer = 42;\n");
+  assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Main.lex.tex")), "answer: 42\n");
   const done = await branch.promote({ accept: true });
   assert.equal(done.answer, "apply");
-  assert.equal(dec.decode(live.fs.readFile("/workspace/src/main.js")), "export const answer = 43;\n");
-  assert.equal(live.fs.exists("/workspace/README.md"), false);
+  assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Main.lex.tex")), "answer: 43\n");
+  assert.equal(live.fs.exists("/workspace/app/src/Notes.lex.tex"), false);
+  assert.equal(dec.decode(live.fs.readFile("/workspace/src/main.js")), "export const answer = 42;\n", "the code the agent was refused is as it was");
 });
 
 test("promote over a live tree that moved since the branch began is a conflict, and nothing is overwritten", async () => {
-  const live = workspace();
+  const live = project();
   const branch = await openBranch({ kernels, store: store(), live, session: "fix-2" });
-  await branch.write("src/main.js", "agent's\n");
-  live.fs.writeFile("/workspace/src/main.js", "person's\n");
+  await branch.write("app/src/Main.lex.tex", "agent's\n");
+  live.fs.writeFile("/workspace/app/src/Main.lex.tex", "person's\n");
   const out = await branch.promote({ accept: true });
   assert.equal(out.answer, "conflict");
-  assert.equal(dec.decode(live.fs.readFile("/workspace/src/main.js")), "person's\n");
+  assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Main.lex.tex")), "person's\n");
 });
 
 test("a path outside the workspace is refused before the kernel is asked", async () => {

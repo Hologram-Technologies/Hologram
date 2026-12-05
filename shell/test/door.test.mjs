@@ -56,7 +56,10 @@ test("Hologram's frozen core: an agent never writes a kernel word or a template'
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "door" });
   for (const path of ["agent/app/src/HolospaceSource.lex.tex", "app/src/Holospace.lex.tex", "ui/template.lock", "apps/habits/template.lock"]) {
-    await assert.rejects(branch.write(path, "x"), (e) => e.code === "agent.door" && /frozen core/.test(e.message), path);
+    // A kernel's LexLean module reaches the door word, which refuses it. Any other core file is refused earlier, by
+    // the source word, since an agent writes only LexLean modules; either way it is never written.
+    const refusedBy = path.endsWith(".lex.tex") ? ["agent.door"] : ["agent.door", "agent.source"];
+    await assert.rejects(branch.write(path, "x"), (e) => refusedBy.includes(e.code), path);
     assert.equal(branch.vfs.fs.exists(`/workspace/${path}`), false, path);
   }
   // Hologram's own interface model, and a person's app, stay the agent's to change.

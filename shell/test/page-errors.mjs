@@ -15,5 +15,14 @@ const texts = (error) => [String(error), String(error?.message ?? "")];
 /** Whether `error` is the worker's script cut short by the page being left: not an error of the page under test. */
 export const leftEarly = (error) => texts(error).some((text) => LEFT_EARLY.test(text));
 
-/** A `pageerror` listener that keeps every error in `errors` but that one. */
-export const noting = (errors) => (error) => { if (!leftEarly(error)) errors.push(String(error)); };
+// A public IPFS gateway that throttles answers 429 with no CORS header, and WebKit says so as an error of the page
+// ("Fetch API cannot load https: /ipfs.filebase.io/ipfs/<root>/<hex> due to access control checks."). Nothing failed:
+// a machine's part is asked of the next place (machine-app.mjs fetchAcross), and only once every place has refused
+// is it an error the page itself reports. Chromium and Firefox say nothing.
+const GATEWAY_REFUSED = /^(?:\w+: )?Fetch API cannot load https?: ?\/+[^ ]*\/ipfs\/[^ ]+ due to access control checks\.?$/;
+
+/** Whether `error` is a public gateway refusing one part, which the page then asks of the next place. */
+export const gatewayRefused = (error) => texts(error).some((text) => GATEWAY_REFUSED.test(text));
+
+/** A `pageerror` listener that keeps every error in `errors` but those two. */
+export const noting = (errors) => (error) => { if (!leftEarly(error) && !gatewayRefused(error)) errors.push(String(error)); };
