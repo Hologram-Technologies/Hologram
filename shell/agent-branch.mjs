@@ -11,7 +11,7 @@ import { createVfs } from "./vfs.mjs";
 import { labelOf } from "./store.mjs";
 import { ask } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
-import { decideDoor, isCore, projectName } from "./door.mjs";
+import { CORE_PROJECTS, decideDoor, isCore, projectName } from "./door.mjs";
 
 export const CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
 const LIVE_SCHEMA = "holospace/agent-live/1";
@@ -84,7 +84,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   const projectOf = (rel) => { const parts = rel.split("/"); for (let i = parts.length - 1; i >= 0; i -= 1) { const dir = parts.slice(0, i).join("/"); if (projects.has(dir)) return dir; } return null; };
   const nameOf = (dir) => { const at = full(dir ? `${dir}/prism.toml` : "prism.toml"); return vfs.fs.exists(at) ? projectName(dec.decode(vfs.fs.readFile(at))) : null; };
   /** An agent's change to its own branch: apply word, then the write. `expect` is the checkpoint the agent read, if it says one. */
-  async function change(kind, path, bytes, expect) {
+  async function change(kind, path, bytes, expect, by = "agent") {
     // The model is the source (HK-71): where the tree holds a Prism project, an agent writes only the model, and what
     // is derived from it (under .prism/) is never written by an agent.
     const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
@@ -94,7 +94,12 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (said !== "write") refuse("agent.source", sourceKind(rel, projects) === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : `${rel} is outside the model: where the model is the source, an agent writes only the model`, { answer: said });
     // Hologram's frozen core (HK-92 door): an agent never changes its kernel words or a template's bound files, even
     // on its own branch. Such a change is a person's, proposed as its own pull request.
-    if (isCore(rel, projectOf, nameOf)) {
+    // prism-code's own init making a new project writes the template's bound files as the template has them: that is
+    // the toolchain creating them, not an agent changing the core. Any other write of them, and any write in a kernel
+    // project, is the door word's.
+    const bound = ["template.lock", "template-contract.json"].includes(rel.split("/").pop());
+    const made = by === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !CORE_PROJECTS.includes(nameOf(projectOf(rel) ?? ""));
+    if (!made && isCore(rel, projectOf, nameOf)) {
       const door = await decideDoor(kernels, { reversible: "yes", core: "yes", principal: "agent", consent: "none", checks: "none", alternative: "none" });
       if (door !== "go") refuse("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
     }
@@ -206,7 +211,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
 
   return Object.freeze({
     vfs, base: base.label, repository,
-    write: (path, bytes, { expect } = {}) => change("write", path, bytes, expect),
+    write: (path, bytes, { expect, by } = {}) => change("write", path, bytes, expect, by === "toolchain" ? "toolchain" : "agent"),
     remove: (path, { expect } = {}) => change("remove", path, null, expect),
     checkpoint, restore, diff, promote, undoPromote,
     /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */

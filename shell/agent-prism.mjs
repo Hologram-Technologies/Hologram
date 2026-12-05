@@ -40,7 +40,9 @@ export function prismExec({ project, shell, branch, root = "/workspace" }) {
     const order = [...after].sort(([a], [b]) => (b === "prism.toml" || b.endsWith("/prism.toml")) - (a === "prism.toml" || a.endsWith("/prism.toml")));
     for (const [path, bytes] of order) {
       if (path.split("/").some((p) => p === ".prism" || p === ".lexlean" || p === ".lake")) continue; // build output stays in the project
-      if (!same(mine.get(path), bytes)) await branch.write(path, bytes);
+      // What the verb wrote is the toolchain's: init's template among it (agent-branch.mjs lets it create a new
+      // project's bound files, and nothing more).
+      if (!same(mine.get(path), bytes)) await branch.write(path, bytes, { by: "toolchain" });
     }
     return { status: result.status, out: out.join(""), err: err.join("") };
   };
