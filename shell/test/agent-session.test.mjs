@@ -153,3 +153,24 @@ test("a local holospace's Tab runs on the pinned local model, with nothing sent;
   assert.equal(asked, 1, "unpinned weights never ran");
   assert.equal(sent.length, 0);
 });
+
+// A session that began with no model granted (a project opened before the person granted one): Auto takes the first
+// model granted since, read when the message is sent. Before, the grant was not seen until the project opened again.
+test("a model granted after the session began is the one Auto calls", async () => {
+  const sent = [];
+  const fetch = async (url, init) => { sent.push(JSON.parse(dec.decode(init.body))); return new Response(textReply("Granted and answering."), { status: 200 }); };
+  const vault = createVault({ kernels, storage: memoryStorage(), fetch });
+  await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
+  const live = createVfs();
+  live.fs.mkdir("/workspace/app", { recursive: true });
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "s9" });
+  const granted = [];
+  const s = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), model: { provider: null, grant: null }, session: "s9", settings: { allowed: "read", budget: { left: 1e9 }, modelsNow: async () => granted } });
+  await assert.rejects(s.chat("Hello?"), (e) => e.code === "agent.model" && /No model is granted yet/.test(e.message));
+  granted.push({ model: "claude-opus-5-5", provider: "anthropic", secret: "anthropic", providerClass: "standard" });
+  const out = await s.chat("Hello?");
+  assert.equal(out.answer, "Granted and answering.");
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].model, "claude-opus-5-5");
+});

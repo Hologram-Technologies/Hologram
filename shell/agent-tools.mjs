@@ -293,7 +293,23 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         const said = await exec(`explain --json ${codes.map(quote).join(" ")}`).catch(() => null);
         try { explanations = JSON.parse(typeof said?.out === "string" ? said.out : dec.decode(said?.out ?? new Uint8Array())).explanations ?? null; } catch { /* the report stands without them */ }
       }
-      return { status, ...(report ? { report } : { output: text.slice(0, 65536) }), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
+      // Where each theorem Lean's kernel did not prove is stated. prism-code's report names such a theorem and gives it
+      // no file or line (its members are prism-code's own, held equal to npx's), so the place is found here, in the
+      // branch's own modules, and handed over beside the report: an agent told only a name had to search for it.
+      const unproved = (report?.diagnostics ?? []).filter((d) => d?.code === "proof.rejected" && !d.file && typeof d.message === "string").map((d) => d.message.split(":")[0].trim().split(".").pop()).filter((n) => /^[A-Za-z_][\w']*$/.test(n));
+      const places = [];
+      if (unproved.length) {
+        const dir = rel(input.dir ?? "").replace(/^\.$/, "").replace(/\/+$/, "");
+        for (const [path, bytes] of filesOf(branch.vfs, root)) {
+          if (!path.endsWith(".lex.tex") || path.split("/").includes(".prism") || (dir !== "" && !path.startsWith(`${dir}/`))) continue;
+          const lines = (typeof bytes === "string" ? bytes : dec.decode(bytes)).split("\n");
+          for (const theorem of unproved) {
+            const at = lines.findIndex((line, i) => line.trim() === `name: ${theorem},` && /^\s*theorem\{\s*$/.test(lines[i - 1] ?? ""));
+            if (at >= 0) places.push({ theorem, file: path, line: at + 1, column: lines[at].indexOf("name:") + 1 });
+          }
+        }
+      }
+      return { status, ...(report ? { report } : { output: text.slice(0, 65536) }), ...(places.length ? { places } : {}), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
     }
     return { error: "no such tool" };
   }

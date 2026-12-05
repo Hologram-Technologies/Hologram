@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "test": "node test/run.mjs node",
-    "test:browser": "node frame/build.mjs && node bundle.mjs && node precache.mjs && node test/run.mjs browser",
+    "test:browser": "node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs && node test/run.mjs browser",
     "test:frame": "node frame/source/bootstrap/frame-sync.mjs --check && node frame/source/identity/stitch-sync.mjs --check && node --test frame/source/identity/test.mjs",
-    "precache": "node frame/build.mjs && node bundle.mjs && node precache.mjs",
+    "precache": "node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs",
+    "self": "node self.mjs",
     "collect": "node collect.mjs",
     "machine": "node machine/build.mjs",
     "pin": "node pin.mjs",
