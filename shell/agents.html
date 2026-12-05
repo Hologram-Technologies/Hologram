@@ -99,7 +99,12 @@
   .aside-tab .x svg { width: 11px; height: 11px; }
   .aside-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   .aside-none { margin: 1rem; color: var(--muted); }
-  .aside-cards { margin: auto; display: grid; grid-template-columns: repeat(3, 7.5rem); gap: 0.75rem; padding: 1rem; }
+  .aside-cards { margin: auto; display: grid; grid-template-columns: repeat(2, 7.5rem); gap: 0.75rem; padding: 1rem; }
+  .aside-preview { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .aside-surface { flex: 1 1 0; min-height: 0; overflow: auto; padding: 1rem; color: var(--text); line-height: 1.5; }
+  .aside-surface h1, .aside-surface h2, .aside-surface h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+  .aside-surface form { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; margin: 0.4rem 0; }
+  .aside-surface input, .aside-surface select, .aside-surface button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.25rem 0.5rem; }
   .aside-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; height: 6rem; font: inherit; color: var(--text); background: none; border: 1px solid var(--line-strong); border-radius: 10px; cursor: pointer; }
   .aside-card:hover { background: var(--surface); }
   .aside-file-tab { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 12rem minmax(0, 1fr); }

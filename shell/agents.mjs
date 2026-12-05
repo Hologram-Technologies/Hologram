@@ -24,6 +24,8 @@ import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link
 import { aside } from "./agents-aside.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
+import { filesOf } from "./agent-branch.mjs";
+import { isSurface } from "./surface.mjs";
 import { projectIn } from "./toolchain.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -125,7 +127,28 @@ const frame = () => $("chat").contentWindow;
 const post = (message) => frame().postMessage(message, location.origin);
 // (With no project open, a call is refused as a promise is, so whoever asked can catch it: while one project is being
 // left for another there is a moment with none.)
-const door = (call, args) => (!state.open ? Promise.reject(Object.assign(new Error("no project is open"), { code: "home.project" })) : answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, voice: state.voice, notify: (value) => post({ type: "stream", ...value }) }, call, [args]));
+const door = (call, args) => (!state.open ? Promise.reject(Object.assign(new Error("no project is open"), { code: "home.project" })) : answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, voice: state.voice, notify: (value) => { post({ type: "stream", ...value }); followSurfaces(value); } }, call, [args]));
+
+// A surface module (an interface as LexLean data, surface.mjs) of the open project as the agent's branch has it: the
+// one named, else the project's first by path. What the right panel's Preview draws (agents-aside.mjs).
+function surfaceOf(path = null) {
+  const open = state.open;
+  if (!open?.ai?.branch?.vfs) return null;
+  const text = (vfs, rel) => { try { const bytes = vfs.fs.readFile(`/workspace/${rel}`); return typeof bytes === "string" ? bytes : new TextDecoder().decode(bytes); } catch { return null; } };
+  const found = (rel) => { const mine = text(open.ai.branch.vfs, rel); return mine !== null && isSurface(mine) ? { path: rel, text: mine, source: mine === text(open.live, rel) ? "project" : "branch" } : null; };
+  if (path) return found(String(path).replace(/^\/+/, ""));
+  for (const rel of [...filesOf(open.ai.branch.vfs, "/workspace").keys()].filter((p) => p.endsWith(".lex.tex") && !p.split("/").includes(".prism")).sort()) { const surface = found(rel); if (surface) return surface; }
+  return null;
+}
+// Q's changes to a surface, as each lands on its branch: the Preview draws the branch's module at once, before its
+// check and before it is kept, as the editor's preview does (ide-extension/extension.js followSurfaces).
+function followSurfaces(value) {
+  if (value?.kind !== "calls") return;
+  for (const c of value.calls ?? []) {
+    const path = c?.answer === "ok" && typeof c.result?.written === "string" ? c.result.written : null;
+    if (path?.endsWith(".lex.tex") && surfaceOf(path)) panel.surfaceChanged(path).catch(() => {});
+  }
+}
 
 // Talking to the agent (ide-voice.mjs; docs/SPEECH-TO-SPEECH.md): the panel's one microphone button. This page holds
 // the microphone, the speech engines and the speaker, as space.html does for the editor, and they are loaded only at
@@ -335,6 +358,7 @@ const panel = aside({
   toolchain: () => state.toolchain,
   check: (path) => door("ai.check", { path }),
   projection: (path) => door("ai.projection", { path }),
+  surface: (path) => surfaceOf(path),
   ideLink: () => $("ide").href,
   walk: (workspace) => walk(workspace, { path: "", limit: 2000 }),
   onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },

@@ -184,7 +184,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await page.isHidden("#aside"), true);
       await page.click("#aside-toggle");
       await page.waitForSelector("#aside:not([hidden])");
-      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["File", "Terminal", "App ↗"]);
+      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["File", "Terminal", "Preview", "App ↗"]);
       const beside = await page.evaluate(() => { const m = document.getElementById("main").getBoundingClientRect(), a = document.getElementById("aside").getBoundingClientRect(); return { chat: m.width, panel: a.width, right: innerWidth - a.right, top: a.top }; });
       assert.ok(beside.chat > 200 && beside.panel >= 300 && Math.abs(beside.right) < 1 && beside.top === 0, JSON.stringify(beside));
       await page.click('.aside-card[data-card="file"]');

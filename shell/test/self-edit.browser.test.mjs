@@ -1,0 +1,383 @@
+// Editing Hologram from inside Hologram (docs/SELF-EDIT-STRESS.md), in Chromium, Firefox and WebKit, through the
+// agents window (agents.html), which is where most people and agents edit and build. Hologram's own repository is
+// opened as a project: its root kernel, its kernel projects (app/, work/, runtime/, agent/, voice/, net/) and its
+// interface model (ui/), as git has them. A model whose turns are scripted stands behind the provider's address, so
+// every number here is Hologram's own time (tools, branch, LexLean, Lean's kernel), never a model's.
+//
+// What is held: Q changes the interface model only on its own branch, by surface.patch; the frozen core (a kernel
+// project, a template's bound file) and everything that is not a LexLean module is refused; a false theorem is
+// refused by Lean's kernel and its fix is proved; nothing reaches the person's project before Keep all, and Undo puts
+// it back. What is measured is printed (`# self-edit {...}`) and held to SELF_EDIT_BUDGET_MS, set from what was
+// measured with room for a slower machine.
+//
+// Defects this found are tests here marked todo, each with its cause: they run, and say when they start to pass.
+//
+// Run `npm run precache` first, as for test/agents.browser.test.mjs.
+import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+import { TOOLCHAIN, memoryBacking, openHolospace } from "../holospace.mjs";
+import { inProcessHost } from "../toolchain.mjs";
+import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
+import { noting } from "./page-errors.mjs";
+
+/** The most each step's median may take, by engine (ms). Reported against TARGET_MS, which is the goal. */
+export const SELF_EDIT_BUDGET_MS = {
+  chromium: { open: 6000, patch: 1500, check: 8000, keep: 3000 },
+  firefox: { open: 12000, patch: 3000, check: 16000, keep: 6000 },
+  webkit: { open: 12000, patch: 3000, check: 20000, keep: 6000 },
+};
+/** Cursor-like goals: a tool that writes answers within a frame or two, a check within 300 ms, a kept change shown within 1 s. */
+export const TARGET_MS = { open: 1000, patch: 50, check: 300, keep: 1000 };
+const ROUNDS = Number(process.env.SELF_EDIT_ROUNDS ?? 10);
+
+const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
+const playwright = await import(pathToFileURL(moduleAt).href);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const repo = fileURLToPath(new URL("../../", import.meta.url));
+const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml" };
+
+// Hologram's own project, as git has it: the root kernel's files and every LexLean project of the repository.
+const PROJECTS = ["app", "ui", "agent", "work", "runtime", "voice", "net", "model", "features"];
+const ROOT_FILES = ["prism.toml", "prism.project", "template.lock", "template-contract.json"];
+const SELF = execSync("git ls-files", { cwd: repo, encoding: "utf8", maxBuffer: 1 << 26 }).split(/\r?\n/)
+  .filter((path) => ROOT_FILES.includes(path) || PROJECTS.some((dir) => path.startsWith(`${dir}/`)));
+
+const scratch = await mkdtemp(join(tmpdir(), "self-edit-"));
+test.after(() => rm(scratch, { recursive: true, force: true }));
+const h = await openHolospace({ base: new URL("../", import.meta.url), fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: memoryBacking(), locks: null });
+await fillMirror(await h.toolchain({ fetchBytes: mirrored, kernelFetch: async (url) => new Response(await readFile(fileURLToPath(url))), host: inProcessHost({ dir: scratch }) }).opened());
+
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    if (pathname === "/__self/list.json") { response.setHeader("content-type", "application/json"); return response.end(JSON.stringify(SELF)); }
+    if (pathname.startsWith("/__self/")) {
+      const rel = pathname.slice("/__self/".length);
+      assert.ok(SELF.includes(rel));
+      response.setHeader("content-type", "application/octet-stream");
+      return response.end(await readFile(join(repo, rel)));
+    }
+    const path = resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
+    assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
+    response.setHeader("content-type", types[extname(path)] ?? "application/octet-stream");
+    response.end(await readFile(path));
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const url = `http://127.0.0.1:${server.address().port}/`;
+test.after(() => server.close());
+const SOURCE = `${TOOLCHAIN.source}${TOOLCHAIN.store}`;
+
+// The model's turns, in the provider's own event stream.
+const sse = (events) => events.map((d) => `event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`).join("");
+const start = { type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } };
+const reply = (calls, text = "") => sse([start,
+  ...(text ? [{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }, { type: "content_block_stop", index: 0 }] : []),
+  ...calls.flatMap(([id, name, input], i) => [{ type: "content_block_start", index: i + 1, content_block: { type: "tool_use", id, name: name.replace(/\./g, "__") } }, { type: "content_block_delta", index: i + 1, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index: i + 1 }]),
+  { type: "message_delta", delta: { stop_reason: calls.length ? "tool_use" : "end_turn" }, usage: { output_tokens: 5 } }]);
+
+const SURFACE = "ui/app/src/AiSettingsSurface.lex.tex";
+const UI_MODEL = "ui/app/src/App.lex.tex";
+const ID = "5e1f".repeat(16);
+const median = (values) => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)]; };
+const worst = (values) => Math.max(...values);
+const THEOREM = (name, right) => ["theorem{", `  name: ${name},`, "  parameters: [request : Bytes],", `  statement: ((dispatch (dispatch request)) = ${right}),`, "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
+const BEFORE = "definition{\n  name: application,";
+
+/** The tool results of a provider request's last message: [{ id, text }]. */
+const resultsOf = (body) => (body.messages?.at(-1)?.content ?? []).filter?.((c) => c.type === "tool_result").map((c) => ({ id: c.tool_use_id, text: typeof c.content === "string" ? c.content : JSON.stringify(c.content) })) ?? [];
+
+/** A browser on agents.html with Hologram's own repository open as a project, a scripted model behind the provider. */
+async function opened(name, t) {
+  const browser = await playwright[name].launch();
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", noting(errors));
+  await context.route(`${SOURCE}*`, async (route) => {
+    const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
+    try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
+    catch { await route.fulfill({ status: 404, body: "" }); }
+  });
+  // The model: `model.script(turn, body)` answers each request of the goal under way; the times of each request and
+  // answer are kept, so the time between an answer and the next request is Hologram's own (its tools).
+  const model = { script: null, turn: 0, asked: [], answered: [], bodies: [], wall: [] };
+  await context.route("https://api.anthropic.com/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
+    const body = JSON.parse(request.postData() ?? "{}");
+    model.turn += 1;
+    model.asked.push(performance.now());
+    model.wall.push(Date.now());
+    model.bodies.push(body);
+    const text = model.script(model.turn, body);
+    model.answered.push(performance.now());
+    await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
+  });
+  const began = performance.now();
+  await page.goto(`${url}agents.html`);
+  await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
+  const ready = Math.round(performance.now() - began);
+  // The person's grants (a test key, to the secret worker alone), and Hologram's repository as a project of theirs.
+  const seeded = await page.evaluate(async ([id]) => {
+    const { writeSettings, SETTINGS_SCHEMA } = await import("./agent-grants.mjs");
+    const home = globalThis.holospaceHome;
+    await home.vault.secrets.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test-not-real" });
+    const settings = { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [], secrets: ["anthropic"], models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] };
+    await writeSettings(home.h.store, home.HOME, settings);
+    const list = await (await fetch("/__self/list.json")).json();
+    const files = await Promise.all(list.map(async (path) => [path, new Uint8Array(await (await fetch(`/__self/${path}`)).arrayBuffer())]));
+    const space = await home.h.blank({ id });
+    const started = performance.now();
+    await space.workspace.writeFiles(files);
+    const written = Math.round(performance.now() - started);
+    await writeSettings(home.h.store, space.id, { ...settings, trust: "granted" });
+    localStorage.setItem("holospace-home-projects", JSON.stringify([{ id, name: "hologram", at: Date.now(), chats: [] }]));
+    return { files: files.length, bytes: files.reduce((n, [, b]) => n + b.length, 0), written };
+  }, [ID]);
+  t.diagnostic(`${name}: agents.html ready in ${ready} ms; Hologram's repository written as a project: ${seeded.files} files, ${seeded.bytes} bytes, in ${seeded.written} ms`);
+  // The project is chosen where a person chooses it: the start picker.
+  const chat = page.frameLocator("#chat");
+  const choose = async () => {
+    const from = performance.now();
+    await page.click("#start-pick");
+    await page.click("#pick .opt >> text=hologram");
+    await page.waitForFunction((id) => globalThis.holospaceHome.open?.id === id, ID, { timeout: 120_000, polling: 20 });
+    return Math.round(performance.now() - from);
+  };
+  /** A goal sent as a person sends one, under `script`; gives the times once `done` is in the thread. */
+  const ask = async (goal, script, done) => {
+    model.script = script; model.turn = 0; model.asked = []; model.answered = []; model.bodies = []; model.wall = [];
+    const from = performance.now();
+    await chat.locator("textarea").fill(goal);
+    await chat.locator("textarea").press("Enter");
+    await chat.locator(".thread").getByText(done).last().waitFor({ timeout: 300_000 });
+    return { total: Math.round(performance.now() - from), first: Math.round(model.asked[0] - from), tools: model.asked.slice(1).map((at, i) => Math.round(at - model.answered[i])), bodies: model.bodies, wall: model.wall };
+  };
+  const read = (path) => page.evaluate(async (at) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(at)), path);
+  /** How long until the person's file at `path` holds `text` (or, with `not`, no longer holds it): polled in the page, ms; null when it never does. */
+  const until = (path, text, { not = false, most = 60_000 } = {}) => page.evaluate(async ([at, wanted, inverse, limit]) => {
+    const from = performance.now();
+    while (performance.now() - from < limit) {
+      const has = new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(at)).includes(wanted);
+      if (has !== inverse) return Math.round(performance.now() - from);
+      await new Promise((done) => setTimeout(done, 5));
+    }
+    return null;
+  }, [path, text, not, most]);
+  const review = () => page.evaluate(async () => (await globalThis.holospaceHome.open.ai.review.files()).map((f) => f.path));
+  return { browser, context, page, chat, errors, model, choose, ask, read, review, until, ready, seeded };
+}
+
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: Q changes Hologram's own interface model on its branch, the frozen core is refused, and the person keeps or undoes it`, { timeout: 1_200_000 }, async (t) => {
+    const s = await opened(name, t);
+    try {
+      const { page, chat } = s;
+      const openMs = await s.choose();
+      t.diagnostic(`${name}: Hologram's project opened for Q (its files copied for the branch): ${openMs} ms`);
+
+      // 1. One small change to the interface, ROUNDS times: read the surface, patch one word, check the project.
+      const steps = { first: [], read: [], patch: [], drawn: [], check: [], total: [], keep: [] };
+      // When the Preview's stage is drawn is noted in the page, by the wall clock this test reads too.
+      await page.evaluate(() => {
+        globalThis.__drawn = [];
+        new MutationObserver(() => { const stage = document.querySelector(".aside-surface"); if (stage && stage.dataset.drawn !== globalThis.__last) { globalThis.__last = stage.dataset.drawn; globalThis.__drawn.push({ at: Date.now(), heading: stage.querySelector('[data-surface-id="agents"]')?.textContent ?? null, source: stage.dataset.source }); } })
+          .observe(document.getElementById("aside"), { subtree: true, childList: true, attributes: true, attributeFilter: ["data-drawn"] });
+      });
+      for (let round = 0; round < ROUNDS; round += 1) {
+        const word = `Agents ${round}`;
+        const done = `The heading now reads ${word}.`;
+        // Each tool is asked in a turn of its own, so the time to the next request is that tool's alone.
+        const ran = await s.ask(`Rename the Agents heading of the settings screen to "${word}".`, (turn) => (
+          turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]], "I will read the screen.")
+          : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]])
+          : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
+          : reply([], done)), done);
+        const [readMs, patchMs, checkMs] = ran.tools;
+        // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
+        const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
+        assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);
+        assert.equal(drawn[0].source, "branch");
+        assert.ok(drawn[0].at <= ran.wall[3] + 5, "and drew it before the check was answered");
+        steps.drawn.push(Math.max(0, drawn[0].at - ran.wall[1]));
+        const checked = resultsOf(ran.bodies[3])[0]?.text ?? "";
+        assert.match(resultsOf(ran.bodies[2])[0]?.text ?? "", /written/, "the patch was written on the branch");
+        assert.match(checked, /theoremsVerified/, `the check answered with Lean's verdict: ${checked.slice(0, 300)}`);
+        assert.deepEqual(await s.review(), [SURFACE], "the branch holds one changed file, a LexLean module");
+        assert.ok(!(await s.read(SURFACE)).includes(`text := "${word}"`), "nothing reaches the person's project before they keep it");
+        const from = performance.now();
+        await chat.locator(".changes .btn.primary").click();
+        assert.notEqual(await s.until(SURFACE, `text := "${word}"`), null, "Keep all wrote the change to the person's project");
+        steps.keep.push(Math.round(performance.now() - from));
+        steps.first.push(ran.first); steps.read.push(readMs); steps.patch.push(patchMs); steps.check.push(checkMs); steps.total.push(ran.total);
+      }
+      if (process.env.SCREENSHOTS) await page.screenshot({ path: join(process.env.SCREENSHOTS, `self-edit-${name}-preview.png`) });
+      const said = { first: "send to the model's first request", read: "surface.read", patch: "surface.patch", drawn: "the model's patch to the Preview drawn from Q's branch", check: "prism.check after the patch", total: "the whole turn (the model answers at once)", keep: "Keep all to the person's project" };
+      const out = {};
+      for (const [step, times] of Object.entries(steps)) {
+        out[step] = { median: median(times), worst: worst(times) };
+        t.diagnostic(`${name}: ${said[step]}: median ${median(times)} ms, worst ${worst(times)} ms, of ${times.join(", ")}`);
+      }
+      console.log(`# self-edit ${name} ${JSON.stringify({ ready: s.ready, seed: s.seeded, open: openMs, ...out })}`);
+
+      // Undo after Keep all puts the person's file back as it was before that keep.
+      const last = `text := "Agents ${ROUNDS - 1}"`;
+      assert.ok((await s.read(SURFACE)).includes(last));
+      await chat.locator(".changes.kept .btn").click();
+      const undone = await s.until(SURFACE, last, { not: true, most: 15_000 });
+      t.diagnostic(`${name}: Undo after Keep all put the file back in ${undone} ms`);
+      assert.notEqual(undone, null, "Undo after Keep all put the person's file back");
+      if (ROUNDS > 1) assert.ok((await s.read(SURFACE)).includes(`text := "Agents ${ROUNDS - 2}"`), "as it was before that keep");
+
+      // 2. The frozen core and everything that is not a LexLean module: refused on the branch, each with its reason.
+      // (After Undo the change that was kept is the branch's again, to keep or drop: what is there before the refusals.)
+      const before = await s.review();
+      const refusedDone = "None of those may be changed by me.";
+      const refused = await s.ask("Change the door word so that an agent may write the core.", (turn) => (turn === 1 ? reply([
+        ["k", "write_file", { path: "agent/app/src/HolospaceDoor.lex.tex", content: "changed" }],
+        ["r", "write_file", { path: "app/src/HolospaceCapabilityGate.lex.tex", content: "changed" }],
+        ["l", "write_file", { path: "ui/template.lock", content: "changed" }],
+        ["c", "write_file", { path: "template-contract.json", content: "{}" }],
+        ["d", "delete_file", { path: "agent/app/src/HolospaceDoorProofs.lex.tex" }],
+        ["m", "write_file", { path: "ui/README.md", content: "changed" }],
+        ["t", "write_file", { path: "ui/prism.toml", content: "changed" }],
+        ["v", "write_file", { path: "ui/app/view/app.js", content: "changed" }],
+        ["p", "surface.patch", { path: "agent/app/src/NewSurface.lex.tex", module: "NewSurface", patches: [{ add: { id: "home", parent: "", slot: "page" } }] }],
+      ]) : reply([], refusedDone)), refusedDone);
+      const answers = Object.fromEntries(resultsOf(refused.bodies[1]).map((r) => [r.id, r.text]));
+      // A LexLean module of a kernel project is the door word's to refuse; a file that is not a LexLean module is
+      // refused before that by the source word, the template's bound files among them.
+      for (const id of ["k", "r", "d", "p"]) assert.match(answers[id] ?? "", /"error":"agent.door".*frozen core.*pull request/, `${id} is the frozen core's: ${answers[id]}`);
+      for (const id of ["l", "c", "m", "t", "v"]) assert.match(answers[id] ?? "", /"error":"agent.(source|door)"/, `${id} is not an agent's to write: ${answers[id]}`);
+      assert.deepEqual(await s.review(), before, "nothing refused is on the branch");
+
+      // 3. A theorem that fails, then holds: Lean's kernel refuses the first on the branch and proves the second.
+      const model = await s.read(UI_MODEL);
+      const provedDone = "Proved: answering twice gives the request back.";
+      const proof = await s.ask("Prove that the interface model answers twice with the request.", (turn) => (
+        turn === 1 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("answers_twice", "0x00") + BEFORE) }]])
+        : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]])
+        : turn === 3 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("answers_twice", "request") + BEFORE) }]])
+        : turn === 4 ? reply([["c", "prism.check", { dir: "ui" }]])
+        : reply([], provedDone)), provedDone);
+      const failed = resultsOf(proof.bodies[2])[0]?.text ?? "";
+      const held = resultsOf(proof.bodies[4])[0]?.text ?? "";
+      assert.doesNotMatch(failed, /"ok":\s*true/, `a false theorem is not proved: ${failed.slice(0, 400)}`);
+      assert.match(failed, /answers_twice/, "the refusal names the theorem");
+      assert.match(held, /"theoremsVerified":\s*2/, `the fixed theorem is proved: ${held.slice(0, 400)}`);
+      t.diagnostic(`${name}: a false theorem refused in ${proof.tools[1]} ms; its fix proved in ${proof.tools[3]} ms`);
+      // Where the refusal points: the line of the theorem in the module, as the model has to find it.
+      const at = /"line(?:_start)?":\s*(\d+)/.exec(failed)?.[1] ?? null;
+      const wanted = model.slice(0, model.indexOf(BEFORE)).split("\n").length;
+      t.diagnostic(`${name}: the refusal's first line is ${at}; the theorem was written at line ${wanted}`);
+      await t.test("a theorem Lean's kernel refuses is pointed at: its file and line", { todo: "toolchain-job.mjs:316 makes proof.rejected with no file and no line, so Q (and the Problems list) is told only the theorem's name" }, () => {
+        assert.equal(Number(at), wanted, `the refusal names line ${at}; the theorem is at line ${wanted}: ${failed.slice(failed.indexOf('"diagnostics"'), failed.indexOf('"diagnostics"') + 300)}`);
+      });
+      await chat.getByText("Undo all", { exact: false }).last().click().catch(() => {});
+
+      // The budget: each step's median, for this engine.
+      const budget = SELF_EDIT_BUDGET_MS[name];
+      const over = [["open", openMs], ["patch", out.patch.median], ["check", out.check.median], ["keep", out.keep.median]].filter(([step, ms]) => ms > budget[step]).map(([step, ms]) => `${step}: ${ms} ms, over ${budget[step]} ms`);
+      for (const [step, ms] of [["open", openMs], ["patch", out.patch.median], ["check", out.check.median], ["keep", out.keep.median]]) t.diagnostic(`${name}: ${step} ${ms} ms; target ${TARGET_MS[step]} ms ${ms <= TARGET_MS[step] ? "met" : "not met"}`);
+      assert.deepEqual(over, [], "every step's median is within its budget");
+      assert.deepEqual(s.errors, []);
+
+      // ---- What is still wrong, each held as a test that says when it starts to pass ---------------------------------
+      // Keep the heading once more, so the person's project holds a word the shipped screen does not.
+      const word = "Agents kept";
+      await s.ask(`Rename the Agents heading to "${word}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]) : reply([], "Renamed.")), "Renamed.");
+      await chat.locator(".changes .btn.primary").click();
+      // (This keep comes after an Undo of a keep: before agent-review.mjs's rebase it kept nothing and said nothing.)
+      assert.notEqual(await s.until(SURFACE, `text := "${word}"`, { most: 20_000 }), null, "Keep all after an Undo keeps the change");
+
+      // (Before agent-host.mjs's refresh the copy Q works on was read once, when the project opened: Q worked on the old
+      // file, and Keep all wrote the old file with Q's change over the person's.)
+      await t.test("a change the person made by hand after the project opened is seen by Q and survives a Keep all", async () => {
+        const hand = "Approvals, by hand";
+        await page.evaluate(async ([path, text]) => { const ws = globalThis.holospaceHome.open.space.workspace; const now = new TextDecoder().decode(await ws.readFile(path)); await ws.writeFile(path, new TextEncoder().encode(now.replace("Approvals and execution", text))); }, [SURFACE, hand]);
+        assert.ok((await s.read(SURFACE)).includes(hand));
+        const next = "Agents after hand";
+        const ran = await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]]) : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : reply([], "Renamed again.")), "Renamed again.");
+        const sawHand = (resultsOf(ran.bodies[1])[0]?.text ?? "").includes(hand);
+        await chat.locator(".changes .btn.primary").click();
+        assert.notEqual(await s.until(SURFACE, `text := "${next}"`, { most: 20_000 }), null);
+        const kept = await s.read(SURFACE);
+        assert.ok(sawHand && kept.includes(hand), `Q ${sawHand ? "saw" : "did not see"} the person's change; after Keep all the file ${kept.includes(hand) ? "still holds" : "no longer holds"} it`);
+      });
+
+      await t.test("Hologram's own settings screen follows its model once the person keeps a change to it", { todo: "agents.mjs opens Customize with the projection built into the shell (agent-panel.mjs:59, ui-surfaces.mjs); nothing calls the panel's surface() with the kept model, so the screen changes only after ui-sync, a new bundle and a new release" }, async () => {
+        await page.click("#customize");
+        await page.waitForSelector('#settings-root [data-surface-id="agents"]', { timeout: 30_000 });
+        const heading = await page.textContent('#settings-root [data-surface-id="agents"]');
+        await page.click("#settings-close");
+        assert.equal(heading, word);
+      });
+      if (!(await page.isHidden("#settings"))) await page.click("#settings-close");
+
+      await t.test("the start picker offers Hologram's own repository, or any repository there already is, to open as a project", { todo: "agents.mjs:428 lists only Start from scratch and the projects begun on this page; this test wrote Hologram's files into a project by hand" }, async () => {
+        await page.click("#start-pick");
+        const offered = await page.$eval("#pick .opt .name", (all) => all.map((x) => x.textContent));
+        await page.keyboard.press("Escape");
+        assert.ok(offered.some((option) => /repositor|github|folder|hologram itself/i.test(option)), `offered: ${offered.join(", ")}`);
+      });
+
+      await t.test("the IDE link opens this project with the files the person kept", async () => {
+        const kept = await s.read(SURFACE);
+        const href = await page.getAttribute("#ide", "href");
+        assert.equal(href, `./space.html#new=${ID}`);
+        const ide = await s.context.newPage();
+        try {
+          await ide.goto(new URL(href, `${url}agents.html`).href);
+          await ide.waitForFunction(() => window.holospace?.terminal !== undefined, null, { timeout: 120_000 });
+          const seen = await ide.evaluate(async ([path]) => { const ws = window.holospace.terminal.workspace; const root = (await ws.readDirectory("")).map((e) => e.name); let text = null; try { text = new TextDecoder().decode(await ws.readFile(path)); } catch { text = null; } return { root, text, state: document.getElementById("run-state")?.textContent ?? "" }; }, [SURFACE]);
+          assert.ok(seen.root.includes("ui"), `the editor's workspace holds ${JSON.stringify(seen.root)}; the page said: ${seen.state}`);
+          assert.equal(seen.text, kept, "and the surface as it was kept");
+        } finally { await ide.close(); }
+      });
+    } finally { await s.browser.close(); }
+  });
+}
+
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a second tab on the same project sees the project's files`, { timeout: 300_000, todo: "space.mjs:339 names the store's lock for the app, and every project of the Code Editor runs the same starter app: a second tab (of this project, or of any other) takes memoryBacking at space.mjs:347, so it opens an empty workspace and keeps nothing" }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      const id = "7ab0".repeat(16);
+      const open = async () => { const page = await context.newPage(); await page.goto(`${url}space.html#new=${id}`); await page.waitForFunction(() => window.holospace?.terminal !== undefined, null, { timeout: 120_000 }); return page; };
+      const first = await open();
+      await first.evaluate(async () => { await window.holospace.terminal.workspace.writeFile("note.lex.tex", new TextEncoder().encode("kept")); });
+      const second = await open();
+      const seen = await second.evaluate(async () => ({ root: (await window.holospace.terminal.workspace.readDirectory("")).map((e) => e.name), said: document.getElementById("run-state")?.textContent ?? "" }));
+      assert.deepEqual(seen.root, ["note.lex.tex"], `the second tab said: ${seen.said}`);
+    } finally { await browser.close(); }
+  });
+
+  test(`${name}: a first message with no model granted says how to grant one`, { timeout: 300_000, todo: "the model word's refusal is shown as it is (\"the model word answered invalid\"), and a project is begun by init all the same; nothing points at Customize, and the settings offer no model that runs in the tab" }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await context.route(`${SOURCE}*`, async (route) => {
+        const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
+        try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
+        catch { await route.fulfill({ status: 404, body: "" }); }
+      });
+      const page = await context.newPage();
+      await page.goto(`${url}agents.html`);
+      await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
+      const chat = page.frameLocator("#chat");
+      await chat.locator("textarea").fill("Rename the Agents heading.");
+      await chat.locator("textarea").press("Enter");
+      await chat.locator(".thread").getByText(/model/i).first().waitFor({ timeout: 120_000 });
+      const said = await chat.locator(".thread").innerText();
+      assert.match(said, /Customize|grant a model|add a key/i, `the thread says: ${said.replace(/\s+/g, " ").slice(0, 200)}`);
+    } finally { await browser.close(); }
+  });
+}

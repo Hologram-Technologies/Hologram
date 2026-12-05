@@ -13,8 +13,10 @@ import { createMemo } from "./agent-memo.mjs";
 import { agentSession } from "./agent-session.mjs";
 import { dailyBudget, grantFor } from "./agent-grants.mjs";
 import { SKIPPED_FOLDERS } from "./toolchain-job.mjs";
+import { labelOf } from "./store.mjs";
 
 const FILE_MOST = 4 << 20;
+const sameBytes = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false; return true; };
 
 /** The workspace's files into a vfs under `root`, leaving out build output and anything over 4 MiB. */
 export async function mirrorOf(workspace, { root = "/workspace", limit = 20000 } = {}) {
@@ -58,6 +60,51 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   // Trust and the granted models are read from the settings when they are needed, so a yes the person gives, or a
   // model they grant, counts at once.
   const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [] }, session, root, execFor, wrap });
+  // The person's own changes since the copy was made (docs/SELF-EDIT-STRESS.md): the copy is read once, when the
+  // project opens, and the person goes on writing their project (the editor, a terminal, a build). Before the agent
+  // reads and before a review is shown, each file of the workspace that differs from the copy is read again into it.
+  // Told apart by label where the folder names content (a stored workspace does, for its whole tree in one request),
+  // so nothing is read when nothing changed. The agent's branch follows where the agent has not changed that file;
+  // where it has, the branch keeps the agent's and the review shows it against the person's new file. Without this
+  // the agent worked on the old file and Keep all wrote the old file, with the agent's change, over the person's.
+  const labels = new WeakMap();
+  const labelFor = (bytes) => { let label = labels.get(bytes); if (label === undefined) { label = labelOf(bytes); labels.set(bytes, label); } return label; };
+  const bytesAt = (vfs, at) => { if (!vfs.fs.exists(at)) return null; const held = vfs.fs.readFile(at); return typeof held === "string" ? new TextEncoder().encode(held) : held; };
+  const put = (vfs, at, bytes) => { const dir = at.slice(0, at.lastIndexOf("/")); if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true }); vfs.fs.writeFile(at, bytes); };
+  let refreshing = null;
+  const refreshNow = async () => {
+    const limit = 20000;
+    const entries = await walk(workspace, { path: "", limit });
+    const there = new Set();
+    let changed = 0;
+    for (const entry of entries) {
+      if (entry.dir || entry.path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part)) || (entry.size ?? 0) > FILE_MOST) continue;
+      there.add(entry.path);
+      const at = `${root}/${entry.path}`;
+      const have = bytesAt(live, at);
+      if (have && entry.label && have.length === entry.size && labelFor(have) === entry.label) continue;
+      const bytes = await workspace.readFile(entry.path);
+      if (have && sameBytes(have, bytes)) continue;
+      const mine = bytesAt(s.branch.vfs, at);
+      if ((have === null && mine === null) || (have && mine && sameBytes(have, mine))) put(s.branch.vfs, at, bytes);
+      put(live, at, bytes);
+      changed += 1;
+    }
+    // A file the person removed goes from the copy too, and from the branch where the agent had not changed it.
+    if (entries.length < limit) for (const [path, have] of walkLive()) {
+      if (there.has(path) || path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part))) continue;
+      const at = `${root}/${path}`;
+      const mine = bytesAt(s.branch.vfs, at);
+      if (mine && sameBytes(typeof have === "string" ? new TextEncoder().encode(have) : have, mine)) s.branch.vfs.fs.rm(at);
+      live.fs.rm(at);
+      changed += 1;
+    }
+    if (changed) s.review?.rebase?.();
+    return changed;
+  };
+  /** The copy brought up to the person's project as it is now; gives how many files had changed. One at a time. */
+  const refresh = () => (refreshing ??= refreshNow().finally(() => { refreshing = null; }));
+  const fresh = (work) => (typeof work === "function" ? async (...given) => { await refresh().catch(() => 0); return work(...given); } : work);
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {
@@ -72,12 +119,16 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
     const before = new Map([...walkLive()].map(([path, bytes]) => [path, bytes]));
     const out = await s.branch.undoPromote(undo, options);
     if (out.answer !== "apply") return out;
+    // The review goes on from the tree the undo put back (agent-review.mjs rebase).
+    s.review?.rebase?.();
     const after = walkLive();
     for (const path of before.keys()) if (!after.has(path)) await workspace.delete(path).catch(() => null);
-    for (const [path, bytes] of after) if (before.get(path) !== bytes) await workspace.writeFile(path, bytes);
+    // Only what the undo changed is written: the tree put back holds new bytes for every file, so telling them apart
+    // by identity wrote the whole project again (5.8 s for Hologram's own, 540 files; docs/SELF-EDIT-STRESS.md).
+    for (const [path, bytes] of after) if (!sameBytes(before.get(path), bytes)) await workspace.writeFile(path, bytes);
     return out;
   };
   const walkLive = () => { const out = new Map(); const visit = (dir) => { for (const e of live.fs.readdir(dir, { withFileTypes: true })) { const at = `${dir}/${e.name}`; if (e.isDirectory()) visit(at); else out.set(at.slice(root.length + 1), live.fs.readFile(at)); } }; if (live.fs.exists(root)) visit(root); return out; };
   // `check` is the editor's LexLean (agent-lexlean.mjs editorCheck), over the person's own workspace, not the branch.
-  return { ai: Object.freeze({ ...s, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
+  return { ai: Object.freeze({ ...s, chat: fresh(s.chat), edit: fresh(s.edit), run: fresh(s.run), refresh, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
 }

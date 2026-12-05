@@ -457,17 +457,20 @@ function checkPath(path) {
   return trimmed;
 }
 async function walk(provider, { path = "", limit = 500 } = {}) {
-  const out = [];
+  const whole = typeof provider.tree === "function" ? await provider.tree(path) : null;
+  if (whole) return whole.slice(0, limit).map((entry) => entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size });
+  let seen = 0;
   const visit = async (folder) => {
-    for (const entry of await provider.readDirectory(folder)) {
-      if (out.length >= limit) return;
+    if (seen >= limit) return [];
+    const entries = await provider.readDirectory(folder);
+    seen += entries.length;
+    const below = await Promise.all(entries.map((entry) => entry.dir ? visit(folder === "" ? entry.name : `${folder}/${entry.name}`) : []));
+    return entries.flatMap((entry, i) => {
       const at = folder === "" ? entry.name : `${folder}/${entry.name}`;
-      out.push(entry.label ? { path: at, dir: entry.dir, size: entry.size, label: entry.label } : { path: at, dir: entry.dir, size: entry.size });
-      if (entry.dir) await visit(at);
-    }
+      return [entry.label ? { path: at, dir: entry.dir, size: entry.size, label: entry.label } : { path: at, dir: entry.dir, size: entry.size }, ...below[i]];
+    });
   };
-  await visit(checkPath(path));
-  return out;
+  return (await visit(checkPath(path))).slice(0, limit);
 }
 var refuse, PATH_MAXIMUM, FILE_RESOURCE;
 var init_workspace = __esm({
@@ -1239,6 +1242,21 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
   const repository = `agent/${session}`;
   const points = [];
   let projects = null;
+  const put = /* @__PURE__ */ new WeakSet();
+  const keep2 = async (bytes) => {
+    if (typeof bytes !== "object" || bytes === null) return store.putBlob(bytes);
+    if (put.has(bytes)) return;
+    await store.putBlob(bytes);
+    put.add(bytes);
+  };
+  const labelKnown = (bytes) => {
+    let label = known.get(bytes);
+    if (label === void 0) {
+      label = labelOf(bytes);
+      known.set(bytes, label);
+    }
+    return label;
+  };
   const full = (path) => {
     const base2 = root.replace(/\/$/, "");
     if (typeof path !== "string" || path.includes("\0") || path.split("/").some((p) => p === "..")) refuse4("agent.path", `${JSON.stringify(path)} is not a path inside the workspace`);
@@ -1290,7 +1308,7 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
   async function checkpoint(note = "") {
     const files = filesOf(vfs, root);
     const { label: tree, listing } = treeLabelOf(files, known);
-    for (const [path, bytes] of files) await store.putBlob(bytes);
+    for (const bytes of files.values()) await keep2(bytes);
     const record = { schema: CHECKPOINT_SCHEMA, session, n: points.length, parent: points.length ? points[points.length - 1].label : null, base: base.label, tree, files: listing, note: String(note) };
     const { label } = await store.putBlob(enc4.encode(canonical(record)));
     await store.setTag(repository, `cp-${points.length}`, label);
@@ -1304,7 +1322,9 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
     const record = JSON.parse(dec3.decode(await store.getBlob(point.label)));
     projects = null;
     for (const path of filesOf(vfs, root).keys()) if (!(path in record.files)) vfs.fs.rm(full(path));
+    const now = filesOf(vfs, root);
     for (const [path, label] of Object.entries(record.files)) {
+      if (now.has(path) && labelKnown(now.get(path)) === label) continue;
       const bytes = await store.getBlob(label) ?? refuse4("store.missing", `${label} is not in the store`);
       const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
       if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
@@ -1342,7 +1362,7 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
   async function keepLive() {
     const files = filesOf(live, root);
     const { label: tree, listing } = treeLabelOf(files, known);
-    for (const bytes of files.values()) await store.putBlob(bytes);
+    for (const bytes of files.values()) await keep2(bytes);
     const { label } = await store.putBlob(enc4.encode(canonical({ schema: LIVE_SCHEMA, session, tree, files: listing })));
     await store.setTag(repository, `live-${tree.slice(-16)}`, label);
     return label;
@@ -1356,7 +1376,9 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
     if (record.schema !== LIVE_SCHEMA) refuse4("agent.undo", `${label} is not a live tree kept by a promote`);
     for (const path of filesOf(live, root).keys()) if (!(path in record.files)) live.fs.rm(full(path));
     let restored = 0;
+    const now = filesOf(live, root);
     for (const [path, blob] of Object.entries(record.files)) {
+      if (now.has(path) && labelKnown(now.get(path)) === blob) continue;
       const bytes = await store.getBlob(blob) ?? refuse4("store.missing", `${blob} is not in the store`);
       const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
       if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
@@ -3254,9 +3276,9 @@ ${String(issue.body ?? "").slice(0, 8e3)}`.split("\n").map((l) => `> ${l}`).join
 
 ${quoted}`;
 }
-function keepSending(sync, labels) {
+function keepSending(sync, labels2) {
   const send = async () => {
-    for (const label of labels) await sync.share(label).catch(() => {
+    for (const label of labels2) await sync.share(label).catch(() => {
     });
   };
   sync.on("peer", (event) => {
@@ -5398,7 +5420,11 @@ function openReview({ kernels, branch, live, root = "/workspace" }) {
       if (!["accepted", "rejected"].includes(answer)) return out;
     }
   }
-  return Object.freeze({ files, act, file });
+  const rebase = () => {
+    base.clear();
+    decided.clear();
+  };
+  return Object.freeze({ files, act, file, rebase });
 }
 
 // agent-session.mjs
@@ -6556,7 +6582,14 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
 }
 
 // agent-host.mjs
+init_store();
 var FILE_MOST2 = 4 << 20;
+var sameBytes = (a, b) => {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+};
 async function mirrorOf(workspace, { root = "/workspace", limit = 2e4 } = {}) {
   const live = createVfs();
   live.fs.mkdir(root, { recursive: true });
@@ -6595,6 +6628,62 @@ async function pageAgent({ kernels, store, workspace, vault, settings, session =
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
   const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...await settings() ?? {}, trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [] }, session, root, execFor, wrap });
+  const labels2 = /* @__PURE__ */ new WeakMap();
+  const labelFor2 = (bytes) => {
+    let label = labels2.get(bytes);
+    if (label === void 0) {
+      label = labelOf(bytes);
+      labels2.set(bytes, label);
+    }
+    return label;
+  };
+  const bytesAt = (vfs, at) => {
+    if (!vfs.fs.exists(at)) return null;
+    const held = vfs.fs.readFile(at);
+    return typeof held === "string" ? new TextEncoder().encode(held) : held;
+  };
+  const put = (vfs, at, bytes) => {
+    const dir = at.slice(0, at.lastIndexOf("/"));
+    if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
+    vfs.fs.writeFile(at, bytes);
+  };
+  let refreshing = null;
+  const refreshNow = async () => {
+    const limit = 2e4;
+    const entries = await walk(workspace, { path: "", limit });
+    const there = /* @__PURE__ */ new Set();
+    let changed = 0;
+    for (const entry of entries) {
+      if (entry.dir || entry.path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part)) || (entry.size ?? 0) > FILE_MOST2) continue;
+      there.add(entry.path);
+      const at = `${root}/${entry.path}`;
+      const have = bytesAt(live, at);
+      if (have && entry.label && have.length === entry.size && labelFor2(have) === entry.label) continue;
+      const bytes = await workspace.readFile(entry.path);
+      if (have && sameBytes(have, bytes)) continue;
+      const mine = bytesAt(s.branch.vfs, at);
+      if (have === null && mine === null || have && mine && sameBytes(have, mine)) put(s.branch.vfs, at, bytes);
+      put(live, at, bytes);
+      changed += 1;
+    }
+    if (entries.length < limit) for (const [path, have] of walkLive()) {
+      if (there.has(path) || path.split("/").slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part))) continue;
+      const at = `${root}/${path}`;
+      const mine = bytesAt(s.branch.vfs, at);
+      if (mine && sameBytes(typeof have === "string" ? new TextEncoder().encode(have) : have, mine)) s.branch.vfs.fs.rm(at);
+      live.fs.rm(at);
+      changed += 1;
+    }
+    if (changed) s.review?.rebase?.();
+    return changed;
+  };
+  const refresh = () => refreshing ??= refreshNow().finally(() => {
+    refreshing = null;
+  });
+  const fresh = (work) => typeof work === "function" ? async (...given) => {
+    await refresh().catch(() => 0);
+    return work(...given);
+  } : work;
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {
@@ -6607,9 +6696,10 @@ async function pageAgent({ kernels, store, workspace, vault, settings, session =
     const before = new Map([...walkLive()].map(([path, bytes]) => [path, bytes]));
     const out = await s.branch.undoPromote(undo, options);
     if (out.answer !== "apply") return out;
+    s.review?.rebase?.();
     const after = walkLive();
     for (const path of before.keys()) if (!after.has(path)) await workspace.delete(path).catch(() => null);
-    for (const [path, bytes] of after) if (before.get(path) !== bytes) await workspace.writeFile(path, bytes);
+    for (const [path, bytes] of after) if (!sameBytes(before.get(path), bytes)) await workspace.writeFile(path, bytes);
     return out;
   };
   const walkLive = () => {
@@ -6624,25 +6714,37 @@ async function pageAgent({ kernels, store, workspace, vault, settings, session =
     if (live.fs.exists(root)) visit(root);
     return out;
   };
-  return { ai: Object.freeze({ ...s, ...check ? { check } : {}, branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
+  return { ai: Object.freeze({ ...s, chat: fresh(s.chat), edit: fresh(s.edit), run: fresh(s.run), refresh, ...check ? { check } : {}, branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
 }
 
 // agent-prism.mjs
 init_agent_branch();
+init_store();
+init_workspace();
 var dec19 = new TextDecoder();
-async function workspaceFiles(workspace, dir = "") {
+async function workspaceFiles(workspace) {
   const out = /* @__PURE__ */ new Map();
-  const visit = async (at) => {
-    for (const entry of await workspace.readDirectory(at)) {
-      const path = at ? `${at}/${entry.name}` : entry.name;
-      if (entry.dir) await visit(path);
-      else out.set(path, await workspace.readFile(path));
-    }
-  };
-  await visit(dir);
+  for (const entry of await walk(workspace, { path: "", limit: Number.MAX_SAFE_INTEGER })) {
+    if (entry.dir) continue;
+    out.set(entry.path, entry.label ? { size: entry.size, label: entry.label } : { bytes: await workspace.readFile(entry.path) });
+  }
   return out;
 }
-var same = (a, b) => a && b && a.length === b.length && a.every((x, i) => x === b[i]);
+var labels = /* @__PURE__ */ new WeakMap();
+var labelFor = (bytes) => {
+  let label = labels.get(bytes);
+  if (label === void 0) {
+    label = labelOf(bytes);
+    labels.set(bytes, label);
+  }
+  return label;
+};
+var sameBytes2 = (a, b) => {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+};
+var same = (held, bytes) => Boolean(held && bytes) && (held.bytes ? sameBytes2(held.bytes, bytes) : held.size === bytes.length && held.label === labelFor(bytes));
 function prismExec({ project, shell, branch, root = "/workspace" }) {
   return async function exec(line, { verb = false } = {}) {
     const mine = filesOf(branch.vfs, root);
@@ -6654,9 +6756,10 @@ function prismExec({ project, shell, branch, root = "/workspace" }) {
     const after = await workspaceFiles(project.workspace);
     const order = [...after].sort(([a], [b]) => (b === "prism.toml" || b.endsWith("/prism.toml")) - (a === "prism.toml" || a.endsWith("/prism.toml")));
     let refused = null;
-    for (const [path, bytes] of order) {
+    for (const [path, held] of order) {
       if (path.split("/").some((p) => p === ".prism" || p === ".lexlean" || p === ".lake")) continue;
-      if (same(mine.get(path), bytes)) continue;
+      if (same(held, mine.get(path))) continue;
+      const bytes = held.bytes ?? await project.workspace.readFile(path);
       try {
         await branch.write(path, bytes, { principal: verb ? "toolchain" : "agent" });
       } catch (error) {
@@ -6875,10 +6978,10 @@ async function effectiveSettings({ kernels, store, space, settings, verify, orig
   if (!settings) return { settings: null, applied: [] };
   const signers = new Set(settings.team?.signers ?? []), revoked = new Set(settings.team?.revoked ?? []);
   const listing = await store.getTag(POLICY_TAG, space.slice(7));
-  const labels = listing ? JSON.parse(dec21.decode(await store.getBlob(listing))).policies : [];
+  const labels2 = listing ? JSON.parse(dec21.decode(await store.getBlob(listing))).policies : [];
   let now = settings;
   const applied = [];
-  for (const label of labels) {
+  for (const label of labels2) {
     const bytes = await store.getBlob(label);
     let envelope = null;
     try {
