@@ -21,7 +21,7 @@ const narrower = (a, b) => RANK.indexOf(a) >= 0 && RANK.indexOf(a) <= RANK.index
  * names) or null; `sessionFor({ name, branch, model, allowed, scope })` makes a helper's agent session; `check(session,
  * paths)` runs the checks a merge needs on the helper's branch and gives true when they pass.
  */
-export function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "write", granted = async () => [], prefer = null, sessionFor, check, roles = ROLES, onChange = () => {} }) {
+export function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "write", granted = async () => [], prefer = null, sessionFor, check, roles = ROLES, onChange = () => {}, current = () => null }) {
   const helpers = new Map();
   let n = 0;
   const view = (h) => ({ id: h.id, role: h.role.name, model: h.model, goal: h.goal, state: h.state, turns: h.out?.turns ?? h.turns, calls: h.out?.calls?.length ?? h.calls, changed: h.changed ?? [], answer: h.out?.answer ?? null, ms: h.ms ?? null, error: h.error ?? null });
@@ -31,7 +31,7 @@ export function openHelpers({ kernels, store, branch, root = "/workspace", allow
   async function modelFor(role, name) {
     const models = await granted();
     if (name && name !== "Auto") return models.some((m) => m.model === name) ? name : refuse("helpers.model", `${name} is not a model granted in this holospace`);
-    const pick = prefer?.[role.model];
+    const pick = prefer?.[role.model] ?? current();
     return pick && models.some((m) => m.model === pick) ? pick : null;
   }
 

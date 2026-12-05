@@ -260,24 +260,59 @@ install is better than claiming network tools and failing on the call (R4).
 
 ## 6. Live run in the built-in browser (2026-12-05, `localhost:5791`, the person's Featherless key)
 
-This branch's shell was served on the origin where the person's key is sealed. The browser profile is shared with other
-sessions, and for about an hour another tab there held the store's write lock. Once it let go:
+This branch's shell was served on the origin where the person's key is sealed, and driven in the built-in browser. All
+times are wall clock from request to answer, *measured*. The person raised the daily token budget to 2,000,000 for this
+run.
 
-- **Plugin.** *Add surface-kit* in AI settings: the holo was verified in the page, every vector replayed, and the
-  extend word answered `load`. The list showed `kit.card (write), kit.stat (write), kit.guide (read)`, *measured*.
-- **First intent, on GLM-5.3-Flash, from the chat as a person types it:**
-  - The page ran `init` as the person, then Q ran.
-  - Q spent all 12 of a request's turns reading the template (rules, ids, lexicons, the lock, `CONFORMANCE.md`), then
-    stopped without writing anything, *measured*.
-  - That one run spent about 196,000 of the person's 200,000-token daily budget, *measured* (`budget.left` 4,271
-    after it).
-  - **Why it matters:** with an open model, the stock loop explores instead of building. This is what the
-    self-prompting run (section 8) is for: spec first, and pushed on until the build passes.
-- **Self-prompting run on the same intent:** refused by the model word, because the daily budget was spent.
-- **Not done live, for the same reason:** the skill learned live and the helpers split. Raising the budget is the
-  person's setting, so I asked instead of changing it.
-- **Measured instead, on the pinned toolchain with recorded model turns** (sections 5 and 8): every loop works end to
-  end, with the times, calls and gates reported.
+**Plugin.**
+- *Add surface-kit* in AI settings: the holo was verified in the page, every vector replayed, and the extend word
+  answered `load`.
+- Q on GLM-5.3-Flash then called `kit.stat` through the plugin's guest. The patch landed on its branch as LexLean, and
+  `prism.check` passed: 3 model calls, 2 tool calls, 11.2 s, no gate.
+
+**Helpers.**
+- "Split this across helpers": Q on GLM-5.3-Flash wrote both goals itself and started an explorer and a designer in
+  one turn, in 9 ms and 22 ms.
+- The explorer read `app/src` in 41 s. The designer wrote `HomeSurface.lex.tex` by `surface.patch` in 58 s.
+- Q waited, then merged the designer's branch. The delegate word kept it once its LexLean checked, and Q read the
+  surface back.
+- In all: 5 model calls, 79 s, no gate.
+- **Fixed after this run:** the helpers ran on "Auto", the session's default model, not on the model Q was using. A
+  helper with no model named now runs on Q's.
+
+**Learning a skill, and using it.**
+
+| Run | Model calls | Tool calls | Check | Gates | Time |
+| --- | --- | --- | --- | --- | --- |
+| First time: start a surface, add a card with `kit.card`, check | 4 | 3 | passed | 0 | 23.4 s |
+| *Save as skill*: Q named it and its variables | 1 | | | | 32.9 s |
+| *Keep skill*: lexlean check, prism-code check and build, extend word | | 3 | all passed | 1 (the person's yes) | 3.8 s |
+| Same kind of request, the skill kept, after a reload | 2 | 3 (the skill's steps) | passed | 0 | 24.2 s |
+
+- The skill is `SurfacePageCardSkill`, with steps `surface.patch`, `kit.card` and `prism.check`, and variables `module`
+  and `path`. It was kept as `app/src/SurfacePageCardSkill.lex.tex`, read back after a reload, and offered to Q.
+- With it, Q made half the model calls.
+- The time did not fall on GLM-5.3-Flash: its time per call grows with what it is sent, and the skill's first call
+  carries the skill. That is a gain in calls, not in time, and the scoreboard keeps both.
+
+**What failed live, and what was changed for it:**
+- **The model's skill reply.**
+  - Learning first failed twice: GLM-5.3-Flash wrapped its JSON in words, then named multi-word phrases.
+  - Now the object is read from anywhere in the reply, with room for a reasoning model's tokens. Its words are held to
+    single lower-case words of the request, and the writer still refuses a skill that misses its own examples.
+- **Re-checking after a skill.**
+  - The first run with the skill kept re-checking after it had already passed: 8 model calls, 132 s.
+  - Now `skill.run` says, when every step and check passed, that the work is done. The next run took 2 model calls.
+  - This is the case the held-out trial and the `improve` word exist for: a skill measured worse is not kept.
+- **Building a proved app from one intent, with open models.**
+  - On GLM-5.3-Flash, the stock loop spent all 12 turns reading the template and wrote nothing. That run used about
+    196,000 tokens.
+  - With self-prompting (`until: "built"`) it wrote the spec first (scenario, ids, then the model). It used 24 turns,
+    435 s, about 308,000 tokens and 3 gates (its `run_command` asks, declined), without a passing build.
+  - GLM-5.3 continued: one self-push, `prism.check` and `prism.build` called, 20 turns, 184 s, about 280,000 tokens.
+    Every build exited with status 2.
+  - So one intent to a proved app is shown end to end only with recorded turns (section 8). Today's open models on
+    Featherless did not get there live; Claude Opus 5.5 was not tried (no Anthropic key).
 
 ## 7. Tests
 

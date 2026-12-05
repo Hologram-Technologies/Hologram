@@ -114,11 +114,23 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     if (!calls.some((c) => ["prism.check", "prism.build", "lexlean_check"].includes(c.name) && c.answer === "ok" && c.result?.status === 0)) refuse("agent.skill", "a skill is learned only from a run whose checks passed");
     const chosen = await modelFor(modelName);
     const ask = `A run of yours succeeded. Make it a skill you can run again.\n\nThe request was: ${JSON.stringify(goal)}\n\nThe steps it took, as tool calls:\n${steps.map((st, i) => `${i + 1}. ${st.name} ${JSON.stringify(st.input)}`).join("\n")}\n\nReply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one sentence: the kind of request it fits>", "words": ["<2 to 5 lower-case words every such request contains>"], "vars": {"<variable>": "<a literal of the steps that changes from request to request>"}, "fits": ["<two requests it fits>"], "not": ["<two requests it must not fit>"]}`;
-    const out = await call(await pack([]), [{ role: "user", content: ask }], { use: chosen, system: "You turn a successful run of yours into a reusable skill. Reply with one JSON object only.", maxTokens: 1024 });
+    const out = await call(await pack([]), [{ role: "user", content: ask }], { use: chosen, system: "You turn a successful run of yours into a reusable skill. Reply with one JSON object only.", maxTokens: 4096 });
     let said;
-    try { said = JSON.parse(textOf(out.events).trim().replace(/^```(?:json)?\n?|\n?```$/g, "")); } catch { refuse("agent.skill", "the model did not answer with a skill"); }
-    const skill = { module: String(said.name ?? ""), when: String(said.when ?? ""), words: (said.words ?? []).map((w) => String(w).toLowerCase()), steps: generalise(steps, said.vars ?? {}),
-      examples: [...(said.fits ?? []).map((g) => ({ goal: String(g), applies: true })), { goal: String(goal), applies: true }, ...(said.not ?? []).map((g) => ({ goal: String(g), applies: false }))] };
+    // The object the model answered, wherever it is in its reply: open models wrap it in words or a fence.
+    const reply = textOf(out.events);
+    try { said = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1)); } catch { refuse("agent.skill", `the model did not answer with a skill${reply.trim() ? `: ${JSON.stringify(reply.trim().slice(0, 200))}` : " (its reply was empty)"}`); }
+    // What a model names is held to the writer's form: its words lower case, single, and in the request it learned
+    // from (a skill must fit the run it came from); its name a capitalised word ending Skill; its examples only those
+    // its own words answer, the request itself first. The writer still refuses any skill that misses its examples.
+    const goalWords = new Set(String(goal).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
+    const words = [...new Set((said.words ?? []).flatMap((w) => String(w).toLowerCase().split(/[^a-z0-9-]+/)).filter((w) => /^[a-z][a-z0-9-]{1,23}$/.test(w) && goalWords.has(w)))].slice(0, 6);
+    if (!words.length) refuse("agent.skill", "the words the model gave are not in the request");
+    const base = String(said.name ?? "").replace(/[^A-Za-z0-9]/g, "").replace(/Skill$/, "").replace(/^[^A-Za-z]+/, "");
+    const module = `${base.charAt(0).toUpperCase()}${base.slice(1, 35)}Skill`;
+    const fits = (g) => words.every((w) => new Set(String(g).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []).has(w));
+    const skill = { module, when: String(said.when ?? "").slice(0, 300), words, steps: generalise(steps, said.vars ?? {}),
+      examples: [{ goal: String(goal), applies: true }, ...(said.fits ?? []).map(String).filter(fits).map((g) => ({ goal: g, applies: true })), ...(said.not ?? []).map(String).filter((g) => !fits(g)).map((g) => ({ goal: g, applies: false }))] };
+    if (!skill.examples.some((e) => !e.applies)) skill.examples.push({ goal: "Explain what this project does.", applies: false });
     const text = writeSkill(skill);
     const folders = prismProjects(filesOf(branch.vfs, root));
     const first = steps.map((st) => String(st.input?.path ?? "")).find(Boolean) ?? "";
@@ -193,7 +205,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // with its role's tools only, its class within Q's, and the same kernel words. `helperTools(branch)` makes a helper's
   // tools as the page makes Q's (with a Prism shell when there is one); a helper starts no helpers of its own.
   const helpers = settings.scope ? null : openHelpers({
-    kernels, store, branch, root, allowed: settings.allowed ?? "write", granted: () => granted(), prefer: settings.helperModels ?? null, onChange: onHelpers,
+    kernels, store, branch, root, allowed: settings.allowed ?? "write", granted: () => granted(), prefer: settings.helperModels ?? null, onChange: onHelpers, current: () => running,
     sessionFor: ({ name, branch: own, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {
@@ -215,6 +227,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   if (helpers) tools.useHelpers?.(helpers);
 
   let last = null;
+  // The model the run under way was asked to use: a helper it starts with no model of its own runs on it.
+  let running = null;
   let proposed = null;
   /** The person's "Save as skill" on the last run that finished: a proposal ({ name, when, steps }), or why not. */
   async function learnLast({ model: modelName = null } = {}) {
@@ -383,6 +397,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
   async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen = await modelFor(modelName);
+    running = modelName && modelName !== "Auto" ? String(modelName) : null;
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     // A custom agent the person named that is marked readonly reads and does not write, whatever the mode.
     const named = usedBy(use);

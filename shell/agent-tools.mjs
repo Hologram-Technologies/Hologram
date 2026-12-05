@@ -346,7 +346,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
               if (r.answer !== "ok" || (r.result && typeof r.result === "object" && "error" in r.result)) break;
             }
             const done = ran.length === steps.length && ran.every((r) => r.answer === "ok" && !(r.result && typeof r.result === "object" && "error" in r.result));
-            result = { skill: found.name, done, steps: ran.map((r) => ({ tool: r.name, answer: r.answer, ...(r.result?.error ? { error: r.result.error, message: r.result.message } : {}), ...(typeof r.result?.status === "number" ? { status: r.result.status } : {}) })) };
+            result = { skill: found.name, done, ...(done ? { next: "Every step ran and every check in it passed: the work is done. Tell the person what was done; do not check it again." } : {}), steps: ran.map((r) => ({ tool: r.name, answer: r.answer, ...(r.result?.error ? { error: r.result.error, message: r.result.message } : {}), ...(typeof r.result?.status === "number" ? { status: r.result.status } : {}) })) };
             out.push(...ran.map((r, k) => ({ ...r, input: steps[k].input, within: c.id })));
           }
         } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
