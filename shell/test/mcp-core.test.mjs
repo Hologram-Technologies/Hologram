@@ -65,12 +65,13 @@ test("through the core: Hologram's tools listed, a call decided by the kernel wo
   try {
     const discover = await call(port, "server/discover", {});
     assert.equal(discover.status, 200, JSON.stringify(discover.body));
-    assert.equal(discover.body.result.serverInfo.name, "hologram");
+    assert.equal(discover.body.result._meta["io.modelcontextprotocol/serverInfo"].name, "hologram", "2026-07-28 carries the server in _meta");
+    assert.deepEqual(discover.body.result.supportedVersions, ["2026-07-28"]);
     const list = await call(port, "tools/list", {});
     const names = list.body.result.tools.map((t) => t.name);
     assert.ok(names.includes("read_file") && names.includes("prism.check") && names.includes("promote"), names.join(","));
     const read = await call(port, "tools/call", { name: "read_file", arguments: { path: "app/src/App.lex.tex" } }, { name: "read_file" });
-    assert.equal(read.body.result.isError, false, JSON.stringify(read.body));
+    assert.notEqual(read.body.result.isError, true, JSON.stringify(read.body)); // the core leaves isError out when it is false
     assert.equal(JSON.parse(read.body.result.content[0].text), "model\n");
     // The kernel's refusal is the core's error result: Q's rule (HK-71) holds through the core.
     const page = await call(port, "tools/call", { name: "write_file", arguments: { path: "prism.toml", content: "x" } }, { name: "write_file" });
