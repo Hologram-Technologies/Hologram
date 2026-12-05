@@ -167,6 +167,34 @@ The sibling session measures this loop on Hologram's own model; only what bears 
 | Cleared on the fix | pass in the editor's check |
 | Hunks kept or dropped, undo | not re-tested; `agents.browser.test.mjs`, `ide-panel.browser.test.mjs`, `agent-review.test.mjs` hold them |
 
+### 3.6 LexLean v0.5, a test build, outside Hologram
+
+The LexLean session handed over a build for testing only, never for pinning: `lexlean-check-only-5c290083.wasm` (SHA-256 `9098e252...2a7b89`, checked here; 20.2 MB; commit `5c290083b5`, `release/v0.5` with the kept check, prefix reuse and the identity cache). It was run in a worker with that session's own in-memory host, unchanged, over its MNIST model, in Playwright's three engines. It is not wired into Hologram and nothing in the repository depends on it; the scripts are in the sessions' shared notes folder (`lexlean-v05-harness/`). This is LexLean alone: it checks and projects, and proves nothing, so these times are not comparable with section 3.3's edit to Lean's verdict. The build has no TypeScript or Python projection; that build is still to come.
+
+Medians: 10 saves with no change, 20 edits of one module (`Mnist/Model`).
+
+| | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Compile the module | 113 ms | 212 ms | 188 ms |
+| First check | 1.0 s | 1.1 s | 3.2 s |
+| Save with no change, check | 4.2 ms | 13 ms | 4 ms |
+| Edit to checked (budget 300 ms) | 78 ms, pass | 268 ms, pass | 55 ms, pass |
+| Edit that breaks a name, to its diagnostic | 321 ms | 1.1 s | 222 ms |
+| First check with projection to Rust | 2.6 s | 4.0 s | 6.2 s |
+| Save with no change, with projection | 440 ms | 1.2 s | 291 ms |
+| Edit to projected Rust (budget 1 s) | 782 ms, pass | 2.4 s, fail | 730 ms, pass |
+| Memory, check only, after 20 edits | 149 MiB | 149 MiB | 149 MiB |
+| Memory, with projection, after 20 edits | 174 MiB | 174 MiB | 174 MiB |
+
+| Check | Result |
+| --- | --- |
+| A kept instance's answer equals a fresh instance's, after 20 edits and a broken one | pass in all three: the same κ for the check and for the projection |
+| Back to the original files, the original κ | pass in all three |
+| The same κ across engines | pass: check `blake3:15c1f401...`, projection `blake3:79899734...`, identical in Chromium, Firefox and WebKit |
+| Memory against 192 MiB | pass: flat over 20 edits, no instance lost |
+
+What it shows. A kept LexLean answers an unchanged save in milliseconds in every engine, WebKit included: a worker did hold it there. The projection is uncertified Rust, 3.0 MB an answer, sent whole even when nothing changed (440 ms in Chromium), and Firefox is three times slower than the others. What it does not show: Lean's kernel proving anything, a certified projection, TypeScript or Python, or any of it inside Hologram's toolchain.
+
 ## 4. Fixed here
 
 | Defect | Fix | Test |
