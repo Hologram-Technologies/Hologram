@@ -66,7 +66,7 @@
   const CHATS = `c${Math.random().toString(36).slice(2, 8)}`;
   let chatSeq = 0;
   const newTab = (title = "New Chat") => ({ title, thread: [], id: `${CHATS}-${chatSeq += 1}` });
-  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], chats: [], menu: null, next: 1 };
+  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], kept: false, chats: [], menu: null, next: 1 };
   Object.defineProperty(state, "thread", { get: () => state.tabs[state.tab].thread, set: (v) => { state.tabs[state.tab].thread = v; } });
   Object.defineProperty(state, "title", { get: () => state.tabs[state.tab].title, set: (v) => { state.tabs[state.tab].title = v; } });
   const tabOf = (id) => state.tabs.find((x) => x.thread.some((m) => m.id === id)) ?? null;
@@ -297,6 +297,10 @@
     }
     const changes = changesCard();
     if (changes) thread.append(changes);
+    // Keeping is a two-way door: the live files as they were just before are kept, and Undo puts them back exactly.
+    else if (state.kept) thread.append(el("div", { class: "changes kept" },
+      el("div", { class: "changes-head" }, el("span", { class: "count", text: "Kept" }), el("span", { class: "spacer" }),
+        el("button", { class: "btn", title: "Put the files back as they were before Keep all", on: { click: () => { state.kept = false; vscode.postMessage({ type: "undoKeep" }); drawThread(); } } }, "Undo"))));
     thread.scrollTop = thread.scrollHeight;
   }
 
@@ -521,6 +525,7 @@
       if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
       schedule();
     } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }
+    else if (m.type === "kept") { state.kept = m.undo === true; drawThread(); }
     else if (m.type === "docs") { state.docs = Array.isArray(m.docs) ? m.docs.map(String) : []; }
     else if (m.type === "files") { state.files = m.files ?? []; if (state.menu && input.value.includes("@")) openMenu(input, contextMenu(input.value.slice(input.value.lastIndexOf("@") + 1, input.selectionStart))); }
     else if (m.type === "pills") { for (const p of m.pills ?? []) addPill(p); }

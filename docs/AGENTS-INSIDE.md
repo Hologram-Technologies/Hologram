@@ -557,12 +557,48 @@ doors (irreversible): make them slowly, deliberately, at the top.
 - forward-only GitHub pushes (`github-push.mjs`, never forced);
 - every blob kept by κ.
 
-**What is missing:**
-- Undo Promote;
-- the `door` word;
-- the frozen-core rule;
-- the health window with a persistent quarantine;
-- read-only held-out checks.
+**Built in this PR:**
+- **The `door` word (HK-92).**
+  - **Model:** it is written once as a rule table (`shell/test/specs/door.json`) and rendered into
+    `agent/app/src/HolospaceDoor.lex.tex` and its proofs by the repository's own generator (`tools/kernel-words`).
+    The agent kernel builds (75 s) and verifies (32 s) with the pinned prism-code.
+  - **Theorems,** six, all proved by Lean's kernel:
+    - a one-way door is never crossed without the person's fresh yes;
+    - never with a failed check;
+    - never before a way that can be undone was offered;
+    - an agent never changes the frozen core;
+    - the frozen core never changes without fresh consent;
+    - a two-way door is always crossed at once.
+  - **Planted defects:**
+    - a rule that lets a one-way door go without consent is refused twice: first by the generator, whose examples
+      contradict it, then by Lean, which fails three theorems;
+    - `test/door.test.mjs` checks all 96 cases of the properties against the shell's table.
+  - **In the shell:** until the shell's pinned agent kernel carries the word (a pin follows a release: `pin.mjs`), the
+    shell reads the same rules from `door.mjs`. A test holds it equal to the spec, as `github-push.mjs` holds its vcs
+    table. The kernel answers first, and the table only where the pinned kernel does not know the word.
+- **The frozen core.**
+  - **The rule:** an agent's write to a project whose `prism.toml` names one of Hologram's kernels, or to any
+    `template.lock` or `template-contract.json`, is refused on its own branch, with the reason "propose it as its
+    own pull request".
+  - **What stays open:** Hologram's interface model (`ui/`) and the person's own apps stay Q's to change.
+  - **Planted defect:** a branch without the check fails the test.
+- **Undo after Keep.**
+  - **Mechanism:** every promote keeps the live tree's κ snapshot just before it, and the panel shows Undo after Keep
+    all, as Cursor does. Undo is the person's act and itself a two-way door, so it goes at once and puts the files
+    back exactly, through the workspace's gated calls.
+  - **No agent path:** Q has no tool that promotes or undoes.
+  - **Planted defect:** a promote that keeps no snapshot fails the test.
+- **The health window.**
+  - **What happens:** each new version of Hologram's settings screen is probed by the page itself. Every form it
+    answers and every region it draws into must be present. If not, the last version that held is drawn again, with
+    what the person typed, and the failed version's BLAKE3 label goes into a quarantine that survives a reload.
+  - **Tested** in Chromium, Firefox and WebKit. A probe that finds nothing fails the test.
+
+**Still missing:**
+- the shell asking the pinned kernel's `door` word, after the next kernel pin;
+- one-way doors wired at their call sites (share, publish, push to main, key reveal), each showing the typed
+  six-field card;
+- read-only held-out checks for `ui/`.
 
 ## 9. Open decisions for the owner
 

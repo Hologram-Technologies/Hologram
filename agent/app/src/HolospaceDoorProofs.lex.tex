@@ -1,0 +1,255 @@
+\begin{lexlean}{HolospaceDoorProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceDoor}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: doorBreaksInv001,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  result: Bool,
+  body: ((((((((((project request reversible) <? 2) && ((project request core) <? 2)) && ((project request principal) <? 2)) && ((project request consent) <? 2)) && ((project request checks) <? 3)) && ((project request alternative) <? 2)) && ((project request reversible) =? (HolospaceDoor::doorReversibleNo))) && ((project request consent) =? (HolospaceDoor::doorConsentNone))) && ((HolospaceDoor::doorJudge request) =? (HolospaceDoor::doorAnswerGo)))
+}
+
+theorem{
+  name: doorInv001Holds,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  statement: ((doorBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDoor::doorAlternativeNone,
+      HolospaceDoor::doorAlternativeOffered,
+      HolospaceDoor::doorAnswerAsk,
+      HolospaceDoor::doorAnswerGo,
+      HolospaceDoor::doorAnswerRefuse,
+      HolospaceDoor::doorChecksFailed,
+      HolospaceDoor::doorChecksNone,
+      HolospaceDoor::doorChecksPassed,
+      HolospaceDoor::doorConsentFresh,
+      HolospaceDoor::doorConsentNone,
+      HolospaceDoor::doorCoreNo,
+      HolospaceDoor::doorCoreYes,
+      HolospaceDoor::doorJudge,
+      HolospaceDoor::doorPrincipalAgent,
+      HolospaceDoor::doorPrincipalPerson,
+      HolospaceDoor::doorReversibleNo,
+      HolospaceDoor::doorReversibleYes,
+      HolospaceDoor::doorRule1,
+      HolospaceDoor::doorRule2,
+      HolospaceDoor::doorRule3,
+      HolospaceDoor::doorRule4,
+      HolospaceDoor::doorRule5,
+      doorBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorBreaksInv002,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  result: Bool,
+  body: ((((((((((project request reversible) <? 2) && ((project request core) <? 2)) && ((project request principal) <? 2)) && ((project request consent) <? 2)) && ((project request checks) <? 3)) && ((project request alternative) <? 2)) && ((project request core) =? (HolospaceDoor::doorCoreYes))) && ((project request principal) =? (HolospaceDoor::doorPrincipalAgent))) && ((HolospaceDoor::doorJudge request) =? (HolospaceDoor::doorAnswerGo)))
+}
+
+theorem{
+  name: doorInv002Holds,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  statement: ((doorBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDoor::doorAlternativeNone,
+      HolospaceDoor::doorAlternativeOffered,
+      HolospaceDoor::doorAnswerAsk,
+      HolospaceDoor::doorAnswerGo,
+      HolospaceDoor::doorAnswerRefuse,
+      HolospaceDoor::doorChecksFailed,
+      HolospaceDoor::doorChecksNone,
+      HolospaceDoor::doorChecksPassed,
+      HolospaceDoor::doorConsentFresh,
+      HolospaceDoor::doorConsentNone,
+      HolospaceDoor::doorCoreNo,
+      HolospaceDoor::doorCoreYes,
+      HolospaceDoor::doorJudge,
+      HolospaceDoor::doorPrincipalAgent,
+      HolospaceDoor::doorPrincipalPerson,
+      HolospaceDoor::doorReversibleNo,
+      HolospaceDoor::doorReversibleYes,
+      HolospaceDoor::doorRule1,
+      HolospaceDoor::doorRule2,
+      HolospaceDoor::doorRule3,
+      HolospaceDoor::doorRule4,
+      HolospaceDoor::doorRule5,
+      doorBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorBreaksInv003,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  result: Bool,
+  body: ((((((((((project request reversible) <? 2) && ((project request core) <? 2)) && ((project request principal) <? 2)) && ((project request consent) <? 2)) && ((project request checks) <? 3)) && ((project request alternative) <? 2)) && ((project request reversible) =? (HolospaceDoor::doorReversibleNo))) && ((project request checks) =? (HolospaceDoor::doorChecksFailed))) && ((HolospaceDoor::doorJudge request) =? (HolospaceDoor::doorAnswerGo)))
+}
+
+theorem{
+  name: doorInv003Holds,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  statement: ((doorBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDoor::doorAlternativeNone,
+      HolospaceDoor::doorAlternativeOffered,
+      HolospaceDoor::doorAnswerAsk,
+      HolospaceDoor::doorAnswerGo,
+      HolospaceDoor::doorAnswerRefuse,
+      HolospaceDoor::doorChecksFailed,
+      HolospaceDoor::doorChecksNone,
+      HolospaceDoor::doorChecksPassed,
+      HolospaceDoor::doorConsentFresh,
+      HolospaceDoor::doorConsentNone,
+      HolospaceDoor::doorCoreNo,
+      HolospaceDoor::doorCoreYes,
+      HolospaceDoor::doorJudge,
+      HolospaceDoor::doorPrincipalAgent,
+      HolospaceDoor::doorPrincipalPerson,
+      HolospaceDoor::doorReversibleNo,
+      HolospaceDoor::doorReversibleYes,
+      HolospaceDoor::doorRule1,
+      HolospaceDoor::doorRule2,
+      HolospaceDoor::doorRule3,
+      HolospaceDoor::doorRule4,
+      HolospaceDoor::doorRule5,
+      doorBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorBreaksInv004,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  result: Bool,
+  body: ((((((((((project request reversible) <? 2) && ((project request core) <? 2)) && ((project request principal) <? 2)) && ((project request consent) <? 2)) && ((project request checks) <? 3)) && ((project request alternative) <? 2)) && ((project request reversible) =? (HolospaceDoor::doorReversibleNo))) && ((project request alternative) =? (HolospaceDoor::doorAlternativeNone))) && ((HolospaceDoor::doorJudge request) =? (HolospaceDoor::doorAnswerGo)))
+}
+
+theorem{
+  name: doorInv004Holds,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  statement: ((doorBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDoor::doorAlternativeNone,
+      HolospaceDoor::doorAlternativeOffered,
+      HolospaceDoor::doorAnswerAsk,
+      HolospaceDoor::doorAnswerGo,
+      HolospaceDoor::doorAnswerRefuse,
+      HolospaceDoor::doorChecksFailed,
+      HolospaceDoor::doorChecksNone,
+      HolospaceDoor::doorChecksPassed,
+      HolospaceDoor::doorConsentFresh,
+      HolospaceDoor::doorConsentNone,
+      HolospaceDoor::doorCoreNo,
+      HolospaceDoor::doorCoreYes,
+      HolospaceDoor::doorJudge,
+      HolospaceDoor::doorPrincipalAgent,
+      HolospaceDoor::doorPrincipalPerson,
+      HolospaceDoor::doorReversibleNo,
+      HolospaceDoor::doorReversibleYes,
+      HolospaceDoor::doorRule1,
+      HolospaceDoor::doorRule2,
+      HolospaceDoor::doorRule3,
+      HolospaceDoor::doorRule4,
+      HolospaceDoor::doorRule5,
+      doorBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorBreaksInv005,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  result: Bool,
+  body: ((((((((((project request reversible) <? 2) && ((project request core) <? 2)) && ((project request principal) <? 2)) && ((project request consent) <? 2)) && ((project request checks) <? 3)) && ((project request alternative) <? 2)) && ((project request reversible) =? (HolospaceDoor::doorReversibleYes))) && ((project request core) =? (HolospaceDoor::doorCoreNo))) && (not ((HolospaceDoor::doorJudge request) =? (HolospaceDoor::doorAnswerGo))))
+}
+
+theorem{
+  name: doorInv005Holds,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  statement: ((doorBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDoor::doorAlternativeNone,
+      HolospaceDoor::doorAlternativeOffered,
+      HolospaceDoor::doorAnswerAsk,
+      HolospaceDoor::doorAnswerGo,
+      HolospaceDoor::doorAnswerRefuse,
+      HolospaceDoor::doorChecksFailed,
+      HolospaceDoor::doorChecksNone,
+      HolospaceDoor::doorChecksPassed,
+      HolospaceDoor::doorConsentFresh,
+      HolospaceDoor::doorConsentNone,
+      HolospaceDoor::doorCoreNo,
+      HolospaceDoor::doorCoreYes,
+      HolospaceDoor::doorJudge,
+      HolospaceDoor::doorPrincipalAgent,
+      HolospaceDoor::doorPrincipalPerson,
+      HolospaceDoor::doorReversibleNo,
+      HolospaceDoor::doorReversibleYes,
+      HolospaceDoor::doorRule1,
+      HolospaceDoor::doorRule2,
+      HolospaceDoor::doorRule3,
+      HolospaceDoor::doorRule4,
+      HolospaceDoor::doorRule5,
+      doorBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorBreaksInv006,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  result: Bool,
+  body: ((((((((((project request reversible) <? 2) && ((project request core) <? 2)) && ((project request principal) <? 2)) && ((project request consent) <? 2)) && ((project request checks) <? 3)) && ((project request alternative) <? 2)) && ((project request core) =? (HolospaceDoor::doorCoreYes))) && ((project request consent) =? (HolospaceDoor::doorConsentNone))) && ((HolospaceDoor::doorJudge request) =? (HolospaceDoor::doorAnswerGo)))
+}
+
+theorem{
+  name: doorInv006Holds,
+  parameters: [request : HolospaceDoor::DoorRequest],
+  statement: ((doorBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDoor::doorAlternativeNone,
+      HolospaceDoor::doorAlternativeOffered,
+      HolospaceDoor::doorAnswerAsk,
+      HolospaceDoor::doorAnswerGo,
+      HolospaceDoor::doorAnswerRefuse,
+      HolospaceDoor::doorChecksFailed,
+      HolospaceDoor::doorChecksNone,
+      HolospaceDoor::doorChecksPassed,
+      HolospaceDoor::doorConsentFresh,
+      HolospaceDoor::doorConsentNone,
+      HolospaceDoor::doorCoreNo,
+      HolospaceDoor::doorCoreYes,
+      HolospaceDoor::doorJudge,
+      HolospaceDoor::doorPrincipalAgent,
+      HolospaceDoor::doorPrincipalPerson,
+      HolospaceDoor::doorReversibleNo,
+      HolospaceDoor::doorReversibleYes,
+      HolospaceDoor::doorRule1,
+      HolospaceDoor::doorRule2,
+      HolospaceDoor::doorRule3,
+      HolospaceDoor::doorRule4,
+      HolospaceDoor::doorRule5,
+      doorBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
