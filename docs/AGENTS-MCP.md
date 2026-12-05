@@ -205,6 +205,31 @@ The UOR MCP core is in front of Hologram for MCP 2026-07-28.
 
 Not yet: stdio through the core (the core is Streamable HTTP only, so stdio keeps the shim); the tab serving through the core (the module is built for it; the tab's bridge still frames calls itself); a published `hologram-agent` package.
 
+## 8d. Phase 3 progress (2026-12-05)
+
+All of Hologram an agent reaches, on branch `claude/agents-phase3`, stacked on Phase 2b.
+
+- Q for agents. `agent.run` runs Q on a goal on the runtime's branch, and the session continues from one call to the next, so an outside agent writes and edits LexLean models by asking Q in words (section 6). Q runs on the model the agent grants with its own key (`--model anthropic:<model>`, the key from `ANTHROPIC_API_KEY`; `openai` and `featherless` likewise; decision A6). The key is sealed in a vault in the process and attached only to its provider's host by the secret and egress words. With no model, Q makes no call (D7). The design's `agent.ask` is this tool: one tool, not two.
+- The agent's own holospaces. `space` lists them, opens one (every tool then works in it) or makes a new one, under the runtime's home; `here` is the folder it was started in.
+- The account. `account` makes the agent's Prism ID (the account word decides, HK-94) and reports it. It lasts as long as the process: Prism ID makes a device's keys non-extractable, so outside a browser they cannot be kept on disk. Keeping one needs a change in `afflom/stitch` (decision A7): a native device whose keys the host keeps sealed at rest. That is the open item below.
+- The gate (`shell/test/agents-gate.test.mjs`): the 36 tools offered are exactly the 36 cases of its table, and an outside agent calls every one over MCP's JSON-RPC, in the order an agent would, each answering as it must; a holospace of its own is made, opened and left; Q, asked by the agent, writes the model on its branch on the agent's key, and Q's rule refuses the manifest.
+- The catalogue the UOR core lists now carries `agent.run`, `space` and `account`; the core is built again by `mcp-core.yml` and pinned again from that run.
+
+Findings already, for the stress test to confirm or add to:
+
+| Finding | Where | What would fix it |
+|---|---|---|
+| An agent account does not outlive the process | Prism ID's non-extractable keys | stitch: a native device whose keys the host keeps sealed (A7) |
+| A built app is gone once a register is written, and `prism.vectors`, `prism.inspect`, `prism.generate` then answer status 2 with no words | `agent-prism.mjs`: the project is made equal to the branch before each line | keep build output across a toolchain write, or say "build again" |
+| `remember` waits for a person's yes even in the agent's own runtime | the remember word (HK-62) has no owner-as-agent case | an owner fact, as `promote` has its grant |
+| `lexlean_format` finds prism-code's own template not in LexLean's canonical spelling (LLL1003) | prism-code 0.11.14's template | upstream, in the template |
+| A theorem is named by its module in the model (`App.answers_with_the_request`), not with the project's prefix | `prism.register` | say so in the tool's description |
+| `run_command` runs at once in the agent's own runtime | the exec word's run mode | as intended for the owner; recorded so the stress test looks at it |
+
+Not done in Phase 3: the tab's own surface through the core; the IDE's debugger and version control beyond checkpoints (section 7); a published `hologram-agent` package, which the stress test needs.
+
+The issue to raise with `afflom/stitch`, for the owner to send (decision A7): "A native device (deviceClass native) cannot keep its keys across a restart outside a browser: createDevice makes them non-extractable, and Node has no IndexedDB to hold a CryptoKey. Proposed: an option for native devices to make the keys extractable only to be sealed at once by a host-supplied key-wrapping key (AES-KW or AES-GCM), with the record saying so (protection: sealed), and loadDevice to unseal them; browser devices unchanged."
+
 ## 9. Not verified
 
 1. The UOR core's speed in WebAssembly. (Settled 2026-12-05: its generated Rust, `mcp_step` at `2f307e2`, builds for `wasm32-unknown-unknown` unchanged, in 33 s, a 3.3 MB library; not yet linked into a module or run.)

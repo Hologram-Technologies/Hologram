@@ -73,7 +73,7 @@ const toolchainBytes = (home, TOOLCHAIN, labelOf) => async (url) => {
  * The runtime over `dir`: { tools, skill, call(name, args), list(), close }. Everything the tab assembles for Q's
  * tools, assembled here the same way (agent-host.mjs, test/agent-tictactoe.test.mjs), with the store on disk.
  */
-export async function hologramRuntime({ dir, home, allow = "write", promote = false, log = () => {} }) {
+export async function hologramRuntime({ dir, home, allow = "write", promote = false, model = null, fetch: fetchModel = globalThis.fetch, log = () => {} }) {
   if (!CLASSES.includes(allow)) throw Object.assign(new Error(`--allow is read, write or network, not ${allow}`), { code: "usage" });
   const [{ openHolospace, labelOf, pinnedReprover, TOOLCHAIN }, { inProcessHost }, { diskBacking }, { createVfs }, { openBranch }, { agentTools }, { prismExec }, { SKIPPED_FOLDERS }] = await Promise.all([
     import("../holospace.mjs"), import("../toolchain.mjs"), import("../disk-backing.mjs"), import("../vfs.mjs"), import("../agent-branch.mjs"), import("../agent-tools.mjs"), import("../agent-prism.mjs"), import("../toolchain-job.mjs"),
@@ -102,6 +102,12 @@ export async function hologramRuntime({ dir, home, allow = "write", promote = fa
   log(`hologram-agent: ${files.size} files from ${dir}; store in ${home}`);
   // The owner's own channel (see the head of this file): every call still goes to the tool word.
   const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: allow, consent: new Set() };
+  // Q (decision A6): on the model the agent grants with its own key, in this process only. agent.run runs Q on a goal on
+  // this runtime's branch, every model call decided by the model word and every tool by the tool word, as in a tab;
+  // the session continues from one call to the next. With no model granted, Q's calls are refused by the model word (D7).
+  const { withAgentRun, RUN } = await import("../agent-headless.mjs");
+  const session = await qSession({ kernels: h.kernels, store: h.store, live, branch, tools, model, fetch: fetchModel });
+  const qTools = withAgentRun(tools, session, { kernels: h.kernels });
   const { askAll } = await import("../agent-kernel.mjs");
   const { mcpToolList } = await import("../agent-tools.mjs");
   // promote: the tool word decides it as a write, then the apply word with the owner's grant; each change the branch
@@ -122,10 +128,10 @@ export async function hologramRuntime({ dir, home, allow = "write", promote = fa
   let n = 0;
   return {
     tools, branch, kernels: h.kernels,
-    list: async () => [...(tools.mcpList?.() ?? mcpToolList()), ...(promote ? [PROMOTE] : [])],
+    list: async () => [...mcpToolList(), RUN, ...(promote ? [PROMOTE] : [])],
     call: async (name, args) => {
       if (name === PROMOTE.name && promote) return promoteTool();
-      const [out] = await tools.call([{ id: `c${n++}`, name, input: args }], caller);
+      const [out] = await qTools.call([{ id: `c${n++}`, name, input: args }], caller);
       return out;
     },
     skill: async () => {
@@ -136,6 +142,86 @@ export async function hologramRuntime({ dir, home, allow = "write", promote = fa
     },
   };
 }
+
+/** The providers Q may be given, by the name `--model <provider>:<model>` uses, and where each key comes from. */
+export const MODEL_PROVIDERS = Object.freeze({
+  anthropic: { env: "ANTHROPIC_API_KEY", host: "api.anthropic.com", route: "/v1/", header: "x-api-key" },
+  openai: { env: "OPENAI_API_KEY", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer " },
+  featherless: { env: "FEATHERLESS_API_KEY", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer " },
+});
+
+/**
+ * Q's session over the runtime's branch. `model` is { provider, model, key } or null. The key is sealed in a vault held
+ * in this process, attached only to its provider's host by the secret and egress words, and never written anywhere.
+ */
+async function qSession({ kernels, store, live, branch, tools, model, fetch }) {
+  const [{ agentSession }, { createVault, memoryStorage }, providers, { createMemo }] = await Promise.all([import("../agent-session.mjs"), import("../agent-vault.mjs"), import("../agent-providers.mjs"), import("../agent-memo.mjs")]);
+  const vault = createVault({ kernels, storage: memoryStorage(), fetch });
+  let grant = null, provider = null;
+  if (model) {
+    const p = MODEL_PROVIDERS[model.provider];
+    if (!p || typeof model.model !== "string" || !model.model || typeof model.key !== "string" || !model.key) throw Object.assign(new Error(`--model names one of ${Object.keys(MODEL_PROVIDERS).join(", ")} and a model, with its key in the environment`), { code: "usage" });
+    await vault.grant({ name: model.provider, host: p.host, route: p.route, header: p.header, value: `${p.prefix ?? ""}${model.key}` });
+    provider = model.provider === "anthropic" ? providers.anthropic : model.provider === "featherless" ? providers.featherless : providers.openaiCompatible();
+    grant = { model: model.model, secret: model.provider, providerClass: "standard" };
+  }
+  return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session: "q", model: { provider, grant }, settings: { allowed: "write" } });
+}
+
+/**
+ * Hologram for an agent: a runtime over the folder it opened, the agent's own holospaces under its home, and its
+ * account. Adds two tools to the runtime's, each decided by the tool word: `space` (list the holospaces, open one, or
+ * make a new one) and `account` (the agent's Prism ID: its status, or make it, by the account word, HK-94).
+ * The account lasts as long as this process: Prism ID keeps a device's keys non-extractable, so outside a browser they
+ * cannot be kept on disk (docs/AGENTS-MCP.md 8d).
+ */
+export async function hologramAgent({ dir, home, allow = "write", promote = false, model = null, fetch, log = () => {} }) {
+  const spaces = join(home, "spaces");
+  let current = { name: "here", dir: resolve(dir) };
+  let rt = await hologramRuntime({ dir: current.dir, home, allow, promote, model, fetch, log });
+  let account = null;
+  const { askAll } = await import("../agent-kernel.mjs");
+  const decided = async (effect) => (await askAll(rt.kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: allow, offline: "no", tainted: "no", consent: "none" }]]))[0];
+  const named = (name) => typeof name === "string" && /^[a-z0-9][a-z0-9-]{0,62}$/.test(name);
+  const fail = (error, message) => ({ answer: "ok", result: { error, message } });
+  async function space({ action, name }) {
+    if (action === "list") {
+      if ((await decided("read")) !== "ok") return { answer: await decided("read") };
+      const mine = await readdir(spaces, { withFileTypes: true }).catch(() => []);
+      return { answer: "ok", result: { open: current.name, spaces: ["here", ...mine.filter((e) => e.isDirectory()).map((e) => e.name).sort()] } };
+    }
+    if (action !== "open" && action !== "new") return fail("space.action", "action is list, open or new");
+    const said = await decided("write");
+    if (said !== "ok") return { answer: said };
+    if (name !== "here" && !named(name)) return fail("space.name", "a holospace is named in lower-case letters, digits and dashes");
+    const at = name === "here" ? resolve(dir) : join(spaces, name);
+    if (action === "new") { if (name === "here" || await stat(at).then(() => true, () => false)) return fail("space.exists", `${name} already exists`); await mkdir(at, { recursive: true }); }
+    else if (!(await stat(at).then((s) => s.isDirectory(), () => false))) return fail("space.missing", `there is no holospace ${name}`);
+    rt = await hologramRuntime({ dir: at, home, allow, promote, model, fetch, log });
+    current = { name, dir: at };
+    return { answer: "ok", result: { open: name } };
+  }
+  async function accountTool({ action }) {
+    if (action === "status") return { answer: "ok", result: account ? { prism: account.prism, device: account.device.id, kind: "agent", lasts: "this process" } : { prism: null } };
+    if (action !== "create") return fail("account.action", "action is status or create");
+    const said = await decided("write");
+    if (said !== "ok") return { answer: said };
+    if (account) return fail("account.exists", "this runtime already holds an account");
+    const Prism = await import("../frame/source/identity/prism-id.mjs");
+    const { createAgentAccount } = await import("../agent-account.mjs");
+    try { account = await createAgentAccount(rt.kernels, Prism); } catch (e) { return fail(e.code ?? "account.refused", e.message); }
+    return { answer: "ok", result: { prism: account.prism, device: account.device.id, kind: "agent", lasts: "this process" } };
+  }
+  return {
+    get runtime() { return rt; },
+    list: async () => [...await rt.list(), SPACE, ACCOUNT],
+    call: async (name, args) => (name === SPACE.name ? space(args ?? {}) : name === ACCOUNT.name ? accountTool(args ?? {}) : rt.call(name, args)),
+    skill: () => rt.skill(),
+  };
+}
+
+export const SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
+export const ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey): its status, or make it. It lasts as long as this runtime runs.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create"] } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
 
 /**
  * The effects Hologram's provider in the UOR core asks for (mcp/src/Hologram.lex.tex): 1 calls a tool, whose payload
@@ -235,8 +321,11 @@ async function main() {
   const log = (text) => process.stderr.write(`${text}\n`);
   const dir = resolve(option("--dir", process.cwd()));
   const home = resolve(option("--home", join(homedir(), ".hologram")));
+  // --model <provider>:<model>, the key from the provider's variable in the environment (MODEL_PROVIDERS): the agent's own.
+  const asked = option("--model", null);
+  const model = asked ? (() => { const [provider, ...rest] = asked.split(":"); return { provider, model: rest.join(":"), key: process.env[MODEL_PROVIDERS[provider]?.env ?? ""] ?? "" }; })() : null;
   let runtime;
-  try { runtime = await hologramRuntime({ dir, home, allow: option("--allow", "write"), promote: argv.includes("--promote"), log }); }
+  try { runtime = await hologramAgent({ dir, home, allow: option("--allow", "write"), promote: argv.includes("--promote"), model, log }); }
   catch (e) { log(`hologram-agent: ${e.message}`); process.exit(e.code === "usage" ? 2 : 1); }
   const handle = mcpServe({ name: "hologram-agent", instructions: INSTRUCTIONS, list: runtime.list, call: runtime.call, skill: runtime.skill, resources: [WELCOME] });
   serveStdio({ handle });
