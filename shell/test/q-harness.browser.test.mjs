@@ -47,7 +47,14 @@ const open = (page) => page.evaluate(async () => {
     onChange: async (records) => writeSettings(store, space, { ...(await readSettings(store, space)), plugins: records }) });
   globalThis.plugins = plugins;
   const secrets = secretsOf(new Worker(scriptURL("./secret-worker.mjs"), { type: "module" }));
-  globalThis.panel = await agentPanel({ root: document.getElementById("root"), secrets, store, space, plugins, kit: () => fetch("plugins/surface-kit.holo").then((r) => r.arrayBuffer()) });
+  // A catalogue of one skill, served from this page (no network): a skill is added only as its pinned blob.
+  const { openCatalogue, addSkill, gitBlob } = await import("./agent-catalogue.mjs");
+  const { ask } = await import("./agent-kernel.mjs");
+  const md = "---\nname: release-notes\ndescription: Write release notes from the changes since the last tag.\n---\n\nMost important first.\n";
+  const record = { kind: "skill", name: "release-notes", title: "Release notes", does: "Write release notes from the changes since the last tag", source: "skillz", repo: "Knapp-Kevin/skillz", commit: "8".repeat(40), path: "skills/authored/release-notes/SKILL.md", blob: await gitBlob(new TextEncoder().encode(md)), licence: "MIT", runs: "tab" };
+  const catalogue = openCatalogue({ load: () => ({ schema: "hologram/catalogue/1", counts: {}, records: [record, { kind: "plugin", name: "mem0", title: "mem0", does: "Memory notes provider", source: "hermes", licence: "see its repository", runs: "machine" }] }) });
+  globalThis.panel = await agentPanel({ root: document.getElementById("root"), secrets, store, space, plugins, kit: () => fetch("plugins/surface-kit.holo").then((r) => r.arrayBuffer()),
+    catalogue, addSkill: () => addSkill({ kernels, store, record, fetch: async () => new Response(md), ask }) });
 });
 const listed = (page) => page.evaluate(() => [...document.querySelectorAll("#agent-plugins li span")].map((s) => s.textContent));
 
@@ -82,6 +89,36 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#agent-plugins button[data-plugin=surface-kit]");
       await page.waitForFunction(() => document.querySelectorAll("#agent-plugins li").length === 0);
       assert.deepEqual(await page.evaluate(async () => (await globalThis.plugins.tools()).length), 0);
+      assert.deepEqual(violations, []);
+    } finally { await browser.close(); }
+  });
+
+  test(`${name}: Skills in the AI settings: one search, each result saying where it runs, a skill added in one click and removed in one`, { timeout: 300_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await (await browser.newContext()).newPage();
+      const violations = [];
+      page.on("console", (m) => { if (/trusted|content security policy|refused/i.test(m.text()) && !/unknown directive/i.test(m.text())) violations.push(m.text()); });
+      await page.goto(`${base}/plugins-test.html`);
+      await open(page);
+      assert.ok(await page.locator("h3", { hasText: "Skills" }).count());
+      assert.deepEqual(await page.$$eval("#agent-self-improve option", (o) => o.map((x) => x.value)), ["off", "on"]);
+      await page.fill("#agent-skill-query", "release notes");
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.waitForFunction(() => document.querySelectorAll("#agent-skill-results li").length === 2);
+      const results = await page.$$eval("#agent-skill-results li span", (s) => s.map((x) => x.textContent));
+      assert.match(results[0], /^skill · Release notes: .* runs here: added in one click \(skillz, MIT\)$/);
+      assert.match(results[1], /^plugin · mem0: .* needs your machine; not in a tab/);
+      await page.click("#agent-skill-results button[data-add=release-notes]");
+      await page.waitForFunction(() => document.querySelectorAll("#agent-skills li").length === 1);
+      assert.match(await page.textContent("#agent-skills li span"), /^release-notes: Write release notes from the changes since the last tag\. \(Knapp-Kevin\/skillz at 8888888\)$/);
+      await page.selectOption("#agent-self-improve", "on");
+      await page.click("#agent-limits button[type=submit]");
+      await page.waitForFunction(() => document.getElementById("agent-status").textContent === "Saved.");
+      assert.equal((await page.evaluate(() => globalThis.panel.settings())).selfImprove, true);
+      assert.equal((await page.evaluate(() => globalThis.panel.settings())).skills.length, 1, "a save elsewhere keeps the skills");
+      await page.click("#agent-skills button[data-skill=release-notes]");
+      await page.waitForFunction(() => document.querySelectorAll("#agent-skills li").length === 0);
       assert.deepEqual(violations, []);
     } finally { await browser.close(); }
   });
