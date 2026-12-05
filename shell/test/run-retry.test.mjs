@@ -21,3 +21,34 @@ test("the top-level failures of a run, by name; a file that failed whole, by its
   ]);
   assert.deepEqual(failedTests("ok 1 - all good\r\nok 2 - still good\r\n"), []);
 });
+
+// The retry itself, run for real over a folder made here: a test that fails its first run and passes its second is a
+// pass (and named as flaky); one that fails both times fails the run; and only the failed test is run again. This is
+// the path a green run never takes, so nothing else exercises it.
+test("a flaky test passes on its one retry; a broken one fails twice; only what failed runs again", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join, sep } = await import("node:path");
+  const { runWithRetry } = await import("./run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "run-retry-"));
+  try {
+    mkdirSync(join(dir, "test"));
+    const mark = join(dir, "ran-once").split(sep).join("/"), count = join(dir, "count").split(sep).join("/");
+    writeFileSync(join(dir, "test", "flaky.test.mjs"), `import test from "node:test"; import assert from "node:assert"; import fs from "node:fs";
+test("webkit: flaky (it fails once) [a|b]", () => { const first = !fs.existsSync("${mark}"); fs.writeFileSync("${mark}", "x"); assert.equal(first, false); });
+test("webkit: steady", () => { fs.appendFileSync("${count}", "s"); });\n`);
+    writeFileSync(join(dir, "test", "other.test.mjs"), `import test from "node:test"; import fs from "node:fs";\ntest("webkit: elsewhere", () => { fs.appendFileSync("${count}", "o"); });\n`);
+    const quiet = console.log; const said = []; console.log = (line) => said.push(String(line));
+    let status;
+    try { status = await runWithRetry(["--test"], ["flaky.test.mjs", "other.test.mjs"], dir + sep); } finally { console.log = quiet; }
+    assert.equal(status, 0, "failed once, passed when run again");
+    assert.ok(said.some((line) => line.includes("flaky test") && line.includes("webkit: flaky")), "named as flaky");
+    assert.equal(readFileSync(count, "utf8"), "so", "the steady test and the other file ran once, not again");
+
+    writeFileSync(join(dir, "test", "broken.test.mjs"), `import test from "node:test"; import assert from "node:assert";\ntest("webkit: broken", () => { assert.equal(1, 2); });\n`);
+    console.log = () => {};
+    try { status = await runWithRetry(["--test"], ["broken.test.mjs"], dir + sep); } finally { console.log = quiet; }
+    assert.notEqual(status, 0, "failed twice: the run fails");
+    assert.ok(existsSync(mark));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
