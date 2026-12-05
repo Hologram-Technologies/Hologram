@@ -58,6 +58,14 @@ export function workspaceProvider(call) {
       if (entries === null) refuse("fs.absent", `${path} is not a folder`);
       return entries;
     },
+    /**
+     * Every entry under a folder, as walk() gives them, in one request; null where the folder does not answer so (a
+     * machine's, or any refusal), and walk() then reads folder by folder, whose reads say what is wrong.
+     */
+    async tree(path) {
+      const entries = await ask("tree", { path: checkPath(path) }).catch(() => null);
+      return Array.isArray(entries) ? entries : null;
+    },
     async readFile(path) {
       const got = await ask("read", { path: checkPath(path) });
       if (got === null) refuse("fs.absent", `${path} is not a file`);
@@ -140,6 +148,8 @@ export function gatedProvider(provider, ask) {
       return provider.writeFiles(entries);
     },
   };
+  // A whole folder's tree in one request (walk), asked about as a read of that folder, where the folder answers so.
+  if (typeof provider.tree === "function") gated.tree = async (path) => { await pass("read", path); return provider.tree(path); };
   for (const [method, resource] of Object.entries(FILE_RESOURCE)) {
     gated[method] = async (path, ...rest) => {
       await pass(resource, path);
@@ -210,15 +220,21 @@ export function changesBetween(before, after) {
 
 /** Every file under a folder, as workspace paths in order, folders first walked; stops at `limit` entries. */
 export async function walk(provider, { path = "", limit = 500 } = {}) {
-  const out = [];
+  // A folder that answers for its whole tree at once (a stored workspace) is asked once.
+  const whole = typeof provider.tree === "function" ? await provider.tree(path) : null;
+  if (whole) return whole.slice(0, limit).map((entry) => (entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size }));
+  // Sibling folders are read together (a stored workspace answers each from its own worker), and the entries are
+  // laid out in the order a folder-by-folder walk gives them, at most `limit`.
+  let seen = 0;
   const visit = async (folder) => {
-    for (const entry of await provider.readDirectory(folder)) {
-      if (out.length >= limit) return;
+    if (seen >= limit) return [];
+    const entries = await provider.readDirectory(folder);
+    seen += entries.length;
+    const below = await Promise.all(entries.map((entry) => (entry.dir ? visit(folder === "" ? entry.name : `${folder}/${entry.name}`) : [])));
+    return entries.flatMap((entry, i) => {
       const at = folder === "" ? entry.name : `${folder}/${entry.name}`;
-      out.push(entry.label ? { path: at, dir: entry.dir, size: entry.size, label: entry.label } : { path: at, dir: entry.dir, size: entry.size });
-      if (entry.dir) await visit(at);
-    }
+      return [entry.label ? { path: at, dir: entry.dir, size: entry.size, label: entry.label } : { path: at, dir: entry.dir, size: entry.size }, ...below[i]];
+    });
   };
-  await visit(checkPath(path));
-  return out;
+  return (await visit(checkPath(path))).slice(0, limit);
 }

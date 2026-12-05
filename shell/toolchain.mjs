@@ -148,9 +148,18 @@ export function heldFiles(limit = 32 * 1024 * 1024) {
  * file's label (a stored workspace keeps every file as a blob under its label); null where it does not. A kept result
  * is found by these without reading a file.
  */
-async function rootLabels(workspace, dir) {
+const labelsOf = (entries) => (entries.every((entry) => /^blake3:[0-9a-f]{64}$/.test(entry.label ?? "")) ? entries.map((entry) => [entry.rel, entry.label]) : null);
+
+/**
+ * The project at `dir` listed once: its labels (labelsOf) and a reader of its files from that same listing, each
+ * taken from `held` (heldFiles) where its label is there. A save lists the folders once and reads what changed.
+ */
+async function listedOnce(workspace, dir, held) {
   const entries = await rootEntries(workspace, dir);
-  return entries.every((entry) => /^blake3:[0-9a-f]{64}$/.test(entry.label ?? "")) ? entries.map((entry) => [entry.rel, entry.label]) : null;
+  return {
+    labels: labelsOf(entries),
+    readFiles: () => Promise.all(entries.map(async (entry) => [entry.rel, await held.read(entry.label, () => workspace.readFile(entry.path))])),
+  };
 }
 
 /** The project at `dir` (model-cli.mjs openProject): its manifest's [model] source, and the LexLean folder (tiers.mjs lexleanProjectDir). */
@@ -754,11 +763,11 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       }
       const project = await projectAt(target, options.project);
       if (project.error) return refusedProject(project.error, options.json);
-      const labels = await rootLabels(workspace, target);
+      const { labels, readFiles } = await listedOnce(workspace, target, fileBytes);
       const model = project.model;
       const shownAs = shownFrom(target);
       const sources = options["no-sources"] !== true;
-      const result = await compute(command, { labels, readFiles: () => rootFiles(workspace, target, {}, fileBytes), model, shownAs, sources, run, say });
+      const result = await compute(command, { labels, readFiles, model, shownAs, sources, run, say });
       const modelAt = joined(target, model);
       for (const [path, bytes] of result.writes ?? []) await workspace.writeFile(joined(target, path), new Uint8Array(bytes));
       if (command === "check") return answer(result.code, result.summary, result.diagnostics, options.json);
@@ -917,8 +926,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (decide) await link(TOOLCHAIN_IMPORTS, { decide });
     const project = await projectIn(workspace, dir);
     if (project.error) return null;
-    const labels = await rootLabels(workspace, dir);
-    const inputs = { labels, readFiles: () => rootFiles(workspace, dir, {}, fileBytes), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
+    const { labels, readFiles } = await listedOnce(workspace, dir, fileBytes);
+    const inputs = { labels, readFiles, model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
     const result = await compute("build", inputs);
     // And the check of the same files, which the build's kept verdict answers but for LexLean: a check asked for next
     // is answered whole.
@@ -960,8 +969,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (decide) await link(TOOLCHAIN_IMPORTS, { decide });
     const project = await projectIn(workspace, dir);
     if (project.error) return null;
-    const labels = await rootLabels(workspace, dir);
-    const inputs = { labels, readFiles: () => rootFiles(workspace, dir, {}, fileBytes), model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
+    const { labels, readFiles } = await listedOnce(workspace, dir, fileBytes);
+    const inputs = { labels, readFiles, model: project.model, shownAs: "", sources: true, run: (given) => host.start(given).done };
     const built = await compute("build", inputs);
     if (built.code !== EXIT.OK || !built.holo?.bytes) return { code: built.code, written: [], ms: Math.round(performance.now() - started) };
     const holo = new Uint8Array(built.holo.bytes);
