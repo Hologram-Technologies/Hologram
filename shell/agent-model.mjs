@@ -67,7 +67,10 @@ export function transcript(store, session) {
   });
   async function appendNow(turn) {
       const prev = await store.getTag(repository, "head");
-      const record = { schema: TURN_SCHEMA, session, prev, at: turn.at ?? null, pack: turn.pack ?? null, prompt: turn.prompt ?? null, reply: turn.reply ?? null, tools: turn.tools ?? [], note: turn.note ?? "" };
+      const record = { schema: TURN_SCHEMA, session, prev, at: turn.at ?? null, pack: turn.pack ?? null, prompt: turn.prompt ?? null, reply: turn.reply ?? null, tools: turn.tools ?? [], note: turn.note ?? "",
+        // What the person said and what was answered, by its label, on the turn that ended an exchange: a conversation
+        // is read back from the chain by these (agent-session.mjs restore). A turn without one is recorded as before.
+        ...(turn.said ? { said: turn.said } : {}) };
       const { label } = await store.putBlob(enc.encode(canonical(record)));
       await store.setTag(repository, "head", label, { expect: prev });
       return label;

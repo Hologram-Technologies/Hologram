@@ -59,12 +59,14 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
  * The page's agent for the IDE: { ai, live }. `workspace` is the holospace's gated workspace; `settings()` gives the
  * effective settings or null. `ai.branch.promote` also writes each accepted change to `workspace`. `execFor` as sessionOn takes it.
  */
-export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null, wrap, plugins = null, onHelpers = () => {}, catalogue = null, skills = async () => [], budget = null }) {
+export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null, wrap, plugins = null, onHelpers = () => {}, catalogue = null, skills = async () => [], budget = null, transcript = session }) {
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
   // Trust and the granted models are read from the settings when they are needed, so a yes the person gives, or a
   // model they grant, counts at once.
-  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [], skillsNow: skills }, session, root, execFor, wrap, plugins, onHelpers, catalogue, budget });
+  const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [], skillsNow: skills },
+    // The branch is the session's; the transcript may be a chain of the caller's own naming (a page with many projects gives each its own).
+    session: transcript, root, execFor, wrap, plugins, onHelpers, catalogue, budget });
   const promote = async (options) => {
     const out = await s.branch.promote(options);
     for (const c of out.changes) {
