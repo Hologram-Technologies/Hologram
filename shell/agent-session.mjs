@@ -65,7 +65,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // What is listed and loaded is read from the person's live tree, not the agent's own branch: a skill an agent
   // wrote is not offered, or named, until the person has kept it.
   const extending = { extend: settings.extendDecide ?? extendBy(kernels), trust: async () => ((typeof settings.trustNow === "function" ? await settings.trustNow() : settings.trust) === "granted" ? "granted" : "not"), granted: (name) => (settings.models ?? []).some((m) => m.model === name) || model.grant?.model === name };
-  const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [], extensionsFrom: filesOf(live, root) }), ...(memories?.asRules() ?? [])], { files, named, ...extending, trust: await extending.trust() })).text;
+  const rules = async (files, named = {}) => (await rulesFor(kernels, [...rulesOf(branch.vfs, { root, person: settings.rules ?? [], skills: (typeof settings.skillsNow === "function" ? await settings.skillsNow() : settings.personSkills) ?? [], extensionsFrom: filesOf(live, root) }), ...(memories?.asRules() ?? [])], { files, named, ...extending, trust: await extending.trust() })).text;
   /** The project's skills, custom agents and hooks, each with its state: loaded, asked or refused. A hook is never run. */
   const extensions = async () => admitExtensions(extensionsIn(filesOf(live, root)), { decide: extending.extend, trust: await extending.trust(), granted: extending.granted });
   // Skills Q learned (skill.mjs; docs/Q-HARNESS.md, feature 2). A skill is a LexLean module of the project's model,

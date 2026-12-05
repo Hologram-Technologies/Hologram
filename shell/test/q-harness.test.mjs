@@ -225,3 +225,63 @@ test("helpers: a helper's class only narrows Q's, and its model must be granted 
   assert.equal(by.c.error, "agent.delegate", "a model the person never granted");
   await s.helpers.wait();
 });
+
+// ---- the catalogue (agent-catalogue.mjs): Skillz and the Hermes marketplace, one search; a skill added in one click --
+const { openCatalogue, addSkill, briefOf, gitBlob, descriptionOf } = await import("../agent-catalogue.mjs");
+const { rulesOf, rulesFor } = await import("../agent-rules.mjs");
+const { ask: askWord } = await import("../agent-kernel.mjs");
+const SKILL_MD = "---\nname: release-notes\ndescription: >-\n  Write release notes from the changes\n  since the last tag.\n---\n\nList what changed for a person who uses the app, most important first.\n";
+const BLOB = await gitBlob(enc.encode(SKILL_MD));
+const CATALOGUE = { schema: "hologram/catalogue/1", counts: { skill: { tab: 1, unplaced: 1 }, mcp: { account: 1 }, plugin: { machine: 1, bridge: 1 } }, records: [
+  { kind: "skill", name: "release-notes", title: "Release notes", does: "Write release notes from the changes since the last tag", source: "skillz", repo: "Knapp-Kevin/skillz", commit: "8".repeat(40), path: "skills/authored/release-notes/SKILL.md", blob: BLOB, licence: "MIT", runs: "tab" },
+  { kind: "skill", name: "notes-elsewhere", title: "notes-elsewhere", does: "Release notes, somewhere", source: "hermes", repo: null, licence: "not stated", runs: "unplaced" },
+  { kind: "mcp", name: "github_mcp", title: "GitHub", does: "Use GitHub through Hermes", source: "hermes", licence: "hosted service", runs: "account" },
+  { kind: "plugin", name: "release-bot", title: "release-bot", does: "Release automation over MCP", source: "hermes", repo: "x/release-bot", licence: "see its repository", runs: "bridge" },
+  { kind: "plugin", name: "mem0", title: "mem0", does: "Memory provider", source: "hermes", repo: "mem0ai/mem0", licence: "see its repository", runs: "machine" },
+] };
+
+test("catalogue: one search over skills, MCP servers and plugins, each saying plainly where it runs", async () => {
+  const c = openCatalogue({ load: () => CATALOGUE });
+  const found = await c.search("find me something for release notes");
+  assert.deepEqual(found.map((r) => [r.name, r.runs]), [["release-notes", "tab"], ["notes-elsewhere", "unplaced"], ["release-bot", "bridge"]]);
+  assert.equal(found[0].where, "runs here: added in one click");
+  assert.equal(briefOf(CATALOGUE.records[4]).where, "needs your machine; not in a tab");
+  assert.deepEqual((await c.search("release", { kind: "plugin" })).map((r) => r.name), ["release-bot"]);
+  assert.deepEqual(await c.search("the a for"), [], "no words, no results");
+  assert.equal(descriptionOf(SKILL_MD), "Write release notes from the changes since the last tag.");
+});
+
+test("catalogue: a skill is added only as pinned (planted defect: a changed file), then Q is offered it by its description", async () => {
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const record = CATALOGUE.records[0];
+  const fetched = [];
+  const serve = (text) => async (url) => { fetched.push(url); return new Response(text, { status: 200 }); };
+  const bad = await addSkill({ kernels, store, record, fetch: serve(SKILL_MD.replace("most important", "least important")), ask: askWord });
+  assert.equal(bad.answer, "refuse", "a SKILL.md that is not its pinned blob is refused by the extend word");
+  const out = await addSkill({ kernels, store, record, fetch: serve(SKILL_MD), ask: askWord });
+  assert.equal(out.answer, "load");
+  assert.equal(fetched.at(-1), `https://raw.githubusercontent.com/Knapp-Kevin/skillz/${"8".repeat(40)}/skills/authored/release-notes/SKILL.md`);
+  assert.equal(out.skill.description, "Write release notes from the changes since the last tag.");
+  await assert.rejects(addSkill({ kernels, store, record: CATALOGUE.records[4], fetch: serve(""), ask: askWord }), (e) => e.code === "catalogue.kind", "a plugin that needs the person's machine is not added here");
+  // Offered to Q as Cursor offers a skill: by its description, read when asked for by name.
+  const rules = rulesOf(createVfs(), { skills: [{ name: out.skill.name, description: out.skill.description, text: out.text }] });
+  const { offered, included } = await rulesFor(kernels, rules);
+  assert.deepEqual(offered.map((o) => o.name), ["release-notes"]);
+  assert.deepEqual(included, []);
+  const asked = await rulesFor(kernels, rules, { named: { model: new Set(["release-notes"]) } });
+  assert.match(asked.included[0].text, /most important first/);
+});
+
+test("catalogue: Q searches it as a tool, read only, in Ask mode too", async () => {
+  const host = recorded([toolsReply(["c1", "catalogue.search", { query: "release notes" }]), textReply("release-notes runs here; add it in Skills.")]);
+  const vault = createVault({ kernels, storage: memoryStorage(), fetch: host.fetch });
+  await vault.grant({ name: "featherless", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", value: KEY });
+  const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true });
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "cat" });
+  const s = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store, catalogue: openCatalogue({ load: () => CATALOGUE }) }), memo: createMemo({ kernels }),
+    model: { provider: featherless, grant: { model: MODEL, secret: "featherless", providerClass: "standard" } }, session: "cat", settings: { allowed: "write" } });
+  const out = await s.run("Find me a skill for release notes.", { mode: "ask", maxTurns: 3 });
+  assert.equal(out.calls[0].answer, "ok");
+  assert.equal(out.calls[0].result[0].name, "release-notes");
+});

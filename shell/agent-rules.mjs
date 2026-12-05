@@ -28,7 +28,7 @@ export function parseMdc(text) {
 }
 
 /** Every rule of the workspace (and the person's), each { name, source, kind, description, globs, text, label }. */
-export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOLCHAIN.skill, extensionsFrom = null } = {}) {
+export function rulesOf(vfs, { root = "/workspace", person = [], skills = [], skillPin = TOOLCHAIN.skill, extensionsFrom = null } = {}) {
   const files = filesOf(vfs, root);
   const out = [];
   const add = (r) => out.push({ ...r, label: labelOf(enc.encode(r.text)) });
@@ -57,6 +57,8 @@ export function rulesOf(vfs, { root = "/workspace", person = [], skillPin = TOOL
   const ext = extensionsIn(extensionsFrom ?? files);
   for (const s of ext.skills) if (!out.some((r) => r.name === s.name)) add({ name: s.name, source: "workspace", kind: "requested", description: s.description, globs: [], text: s.text, extends: { kind: "skill" } });
   for (const a of ext.agents) if (!out.some((r) => r.name === a.name)) add({ name: a.name, source: "workspace", kind: "manual", description: a.description, globs: [], text: a.text, extends: { kind: "agent", model: a.model, readonly: a.readonly } });
+  // The skills the person added from the catalogue (agent-catalogue.mjs): theirs, pinned, offered by description.
+  for (const s of skills) if (!out.some((r) => r.name === s.name)) add({ name: s.name, source: "person", kind: "requested", description: s.description, globs: [], text: s.text, extends: { kind: "skill", origin: "user", pin: "held", consent: "fresh" } });
   for (const [i, text] of person.entries()) add({ name: `your rule ${i + 1}`, source: "person", kind: "always", description: "", globs: [], text: String(text).trim() });
   return out.sort((a, b) => (a.name < b.name ? -1 : 1));
 }
@@ -71,7 +73,7 @@ export async function rulesFor(kernels, rules, { files = [], named = {}, extend 
   for (const r of rules) {
     // A skill or a custom agent loads only as the extend word answers (HK-79): in a project the person has not
     // trusted it is left out, and one that asks for a model they did not grant is refused.
-    if (r.extends && (await extend({ kind: r.extends.kind, origin: "workspace", pin: "none", trust, reach: r.extends.kind === "agent" && r.extends.model && !granted(r.extends.model) ? "wider" : "within" })) !== "load") continue;
+    if (r.extends && (await extend({ kind: r.extends.kind, origin: r.extends.origin ?? "workspace", pin: r.extends.pin ?? "none", consent: r.extends.consent ?? "none", trust, reach: r.extends.kind === "agent" && r.extends.model && !granted(r.extends.model) ? "wider" : "within" })) !== "load") continue;
     const match = r.globs.length ? ignoreMatcher(r.globs.join("\n")) : null;
     const answer = await ask(kernels, "instruct", {
       source: r.source, kind: r.kind,

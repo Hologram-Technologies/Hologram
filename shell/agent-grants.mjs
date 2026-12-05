@@ -40,6 +40,10 @@ export function checkSettings(s) {
   // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API origin.
   // Whether the person trusts this project's own skills and custom agents (agent-extend.mjs): unset is not trusted.
   if (s.trust !== undefined && s.trust !== "granted" && s.trust !== "not") refuse("agent.settings", "trust is granted or not");
+  // Self-improvement (HK-93's standing yes): a learned skill measured better on held-out tasks is kept without a click.
+  if (s.selfImprove !== undefined && typeof s.selfImprove !== "boolean") refuse("agent.settings", "self-improvement is on or off");
+  // Skills the person added from the catalogue (agent-catalogue.mjs): each pinned, its text kept in the store by label.
+  if (s.skills !== undefined && !(Array.isArray(s.skills) && s.skills.every((k) => /^[A-Za-z0-9._-]{1,80}$/.test(k?.name ?? "") && /^blake3:[0-9a-f]{64}$/.test(k?.label ?? "") && /^[0-9a-f]{40}$/.test(k?.commit ?? "") && typeof k.repo === "string" && typeof k.path === "string"))) refuse("agent.settings", "a skill added is named, pinned by commit and kept by label");
   // The person's plugins (agent-plugins.mjs): each a holo's label they said yes to, by name.
   if (s.plugins !== undefined && !(Array.isArray(s.plugins) && s.plugins.every((r) => /^blake3:[0-9a-f]{64}$/.test(r?.label ?? "") && /^[a-z][a-z0-9-]{0,47}$/.test(r?.name ?? "") && r.consent === true))) refuse("agent.settings", "plugins name each holo by its label and name, with the person's yes");
   if (s.publish !== undefined) { try { if (typeof s.publish !== "object" || Object.keys(s.publish).some((k) => !["ipfs", "github", "secret"].includes(k)) || (s.publish.ipfs !== undefined && ipfsApi(s.publish.ipfs) !== s.publish.ipfs)

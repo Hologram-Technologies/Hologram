@@ -83,6 +83,8 @@ export const TOOLS = Object.freeze({
   "agents.wait": { effect: "read", description: "Wait for helpers to finish (all of them when no ids are given): each one's answer, the files its branch changed, its turns and tool calls.", schema: obj({ ids: { type: "array", items: { type: "string" }, description: "helper ids, as agents.start gave them" } }, []) },
   "agents.merge": { effect: "write", description: "Merge a finished helper's branch into yours: only once the LexLean it changed checks, and only where you have not changed the same file since.", schema: obj({ id: str("the helper's id") }) },
   "agents.discard": { effect: "read", description: "Discard a helper's branch: nothing of it reaches yours.", schema: obj({ id: str("the helper's id") }) },
+  // The catalogue (agent-catalogue.mjs): Skillz and the Hermes marketplace, one search, answered from data kept here.
+  "catalogue.search": { effect: "read", description: "Find skills, MCP servers and plugins for what the person needs (Skillz and the Hermes Agent marketplace): each with what it does, where it comes from, its licence, and where it runs. A skill that runs here is added by the person in one click (AI settings, Skills); tell them its name.", schema: obj({ query: str("what is needed, in words"), kind: { type: "string", enum: ["skill", "mcp", "plugin"], description: "only this kind" } }, ["query"]) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
@@ -121,7 +123,7 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null }) {
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null, catalogue = null, personSkills = async () => [] }) {
   // The skills this session may run (agent-session.mjs gives them): [{ name, skill }], loaded by the extend word.
   let skillsNow = async () => [];
   const useSkills = (fn) => { skillsNow = fn; };
@@ -192,6 +194,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       const fill = (v) => (v === "$parent" ? parent : v);
       return patchSurface(rel(input.path), patches.map((p) => (p?.add ? { ...p, add: Object.fromEntries(Object.entries(p.add).map(([k, v]) => [k, fill(v)])) } : p)));
     }
+    if (name === "catalogue.search") {
+      if (!catalogue) return { error: "this session has no catalogue" };
+      return catalogue.search(String(input.query ?? ""), { kind: ["skill", "mcp", "plugin"].includes(input.kind) ? input.kind : null });
+    }
     if (name === "plugins.install") {
       if (!plugins) return { error: "this session has no plugins" };
       const c = await candidate(input.holo);
@@ -241,7 +247,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     if (name === "delete_file") { await branch.remove(rel(input.path)); return { deleted: rel(input.path) }; }
     if (name === "read_rule") {
       // The model names a requested rule; the instruct word decides whether it may read it (HK-33).
-      const { included } = await rulesFor(kernels, rulesOf(branch.vfs, { root }).filter((r) => r.name === String(input.name)), { named: { model: new Set([String(input.name)]) } });
+      const { included } = await rulesFor(kernels, rulesOf(branch.vfs, { root, skills: await personSkills() }).filter((r) => r.name === String(input.name)), { named: { model: new Set([String(input.name)]) } });
       return included[0]?.text ?? { error: "no rule of that name may be read" };
     }
     if (name === "run_command") {

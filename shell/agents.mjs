@@ -26,6 +26,8 @@ import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
 import { projectIn } from "./toolchain.mjs";
 import { openPlugins } from "./agent-plugins.mjs";
+import { addSkill, openCatalogue } from "./agent-catalogue.mjs";
+import { ask as askWord } from "./agent-kernel.mjs";
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
@@ -45,7 +47,7 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, plugins: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
+const state = { HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, plugins: null, catalogue: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
 // The page's state is not offered as a global: the chat's frame is a page of this same origin, and a global would
 // put the vault and the store one property away from any script that ever ran there. A test on a loopback address
 // is given it, to read what the page did.
@@ -81,6 +83,28 @@ async function settingsFor(h, space) {
  * The person's plugins (agent-plugins.mjs), one registry for this page: kept in the settings given on this page, so
  * every project has them, as it has the models granted here. Each is installed by the extend word on the person's yes.
  */
+/** The catalogue (agent-catalogue.mjs), read from this site when first searched. */
+const catalogueOf = () => (state.catalogue ??= openCatalogue({ load: () => fetch(new URL("./catalogue.json", import.meta.url)).then((r) => r.json()) }));
+
+/** The skills the person added (AI settings, Skills): each one's text, from the store by its label, for every session. */
+async function skillsOf(h) {
+  const own = await readSettings(h.store, HOME);
+  const out = [];
+  for (const k of own?.skills ?? []) {
+    const bytes = await h.store.getBlob(k.label);
+    if (bytes && labelOf(bytes) === k.label) out.push({ name: k.name, description: k.description ?? "", text: new TextDecoder().decode(bytes) });
+  }
+  return out;
+}
+
+/** The person's Add on a catalogue skill: fetched at its pin and decided by the kernel's words (agent-catalogue.mjs). */
+async function addSkillNamed(h, name) {
+  const record = await catalogueOf().find("skill", name);
+  if (!record) return { answer: "missing", why: `${name} is not in the catalogue` };
+  const own = await readSettings(h.store, HOME);
+  return addSkill({ kernels: h.kernels, store: h.store, record, privacy: own?.privacy ?? "open", ask: askWord });
+}
+
 async function pluginsOf(h) {
   return (state.plugins ??= (async () => {
     const own = await readSettings(h.store, HOME);
@@ -131,7 +155,7 @@ async function projectFor(id, firstWords) {
   const check = editorCheck({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), explain: (codes) => state.toolchain.explain(codes), projectOf });
   const setTrust = trustSetter(h, space);
   const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check,
-    plugins: await pluginsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
+    plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   return { id, name, space, ai, live };
 }
@@ -464,7 +488,7 @@ $("customize").addEventListener("click", async () => {
   settingsOpened ??= (async () => {
     const h = await library();
     const { agentPanel } = await import("./agent-panel.mjs");
-    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()) });
+    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), addSkill: (name) => addSkillNamed(h, name) });
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
 });
 $("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); });
