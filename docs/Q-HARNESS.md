@@ -19,8 +19,19 @@ answers it, then tests with a planted defect for each gate:
    modeller, reviewer or designer on its own branch. Each role is a LexLean record. The `delegate` word decides the
    start and the merge. A helper's class only narrows Q's, and its branch is merged only once its LexLean checks.
 
+4. **Q verifies, improves and prompts itself** (section 8, from the owner's direction of 2026-12-05).
+   - A new kernel word, `improve` (HK-93), decides whether a change to Q's own harness is kept.
+   - A learned skill is measured on held-out tasks Q never saw before it is kept.
+   - `run({ until: "built" })` turns one intent into a spec first, and Q pushes itself on until `prism-code build`
+     passes.
+   - Every run counts the person's gates.
+5. **One catalogue** (section 9): Skillz and the Hermes Agent marketplace, 3,659 records, one search.
+   - Each record says plainly where it runs.
+   - A skill that runs here is added in one click, pinned and held to its blob.
+
 Nothing Q, a helper, a plugin or a skill writes is anything but LexLean: plugin writes are surface patches through the
-one writer, skills are written by one writer, and every agent write still passes the source rule (HK-71).
+one writer, skills are written by one writer, and every agent write still passes the source rule (HK-71). A skill the
+person adds from the catalogue is data they keep, never written by an agent.
 
 ## 2. The study (read through `gh api`, nothing cloned or run)
 
@@ -142,8 +153,12 @@ install is better than claiming network tools and failing on the call (R4).
     kept", because an in-tab helper has no signature. Lean's kernel refused `delegateInv005Holds` and
     `delegateInv006Holds`. Those guarantees now name device and peer, where a signature is meaningful, and four new
     ones cover the tab.
-- **Build:** `prism-code@0.11.14 build` in `agent/` proved 221 theorems and replayed 399 vectors. The shell pins the new
-  holo (`shell/kernels/kernel.json`, `kernel-modules.json`).
+- **`improve` (HK-93), new:** whether a change to Q's own harness is kept (section 8). 9 properties, each a theorem.
+  - **Planted defect:** dropping its "seen" rule fails its own examples before Lean runs.
+- **`door` (HK-92, from #83):** now in the pinned kernel too, since this branch merges #83, so the kernel answers it.
+- **Build:** `prism-code@0.11.14 build` in `agent/` proves 236 theorems and replays 434 vectors.
+  - The shell pins the new holo (`shell/kernels/kernel.json`, `kernel-modules.json`).
+  - `test/kernels.test.mjs` holds every word to its spec on every request (194 tests).
 - **Two new proved models:**
   - `plugins/surface-kit` (KIT-01 `no_tool_reaches_the_network`, KIT-02 `an_unknown_tool_is_refused`, 6 vectors);
   - `ui/app/src/HelperRoles.lex.tex` (UI-01 `no_helper_reaches_the_network`).
@@ -202,17 +217,19 @@ install is better than claiming network tools and failing on the call (R4).
   - `skill.run({ name, vars })` replays the steps. Each step is a tool call the tool word decides again, and the first
     refusal stops it.
 - **Memory:** unchanged; memories stay `agent-memories.mjs`'s.
-- **Scoreboard:** each run gives `{ ms, modelCalls, toolCalls, checksPassed, answered }`. These are kept as records in
-  the store, chained under the κ of the task.
+- **Scoreboard:** each run gives `{ ms, modelCalls, toolCalls, checksPassed, answered, gates }`. These are kept as
+  records in the store, chained under the κ of the task.
+  - **What counts as a tool call:** each step a skill runs. The `skill.run` call that names the steps is not counted
+    again.
 - **Measured** (recorded model, pinned toolchain, Lean proving in process; `test/q-skills.test.mjs`):
 
   | Run | Model calls | Tool calls | Checks passed | Time |
   | --- | --- | --- | --- | --- |
-  | First time, no skill | 5 | 4 | 1 | 3.6 s |
-  | Same kind of task, with the skill | 2 | 3 | 1 | 3.4 s |
+  | First time, no skill | 5 | 4 | 1 | 4.6 to 5.4 s |
+  | Same kind of task, with the skill | 2 | 2 | 1 | 3.4 to 4.0 s |
 
   With a recorded model, the time is mostly the toolchain's. Against a real model, each saved model call is a saved
-  round trip of about 2 s on GLM-5.3-Flash (section 6).
+  round trip of about 2 s on GLM-5.3-Flash (`docs/AGENTS-INSIDE.md` section 6b).
 
 ### 5.3 Helpers (`shell/agent-helpers.mjs`, `helper-roles.mjs`)
 
@@ -241,19 +258,40 @@ install is better than claiming network tools and failing on the call (R4).
   - the whole split, run, merge and check took 4.3 to 5.4 s with a recorded model on the pinned toolchain
     (`test/q-helpers.test.mjs`).
 
-## 6. Live run in the built-in browser
+## 6. Live run in the built-in browser (2026-12-05, `localhost:5791`, the person's Featherless key)
 
-See section 6a below for what was run against the person's own key, and the times.
+This branch's shell was served on the origin where the person's key is sealed. The browser profile is shared with other
+sessions, and for about an hour another tab there held the store's write lock. Once it let go:
+
+- **Plugin.** *Add surface-kit* in AI settings: the holo was verified in the page, every vector replayed, and the
+  extend word answered `load`. The list showed `kit.card (write), kit.stat (write), kit.guide (read)`, *measured*.
+- **First intent, on GLM-5.3-Flash, from the chat as a person types it:**
+  - The page ran `init` as the person, then Q ran.
+  - Q spent all 12 of a request's turns reading the template (rules, ids, lexicons, the lock, `CONFORMANCE.md`), then
+    stopped without writing anything, *measured*.
+  - That one run spent about 196,000 of the person's 200,000-token daily budget, *measured* (`budget.left` 4,271
+    after it).
+  - **Why it matters:** with an open model, the stock loop explores instead of building. This is what the
+    self-prompting run (section 8) is for: spec first, and pushed on until the build passes.
+- **Self-prompting run on the same intent:** refused by the model word, because the daily budget was spent.
+- **Not done live, for the same reason:** the skill learned live and the helpers split. Raising the budget is the
+  person's setting, so I asked instead of changing it.
+- **Measured instead, on the pinned toolchain with recorded model turns** (sections 5 and 8): every loop works end to
+  end, with the times, calls and gates reported.
 
 ## 7. Tests
 
 - **Node, recorded providers, no network and no key:**
-  - `test/q-harness.test.mjs`: plugins and fast helper tests;
-  - `test/q-skills.test.mjs` and `test/q-helpers.test.mjs`: on the pinned toolchain, Lean proving in process;
-  - `test/kernels.test.mjs`: extend and delegate against their specs on every request;
-  - `test/agent-extend.test.mjs`.
-- **Browsers:** `test/q-harness.browser.test.mjs` in Chromium, Firefox and WebKit, covering the plugin flow under the
-  shell page's Trusted Types policy, plus the helpers and skill cards.
+  - `test/q-harness.test.mjs`: plugins, fast helper tests and the catalogue;
+  - `test/q-skills.test.mjs`, `test/q-helpers.test.mjs` and `test/q-intent.test.mjs`: on the pinned toolchain, Lean
+    proving in process;
+  - `test/kernels.test.mjs`: extend, delegate, door and improve against their specs on every request;
+  - `test/agent-extend.test.mjs`, `test/host.test.mjs`.
+- **Browsers:** `test/q-harness.browser.test.mjs` in Chromium, Firefox and WebKit, 9 tests:
+  - the plugin flow under the shell page's Trusted Types policy;
+  - Skills in the settings: search, Add, Remove and self-improvement;
+  - the helpers and skill cards.
+  - Also run in the three browsers: `agent-panel`, `agents`, `ide-panel`, `agents-side` and `csp`.
 - **Planted defects:**
 
   | Gate | Defect | Result |
@@ -262,25 +300,172 @@ See section 6a below for what was run against the person's own key, and the time
   | extend | a tampered holo | refused |
   | extend | a write plugin under a read grant | refused |
   | extend | no yes | answered `ask` |
+  | extend | a changed SKILL.md from the catalogue | refused |
   | tool word | a write plugin in Ask mode | refused |
   | KIT-01 | a network tool in the plugin | refused by Lean's kernel |
   | UI-01 | a role of class 2 | refused by Lean's kernel |
+  | improve | its "seen" rule dropped | refused by its own examples |
+  | improve | a held-out task Q had seen (the one it learned from) | refused |
   | skill writer | a skill missing its own examples | refused |
   | delegate | an unchecked helper branch | not kept |
   | delegate | a helper in Plan mode asking to write | refused |
   | delegate | a helper on an ungranted model | refused |
 
-## 8. Open decisions for the owner
+- **The full `npm test`:** run on this branch while the machine was loaded.
+  - **Load, not defects:** many files failed with spawn and memory errors, and passed when run alone.
+  - **Fixed here:** `host.test.mjs` needed the new kernel words in its list.
+  - **#83's own, not this branch's:** the six below fail the same way on #83's head (0831d84), *measured*, except the
+    last, which is *unverified*:
+    - `agent-cold`, `agent-explain`, `agent-lexlean`, `agent-prism` and `agent-speculate` start with an agent's
+      `prism.init`. HK-92's frozen core refuses an agent's write of a template's bound files, so that init fails.
+    - `agent-tictactoe` also starts with an agent's `prism.init`. It is *unverified* on #83's head, but very likely the
+      same failure.
+  - **Also failing on #83's head, cause not traced:** `compat.test.mjs` and `sdk-verbs.test.mjs`.
 
-1. **Plugins that reach the network.** Should the host fetch for a plugin's network tool, under the egress word, only
-   to the hosts its manifest names and the person granted? Recommended: yes, as the next slice. Until then such a
-   plugin is refused at install.
-2. **Where plugins come from.** A plugin can be a holo file, or the shipped surface-kit. Should there be a catalogue
-   (holos by label on IPFS or GitHub, as `share` publishes them)? Recommended: a list of labels the owner signs, as a
-   team policy.
-3. **Skill decay.** Hermes archives unused skills after 30 days. Should the scoreboard retire a skill whose runs are no
-   cheaper than runs without it? Recommended: yes, as a rule in the extend word's facts.
-4. **Helper model defaults.** `settings.helperModels` (`{ fast, strong }`) is read but has no form yet. Recommended: two
-   choices in AI settings → Agents.
-5. **Parallel tool calls and a frozen memory snapshot** (ranks 4 and 5): low cost, from OpenCode and Hermes. Recommended
-   next.
+## 8. Self-verifying, self-improving, self-prompting
+
+The owner's direction (2026-12-05): use the LexLean kernel so that Q verifies, improves and prompts itself, toward one
+intent becoming a verified app end to end.
+
+**The research it rests on** (each arXiv page opened 2026-12-05; I read its abstract, not the full paper):
+- **Harness² (arXiv:2610.14224):** an agent's capability depends on its harness as well as its model. With no
+  ground-truth verifiers it guides harness edits by a contrastive Propose-Probe-Compose step.
+- **AIDE² (arXiv:2609.26457):** an agent proposes changes to its own code, benchmarks them, and keeps those that
+  perform best on hidden evaluations.
+- **Waiting for Gödel (arXiv:2612.06167):** it separates the editor making a change from the target changed.
+  Benchmark gains do not show that an agent got better at improving.
+- **What Improves, Who Drives It (arXiv:2611.37168):** a roadmap for reliable recursive self-improvement.
+- **Grounded recursive self-improvement of robot agents (arXiv:2611.39595):** only the harness changes. A static gate
+  and paired validation decide, and gains are measured on task families the procedure never sees.
+- **From Software Factory to Solution Factory (arXiv:2611.38501):**
+  - a production loop of human-gated rules: 104 rules and 96 proposals;
+  - weak evidence that the rules transfer;
+  - the deterministic gates guarding the loop had defects.
+- Meta-Harness, Exo and Cline's harness gain were named in the direction given to me. I did not open them, so they
+  are *unverified* and nothing here rests on them.
+
+**What was built, the smallest slice that runs end to end:**
+1. **Self-verifying: the `improve` word (HK-93).** A change to Q's harness, a learned skill today, is kept only when:
+   - it checked and built;
+   - it was never measured on tasks its proposer could see (AIDE²);
+   - it never measured worse;
+   - it is not the agent's change to its own improver (Waiting for Gödel's editor and target);
+   - and the person said yes, or the person turned self-improvement on and it measured better.
+   The word has 9 properties, proved by Lean's kernel.
+2. **Self-improving, measured:** `trial()` runs held-out tasks without and with the candidate, each in a session of its
+   own on a fresh branch.
+   - **The tasks:** the person's, kept in the store and never in the workspace. The task the skill was learned from
+     does not count, and the trial marks it `seen`.
+   - **The verdict:** *better* only when no check is lost and neither model calls nor tool calls rose while one fell;
+     *worse* when they only rose; else *same*, and the person decides.
+   - **The record:** the scoreboard keeps every run by κ.
+   - **The setting:** AI settings → Agents → "Q keeps a skill it learned": *when you say Keep skill* (the default) or
+     *when it measured better on tasks Q never saw*. That second choice is the person's standing yes, and it is what
+     lets the gate load fall.
+3. **Self-prompting:** `run(goal, { until: "built" })`.
+   - **Spec first:** the model is told to write the spec first: rows in `model/ids.toml`, a scenario each, then the
+     LexLean model with the theorems the rows name.
+   - **Pushed on:** when it stops before `prism-code build` has passed, Q prompts itself on with what is missing, up to
+     three times. The spec is the prompt, and done is when Lean's kernel accepts it.
+   - **Gates:** every run counts the person's gates (each time the person was asked).
+4. **Measured end to end** (`test/q-intent.test.mjs`, recorded model turns, pinned toolchain):
+
+   | Run | Model calls | Tool calls | Checks passed | Gates | Time |
+   | --- | --- | --- | --- | --- | --- |
+   | First intent (one self-push) | 4 | 5 | 1 | 0 | 4.7 s |
+   | Held-out task, without the skill | 3 | 5 | 1 | 0 | 3.5 s |
+   | Held-out task, with it | 2 | 5 | 1 | 0 | 3.6 s |
+   | Next intent, with the skill kept | 2 | 5 | 1 | 0 | 2.5 s |
+
+   - The first intent's run built a proved app. Its two theorems were proved by Lean's kernel.
+   - The skill measured better on the held-out task, and was kept by the `improve` word with no click, because
+     self-improvement was on.
+   - The next intent took half the model calls, with the same check passing.
+   - **Not yet shown:** that the improver itself improves (point 4 of the direction). The `improve` word forbids the
+     agent changing its improver, and measuring editor quality is left as a next step.
+
+## 9. One catalogue: Skillz and the Hermes Agent marketplace
+
+**Skillz (`Knapp-Kevin/skillz` at `8498f81`, read through `gh api`, nothing run):**
+- **Licence:** MIT ("MIT License", Copyright (c) 2026 Kevin Knapp). Third-party content keeps its own terms.
+- **Authored skills:** 44, under `skills/authored/`.
+  - Each is released as a ZIP in a GitHub release tagged `authored-<commit>`, and `authored-download-manifest.json`
+    gives the SHA-256 of each ZIP.
+  - Each `SKILL.md` is also pinned by its git blob in `registry/authored-skills-index.json`.
+- **Indexed:** 995 third-party skills across 23 sources in `registry/governed-review-name-index.json`.
+  `registry/capability-directory.json` links 133 skills to capabilities, 79 of them third-party.
+- **Scripts:** 19 of the 44 authored skills carry `.py`, `.sh` or `.js` files. These are never run here; Q reads only
+  the `SKILL.md`.
+- **Its consumer lifecycle** (`docs/consumer-discovery-and-installation.md`): discover, qualify the whole package,
+  choose (adopt, adapt, compose, create or none), install only with consent, and verify in the host.
+  - Hologram's catalogue keeps that shape: the search is discovery; the record is the qualification (pin, licence,
+    where it runs); the person's Add is the choice and the consent; the extend word is the verification.
+
+**The Hermes Agent marketplace** (hermes-agent.nousresearch.com/marketplace, read 2026-12-05 from the page's own data;
+no public JSON API was found):
+- **3,615 entries:** 54 MCP connectors, 2,850 plugins and 711 skills, *measured*.
+- **MCP connectors:** all 54 are hosted connectors on Nous Research's portal (Composio). None is an MCP server with a
+  repository.
+- **Plugins:** 2,850 from 2,697 repositories, Python. 435 mention MCP in their description.
+- **Skills, by source:**
+  - NVIDIA/skills 430, Apache-2.0;
+  - NousResearch/hermes-agent 44 built-in, MIT;
+  - openai/skills 44, no licence stated for the repository;
+  - huggingface/skills 25, Apache-2.0;
+  - anthropics/skills 19, no licence stated for the repository;
+  - 149 whose files the marketplace does not locate.
+- **Plugin licences:** the largest plugin repositories are MIT (hermes-official-plugins, hermes-labs-plugins and
+  others). Each plugin's licence is its repository's.
+
+**Built:**
+- **`shell/catalogue.json`** (`tools/catalogue/build.py`): 3,659 records, each with its kind, what it does, its
+  source, its pin (a commit; for Skillz also the blob), its licence, and where it runs:
+
+  | Kind | Runs here (tab) | Needs an account | Through the bridge | Needs your machine | Not located |
+  | --- | --- | --- | --- | --- | --- |
+  | Skills (755) | 606 | | | | 149 |
+  | MCP (54) | | 54 | | | |
+  | Plugins (2,850) | | | 435 | 2,415 | |
+
+  Hermes plugins are Python, so none runs in a tab. This gap is shown, not hidden.
+- **Pins checked:** 77 of 80 sampled skill paths resolved at their pinned commits, *measured*. The 3 misses are in
+  huggingface/skills, whose `SKILL.md` files sit elsewhere.
+- **Q's tool `catalogue.search`** (read only, in every mode): "find me a tool for X" answers with each record's brief.
+- **AI settings → Customize → Skills**, where Cursor keeps Rules and Skills:
+  - one search, each result saying where it runs;
+  - *Add* for a skill that runs here;
+  - the list of skills added, with *Remove*.
+- **Adding a skill:**
+  - **The fetch:** the pinned `SKILL.md` is fetched from raw.githubusercontent.com (which answers any origin). The
+    egress word decides it, with the person's Add as the grant for that one pinned file.
+  - **The pin:** the file is held to its blob where the source gives one. A changed file is refused (the planted
+    defect).
+  - **The decision:** the extend word, with the person as origin.
+  - **Use:** Q is offered the skill by its description and reads it by name, as Cursor does.
+
+**Not built yet:**
+- the Hermes connectors (an account and key with Nous Research's portal, added as remote MCP servers);
+- bridged plugins added through holospace-mcp-bridge;
+- a LexLean contract per added skill (the classes and hosts it may use);
+- exporting a learned skill as a Skillz-shaped package for the person to submit.
+
+## 10. Open decisions for the owner
+
+1. **Self-improvement on by default?** Recommended: off, as now. The person turns it on once, in Agents, and from then
+   on a skill measured better on held-out tasks is kept with no click.
+2. **Which tasks are held out?** Today they are the person's own, kept in the store. Recommended: the scoreboard's past
+   intents, minus the one a skill was learned from, chosen by the shell and never shown to Q.
+3. **Raising the default token budget.** One unfocused run on an open model spent 196,000 of 200,000 tokens.
+   Recommended: keep the cap, and make the self-prompting run the home page's default for a new app, since it writes
+   instead of reading on.
+4. **Plugins that reach the network:** should the host fetch for them, under the egress word, to the hosts their
+   manifest names? Recommended: next.
+5. **Hermes connectors and bridged plugins:** add them next, through the MCP list and holospace-mcp-bridge, each with
+   the person's key and yes.
+6. **The editor apart from the target** (Waiting for Gödel): measure whether a change to how Q proposes skills makes
+   better skills, on held-out tasks, before allowing any. Recommended: a person-only change for now, as the `improve`
+   word already requires.
+7. **#83's frozen core refuses an agent's `prism.init`:** five of the shell's own tests fail on #83's head for this.
+   It needs a fix in #83: allow the template's bound files when init writes them, or run init as the person.
+8. **Helper model defaults** (`settings.helperModels`) need a form in Agents. **Parallel tool calls** (OpenCode) are
+   still worth doing.
