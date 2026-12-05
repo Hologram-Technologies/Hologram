@@ -140,12 +140,20 @@ export function storeFolder(store, name) {
     } else if (op === "writeAll") {
       // Many files, one manifest and one move of the tag: all of them are saved, or none is.
       const next = new Map(nodes);
+      const pending = [];
       for (const [at, content] of files) {
         for (const parent of parents(at)) if (next.get(parent)) refuse("fs.exists", `${parent} is a file`);
         if ([...next.keys()].some((key) => key.startsWith(`${at}/`))) refuse("fs.is-folder", `${at} is a folder`);
         const bytes = new Uint8Array(content);
-        next.set(at, { label: (await store.putBlob(bytes)).label, size: bytes.length });
+        const node = { label: null, size: bytes.length };
+        next.set(at, node);
+        pending.push([node, bytes]);
       }
+      // Every path is judged first, in order; then the files are put in the store sixteen at a time, not one after
+      // another (a request to the store is 15 ms in WebKit whether it waits alone or beside fifteen others). If one
+      // is refused, nothing of the change is kept: the folder is as it was.
+      let at = 0;
+      await Promise.all(Array.from({ length: Math.min(16, pending.length) }, async () => { while (at < pending.length) { const [node, bytes] = pending[at++]; node.label = (await store.putBlob(bytes)).label; } }));
       nodes = next;
     } else if (op === "delete") {
       const found = under(path);

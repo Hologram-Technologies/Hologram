@@ -161,6 +161,10 @@ async function projectFor(id, firstWords) {
   const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check,
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
+  // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
+  // and its library opened) is made ready now, out of sight, as space.mjs does once the editor is drawn. Without it
+  // the first check of a visit paid for all of it: 4.3 s in Chromium, 16.8 s in Firefox (docs/SELF-EDIT-STRESS.md).
+  setTimeout(() => { Promise.resolve().then(() => state.toolchain.warm?.()).catch(() => {}); }, 0);
   return { id, name, space, ai, live };
 }
 
