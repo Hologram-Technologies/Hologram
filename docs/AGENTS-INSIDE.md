@@ -482,6 +482,21 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
       marked production in that wasm, and send any refusal to the LexLean session.
     - Serialize with a fold or by halving: that interpreter has no explicit stack yet, so recursing once per element
       tops out near a few hundred levels.
+  - **Tried, 2026-12-05, on that wasm (SHA-256 9098e252…, BLAKE3 e0adb22f…): it works.**
+    - A scratch project held a copy of `ui`'s AiSettingsSurface, marked production, and a router `SurfaceFacet`.
+      The router serializes with `prim list_fold` and turns each String into Bytes with `prim utf8_encode`.
+    - String fields are production-eligible: `check` passed with no diagnostics, and nothing was refused.
+    - `serve` answered `application/vnd.hologram.surface+json` with 101 elements, labelled by κ (spec
+      `lexlean/generated/1`). They are equal, element for element, to `SURFACES.AiSettingsSurface` in
+      `shell/ui-surfaces.mjs`.
+    - Timings on one kept instance (Node 22, WSL): wasm load 216 ms, once; first request 107 ms, once; kept check
+      1.8 ms; surface facet 4.1 ms median over 20 runs (3.4 to 16.7 ms).
+    - **Gap:** the router quotes each String without JSON escaping. No text in this surface holds a quote, a backslash
+      or a control character, so today's output parses. A text that does would break it, so escaping is the next step
+      before the tab reads this facet.
+    - **Host notes:** on Windows, `node:wasi` cannot list a directory (os error 52). On Linux, Node 22 needs
+      `--no-turbo-fast-api-calls` or it crashes. The tab's own in-memory WASI host (prism-code's `wasi-memory.mjs`)
+      has neither limit, but it gives `serve` no standard input yet.
   - **Theorems over surfaces** (for example, every action names a known request) work today in LexLean 1.2:
     - write each as a Bool function proved with `decide{}`, as Verdant's laws are;
     - compare by index or tag, not by string, because Lean's kernel cannot decide ByteArray equality.
