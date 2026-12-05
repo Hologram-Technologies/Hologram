@@ -354,12 +354,41 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         assert.ok(sawHand && kept.includes(hand), `Q ${sawHand ? "saw" : "did not see"} the person's change; after Keep all the file ${kept.includes(hand) ? "still holds" : "no longer holds"} it`);
       });
 
-      await t.test("Hologram's own settings screen follows its model once the person keeps a change to it", { todo: "agents.mjs opens Customize with the projection built into the shell (agent-panel.mjs:59, ui-surfaces.mjs); nothing calls the panel's surface() with the kept model, so the screen changes only after ui-sync, a new bundle and a new release" }, async () => {
+      // (Before agents.mjs followSelf the screen was drawn only from the projection built into the shell: a kept change
+      // showed after ui-sync, a new bundle and a release.)
+      await t.test("Hologram's own settings screen follows its model: what the person kept is drawn, with no build", async () => {
+        const headingOf = (text) => /id := "agents"[^}]*?text := "([^"]*)"/.exec(text)?.[1];
+        /** How long until the running screen's heading reads `text`: polled in the page, ms; null when it never does. */
+        const screenReads = (text, most = 60_000) => page.evaluate(async ([wanted, limit]) => {
+          const from = performance.now();
+          while (performance.now() - from < limit) {
+            if (document.querySelector('#settings-root [data-surface-id="agents"]')?.textContent === wanted) return Math.round(performance.now() - from);
+            await new Promise((done) => setTimeout(done, 5));
+          }
+          return null;
+        }, [text, most]);
+        // Opened: the screen is drawn as the person's own Hologram has it now, not as the shell was built.
+        const kept = headingOf(await s.read(SURFACE));
+        assert.notEqual(kept, "Agents");
         await page.click("#customize");
-        await page.waitForSelector('#settings-root [data-surface-id="agents"]', { timeout: 30_000 });
-        const heading = await page.textContent('#settings-root [data-surface-id="agents"]');
+        const opened = await screenReads(kept);
+        assert.notEqual(opened, null, `the screen reads ${kept}, as the person kept it`);
+        // The live controls are still there and still answer: the health window's probe held.
+        assert.equal(await page.locator("#settings-root #agent-limits").count(), 1);
+        assert.deepEqual(await page.evaluate(() => globalThis.holospaceHome.selfScreens.map((x) => x.drawn)), [true]);
         await page.click("#settings-close");
-        assert.equal(heading, word);
+        // Q changes it again and the person keeps it: the running screen follows, with the settings closed or open.
+        const next = "Agents, drawn live";
+        await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : reply([], "Drawn.")), "Drawn.");
+        assert.equal(await page.textContent('#settings-root [data-surface-id="agents"]'), kept, "nothing is drawn on the running screen before the person keeps it");
+        await chat.locator(".changes .btn.primary").click();
+        const followed = await screenReads(next);
+        assert.notEqual(followed, null, "the running screen follows the kept model");
+        t.diagnostic(`${name}: the settings screen drawn from the kept model on opening: ${opened} ms; Keep all to the running screen redrawn: ${followed} ms`);
+        // Undo puts the screen back with the file.
+        await chat.locator(".changes.kept .btn").click();
+        assert.notEqual(await screenReads(kept), null, "Undo puts the running screen back");
+        await chat.getByText("Undo all", { exact: false }).last().click().catch(() => {});
       });
       if (!(await page.isHidden("#settings"))) await page.click("#settings-close");
 
@@ -382,6 +411,18 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           assert.ok(seen.root.includes("ui"), `the editor's workspace holds ${JSON.stringify(seen.root)}; the page said: ${seen.state}`);
           assert.equal(seen.text, kept, "and the surface as it was kept");
         } finally { await ide.close(); }
+      });
+
+      // The planted defect for the screen: a model LexLean refuses, in the person's own project.
+      await t.test("a model LexLean refuses is not drawn on Hologram's running screen", async () => {
+        const before = await page.textContent('#settings-root [data-surface-id="agents"]');
+        await page.evaluate(async ([path]) => { const ws = globalThis.holospaceHome.open.space.workspace; const now = new TextDecoder().decode(await ws.readFile(path)); await ws.writeFile(path, new TextEncoder().encode(now.replace(/text := "[^"]*", variant := "", action := ""\}\) \(cons \(record SurfaceElement \{id := "approvals"/, 'text := "Refused heading", variant := "", action := ""}) (cons (record NoSuchElement {id := "approvals"'))); }, [SURFACE]);
+        assert.ok((await s.read(SURFACE)).includes("NoSuchElement"));
+        await page.click("#customize");
+        await page.waitForFunction(() => /stays as it is/.test(document.getElementById("status")?.textContent ?? ""), null, { timeout: 120_000, polling: 50 });
+        assert.equal(await page.textContent('#settings-root [data-surface-id="agents"]'), before, "the screen is as it was");
+        assert.deepEqual(await page.evaluate(() => globalThis.holospaceHome.selfScreens.map((x) => x.drawn)), [false]);
+        await page.click("#settings-close");
       });
     } finally { await s.browser.close(); }
   });
