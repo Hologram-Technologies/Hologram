@@ -9,16 +9,35 @@ const dec = new TextDecoder();
 const REPOSITORY = "q/scoreboard";
 const CHECKS = new Set(["prism.check", "prism.build", "lexlean_check", "prism.verify"]);
 
-/** What one run cost and achieved: { ms, modelCalls, toolCalls, checksPassed, answered }. Steps a skill ran count as tool calls. */
+/** What one run cost and achieved: { ms, modelCalls, toolCalls, checksPassed, answered, gates (times the person was asked) }. */
 export function costOf(out, ms) {
   const calls = out.calls ?? [];
   return {
     ms: Math.round(ms),
     modelCalls: out.turns ?? 0,
-    toolCalls: calls.length,
+    // Each step a skill ran is a tool call; the skill.run call that names them is not one more.
+    toolCalls: calls.filter((c) => c.name !== "skill.run").length,
     checksPassed: calls.filter((c) => CHECKS.has(c.name) && c.answer === "ok" && c.result?.status === 0).length,
     answered: typeof out.answer === "string" && out.answer.length > 0,
+    gates: out.gates ?? 0,
   };
+}
+
+/**
+ * Held-out tasks run without and with a change, as the improve word (HK-93) takes them. Worse when any task passed
+ * fewer checks or did not answer, or when the calls rose and none fell; better when every task passed as many checks
+ * and, over the tasks, neither model calls nor tool calls rose and one fell; else the same (no clear gain: the person
+ * decides). Model calls are the round trips the person waits on; the time is kept on each row but does not decide, as
+ * it varies with the machine and the provider.
+ */
+export function verdictOf(rows) {
+  if (!rows.length) return "none";
+  if (rows.some((r) => r.with.checksPassed < r.without.checksPassed || (r.without.answered && !r.with.answered))) return "worse";
+  const sum = (key, side) => rows.reduce((n, r) => n + r[side][key], 0);
+  const model = sum("modelCalls", "with") - sum("modelCalls", "without"), tool = sum("toolCalls", "with") - sum("toolCalls", "without");
+  if (model <= 0 && tool <= 0 && (model < 0 || tool < 0)) return "better";
+  if (model >= 0 && tool >= 0 && (model > 0 || tool > 0)) return "worse";
+  return "same";
 }
 
 /** Runs `goal` on `session` and gives its cost (costOf), measured from the request to the answer. */

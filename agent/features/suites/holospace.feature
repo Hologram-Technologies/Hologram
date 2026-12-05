@@ -215,6 +215,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with extend are answered by the agent kernel, by HolospaceExtend
 
+  @HK-93 @build
+  Scenario: A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent changes its own improver, and without the person's yes only when self-improvement is on and it measured better
+    Given the model in app/src/HolospaceImproveProofs.lex.tex
+    When prism-code check proves its 9 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with improve are answered by the agent kernel, by HolospaceImprove
+
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs

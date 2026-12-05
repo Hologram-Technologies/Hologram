@@ -20,7 +20,14 @@ import { filesOf, prismProjects } from "./agent-branch.mjs";
 import { applies, generalise, isSkillPath, readSkill, stepsOf, variablesOf, writeSkill } from "./skill.mjs";
 import { labelOf } from "./store.mjs";
 import { agentTools } from "./agent-tools.mjs";
+import { costOf, verdictOf } from "./agent-scoreboard.mjs";
 import { openHelpers } from "./agent-helpers.mjs";
+
+/**
+ * Self-prompting (docs/Q-HARNESS.md section 9): from one intent, the spec first, then the model that meets it; done is
+ * when prism-code build passes, which is Lean's kernel proving every theorem the spec names and every vector replaying.
+ */
+const SELF_PROMPT = "Build from the person's intent, spec first. 1. In the Prism project, write the spec: one row per capability in model/ids.toml (id, level build, statement, the theorems that prove it) and a scenario for each in features/suites/. 2. Write the LexLean model in app/src that meets it, with those theorems and acceptance vectors for its examples. 3. Run prism.build. Done is when it passes; until then read what it refuses and change the model. Write only the model: never anything prism-code derives.";
 
 /** What each mode may do (Cursor's Agent, Plan, Debug, Ask), as the tool word's effect class: Ask and Plan only read. */
 export const MODES = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
@@ -81,6 +88,9 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       const said = await extending.extend({ kind: "skill", origin: adopted ? "agent" : "workspace", pin: adopted ? "held" : "none", trust, reach: "within", proof: adopted ? "checked" : "unchecked", consent: adopted ? "fresh" : "none" });
       if (said === "load") out.push({ name: skill.module, path, skill, adopted });
     }
+    // A skill on trial (trial below): offered to this session only, measured before anyone keeps it.
+    const onTrial = settings.trialSkill ?? null;
+    if (onTrial && !out.some((k) => k.name === onTrial.skill.module)) out.push({ name: onTrial.skill.module, path: onTrial.path, skill: onTrial.skill, adopted: false, trial: true });
     return out.sort((a, b) => (a.name < b.name ? -1 : 1));
   }
   tools.useSkills?.(skills);
@@ -122,7 +132,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    * prism-code checks and builds the project with it; only when all three pass and the extend word answers load on the
    * person's yes is it written to the live tree, with its record. Gives { answer, checks }.
    */
-  async function adopt(proposal, { consent = false, keep = null } = {}) {
+  async function adopt(proposal, { consent = false, keep = null, heldout = "none", seen = "no" } = {}) {
     await branch.write(proposal.path, proposal.text);
     const dir = proposal.project || ".";
     const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "write", consent: new Set() };
@@ -132,9 +142,15 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       { id: "adopt-build", name: "prism.build", input: { dir } },
     ], caller);
     const passed = checks.every((c) => c.answer === "ok" && c.result?.status === 0);
-    const answer = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: consent ? "fresh" : "none" });
     const summary = checks.map((c) => ({ tool: c.name, answer: c.answer, status: c.result?.status ?? null }));
-    if (answer !== "load") return { answer, checks: summary };
+    // A skill is a change to Q's own harness: the improve word (HK-93) first. It keeps a change only once checked,
+    // never one measured worse or measured on tasks Q could see; without the person's yes, only one measured better
+    // when the person turned self-improvement on (settings.selfImprove), which is their standing yes.
+    const standing = settings.selfImprove === true ? "granted" : "none";
+    const improved = await askWord(kernels, "improve", { proposer: "agent", checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none" });
+    if (improved !== "keep") return { answer: improved, checks: summary, heldout };
+    const answer = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: "fresh" });
+    if (answer !== "load") return { answer, checks: summary, heldout };
     // Kept as the person's own write, as a memory is (agent-memories.mjs): the module, then its record. `keep(path,
     // bytes)` also writes it where the live tree mirrors (the page's workspace, agent-host.mjs).
     const at = `${root}/${proposal.path}`;
@@ -146,7 +162,31 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const record = `${SKILL_RECORDS}/${labelOf(enc8.encode(proposal.text)).slice(7)}`;
     live.fs.writeFile(`${root}/${record}`, enc8.encode(`${proposal.skill.module}\n`));
     await keep?.(record, enc8.encode(`${proposal.skill.module}\n`));
-    return { answer, checks: summary, path: proposal.path };
+    return { answer, checks: summary, heldout, path: proposal.path, by: consent ? "person" : "measured" };
+  }
+
+  /**
+   * Measures a proposed skill on held-out tasks before it is kept (AIDE²'s lesson: keep a change only on evaluations
+   * its proposer never saw). `suite` is the person's tasks, kept in the store and never in the workspace, so Q's tools
+   * cannot read them, and none of them is the task the skill was learned from. `run(task, { skill })` runs one task in
+   * a session of its own on a fresh branch (`settings.trialSkill` is the skill on trial, or null) and gives its result.
+   * Each task is run without the skill, then with it; the scoreboard keeps both. Gives { heldout, seen, rows }.
+   */
+  async function trial(proposal, { suite, run, board = null, learnedFrom = null }) {
+    const files = filesOf(live, root);
+    const text = [...files.values()].map((b) => new TextDecoder().decode(b)).join("\n");
+    // Seen: a task Q could read in the workspace, or the very task it learned the skill from, is no held-out task.
+    const seen = suite.some((task) => text.includes(task) || task === learnedFrom) ? "yes" : "no";
+    const rows = [];
+    for (const task of suite) {
+      const t0 = performance.now();
+      const without = costOf(await run(task, { skill: null }), performance.now() - t0);
+      const t1 = performance.now();
+      const withIt = costOf(await run(task, { skill: proposal }), performance.now() - t1);
+      rows.push({ task, without, with: withIt });
+      if (board) { await board.keep({ task, model: model.grant?.model ?? null, skills: [], cost: without }); await board.keep({ task, model: model.grant?.model ?? null, skills: [proposal.skill.module], cost: withIt }); }
+    }
+    return { heldout: verdictOf(rows), seen, rows };
   }
 
   // Helpers (agent-helpers.mjs; docs/Q-HARNESS.md, feature 3): each a session of its own over a branch of Q's branch,
@@ -341,7 +381,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    */
   // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
   // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null } = {}) {
+  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen = await modelFor(modelName);
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     // A custom agent the person named that is marked readonly reads and does not write, whatever the mode.
@@ -352,7 +392,10 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const calls = [];
     const compacted = [];
     // The learned skills, said once a run (the prompt's head stays the same between turns, so a provider's cache holds).
-    const skillNote = await skillsText(typeof goal === "string" ? goal : "");
+    const skillNote = [await skillsText(typeof goal === "string" ? goal : ""), until === "built" ? SELF_PROMPT : ""].filter(Boolean).join("\n\n");
+    // Self-prompting (until "built"): the spec is the prompt, and the run is done when prism-code build passes.
+    let pushed = 0;
+    let gates = 0;
     let used = 0;
     tools.sourcesReset?.();
     const m = await mentioned(files, context);
@@ -384,13 +427,22 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       onContext?.({ ...out.context, compacted: compacted.length });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
       const text = textOf(out.events);
+      const built = () => calls.some((c) => c.name === "prism.build" && c.answer === "ok" && c.result?.status === 0);
+      if (!wanted.length && until === "built" && !built() && pushed < pushes && turn + 1 < maxTurns) {
+        // Not done until Lean's kernel accepts the model: Q prompts itself on, with what is still missing.
+        pushed += 1;
+        messages.push({ role: "assistant", content: [{ type: "text", text: text || "(no answer)" }] });
+        messages.push({ role: "user", content: "Not done: prism.build has not passed on this project yet. Run it, read what it refuses, change the model to answer it, and run it again. If something only the person can decide blocks you, say what." });
+        await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: `run: pushed on (${pushed})` });
+        continue;
+      }
       if (!wanted.length) {
         await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done" });
         const grounding = await tools.grounding?.(text);
         if (text) keep(chatId, [...messages, { role: "assistant", content: [{ type: "text", text }] }]);
         // The last run that finished, for the person's "Save as skill" (learnLast): its request and every call it made.
         last = { goal: typeof goal === "string" ? goal : "", calls };
-        return { answer: text, turns: turn + 1, calls, ...(grounding ? { grounding } : {}), ...(compacted.length ? { compacted } : {}) };
+        return { answer: text, turns: turn + 1, calls, gates, ...(until ? { built: built(), pushed } : {}), ...(grounding ? { grounding } : {}), ...(compacted.length ? { compacted } : {}) };
       }
       // A helper's session holds only its role's tools (settings.scope): the tool word refuses any other by name.
       const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: classOf, consent: new Set() };
@@ -398,6 +450,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       const within = wanted.slice(0, maxCalls);
       let results = await tools.call(within, caller);
       const asked = results.filter((r) => r.answer === "ask" && !r.within);
+      gates += asked.length;
       if (asked.length) {
         caller.consent = await askPerson(asked);
         const again = await tools.call(within.filter((w) => caller.consent.has(w.id)), caller);
@@ -412,7 +465,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       messages.push({ role: "user", content: results.filter((r) => !r.within).map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
     }
     keep(chatId, messages);
-    return { answer: null, turns: maxTurns, calls, stopped: "maxTurns" };
+    return { answer: null, turns: maxTurns, calls, gates, stopped: "maxTurns" };
   }
 
   /** The review of the branch against the live tree (HK-60), opened once per session. */
@@ -429,5 +482,5 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
 
   /** What the model picker offers: the granted models, by name and provider (never a key or a secret's name). */
   const models = async () => (await granted()).map((m) => ({ model: m.model, provider: m.provider }));
-  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, extensions, models, skills, learn, adopt, learnLast, adoptLast, helpers });
+  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, extensions, models, skills, learn, adopt, trial, learnLast, adoptLast, helpers });
 }
