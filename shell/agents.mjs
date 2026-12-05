@@ -24,6 +24,10 @@ import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link
 import { aside } from "./agents-aside.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
+import { filesOf } from "./agent-branch.mjs";
+import { isSurface, readSurface } from "./surface.mjs";
+import { decideDoor } from "./door.mjs";
+import { SELF, readSelf, selfKeep } from "./self-source.mjs";
 import { projectIn } from "./toolchain.mjs";
 import { openPlugins } from "./agent-plugins.mjs";
 import { addSkill, openCatalogue } from "./agent-catalogue.mjs";
@@ -68,6 +72,10 @@ async function library() {
 /** The settings an agent in `space` works under: the person's own for it, with each team policy applied (HK-35). */
 async function settingsFor(h, space) {
   let own = await readSettings(h.store, space);
+  // A project with no settings of its own (one opened before the person granted anything: Hologram itself, say) works
+  // under the person's own, as given on this page, with no trust in its files: its skills are asked about as ever.
+  // Before, such a project had none, and a model granted in Customize was never called there.
+  if (!own && space !== HOME) { const home = await readSettings(h.store, HOME); own = home ? { ...home, trust: undefined } : null; }
   if (!own) return null;
   // The models and keys the person grants in Customize are theirs everywhere: a project, which kept a copy of them when
   // it began, also has every one granted since (and keeps its own).
@@ -157,15 +165,120 @@ async function projectFor(id, firstWords) {
   const { ai: agent, live } = await pageAgent({ kernels: h.kernels, store: h.store, workspace: space.workspace, vault: state.vault, settings: () => settingsFor(h, space.id), execFor, check,
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
+  // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
+  // and its library opened) is made ready now, out of sight, as space.mjs does once the editor is drawn. Without it
+  // the first check of a visit paid for all of it: 4.3 s in Chromium, 16.8 s in Firefox (docs/SELF-EDIT-STRESS.md).
+  setTimeout(() => { Promise.resolve().then(() => state.toolchain.warm?.()).catch(() => {}); }, 0);
   return { id, name, space, ai, live };
 }
+
+// ---- Hologram itself, as a project -----------------------------------------------------------------------------------
+// Hologram is written as LexLean models, so building Hologram inside Hologram begins with that model open as a
+// project (docs/SELF-EDIT-STRESS.md; self-source.mjs says what the model is and how the site names it by content).
+// The frozen core among its files stays the door word's: an agent reads it and never writes it. It is read once;
+// after that the project is the person's, opened like any other.
+export const SELF_ID = labelOf(enc.encode("holospace/self/1")).slice("blake3:".length);
+
+// Hologram's own screens follow their model (docs/AGENTS-INSIDE.md section 8, "the projection on save rather than by a
+// command"). The settings screen is drawn from the projection built into the shell (ui-surfaces.mjs); once the person
+// has kept a change to its model in their own Hologram project, the running screen is drawn from the model as they
+// kept it, in this browser, with no build and no release. Who may do this is not decided here:
+//   - only the project opened as Hologram itself (SELF_ID), which holds the model this site published by content,
+//     and what the person has since kept in it: a project is not Hologram's by naming itself so;
+//   - only what is in the person's stored project, which an agent reaches only through their Keep (the apply word);
+//   - only a module LexLean accepts, read by the writer's own form (surface.mjs readSurface refuses any other);
+//   - only when the door word (HK-92) says go: drawing is a two-way door, since the panel keeps the last version
+//     that held, probes each new one, puts the last back when a form or a region is missing, and never draws again
+//     a version that failed (agent-panel.mjs: the health window, and a quarantine that survives a reload).
+// A model not changed since it was last drawn is not read or checked again: it is known by its label.
+const SELF_SCREENS = Object.freeze({ "ui/app/src/AiSettingsSurface.lex.tex": () => settingsOpened });
+const selfDrawn = new Map(); // path -> the label of the model last put to the screen
+async function followSelf(consent = "none") {
+  if (!remembered().some((p) => p.id === SELF_ID)) return [];
+  const h = await library();
+  const mine = state.open?.id === SELF_ID ? state.open.space : await h.blank({ id: SELF_ID });
+  const out = [];
+  for (const [path, screenOf] of Object.entries(SELF_SCREENS)) {
+    const screen = await screenOf();
+    if (!screen || typeof screen.surface !== "function") continue; // the screen is not open: it is drawn when it opens
+    const bytes = await mine.workspace.readFile(path).catch(() => null);
+    if (bytes === null) continue;
+    const label = labelOf(bytes);
+    if (selfDrawn.get(path) === label) continue;
+    const text = new TextDecoder().decode(bytes);
+    // LexLean's own word on the module, where it stands in the person's project (agent-lexlean.mjs).
+    const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(mine.workspace, dir)).error) return dir; } return null; };
+    const checked = await editorCheck({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), explain: (codes) => state.toolchain.explain(codes), projectOf })({ path }).catch(() => null);
+    const accepted = checked?.checked === true && checked.ok === true;
+    const said = accepted && isSurface(text) ? await decideDoor(h.kernels, { reversible: "yes", core: "no", principal: "person", consent, checks: "passed", alternative: "offered" }) : "refuse";
+    if (said !== "go") { out.push({ path, label, drawn: false, why: accepted ? `the door word answered ${said}` : "LexLean does not accept the model as it is kept" }); say(`Hologram's own screen stays as it is: ${out.at(-1).why}.`); continue; }
+    let drew = null;
+    try { drew = screen.surface(readSurface(text).elements); } catch (error) { drew = { refused: String(error?.message ?? error) }; }
+    selfDrawn.set(path, label);
+    out.push({ path, label, drawn: !drew?.refused, ...(drew?.refused ? { why: drew.refused } : {}) });
+  }
+  state.selfScreens = out;
+  return out;
+}
+let openingSelf = null;
+const openSelf = () => (openingSelf ??= (async () => {
+  if (remembered().some((p) => p.id === SELF_ID)) return choose(SELF_ID);
+  const h = await library();
+  say("Reading Hologram's own model…");
+  // From this site, by content (self-source.mjs): the index names each file's label, each label is fetched once from
+  // this origin and held to itself. A site that publishes no index (a build made without git) has the model read
+  // from its repository instead, each file held to its git id (github.mjs).
+  // (On this machine a test names where GitHub's two addresses are answered from; nowhere else is that read.)
+  const { repository: fromRepository = false, ...github } = state.selfFrom ?? {};
+  let read = fromRepository ? null : await readSelf({ labelOf });
+  const from = read ? "site" : "repository";
+  if (!read) {
+    const { readRepository } = await import("./github.mjs");
+    read = await readRepository(SELF.repository, { ref: SELF.ref, store: h.store, keep: selfKeep, ...github });
+  }
+  const space = await h.blank({ id: SELF_ID });
+  // A project already here (this browser forgot its list and kept its store) is the person's as it stands: nothing
+  // of it is written over.
+  if ((await space.workspace.readDirectory("").catch(() => [])).length === 0) {
+    say(`Writing ${read.files.length} files of Hologram${read.commit ? ` at ${read.commit.slice(0, 7)}` : ""}…`);
+    await space.workspace.writeFiles(read.files.map(([path, bytes]) => [path, bytes]));
+  }
+  // The person's own grants, as a project they begin has them. Its skills and custom agents are asked of the person
+  // before they load, as any project's that the person did not write here are: no trust is given for them.
+  const mine = await readSettings(h.store, HOME);
+  if (mine && !(await readSettings(h.store, space.id))) await writeSettings(h.store, space.id, { ...mine });
+  remember([{ id: SELF_ID, name: SELF.name, at: Date.now(), chats: [], source: { repository: SELF.repository, commit: read.commit, files: read.files.length, fetched: read.fetched, fromStore: read.fromStore, ms: read.ms } }, ...remembered().filter((p) => p.id !== SELF_ID)]);
+  state.self = { from, commit: read.commit, files: read.files.length, fetched: read.fetched, fromStore: read.fromStore ?? 0, fetchMs: read.ms };
+  return choose(SELF_ID);
+})().catch((error) => { say(`Hologram's own model was not opened: ${error?.message ?? error}`); }).finally(() => { openingSelf = null; }));
 
 // ---- the panel, served as the editor's extension serves it ----------------------------------------------------------
 const frame = () => $("chat").contentWindow;
 const post = (message) => frame().postMessage(message, location.origin);
 // (With no project open, a call is refused as a promise is, so whoever asked can catch it: while one project is being
 // left for another there is a moment with none.)
-const door = (call, args) => (!state.open ? Promise.reject(Object.assign(new Error("no project is open"), { code: "home.project" })) : answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, voice: state.voice, notify: (value) => post({ type: "stream", ...value }) }, call, [args]));
+const door = (call, args) => (!state.open ? Promise.reject(Object.assign(new Error("no project is open"), { code: "home.project" })) : answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open.space.workspace, storage: state.open.space.storage }, build: {}, ai: state.open.ai, voice: state.voice, notify: (value) => { post({ type: "stream", ...value }); followSurfaces(value); } }, call, [args]));
+
+// A surface module (an interface as LexLean data, surface.mjs) of the open project as the agent's branch has it: the
+// one named, else the project's first by path. What the right panel's Preview draws (agents-aside.mjs).
+function surfaceOf(path = null) {
+  const open = state.open;
+  if (!open?.ai?.branch?.vfs) return null;
+  const text = (vfs, rel) => { try { const bytes = vfs.fs.readFile(`/workspace/${rel}`); return typeof bytes === "string" ? bytes : new TextDecoder().decode(bytes); } catch { return null; } };
+  const found = (rel) => { const mine = text(open.ai.branch.vfs, rel); return mine !== null && isSurface(mine) ? { path: rel, text: mine, source: mine === text(open.live, rel) ? "project" : "branch" } : null; };
+  if (path) return found(String(path).replace(/^\/+/, ""));
+  for (const rel of [...filesOf(open.ai.branch.vfs, "/workspace").keys()].filter((p) => p.endsWith(".lex.tex") && !p.split("/").includes(".prism")).sort()) { const surface = found(rel); if (surface) return surface; }
+  return null;
+}
+// Q's changes to a surface, as each lands on its branch: the Preview draws the branch's module at once, before its
+// check and before it is kept, as the editor's preview does (ide-extension/extension.js followSurfaces).
+function followSurfaces(value) {
+  if (value?.kind !== "calls") return;
+  for (const c of value.calls ?? []) {
+    const path = c?.answer === "ok" && typeof c.result?.written === "string" ? c.result.written : null;
+    if (path?.endsWith(".lex.tex") && surfaceOf(path)) panel.surfaceChanged(path).catch(() => {});
+  }
+}
 
 // Talking to the agent (ide-voice.mjs; docs/SPEECH-TO-SPEECH.md): the panel's one microphone button. This page holds
 // the microphone, the speech engines and the speaker, as space.html does for the editor, and they are loaded only at
@@ -337,6 +450,7 @@ async function fromPanel(m) {
         await door("ai.promote", { accept: true }).catch(() => null);
         state.undo = before;
         post({ type: "kept", undo: Boolean(state.undo) });
+        followSelf("fresh").catch(() => {});
       }
       await review();
     } else if (m.type === "undoKeep") {
@@ -344,6 +458,7 @@ async function fromPanel(m) {
       const undo = state.undo; state.undo = null;
       if (undo) await door("ai.undoPromote", { undo, accept: true }).catch(() => null);
       post({ type: "kept", undo: false });
+      followSelf("fresh").catch(() => {});
       await review();
     } else if (m.type === "trust") { if (state.open) { await door("ai.trustProject", { trust: m.answer === true }).catch(() => null); await commands(); } }
     else if (m.type === "stop") await door("ai.stop", {}).catch(() => null);
@@ -381,6 +496,7 @@ const panel = aside({
   toolchain: () => state.toolchain,
   check: (path) => door("ai.check", { path }),
   projection: (path) => door("ai.projection", { path }),
+  surface: (path) => surfaceOf(path),
   ideLink: () => $("ide").href,
   walk: (workspace) => walk(workspace, { path: "", limit: 2000 }),
   onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
@@ -471,7 +587,9 @@ function openPick(button, { placeholder = null, groups }) {
 $("start-pick").addEventListener("click", () => openPick($("start-pick"), {
   placeholder: "Search projects…",
   groups: () => [
-    { title: "Recents", options: [{ name: "Start from scratch", icon: PLUS, chosen: !state.open, pick: () => choose("") }] },
+    { title: "Recents", options: [{ name: "Start from scratch", icon: PLUS, chosen: !state.open, pick: () => choose("") },
+      // Hologram's own model, read from its repository once; listed with the projects after that.
+      ...(remembered().some((p) => p.id === SELF_ID) ? [] : [{ name: "Hologram itself", icon: FOLDER, chosen: false, pick: () => openSelf() }])] },
     { title: "Projects", options: remembered().map((p) => ({ name: p.name, icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
   ],
 }));
@@ -490,6 +608,8 @@ $("customize").addEventListener("click", async () => {
     const { agentPanel } = await import("./agent-panel.mjs");
     return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), addSkill: (name) => addSkillNamed(h, name) });
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
+  // The screen as the person's own Hologram has it now, where they have kept a change to its model (followSelf).
+  followSelf("none").catch(() => {});
 });
 $("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); });
 // A deeplink in this page's own address (agent-link.mjs): read once, taken out of the address so a reload does not

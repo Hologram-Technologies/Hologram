@@ -360,3 +360,31 @@ test("a watched folder that cannot be read is compared again later, and a large 
   guest.files.set("big.bin", new Uint8Array(300001));
   assert.deepEqual(await provider.poll(), [{ type: "updated", path: "big.bin" }]);
 });
+
+// Many files in one request (workspace.mjs readFiles; docs/SELF-EDIT-STRESS.md): what opening a project asks, so the
+// folder's tag is read once and each distinct file once. The gate is still asked about every path.
+test("many files are read in one request: the tag once, each distinct file once, every path through the gate", async () => {
+  const counted = { tag: 0, blob: 0 };
+  const store = openStore(memoryBacking(), kernels);
+  const counting = { ...store, getTag: (...a) => { counted.tag += 1; return store.getTag(...a); }, getBlob: (...a) => { counted.blob += 1; return store.getBlob(...a); } };
+  const folder = workspaceProvider(storeFolder(counting, "main"));
+  await folder.writeFiles([["a.txt", enc.encode("same")], ["src/b.txt", enc.encode("same")], ["src/c.txt", enc.encode("other")]]);
+  counted.tag = 0; counted.blob = 0;
+  const got = await folder.readFiles(["a.txt", "src/b.txt", "src/c.txt", "src/none.txt", "src"]);
+  assert.deepEqual([...got.keys()], ["a.txt", "src/b.txt", "src/c.txt"], "a path that is not a file is left out");
+  assert.deepEqual([...got.values()].map((bytes) => dec.decode(bytes)), ["same", "same", "other"]);
+  assert.notEqual(got.get("a.txt"), got.get("src/b.txt"), "each file has bytes of its own");
+  assert.deepEqual(counted, { tag: 1, blob: 2 });
+  // A path outside the folder refuses the request before anything is read.
+  await assert.rejects(folder.readFiles(["a.txt", "../out.txt"]), refuses("fs.path"));
+  // Behind the gate: one path that is not allowed refuses them all, and nothing reaches the folder.
+  counted.tag = 0; counted.blob = 0;
+  const asked = [];
+  const gated = gatedProvider(folder, async (resource, path) => { asked.push([resource, path]); return path.startsWith("src/") ? "allow" : "deny"; });
+  await assert.rejects(gated.readFiles(["src/b.txt", "a.txt"]), refuses("fs.denied", "deny"));
+  assert.deepEqual(counted, { tag: 0, blob: 0 });
+  assert.deepEqual([...(await gated.readFiles(["src/b.txt", "src/c.txt"])).keys()], ["src/b.txt", "src/c.txt"]);
+  assert.deepEqual(asked, [["read", "src/b.txt"], ["read", "a.txt"], ["read", "src/b.txt"], ["read", "src/c.txt"]]);
+  // A folder that does not answer so (a machine's) says null, and its files are then read one at a time.
+  assert.equal(await workspaceProvider(async (kind, { op }) => { if (op === "readAll") throw new Error("unknown readAll"); return null; }).readFiles(["a.txt"]), null);
+});

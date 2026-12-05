@@ -217,7 +217,8 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     // is; no model is called and nothing is written. A session with no checker says so.
     if (call === "ai.check") return typeof ai.check === "function" ? ai.check({ path: String(o.path ?? ""), text: typeof o.text === "string" ? o.text.slice(0, 1 << 20) : null }) : { checked: false, reason: "this holospace gave the editor no LexLean" };
     if (call === "ai.docs") return typeof ai.docs === "function" ? ai.docs() : [];
-    if (call === "ai.review") return ai.review.files();
+    // The review is of the agent's branch against the person's files as they are now (agent-host.mjs refresh).
+    if (call === "ai.review") { if (typeof ai.refresh === "function") await ai.refresh().catch(() => 0); return ai.review.files(); }
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
     if (call === "ai.hunk") return ai.review.act(String(o.path ?? ""), String(o.id ?? ""), String(o.action ?? ""), "person");
     if (call === "ai.file") return ai.review.file(String(o.path ?? ""), String(o.action ?? ""), "person");

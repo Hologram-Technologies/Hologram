@@ -26,6 +26,6 @@ test("every test file is run as a Node test or as a browser test, or is held out
 
 test("package.json's scripts call the runner and name no test file", () => {
   assert.equal(scripts.test, "node test/run.mjs node");
-  assert.equal(scripts["test:browser"], "node frame/build.mjs && node bundle.mjs && node precache.mjs && node test/run.mjs browser");
+  assert.equal(scripts["test:browser"], "node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs && node test/run.mjs browser");
   for (const [name, line] of Object.entries(scripts)) assert.ok(!/test\/[\w.-]+\.test\.mjs/.test(line), `${name} names a test file`);
 });

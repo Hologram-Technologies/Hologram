@@ -336,19 +336,28 @@ async function begin() {
   // pages running other apps (a host's windows kept side by side) each keep theirs. A page opened while another keeps
   // this same app (the App Store in a tab of its own, and again in Foundry's window) runs it from memory instead: it
   // is opened, judged and run as ever, and only what it would have kept is let go when it closes.
-  const appLock = `${STORE_LOCK}:${address}`;
+  // A project (the Code Editor, the agents window's IDE link) is named for itself as well: every project runs the same
+  // starter app, so a lock named for the app alone made any second project's tab run from memory, where it opened an
+  // empty workspace and kept nothing the person wrote (docs/SELF-EDIT-STRESS.md).
+  const projectAsked = holoLink === null && PROJECT_ID.test(asked.get("new") ?? "") ? asked.get("new") : null;
+  const appLock = projectAsked === null ? `${STORE_LOCK}:${address}` : `${STORE_LOCK}:${address}:${projectAsked}`;
   const shared = await globalThis.navigator?.locks?.query?.().then((held) => held.held.some((lock) => lock.name === appLock)).catch(() => false);
-  if (shared) say("run-state", "Another tab keeps this browser's holospace store, so this one runs from memory and keeps nothing once it closes.");
+  // The same project in a second tab is opened on the store itself, not on memory: it reads the project's files as the
+  // first tab writes them and writes nothing until that tab closes, when the lock, and with it the writing, passes
+  // to this one (holospace.mjs: the store is writable in one tab at a time).
+  const reading = shared && projectAsked !== null;
+  if (reading) say("run-state", "This project is open in another tab, which is the one that writes it. This tab shows its files and follows them, read only, until that tab closes.");
+  else if (shared) say("run-state", "Another tab keeps this browser's holospace store, so this one runs from memory and keeps nothing once it closes.");
   // An older app's real interface is its publisher's card: asked for now, while the runtime opens, and adopted as its View (adopt.mjs).
   let published = asked.get("holo") ? new URL(asked.get("holo"), location.href).href : null;
   let adopting = published ? adoptedView(published) : Promise.resolve(null);
   // Builds handed to replace() are proved again here, by Lean's kernel opened from the package's own pins. Receipts:
   // an app this browser has judged before, by the same kernel and build, is not replayed again (receipt.mjs).
-  const h = await openHolospace({ reprove: "pinned", receipt: !shared, lock: appLock, stores: () => storesAsked, fetchBytes: kernelBytes, ...(shared ? { backing: memoryBacking(), locks: null } : {}) });
+  const h = await openHolospace({ reprove: "pinned", receipt: !shared, lock: appLock, stores: () => storesAsked, fetchBytes: kernelBytes, ...(shared && !reading ? { backing: memoryBacking(), locks: null } : {}) });
   mark("kernel");
   // This browser's own settings and what its devices send it are kept in its durable store, even in a tab that runs
   // the app from memory: the relay a person turned off stays off in every tab.
-  const kept = shared ? openStore(await bestBacking(), h.kernels, { discards: () => false }) : h.store;
+  const kept = shared && !reading ? openStore(await bestBacking(), h.kernels, { discards: () => false }) : h.store;
   const relay = await readRelay(kept);
   relayRead(relay);
   if (!embedded) devices(h, kept, relay);
