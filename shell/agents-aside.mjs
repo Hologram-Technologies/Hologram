@@ -6,6 +6,9 @@
 //   Terminal  the project's own shell: prism-code's verbs and `lexlean`, as the editor's terminal runs them
 //             (check, build, verify, vectors, lexlean …, explain <code>). One line at a time.
 //   App       the project's built app, in a sealed frame as every View is, once a build exists and verifies.
+//   Computer  the person's Linux machine (agent-machine.mjs): Debian in this tab, its console, what Q runs there, and
+//             its screen where it has a display. It wakes on use and sleeps when nobody uses it. One for the person and
+//             all their agents, and the tab says it is not a wall between them.
 // The panel follows the agent (docs/Q-BOT-PHASE1.md): `follow(step)` is told each step the agent takes, and the File,
 // Terminal and App tabs show what it is touching. The person can take the terminal or the app over at any moment;
 // who holds each is the hold word's to decide (agent-hold.mjs), and this file only shows it and reports the presses.
@@ -26,8 +29,19 @@ const el = (tag, props = {}, ...children) => {
 };
 const SVG = "http://www.w3.org/2000/svg";
 const glyph = (d) => { const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); for (const part of d.split("|")) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", part); s.append(p); } return s; };
-const ICON = { file: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z|M14 3v4h4", terminal: "M4 5h16v14H4z|M8 10l3 2.5L8 15|M13 15h4", app: "M4 5h16v14H4z|M4 9h16", plus: "M12 5v14M5 12h14", close: "M7 7l10 10M17 7L7 17", expand: "M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" };
+const ICON = { computer: "M3 5h18v11H3z|M8 20h8|M12 16v4", file: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z|M14 3v4h4", terminal: "M4 5h16v14H4z|M8 10l3 2.5L8 15|M13 15h4", app: "M4 5h16v14H4z|M4 9h16", plus: "M12 5v14M5 12h14", close: "M7 7l10 10M17 7L7 17", expand: "M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" };
 const dec = new TextDecoder();
+// What a console shows: control sequences dropped, carriage returns and backspaces honoured (machine-app.mjs plain).
+const plainText = (text) => {
+  let out = "";
+  for (const part of String(text).replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]|\u001b\][^\u0007]*\u0007|\u001b[@-_]/g, "").replace(/\r+\n/g, "\n").split(/(\n|\r|\u0008)/)) {
+    if (part === "\n") out += "\n";
+    else if (part === "\r") out = out.slice(0, out.lastIndexOf("\n") + 1);
+    else if (part === "\u0008") { if (out && !out.endsWith("\n")) out = out.slice(0, -1); }
+    else out += part;
+  }
+  return out;
+};
 const SKIP = new Set(["node_modules", ".git", ".claude", ".agents", "target"]);
 const derivedPath = (path) => path.split("/").includes(".prism");
 
@@ -37,7 +51,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  * `walk(workspace)`: the project's files. Gives { toggle(), open(kind), refresh(), isOpen() }.
  */
 export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, onChange = () => {},
-  desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
+  desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null, computer = null, attachDisplay = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
   let active = -1, seq = 0;
@@ -52,6 +66,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   const none = (text) => el("p", { class: "aside-none", text });
   const TITLES = { new: "New tab", file: "File", terminal: "Terminal" };
   TITLES.app = "App";
+  TITLES.computer = word("computer.title");
 
   // ---- the cards ---------------------------------------------------------------------------------------------------
   function cards(tab) {
@@ -59,7 +74,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     return el("div", { class: "aside-cards" },
       card("file", "File", ICON.file, "A file of this project, read only, with what LexLean says of it"),
       card("terminal", "Terminal", ICON.terminal, "The project's own shell: check, build, verify, lexlean"),
-      appView ? card("app", "App", ICON.app, "The project's built app, here beside the chat") : card("app", "App ↗", ICON.app, "The built app, in the editor"));
+      appView ? card("app", "App", ICON.app, "The project's built app, here beside the chat") : card("app", "App ↗", ICON.app, "The built app, in the editor"),
+      computer ? card("computer", word("computer.title"), ICON.computer, word("computer.card")) : null);
   }
 
   // ---- a file ------------------------------------------------------------------------------------------------------
@@ -200,6 +216,54 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   }
   // A press or a key inside the app takes it too: the page hears it from the View itself (view.mjs serveTouched).
 
+  // ---- the computer ------------------------------------------------------------------------------------------------
+  // The person's Linux machine: its console as the screen shows it, with what Q runs there marked Q$, as the terminal's
+  // lines are. A line typed here goes to the console and takes the machine (the hold word decides). Whether Q may use
+  // it at all is the person's yes (the tool word's machine class), given here or in Customize.
+  const MACHINE = [];
+  const machinePainters = new Set();
+  const machineTyped = (text) => { MACHINE.push(text); if (MACHINE.length > 4000) MACHINE.splice(0, MACHINE.length - 4000); for (const paint of machinePainters) paint(); };
+  // The console's own output, kept from the start: the tab shows the prompt the machine waits at when it is opened.
+  if (computer) computer.console((text) => { if (text) machineTyped(text); });
+  function computerTab(tab) {
+    const status = el("div", { class: "aside-computer-state", role: "status" });
+    const out = el("pre", { class: "aside-screen", "aria-live": "polite", "aria-label": "The computer's console" });
+    const line = el("input", { type: "text", class: "aside-line", "aria-label": "A line for the computer", placeholder: word("computer.line"), autocomplete: "off", spellcheck: "false" });
+    const screen = el("canvas", { class: "aside-display", hidden: true, tabindex: "0", "aria-label": "The computer's screen" });
+    let shownDisplay = null;
+    const paint = () => { out.textContent = plainText(MACHINE.join("")).split("\n").slice(-400).join("\n"); out.scrollTop = out.scrollHeight; };
+    machinePainters.clear(); machinePainters.add(paint);
+    const paintState = async () => {
+      const now = computer.state();
+      const given = await Promise.resolve().then(() => computer.given?.()).catch(() => null);
+      const act = now === "awake" ? el("button", { type: "button", class: "aside-computer-act", "data-act": "sleep", text: word("computer.sleep"), on: { click: () => computer.sleep().catch(() => {}) } })
+        : now === "asleep" ? el("button", { type: "button", class: "aside-computer-act", "data-act": "wake", text: word("computer.wake"), on: { click: () => computer.wake().catch(() => {}) } }) : null;
+      // The person's yes, or taking it back: the tool word's machine class reads it at Q's next step.
+      const give = given === null ? null : el("button", { type: "button", class: "aside-computer-give", "data-given": String(given), text: word(given ? "computer.revoke" : "computer.give"), on: { click: async () => { await computer.give?.(!given); paintState(); } } });
+      status.dataset.state = now;
+      status.replaceChildren(el("span", { class: "says", text: word(`computer.${now}`, computer.why?.() ?? "") }), act,
+        el("p", { class: "aside-computer-shared", text: word("computer.shared") }),
+        given === null ? null : el("p", { class: "aside-computer-grant", "data-given": String(given), text: word(given ? "computer.given" : "computer.notgiven") }, give));
+      const display = computer.display?.();
+      if (display && attachDisplay && shownDisplay !== display) { shownDisplay = display; screen.hidden = false; tab.stopDisplay?.(); tab.stopDisplay = attachDisplay(screen, display).stop; }
+    };
+    tab.unwatch?.();
+    tab.unwatch = computer.watch(() => { if (status.isConnected) paintState(); });
+    const send = async () => {
+      const text = line.value;
+      line.value = "";
+      // The person's line takes the machine: from here Q's commands and keys are refused until the hand back.
+      if (hold && hold.holder("machine") !== "person") await hold.personInput("machine");
+      await computer.type(`${text}\r`).catch((error) => machineTyped(`not sent: ${error?.message ?? error}\n`));
+    };
+    line.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); send(); } else if (event.key === "c" && event.ctrlKey && !line.value) { event.preventDefault(); computer.type("\u0003").catch(() => {}); } });
+    // A press on the screen takes it too.
+    screen.addEventListener("pointerdown", () => { if (hold && hold.holder("machine") !== "person") hold.personInput("machine"); });
+    paint();
+    paintState();
+    return el("div", { class: "aside-term aside-computer" }, holdStrip("machine"), status, screen, out, el("label", { class: "aside-prompt" }, el("span", { text: "#", "aria-hidden": "true" }), line));
+  }
+
   // ---- following the agent ------------------------------------------------------------------------------------------
   const wide = () => (typeof matchMedia === "function" ? matchMedia("(min-width: 60.01rem)").matches : true);
   /** The tab of this kind, made when there is none, and put in front unless the person holds what is in front. */
@@ -209,7 +273,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (at < 0) { tabs.push({ id: (seq += 1), kind, title: TITLES[kind], followed: true }); at = tabs.length - 1; }
     if (kind === "file" && path) { tabs[at].path = path; tabs[at].title = path.split("/").pop(); }
     const shownNow = tabs[active];
-    const held = hold && shownNow && ((shownNow.kind === "terminal" && hold.holder("terminal") === "person") || (shownNow.kind === "app" && hold.holder("view") === "person"));
+    const held = hold && shownNow && ((shownNow.kind === "terminal" && hold.holder("terminal") === "person") || (shownNow.kind === "app" && hold.holder("view") === "person") || (shownNow.kind === "computer" && hold.holder("machine") === "person"));
     // A narrow window shows the panel in place of the chat: there it is not opened unasked, only kept up to date.
     if (root.hidden && !wide()) return;
     if (held && at !== active) { paintStrip(); return; }
@@ -237,6 +301,15 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         // A build that passed is what the App tab shows next: an App tab in front is drawn again with it.
         if (step.name === "prism.build" && r.status === 0 && appView && !root.hidden && tabs[active]?.kind === "app") draw();
       }
+    } else if (String(step.name).startsWith("machine.") && computer) {
+      // What Q does on the computer: the command it runs, then what came back and how it ended; a look or keys, said.
+      const what = step.name === "machine.run" ? String(input.command ?? "") : step.name === "machine.input" ? `(keys) ${String(input.text ?? "")}${(input.keys ?? []).join(" ")}` : "(looks at the screen)";
+      if (step.phase === "start") { machineTyped(`\nQ# ${what}\n`); front("computer"); }
+      else if (refused) machineTyped(`\nQ# ${what}\n(not run: ${step.answer})\n`);
+      else if (step.answer === "ok" && step.name === "machine.run") {
+        const r = step.result ?? {};
+        machineTyped(typeof r.error === "string" ? `refused: ${r.message ?? r.error}\n` : `${r.stdout ?? ""}${r.stderr ?? ""}${Number.isInteger(r.exit_code) ? `(exit ${r.exit_code})\n` : ""}`);
+      }
     } else if (step.surface === "view") {
       if (step.phase === "start" && appView) front("app");
     } else if (step.phase === "done" && step.answer === "ok" && ["write_file", "delete_file", "surface.patch"].includes(step.name) && typeof input.path === "string" && !(step.result && typeof step.result.error === "string")) {
@@ -260,6 +333,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (!tab) { body.replaceChildren(); return; }
     const made = tab.kind === "new" ? cards(tab) : tab.kind === "file" ? await file(tab)
       : tab.kind === "app" ? await app(tab)
+      : tab.kind === "computer" && computer ? computerTab(tab)
       : terminal(tab);
     if (mine !== drawing) return; // another tab was chosen while this one was being read
     body.replaceChildren(made);
@@ -291,5 +365,5 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (root.hidden) show(true); else draw();
   }
   return { toggle: () => show(root.hidden), open, openFile, refresh: () => { if (!root.hidden && tabs[active]?.kind === "file") draw(); }, isOpen: () => !root.hidden,
-    follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
+    follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), machineScreen: () => plainText(MACHINE.join("")), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }

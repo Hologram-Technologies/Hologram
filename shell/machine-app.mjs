@@ -13,6 +13,7 @@
 // anything else is an ordinary app, and nothing here runs.
 import { labelOf } from "./store.mjs";
 import { scriptURL } from "./trusted-types.mjs";
+import { RUNNER_SCRIPT, runTask } from "./machine-tasks.mjs";
 
 export const MACHINE_QUESTION = "holospace.machine";
 const ANSWER = /^machine (blake3:[0-9a-f]{64})$/;
@@ -34,7 +35,7 @@ export async function machineOf(opened) {
  * Gives { record, module, wasm, snapshot, fetchMs, checkMs }, or { catalog: [{ id, name, line, machine }] } when
  * the label names a catalog of machines (holospace/machines/1): the caller picks one and fetches it the same way.
  */
-export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byName = true } = {}) {
+export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byName = true, hot = true } = {}) {
   if (!LABEL.test(name ?? "")) refuse("machine.name", `${JSON.stringify(name)} is not the BLAKE3 label of a machine`);
   const started = performance.now();
   const byLabel = async (label, what) => {
@@ -67,7 +68,8 @@ export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byNa
   // By name (holospace/machine/2): the emulator, the manifest and the hot pack now, all at once; the
   // machine fetches the rest as it reaches it (machine-pieces.mjs).
   if (byName && record.named) {
-    const early = [record.named.hot?.index, record.named.hot?.pack, record.named.warm?.index].filter(Boolean);
+    // `hot: false` leaves the hot pack to the worker, which fetches it only for what the browser's store lacks.
+    const early = [record.named.hot?.index, ...(hot ? [record.named.hot?.pack] : []), record.named.warm?.index].filter(Boolean);
     const zipped = { [record.named.hot?.pack]: record.named.hot?.gz };
     // The console's boot, as the machine printed it when it was built (`boot`, up to its login prompt): shown first in
     // a terminal on its console, as a computer's screen shows its boot. Only the bytes its label names; else none.
@@ -167,8 +169,12 @@ export function echoEnd(seen, line) {
  * command lines from it, one at a time. Gives { run(command), output(listener), stop(), loadMs, resumeMs }.
  *   run(command)   resolves to what the machine printed for it, up to its next prompt, at most `maximum`
  *                  bytes (the end is kept), or what it had printed when `timeoutMs` passed
+ *   task(command)  runs it through the shared folder instead (machine-tasks.mjs): { stdout, stderr, exitCode }
+ *   sleep()        puts a machine resumed by name to sleep: its pieces kept by label in the browser, its manifest given
+ * `own`: a manifest a sleep gave, to wake that machine instead of the published one (the record's pieces still serve
+ * what it shares with it). `tasks`: write the task runner into the shared folder at this wake (default yes).
  */
-export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true } = {}) {
+export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own = null, tasks = true, keep = true } = {}) {
   const process = new Worker(scriptURL(worker), { type: "module" });
   const moduleUrl = URL.createObjectURL(new Blob([machine.module], { type: "text/javascript" }));
   const waiting = new Map();
@@ -219,7 +225,8 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   if (machine.manifest) {
     const manifest = machine.manifest.slice().buffer;
     const packs = Object.fromEntries(Object.entries(machine.packs ?? {}).map(([l, b]) => [l, b.slice().buffer]));
-    started = await call("startLazy", { module: moduleUrl, wasm, manifest, packs, named: machine.record.named, from: machine.places ?? machine.from, mirror: machine.record.mirror ?? null, blocks, compiled: compiled ? machine.record.compiled ?? null : null, setClock: Boolean(machine.record.prompt), authority }, [wasm, manifest, ...Object.values(packs)]);
+    const mine = own ? new Uint8Array(own).slice().buffer : null;
+    started = await call("startLazy", { module: moduleUrl, wasm, manifest, packs, named: machine.record.named, from: machine.places ?? machine.from, mirror: machine.record.mirror ?? null, blocks, compiled: compiled ? machine.record.compiled ?? null : null, setClock: Boolean(machine.record.prompt), authority, own: mine, runner: tasks && machine.record.prompt ? RUNNER_SCRIPT : null, keep }, [wasm, manifest, ...Object.values(packs), ...(mine ? [mine] : [])]);
   } else {
     const snapshot = machine.snapshot.slice().buffer;
     started = await call("start", { module: moduleUrl, wasm, snapshot, arch: machine.record.arch }, [wasm, snapshot]);
@@ -264,21 +271,29 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   }
   const clip = (text) => { const bytes = enc.encode(text); return bytes.length <= maximum ? text : new TextDecoder().decode(bytes.subarray(bytes.length - maximum)).replace(/^�+/, ""); };
 
+  const shared = Object.freeze({
+    list: (path) => call("wsList", { path }),
+    read: async (path) => { const bytes = await call("wsRead", { path }); return bytes ? new Uint8Array(bytes) : undefined; },
+    write: (path, bytes) => { const copy = new Uint8Array(bytes).slice(); return call("wsWrite", { path, bytes: copy.buffer }, [copy.buffer]); },
+    remove: (path) => call("wsDelete", { path }),
+  });
   return {
     loadMs: started.loadMs,
     resumeMs: started.resumeMs,
     hotBytes: started.hotBytes ?? null,
+    /** Whether the task runner was written at this wake, and how many pieces the browser held when it began. */
+    runner: Boolean(started.runner),
+    stored: started.stored ?? null,
     /** For a machine resumed by name: what has arrived so far, and how. */
     lazyStatus: () => call("lazyStatus"),
     /** Settles with { answered } once the guest's shell answers at its prompt (answered: false if it did not in time). */
     ready,
     /** The machine's shared folder (the guest's /workspace), as machine-workspace.mjs's `guest`. */
-    shared: Object.freeze({
-      list: (path) => call("wsList", { path }),
-      read: async (path) => { const bytes = await call("wsRead", { path }); return bytes ? new Uint8Array(bytes) : undefined; },
-      write: (path, bytes) => { const copy = new Uint8Array(bytes).slice(); return call("wsWrite", { path, bytes: copy.buffer }, [copy.buffer]); },
-      remove: (path) => call("wsDelete", { path }),
-    }),
+    shared,
+    /** A command run through the shared folder, with its output and exit code (machine-tasks.mjs runTask's options). */
+    task: (command, options = {}) => (started.runner ? runTask(shared, command, options) : Promise.reject(Object.assign(new Error("this machine runs no tasks: it has no shared folder or no shell"), { code: "machine.tasks" }))),
+    /** To sleep by name: { manifest, pieces, fresh, ms }. The worker is ended after. */
+    sleep: async () => { const slept = await call("sleep"); process.terminate(); URL.revokeObjectURL(moduleUrl); return { ...slept, manifest: new Uint8Array(slept.manifest) }; },
     run: (command) => (queue = queue.then(() => answer(command), () => answer(command))),
     output: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
     /**

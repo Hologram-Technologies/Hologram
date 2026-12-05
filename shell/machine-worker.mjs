@@ -6,6 +6,8 @@
 // lifecycle kernel. A snapshot it takes is handed to the shell to keep; nothing is kept here.
 import { checkPath } from "./workspace.mjs";
 import { machinePieces } from "./machine-pieces.mjs";
+import { openPieceStore } from "./machine-store.mjs";
+import { RUNNER, RUNNER_START, TASKS } from "./machine-tasks.mjs";
 import { machineNet } from "./machine-net.mjs";
 import { guestTls } from "./machine-tls.mjs";
 import { pemOf } from "./machine-ca.mjs";
@@ -52,6 +54,15 @@ async function byLabelFrom(from, label) {
   }
   throw new Error(`${label}: ${last}`);
 }
+// The browser's pieces by label (machine-store.mjs), opened once for this worker; null where it keeps none.
+let pieceStore;
+const storeOf = async () => (pieceStore === undefined ? (pieceStore = await openPieceStore()) : pieceStore);
+// Whether the page wrote the task runner into the shared folder at this wake (machine-tasks.mjs): started with the clock.
+let runnerWritten = false;
+// Settles once the rest of RAM has streamed in: a sleep waits for it, so it never fetches page by page.
+let streamed = Promise.resolve();
+// The running machine's pieces (machine-pieces.mjs), for a sleep to fetch what the store lacks first.
+let currentPieces = null;
 // Whether the page ends the guest's HTTPS (an authority came with the machine and the TLS module loaded): then, at
 // resume, the guest is told to trust that authority as its clock is set.
 let https = false;
@@ -197,7 +208,9 @@ function setDate() {
   // With HTTPS ended here, the guest trusts the holospace's authority in the same breath (machine/debian/net/
   // holospace-trust; a root without it skips it), so nothing typed after can reach a site before it does.
   const trust = https ? "command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; " : "";
-  machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; ${trust}echo hs-clock-""set\n`));
+  // The agent's task runner, written into the shared folder at this wake, starts in the same hidden line.
+  const tasks = runnerWritten ? RUNNER_START : "";
+  machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; ${trust}${tasks}echo hs-clock-""set\n`));
 }
 const SLICE_MS = 8;
 const QUIET_MS = 400;
@@ -304,16 +317,43 @@ const handlers = {
    * the hot pack before it runs; the rest of its RAM is pushed in as it arrives, and anything reached
    * before then is fetched on the spot. Every piece is checked against its name by the emulator.
    */
-  async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true, authority = null }) {
+  async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true, authority = null, own = null, runner = null, keep = true }) {
     if (machine) refuse("machine.running", "the machine is already running");
     const started = performance.now();
-    const pieces = machinePieces(named, from, packs);
+    const store = keep ? await storeOf() : null;
+    // A hot pack published gzipped, fetched here only when the store lacks some of it: unpacked and held to its label.
+    const unpack = async (packed) => {
+      const bytes = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      if (labelOf(bytes) !== named.hot.pack) refuse("machine.altered", "the hot pack, unpacked, is not the one the record names");
+      return bytes;
+    };
+    const pieces = machinePieces(named, from, packs, { store, unpack });
+    currentPieces = pieces;
+    // The hot pack's fetch overlaps the emulator's load; a failure is the hot() below's to report.
+    pieces.begin().catch(() => {});
     await load(module, wasm);
     if (typeof emulator.X64Workspace?.resumeLazy !== "function") refuse("machine.emulator", "this emulator cannot resume a machine by name");
     arch = "x86_64";
     const loaded = performance.now();
-    machine = emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), (label) => pieces.piece(label), (_index, label) => pieces.piece(label));
-    pieces.learn(machine.names());
+    const ask = (label) => pieces.piece(label);
+    if (own) {
+      // A machine woken from its own sleep: its manifest is the person's, its pieces mostly the published machine's.
+      // Where each of those is published comes from the published manifest's own list of names, read and let go.
+      const published = emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), () => undefined, () => undefined);
+      const names = published.names();
+      published.free();
+      machine = emulator.X64Workspace.resumeLazy(new Uint8Array(own), ask, (_index, label) => ask(label));
+      pieces.learn(machine.names());
+      pieces.placeBy(names);
+    } else {
+      machine = emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), ask, (_index, label) => ask(label));
+      pieces.learn(machine.names());
+    }
+    // The agent's task runner (machine-tasks.mjs), into the shared folder before the clock's line starts it.
+    runnerWritten = false;
+    if (runner && typeof machine.ws_write_path === "function") {
+      try { machine.ws_mkdir_path(TASKS); machine.ws_write_path(RUNNER, enc.encode(runner)); runnerWritten = true; } catch { /* a machine with no shared folder runs no tasks */ }
+    }
     await connectNet(mirror, from, authority);
     // Compiled code by page (#167), when asked: a page of guest code run `blocks` times becomes WebAssembly.
     if (blocks) machine.enableCompiledBlocks?.(blocks);
@@ -334,15 +374,15 @@ const handlers = {
     soon();
     // The rest of RAM, in the background, a pack at a time, the machine running between.
     lazyStats = pieces.stats;
-    pieces.stream((index, bytes) => machine && machine.providePage(index, bytes), () => new Promise((done) => setTimeout(done, 0)))
+    streamed = pieces.stream((index, bytes) => machine && machine.providePage(index, bytes), () => new Promise((done) => setTimeout(done, 0)))
       .then(() => { lazyStats.streamedAt = Math.round(performance.now() - started); })
       .catch((error) => { lazyStats.streamError = String(error?.message ?? error); });
-    return { loadMs: Math.round(loaded - started), resumeMs: Math.round(ready - loaded), hotBytes: pieces.stats.hotBytes, hotPages: hotPages.length };
+    return { loadMs: Math.round(loaded - started), resumeMs: Math.round(ready - loaded), hotBytes: pieces.stats.hotBytes, hotPages: hotPages.length, stored: store ? store.count : null, runner: runnerWritten };
   },
   /** How a machine resumed by name is getting on: what arrived, how, and what is still absent. */
   lazyStatus() {
     const blocks = machine?.blockStats ? JSON.parse(machine.blockStats()) : null;
-    return { ...(lazyStats ?? {}), ...compiledStats, absent: machine?.absentPages?.() ?? null, net: net ? { ...net.stats, https, ...(tlsError ? { tlsError } : {}) } : null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
+    return { ...(lazyStats ?? {}), ...compiledStats, store: pieceStore ? { pieces: pieceStore.count, ...pieceStore.stats } : null, absent: machine?.absentPages?.() ?? null, net: net ? { ...net.stats, https, ...(tlsError ? { tlsError } : {}) } : null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
   },
   /** The page's answer to a fetch out: { status, statusText, headers, body, url, redirected }, or null, or { error }. */
   fetchedOut({ fid, answer }) {
@@ -447,6 +487,40 @@ const handlers = {
     busyUntil = performance.now() + QUIET_MS;
     soon();
     return true;
+  },
+  /**
+   * Put the machine to sleep by name: its state as a manifest, every piece of RAM and disk kept in the browser's store
+   * by its label (only the ones it does not hold already are written), the machine then let go. Gives the manifest,
+   * which names everything, for the page to keep; waking it is startLazy with `own` set to it.
+   */
+  async sleep() {
+    if (!machine) refuse("machine.not-running", "the machine is not running");
+    const store = await storeOf();
+    if (!store) refuse("machine.store", "this browser gives the machine no store for its pieces, so it cannot sleep by name");
+    // All of RAM first, streamed as it was going to be: fetching what is left page by page would take far longer.
+    await streamed;
+    const fetchedAt = performance.now();
+    const prefetched = currentPieces ? await currentPieces.prefetchDisk() : { packs: 0 };
+    const prefetchMs = Math.round(performance.now() - fetchedAt);
+    stop();
+    const started = performance.now();
+    let total = 0;
+    let fresh = 0;
+    let manifest;
+    if (typeof machine.suspendNamedTo === "function") {
+      manifest = machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; });
+    } else {
+      const [m, labels, pieces] = machine.suspendNamed();
+      manifest = m;
+      for (let i = 0; i < labels.length; i++) { total++; if (store.put(String(labels[i]), pieces[i])) fresh++; }
+    }
+    store.flush();
+    machine.free();
+    machine = null;
+    net = null;
+    const bytes = new Uint8Array(manifest).slice();
+    currentPieces = null;
+    return { manifest: bytes.buffer, pieces: total, fresh, ms: Math.round(performance.now() - started), prefetchMs, prefetchedPacks: prefetched.packs, transfer: [bytes.buffer] };
   },
   /** Take the machine's whole state, stop it, and hand the bytes to the shell to keep. */
   suspend() {

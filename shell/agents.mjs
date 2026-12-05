@@ -32,6 +32,8 @@ import { ask as askWord } from "./agent-kernel.mjs";
 import { agentsSide } from "./agents-roster.mjs";
 import { classWithin, pathOf, readAgent } from "./agent-roster.mjs";
 import { openHold, withHold } from "./agent-hold.mjs";
+import { folderOf, machinePlaces, machineTools, openComputer } from "./agent-machine.mjs";
+import { attachDisplay } from "./machine-display.mjs";
 import { withDriveTools } from "./agent-drive.mjs";
 import { openLibrary } from "./agent-library.mjs";
 import { storedBudget } from "./agent-budget.mjs";
@@ -84,7 +86,8 @@ async function settingsFor(h, space) {
   if (space !== HOME) {
     const home = await readSettings(h.store, HOME);
     const union = (a = [], b = [], key = (x) => x) => [...new Map([...b, ...a].map((x) => [key(x), x])).values()];
-    if (home) own = { ...own, models: union(own.models, home.models, (m) => m.model), secrets: union(own.secrets, home.secrets) };
+    // The Linux machine is the person's, one for every project: given or not on this page alone.
+    if (home) own = { ...own, models: union(own.models, home.models, (m) => m.model), secrets: union(own.secrets, home.secrets), machine: home.machine === true };
   }
   return (await effectiveSettings({ kernels: h.kernels, store: h.store, space, settings: own, verify: async () => { throw new Error("no Prism ID"); }, origin: location.origin })).settings;
 }
@@ -124,6 +127,61 @@ async function pluginsOf(h) {
   })());
 }
 
+// ---- the person's Linux machine ----------------------------------------------------------------------------------------
+// One machine for the person and all their agents (agent-machine.mjs, B5): made at the first use, its manifest kept in
+// this page's store. Where its objects are served: the link's own place (?kappa= or #kappa=), then machine/sources.json.
+const KAPPA = new URLSearchParams(location.search).get("kappa") ?? new URLSearchParams(location.hash.slice(1)).get("kappa");
+let computerMade = null;
+const computerOf = () => (computerMade ??= (async () => {
+  const h = await library();
+  const { places, catalog } = await machinePlaces({ kappa: KAPPA, base: location.href });
+  if (!catalog) throw Object.assign(new Error("this site names no release of machines"), { code: "machine.release" });
+  return openComputer({ store: h.store, places, catalog });
+})().catch((error) => { computerMade = null; throw error; }));
+const computerWatchers = new Set();
+let computerWhy = "";
+/** The computer as the panel and the tools take it, before it is made: each act makes it first. */
+const computerNow = Object.freeze({
+  state: () => state.computer?.state() ?? "asleep",
+  why: () => computerWhy,
+  wake: async () => (await computerOf()).wake().catch((error) => { computerWhy = String(error?.message ?? error); for (const f of computerWatchers) f("asleep"); throw error; }),
+  sleep: async () => (state.computer ? state.computer.sleep() : { slept: false }),
+  run: async (command, options) => (await computerOf()).run(command, options),
+  look: async () => (await computerOf()).look(),
+  input: async (keys) => (await computerOf()).input(keys),
+  type: async (text) => (await computerOf()).type(text),
+  console: (listener) => { const off = []; computerOf().then((c) => off.push(c.console(listener))).catch(() => {}); return () => off.forEach((f) => f()); },
+  display: () => state.computer?.display() ?? null,
+  watch: (f) => { computerWatchers.add(f); return () => computerWatchers.delete(f); },
+  status: async () => (state.computer ? state.computer.status() : { state: "asleep" }),
+  /** Whether the person gave Q the machine: their own settings on this page say so, and nothing else. */
+  given: async () => (await readSettings((await library()).store, HOME))?.machine === true,
+  give: async (yes) => {
+    const h = await library();
+    const own = (await readSettings(h.store, HOME)) ?? { schema: "holospace/agent-settings/1", models: [], privacy: "private", allowed: "write", budget: { perDay: 200000 }, mcp: [], secrets: [] };
+    await writeSettings(h.store, HOME, { ...own, machine: yes === true });
+  },
+});
+computerOf().then((c) => { state.computer = c; c.watch((s, detail) => { computerWhy = detail?.error ?? detail?.sleepError ?? ""; for (const f of computerWatchers) f(s, detail); }); }).catch(() => {});
+// The machine's input is held once for the page: it is the person's one machine, whichever project is open.
+const machineHold = { hold: null };
+const machineHoldOf = (h) => {
+  if (machineHold.hold) return machineHold.hold;
+  machineHold.hold = openHold({ kernels: h.kernels });
+  // Told to the panel once, whichever project is open (a project's own surfaces are told by its desk).
+  machineHold.hold.watch((surface, holder, { ms }) => { if (holder === "person") state.timings.takeover = ms; for (const f of holdWatchers) f(surface, holder); });
+  return machineHold.hold;
+};
+/** A project's hold, with the machine's input decided by the page's one hold for it. */
+const holdWith = (own, machine) => Object.freeze({
+  holder: (s) => (s === "machine" ? machine : own).holder(s),
+  take: (s) => (s === "machine" ? machine : own).take(s),
+  handBack: (s) => (s === "machine" ? machine : own).handBack(s),
+  personInput: (s) => (s === "machine" ? machine : own).personInput(s),
+  agentInput: (s) => (s === "machine" ? machine : own).agentInput(s),
+  watch: (f) => own.watch(f),
+});
+
 // ---- Q's desk ----------------------------------------------------------------------------------------------------------
 /** The person's day, stored (agent-budget.mjs): one for every project of this page. */
 const budgetOf = (h) => (state.budget ??= storedBudget({ kernels: h.kernels, store: h.store, key: "person", settings: () => readSettings(h.store, HOME) }));
@@ -135,7 +193,7 @@ const holdWatchers = new Set();
  * one plain line, and the project's built app for the App tab.
  */
 function deskOf(h) {
-  const hold = openHold({ kernels: h.kernels });
+  const hold = holdWith(openHold({ kernels: h.kernels }), machineHoldOf(h));
   const desk = { hold, built: null, frame: null, driven: null, stopView: null,
     /** The mounted View, for the agent's view tools, or null when none is on screen. */
     view: () => (desk.driven && desk.frame?.isConnected && !desk.frame.hidden ? desk.driven : null),
@@ -145,17 +203,18 @@ function deskOf(h) {
       const what = String(step.input?.path ?? step.input?.command ?? step.input?.dir ?? step.input?.name ?? "").slice(0, 80);
       // A step refused because the person holds the surface is said as waiting, in the desk's words.
       const held = step.phase === "done" && step.surface && /^held:/.test(String(step.answer));
-      if (state.streaming != null && (step.phase === "start" || held)) post({ type: "stream", stream: state.streaming, kind: "progress", text: held ? sayWith(DESK, "step.held", { what: step.surface === "view" ? "app" : "terminal" }) : sayWith(DESK, DESK[`step.${step.name}`] ? `step.${step.name}` : "step.other", { what: what || step.name }) });
+      if (state.streaming != null && (step.phase === "start" || held)) post({ type: "stream", stream: state.streaming, kind: "progress", text: held ? sayWith(DESK, "step.held", { what: step.surface === "view" ? "app" : step.surface === "machine" ? "computer" : "terminal" }) : sayWith(DESK, DESK[`step.${step.name}`] ? `step.${step.name}` : "step.other", { what: what || step.name }) });
     } };
   hold.watch((surface, holder, { ms }) => { if (holder === "person") state.timings.takeover = ms; for (const f of holdWatchers) f(surface, holder); });
   return desk;
 }
 /** The open project's hold, as the panel takes it: with no project open the agent holds, and nothing is asked. */
 const holdNow = Object.freeze({
-  holder: (surface) => state.open?.desk.hold.holder(surface) ?? "agent",
-  take: (surface) => state.open?.desk.hold.take(surface),
-  handBack: (surface) => state.open?.desk.hold.handBack(surface),
-  personInput: (surface) => state.open?.desk.hold.personInput(surface),
+  // The machine's hold is the page's, whether a project is open or not.
+  holder: (surface) => (surface === "machine" ? machineHold.hold?.holder(surface) : state.open?.desk.hold.holder(surface)) ?? "agent",
+  take: async (surface) => (surface === "machine" ? machineHoldOf(await library()).take(surface) : state.open?.desk.hold.take(surface)),
+  handBack: async (surface) => (surface === "machine" ? machineHoldOf(await library()).handBack(surface) : state.open?.desk.hold.handBack(surface)),
+  personInput: async (surface) => (surface === "machine" ? machineHoldOf(await library()).personInput(surface) : state.open?.desk.hold.personInput(surface)),
   watch: (f) => { holdWatchers.add(f); return () => holdWatchers.delete(f); },
 });
 /**
@@ -275,7 +334,9 @@ async function projectFor(id, firstWords) {
     budget: budgetOf(h),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
     wrap: (tools, settings) => withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
-    plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
+    plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); },
+    // The person's Linux machine: each agent in a folder of its own under /workspace, Q in /workspace itself.
+    machine: machineTools(computerNow, { cwd: folderOf(named?.name) }) });
   const ai = Object.freeze({ ...agent, setTrust });
   return { id, name, space, ai, live, desk, library: openLibrary({ store: h.store, key: id }), get agent() { return box.agent; }, set agent(a) { box.agent = a; } };
 }
@@ -565,6 +626,8 @@ const panel = aside({
   library: () => libraryNow(),
   agentFile: (path) => branchFile(path),
   appView: { mount: (frame) => mountApp(frame) },
+  computer: computerNow,
+  attachDisplay,
   onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
 });
 $("aside-toggle").addEventListener("click", () => panel.toggle());
