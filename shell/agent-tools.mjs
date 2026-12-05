@@ -303,9 +303,11 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       return ["tool", {
         granted: caller.granted ? "yes" : "no", live: caller.live ? "yes" : "no", signed: caller.signed ? "yes" : "no", bound: caller.bound ? "yes" : "no",
         scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
-        effect: ["read", "write", "network"].includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
+        effect: ["read", "write", "network", "machine"].includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
         offline: session.offline ? "yes" : "no", tainted: session.tainted ? "yes" : "no",
         consent: caller.consent?.has?.(c.id) ? "fresh" : "none",
+        // Whether the person gave this caller their Linux machine (agent-machine.mjs): only the person's settings say so.
+        machine: caller.machine === true ? "yes" : "no",
       }];
     });
     const answers = await askAll(kernels, facts);

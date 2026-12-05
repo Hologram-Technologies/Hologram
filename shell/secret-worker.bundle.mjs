@@ -9549,7 +9549,7 @@ var FIELDS = Object.freeze({
   secret: ["principal", "action", "host", "consent"],
   model: ["grant", "pack", "privacy", "provider", "weights", "budget"],
   context: ["place", "ignored", "kind", "grant", "origin", "fetch", "size"],
-  tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent"],
+  tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent", "machine"],
   bridge: ["key", "signature", "nonce", "time", "session", "channel", "frame"],
   apply: ["principal", "action", "target", "base", "accept", "grant"],
   memo: ["inputs", "step", "source", "signed", "rederived"],

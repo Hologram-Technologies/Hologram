@@ -1035,7 +1035,7 @@ var init_agent_kernel = __esm({
       secret: ["principal", "action", "host", "consent"],
       model: ["grant", "pack", "privacy", "provider", "weights", "budget"],
       context: ["place", "ignored", "kind", "grant", "origin", "fetch", "size"],
-      tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent"],
+      tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent", "machine"],
       bridge: ["key", "signature", "nonce", "time", "session", "channel", "frame"],
       apply: ["principal", "action", "target", "base", "accept", "grant"],
       memo: ["inputs", "step", "source", "signed", "rederived"],
@@ -14244,11 +14244,13 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
         signed: caller.signed ? "yes" : "no",
         bound: caller.bound ? "yes" : "no",
         scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
-        effect: ["read", "write", "network"].includes(effectOf(c.name)) ? effectOf(c.name) : "other",
+        effect: ["read", "write", "network", "machine"].includes(effectOf(c.name)) ? effectOf(c.name) : "other",
         allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
         offline: session.offline ? "yes" : "no",
         tainted: session.tainted ? "yes" : "no",
-        consent: caller.consent?.has?.(c.id) ? "fresh" : "none"
+        consent: caller.consent?.has?.(c.id) ? "fresh" : "none",
+        // Whether the person gave this caller their Linux machine (agent-machine.mjs): only the person's settings say so.
+        machine: caller.machine === true ? "yes" : "no"
       }];
     });
     const answers = await askAll(kernels, facts);
@@ -17816,7 +17818,8 @@ function withNetTools(tools, { kernels, net, devices = () => [], acts = {}, priv
       allowed: ["read", "write", "network"].includes(caller.allowed) ? caller.allowed : "?",
       offline: tools.session?.offline ? "yes" : "no",
       tainted: tools.session?.tainted ? "yes" : "no",
-      consent: caller.consent?.has?.(c.id) ? "fresh" : "none"
+      consent: caller.consent?.has?.(c.id) ? "fresh" : "none",
+      machine: "no"
     }]));
     const ran = [];
     for (const [i, c] of mine.entries()) {

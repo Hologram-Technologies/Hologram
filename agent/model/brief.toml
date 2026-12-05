@@ -73,3 +73,12 @@ defect = "A helper is started when every slot is busy"
 file = "app/src/HolospaceBudget.lex.tex"
 find = "((event =? (budgetEventStart)) && (running <? cap))"
 replace = "((event =? (budgetEventStart)) && (running <=? cap))"
+
+# The machine as Q's computer (docs/Q-BOT-PHASE2.md): the tool word's machine class.
+
+[[defect]]
+guarantee = "HK-27"
+defect = "A caller the person never gave the Linux machine uses it"
+file = "app/src/HolospaceTool.lex.tex"
+find = "(if (toolRule12 request) then (toolAnswerEffectBeyondGrant)"
+replace = "(if (toolRule12 request) then (toolAnswerOk)"
