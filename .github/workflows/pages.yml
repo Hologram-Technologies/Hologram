@@ -348,6 +348,9 @@ jobs:
           mkdir -p _site/frame && cp -r frame/mount.mjs frame/published _site/frame/
           # Prism ID, which the homepage's account uses (account.mjs), at the path it is imported from.
           mkdir -p _site/frame/source/identity && cp -r frame/source/identity/prism-id.mjs _site/frame/source/identity/
+          # Hologram's own model, published by content (self.mjs, run by npm run precache), so the agents window opens
+          # Hologram itself from this origin with every file held to its label.
+          if [ -d self ]; then cp -r self _site/; fi
           # The default IDE of space.html, when the repository names one.
           if [ -f ide.json ]; then cp ide.json _site/; fi
           # One origin per holospace, when the shell is published at a domain that serves every subdomain.
