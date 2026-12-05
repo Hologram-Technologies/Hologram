@@ -52,7 +52,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const first = await tee([...args, ...files.map((name) => `test/${name}`)], cwd);
   const failed = failedTests(first.output);
   if (first.status === 0 || failed.length === 0) process.exit(first.status);
-  const held = files.filter((name) => failed.some((t) => t.file === `test/${name}` || readFileSync(`${cwd}test/${name}`, "utf8").includes(t.stem)));
+  const found = files.filter((name) => failed.some((t) => t.file === `test/${name}` || readFileSync(`${cwd}test/${name}`, "utf8").includes(t.stem)));
+  // A test whose name its file writes from a value (`${corpus.apps.length} registered apps`) is found in no file by
+  // its text: then every browser file is given, and the name pattern picks the test. Given no file at all, node --test
+  // ran every file under test/, helpers included, and failed the job on them.
+  const held = found.length ? found : files;
   console.log(`\n# ${failed.length} failed; run once more, by name: ${failed.map((t) => t.name).join(" | ")}`);
   const again = await tee([...args, ...failed.filter((t) => !t.file).map((t) => `--test-name-pattern=^${escape(t.name)}$`), ...held.map((name) => `test/${name}`)], cwd);
   const still = new Set(failedTests(again.output).map((t) => t.name));
