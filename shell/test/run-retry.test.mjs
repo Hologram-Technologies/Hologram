@@ -51,5 +51,17 @@ test("webkit: steady", () => { fs.appendFileSync("${count}", "s"); });\n`);
     try { status = await runWithRetry(["--test"], ["broken.test.mjs"], dir + sep); } finally { console.log = quiet; }
     assert.notEqual(status, 0, "failed twice: the run fails");
     assert.ok(existsSync(mark));
+
+    // A name built from a value is in no file as text (found by the session that stress-tested the IDE, on a flaky
+    // "opens every one of the ${n} registered apps"). The retry must still run from the test files, and never from
+    // no file: node --test given none would run everything under test/, this helper that throws among them.
+    const once = join(dir, "built-once").split(sep).join("/");
+    writeFileSync(join(dir, "test", "helper.mjs"), `throw new Error("a helper under test/ was run as a test");\n`);
+    writeFileSync(join(dir, "test", "built.test.mjs"), `import test from "node:test"; import assert from "node:assert"; import fs from "node:fs";
+const n = 27;
+test(\`webkit: opens all \${n} apps\`, () => { const first = !fs.existsSync("${once}"); fs.writeFileSync("${once}", "x"); assert.equal(first, false); });\n`);
+    console.log = () => {};
+    try { status = await runWithRetry(["--test"], ["built.test.mjs"], dir + sep); } finally { console.log = quiet; }
+    assert.equal(status, 0, "a test whose name is built from a value is found and passes on its retry");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
