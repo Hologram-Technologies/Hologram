@@ -43,7 +43,8 @@ test("webkit: steady", () => { fs.appendFileSync("${count}", "s"); });\n`);
     try { status = await runWithRetry(["--test"], ["flaky.test.mjs", "other.test.mjs"], dir + sep); } finally { console.log = quiet; }
     assert.equal(status, 0, "failed once, passed when run again");
     assert.ok(said.some((line) => line.includes("flaky test") && line.includes("webkit: flaky")), "named as flaky");
-    assert.equal(readFileSync(count, "utf8"), "so", "the steady test and the other file ran once, not again");
+    // The two files run beside each other, so which wrote first is no part of it: each wrote once.
+    assert.equal([...readFileSync(count, "utf8")].sort().join(""), "os", "the steady test and the other file ran once, not again");
 
     writeFileSync(join(dir, "test", "broken.test.mjs"), `import test from "node:test"; import assert from "node:assert";\ntest("webkit: broken", () => { assert.equal(1, 2); });\n`);
     console.log = () => {};
