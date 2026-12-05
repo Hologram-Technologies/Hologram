@@ -155,6 +155,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(redrawn.value, "half-typed");
       assert.equal(redrawn.focused, "agent-model-id");
       assert.equal(redrawn.drawn.created, 0, "nothing made again: the screen was changed in place");
+      // The health window: a version of the model that drops a form the panel answers does not hold. The page draws
+      // the last version that held again, says so, and keeps the failed one's label in a quarantine that survives a
+      // reload, so it is refused at once the next time.
+      const broken = await page.evaluate(async () => {
+        const { SURFACES } = await import("./ui-surfaces.mjs");
+        const { applyPatch } = await import("./surface.mjs");
+        const bad = applyPatch(SURFACES.AiSettingsSurface, { remove: "agent-key-form" });
+        const first = globalThis.panel.surface(bad);
+        const still = Boolean(document.getElementById("agent-key-form")) && document.getElementById("agent-model-id").value === "half-typed";
+        const said = document.getElementById("agent-status").textContent;
+        const again = globalThis.panel.surface(bad);
+        return { first, still, said, again, kept: JSON.parse(localStorage.getItem("hologram-ui-quarantine") ?? "[]").length };
+      });
+      assert.equal(broken.first.rolledBack, true);
+      assert.deepEqual(broken.first.missing, ["agent-key-form"]);
+      assert.ok(broken.still, "the screen is back as it was, with what the person typed");
+      assert.match(broken.said, /did not hold \(missing: agent-key-form\); it is back as it was/);
+      assert.deepEqual(broken.again, { refused: "quarantined" });
+      assert.equal(broken.kept, 1);
       assert.deepEqual(violations, []);
     } finally { await browser.close(); }
   });

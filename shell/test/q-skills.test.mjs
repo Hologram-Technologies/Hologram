@@ -62,7 +62,8 @@ test("skills: Q learns from a run whose checks passed, the person keeps it, and 
     const load = async (bytes) => { const file = join(disk, `loader-${Math.random()}.mjs`); await writeFile(file, bytes); return (await import(pathToFileURL(file).href)).default; };
     const h = await openHolospace({ base: root, fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: memoryBacking(), locks: null, reprove: pinnedReprover({ base: new URL("lean-kernel/", root), fetch: kernelFetch, load }) });
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${"c4".repeat(32)}"\n`) } });
-    const shell = project.shell({ toolchain: h.toolchain({ fetchBytes: mirrored, kernelFetch, host: await inProcessHost({ dir: join(disk, ".jobs") }) }) });
+    const toolchain = h.toolchain({ fetchBytes: mirrored, kernelFetch, host: await inProcessHost({ dir: join(disk, ".jobs") }) });
+    const shell = project.shell({ toolchain });
     const live = createVfs();
     live.fs.mkdir("/workspace", { recursive: true });
     live.fs.writeFile("/workspace/prism.project", `id = "${"c4".repeat(32)}"\n`);
@@ -78,11 +79,8 @@ test("skills: Q learns from a run whose checks passed, the person keeps it, and 
     });
     const board = openScoreboard(store);
 
-    // The app exists and is kept: prism-code init, promoted.
-    const setup = await sessionOn("setup");
-    replies.push(tools(["i1", "prism.init", { dir: "app", name: "habits" }]), say("Started."));
-    assert.equal((await setup.run("Start a habits app in app.")).calls[0].result.status, 0);
-    assert.equal((await setup.branch.promote({ accept: true })).answer, "apply");
+    // The app exists and is kept: the person's own init.
+    await personInit(h, toolchain, live, "app", "habits");
 
     // The first time: Q finds its way, a patch refused on the way, and checks the app.
     const first = await sessionOn("first");
@@ -142,3 +140,21 @@ test("skills: Q learns from a run whose checks passed, the person keeps it, and 
     assert.equal(withSkills.cost.checksPassed, without.cost.checksPassed, "and the same checks passed");
   } finally { await rm(disk, { recursive: true, force: true }); }
 });
+
+/**
+ * The app, begun as the home page begins one (agents.mjs projectFor): the person's own `init`, run by the shell in a
+ * project of its own, its files then put in the live tree. (An agent's own init is refused by HK-92's frozen core,
+ * which counts every template's bound files.)
+ */
+async function personInit(h, toolchain, live, dir, name) {
+  const { walk } = await import("../workspace.mjs");
+  const p = await h.project({ files: { "prism.project": new TextEncoder().encode(`id = "${"e5".repeat(32)}"\n`) } });
+  const ran = await p.shell({ toolchain }).run(`init . --name ${name}`, { out: () => {}, err: () => {} });
+  if (ran.status !== 0) throw new Error(`init: ${ran.status}`);
+  for (const e of await walk(p.workspace, { path: "", limit: 5000 })) {
+    if (e.dir || e.path === "prism.project") continue;
+    const at = `/workspace/${dir}/${e.path}`;
+    live.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
+    live.fs.writeFile(at, await p.workspace.readFile(e.path));
+  }
+}

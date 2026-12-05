@@ -289,7 +289,7 @@
   {
    "name": "agent",
    "holo": "kernels/holospace-agent-kernel.holo",
-   "blake3": "blake3:1a8cba321c28b0fd69147ec389dfd879c1b11553868e31182310a9c1eb44421f",
+   "blake3": "blake3:5dfe12335f1829f5bf64fd1e3774128c637a9d5b37f89be0a75b46e7aa4207a1",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -304,8 +304,8 @@
     },
     {
      "name": "HolospaceAgent",
-     "kappa": "blake3:b848351d1c0e96764a03103dca49b2a72665d727eb039fd4f9f4351a8542fc9a",
-     "linked": "blake3:a26fd3c9243f8a6a243b7cc71b0d3a38adf9b0fafca3bfea9863b062da5a20cf"
+     "kappa": "blake3:8ec46ebf2b664482b2746d84f82ccfc2e767b05ca029ee99ceca27154c72652d",
+     "linked": "blake3:a9eaa0efd826129f5cf91ff146afed0c0f1bdcc048acfec0c5aa82c27590fe92"
     },
     {
      "name": "HolospaceApply",
@@ -376,6 +376,16 @@
      "name": "HolospaceDelegateProofs",
      "kappa": "blake3:2313527565164d4c08a51b6eab9e8e6e7188a4622e73253d574ebc758e5af7d7",
      "linked": "blake3:065f14d3e59ab65e5c36cdb24136bb5266c7d097f36c0be45a6d6f348ead5af7"
+    },
+    {
+     "name": "HolospaceDoor",
+     "kappa": "blake3:6fb707ca68c2ab71ce8d23cf9be9ec21e66ac6c949e53b674efea793268e9f52",
+     "linked": "blake3:5f27b21b00220edbc26d6d7f997ad73c6e4635959e527ec942aac4a977beaf57"
+    },
+    {
+     "name": "HolospaceDoorProofs",
+     "kappa": "blake3:7340600a17196b4ddd8cf794d968c5bcab5af70edf91d4e68509b6a56a8b4c2f",
+     "linked": "blake3:38093e3e8b288b6772dd846d83c4e69977a5268df8cea56b7997037ad0c818f8"
     },
     {
      "name": "HolospaceEgress",

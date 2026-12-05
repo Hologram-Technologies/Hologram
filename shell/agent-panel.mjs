@@ -15,6 +15,7 @@ import { githubTarget } from "./prism-github.mjs";
 import { BRIDGE_PORT } from "./agent-bridge.mjs";
 import { renderSurface } from "./surface-render.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
+import { labelOf } from "./store.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 export { bridgeLink } from "./agent-bridge.mjs";
 
@@ -296,7 +297,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
 
   // What the model places and this module draws into: the regions of the screen.
   const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
-  const draw = (elements) => {
+  const put = (elements) => {
     const drawn = renderSurface(root, elements, { onAction: (line) => requests[line]?.() });
     for (const [id, nodes] of Object.entries(mounts)) {
       const region = root.querySelector(`[data-surface-id="${id}"]`);
@@ -305,6 +306,27 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     }
     $("agent-model-id")?.setAttribute("list", "agent-model-suggest");
     return drawn;
+  };
+  // A health window for live changes to this screen (docs/AGENTS-INSIDE.md section 8a): a new version of the model is
+  // drawn, then probed by this page, never by whoever wrote it. Every form it answers and every region it draws into
+  // must be there. If not, the last version that held is drawn again, and the one that failed is kept by its label in
+  // a quarantine that survives a reload, so it is never drawn again in this browser.
+  let held = surface;
+  const QUARANTINE = "hologram-ui-quarantine";
+  const quarantined = () => { try { return JSON.parse(localStorage.getItem(QUARANTINE) ?? "[]"); } catch { return []; } };
+  const labelOfSurface = (elements) => labelOf(new TextEncoder().encode(JSON.stringify(elements)));
+  const probe = () => [...Object.keys(submit), "agent-model-key", ...Object.keys(mounts).filter((id) => id !== "bridge" || bridgeSection.length)]
+    .filter((id) => !root.querySelector(`#${id}, [data-surface-id="${id}"]`));
+  const draw = (elements) => {
+    const label = labelOfSurface(elements);
+    if (quarantined().includes(label)) { tell("That version of this screen failed before; the screen stays as it is."); return { refused: "quarantined" }; }
+    let missing;
+    try { const drawn = put(elements); missing = probe(); if (!missing.length) { held = elements; return drawn; } }
+    catch (error) { missing = [String(error?.message ?? error)]; }
+    try { localStorage.setItem(QUARANTINE, JSON.stringify([...quarantined(), label].slice(-50))); } catch { /* the quarantine is kept for this page only */ }
+    put(held);
+    tell(`That change to this screen did not hold (missing: ${missing.join(", ")}); it is back as it was.`);
+    return { rolledBack: true, missing };
   };
   draw(surface);
   paint();

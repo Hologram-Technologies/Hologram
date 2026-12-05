@@ -1,0 +1,248 @@
+\begin{lexlean}{HolospaceDoor}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: doorReversibleYes, parameters: [], result: Nat, body: 0}
+
+definition{name: doorReversibleNo, parameters: [], result: Nat, body: 1}
+
+definition{name: doorCoreNo, parameters: [], result: Nat, body: 0}
+
+definition{name: doorCoreYes, parameters: [], result: Nat, body: 1}
+
+definition{name: doorPrincipalAgent, parameters: [], result: Nat, body: 0}
+
+definition{name: doorPrincipalPerson, parameters: [], result: Nat, body: 1}
+
+definition{name: doorConsentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: doorConsentFresh, parameters: [], result: Nat, body: 1}
+
+definition{name: doorChecksNone, parameters: [], result: Nat, body: 0}
+
+definition{name: doorChecksPassed, parameters: [], result: Nat, body: 1}
+
+definition{name: doorChecksFailed, parameters: [], result: Nat, body: 2}
+
+definition{name: doorAlternativeNone, parameters: [], result: Nat, body: 0}
+
+definition{name: doorAlternativeOffered, parameters: [], result: Nat, body: 1}
+
+definition{name: doorAnswerGo, parameters: [], result: Nat, body: 0}
+
+definition{name: doorAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: doorAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: DoorRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: reversible, type: Nat},
+    {name: core, type: Nat},
+    {name: principal, type: Nat},
+    {name: consent, type: Nat},
+    {name: checks, type: Nat},
+    {name: alternative, type: Nat}
+  ]
+}
+
+definition{
+  name: doorByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorParseReversible,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (doorReversibleYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (doorReversibleNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: doorParseCore,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (doorCoreNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (doorCoreYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: doorParsePrincipal,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (doorPrincipalAgent)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (doorPrincipalPerson)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: doorParseConsent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (doorConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (doorConsentFresh)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: doorParseChecks,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (doorChecksNone)) else (if (prim equal value 0x706173736564 : Bool) then (ctor Option.some [Nat] (doorChecksPassed)) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] (doorChecksFailed)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: doorParseAlternative,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (doorAlternativeNone)) else (if (prim equal value 0x6f666665726564 : Bool) then (ctor Option.some [Nat] (doorAlternativeOffered)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: doorSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: doorFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (doorByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (doorFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: doorDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option DoorRequest),
+  body: (let e : Nat := (doorFieldEnd s start (Foundation.Bytes::byteLength s)); (match (doorParseAlternative (doorSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DoorRequest])
+    | Option.some v6 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [DoorRequest] (record DoorRequest {reversible := v1, core := v2, principal := v3, consent := v4, checks := v5, alternative := v6})) else (ctor Option.none [DoorRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option DoorRequest),
+  body: (let e : Nat := (doorFieldEnd s start (Foundation.Bytes::byteLength s)); (match (doorParseChecks (doorSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DoorRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (doorDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [DoorRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option DoorRequest),
+  body: (let e : Nat := (doorFieldEnd s start (Foundation.Bytes::byteLength s)); (match (doorParseConsent (doorSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DoorRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (doorDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [DoorRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option DoorRequest),
+  body: (let e : Nat := (doorFieldEnd s start (Foundation.Bytes::byteLength s)); (match (doorParsePrincipal (doorSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DoorRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (doorDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [DoorRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option DoorRequest),
+  body: (let e : Nat := (doorFieldEnd s start (Foundation.Bytes::byteLength s)); (match (doorParseCore (doorSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DoorRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (doorDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [DoorRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option DoorRequest),
+  body: (let e : Nat := (doorFieldEnd s start (Foundation.Bytes::byteLength s)); (match (doorParseReversible (doorSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DoorRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (doorDecodeField2 s (e + 1) v1) else (ctor Option.none [DoorRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doorRule1,
+  parameters: [request : DoorRequest],
+  result: Bool,
+  body: (((project request core) =? (doorCoreYes)) && ((project request principal) =? (doorPrincipalAgent)))
+}
+
+definition{
+  name: doorRule2,
+  parameters: [request : DoorRequest],
+  result: Bool,
+  body: (((project request reversible) =? (doorReversibleYes)) && ((project request core) =? (doorCoreNo)))
+}
+
+definition{
+  name: doorRule3,
+  parameters: [request : DoorRequest],
+  result: Bool,
+  body: ((project request checks) =? (doorChecksFailed))
+}
+
+definition{
+  name: doorRule4,
+  parameters: [request : DoorRequest],
+  result: Bool,
+  body: ((project request consent) =? (doorConsentNone))
+}
+
+definition{
+  name: doorRule5,
+  parameters: [request : DoorRequest],
+  result: Bool,
+  body: (((project request checks) =? (doorChecksPassed)) && ((project request alternative) =? (doorAlternativeOffered)))
+}
+
+definition{
+  name: doorJudge,
+  parameters: [request : DoorRequest],
+  result: Nat,
+  body: (if (doorRule1 request) then (doorAnswerRefuse) else (if (doorRule2 request) then (doorAnswerGo) else (if (doorRule3 request) then (doorAnswerRefuse) else (if (doorRule4 request) then (doorAnswerAsk) else (if (doorRule5 request) then (doorAnswerGo) else (doorAnswerRefuse))))))
+}
+
+definition{
+  name: doorEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (doorAnswerGo)) then 0x676f else (if (code =? (doorAnswerAsk)) then 0x61736b else (if (code =? (doorAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: doorDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (doorDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (doorEncodeAnswer (doorJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

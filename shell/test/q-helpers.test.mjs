@@ -56,7 +56,6 @@ test("helpers: an explorer and a modeller; Q merges the modeller's checked LexLe
     const MODEL = "Write the module app/app/src/Greeting.lex.tex";
     const BREAK = "Write the module app/app/src/Broken.lex.tex";
     const scripts = {
-      "Start an app": [tools(["i", "prism.init", { dir: "app", name: "greet" }]), say("Started.")],
       "Split this across helpers": [
         tools(["s1", "agents.start", { role: "explorer", goal: EXPLORE }], ["s2", "agents.start", { role: "modeller", goal: `${MODEL}, then check it.` }], ["s3", "agents.start", { role: "modeller", goal: `${BREAK}, then check it.` }]),
         tools(["w", "agents.wait", {}]),
@@ -91,9 +90,7 @@ test("helpers: an explorer and a modeller; Q merges the modeller's checked LexLe
         model: { provider: featherless, grant: { model: "zai-org/GLM-5.3-Flash", secret: "featherless", providerClass: "standard" } }, settings: { allowed: "write", trust: "granted" },
         helperTools: (b) => agentTools({ kernels, branch: b, store, exec: execOf(b) }) });
     };
-    const setup = await sessionOn("setup");
-    assert.equal((await setup.run("Start an app in app.")).calls[0].result.status, 0);
-    assert.equal((await setup.branch.promote({ accept: true })).answer, "apply");
+    await personInit(h, toolchain, live, "app", "greet");
 
     const q = await sessionOn("q");
     const t0 = performance.now();
@@ -115,3 +112,21 @@ test("helpers: an explorer and a modeller; Q merges the modeller's checked LexLe
     console.log(`helpers: split, run, merged and checked in ${ms} ms (recorded model, pinned toolchain)`);
   } finally { await rm(disk, { recursive: true, force: true }); }
 });
+
+/**
+ * The app, begun as the home page begins one (agents.mjs projectFor): the person's own `init`, run by the shell in a
+ * project of its own, its files then put in the live tree. (An agent's own init is refused by HK-92's frozen core,
+ * which counts every template's bound files.)
+ */
+async function personInit(h, toolchain, live, dir, name) {
+  const { walk } = await import("../workspace.mjs");
+  const p = await h.project({ files: { "prism.project": new TextEncoder().encode(`id = "${"e5".repeat(32)}"\n`) } });
+  const ran = await p.shell({ toolchain }).run(`init . --name ${name}`, { out: () => {}, err: () => {} });
+  if (ran.status !== 0) throw new Error(`init: ${ran.status}`);
+  for (const e of await walk(p.workspace, { path: "", limit: 5000 })) {
+    if (e.dir || e.path === "prism.project") continue;
+    const at = `/workspace/${dir}/${e.path}`;
+    live.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
+    live.fs.writeFile(at, await p.workspace.readFile(e.path));
+  }
+}

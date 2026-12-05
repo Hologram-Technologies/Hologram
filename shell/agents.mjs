@@ -307,7 +307,14 @@ async function fromPanel(m) {
           if (bytes === null) await project.space.workspace.delete(f.path).catch(() => null);
           else await project.space.workspace.writeFile(f.path, typeof bytes === "string" ? enc.encode(bytes) : bytes);
         }
-        await door("ai.promote", { accept: true }).catch(() => null);
+        const kept = await door("ai.promote", { accept: true }).catch(() => null);
+        // Keeping is a two-way door: the panel offers Undo, which puts the files back as they were just before.
+        state.undo = kept?.undo ?? null;
+        post({ type: "kept", undo: Boolean(state.undo) });
+      } else if (m.type === "undoKeep" && state.undo) {
+        const undo = state.undo; state.undo = null;
+        await door("ai.undoPromote", { undo, accept: true }).catch(() => null);
+        post({ type: "kept", undo: false });
       }
       await review();
     } else if (m.type === "trust") { if (state.open) { await door("ai.trustProject", { trust: m.answer === true }).catch(() => null); await commands(); } }

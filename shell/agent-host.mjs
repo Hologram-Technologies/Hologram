@@ -70,8 +70,20 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
     }
     return out;
   };
+  // Undo a promote (a two-way door, HK-92): the live tree back to the one kept just before it, and each file the
+  // promote changed written back to the workspace (or removed), through its gated calls.
+  const undoPromote = async (undo, options) => {
+    const before = new Map([...walkLive()].map(([path, bytes]) => [path, bytes]));
+    const out = await s.branch.undoPromote(undo, options);
+    if (out.answer !== "apply") return out;
+    const after = walkLive();
+    for (const path of before.keys()) if (!after.has(path)) await workspace.delete(path).catch(() => null);
+    for (const [path, bytes] of after) if (before.get(path) !== bytes) await workspace.writeFile(path, bytes);
+    return out;
+  };
+  const walkLive = () => { const out = new Map(); const visit = (dir) => { for (const e of live.fs.readdir(dir, { withFileTypes: true })) { const at = `${dir}/${e.name}`; if (e.isDirectory()) visit(at); else out.set(at.slice(root.length + 1), live.fs.readFile(at)); } }; if (live.fs.exists(root)) visit(root); return out; };
   // `check` is the editor's LexLean (agent-lexlean.mjs editorCheck), over the person's own workspace, not the branch.
   // A skill the person keeps is written to the workspace too, as a promote writes, so it is there after a reload.
   const adoptLast = (o = {}) => s.adoptLast({ ...o, keep: (path, bytes) => workspace.writeFile(path, bytes) });
-  return { ai: Object.freeze({ ...s, adoptLast, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote }) }), live };
+  return { ai: Object.freeze({ ...s, adoptLast, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
 }

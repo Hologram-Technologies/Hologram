@@ -229,6 +229,13 @@ statement = "Where the model is the source, an agent writes only the model; what
 theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds"]
 
 [[id]]
+id = "HK-92"
+level = "build"
+suite = "holospace"
+statement = "A change that can be undone goes ahead at once; one that cannot waits for the person's fresh yes, with the host's own checks passed and a way that can be undone offered first; an agent never changes the frozen core"
+theorems = ["HolospaceDoorProofs.doorInv001Holds", "HolospaceDoorProofs.doorInv002Holds", "HolospaceDoorProofs.doorInv003Holds", "HolospaceDoorProofs.doorInv004Holds", "HolospaceDoorProofs.doorInv005Holds", "HolospaceDoorProofs.doorInv006Holds"]
+
+[[id]]
 id = "HK-79"
 level = "build"
 suite = "holospace"

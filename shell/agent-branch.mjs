@@ -11,8 +11,10 @@ import { createVfs } from "./vfs.mjs";
 import { labelOf } from "./store.mjs";
 import { ask } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
+import { decideDoor, isCore, projectName } from "./door.mjs";
 
 export const CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
+const LIVE_SCHEMA = "holospace/agent-live/1";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -78,6 +80,9 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (typeof path !== "string" || path.includes("\0") || path.split("/").some((p) => p === "..")) refuse("agent.path", `${JSON.stringify(path)} is not a path inside the workspace`);
     return path.startsWith(`${base}/`) ? path : `${base}/${path.replace(/^\/+/, "")}`;
   };
+  // The Prism project that holds a path (its folder, "" for the workspace) and that project's name, read from the branch.
+  const projectOf = (rel) => { const parts = rel.split("/"); for (let i = parts.length - 1; i >= 0; i -= 1) { const dir = parts.slice(0, i).join("/"); if (projects.has(dir)) return dir; } return null; };
+  const nameOf = (dir) => { const at = full(dir ? `${dir}/prism.toml` : "prism.toml"); return vfs.fs.exists(at) ? projectName(dec.decode(vfs.fs.readFile(at))) : null; };
   /** An agent's change to its own branch: apply word, then the write. `expect` is the checkpoint the agent read, if it says one. */
   async function change(kind, path, bytes, expect) {
     // The model is the source (HK-71): where the tree holds a Prism project, an agent writes only the model, and what
@@ -87,6 +92,12 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     projects ??= prismProjects(filesOf(vfs, root));
     const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal: "agent", mode: projects.size ? "modelfirst" : "open" });
     if (said !== "write") refuse("agent.source", sourceKind(rel, projects) === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : `${rel} is outside the model: where the model is the source, an agent writes only the model`, { answer: said });
+    // Hologram's frozen core (HK-92 door): an agent never changes its kernel words or a template's bound files, even
+    // on its own branch. Such a change is a person's, proposed as its own pull request.
+    if (isCore(rel, projectOf, nameOf)) {
+      const door = await decideDoor(kernels, { reversible: "yes", core: "yes", principal: "agent", consent: "none", checks: "none", alternative: "none" });
+      if (door !== "go") refuse("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
+    }
     const head = points.length ? points[points.length - 1].label : null;
     const answer = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === undefined || expect === head ? "current" : "stale", accept: "none", grant: "none" });
     if (answer === "conflict") refuse("agent.conflict", `the branch moved past ${expect}; read it again`, { answer });
@@ -148,6 +159,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const answer = await ask(kernels, "apply", { principal: "agent", action: "promote", target: "live", base: current, accept: accept ? "yes" : "none", grant: grant ? "promote" : "none" });
     if (answer !== "apply") return { answer, changes: [] };
     const changes = diff().filter((c) => only === null || only.includes(c.path));
+    // A promote is a two-way door: the live tree as it was just before is kept by its label, so Undo puts it back.
+    const undo = await keepLive();
     for (const c of changes) {
       const at = full(c.path);
       if (c.change === "deleted") { if (live.fs.exists(at)) live.fs.rm(at); continue; }
@@ -155,14 +168,47 @@ export async function openBranch({ kernels, store, live, session, root = "/works
       if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
       live.fs.writeFile(at, vfs.fs.readFile(at));
     }
-    return { answer, changes };
+    return { answer, changes, undo };
+  }
+
+  /** The live tree under `root`, every file kept in the store, and a record naming each by its label: the undo of a promote. */
+  async function keepLive() {
+    const files = filesOf(live, root);
+    const { label: tree, listing } = treeLabelOf(files, known);
+    for (const bytes of files.values()) await store.putBlob(bytes);
+    const { label } = await store.putBlob(enc.encode(canonical({ schema: LIVE_SCHEMA, session, tree, files: listing })));
+    await store.setTag(repository, `live-${tree.slice(-16)}`, label);
+    return label;
+  }
+
+  /**
+   * Undo a promote: the live tree back to the one kept just before it (`label`, from promote), exactly. The person asks
+   * (`accept`); the door word sees a two-way door, and the apply word a promote of the person's. Gives { answer, restored }.
+   */
+  async function undoPromote(label, { accept = false } = {}) {
+    const door = await decideDoor(kernels, { reversible: "yes", core: "no", principal: "person", consent: accept ? "fresh" : "none", checks: "none", alternative: "none" });
+    if (door !== "go") return { answer: door, restored: 0 };
+    const answer = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });
+    if (answer !== "apply") return { answer, restored: 0 };
+    const record = JSON.parse(dec.decode(await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`)));
+    if (record.schema !== LIVE_SCHEMA) refuse("agent.undo", `${label} is not a live tree kept by a promote`);
+    for (const path of filesOf(live, root).keys()) if (!(path in record.files)) live.fs.rm(full(path));
+    let restored = 0;
+    for (const [path, blob] of Object.entries(record.files)) {
+      const bytes = await store.getBlob(blob) ?? refuse("store.missing", `${blob} is not in the store`);
+      const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
+      if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
+      live.fs.writeFile(at, bytes);
+      restored += 1;
+    }
+    return { answer, restored };
   }
 
   return Object.freeze({
     vfs, base: base.label, repository,
     write: (path, bytes, { expect } = {}) => change("write", path, bytes, expect),
     remove: (path, { expect } = {}) => change("remove", path, null, expect),
-    checkpoint, restore, diff, promote,
+    checkpoint, restore, diff, promote, undoPromote,
     checkpoints: () => points.slice(),
   });
 }
