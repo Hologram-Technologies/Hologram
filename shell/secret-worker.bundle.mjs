@@ -9384,7 +9384,71 @@ var refuse2 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
 var KEPT_ANSWERS = 512;
-var WORDS = Object.freeze({ launchVerdict: "verdict", admission: "admission", isolation: "isolation", capabilityGate: "gate", lifecycle: "lifecycle", ideBoundary: "ide", programImports: "imports", process: "process", command: "command", commandLine: "line", routing: "route", start: "start", blocking: "blocking", builtin: "builtin", semver: "semver", resolve: "resolve", tree: "tree", install: "install", egress: "egress", secret: "secret", model: "model", context: "context", tool: "tool", bridge: "bridge", apply: "apply", memo: "memo", toolchain: "toolchain", hunk: "hunk", ghost: "ghost", instruct: "instruct", exec: "exec", taint: "taint", index: "index", claim: "claim", remember: "remember", weights: "weights", review: "review", policy: "policy", delegate: "delegate", source: "source" });
+var WORDS = Object.freeze({
+  launchVerdict: "verdict",
+  admission: "admission",
+  isolation: "isolation",
+  capabilityGate: "gate",
+  lifecycle: "lifecycle",
+  ideBoundary: "ide",
+  programImports: "imports",
+  process: "process",
+  command: "command",
+  commandLine: "line",
+  routing: "route",
+  start: "start",
+  blocking: "blocking",
+  builtin: "builtin",
+  semver: "semver",
+  resolve: "resolve",
+  tree: "tree",
+  install: "install",
+  substitute: "substitute",
+  egress: "egress",
+  secret: "secret",
+  model: "model",
+  context: "context",
+  tool: "tool",
+  bridge: "bridge",
+  apply: "apply",
+  memo: "memo",
+  toolchain: "toolchain",
+  hunk: "hunk",
+  ghost: "ghost",
+  instruct: "instruct",
+  exec: "exec",
+  taint: "taint",
+  index: "index",
+  claim: "claim",
+  remember: "remember",
+  weights: "weights",
+  review: "review",
+  policy: "policy",
+  delegate: "delegate",
+  ingest: "ingest",
+  extract: "extract",
+  ground: "ground",
+  cite: "cite",
+  publish: "publish",
+  curate: "curate",
+  source: "source",
+  door: "door",
+  extend: "extend",
+  improve: "improve",
+  peer: "peer",
+  carry: "carry",
+  serve: "serve",
+  flow: "flow",
+  reach: "reach",
+  voice: "voice",
+  turn: "turn",
+  relay: "relay",
+  place: "place",
+  hear: "hear",
+  speak: "speak",
+  end: "end",
+  manner: "manner"
+});
 var kappa3 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
 async function openKernels({ holoBytes, pin, sha256: second = null, vectors = null, onDemand = [] }) {
   const loaded = await loadKernels({ holoBytes, pin, sha256: second, onDemand });
@@ -9499,9 +9563,26 @@ var FIELDS = Object.freeze({
   review: ["action", "target", "effect"],
   policy: ["signer", "signature", "change"],
   delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"],
-  source: ["path", "principal", "mode"]
+  ingest: ["source", "ignored", "kind", "format", "parser", "size"],
+  extract: ["extractor", "privacy", "budget", "consent"],
+  ground: ["cites", "held", "found", "by", "origin"],
+  cite: ["refs", "held", "quote", "base"],
+  publish: ["host", "privacy", "sealed", "consent"],
+  curate: ["principal", "consent", "action"],
+  source: ["path", "principal", "mode"],
+  door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
+  extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
+  improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+  voice: ["principal", "action", "engine", "privacy", "consent"],
+  turn: ["state", "event"],
+  relay: ["step", "mark", "waiting", "text"],
+  place: ["engine", "gpu", "canary"],
+  hear: ["device", "opened"],
+  speak: ["threads", "check"],
+  end: ["quiet", "sounds"],
+  manner: ["cue", "loaded"]
 });
-var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], source: ["write"] });
+var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
 var WORD = /^[a-z]+$/;
 var refuse3 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });

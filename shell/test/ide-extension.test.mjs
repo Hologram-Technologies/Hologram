@@ -53,7 +53,7 @@ function fakeVscode(channel) {
     DiagnosticSeverity: { Error: 0, Warning: 1 },
     languages: { registerCodeLensProvider: (s, p) => { providers.lens = p; return {}; }, registerInlineCompletionItemProvider: (s, p) => { providers.inline = p; return {}; },
       createDiagnosticCollection: () => { const held = new Map(); providers.problems = held; return { set: (uri, items) => held.set(uri.path, items), delete: (uri) => held.delete(uri.path), dispose() {} }; },
-      getDiagnostics: (uri) => { const d = { range: { start: { line: 1 } }, severity: 0, message: "b is never read" }; return uri ? [d] : [[{ scheme: "file", path: "/workspace/app/main.js" }, [d]]]; } },
+      getDiagnostics: (uri) => { const d = { range: { start: { line: 1 } }, severity: 0, message: "b is never read" }; return uri ? [d] : [[{ scheme: "file", path: "/workspace/app/Main.lex.tex" }, [d]]]; } },
     window: {
       activeTextEditor: editor, registerWebviewViewProvider: (id, p) => { providers.view = p; return {}; },
       onDidChangeActiveTextEditor: (f) => { (providers.active ??= []).push(f); return {}; },
@@ -77,7 +77,9 @@ async function world(replies) {
   await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
   const live = createVfs();
   live.fs.mkdir("/workspace/app", { recursive: true });
-  live.fs.writeFile("/workspace/app/main.js", "const a = 1;\nconst b = 2;\nconst c = 3;\n");
+  // The person's manifest: a Prism project, where an agent writes LexLean modules and nothing else (HK-71).
+  live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"app\"\n");
+  live.fs.writeFile("/workspace/app/Main.lex.tex", "const a = 1;\nconst b = 2;\nconst c = 3;\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "ext" });
   const s = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), session: "ext", model: { provider: anthropic, grant: { model: "m", secret: "anthropic", providerClass: "standard" } } });
@@ -98,7 +100,7 @@ async function world(replies) {
 
 test("Tab: ghost text when the document and cursor are where they were; nothing when the document moved", async () => {
   const w = await world([text("4;"), text("5;")]);
-  const doc = { uri: { scheme: "file", path: "/workspace/app/main.js" }, version: 1, getText: () => "const d = ", offsetAt: () => 10 };
+  const doc = { uri: { scheme: "file", path: "/workspace/app/Main.lex.tex" }, version: 1, getText: () => "const d = ", offsetAt: () => 10 };
   w.editor.document = doc; w.editor.selection = { active: { line: 0 } };
   const token = { isCancellationRequested: false };
   const items = await w.providers.inline.provideInlineCompletionItems(doc, { line: 0, character: 10 }, {}, token);
@@ -112,13 +114,13 @@ test("Tab: ghost text when the document and cursor are where they were; nothing 
 });
 
 test("review: the panel's send runs the agent with a checkpoint first; Keep and Undo per hunk reach the live tree and the branch", async () => {
-  const w = await world([tool("t1", "write_file", { path: "app/main.js", content: "const a = 10;\nconst b = 2;\nconst c = 30;\n" }), text("Changed a and c.")]);
+  const w = await world([tool("t1", "write_file", { path: "app/Main.lex.tex", content: "const a = 10;\nconst b = 2;\nconst c = 30;\n" }), text("Changed a and c.")]);
   const posted = [];
   const webview = { options: {}, cspSource: "vscode-resource:", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { webview.receive = f; } };
   w.providers.view.resolveWebviewView({ webview });
   assert.match(webview.html, /Content-Security-Policy/);
   assert.match(webview.html, /script-src 'nonce-[0-9a-f]{32}'/);
-  await webview.receive({ type: "send", id: 1, text: "Make a and c bigger", mode: "agent", context: ["app/main.js"] });
+  await webview.receive({ type: "send", id: 1, text: "Make a and c bigger", mode: "agent", context: ["app/Main.lex.tex"] });
   const streamed = posted.filter((m) => m.type === "stream");
   // After each request to the model, how full its window was (the context ring) is told too.
   assert.deepEqual(streamed.map((m) => m.kind), ["tool", "context", "calls", "text", "context"], "the tool call, its result, then the answer's text, as they happened");
@@ -127,14 +129,14 @@ test("review: the panel's send runs the agent with a checkpoint first; Keep and 
   assert.equal(done.result.answer, "Changed a and c.");
   assert.equal(done.checkpoint, 0, "a checkpoint was kept before the request");
   assert.equal(w.context.get("holospace.reviewing"), true);
-  assert.ok(w.shown.some((x) => x.diff && /holospace-branch:\/workspace\/app\/main.js/.test(x.diff[1])), "the diff is opened");
-  const lenses = w.providers.lens.provideCodeLenses({ uri: { scheme: "holospace-branch", path: "/workspace/app/main.js" } });
+  assert.ok(w.shown.some((x) => x.diff && /holospace-branch:\/workspace\/app\/Main.lex.tex/.test(x.diff[1])), "the diff is opened");
+  const lenses = w.providers.lens.provideCodeLenses({ uri: { scheme: "holospace-branch", path: "/workspace/app/Main.lex.tex" } });
   assert.deepEqual(lenses.map((l) => l.command.title), ["Keep ⌃⇧Y", "Undo ⌃N", "Keep ⌃⇧Y", "Undo ⌃N"]);
   await w.commands.get("holospace.keepHunk")(...lenses[0].command.arguments);
-  assert.equal(dec.decode(w.live.fs.readFile("/workspace/app/main.js")), "const a = 10;\nconst b = 2;\nconst c = 3;\n");
-  const again = w.providers.lens.provideCodeLenses({ uri: { scheme: "holospace-branch", path: "/workspace/app/main.js" } });
+  assert.equal(dec.decode(w.live.fs.readFile("/workspace/app/Main.lex.tex")), "const a = 10;\nconst b = 2;\nconst c = 3;\n");
+  const again = w.providers.lens.provideCodeLenses({ uri: { scheme: "holospace-branch", path: "/workspace/app/Main.lex.tex" } });
   await w.commands.get("holospace.undoHunk")(...again[1].command.arguments);
-  assert.equal(dec.decode(w.branch.vfs.fs.readFile("/workspace/app/main.js")), "const a = 10;\nconst b = 2;\nconst c = 3;\n");
+  assert.equal(dec.decode(w.branch.vfs.fs.readFile("/workspace/app/Main.lex.tex")), "const a = 10;\nconst b = 2;\nconst c = 3;\n");
   assert.equal(w.context.get("holospace.reviewing"), false, "nothing left to review");
 });
 
@@ -143,7 +145,7 @@ test("Ask mode answers without touching any file", async () => {
   const posted = [];
   const webview = { options: {}, cspSource: "x", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { webview.receive = f; } };
   w.providers.view.resolveWebviewView({ webview });
-  await webview.receive({ type: "send", id: 1, text: "What does main.js do?", mode: "ask", context: ["app/main.js"] });
+  await webview.receive({ type: "send", id: 1, text: "What does Main.lex.tex do?", mode: "ask", context: ["app/Main.lex.tex"] });
   assert.equal(posted.find((m) => m.type === "answer").result.answer, "It sets a, b and c.");
   assert.deepEqual(w.branch.diff(), []);
 });
@@ -162,18 +164,18 @@ test("@ mentions from the panel: lines of a file and the IDE's problems reach th
   const posted = [];
   const webview = { options: {}, cspSource: "x", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { webview.receive = f; } };
   w.providers.view.resolveWebviewView({ webview });
-  await webview.receive({ type: "send", id: 1, text: "Why the warning?", mode: "ask", context: [{ file: "app/main.js", lines: [2, 2] }, { problems: true }, { folder: "app" }] });
+  await webview.receive({ type: "send", id: 1, text: "Why the warning?", mode: "ask", context: [{ file: "app/Main.lex.tex", lines: [2, 2] }, { problems: true }, { folder: "app" }] });
   assert.equal(posted.find((m) => m.type === "answer")?.result.answer, "b is unused.", JSON.stringify(posted.filter((m) => m.type === "error")));
   const prompt = w.sent.join("");
-  assert.match(prompt, /app\/main\.js:2-2/);
-  assert.match(prompt, /app\/main\.js:2: error: b is never read/);
+  assert.match(prompt, /app\/Main\.lex\.tex:2-2/);
+  assert.match(prompt, /app\/Main\.lex\.tex:2: error: b is never read/);
   assert.ok(!prompt.includes("sk-live"), "the folder's .env never reaches the prompt");
 });
 
 /** A document as the editor holds it: its text, version and lines. */
 function docOf(text, version = 1) {
   const doc = {
-    uri: { scheme: "file", path: "/workspace/app/main.js" }, version, text,
+    uri: { scheme: "file", path: "/workspace/app/Main.lex.tex" }, version, text,
     get lineCount() { return doc.text.split("\n").length; },
     lineAt: (n) => ({ text: doc.text.split("\n")[n] }),
     getText: (range) => {

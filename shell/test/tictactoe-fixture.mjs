@@ -1,5 +1,6 @@
 // The tic-tac-toe app the 1.16 and 2.10 tests build: its LexLean model (a move is legal only to an empty square,
-// proved for every square), its feature, its acceptance vectors, and the files an agent writes over `prism-code init`.
+// proved for every square), its feature, its acceptance vectors, and the files written over `prism-code init`: the
+// LexLean module is the agent's, the registers (the ID and its scenario) are the person's (HK-71).
 import assert from "node:assert/strict";
 
 // The model the agent writes: a move is legal only to an empty square on the board, proved for every square.
@@ -59,7 +60,10 @@ const FEATURE = `Feature: app
 const OLD_VECTORS = "acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x68656c6c6f, response := 0x68656c6c6f}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))";
 const NEW_VECTORS = "acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e34, response := 0x6c6567616c}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e582e2e2e2e34, response := 0x696c6c6567616c}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))";
 
-/** The files the agent writes over what init wrote. `broken`: the legality rule forgets the square must be empty. */
+/** The paths of `tictactoe`'s files that are registers: the person writes them, an agent is refused. */
+export const REGISTERS = Object.freeze(["app/model/ids.toml", "app/features/suites/app.feature"]);
+
+/** The files written over what init wrote. `broken`: the legality rule forgets the square must be empty. */
 export function tictactoe(model, ids, broken) {
   const start = model.indexOf("definition{\n  name: dispatch,"), end = model.indexOf("definition{\n  name: application,");
   assert.ok(start > 0 && end > start && model.includes(OLD_VECTORS), "the starter, as init writes it");

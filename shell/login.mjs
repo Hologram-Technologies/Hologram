@@ -161,13 +161,26 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   // desktop itself, as a computer does: a first visit and a guest see it clear, and someone who has been here before
   // gets back the windows they left. Q is a click or a key away.
   const HOME = "assistant";
+  // The sign-in screen, as a computer shows it: someone this device knows sees their own name and signs in with one
+  // press (their fingerprint, face or PIN); anyone else sees HOLOGRAM and makes an account, or goes on as a guest.
   const cta = () => {
-    $("cta-login").textContent = state.signedIn ? "Open Hologram" : "Log in";
+    const known = !state.signedIn ? account.saved() : null;
+    $("cta-login").textContent = state.signedIn ? "Open Hologram" : known ? "Sign in" : "Log in";
     $("cta-guest").hidden = state.signedIn;
+    const who = $("who-name");
+    if (who) {
+      who.hidden = !known;
+      who.textContent = known?.name ?? "";
+      document.querySelector(".login .wordmark")?.toggleAttribute("hidden", Boolean(known));
+      who.textContent = known ? `Welcome back, ${known.name}` : "";
+      $("who-sub").hidden = !known;
+      $("who-sub").textContent = known ? "Sign in with your fingerprint, face or PIN." : "";
+    }
   };
   $("cta-login").addEventListener("click", () => {
     if (state.signedIn) { openApp(HOME); return; }
-    show(account.saved() ? "unlock" : "new");
+    if (account.saved()) { show("unlock"); $("login-unlock").click(); return; }
+    show("new");
   });
   // Pricing's Community tier starts the same way as Log in.
   $("tier-free").addEventListener("click", () => { try { $("pricing").hidePopover(); } catch { /* closed */ } $("cta-login").click(); });

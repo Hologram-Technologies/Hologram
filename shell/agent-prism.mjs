@@ -4,7 +4,8 @@
 // (toolchain-pin.mjs), in a holospace's workspace. An agent's files are on its branch, so each line runs in a project
 // holospace that holds the branch's files: before a line, the branch's files are written there (one change); after
 // it, what the verb wrote (init's template, build's holo and CONFORMANCE.md, a re-locked lexlean.lock) comes back to
-// the branch as the agent's writes, through the apply word. The live tree is never touched here.
+// the branch as the pinned toolchain's writes (HK-71: an agent writes only LexLean modules, so a template's manifest,
+// registers and page are the toolchain's), through the source and apply words. The live tree is never touched here.
 import { filesOf } from "./agent-branch.mjs";
 
 const dec = new TextDecoder();
@@ -25,10 +26,13 @@ const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => x ==
 
 /**
  * `project` is a holospace project (holospace.project()) and `shell` its Prism shell with the toolchain attached.
- * Gives exec(line) -> { status, out, err } for agentTools.
+ * Gives exec(line, { verb }) -> { status, out, err } for agentTools. `verb`: the line is one of prism-code's verbs, as
+ * agentTools words it; what it wrote is then the pinned toolchain's. Any other line (run_command) is the agent's own,
+ * and what it wrote is the agent's write: one the source word refuses is taken back out of the project, and the
+ * refusal is the line's answer.
  */
 export function prismExec({ project, shell, branch, root = "/workspace" }) {
-  return async function exec(line) {
+  return async function exec(line, { verb = false } = {}) {
     const mine = filesOf(branch.vfs, root);
     const theirs = await workspaceFiles(project.workspace);
     const changed = [...mine].filter(([path, bytes]) => !same(theirs.get(path), bytes));
@@ -36,14 +40,20 @@ export function prismExec({ project, shell, branch, root = "/workspace" }) {
     const out = [], err = [];
     const result = await shell.run(line, { out: (b) => out.push(dec.decode(b)), err: (b) => err.push(dec.decode(b)) });
     const after = await workspaceFiles(project.workspace);
-    // A project's prism.toml first: the files of a project init just made are the model of that project (HK-71).
+    // A project's prism.toml first, so the rest of what init made is classed inside that project (HK-71).
     const order = [...after].sort(([a], [b]) => (b === "prism.toml" || b.endsWith("/prism.toml")) - (a === "prism.toml" || a.endsWith("/prism.toml")));
+    let refused = null;
     for (const [path, bytes] of order) {
       if (path.split("/").some((p) => p === ".prism" || p === ".lexlean" || p === ".lake")) continue; // build output stays in the project
-      // What the verb wrote is the toolchain's: init's template among it (agent-branch.mjs lets it create a new
-      // project's bound files, and nothing more).
-      if (!same(mine.get(path), bytes)) await branch.write(path, bytes, { by: "toolchain" });
+      if (same(mine.get(path), bytes)) continue;
+      try { await branch.write(path, bytes, { principal: verb ? "toolchain" : "agent" }); } catch (error) {
+        if (error?.code !== "agent.source") throw error;
+        // Not on the branch, so not in the project either: a later verb would bring it back as its own.
+        if (mine.has(path)) await project.workspace.writeFile(path, mine.get(path)); else await project.workspace.delete(path);
+        refused ??= error;
+      }
     }
+    if (refused) throw refused;
     return { status: result.status, out: out.join(""), err: err.join("") };
   };
 }

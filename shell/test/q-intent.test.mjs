@@ -22,7 +22,7 @@ import { featherless } from "../agent-providers.mjs";
 import { createMemo } from "../agent-memo.mjs";
 import { agentSession } from "../agent-session.mjs";
 import { measure, openScoreboard } from "../agent-scoreboard.mjs";
-import { intentFiles } from "./q-intent-fixture.mjs";
+import { intentCalls } from "./q-intent-fixture.mjs";
 import { kernels } from "./helpers.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
@@ -50,7 +50,7 @@ test("one intent to a proved app, spec first until built; a skill measured on a 
     await personInit(h, toolchain, live, "app", "greet");
     const store = h.store;
     const read = (path) => dec.decode(live.fs.readFile(`/workspace/${path}`));
-    const template = () => ({ ids: read("app/model/ids.toml"), feature: read("app/features/suites/app.feature"), toml: read("app/app/lexlean.toml") });
+    const template = () => ({ app: read("app/app/src/App.lex.tex") });
     const writes = (files, tag) => Object.entries(files).map(([path, content], i) => [`${tag}${i}`, "write_file", { path, content }]);
 
     const scripts = [];
@@ -66,7 +66,7 @@ test("one intent to a proved app, spec first until built; a skill measured on a 
     const sessionOn = async (name, settings = {}) => {
       const branch = await openBranch({ kernels, store, live, session: name });
       let made = null;
-      const exec = async (line) => (await (made ??= (async () => { projects += 1; const p = await h.project({ files: { "prism.project": enc.encode(`id = "${projects.toString(16).padStart(2, "0").repeat(32)}"\n`) } }); return prismExec({ project: p, shell: p.shell({ toolchain }), branch }); })()))(line);
+      const exec = async (line, options) => (await (made ??= (async () => { projects += 1; const p = await h.project({ files: { "prism.project": enc.encode(`id = "${projects.toString(16).padStart(2, "0").repeat(32)}"\n`) } }); return prismExec({ project: p, shell: p.shell({ toolchain }), branch }); })()))(line, options);
       return agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store, exec }), memo: createMemo({ kernels }), session: name,
         model: { provider: featherless, grant: { model: "zai-org/GLM-5.3-Flash", secret: "featherless", providerClass: "standard" } }, settings: { allowed: "write", trust: "granted", selfImprove: true, ...settings } });
     };
@@ -75,7 +75,7 @@ test("one intent to a proved app, spec first until built; a skill measured on a 
     // 1. One intent. The model writes the spec and the model, says it is done, and is prompted on until build passes.
     const INTENT = "Make a greeting app: its greeting count is one, proved.";
     scripts.push({ key: INTENT, replies: [
-      () => tools(...writes(intentFiles(template(), "Greeting", "GREET"), "w")),
+      () => tools(...intentCalls(template(), "Greeting", "GREET", "w")),
       () => say("Wrote the spec and the model."),
       () => tools(["b1", "prism.build", { dir: "app" }]),
       () => say("Built: GREET-01 is proved by Lean's kernel."),
@@ -93,7 +93,7 @@ test("one intent to a proved app, spec first until built; a skill measured on a 
     // 2. Q proposes a skill from that run.
     scripts.push({ key: "Make it a skill you can run again", replies: [() => say(JSON.stringify({ name: "CountAppSkill", when: "An app whose one capability is a count of one, proved", words: ["count", "one"], vars: { name: "Greeting", lower: "greeting", id: "GREET" }, fits: ["Make a farewell app: its farewell count is one, proved."], not: ["Rename the app"] }))] });
     const proposal = await first.learn({ goal: INTENT, calls: one.out.calls });
-    assert.deepEqual(proposal.skill.steps.map((st) => st.tool), ["write_file", "write_file", "write_file", "write_file", "prism.build"]);
+    assert.deepEqual(proposal.skill.steps.map((st) => st.tool), ["write_file", "prism.register", "prism.build"]);
 
     // 3. Measured on a task held out from Q: run without the skill and with it on trial, each on a fresh branch.
     const HELD = "Make a welcome app: its welcome count is one, proved.";
@@ -101,7 +101,7 @@ test("one intent to a proved app, spec first until built; a skill measured on a 
       const s = await sessionOn(`held-${skill ? "with" : "without"}`, { trialSkill: skill });
       scripts.push({ key: task, when: (body) => JSON.stringify(body.messages[0]).includes(skill ? "CountAppSkill" : "Build from the person's intent") && (!!skill === JSON.stringify(body.messages[0]).includes("CountAppSkill")), replies: skill
         ? [() => tools(["k1", "skill.run", { name: "CountAppSkill", vars: { name: "Welcome", lower: "welcome", id: "WELCOME" } }]), () => say("Built with CountAppSkill.")]
-        : [() => tools(...writes(intentFiles(template(), "Welcome", "WELCOME"), "x")), () => tools(["b2", "prism.build", { dir: "app" }]), () => say("Built.")] });
+        : [() => tools(...intentCalls(template(), "Welcome", "WELCOME", "x")), () => tools(["b2", "prism.build", { dir: "app" }]), () => say("Built.")] });
       return s.run(task, { until: "built" });
     };
     // Planted defect: the task Q learned from is no held-out task (Q has seen it), and the improve word refuses.

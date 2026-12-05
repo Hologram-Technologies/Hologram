@@ -1,5 +1,6 @@
 // docs/CURSOR-PARITY.md 1.16, the acceptance test: an agent, given "a tic-tac-toe app whose moves are proved legal",
-// runs prism-code's init, writes LexLean, sees the build fail, fixes the model, builds, replays the vectors, verifies
+// runs prism-code's init (whose template is the pinned toolchain's write), writes LexLean and only LexLean (the ID and
+// its scenario are registered by the person; the agent's own writes of them are refused), sees the build fail, fixes the model, builds, replays the vectors, verifies
 // and runs two moves, all through the agent loop (agent-session.mjs: every model call through the model word, every
 // tool through the tool word, every write on the agent's branch). The model's turns are recorded (no network); the
 // toolchain is the pinned release, with Lean's kernel proving in this process. The holo it builds is the one
@@ -30,7 +31,7 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const root = new URL("../", import.meta.url);
 
-import { tictactoe } from "./tictactoe-fixture.mjs";
+import { REGISTERS, tictactoe } from "./tictactoe-fixture.mjs";
 
 const sse = (events) => events.map((d) => `event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`).join("");
 const start = { type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } };
@@ -58,10 +59,18 @@ test("1.16: an agent builds a tic-tac-toe app whose moves are proved legal, fail
     let artifact = null;
     const built = () => artifact;
 
+    const registers = {};
+    const personWrites = (path, text) => branch.vfs.fs.writeFile(`/workspace/${path}`, text);
     // The model's turns, recorded: each written from what the agent has on its branch when it is asked.
     const turns = [
       () => reply([["t1", "prism.init", { dir: "app", name: "tictactoe" }]], "I'll start the app with prism-code init."),
-      () => reply(Object.entries(tictactoe(read("app/app/src/App.lex.tex"), read("app/model/ids.toml"), true)).map(([path, content], i) => [`w${i}`, "write_file", { path, content }]).concat([["b1", "prism.build", { dir: "app" }]]), "The model: a move is legal on the board's squares."),
+      () => {
+        const files = tictactoe(read("app/app/src/App.lex.tex"), read("app/model/ids.toml"), true);
+        // The person registers the capability (the ID, the theorem that proves it, its scenario) on the branch the
+        // agent works on: registers are the person's to write (HK-71), and the agent's writes of them below are refused.
+        for (const path of REGISTERS) { registers[path] = read(path); personWrites(path, files[path].replace(/\n$/, "\n# registered by the person\n")); }
+        return reply(Object.entries(files).map(([path, content], i) => [`w${i}`, "write_file", { path, content }]).concat([["b1", "prism.build", { dir: "app" }]]), "The model: a move is legal on the board's squares.");
+      },
       () => reply([["w9", "write_file", { path: "app/app/src/App.lex.tex", content: read("app/app/src/App.lex.tex").replace("body: (target <? 9)", "body: ((target <? 9) && (cell =? 46))") }], ["b2", "prism.build", { dir: "app" }]], "Lean's kernel refused the theorem: the rule allowed a taken square. The square must be empty."),
       () => reply([["e1", "prism.eval", { dir: "app", requests: ["....X....4"], vectors: true }], ["v1", "prism.vectors", { holo: built() }], ["v2", "prism.verify", { dir: "app" }], ["r1", "prism.run", { dir: "app", input: "....X....4" }], ["r2", "prism.run", { dir: "app", input: ".........4" }]]),
       () => reply([], "Built and verified: a move is legal only to an empty square, proved for every square."),
@@ -85,6 +94,10 @@ test("1.16: an agent builds a tic-tac-toe app whose moves are proved legal, fail
     const by = Object.fromEntries(out.calls.map((c) => [c.id, c]));
     assert.ok(out.calls.every((c) => c.answer === "ok"), "every call allowed by the tool word");
     assert.equal(by.t1.result.status, 0, by.t1.result.output);
+    // The agent wrote the LexLean module; its writes of the two registers were refused, and they are the person's bytes.
+    assert.deepEqual(by.w0.result, { written: "app/app/src/App.lex.tex" });
+    assert.deepEqual([by.w1.result.error, by.w2.result.error], ["agent.source", "agent.source"]);
+    for (const path of REGISTERS) assert.ok(read(path).endsWith("# registered by the person\n") && read(path) !== registers[path], path);
     assert.notEqual(by.b1.result.status, 0, "the broken model does not build");
     assert.ok(by.b1.result.report.diagnostics.some((d) => d.code === "proof.rejected"), JSON.stringify(by.b1.result.report.diagnostics));
     assert.equal(by.b2.result.status, 0, JSON.stringify(by.b2.result.report?.diagnostics));

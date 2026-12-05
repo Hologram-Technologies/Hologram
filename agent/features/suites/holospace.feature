@@ -195,9 +195,9 @@ Feature: holospace
     And requests that begin with curate are answered by the agent kernel, by HolospaceCurate
 
   @HK-71 @build
-  Scenario: Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent
+  Scenario: An agent writes a project's LexLean modules and nothing else, and only where the model is the source: never a register or manifest, the app's page, a file of a project whose files are code, or anything else; what is derived from the model is written only by the pinned toolchain, never by hand or by an agent
     Given the model in app/src/HolospaceSourceProofs.lex.tex
-    When prism-code check proves its 5 theorems with Lean's kernel
+    When prism-code check proves its 8 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with source are answered by the agent kernel, by HolospaceSource
 

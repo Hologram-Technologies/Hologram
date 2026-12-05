@@ -8,6 +8,16 @@
 # dpkg's backup) are masked: an idle guest then runs nothing, so a visitor's CPU and the hot pack stay small.
 #
 #   sudo sh machine/debian/root.sh <out-folder>
+#   sudo VARIANT=desktop sh machine/debian/root.sh <out-folder>
+#
+# The desktop variant adds what the Grok box's desktop runs, and no more: Xorg on the machine's bochs display
+# (modesetting, no acceleration, no GLX) with libinput for its keyboard and tablet as udev finds them, Xfce's
+# window manager, panel and terminal (not its session), and Firefox ESR. root's ~/.xinitrc starts those three, so
+# `startx` from root's shell draws the desktop. Firefox's policies (desktop/policies.json) trust the holospace's
+# authority and keep names on the machine's own DNS.
+#
+# HTTPS: the page ends the guest's TLS with certificates from the holospace's own authority (machine-net.mjs, HTTPS.md);
+# /usr/local/sbin/holospace-trust (net/) trusts it, run by the page at resume, as it sets the clock.
 #   sudo SPLASH=1 sh machine/debian/root.sh <out-folder>
 #
 # SPLASH=1 adds Debian's plymouth with Hologram's own theme (shell/plymouth/hologram, the files the website's
@@ -25,20 +35,32 @@ out=${1:?out folder}
 snapshot=${SNAPSHOT:-20261201T000000Z}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1796083200}
 export E2FSPROGS_FAKE_TIME=$SOURCE_DATE_EPOCH
-size=${DISK_SIZE:-1536M}
+variant=${VARIANT:-base}
+case "$variant" in
+  base) size=${DISK_SIZE:-1536M}; extra= ;;
+  # The desktop leaves out documentation, manual and info pages and every translation but English (dpkg's
+  # path-exclude, as Debian's own slim images do): its disk, its RAM and their named copies must fit the emulator's
+  # 4 GiB together when it is suspended by name, and these are a tenth of the root that nothing on the screen reads.
+  desktop) size=${DISK_SIZE:-fit}
+    slim="--dpkgopt=path-exclude=/usr/share/doc/* --dpkgopt=path-include=/usr/share/doc/*/copyright --dpkgopt=path-exclude=/usr/share/man/* --dpkgopt=path-exclude=/usr/share/info/* --dpkgopt=path-exclude=/usr/share/locale/* --dpkgopt=path-include=/usr/share/locale/en* --dpkgopt=path-include=/usr/share/locale/locale.alias"
+    extra=,xserver-xorg-core,xserver-xorg-input-libinput,xinit,x11-xserver-utils,xfwm4,xfce4-panel,xfce4-terminal,dbus-x11,fonts-dejavu-core,adwaita-icon-theme,firefox-esr ;;
+  *) echo "VARIANT is base or desktop"; exit 64 ;;
+esac
 here=$(cd "$(dirname "$0")" && pwd)
 splash=${SPLASH:-}
 theme=${SPLASH_THEME:-$here/../../plymouth/hologram}
-extra=
 if [ -n "$splash" ]; then
   [ -f "$theme/hologram.plymouth" ] || { echo "SPLASH=1: no hologram.plymouth in $theme (SPLASH_THEME names the theme's folder)"; exit 66; }
-  extra=,plymouth,plymouth-themes
+  extra=$extra,plymouth,plymouth-themes
 fi
 uuid=0f0e0d0c-0b0a-4908-8706-050403020100
 root=$(mktemp -d)
 mkdir -p "$out"
 
-mmdebstrap --variant=minbase --architectures=amd64 \
+# The desktop's path-excludes are passed as words, never as globs of this host's own files.
+set -f
+# shellcheck disable=SC2086
+mmdebstrap --variant=minbase --architectures=amd64 ${slim:-} \
   --aptopt='Acquire::Check-Valid-Until "false"' \
   --include=systemd-sysv,udev,lz4,e2fsprogs,libarchive13t64,dbus,linux-image-amd64,initramfs-tools,kmod,login,passwd,iproute2,iputils-ping,procps,less,nano,ca-certificates,netbase,sudo,bash-completion$extra \
   --customize-hook='echo holo-debian > "$1/etc/hostname"' \
@@ -47,7 +69,9 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   --customize-hook='printf "virtio_mmio\nvirtio_blk\nvirtio_net\next4\n9p\n9pnet_virtio\n" >> "$1/etc/initramfs-tools/modules"' \
   --customize-hook='sed -i -e "s/^MODULES=.*/MODULES=list/" -e "s/^COMPRESS=.*/COMPRESS=lz4/" "$1/etc/initramfs-tools/initramfs.conf"' \
   --customize-hook='chroot "$1" systemctl mask apt-daily.timer apt-daily-upgrade.timer fstrim.timer e2scrub_all.timer dpkg-db-backup.timer' \
-  --customize-hook='printf "# The machine'"'"'s network writes its name servers here.\n" > "$1/etc/resolv.conf"' \
+  --customize-hook='install -m 644 "'"$here"'/net/resolv.conf" "$1/etc/resolv.conf" && install -D -m 644 "'"$here"'/net/10-holospace.network" "$1/etc/systemd/network/10-holospace.network" && chroot "$1" systemctl enable systemd-networkd.service' \
+  --customize-hook='install -D -m 755 "'"$here"'/net/holospace-trust" "$1/usr/local/sbin/holospace-trust"' \
+  --customize-hook='[ "'"$variant"'" != desktop ] || { install -D -m 644 "'"$here"'/desktop/10-holospace.conf" "$1/etc/X11/xorg.conf.d/10-holospace.conf" && install -m 644 "'"$here"'/desktop/xinitrc" "$1/root/.xinitrc" && install -D -m 644 "'"$here"'/desktop/policies.json" "$1/etc/firefox/policies/policies.json"; }' \
   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
   --customize-hook='[ -z "'"$splash"'" ] || sh "'"$here"'/splash/install.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" update-initramfs -u -k all' \
@@ -57,6 +81,7 @@ mmdebstrap --variant=minbase --architectures=amd64 \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian/$snapshot trixie main" \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian/$snapshot trixie-updates main" \
   "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://snapshot.debian.org/archive/debian-security/$snapshot trixie-security main"
+set +f
 
 # The disk from a tarball, not the folder: mke2fs copies a folder's access and change times, which are whenever
 # this ran. The tarball has its names sorted, no access or change times, and every modification time set to
@@ -69,6 +94,14 @@ tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --numeric-owner --format=pax \
   --exclude='./dev/*' -C "$root" -cf "$out/root.tar" .
 mkdir -p "$root/run/disk"
 mv "$out/root.tar" "$root/run/disk/root.tar"
+# A disk of size `fit` holds what is in it, a tenth more, and 192 MiB free, in whole 64 MiB: the machine holds its
+# disk in WebAssembly memory beside its RAM, and suspended by name it holds a copy of every block in use as well, all
+# under 4 GiB, so a disk no larger than it needs to be is what lets it be suspended at all. Files of one's own belong
+# in /workspace, which is the holospace's and takes no room here.
+if [ "$size" = fit ]; then
+  mib=$(( $(stat -c %s "$root/run/disk/root.tar") / 1048576 * 11 / 10 + 192 ))
+  size=$(( (mib + 63) / 64 * 64 ))M
+fi
 truncate -s "$size" "$root/run/disk/disk.img"
 chroot "$root" env E2FSPROGS_FAKE_TIME="$SOURCE_DATE_EPOCH" mke2fs -q -F -t ext4 -L root -U "$uuid" -E "hash_seed=$uuid" \
   -d /run/disk/root.tar /run/disk/disk.img

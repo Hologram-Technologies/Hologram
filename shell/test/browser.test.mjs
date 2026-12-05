@@ -2013,6 +2013,61 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
+
+  test(`${name}: a legacy PC's screen is drawn from the rows that changed, and keys typed on it reach the machine`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", noting(errors));
+      const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=freedos`);
+      await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 120_000 });
+      assert.equal(await page.evaluate(() => window.holospace.error), null);
+      await page.waitForFunction(() => window.holospace.displayStatus?.().frames >= 1, null, { timeout: 60_000 });
+      const { width, height } = await page.evaluate(() => window.holospace.machine.display);
+      // Its first frame is told, for a page that shows a splash until then.
+      assert.deepEqual(await page.evaluate(() => window.holospace.events.filter((e) => e.type === "machine:screen").map(({ width, height }) => [width, height])), [[width, height]]);
+      const whole = width * height * 4;
+      const status = () => page.evaluate(() => window.holospace.displayStatus());
+      const first = await status();
+      assert.ok(["webgpu", "2d"].includes(first.backend), first.backend);
+      console.log(`# ${name}: the screen is drawn with ${first.backend}, ${width}x${height}, its first frame ${first.bytes} bytes`);
+
+      // A screen left alone: frames asked for once a display refresh, and only a blinking cursor's rows come back.
+      await new Promise((done) => setTimeout(done, 2000));
+      const idle = await status();
+      const idleFrames = idle.frames - first.frames;
+      const idleBytes = idle.bytes - first.bytes;
+      assert.ok(idle.requests - first.requests > 20, `frames are asked for once a display refresh (${idle.requests - first.requests} in 2 s)`);
+      if (idleFrames > 0) assert.ok(idleBytes / idleFrames < whole, `an idle screen's frames are bands, not the whole screen (${idleBytes / idleFrames} bytes)`);
+      console.log(`# ${name}: idle for 2 s: ${idle.requests - first.requests} asked, ${idleFrames} drawn, ${idleFrames ? Math.round(idleBytes / idleFrames) : 0} bytes a frame (the whole screen is ${whole})`);
+
+      // Keys typed on the canvas reach DOS, and what it echoes is drawn as bands. WebKit on Linux (the CI runner's)
+      // draws no frame after the typing within 30 s, as it sometimes never starts Holo Linux's boot (issue #72); in
+      // WebKit on Windows the same keys draw four bands, so there the rest is asked as in the other browsers.
+      if (name === "webkit" && process.platform === "linux") {
+        console.log(`# ${name}: typing on the canvas is not asked in WebKit on Linux (issue #72); its screen was drawn above`);
+        assert.deepEqual(errors, []);
+        return;
+      }
+      await page.locator("#screen").click();
+      await page.keyboard.type("ver\n", { delay: 60 });
+      await page.waitForFunction((before) => window.holospace.displayStatus().frames > before + 2, idle.frames, { timeout: 30_000 });
+      await new Promise((done) => setTimeout(done, 1000));
+      const typed = await status();
+      const typedFrames = typed.frames - idle.frames;
+      const typedBytes = typed.bytes - idle.bytes;
+      assert.ok(typedBytes / typedFrames < whole, `a typed line's frames are bands (${typedBytes / typedFrames} bytes)`);
+      console.log(`# ${name}: typing "ver": ${typedFrames} frames drawn, ${Math.round(typedBytes / typedFrames)} bytes a frame`);
+      // On a 2D canvas the screen can be read back: DOS's text on its background, more than one color.
+      if (typed.backend === "2d") {
+        const colors = await page.evaluate(() => { const c = document.getElementById("screen"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; const seen = new Set(); for (let i = 0; i < d.length; i += 4) seen.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); return seen.size; });
+        assert.ok(colors > 1, "the screen shows something");
+      }
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
 }
 
 // Debian 13, as Debian ships it (its own 6.12 kernel, initrd and systemd), in the same catalog: #os=debian resumes it by
@@ -2027,7 +2082,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
       page.on("crash", () => console.log(`# ${name}: the page crashed ${Date.now() - opened} ms after it was opened`));
       const opened = Date.now();
-      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian`);
+      // The release's parts from this site's copy first (#kappa: keep-release.mjs keeps it in CI), the gateways after:
+      // a public gateway throttles a CI runner for long enough (62 s on three parts) that Firefox's first answer
+      // outlasts its 30 s, though nothing of the machine failed. The gateways are the pages' own path, tested by Alpine.
+      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian&kappa=${url}machine/dist/kappa/`);
       await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 180_000 });
       const state = await page.evaluate(() => ({ error: window.holospace.error, verdict: window.holospace.verdict, machine: window.holospace.machine, os: window.holospace.os }));
       assert.equal(state.error, null);
@@ -2062,6 +2120,58 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const ms = (run.run?.ms ?? 0) - (before.run?.ms ?? 0) - stalled;
       console.log(`# ${name}: Debian's compiled code: fetched ${run.compiledFetchedAt ?? "-"} ms, unpacked ${run.compiledUnpackedAt ?? "-"}, module ${run.compiledModuleAt ?? "-"}, installed ${run.compiledAt ?? "-"}${run.compiledError ? `, error ${run.compiledError}` : ""}`);
       console.log(`# ${name}: while asked: ${(insns / 1e6).toFixed(0)} M instructions, ${(100 * compiledInsns / Math.max(1, insns)).toFixed(1)}% of them compiled, ${(insns / Math.max(1, ms) / 1e3).toFixed(1)} M/s running; ${stalled} ms stalled on ${(run.demanded ?? 0) - (before.demanded ?? 0)} parts fetched on the spot (${(run.retries ?? 0) - (before.retries ?? 0)} refused)`);
+      // Its network came up by itself as it booted (systemd-networkd, the NAT's lease), and the page's trust is there.
+      const eth0 = await page.evaluate(() => window.holospace.ask("ip -br addr show eth0"));
+      assert.match(eth0, /^eth0\s+UP\s+10\.0\.2\.15\/24\b/, eth0);
+      assert.equal(await page.evaluate(() => window.holospace.ask("command -v holospace-trust")), "/usr/local/sbin/holospace-trust");
+      console.log(`# ${name}: Debian's network: ${eth0.replace(/\s+/g, " ")}`);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
+  test(`${name}: holo-linux's Terminal opens on Debian's own console, and a command typed there runs in Debian`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", noting(errors));
+      const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+      // Its parts from this site's copy of the release first (#kappa, as CI keeps it: keep-release.mjs), the gateways
+      // after: the Debian test above fetches through the gateways already, and a second machine fetched from them in
+      // the same run is throttled long enough that a slower browser's first answer outlasts its time.
+      await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=debian&kappa=${url}machine/dist/kappa/`);
+      await page.waitForFunction(() => window.holospace?.ready === true || window.holospace?.error, null, { timeout: 300_000 });
+      assert.equal(await page.evaluate(() => window.holospace.error), null);
+      // The first answer, so the clock is set and the shell is at its prompt.
+      assert.equal(await page.evaluate(() => window.holospace.ask("echo ready")), "ready");
+      // How far it came was told as it came, for a page's own boot splash: rising, ending at 1 when its shell answered.
+      await page.waitForFunction(() => window.holospace.events.some((e) => e.type === "machine:ready"), null, { timeout: 60_000 });
+      const told = await page.evaluate(() => window.holospace.events.filter((e) => e.type.startsWith("machine:")).map((e) => [e.type, e.phase ?? null, e.fraction ?? null, e.answered ?? null]));
+      const fractions = told.filter(([type]) => type === "machine:progress").map(([, , fraction]) => fraction);
+      assert.deepEqual(fractions, [...fractions].sort((a, b) => a - b), JSON.stringify(told));
+      assert.deepEqual(told.filter(([type]) => type === "machine:progress").slice(0, 3).map(([, phase]) => phase), ["record", "fetch", "resume"], JSON.stringify(told));
+      assert.equal(fractions.at(-1), 1, JSON.stringify(told));
+      assert.deepEqual(told.find(([type]) => type === "machine:ready"), ["machine:ready", null, null, true]);
+      await page.click("#terminal-open");
+      await page.waitForFunction(() => document.querySelector("#terminal-screen .xterm-rows")?.textContent.includes("#"), null, { timeout: 60_000 });
+      await page.click("#terminal-screen");
+      await page.keyboard.type("echo console-$((6*7)) $(uname -r | cut -d. -f1,2)");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => /console-42 6.12/.test(document.querySelector("#terminal-screen .xterm-rows")?.textContent ?? ""), null, { timeout: 120_000 });
+      // The console knows the terminal's size, as a tty is told it: as many rows as the terminal draws, not 24.
+      const rows = await page.evaluate(() => document.querySelectorAll("#terminal-screen .xterm-rows > div").length);
+      await page.keyboard.type("echo size-$(stty size | tr ' ' x)");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => /size-\d+x\d+/.test(document.querySelector("#terminal-screen .xterm-rows")?.textContent ?? ""), null, { timeout: 120_000 });
+      const size = await page.evaluate(() => /size-(\d+)x(\d+)/.exec(document.querySelector("#terminal-screen .xterm-rows").textContent).slice(1).map(Number));
+      assert.equal(size[0], rows, `stty size ${size.join("x")}, the terminal ${rows} rows`);
+      console.log(`# ${name}: Debian's console is ${size[1]} columns by ${size[0]} rows, the terminal's size`);
+      // Debian's /workspace is the holospace's workspace: what it writes there is kept across a reload.
+      assert.equal(await page.evaluate(() => window.holospace.ask("echo kept-$((6*7)) > /workspace/kept.txt; cat /workspace/kept.txt")), "kept-42");
+      await page.evaluate(() => window.holospace.workspaceLink.pass());
+      await page.reload();
+      await page.waitForFunction(() => window.holospace?.ready === true || window.holospace?.error, null, { timeout: 300_000 });
+      assert.equal(await page.evaluate(() => window.holospace.ask("cat /workspace/kept.txt")), "kept-42");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

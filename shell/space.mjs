@@ -35,7 +35,9 @@ import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel, stunOf } from "./relay
 import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { attachDisplay } from "./machine-display.mjs";
+import { linkWorkspace } from "./machine-workspace.mjs";
 import { routerFetch } from "./router-extension.mjs";
+import { storedAuthority } from "./machine-ca.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
 import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
@@ -505,7 +507,14 @@ async function begin() {
     return Object.freeze({ ...ai, inbox, projects, shares, setTrust, devices: () => sync.peers() });
   };
   const publish = publisherOf({ kernels: h.kernels, settings: () => readSettings(h.store, space.id), send });
-  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish });
+  // An app that runs a machine: its console, once it runs (below), is what a terminal opens on, as a computer's would.
+  const linux = { console: null, screen: false, shows: [], inIde: false };
+  // What the IDE says it draws itself. A machine with a screen is previewed by its screen, here beside the IDE, not by a View.
+  const ideShows = () => {
+    document.documentElement.classList.toggle("ide-previews", linux.shows.includes("preview") && !linux.screen);
+    document.documentElement.classList.toggle("ide-terminals", linux.shows.includes("terminal"));
+  };
+  terminalFor(space, { toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish, consoleOf: () => linux.console });
     // Each project's build, made as its files change, so the one asked for is ready (ahead, below). The last few are told
   // in state.prepared; window.holospace.prepare(dir) makes one now.
   state.prepared = [];
@@ -553,6 +562,17 @@ async function begin() {
     // over for the next, and only once all have is the round waited out and tried again.
     const across = fetchAcross(places);
     const from = places[0];
+    // How far the machine has come, for a page that shows its own boot splash meanwhile (a website's, or plymouthd's
+    // frames): "machine:progress" { phase, fraction } as each step ends, fraction 0 to 1 over the whole way, then
+    // "machine:screen" { width, height } at its first frame and "machine:ready" { answered } once its shell answers.
+    let progressed = -1;
+    const progress = (phase, fraction) => {
+      const at = Math.round(Math.min(1, Math.max(0, fraction)) * 100) / 100;
+      if (at <= progressed) return;
+      progressed = at;
+      tell("machine:progress", { phase, fraction: at });
+    };
+    progress("record", 0.05);
     let parts = await fetchMachine(machineName, { from, fetchBytes: across });
     state.source = from;
     let named = machineName;
@@ -570,6 +590,7 @@ async function begin() {
       if (parts.catalog) throw Object.assign(new Error("a catalog names a catalog, not a machine"), { code: "machine.record" });
     }
     const started = performance.now();
+    progress("fetch", 0.4);
     // The guest's network fetches what the machine's mirror does not hold through the router extension,
     // when the holospace names one (#router=<extension id>) and the visitor installed it (router-extension.mjs).
     const router = asked.get("router");
@@ -580,16 +601,45 @@ async function begin() {
     // What the machine fetches as it runs comes from the place that served its record, and from the others
     // in turn when that one refuses or lacks a part (a public gateway limits how often it answers).
     parts.places = [from, ...places.filter((place) => place !== from)];
-    machine = await startMachine(parts, { fetchOut: router ? (url) => routerFetch(router, url) : null, blocks, compiled: asked.get("compiled") !== "0" });
+    // With a way out, the guest's HTTPS is ended in the page with certificates from this holospace's own authority
+    // (machine-ca.mjs), which only its guest trusts; the authority is kept under the holospace, its key never exported.
+    const authority = router ? await storedAuthority(state.app.id).catch(() => null) : null;
+    machine = await startMachine(parts, { fetchOut: router ? (url, init) => routerFetch(router, url, init) : null, authority, blocks, compiled: asked.get("compiled") !== "0" });
     state.machine = { name: named, arch: parts.record.arch, fetchMs: parts.fetchMs, checkMs: parts.checkMs, loadMs: machine.loadMs, resumeMs: machine.resumeMs, byName: Boolean(parts.manifest), hotBytes: machine.hotBytes, totalMs: Math.round(performance.now() - started) };
     say("run-state", `It runs ${state.os ? `${state.os.name}, one of the machines its code names,` : `the ${parts.record.arch} machine its code names,`} resumed in ${state.machine.totalMs} ms; every part was the bytes its label names.`);
     addEventListener("pagehide", () => machine.stop());
+    progress("resume", 0.7);
+    machine.ready.then(({ answered }) => { progress("ready", 1); tell("machine:ready", { answered }); });
+    // The rest of the machine streams in behind it: progress from 0.7 to 0.95 as its memory arrives, told at most
+    // once a second, until all of it is here (1 is the shell answering, above).
+    if (parts.manifest) {
+      const streaming = setInterval(async () => {
+        const status = await machine.lazyStatus().catch(() => null);
+        const absent = status?.absent;
+        const streamed = status?.streamedBytes ?? 0;
+        if (typeof absent !== "number") return;
+        const total = streamed + absent * 4096;
+        if (total > 0) progress("stream", 0.7 + 0.25 * (streamed / total));
+        if (absent === 0 || progressed >= 1) clearInterval(streaming);
+      }, 1000);
+      addEventListener("pagehide", () => clearInterval(streaming));
+    }
     window.holospace.machineStatus = () => machine.lazyStatus();
     // The machine's console, for a page or a test that types at it: `listener(text)` is given what it prints.
     window.holospace.terminal = (listener) => machine.terminal(listener);
+    linux.console = (listener) => machine.terminal(listener);
+    // A Linux machine's /workspace is this holospace's workspace (machine-workspace.mjs): what it writes there is
+    // kept, and what the IDE saves is there for it. #workspace=0 leaves the machine's folder its own.
+    if (parts.record.prompt && asked.get("workspace") !== "0") {
+      const shared = linkWorkspace({ guest: machine.shared, host: space.workspace, onError: (error) => tell("workspace-error", { message: String(error?.message ?? error) }) });
+      addEventListener("pagehide", () => { shared.stop(); shared.pass(); });
+      window.holospace.workspaceLink = Object.freeze({ status: () => shared.status(), pass: () => shared.pass() });
+    }
     // A machine with a display (its record says so, or #display): its screen drawn here once it shows
     // something, its keyboard and tablet the canvas's own.
     if (parts.record.display || asked.has("display")) {
+      linux.screen = true;
+      ideShows();
       const screen = attachDisplay($("screen"), machine.display, { onFrame: (frame) => {
         // A mode of 800 pixels or fewer across is enlarged pixel for pixel (space.html); it changes with the guest's mode.
         $("screen").toggleAttribute("data-small", frame.width <= 800);
@@ -597,8 +647,11 @@ async function begin() {
         $("display-mount").hidden = false;
         document.documentElement.classList.add("display");
         state.machine.display = { width: frame.width, height: frame.height };
+        tell("machine:screen", { width: frame.width, height: frame.height });
       } });
       addEventListener("pagehide", () => screen.stop());
+      // How the screen is drawn, for a test or a look at it: "webgpu" or "2d", the frames drawn and their bytes.
+      window.holospace.displayStatus = () => ({ backend: screen.backend, frames: screen.frames, requests: screen.requests, bytes: screen.bytes, bytesPerFrame: screen.bytesPerFrame });
     }
   }
   const answer = machine !== null ? (request) => machine.run(request) : async (request) => (await runner.step(request)).at(-1) ?? "";
@@ -736,7 +789,7 @@ async function begin() {
     // Told once the answer is there: one event for the one decision.
     if (result.replaced) {
       tell("replace", { from, to: result.label, carried: result.carried });
-      for (const listener of [...runningListeners]) { try { listener({ label: result.label, name: judgedApp.name ?? null, holo: copy }); } catch { /* one listener does not stop the rest */ } }
+      for (const listener of [...runningListeners]) { try { listener({ label: result.label, name: judgedApp.name ?? null, holo: copy, ...(linux.screen ? { screen: true } : {}) }); } catch { /* one listener does not stop the rest */ } }
     } else if (/^(holo|proof)\./.test(result.reason)) tell("kept", { label, reason: result.reason, ...(result.why ? { why: result.why } : {}), diagnostics: result.diagnostics ?? [] });
     else tell("error", { code: result.reason, message: result.why ?? result.reason, label, diagnostics: result.diagnostics });
     return result;
@@ -823,7 +876,7 @@ async function begin() {
       const frame = $("ide");
       // A build the IDE opens to try is run here, for the IDE, under the holospace's own judgement; the IDE holds only a number.
       // The app this holospace runs is not started again for the IDE: asked for by its own bytes, it is the one the IDE is given (ide-bridge.mjs).
-      const build = builds({ replace: (holoBytes) => replace(holoBytes), open: (holoBytes) => h.open(holoBytes), run: (judged) => h.run(judged), labelOf, view: viewFiles, running: () => running, ask: (request) => answer(request) });
+      const build = builds({ replace: (holoBytes) => replace(holoBytes), open: (holoBytes) => h.open(holoBytes), run: (judged) => h.run(judged), labelOf, view: (files) => (linux.screen ? null : viewFiles(files)), running: () => running, ask: (request) => answer(request) });
       state.ideBuilds = () => build.tried();
       stopIde?.();
       const ideWorkspace = live(dev ? mirroredWorkspace(space.workspace) : space.workspace, { saved: (paths) => building.changed(paths) });
@@ -837,18 +890,18 @@ async function begin() {
         space: { workspace: ideWorkspace, storage: space.storage },
         // A new project's IDE is handed no app to take a model from (no holo, no site it came from): it opens on the
         // project's workspace as it is, empty until something is put there, and on a project once init writes one.
-        connect: { space: { id: space.id, address }, app: newProject !== null ? null : { address, name: opened.name, from: published, holo: bytes }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
+        connect: { space: { id: space.id, address }, app: newProject !== null ? null : { address, name: opened.name, from: published, holo: bytes, ...(linux.screen ? { screen: true } : {}) }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
         // Ctrl/Cmd+Shift+J in the editor (Cursor's key for its settings): this page's own AI settings are shown.
         showSettings: () => { const panel = $("agent"); panel.open = true; panel.scrollIntoView?.({ block: "nearest" }); },
         onWritable: (listener) => h.store.onWritable(listener),
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
         // terminal, drawn by the editor (ide-bridge.mjs). The session's code is loaded when a terminal is first opened.
         terminal: (out) => (state.ideTerminals = terminals({
-          shell: () => space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish }),
-          session: async (term, shell) => (await import(/* @vite-ignore */ new URL("./terminal-session.mjs", import.meta.url).href)).shellSession(term, shell),
+          shell: () => (linux.console && !linux.inIde ? consoleShell(linux) : space.shell({ toolchain, replace: (holoBytes) => replace(holoBytes), download: saveFile, publish })),
+          session: async (term, shell) => (shell.console ? shell.session(term) : (await import(/* @vite-ignore */ new URL("./terminal-session.mjs", import.meta.url).href)).shellSession(term, shell)),
           out,
         })),
-        onShows: (shows) => { document.documentElement.classList.toggle("ide-previews", shows.includes("preview")); document.documentElement.classList.toggle("ide-terminals", shows.includes("terminal")); },
+        onShows: (shows) => { linux.shows = shows; ideShows(); },
         // An editor that says when it has drawn is believed; one that does not is taken to have drawn a little after
         // its Explorer first lists a folder (live, below).
         onDrawn: () => { state.ideDrawn = Math.round(performance.now() - opening); document.documentElement.classList.add("ide-live", "ide-said-drawn"); firstScreen(); },
@@ -925,7 +978,31 @@ function saveFile(name, bytes) {
   return true;
 }
 
-function terminalFor(space, { toolchain = null, replace = null, download = null, publish = null } = {}) {
+/**
+ * A machine's console as a terminal's "shell" (ide-bridge.mjs terminals): what is typed goes to the guest as keys, what
+ * it prints comes back, and the prompt it last printed shows at once. Closing it (interrupt) detaches the terminal;
+ * the machine runs on. While it is open, `linux.inIde` holds, so another terminal is the holospace's shell.
+ */
+function consoleShell(linux) {
+  linux.inIde = true;
+  let finish, attached = null, typed = null;
+  const ended = new Promise((resolve) => { finish = resolve; });
+  const close = async () => { typed?.dispose(); attached?.close(); linux.inIde = false; finish(0); };
+  return {
+    console: true, name: "linux", interrupt: close,
+    session: (term) => {
+      attached = linux.console((text) => term.write(text));
+      typed = term.onData((data) => attached.write(data));
+      // The console is told the panel's size, as a terminal tells its tty, and again whenever the panel is resized.
+      attached.resize?.(term.cols, term.rows);
+      const sized = term.onResize(({ cols, rows }) => attached.resize?.(cols, rows));
+      ended.then(() => sized.dispose());
+      return { ended };
+    },
+  };
+}
+
+function terminalFor(space, { toolchain = null, replace = null, download = null, publish = null, consoleOf = () => null } = {}) {
   const control = $("terminal-open");
   const panel = $("terminal");
   control.hidden = false;
@@ -950,6 +1027,16 @@ function terminalFor(space, { toolchain = null, replace = null, download = null,
         $("terminal-screen").textContent = `The terminal did not open: ${status.message}`;
         return status;
       }
+    }
+    // A machine's console, once it runs: the terminal is the computer's own, its shell the guest's.
+    if (session === null && consoleOf()) {
+      const attached = consoleOf()((text) => made.term.write(text));
+      made.term.onData((data) => attached.write(data));
+      // Its size, now and as the panel is resized (refit, below), is the console's too.
+      made.term.onResize(({ cols, rows }) => attached.resize?.(cols, rows));
+      attached.resize?.(made.term.cols, made.term.rows);
+      session = { ended: new Promise(() => {}), type: (text) => attached.write(text), idle: async () => {} };
+      status.console = true;
     }
     if (session === null) {
       const shell = space.shell({ toolchain, replace, download, publish });

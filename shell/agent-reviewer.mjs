@@ -40,7 +40,8 @@ export async function reviewBranch({ kernels, store, branch, session, root = "/w
     if (finding.fix !== undefined) {
       if ((await ask(kernels, "review", { action: "propose", target: "fixbranch", effect: "write" })) !== "admit") continue;
       const fix = await openBranch({ kernels, store, live: branch.vfs, session: fixOf(i), root });
-      await fix.write(finding.path, finding.fix);
+      // A fix is an agent's write: one that is not a LexLean module is refused (HK-71), and the comment stands alone.
+      try { await fix.write(finding.path, finding.fix); } catch (error) { if (error?.code !== "agent.source") throw error; continue; }
       await fix.checkpoint(`review fix: ${finding.message}`.slice(0, 200));
       fixes.push({ finding, branch: fix });
     }

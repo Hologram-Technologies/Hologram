@@ -78,9 +78,9 @@
     "extend",
     "improve"
    ],
-   "blake3": "blake3:7451fe5a9d63731248d6d3241cb51976581f4a63921b5cd478dc4d68ed7834b6",
-   "sha256": "sha256:2ad1bfacb6a2cae4a3a75b60d81016dd62757bf0bae5d8b76fad041b835911ba",
-   "vectors": 434,
+   "blake3": "blake3:4ec93bd0729aebf85ee37d712e8e21c7e0eb95ffc7a18b7ce58974a2f1258732",
+   "sha256": "sha256:595099b637591e00ff51858742831c2a800b309134524cc8d11c848bbadf50ec",
+   "vectors": 439,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   },
   {

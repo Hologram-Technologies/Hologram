@@ -26,7 +26,10 @@ async function world(replies, { exec = null, allowed = "write" } = {}) {
   const live = createVfs();
   live.fs.mkdir("/workspace/app/src", { recursive: true });
   live.fs.writeFile("/workspace/app/src/Game.lex.tex", "rule: a move is legal when the square is empty\n");
+  live.fs.writeFile("/workspace/app/src/Notes.lex.tex", "line 1\nline 2\nline 3\n");
   live.fs.writeFile("/workspace/app/notes.md", "line 1\nline 2\nline 3\n");
+  // The person's manifest: a Prism project, where an agent writes LexLean modules and nothing else (HK-71).
+  live.fs.writeFile("/workspace/app/prism.toml", "[app]\nname = \"game\"\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "s1" });
   const tools = agentTools({ kernels, branch, store, exec });
@@ -47,12 +50,16 @@ test("chat answers about the named files, and the turn is kept by its κ", async
 });
 
 test("inline edit rewrites the selected lines on the branch only, as one checkpoint the person can undo", async () => {
-  const { s, live, branch } = await world([textReply("line TWO")]);
-  const out = await s.edit("app/notes.md", { from: 1, to: 2, instruction: "shout it" });
-  assert.equal(dec.decode(branch.vfs.fs.readFile("/workspace/app/notes.md")), "line 1\nline TWO\nline 3\n");
-  assert.equal(dec.decode(live.fs.readFile("/workspace/app/notes.md")), "line 1\nline 2\nline 3\n");
-  await branch.restore(out.before.n);
+  const { s, live, branch } = await world([textReply("line TWO"), textReply("line TWO")]);
+  const out = await s.edit("app/src/Notes.lex.tex", { from: 1, to: 2, instruction: "shout it" });
+  assert.equal(dec.decode(branch.vfs.fs.readFile("/workspace/app/src/Notes.lex.tex")), "line 1\nline TWO\nline 3\n");
+  assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Notes.lex.tex")), "line 1\nline 2\nline 3\n");
+  // The same edit of a file that is not a LexLean module is refused, and the branch keeps the file as it was (HK-71).
+  await assert.rejects(s.edit("app/notes.md", { from: 1, to: 2, instruction: "shout it" }), (e) => e.code === "agent.source");
   assert.equal(dec.decode(branch.vfs.fs.readFile("/workspace/app/notes.md")), "line 1\nline 2\nline 3\n");
+  assert.deepEqual(branch.diff().map((c) => c.path), ["app/src/Notes.lex.tex"]);
+  await branch.restore(out.before.n);
+  assert.equal(dec.decode(branch.vfs.fs.readFile("/workspace/app/src/Notes.lex.tex")), "line 1\nline 2\nline 3\n");
 });
 
 test("Tab: the same context is answered from the memo with no request; a cancelled completion is never returned", async () => {

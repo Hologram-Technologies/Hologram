@@ -12,6 +12,7 @@ import { labelOf } from "./store.mjs";
 import { ask } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { CORE_PROJECTS, decideDoor, isCore, projectName } from "./door.mjs";
+import { sourceKind } from "./source-kind.mjs";
 
 export const CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
 const LIVE_SCHEMA = "holospace/agent-live/1";
@@ -49,19 +50,7 @@ export function treeLabelOf(files, known = new WeakMap()) {
  * Opens a branch for `session` over `live` (a vfs), under `root` (the workspace folder). `store` keeps checkpoints.
  * Gives { vfs, base, write, remove, checkpoint, checkpoints, restore, diff, promote }.
  */
-/**
- * What a path holds where the model is the source (HK-71 source): "derived" under any .prism/ folder (builds, generated
- * clients), "model" inside a Prism project (a folder that holds prism.toml: everything its build reads), else "other".
- * `projects` is the set of Prism project folders, relative to the workspace ("" for the workspace itself).
- */
-export function sourceKind(path, projects) {
-  const parts = path.split("/");
-  if (parts.includes(".prism")) return "derived";
-  // A prism.toml declares a project: it is that project's model from the first write (prism-code init writes it first).
-  if (parts[parts.length - 1] === "prism.toml") return "model";
-  for (let i = parts.length - 1; i >= 0; i -= 1) if (projects.has(parts.slice(0, i).join("/"))) return "model";
-  return "other";
-}
+export { sourceKind } from "./source-kind.mjs";
 /** The Prism project folders of a tree's files (path -> bytes), relative to its root. */
 export const prismProjects = (files) => new Set([...files.keys()].filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
 
@@ -83,22 +72,37 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   // The Prism project that holds a path (its folder, "" for the workspace) and that project's name, read from the branch.
   const projectOf = (rel) => { const parts = rel.split("/"); for (let i = parts.length - 1; i >= 0; i -= 1) { const dir = parts.slice(0, i).join("/"); if (projects.has(dir)) return dir; } return null; };
   const nameOf = (dir) => { const at = full(dir ? `${dir}/prism.toml` : "prism.toml"); return vfs.fs.exists(at) ? projectName(dec.decode(vfs.fs.readFile(at))) : null; };
-  /** An agent's change to its own branch: apply word, then the write. `expect` is the checkpoint the agent read, if it says one. */
-  async function change(kind, path, bytes, expect, by = "agent") {
-    // The model is the source (HK-71): where the tree holds a Prism project, an agent writes only the model, and what
-    // is derived from it (under .prism/) is never written by an agent.
+  /**
+   * A change to the branch: source word, apply word, then the write. `expect` is the checkpoint the agent read, if it
+   * says one. `principal` is who writes: "agent" unless the caller carries out a prism-code verb's own output, which
+   * is the pinned toolchain's ("toolchain").
+   */
+  async function change(kind, path, bytes, expect, principal = "agent") {
+    // The model is the source (HK-71): an agent writes only LexLean modules, and only where the tree holds a Prism
+    // project; what is derived from the model (under .prism/) is written only by the toolchain.
+    if (principal !== "agent" && principal !== "toolchain") refuse("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
     const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
     // The tree's Prism projects, found once and again only when a write touches a prism.toml.
     projects ??= prismProjects(filesOf(vfs, root));
-    const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal: "agent", mode: projects.size ? "modelfirst" : "open" });
-    if (said !== "write") refuse("agent.source", sourceKind(rel, projects) === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : `${rel} is outside the model: where the model is the source, an agent writes only the model`, { answer: said });
+    const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
+    if (said !== "write") {
+      const kind = sourceKind(rel, projects);
+      const why = kind === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again`
+        : principal !== "agent" ? `the source word answered ${said} to ${principal} for ${rel}`
+        : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads`
+        : kind === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said}`
+        : kind === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex)`
+        : kind === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)`
+        : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
+      refuse("agent.source", why, { answer: said });
+    }
     // Hologram's frozen core (HK-92 door): an agent never changes its kernel words or a template's bound files, even
     // on its own branch. Such a change is a person's, proposed as its own pull request.
     // prism-code's own init making a new project writes the template's bound files as the template has them: that is
     // the toolchain creating them, not an agent changing the core. Any other write of them, and any write in a kernel
     // project, is the door word's.
     const bound = ["template.lock", "template-contract.json"].includes(rel.split("/").pop());
-    const made = by === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !CORE_PROJECTS.includes(nameOf(projectOf(rel) ?? ""));
+    const made = principal === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !CORE_PROJECTS.includes(nameOf(projectOf(rel) ?? ""));
     if (!made && isCore(rel, projectOf, nameOf)) {
       const door = await decideDoor(kernels, { reversible: "yes", core: "yes", principal: "agent", consent: "none", checks: "none", alternative: "none" });
       if (door !== "go") refuse("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
@@ -211,8 +215,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
 
   return Object.freeze({
     vfs, base: base.label, repository,
-    write: (path, bytes, { expect, by } = {}) => change("write", path, bytes, expect, by === "toolchain" ? "toolchain" : "agent"),
-    remove: (path, { expect } = {}) => change("remove", path, null, expect),
+    write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
+    remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
     checkpoint, restore, diff, promote, undoPromote,
     /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */
     snapshot: keepLive,

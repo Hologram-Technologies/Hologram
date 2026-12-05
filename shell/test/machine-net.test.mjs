@@ -45,8 +45,7 @@ test("a request is answered from the mirror by name, and the next on the same co
   net.frame(frame(0x02, 1, enc.encode("GET /alpine/v3.24/main/x86_64/APKINDEX.tar.gz HTTP/1.1\r\nHost: dl-cdn.alpinelinux.org\r\n\r\nGET /alpine/v3.24/main/x86_64/htop-3.4.1-r0.apk HTTP/1.1\r\nHost: dl-cdn.alpinelinux.org\r\n\r\n")));
   await settle();
   const answer = received(1);
-  assert.match(answer, /^HTTP\/1\.1 200 OK\r\nContent-Length: 12\r\n[\s\S]*\r\n\r\nsigned index/);
-  assert.match(answer, /HTTP\/1\.1 200 OK\r\nContent-Length: 12\r\n[\s\S]*\r\n\r\nfrom outside$/);
+  assert.match(answer, /^HTTP\/1\.1 200 OK\r\n(.+\r\n)*Content-Length: 12\r\n(.+\r\n)*\r\nsigned indexHTTP\/1\.1 200 OK\r\n(.+\r\n)*Content-Length: 12\r\n(.+\r\n)*\r\nfrom outside$/);
   assert.deepEqual(asked, ["https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/htop-3.4.1-r0.apk"]);
   assert.equal(net.stats.fromMirror, 1);
   assert.equal(net.stats.fromOut, 1);
@@ -61,4 +60,27 @@ test("without a way out, what the mirror lacks is not found; a port other than 8
   assert.equal(sent.at(-1)[0], 0x13, "closed after a Connection: close request");
   net.frame(openHost(3, "example.org", 443));
   assert.equal(sent.at(-1)[0], 0x14, "port 443 fails");
+});
+
+test("a redirect the way out followed itself is told to the guest, and where it led is answered without a second fetch", async () => {
+  const asked = [];
+  const { net, received } = harness({ fetchOut: async (url, init) => { asked.push(url); return { status: 200, headers: [["content-type", "text/plain"]], body: enc.encode("moved here"), redirected: true, url: "https://cdn.example.org/file/1" }; } });
+  net.frame(openHost(4, "example.org", 80));
+  net.frame(frame(0x02, 4, enc.encode("GET /old HTTP/1.1\r\nHost: example.org\r\n\r\n")));
+  await settle();
+  assert.match(received(4), /^HTTP\/1\.1 302 Found\r\n(.+\r\n)*Location: http:\/\/cdn\.example\.org\/file\/1\r\n/);
+  net.frame(openHost(5, "cdn.example.org", 80));
+  net.frame(frame(0x02, 5, enc.encode("GET /file/1 HTTP/1.1\r\nHost: cdn.example.org\r\n\r\n")));
+  await settle();
+  assert.match(received(5), /^HTTP\/1\.1 200 OK\r\n[\s\S]*\r\n\r\nmoved here$/);
+  assert.deepEqual(asked, ["https://example.org/old"]);
+});
+
+test("a redirect the way out followed into the visitor's own network is not handed on", async () => {
+  const { net, received } = harness({ fetchOut: async () => ({ status: 200, headers: [], body: enc.encode("router admin page"), redirected: true, url: "https://192.168.1.1/admin" }) });
+  net.frame(openHost(6, "example.org", 80));
+  net.frame(frame(0x02, 6, enc.encode("GET /go HTTP/1.1\r\nHost: example.org\r\n\r\n")));
+  await settle();
+  assert.match(received(6), /^HTTP\/1\.1 403 Forbidden\r\n/);
+  assert.doesNotMatch(received(6), /router admin page/);
 });

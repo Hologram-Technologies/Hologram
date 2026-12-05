@@ -15,7 +15,7 @@ const fromDisk = async (url) => new Uint8Array(await readFile(fileURLToPath(url)
 
 test("an emitter tells each listener the same frozen event, in the order they were added, and only known types", () => {
   const events = emitter();
-  assert.deepEqual(SPACE_EVENTS, ["ready", "replace", "kept", "error", "view-error"]);
+  assert.deepEqual(SPACE_EVENTS, ["ready", "replace", "kept", "error", "view-error", "machine:progress", "machine:screen", "machine:ready", "workspace-error"]);
   const heard = [];
   events.on("replace", (event) => heard.push(["a", event]));
   events.on("replace", () => { throw new Error("a listener's own"); });

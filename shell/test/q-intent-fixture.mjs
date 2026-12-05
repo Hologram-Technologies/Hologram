@@ -1,18 +1,22 @@
-// What a model writes, from one intent, spec first, for test/q-intent.test.mjs: a capability's row in model/ids.toml,
-// its scenario, the LexLean module with the theorem the row names, and the module in lexlean.toml's entrypoints. `name`
-// is the module (Greeting, Welcome...), `id` the row's id prefix. Built and proved by the pinned prism-code.
+// What a model does from one intent, for test/q-intent.test.mjs, under the source word (HK-71): it writes only the
+// LexLean model, adding to the template's App module a definition and the theorem that proves it, then registers the
+// claim with prism.register, which writes its row in model/ids.toml and its scenario as the toolchain's. `name` is the
+// thing counted (Greeting, Welcome...), `tag` the calls' id prefix. Every intent registers its claim as APP-02, which
+// prism.register writes again when it is registered already: a skill replays the whole App module with its variables
+// filled in, so the row it registers stays the one the module proves. Built and proved by the pinned prism-code.
 
-export const intentFiles = (template, name, id) => {
+export const intentCalls = (template, name, _id, tag) => {
   const lower = name.toLowerCase();
-  const ids = `${template.ids.replace(/\n*$/, "\n")}\n[[id]]\nid = "${id}-01"\nlevel = "build"\nsuite = "app"\nstatement = "The ${lower} count is one"\ntheorems = ["${name}.${lower}_count_is_one"]\n`;
-  const feature = `${template.feature.replace(/\n*$/, "\n")}\n  @${id}-01 @build\n  Scenario: The ${lower} count is one\n    Given the model in app/src/${name}.lex.tex\n    When prism-code check has Lean's kernel prove ${name}.${lower}_count_is_one\n    Then the ${lower} count is one\n`;
-  const module = [
-    `\\begin{lexlean}{${name}}`, "\\useglossary{lexlean.std.bool@1.2.0}", "\\useglossary{lexlean.std.nat@1.2.0}", "\\useglossary{prism.arch@1.0.0}",
-    "\\title{Text application model}", "\\begin{semanticmodule}",
+  const end = "\\end{semanticmodule}";
+  const at = template.app.lastIndexOf(end);
+  if (at < 0) throw new Error("the template's App module has no semantic module");
+  const added = [
     `definition{name: ${lower}Count, parameters: [], result: Nat, body: 1}`, "",
-    `theorem{\n  name: ${lower}_count_is_one,\n  parameters: [],\n  statement: ((${lower}Count) = 1),\n  proof: decide{},\n  axioms: [Quot.sound, propext]\n}`,
-    "\\end{semanticmodule}", "\\end{lexlean}", "",
+    `theorem{\n  name: ${lower}_count_is_one,\n  parameters: [],\n  statement: ((${lower}Count) = 1),\n  proof: decide{},\n  axioms: [Quot.sound, propext]\n}`, "",
   ].join("\n");
-  const toml = template.toml.replace(/entrypoints = \[([^\]]*)\]/, (_, list) => `entrypoints = [${[...list.split(",").map((x) => x.trim()).filter(Boolean), `"src/${name}.lex.tex"`].sort().join(", ")}]`);
-  return { "app/model/ids.toml": ids, "app/features/suites/app.feature": feature, [`app/app/src/${name}.lex.tex`]: module, "app/app/lexlean.toml": toml };
+  const app = `${template.app.slice(0, at)}${added}${template.app.slice(at)}`;
+  return [
+    [`${tag}0`, "write_file", { path: "app/app/src/App.lex.tex", content: app }],
+    [`${tag}1`, "prism.register", { dir: "app", id: "APP-02", statement: `The ${lower} count is one`, theorems: [`App.${lower}_count_is_one`] }],
+  ];
 };
