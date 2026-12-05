@@ -9803,6 +9803,7 @@ init_agent_kernel();
 init_agent_context();
 init_agent_pieces();
 init_store();
+init_trusted_types();
 var HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-GGUF/resolve/01c1b8072277dfbfd0d051ec95b7a43bb23d2f6a/";
 var NPM = ["https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/", "https://unpkg.com/@wllama/wllama@4.0.0/esm/"];
 var LOCAL_TAB = Object.freeze({

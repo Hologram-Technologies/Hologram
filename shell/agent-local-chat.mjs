@@ -7,7 +7,7 @@
 //
 // A model of this size reads tools as Qwen's own chat template writes them and calls them in <tool_call> blocks. Its
 // prompt is read on this device's CPU, so it is offered the few tools a change to a model needs, not Q's whole set.
-import { LOCAL_TAB, LOCAL_TAB_COMPAT, modelFile, needsCompat, openPinned, threadsHere } from "./agent-local.mjs";
+import { LOCAL_TAB, LOCAL_TAB_COMPAT, modelFile, needsCompat, openPinned, threadsHere, withTrustedWorkers } from "./agent-local.mjs";
 
 const HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/1af47f78b1f9b0c242fabe43f7a365d5a67f3207/";
 
@@ -130,9 +130,12 @@ export async function openLocalChat({ kernels, store, fetch = globalThis.fetch, 
   }
   const file = await modelFile(got.bytes.model, LOCAL_CHAT.files.model.label);
   const t0 = performance.now();
-  const w = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
-  w.setCompat(compatUrl ? { wasm: compatUrl } : null);
-  await w.loadModel([file], { n_ctx: context, n_threads: threads, n_gpu_layers: 0 });
+  const w = await withTrustedWorkers(async () => {
+    const made = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
+    made.setCompat(compatUrl ? { wasm: compatUrl } : null);
+    await made.loadModel([file], { n_ctx: context, n_threads: threads, n_gpu_layers: 0 });
+    return made;
+  });
   const stats = { loadMs: performance.now() - t0, threads, compat: compatUrl !== null };
   // One completion at a time: the engine holds one context.
   let turn = Promise.resolve();

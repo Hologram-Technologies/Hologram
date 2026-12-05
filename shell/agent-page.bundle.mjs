@@ -988,9 +988,39 @@ var init_hash = __esm({
 });
 
 // trusted-types.mjs
-var HELD;
+function checkScriptURL(input) {
+  const here = globalThis.location?.href;
+  let url;
+  try {
+    url = new URL(String(input), here);
+  } catch {
+    throw new TypeError(`${String(input).slice(0, 200)} is not an address`);
+  }
+  const origin = globalThis.location?.origin;
+  if (origin === void 0 || origin === "null" || url.origin !== origin || !["http:", "https:", "blob:"].includes(url.protocol)) {
+    throw new TypeError(`${url.href.slice(0, 200)} is not a script of this origin, so it is not started`);
+  }
+  return url.href;
+}
+function policy() {
+  if (Object.hasOwn(globalThis, HELD)) return globalThis[HELD];
+  let made = null;
+  try {
+    made = globalThis.trustedTypes?.createPolicy?.(POLICY, { createScriptURL: checkScriptURL }) ?? null;
+  } catch {
+    made = null;
+  }
+  Object.defineProperty(globalThis, HELD, { value: made });
+  return made;
+}
+function scriptURL(input) {
+  const made = policy();
+  return made ? made.createScriptURL(String(input instanceof URL ? input.href : input)) : checkScriptURL(input);
+}
+var POLICY, HELD;
 var init_trusted_types = __esm({
   "trusted-types.mjs"() {
+    POLICY = "holospace";
     HELD = Symbol.for("holospace.trusted-types");
   }
 });
@@ -3672,7 +3702,7 @@ var init_verify = __esm({
          */
         UNSIGNED: freeze3({ SIGNATURE: "" })
       });
-      const POLICY2 = freeze3({
+      const POLICY3 = freeze3({
         INPUT: "prism/policy-input/1",
         INPUT_SCHEMA: "schemas/policy/policy-input-v1.schema.json",
         LANGUAGE: "rego",
@@ -3702,7 +3732,7 @@ var init_verify = __esm({
         "EVALUATOR_SOURCE_MANIFEST": "schemas/holo/evaluator-source-manifest.schema.json",
         "APPLICATION_DIRECTORY": "schemas/holo/application-directory.schema.json"
       });
-      return Object.freeze({ FORMAT_REVISION: FORMAT_REVISION3, MAGIC: MAGIC5, PHYSICAL_VERSION: PHYSICAL_VERSION2, FLAGS: FLAGS2, HEADER_LENGTH: HEADER_LENGTH3, TABLE_ENTRY_LENGTH: TABLE_ENTRY_LENGTH3, SECTION_COUNT: SECTION_COUNT2, BODY_OFFSET: BODY_OFFSET2, FOOTER_LENGTH: FOOTER_LENGTH3, SECTION_KIND: SECTION_KIND2, SECTION_ORDER: SECTION_ORDER2, LABEL_PREFIX: LABEL_PREFIX2, LABEL_LENGTH: LABEL_LENGTH3, APP_MANIFEST: APP_MANIFEST2, CAPABILITY_SET: CAPABILITY_SET2, EXTENSION: EXTENSION2, CORE_WASM: CORE_WASM2, CORE_WASM_SESSION: CORE_WASM_SESSION2, CORE_WASM_CHECKPOINT: CORE_WASM_CHECKPOINT2, WORLDS: WORLDS2, HOLOVIEW: HOLOVIEW2, ATTESTATION: ATTESTATION2, ATTESTATION_BUNDLE: ATTESTATION_BUNDLE2, OCI: OCI2, FORMAT_REVISIONS: FORMAT_REVISIONS3, HOLO_V5: HOLO_V52, HOLO_V6: HOLO_V62, PROVENANCE: PROVENANCE2, POLICY: POLICY2, ASSURANCE: ASSURANCE3, SCHEMAS, HOLO_SCHEMAS });
+      return Object.freeze({ FORMAT_REVISION: FORMAT_REVISION3, MAGIC: MAGIC5, PHYSICAL_VERSION: PHYSICAL_VERSION2, FLAGS: FLAGS2, HEADER_LENGTH: HEADER_LENGTH3, TABLE_ENTRY_LENGTH: TABLE_ENTRY_LENGTH3, SECTION_COUNT: SECTION_COUNT2, BODY_OFFSET: BODY_OFFSET2, FOOTER_LENGTH: FOOTER_LENGTH3, SECTION_KIND: SECTION_KIND2, SECTION_ORDER: SECTION_ORDER2, LABEL_PREFIX: LABEL_PREFIX2, LABEL_LENGTH: LABEL_LENGTH3, APP_MANIFEST: APP_MANIFEST2, CAPABILITY_SET: CAPABILITY_SET2, EXTENSION: EXTENSION2, CORE_WASM: CORE_WASM2, CORE_WASM_SESSION: CORE_WASM_SESSION2, CORE_WASM_CHECKPOINT: CORE_WASM_CHECKPOINT2, WORLDS: WORLDS2, HOLOVIEW: HOLOVIEW2, ATTESTATION: ATTESTATION2, ATTESTATION_BUNDLE: ATTESTATION_BUNDLE2, OCI: OCI2, FORMAT_REVISIONS: FORMAT_REVISIONS3, HOLO_V5: HOLO_V52, HOLO_V6: HOLO_V62, PROVENANCE: PROVENANCE2, POLICY: POLICY3, ASSURANCE: ASSURANCE3, SCHEMAS, HOLO_SCHEMAS });
     })();
     __vendor_blake3 = (() => {
       const IV2 = new Uint32Array([
@@ -5522,10 +5552,10 @@ var init_verify = __esm({
       function reason(check, message) {
         return { check, code: PROOF_CODES[check], withholds: "P2", message };
       }
-      function withinPolicy({ policy: policy2, observed }) {
-        const allowed = new Set(policy2.axioms);
-        if (policy2.kind === "none") return observed.length === 0;
-        if (policy2.kind === "allow") return observed.every((a) => allowed.has(a));
+      function withinPolicy({ policy: policy3, observed }) {
+        const allowed = new Set(policy3.axioms);
+        if (policy3.kind === "none") return observed.length === 0;
+        if (policy3.kind === "allow") return observed.every((a) => allowed.has(a));
         return observed.length === allowed.size && observed.every((a) => allowed.has(a));
       }
       function checkProofStatement(statement, holo, envelope) {
@@ -7418,9 +7448,9 @@ var init_verify = __esm({
           throw error;
         }
       }
-      function evaluatePolicy2(policy2, input) {
+      function evaluatePolicy2(policy3, input) {
         try {
-          return policies.decide(policy2, input);
+          return policies.decide(policy3, input);
         } catch (error) {
           if (error instanceof RegoError) throw new VerifyError2("policy.evaluation", `the policy cannot be evaluated: ${error.message}`);
           throw error;
@@ -7436,22 +7466,22 @@ var init_verify = __esm({
         if (typeof name !== "string" || name.length < 1 || name.length > 1024) throw new VerifyError2("policy.invalid", "policy.name must be a string of 1 to 1024 characters");
         return name;
       }
-      function checkPolicy(policy2) {
+      function checkPolicy(policy3) {
         const { LEVELS, DEFAULT_POLICY } = ASSURANCE3;
-        if (policy2 === void 0 || policy2 === null) return { name: DEFAULT_POLICY, program: policies.shippedPolicy(DEFAULT_POLICY), minimum: null, digests: {}, world: void 0, capabilities: null, effects: null, require: [] };
-        if (typeof policy2 !== "object") throw new VerifyError2("policy.invalid", "the policy must be an object");
-        for (const key of Object.keys(policy2)) {
+        if (policy3 === void 0 || policy3 === null) return { name: DEFAULT_POLICY, program: policies.shippedPolicy(DEFAULT_POLICY), minimum: null, digests: {}, world: void 0, capabilities: null, effects: null, require: [] };
+        if (typeof policy3 !== "object") throw new VerifyError2("policy.invalid", "the policy must be an object");
+        for (const key of Object.keys(policy3)) {
           if (!["name", "rego", "minimum", "digests", "world", "capabilities", "effects", "replay", "statements", "require"].includes(key)) throw new VerifyError2("policy.invalid", `unknown policy member ${key}; expected name, rego, minimum, digests, world, capabilities, effects or require`);
         }
-        if (policy2.rego !== void 0) {
-          const other = Object.keys(policy2).find((key) => !["name", "rego", "capabilities", "replay", "statements"].includes(key));
+        if (policy3.rego !== void 0) {
+          const other = Object.keys(policy3).find((key) => !["name", "rego", "capabilities", "replay", "statements"].includes(key));
           if (other) throw new VerifyError2("policy.invalid", `policy.${other} cannot be given with policy.rego; a Rego policy states it itself`);
-          return { name: checkName(policy2.name ?? "policy"), program: parsePolicy2(policy2.rego), minimum: null, digests: {}, world: void 0, capabilities: checkCapabilities(policy2.capabilities), effects: null, replay: policy2.replay, statements: policy2.statements, require: checkRequire(policy2.require) };
+          return { name: checkName(policy3.name ?? "policy"), program: parsePolicy2(policy3.rego), minimum: null, digests: {}, world: void 0, capabilities: checkCapabilities(policy3.capabilities), effects: null, replay: policy3.replay, statements: policy3.statements, require: checkRequire(policy3.require) };
         }
-        const name = checkName(policy2.name ?? DEFAULT_POLICY);
-        const minimum = policy2.minimum ?? null;
+        const name = checkName(policy3.name ?? DEFAULT_POLICY);
+        const minimum = policy3.minimum ?? null;
         if (minimum !== null && !LEVELS.includes(minimum)) throw new VerifyError2("policy.invalid", `policy.minimum ${JSON.stringify(minimum)} is not one of ${LEVELS.join(", ")}`);
-        const digests = policy2.digests ?? {};
+        const digests = policy3.digests ?? {};
         if (typeof digests !== "object") throw new VerifyError2("policy.invalid", "policy.digests must be an object");
         for (const [target, set] of Object.entries(digests)) {
           if (!DIGEST_TARGETS.includes(target)) throw new VerifyError2("policy.invalid", `policy.digests.${target} is not one of ${DIGEST_TARGETS.join(", ")}`);
@@ -7462,13 +7492,13 @@ var init_verify = __esm({
             if (!HEX643.test(set[algorithm])) throw new VerifyError2("policy.invalid", `policy.digests.${target}.${algorithm} is not 64 lowercase hex characters`);
           }
         }
-        const capabilities = checkCapabilities(policy2.capabilities);
-        const effects = policy2.effects ?? null;
+        const capabilities = checkCapabilities(policy3.capabilities);
+        const effects = policy3.effects ?? null;
         if (effects !== null) {
           if (!Array.isArray(effects) || effects.some((e) => !IMPURE_EFFECTS.includes(e))) throw new VerifyError2("policy.invalid", `policy.effects must be an array of ${IMPURE_EFFECTS.join(", ")}`);
           if (new Set(effects).size !== effects.length) throw new VerifyError2("policy.invalid", "policy.effects repeats an effect");
         }
-        return { name, program: policies.shippedPolicy(DEFAULT_POLICY), minimum, digests, world: checkWorldPin(policy2.world), capabilities, effects, replay: policy2.replay, statements: policy2.statements, require: checkRequire(policy2.require) };
+        return { name, program: policies.shippedPolicy(DEFAULT_POLICY), minimum, digests, world: checkWorldPin(policy3.world), capabilities, effects, replay: policy3.replay, statements: policy3.statements, require: checkRequire(policy3.require) };
       }
       function checkWorldPin(pin) {
         if (pin === void 0 || pin === null) return pin;
@@ -7631,9 +7661,9 @@ var init_verify = __esm({
           reason: matches2 ? null : typeof result.reason === "string" && result.reason !== "" ? result.reason : "The sources do not give the holo's snapshot."
         };
       }
-      async function verify3(source, policy2, options = {}) {
+      async function verify3(source, policy3, options = {}) {
         const given = asBytes2(source);
-        const wanted = checkPolicy(policy2);
+        const wanted = checkPolicy(policy3);
         const records = wanted.statements === void 0 ? withoutRecords(given) : null;
         const bytes = records ? records.bytes : given;
         const evidence = evidenceOf2(bytes, wanted.capabilities, wanted.replay, wanted.statements);
@@ -7989,8 +8019,8 @@ function resolveOptions(client, call) {
     }
     merged.minimum = fromEnvironment;
   }
-  const { throw: throwOnFail = false, env, ...policy2 } = merged;
-  return { policy: policy2, throwOnFail };
+  const { throw: throwOnFail = false, env, ...policy3 } = merged;
+  return { policy: policy3, throwOnFail };
 }
 async function bytesOf3(source) {
   if (source && typeof source === "object" && source.kind === "closure") {
@@ -8005,10 +8035,10 @@ function experimental_verify(source, options = void 0, clientOptions = void 0) {
 }
 async function judged(source, options, clientOptions, statements = void 0) {
   const { policy: resolved, throwOnFail } = resolveOptions(clientOptions, options);
-  const { reprove, relex, ...policy2 } = resolved;
+  const { reprove, relex, ...policy3 } = resolved;
   let verdict;
   try {
-    verdict = await verify(await bytesOf3(source), statements === void 0 ? policy2 : { ...policy2, statements }, { reprove, relex });
+    verdict = await verify(await bytesOf3(source), statements === void 0 ? policy3 : { ...policy3, statements }, { reprove, relex });
   } catch (error) {
     if (error instanceof VerifyError) throw new (classForCheck(error.code))(error.message, { check: error.code, cause: error });
     throw error;
@@ -8573,11 +8603,11 @@ function readWorld(world) {
   if (!isObject4(world) || !Array.isArray(world.imports)) fail("capabilities.invalid", "world must be a row of WORLDS, with an imports array, or null");
   return world;
 }
-function readPolicy(policy2) {
-  if (policy2 === null) return null;
-  const known = isObject4(policy2) && Object.keys(policy2).every((member) => member === "name" || member === "effects");
-  if (!known || !(policy2.effects === null || Array.isArray(policy2.effects))) fail("capabilities.invalid", "policy must be { name, effects }, where effects is what `verify` read from the active policy: the impure effects it allows, or null for any");
-  return policy2;
+function readPolicy(policy3) {
+  if (policy3 === null) return null;
+  const known = isObject4(policy3) && Object.keys(policy3).every((member) => member === "name" || member === "effects");
+  if (!known || !(policy3.effects === null || Array.isArray(policy3.effects))) fail("capabilities.invalid", "policy must be { name, effects }, where effects is what `verify` read from the active policy: the impure effects it allows, or null for any");
+  return policy3;
 }
 function readDeclarations(declarations) {
   if (!Array.isArray(declarations)) fail("capabilities.invalid", "declarations must be an array, as manifestProviders returns");
@@ -8588,10 +8618,10 @@ function readDeclarations(declarations) {
     })
   );
 }
-function scopeOf({ capabilities = null, set = DEFAULT_SET, world = null, policy: policy2 = null, declarations = [] }) {
+function scopeOf({ capabilities = null, set = DEFAULT_SET, world = null, policy: policy3 = null, declarations = [] }) {
   const grant = grantOf(capabilities === null ? null : parseCapabilities(capabilities), set);
   const imageWorld = readWorld(world);
-  const activePolicy = readPolicy(policy2);
+  const activePolicy = readPolicy(policy3);
   const declared = readDeclarations(declarations);
   const by = grant.set === null ? "no capability file grants anything" : `capability set ${grant.set} does not allow it`;
   function checkName(verb, name) {
@@ -8765,9 +8795,9 @@ function unverifiedWarning(verdict, error) {
   const failed = verdict.reasons.filter((r) => r.check !== "policy.level").map((r) => r.check).join(", ") || "policy.level";
   return `the holo failed check (${verdict.level}, policy ${verdict.policy.name} requires ${verdict.policy.minimum}): ${failed}; running it unverified`;
 }
-async function judge(app, policy2) {
+async function judge(app, policy3) {
   try {
-    const members = typeof policy2 === "function" ? await policy2() : policy2;
+    const members = typeof policy3 === "function" ? await policy3() : policy3;
     const blocked = app.archive?.bytes ? attestationBlocker(app.archive.bytes) : null;
     if (blocked) throw blocked;
     const verdict = await app.experimental_verify(members ?? void 0);
@@ -8798,7 +8828,7 @@ function createContainers({ load: load3, store = memoryContainerStore(), warn = 
     }
   };
   async function create(image, input, options = {}) {
-    const { policy: policy2, allowUnverified = false, rm = false, volumes, ...loadOptions } = options;
+    const { policy: policy3, allowUnverified = false, rm = false, volumes, ...loadOptions } = options;
     if (typeof allowUnverified !== "boolean") fail("container.option", "allowUnverified must be true or false");
     const bytes = inputBytes(input).slice();
     const names = volumeNames(volumes);
@@ -8820,7 +8850,7 @@ function createContainers({ load: load3, store = memoryContainerStore(), warn = 
       output: null
     };
     await store.put(record);
-    const container = new Container({ record, app, input: bytes, policy: policy2, allowUnverified, store, warn, forget, emit, volumeScope });
+    const container = new Container({ record, app, input: bytes, policy: policy3, allowUnverified, store, warn, forget, emit, volumeScope });
     live.set(record.id, container);
     emit("create", record);
     return container;
@@ -8918,11 +8948,11 @@ var init_containers = __esm({
       #error = null;
       #inFlight = null;
       #removed = false;
-      constructor({ record, app = null, input = null, policy: policy2, allowUnverified = false, store, warn, forget, emit, volumeScope = {} }) {
+      constructor({ record, app = null, input = null, policy: policy3, allowUnverified = false, store, warn, forget, emit, volumeScope = {} }) {
         this.#record = record;
         this.#app = app;
         this.#input = input;
-        this.#policy = policy2;
+        this.#policy = policy3;
         this.#allowUnverified = allowUnverified;
         this.#store = store;
         this.#warn = warn;
@@ -9095,10 +9125,10 @@ function refuse12(verb, network, resource, outside2, why, details = {}) {
     details: { kind: KIND3, resource, set: network, network, verb, outside: outside2, ...details }
   });
 }
-function createNetworks({ store, policy: policy2 = {} } = {}) {
+function createNetworks({ store, policy: policy3 = {} } = {}) {
   if (typeof store?.read !== "function") fail("networks.store", "prism.networks needs a store with read(), which holds the capability file");
-  if (policy2 === null || typeof policy2 !== "object") fail("networks.option", "policy must be an object");
-  const { effects = null, capabilities = null } = policy2;
+  if (policy3 === null || typeof policy3 !== "object") fail("networks.option", "policy must be an object");
+  const { effects = null, capabilities = null } = policy3;
   if (effects !== null && !(Array.isArray(effects) && effects.every((effect) => typeof effect === "string"))) fail("networks.option", "policy.effects must be an array of effect names");
   const ceiling = parseCapabilities({ schema: CAPABILITIES_SCHEMA, sets: { [DEFAULT_SET]: capabilities ?? {} } }).sets[DEFAULT_SET];
   const read = async () => {
@@ -9302,7 +9332,7 @@ __export(constants_exports, {
   MAGIC: () => MAGIC4,
   OCI: () => OCI,
   PHYSICAL_VERSION: () => PHYSICAL_VERSION,
-  POLICY: () => POLICY,
+  POLICY: () => POLICY2,
   PROVENANCE: () => PROVENANCE,
   SECTION_COUNT: () => SECTION_COUNT,
   SECTION_KIND: () => SECTION_KIND,
@@ -9310,7 +9340,7 @@ __export(constants_exports, {
   TABLE_ENTRY_LENGTH: () => TABLE_ENTRY_LENGTH2,
   WORLDS: () => WORLDS
 });
-var freeze2, FORMAT_REVISION2, MAGIC4, PHYSICAL_VERSION, FLAGS, HEADER_LENGTH2, TABLE_ENTRY_LENGTH2, SECTION_COUNT, BODY_OFFSET, FOOTER_LENGTH2, SECTION_KIND, SECTION_ORDER, LABEL_PREFIX, LABEL_LENGTH2, APP_MANIFEST, CAPABILITY_SET, EXTENSION, CORE_WASM, CORE_WASM_SESSION, CORE_WASM_CHECKPOINT, WORLDS, HOLOVIEW, ATTESTATION, ATTESTATION_BUNDLE, OCI, FORMAT_REVISIONS2, HOLO_V5, HOLO_V6, PROVENANCE, POLICY;
+var freeze2, FORMAT_REVISION2, MAGIC4, PHYSICAL_VERSION, FLAGS, HEADER_LENGTH2, TABLE_ENTRY_LENGTH2, SECTION_COUNT, BODY_OFFSET, FOOTER_LENGTH2, SECTION_KIND, SECTION_ORDER, LABEL_PREFIX, LABEL_LENGTH2, APP_MANIFEST, CAPABILITY_SET, EXTENSION, CORE_WASM, CORE_WASM_SESSION, CORE_WASM_CHECKPOINT, WORLDS, HOLOVIEW, ATTESTATION, ATTESTATION_BUNDLE, OCI, FORMAT_REVISIONS2, HOLO_V5, HOLO_V6, PROVENANCE, POLICY2;
 var init_constants = __esm({
   "vendor/prism-code/src/vendor/spec/constants.mjs"() {
     init_assurance_levels();
@@ -9604,7 +9634,7 @@ var init_constants = __esm({
        */
       UNSIGNED: freeze2({ SIGNATURE: "" })
     });
-    POLICY = freeze2({
+    POLICY2 = freeze2({
       INPUT: "prism/policy-input/1",
       INPUT_SCHEMA: "schemas/policy/policy-input-v1.schema.json",
       LANGUAGE: "rego",
@@ -9888,7 +9918,7 @@ function policyCall(call) {
     }
   };
 }
-var isNode, checkModule, attestModule, closureModule, policy, attestations, replay, verify2;
+var isNode, checkModule, attestModule, closureModule, policy2, attestations, replay, verify2;
 var init_verify_namespace = __esm({
   "vendor/prism-code/src/verify-namespace.mjs"() {
     init_attestations();
@@ -9900,7 +9930,7 @@ var init_verify_namespace = __esm({
     checkModule = (member) => nodeOnly(member, () => import("./check.mjs"));
     attestModule = (member) => nodeOnly(member, () => import("./attest.mjs"));
     closureModule = (member) => nodeOnly(member, () => import("./verify-closure.mjs"));
-    policy = Object.freeze({
+    policy2 = Object.freeze({
       /** The shipped policies by name, the names `check` also takes. */
       names: Object.freeze(Object.keys(POLICIES)),
       /** The levels in order, lowest first. */
@@ -9981,7 +10011,7 @@ var init_verify_namespace = __esm({
        * @param {object} [options]
        */
       pullClosure: async (closure, options = void 0) => (await closureModule("pullClosure")).verifyPullClosure(closure, withoutEvidence(options) ?? {}),
-      policy,
+      policy: policy2,
       attestations,
       replay
     });
@@ -10466,10 +10496,10 @@ function createPrism(options = {}) {
   if (prototype !== Object.prototype && prototype !== null) fail("client.option", "createPrism options must be a plain object");
   const unknown = Object.keys(options).filter((name) => !CLIENT_OPTIONS.includes(name));
   if (unknown.length > 0) fail("client.option", `createPrism has no option ${unknown.join(", ")}; it takes ${CLIENT_OPTIONS.join(", ")}`);
-  const { store, warn, capabilities = null, capabilityStore, capabilitySet, policy: policy2 = null, world = null, declarations, runner = null, docker = null, spawn, readLock = null, auth = NO_AUTH, imageStore } = options;
+  const { store, warn, capabilities = null, capabilityStore, capabilitySet, policy: policy3 = null, world = null, declarations, runner = null, docker = null, spawn, readLock = null, auth = NO_AUTH, imageStore } = options;
   const events = options.events ?? createEventBus();
-  const volumeScope = { capabilities, ...capabilitySet === void 0 ? {} : { set: capabilitySet }, world, policy: policy2, ...declarations === void 0 ? {} : { declarations } };
-  const networks = createNetworks({ store: capabilityStore ?? memoryCapabilityStore(capabilities), policy: { effects: policy2?.effects ?? null, capabilities: policy2?.capabilities ?? null } });
+  const volumeScope = { capabilities, ...capabilitySet === void 0 ? {} : { set: capabilitySet }, world, policy: policy3, ...declarations === void 0 ? {} : { declarations } };
+  const networks = createNetworks({ store: capabilityStore ?? memoryCapabilityStore(capabilities), policy: { effects: policy3?.effects ?? null, capabilities: policy3?.capabilities ?? null } });
   const volumes = createVolumes({ ...volumeScope, runner });
   if (docker !== null && typeof docker !== "function") fail("client.option", "docker must be a function that builds the Docker invocation, or null");
   const references = async () => Promise.all((await containers.list({ all: true })).map(async (container) => {
@@ -13190,6 +13220,21 @@ init_agent_kernel();
 init_agent_context();
 init_agent_pieces();
 init_store();
+init_trusted_types();
+async function withTrustedWorkers(work) {
+  const Plain = globalThis.Worker;
+  if (typeof Plain !== "function" || !globalThis.trustedTypes) return work();
+  globalThis.Worker = class extends Plain {
+    constructor(url, options) {
+      super(scriptURL(url), options);
+    }
+  };
+  try {
+    return await work();
+  } finally {
+    globalThis.Worker = Plain;
+  }
+}
 var HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-GGUF/resolve/01c1b8072277dfbfd0d051ec95b7a43bb23d2f6a/";
 var NPM = ["https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/", "https://unpkg.com/@wllama/wllama@4.0.0/esm/"];
 var LOCAL_TAB = Object.freeze({
@@ -13418,9 +13463,12 @@ async function openLocalChat({ kernels, store, fetch: fetch2 = globalThis.fetch,
   }
   const file = await modelFile(got.bytes.model, LOCAL_CHAT.files.model.label);
   const t0 = performance.now();
-  const w = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
-  w.setCompat(compatUrl ? { wasm: compatUrl } : null);
-  await w.loadModel([file], { n_ctx: context, n_threads: threads, n_gpu_layers: 0 });
+  const w = await withTrustedWorkers(async () => {
+    const made = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
+    made.setCompat(compatUrl ? { wasm: compatUrl } : null);
+    await made.loadModel([file], { n_ctx: context, n_threads: threads, n_gpu_layers: 0 });
+    return made;
+  });
   const stats = { loadMs: performance.now() - t0, threads, compat: compatUrl !== null };
   let turn = Promise.resolve();
   const complete = (prompt, { maxTokens = 512, onText = () => {
@@ -16906,20 +16954,20 @@ var RUN = ["ask", "allowlist", "auto", "everything"];
 var enc22 = new TextEncoder();
 var dec24 = new TextDecoder();
 var lower = (order, a, b) => b === void 0 ? a : order[Math.min(order.indexOf(a), order.indexOf(b))];
-function narrowed(settings, policy2) {
-  if (Object.keys(policy2).some((k) => !KNOWN.has(k)) || policy2.autoRun !== void 0 && policy2.autoRun !== false) return { settings, change: "widens" };
+function narrowed(settings, policy3) {
+  if (Object.keys(policy3).some((k) => !KNOWN.has(k)) || policy3.autoRun !== void 0 && policy3.autoRun !== false) return { settings, change: "widens" };
   const keep2 = (list, allowed) => allowed === void 0 ? list : list.filter(allowed);
   const out = structuredClone(settings);
-  out.models = keep2(out.models, (m) => (policy2.providers === void 0 || policy2.providers.includes(m.provider)) && (policy2.models === void 0 || policy2.models.includes(m.model)));
-  out.mcp = keep2(out.mcp ?? [], (m) => policy2.mcp === void 0 || policy2.mcp.includes(m.name));
-  if (out.web && policy2.hosts !== void 0) out.web = { ...out.web, hosts: (out.web.hosts ?? []).filter((h) => policy2.hosts.includes(h)), docs: (out.web.docs ?? []).filter((d) => policy2.hosts.includes(new URL(d.url).host)) };
-  if (policy2.privacy !== void 0) out.privacy = PRIVACY[Math.max(PRIVACY.indexOf(out.privacy), PRIVACY.indexOf(policy2.privacy))];
-  out.allowed = lower(CLASSES4, out.allowed, policy2.allowed);
-  if (out.runMode !== void 0 || policy2.runMode !== void 0 || policy2.autoRun === false) {
-    const ceiling = policy2.autoRun === false ? lower(RUN, policy2.runMode ?? "allowlist", "allowlist") : policy2.runMode;
+  out.models = keep2(out.models, (m) => (policy3.providers === void 0 || policy3.providers.includes(m.provider)) && (policy3.models === void 0 || policy3.models.includes(m.model)));
+  out.mcp = keep2(out.mcp ?? [], (m) => policy3.mcp === void 0 || policy3.mcp.includes(m.name));
+  if (out.web && policy3.hosts !== void 0) out.web = { ...out.web, hosts: (out.web.hosts ?? []).filter((h) => policy3.hosts.includes(h)), docs: (out.web.docs ?? []).filter((d) => policy3.hosts.includes(new URL(d.url).host)) };
+  if (policy3.privacy !== void 0) out.privacy = PRIVACY[Math.max(PRIVACY.indexOf(out.privacy), PRIVACY.indexOf(policy3.privacy))];
+  out.allowed = lower(CLASSES4, out.allowed, policy3.allowed);
+  if (out.runMode !== void 0 || policy3.runMode !== void 0 || policy3.autoRun === false) {
+    const ceiling = policy3.autoRun === false ? lower(RUN, policy3.runMode ?? "allowlist", "allowlist") : policy3.runMode;
     out.runMode = lower(RUN, out.runMode ?? "ask", ceiling);
   }
-  if (policy2.budgetPerDay !== void 0) out.budget = { ...out.budget, perDay: Math.min(out.budget.perDay, policy2.budgetPerDay) };
+  if (policy3.budgetPerDay !== void 0) out.budget = { ...out.budget, perDay: Math.min(out.budget.perDay, policy3.budgetPerDay) };
   checkSettings(out);
   return { settings: out, change: canonical(out) === canonical(settings) ? "same" : "narrows" };
 }
@@ -16944,13 +16992,13 @@ async function effectiveSettings({ kernels, store, space, settings, verify: veri
       applied.push({ label, answer: "refuse" });
       continue;
     }
-    const { value: policy2, who, signature } = signed;
-    if (policy2.schema !== POLICY_SCHEMA) {
+    const { value: policy3, who, signature } = signed;
+    if (policy3.schema !== POLICY_SCHEMA) {
       applied.push({ label, answer: "refuse" });
       continue;
     }
     const signer = who && revoked.has(who.account) ? "revoked" : who && signers.has(who.account) ? "accepted" : "unknown";
-    const { settings: next, change } = narrowed(now, policy2);
+    const { settings: next, change } = narrowed(now, policy3);
     const answer = await ask(kernels, "policy", { signer, signature: signature === "valid" ? "valid" : "invalid", change });
     applied.push({ label, answer });
     if (answer === "apply") now = next;
