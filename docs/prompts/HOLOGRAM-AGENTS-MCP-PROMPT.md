@@ -192,7 +192,7 @@ Measure and report, with method and machine: time from first contact to first su
 
 ## 6. Owner decisions to ask before building
 
-Ask these in one message at the end of Phase 0, each with your recommendation first. Do not build past a question that is open.
+Answered on 2026-12-05: the owner delegated all nine, and the choices are A1 to A9 in `docs/AGENTS-MCP.md` section 3 (record: `docs/qortara/governance-actions/agents-mcp-decisions.json`). Phase 0 is that document. Start at Phase 1 and follow those choices; where they differ from this brief (no gateway, no public address, no OAuth), they win. The questions as they were asked:
 
 1. Reading of the goal: the endpoint is built on the UOR-Foundation/mcp core, and something must host it. Agreed?
 2. Where the runtime lives: A, B, C of section 3, or a combination. If C: who hosts it, who pays, what it may hold, and how it is labelled.
