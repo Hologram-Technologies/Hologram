@@ -27,7 +27,7 @@ These are the honest limits, not reasons to stop. Section 13 records how each is
 1. **"Runs while I am away" has no serverless form.** A closed tab does not run. Web Push needs a push service. Periodic Background Sync exists only in Chromium for an installed app, and the browser chooses when it fires. A routine can run only while Hologram is open on one of the person's devices. The serverless answer is a device the person leaves on.
 2. **"Any website, any browser, nothing installed, no server" cannot all hold.** A page cannot read or drive another site (section 8). Each option gives one of the four up.
 3. **A Linux desktop in a tab is far slower than a KVM machine.** Grok's machine has 8 hardware cores and 15 GB. Hologram's emulator runs tens of millions of instructions a second on one thread inside a 4 GiB WebAssembly memory. A desktop with a browser inside it is possible and has been built once; it will not feel like a native machine. Budgets in section 7 say how far to push.
-4. **Q writes only LexLean, and the shell is JavaScript with no LexLean model.** Q cannot build this feature by itself today. The executing session writes the kernel words in LexLean and the shell glue in JavaScript, as the repository does now. PR #95 found that live projection of code from the model is not there yet.
+4. **Q writes only LexLean, and the shell is JavaScript with no LexLean model.** Q cannot build this feature by itself today. The executing session writes the kernel words in LexLean and the shell glue in JavaScript, as the repository does now. PR #95 found that live projection of code from the model is not there yet. Section 10.1 narrows this limit: agents, routines and skills are LexLean modules, so Q can write those itself.
 
 ## 4. Grok Bot, as observed and as documented
 
@@ -281,6 +281,44 @@ Held to Prism's and LexLean's own rules (the `prism` skill, `AGENTS.md` R1 to R6
 - **The loop.** `prism-code check` after every edit, then `build`, then `verify`, each exiting 0, with the version this repository pins (0.11.14), not `@latest`. Then `node tools/derive.mjs --check`.
 - **Never weaken a gate to pass it.** Repair the rule in the model.
 - **Known mismatch.** PR #95 found the tab's LexLean reports 0.4.3, language 1.0, while the models use 1.2 glossaries. Confirm with the LexLean session which version checks a new word in the page before relying on in-page checks.
+
+### 10.1 Making the most of LexLean and the Prism SDK
+
+The rules above are the floor. These are the places where the two tools do work that would otherwise be hand-written JavaScript. Use each, or record why not. The verbs named here (`generate`, `record`, `replay`, `attest`, `defects`, `run`) are all in `npx prism-code@0.11.14 --help`, checked 2026-12-05; none was run on this repository's kernel holos for this brief, so try each on one word before planning around it.
+
+**An agent, a routine and a skill are LexLean modules.** This is the main lever. Learned skills are already modules (`app/src/<Name>Skill.lex.tex`, `shell/skill.mjs`). Make a named agent `app/src/<Name>Agent.lex.tex` (its name, role, grants, memory scope) and a routine `app/src/<Name>Routine.lex.tex` (its schedule, its workflow, what it may touch). Three things follow:
+
+- Q can create and change agents and routines itself, because the `source` word already lets it write `.lex.tex` in a Prism project. "Every weekday at 8, do X" becomes a module Q writes and the person keeps. This removes most of limit 4 in section 3 for this feature.
+- Nothing is kept until `lexlean_check` passes, as helpers' branches are kept today.
+- They sync, diff, review and undo like any other file, with the hunk review and checkpoints that exist.
+
+**The interface is LexLean data.** The agent list, the details pane, the cards and their words are records under `ui/app/src/`, projected by `ui-sync.mjs`. Then Q can read and patch them through `surface.read` and `surface.patch`, and the preview follows its branch.
+
+**Stateless words as rule tables.** A decision that depends only on the facts of one request (`roster`, the `drive` and `authorize` rules, the new `delegate` and `secret` fields) is a table in `shell/test/specs/<word>.json` (schema `holospace/kernel-spec/1`), rendered by `kgen.py`, each `always` or `never` property a theorem proved with `linear_arithmetic`. `check.py` holds the rendered module to its table byte for byte, and `cover_word.py` keeps the vectors to a covering set, because LexLean reads at most 1,024 levels of nesting.
+
+**Words that keep state as invariants.** Some guarantees here are about a sequence, not one request, and a table cannot state them. LexLean 1.2 proves an invariant as one theorem for the initial state and one per action. Use that form for:
+
+- `hold`: after the person takes the screen and before they hand it back, no agent input is accepted.
+- the budget: what is spent never passes the limit, and the number of running helpers never passes the cap.
+- `routine`: a run starts at most once per due time, and a late run is always reported.
+
+Write these by hand, as HK-19 `semver` is, and say so in `tools/kernel-words/README.md`.
+
+**Numbers proved, not checked at run time.** Bounds are `Nat` arithmetic with explicit ranges, as Holo Linux's `Kernel.Profile` proves guest RAM. Do the same for a routine's shortest interval, an expiry, a display size (`Kernel.Record`) and a grant that only narrows. Design every proof to fit the four kinds Lean's kernel accepts here: `linear_arithmetic`, `decide`, `reflexivity`, `simplify`. Anything else is reported as not proved.
+
+**Generated clients in place of hand-written tables.** `prism-code generate <holo> --out <dir>` writes bindings and a typed client from a holo's world and model (`--lang js`, `rust` or `python`). The shell keeps each word's field order by hand today (`FIELDS` in `shell/agent-kernel.mjs`). Generate the client for every new word, and try it for the existing ones. This is the nearest thing to "code is a projection of the model" that ships today; measure how much hand-written glue it removes.
+
+**A shared agent is a holo.** A template, a skill pack or a plugin that travels between people is a `.holo`: sources, proof and vectors inside, a capability-less guest, `prism.toml` deny by default as its grant manifest. `prism-code verify` judges it before the `extend` word lets it load, as `shell/agent-plugins.mjs` does for plugins. It is fetched by BLAKE3 label from wherever it is pinned, as machines are, so there is no marketplace server. `prism-code check --policy pure-only` is the default policy for one from somebody else; `attest` and `verify-attestation` name its signer when there is one.
+
+**Record and replay.** `prism-code record` and `replay` re-run recorded requests against a build and report any divergence. Use them twice: a routine's decisions are recorded on each run, so a changed kernel can be replayed against real history before it ships; and "teach a task" stores the person's demonstration as a recording that becomes the new skill's acceptance vectors.
+
+**Planted defects as data.** Declare each new word's defects in `agent/model/brief.toml` and run them with `prism-code defects`, as HK-65 is today, so the proof that a gate can fail is repeatable and not a one-off.
+
+**The machine is named by a holo.** Holo Linux already does this: the app answers `holospace.machine` with the BLAKE3 label of a machine record, so the app's label pins the whole machine. An agent's computer is chosen the same way. `Kernel.Profile` decides its RAM and `Kernel.Record` what it may ask of the page.
+
+**The same agent off the page.** `prism-code run` and the headless agent (`shell/mcp-bridge/agent-cli.mjs`) run the same holos on a device with no tab, which is what decision B1's always-on device needs. No second implementation.
+
+**Checks at the speed of typing.** In the tab, `lexlean_check` answers in 197 ms in Chromium, about 1 s in Firefox and 1.8 s in WebKit, while a full `prism-code check` in the tab took 288 s. So Q checks with LexLean on every edit and runs the full build once before a result is kept. PR #95 measured Q's tool path reading every project file twice per call (about 8 s in Firefox); fix that before agents write modules routinely.
 
 Decisions that need a word or a field. Names are proposals; check the IDs are free.
 
