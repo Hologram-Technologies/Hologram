@@ -1334,7 +1334,7 @@ async function openBranch({ kernels, store, live, session, root = "/workspace" }
     const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
     if (said !== "write") {
       const kind2 = sourceKind(rel, projects);
-      const why = kind2 === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : principal !== "agent" ? `the source word answered ${said} to ${principal} for ${rel}` : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads` : kind2 === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said}` : kind2 === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex)` : kind2 === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)` : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
+      const why = kind2 === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : principal !== "agent" ? `the source word answered ${said} to ${principal} for ${rel}` : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads` : kind2 === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said}` : kind2 === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex). To register a capability the model proves, call prism.register` : kind2 === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)` : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
       refuse4("agent.source", why, { answer: said });
     }
     const bound = ["template.lock", "template-contract.json"].includes(rel.split("/").pop());
@@ -16364,10 +16364,10 @@ function sessionOn({ kernels, vault, store, live, branch, settings, session, roo
   const granted = settings?.models?.[0] ? grantFor(settings, settings.models[0].model) : null;
   const execOf = (b) => {
     let made = null;
-    return execFor ? async (line) => (await (made ??= Promise.resolve(execFor(b)).catch((error) => {
+    return execFor ? async (line, options) => (await (made ??= Promise.resolve(execFor(b)).catch((error) => {
       made = null;
       throw error;
-    })))(line) : null;
+    })))(line, options) : null;
   };
   const toolsOn = (b) => wrap2(agentTools({ kernels, branch: b, store, root, exec: execOf(b), runMode: settings?.runMode ?? "ask", allowlist: settings?.allowlist ?? [], plugins, catalogue, personSkills: async () => typeof settings?.skillsNow === "function" ? await settings.skillsNow() : [] }), settings);
   return agentSession({
@@ -16472,6 +16472,22 @@ function prismExec({ project, shell, branch, root = "/workspace" }) {
     const after = await workspaceFiles(project.workspace);
     const order = [...after].sort(([a], [b]) => (b === "prism.toml" || b.endsWith("/prism.toml")) - (a === "prism.toml" || a.endsWith("/prism.toml")));
     let refused2 = null;
+    if (!verb) {
+      const derived2 = (path) => path.split("/").includes(".prism");
+      for (const path of new Set([...theirs.keys(), ...after.keys()].filter(derived2))) {
+        const was = theirs.get(path), now = after.get(path);
+        if (was && now ? same(was, now) : was === now) continue;
+        try {
+          if (now) await branch.write(path, now);
+          else await branch.remove(path);
+        } catch (error) {
+          if (error?.code !== "agent.source") throw error;
+          if (was) await project.workspace.writeFile(path, was);
+          else await project.workspace.delete(path);
+          refused2 ??= error;
+        }
+      }
+    }
     for (const [path, bytes] of order) {
       if (path.split("/").some((p) => p === ".prism" || p === ".lexlean" || p === ".lake")) continue;
       if (same(mine.get(path), bytes)) continue;
