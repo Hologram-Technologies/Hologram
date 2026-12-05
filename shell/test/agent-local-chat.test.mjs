@@ -68,3 +68,23 @@ test("the turn ends when the engine does, though its last words came before (the
   assert.deepEqual(events.find((e) => e.type === "tool")?.input, { path: "a" });
   assert.equal(events.at(-1).reason, "tool_use");
 });
+
+test("a run's long prompt is cut to the model's budget: Q's own instruction, the first request, the latest turns", async () => {
+  const { withinBudget, PROMPT_MOST, SYSTEM_MOST } = await import("../agent-local-chat.mjs");
+  const system = `${"A learned skill. ".repeat(400)}You are Q, Hologram's own agent. ${"Rules of the project. ".repeat(800)}`;
+  const big = "x".repeat(5000);
+  const messages = [{ role: "user", content: "Rename the heading." }];
+  for (let i = 0; i < 8; i += 1) {
+    messages.push({ role: "assistant", content: [{ type: "tool_use", id: `c${i}`, name: "read_file", input: { path: `f${i}` } }] });
+    messages.push({ role: "user", content: [{ type: "tool_result", tool_use_id: `c${i}`, content: big }] });
+  }
+  const kept = withinBudget(system, messages, TOOLS.slice(0, 1));
+  assert.ok(kept.system.startsWith("You are Q") && kept.system.length <= SYSTEM_MOST, "Q's own instruction, cut");
+  assert.equal(kept.messages[0].content, "Rename the heading.", "the first request is kept");
+  assert.equal(kept.messages.at(-1), messages.at(-1), "the latest turn is kept");
+  assert.equal(kept.messages[1].role, "assistant", "a tool's result is not kept without the call that asked for it");
+  assert.ok(chatPrompt(kept.system, kept.messages, TOOLS.slice(0, 1)).length <= PROMPT_MOST);
+  assert.ok(kept.dropped.messages > 0 && kept.dropped.system > 0);
+  // A short run is given whole.
+  assert.deepEqual(withinBudget("You are Q.", messages.slice(0, 1)).messages, messages.slice(0, 1));
+});

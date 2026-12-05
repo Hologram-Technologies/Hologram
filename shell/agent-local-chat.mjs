@@ -49,6 +49,32 @@ export function chatPrompt(system, messages, tools = []) {
 }
 
 /**
+ * What a model in the tab is given, within its budget (PROMPT_MOST characters, about 4,000 of its 8,192 tokens, the
+ * rest for its answer; its prompt is read on this device's CPU at about 35 tokens a second on four threads). A run's
+ * system prompt is written for a provider's model: the learned skills, Q's own instruction, the project's rules and
+ * the files the person named, many thousands of tokens (in the built-in browser, a turn on one thread had not answered
+ * after three minutes). Kept: Q's own instruction (from "You are"), cut to SYSTEM_MOST; the first request; then the
+ * latest turns that fit. What was left out is counted, not hidden.
+ */
+export const PROMPT_MOST = 16000;
+export const SYSTEM_MOST = 1600;
+export function withinBudget(system, messages, tools = []) {
+  const at = String(system).indexOf("You are ");
+  const own = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
+  const size = (ms) => chatPrompt(own, ms, tools).length;
+  if (size(messages) <= PROMPT_MOST) return { system: own, messages, dropped: String(system).length > own.length ? { system: String(system).length - own.length } : null };
+  const [first, ...rest] = messages;
+  const tail = [];
+  for (let i = rest.length - 1; i >= 0; i -= 1) {
+    if (size([first, rest[i], ...tail]) > PROMPT_MOST) break;
+    tail.unshift(rest[i]);
+  }
+  // A tool's result is kept only with the call that asked for it.
+  while (tail.length && tail[0].role === "user" && Array.isArray(tail[0].content) && tail[0].content.some((b) => b?.type === "tool_result")) tail.shift();
+  return { system: own, messages: [first, ...tail], dropped: { system: String(system).length - own.length, messages: rest.length - tail.length } };
+}
+
+/**
  * The model's reply: its words, and each call it made, by a tool it was offered. A call is a <tool_call> block, as the
  * template asks; a model this size also writes it in a <tools> block, as the template lists the tools (seen in
  * Chromium, 2026-12-05), and that is read the same. A call it wrote wrong is said, not run.
@@ -75,7 +101,8 @@ export function localChatProvider({ open }) {
     name: "local", inTab: true, host: null,
     request({ model, system = "", messages, tools = [], maxTokens = 1024 }) {
       const offered = tools.filter((t) => LOCAL_TOOLS.includes(t.name));
-      return { url: "local:", headers: {}, body: { model, max_tokens: Math.min(maxTokens, 1024), tools: offered.map((t) => t.name), prompt: chatPrompt(system, messages, offered) } };
+      const kept = withinBudget(system, messages, offered);
+      return { url: "local:", headers: {}, body: { model, max_tokens: Math.min(maxTokens, 1024), tools: offered.map((t) => t.name), prompt: chatPrompt(kept.system, kept.messages, offered), ...(kept.dropped ? { dropped: kept.dropped } : {}) } };
     },
     async *run(request) {
       engine ??= await open();

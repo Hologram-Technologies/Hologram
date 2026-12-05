@@ -13366,6 +13366,22 @@ ${[...results, text].filter(Boolean).join("\n")}<|im_end|>
   return `${out}<|im_start|>assistant
 `;
 }
+var PROMPT_MOST = 16e3;
+var SYSTEM_MOST = 1600;
+function withinBudget(system, messages, tools = []) {
+  const at = String(system).indexOf("You are ");
+  const own = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
+  const size = (ms) => chatPrompt(own, ms, tools).length;
+  if (size(messages) <= PROMPT_MOST) return { system: own, messages, dropped: String(system).length > own.length ? { system: String(system).length - own.length } : null };
+  const [first, ...rest] = messages;
+  const tail = [];
+  for (let i = rest.length - 1; i >= 0; i -= 1) {
+    if (size([first, rest[i], ...tail]) > PROMPT_MOST) break;
+    tail.unshift(rest[i]);
+  }
+  while (tail.length && tail[0].role === "user" && Array.isArray(tail[0].content) && tail[0].content.some((b) => b?.type === "tool_result")) tail.shift();
+  return { system: own, messages: [first, ...tail], dropped: { system: String(system).length - own.length, messages: rest.length - tail.length } };
+}
 function parseReply(text, offered = LOCAL_TOOLS) {
   const calls = [];
   const said = String(text).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body2) => {
@@ -13388,7 +13404,8 @@ function localChatProvider({ open }) {
     host: null,
     request({ model, system = "", messages, tools = [], maxTokens = 1024 }) {
       const offered = tools.filter((t) => LOCAL_TOOLS.includes(t.name));
-      return { url: "local:", headers: {}, body: { model, max_tokens: Math.min(maxTokens, 1024), tools: offered.map((t) => t.name), prompt: chatPrompt(system, messages, offered) } };
+      const kept = withinBudget(system, messages, offered);
+      return { url: "local:", headers: {}, body: { model, max_tokens: Math.min(maxTokens, 1024), tools: offered.map((t) => t.name), prompt: chatPrompt(kept.system, kept.messages, offered), ...kept.dropped ? { dropped: kept.dropped } : {} } };
     },
     async *run(request) {
       engine ??= await open();
