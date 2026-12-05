@@ -345,17 +345,41 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 }
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
-  test(`${name}: a second tab on the same project sees the project's files`, { timeout: 300_000, todo: "space.mjs:339 names the store's lock for the app, and every project of the Code Editor runs the same starter app: a second tab (of this project, or of any other) takes memoryBacking at space.mjs:347, so it opens an empty workspace and keeps nothing" }, async () => {
+  // (Before, space.mjs named the store's lock for the app alone, and every project runs the same starter app: a second
+  // tab, of this project or of any other, ran from memory, opened an empty workspace and kept nothing.)
+  test(`${name}: a second tab on a project follows its files read only and writes once the first closes; another project's tab keeps its own`, { timeout: 300_000 }, async () => {
     const browser = await playwright[name].launch();
     try {
       const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-      const id = "7ab0".repeat(16);
-      const open = async () => { const page = await context.newPage(); await page.goto(`${url}space.html#new=${id}`); await page.waitForFunction(() => window.holospace?.terminal !== undefined, null, { timeout: 120_000 }); return page; };
-      const first = await open();
-      await first.evaluate(async () => { await window.holospace.terminal.workspace.writeFile("note.lex.tex", new TextEncoder().encode("kept")); });
-      const second = await open();
-      const seen = await second.evaluate(async () => ({ root: (await window.holospace.terminal.workspace.readDirectory("")).map((e) => e.name), said: document.getElementById("run-state")?.textContent ?? "" }));
-      assert.deepEqual(seen.root, ["note.lex.tex"], `the second tab said: ${seen.said}`);
+      const id = "7ab0".repeat(16), other = "7ab1".repeat(16);
+      const errors = [];
+      const open = async (project) => { const page = await context.newPage(); page.on("pageerror", noting(errors)); await page.goto(`${url}space.html#new=${project}`); await page.waitForFunction(() => window.holospace?.terminal !== undefined, null, { timeout: 120_000 }); return page; };
+      const write = (page, path, text) => page.evaluate(async ([at, body]) => { try { await window.holospace.terminal.workspace.writeFile(at, new TextEncoder().encode(body)); return "written"; } catch (error) { return error?.code ?? String(error?.message ?? error); } }, [path, text]);
+      // (A tab is given the store's lock a moment after it opens, later in WebKit: the tab that is to write is waited for.)
+      const writeSoon = async (page, path, text) => { let said = "store.locked"; for (let i = 0; i < 100 && said === "store.locked"; i += 1) { said = await write(page, path, text); if (said === "store.locked") await page.waitForTimeout(100); } return said; };
+      const listed = (page) => page.evaluate(async () => (await window.holospace.terminal.workspace.readDirectory("")).map((e) => e.name).sort());
+      const first = await open(id);
+      assert.equal(await writeSoon(first, "note.lex.tex", "kept"), "written");
+      const second = await open(id);
+      assert.deepEqual(await listed(second), ["note.lex.tex"], "the second tab shows the project's files");
+      assert.match(await second.textContent("#run-state"), /open in another tab.*read only/, "and says it reads only");
+      // It follows what the first tab writes, and its own write is refused by name, not lost.
+      assert.equal(await write(first, "more.lex.tex", "later"), "written");
+      assert.deepEqual(await listed(second), ["more.lex.tex", "note.lex.tex"]);
+      assert.equal(await write(second, "mine.lex.tex", "second"), "store.locked");
+      // Another project, opened while these are: its own files, kept.
+      const third = await open(other);
+      assert.deepEqual(await listed(third), []);
+      assert.equal(await writeSoon(third, "theirs.lex.tex", "other"), "written");
+      await third.close();
+      const again = await open(other);
+      assert.deepEqual(await listed(again), ["theirs.lex.tex"], "another project's tab kept what was written in it");
+      await again.close();
+      // The first closes: the writing passes to the second.
+      await first.close();
+      assert.equal(await writeSoon(second, "mine.lex.tex", "second"), "written", "once the first tab closed, the second writes");
+      assert.deepEqual(await listed(second), ["mine.lex.tex", "more.lex.tex", "note.lex.tex"]);
+      assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
 
