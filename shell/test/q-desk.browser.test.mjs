@@ -234,7 +234,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // ---- the app the agent built, in the App tab; taking it over ------------------------------------------------------
       await page.click('#aside [aria-label="New tab"]');
-      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["File", "Terminal", "App"]);
+      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["File", "Terminal", "Preview", "App"]);
       await page.click('.aside-card[data-card="app"]');
       await until("the built app to be shown", async () => (await page.getAttribute(".aside-app-tab", "data-shown").catch(() => null)) === "true", 300_000);
       assert.equal(await page.isVisible(".aside-app"), true);
@@ -313,7 +313,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The agents are reached from the start picker, and one is made from there too.
       await page.click("#start-pick");
       await page.waitForSelector("#pick:not([hidden])");
-      assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Recents", "Start from scratch", "Agents", "Scout", "New agent"]);
+      assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Recents", "Start from scratch", "Hologram itself", "Agents", "Scout", "New agent"]);
       assert.ok(await fits("#pick"));
       await page.locator("#pick .opt", { hasText: DESK["agents.new"] }).click();
       await page.waitForSelector("#agent-card:not([hidden])");
@@ -323,7 +323,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#aside-toggle");
       await page.waitForSelector("#aside:not([hidden])");
       assert.equal(await page.isHidden("#main"), true);
-      for (const kind of ["file", "terminal", "app"]) assert.ok(await fits(`.aside-card[data-card="${kind}"]`), `the ${kind} card fits`);
+      for (const kind of ["file", "terminal", "preview", "app"]) assert.ok(await fits(`.aside-card[data-card="${kind}"]`), `the ${kind} card fits`);
       assert.ok(await noSideways());
       await page.click('.aside-card[data-card="file"]');
       await page.waitForSelector(".aside-code li");

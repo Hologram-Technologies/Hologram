@@ -178,7 +178,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       gate.taken.go();
       await until("Q's refused command to reach the model", async () => prompts.length >= 5);
       assert.equal(resultOf(prompts[4], "m3")?.content, `refused by the holospace's kernel: ${HELD}`, "while the person holds the computer, Q's command is not run");
-      assert.ok(!(await page.textContent(".aside-computer .aside-screen")).includes("after-take\n"), "and nothing of it ran");
+      assert.ok(!(await page.textContent(".aside-computer .aside-screen")).includes("\nafter-take\n"), "and nothing of it ran: the command is on the screen, its output is not");
       await page.click('.aside-hold[data-hold="machine"] .aside-hold-act[data-act="handback"]');
       await until("the hand back", async () => (await page.getAttribute('.aside-hold[data-hold="machine"]', "data-holder")) === "agent");
       gate.back.go();

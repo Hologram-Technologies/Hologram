@@ -56,6 +56,7 @@ export const SURFACES = Object.freeze({
     Object.freeze({"id":"agent-model-provider-openai","parent":"agent-model-provider","slot":"option","text":"OpenAI","variant":"","action":"openai"}),
     Object.freeze({"id":"agent-model-provider-gemini","parent":"agent-model-provider","slot":"option","text":"Google Gemini","variant":"","action":"gemini"}),
     Object.freeze({"id":"agent-model-provider-featherless","parent":"agent-model-provider","slot":"option","text":"Featherless (open models)","variant":"","action":"featherless"}),
+    Object.freeze({"id":"agent-model-provider-local","parent":"agent-model-provider","slot":"option","text":"In this tab, no key (Qwen2.5-Coder 1.5B, 986 MB once)","variant":"","action":"local"}),
     Object.freeze({"id":"agent-model-id-field","parent":"agent-model-form","slot":"label","text":"Model","variant":"","action":""}),
     Object.freeze({"id":"agent-model-id","parent":"agent-model-id-field","slot":"input","text":"claude-opus-5-5","variant":"text","action":""}),
     Object.freeze({"id":"model-suggest","parent":"agent-model-form","slot":"region","text":"","variant":"","action":""}),

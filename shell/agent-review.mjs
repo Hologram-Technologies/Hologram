@@ -105,5 +105,12 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
     }
   }
 
-  return Object.freeze({ files, act, file });
+  /**
+   * The review begun again from the live tree as it is now. For when the person themself moved the live files under
+   * it (Undo after Keep all, agent-host.mjs): without this every hunk of a file the undo put back was held to the
+   * label from before the undo, called stale by the hunk word, and Keep all then kept nothing and said nothing.
+   */
+  const rebase = () => { base.clear(); decided.clear(); };
+
+  return Object.freeze({ files, act, file, rebase });
 }

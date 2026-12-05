@@ -8,6 +8,7 @@
 // cannot be read is no setting, never a default.
 import { canonical } from "./agent-context.mjs";
 import { anthropic, featherless, gemini, openaiCompatible } from "./agent-providers.mjs";
+import { localProvider } from "./agent-local-chat.mjs";
 import { ipfsApi } from "./prism-ipfs.mjs";
 import { githubTarget } from "./prism-github.mjs";
 
@@ -15,13 +16,15 @@ export const SETTINGS_SCHEMA = "holospace/agent-settings/1";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
-const PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless });
+// "local": the model that runs in this tab (agent-local-chat.mjs), with no key and no provider: its class is "local".
+const PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless, local: localProvider });
+const grantOk = (m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && (m.provider === "local" ? m.secret === null && m.providerClass === "local" : /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass));
 const CLASSES = ["read", "write", "network"];
 
 /** Settings as the shell's UI gives them, checked; anything else refused before it is kept. */
 export function checkSettings(s) {
   if (s?.schema !== SETTINGS_SCHEMA) refuse("agent.settings", "not agent settings");
-  if (!Array.isArray(s.models) || !s.models.every((m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass))) refuse("agent.settings", "a model grant names a model, a provider, a secret and a provider class");
+  if (!Array.isArray(s.models) || !s.models.every(grantOk)) refuse("agent.settings", "a model grant names a model, a provider, a secret and a provider class; the model in the tab names no secret");
   if (!["open", "private", "local"].includes(s.privacy)) refuse("agent.settings", "privacy is open, private or local");
   if (!CLASSES.includes(s.allowed)) refuse("agent.settings", "the agent's class is read, write or network");
   if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse("agent.settings", "a daily budget in tokens");

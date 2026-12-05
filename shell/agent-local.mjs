@@ -12,6 +12,20 @@ import { ask } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { openPieces } from "./agent-pieces.mjs";
 import { labelOf } from "./store.mjs";
+import { scriptURL } from "./trusted-types.mjs";
+
+/**
+ * `work()` with every Worker it starts given its address through the page's Trusted Types policy (trusted-types.mjs:
+ * this origin, or a blob: it made, and nothing else). wllama starts its worker from a blob it makes of its own verified
+ * module, with a plain string, which a page that requires Trusted Types refuses ("This document requires
+ * 'TrustedScriptURL' assignment": found in the built-in browser). Only for the length of `work`.
+ */
+export async function withTrustedWorkers(work) {
+  const Plain = globalThis.Worker;
+  if (typeof Plain !== "function" || !globalThis.trustedTypes) return work();
+  globalThis.Worker = class extends Plain { constructor(url, options) { super(scriptURL(url), options); } };
+  try { return await work(); } finally { globalThis.Worker = Plain; }
+}
 
 const HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-GGUF/resolve/01c1b8072277dfbfd0d051ec95b7a43bb23d2f6a/";
 const NPM = ["https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/", "https://unpkg.com/@wllama/wllama@4.0.0/esm/"];
@@ -78,7 +92,7 @@ export async function openPinned({ kernels, store, fetch = globalThis.fetch, app
  * label, written once and checked by its size after (a browser may keep a large Blob in temporary storage it cannot
  * read back); a Blob of the bytes where there is no OPFS.
  */
-async function modelFile(bytes, label) {
+export async function modelFile(bytes, label) {
   const root = await globalThis.navigator?.storage?.getDirectory?.().catch(() => null);
   if (!root) return new Blob([bytes]);
   try {
@@ -128,9 +142,12 @@ export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, a
   }
   const file = await modelFile(got.bytes.model, LOCAL_TAB.files.model.label);
   const load = async (gpu) => {
-    const w = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
-    w.setCompat(compatUrl ? { wasm: compatUrl } : null);
-    await w.loadModel([file], { n_ctx: context, n_threads: threads, ...(gpu ? {} : { n_gpu_layers: 0 }) });
+    const w = await withTrustedWorkers(async () => {
+      const made = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
+      made.setCompat(compatUrl ? { wasm: compatUrl } : null);
+      await made.loadModel([file], { n_ctx: context, n_threads: threads, ...(gpu ? {} : { n_gpu_layers: 0 }) });
+      return made;
+    });
     return w;
   };
   const completeWith = (w) => async ({ prefix, suffix = "", maxTokens = 32 }) => {

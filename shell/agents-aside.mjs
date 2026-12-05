@@ -5,6 +5,10 @@
 //             means. Nothing is written and no model is called.
 //   Terminal  the project's own shell: prism-code's verbs and `lexlean`, as the editor's terminal runs them
 //             (check, build, verify, vectors, lexlean …, explain <code>). One line at a time.
+//   Preview   the project's interface, where it has one as LexLean data (a surface module, surface.mjs): drawn by the
+//             one renderer every surface is drawn by, as Q's branch has it, and drawn again in place as each of
+//             Q's changes lands there, before its check and before it is kept (a two-way door: nothing is written
+//             by drawing). Opened by itself the first time Q changes a surface. Its controls answer nothing here.
 //   App       the project's built app, in a sealed frame as every View is, once a build exists and verifies.
 //   Computer  the person's Linux machine (agent-machine.mjs): Debian in this tab, its console, what Q runs there, and
 //             its screen where it has a display. It wakes on use and sleeps when nobody uses it. One for the person and
@@ -15,6 +19,9 @@
 // Under the File tab, the Library lists what the agent produced (agent-library.mjs).
 // It is the page's own DOM: no frame, nothing fetched, nothing kept. A project must be open; without one each tab
 // says so.
+import { renderSurface } from "./surface-render.mjs";
+import { readSurface } from "./surface.mjs";
+
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -29,7 +36,7 @@ const el = (tag, props = {}, ...children) => {
 };
 const SVG = "http://www.w3.org/2000/svg";
 const glyph = (d) => { const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); for (const part of d.split("|")) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", part); s.append(p); } return s; };
-const ICON = { computer: "M3 5h18v11H3z|M8 20h8|M12 16v4", file: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z|M14 3v4h4", terminal: "M4 5h16v14H4z|M8 10l3 2.5L8 15|M13 15h4", app: "M4 5h16v14H4z|M4 9h16", plus: "M12 5v14M5 12h14", close: "M7 7l10 10M17 7L7 17", expand: "M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" };
+const ICON = { computer: "M3 5h18v11H3z|M8 20h8|M12 16v4", file: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z|M14 3v4h4", terminal: "M4 5h16v14H4z|M8 10l3 2.5L8 15|M13 15h4", app: "M4 5h16v14H4z|M4 9h16", preview: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z|M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", plus: "M12 5v14M5 12h14", close: "M7 7l10 10M17 7L7 17", expand: "M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" };
 const dec = new TextDecoder();
 // What a console shows: control sequences dropped, carriage returns and backspaces honoured (machine-app.mjs plain).
 const plainText = (text) => {
@@ -48,9 +55,11 @@ const derivedPath = (path) => path.split("/").includes(".prism");
 /**
  * `root`: the panel's element. `project()`: the open project ({ space, name }) or null. `toolchain()`: the pinned
  * toolchain. `check(path)`: LexLean on a module of the project. `ideLink()`: the editor's address for the project.
- * `walk(workspace)`: the project's files. Gives { toggle(), open(kind), refresh(), isOpen() }.
+ * `walk(workspace)`: the project's files. `surface(path)`: a surface module as the agent's branch has it,
+ * { path, text, source: "branch" | "project" } or null; with no path, the project's first. Gives { toggle(),
+ * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
-export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, onChange = () => {},
+export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, onChange = () => {},
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null, computer = null, attachDisplay = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
@@ -64,7 +73,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   root.replaceChildren(el("div", { class: "aside-head" }, back, strip, add, el("span", { class: "spacer" }), expand), body);
 
   const none = (text) => el("p", { class: "aside-none", text });
-  const TITLES = { new: "New tab", file: "File", terminal: "Terminal" };
+  const TITLES = { new: "New tab", file: "File", terminal: "Terminal", preview: "Preview" };
   TITLES.app = "App";
   TITLES.computer = word("computer.title");
 
@@ -74,6 +83,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     return el("div", { class: "aside-cards" },
       card("file", "File", ICON.file, "A file of this project, read only, with what LexLean says of it"),
       card("terminal", "Terminal", ICON.terminal, "The project's own shell: check, build, verify, lexlean"),
+      card("preview", "Preview", ICON.preview, "The project's interface, drawn from its model as Q changes it"),
       appView ? card("app", "App", ICON.app, "The project's built app, here beside the chat") : card("app", "App ↗", ICON.app, "The built app, in the editor"),
       computer ? card("computer", word("computer.title"), ICON.computer, word("computer.card")) : null);
   }
@@ -139,6 +149,32 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const first = tab.path && known.has(tab.path) ? tab.path : entries[0];
     if (first) show(first);
     return el("div", { class: "aside-file-tab" }, el("div", { class: "aside-pick" }, filter, shelf, list), view);
+  }
+
+  // ---- the preview: a surface module, drawn as Q's branch has it ---------------------------------------------------
+  async function preview(tab) {
+    if (!project()) return none("Start or open a project to see its interface here.");
+    const said = el("div", { class: "aside-path", role: "status" });
+    const stage = el("div", { class: "aside-surface" });
+    // A form of the surface is drawn, never sent: its controls answer in the app, not in this preview.
+    stage.addEventListener("submit", (event) => event.preventDefault());
+    // Drawn again in place: the renderer changes only what the model changed, so a change shows in the next frame.
+    tab.paint = async () => {
+      const found = await Promise.resolve().then(() => surface(tab.path ?? null)).catch(() => null);
+      if (!found) { said.textContent = "This project has no interface as LexLean data yet (a module whose definition is surface)."; return; }
+      tab.path = found.path;
+      tab.title = `Preview ${found.path.split("/").pop().replace(/\.lex\.tex$/, "")}`;
+      const from = performance.now();
+      try {
+        const did = renderSurface(stage, readSurface(found.text).elements);
+        tab.drawn = (tab.drawn ?? 0) + 1;
+        stage.dataset.drawn = String(tab.drawn);
+        stage.dataset.source = found.source;
+        said.textContent = `${found.path} · ${found.source === "branch" ? "as Q's branch has it, not yet kept" : "as the project has it"} · drawn in ${(performance.now() - from).toFixed(1)} ms (${did.created} made, ${did.changed} changed)`;
+      } catch (error) { said.textContent = `${found.path} · the last drawing is kept: ${error?.message ?? error}`; }
+    };
+    await tab.paint();
+    return el("div", { class: "aside-preview" }, said, stage);
   }
 
   // ---- the terminal ------------------------------------------------------------------------------------------------
@@ -332,6 +368,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const tab = tabs[active];
     if (!tab) { body.replaceChildren(); return; }
     const made = tab.kind === "new" ? cards(tab) : tab.kind === "file" ? await file(tab)
+      : tab.kind === "preview" ? await preview(tab)
       : tab.kind === "app" ? await app(tab)
       : tab.kind === "computer" && computer ? computerTab(tab)
       : terminal(tab);
@@ -364,6 +401,21 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (at >= 0) active = at; else { tabs.push({ id: (seq += 1), kind: "file", title: path.split("/").pop(), path }); active = tabs.length - 1; }
     if (root.hidden) show(true); else draw();
   }
-  return { toggle: () => show(root.hidden), open, openFile, refresh: () => { if (!root.hidden && tabs[active]?.kind === "file") draw(); }, isOpen: () => !root.hidden,
+  /**
+   * A surface module changed on the agent's branch: its Preview tab is drawn again in place, or opened beside the chat
+   * when there is none yet. Settles once it is drawn.
+   */
+  async function surfaceChanged(path) {
+    const at = tabs.findIndex((tab) => tab.kind === "preview" && (tab.path === path || tab.path == null));
+    if (at >= 0 && at === active && !root.hidden && tabs[at].paint) { tabs[at].path = path; await tabs[at].paint(); paintStrip(); return; }
+    if (at >= 0) { tabs[at].path = path; active = at; } else { tabs.push({ id: (seq += 1), kind: "preview", title: TITLES.preview, path }); active = tabs.length - 1; }
+    if (root.hidden) show(true); else await draw();
+  }
+  const refresh = () => {
+    if (root.hidden) return;
+    if (tabs[active]?.kind === "file") draw();
+    else if (tabs[active]?.kind === "preview" && tabs[active].paint) tabs[active].paint();
+  };
+  return { toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden,
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), machineScreen: () => plainText(MACHINE.join("")), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }

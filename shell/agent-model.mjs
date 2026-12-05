@@ -20,19 +20,41 @@ const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(me
  * as it streams; gives { events, prompt, reply, usage, path }.
  */
 export async function callModel({ kernels, vault, store, provider, grant, pack, system = "", messages, tools = [], budget = { left: Infinity }, maxTokens = 16000, onEvent = () => {} }) {
+  const within = typeof budget.fits === "function" ? await budget.fits(maxTokens) : budget.left >= maxTokens ? "within" : "over";
   const answer = await ask(kernels, "model", {
     grant: grant && grant.model ? "granted" : "none",
     pack: pack && Array.isArray(pack.pack?.items) ? "admitted" : "refused",
     privacy: pack?.pack?.privacy ?? "?",
     provider: grant?.providerClass ?? "?",
-    weights: "remote",
+    // A model in the tab (agent-local-chat.mjs) runs only from weights held to their pinned label (openPinned).
+    weights: provider?.inTab ? "pinned" : "remote",
     // A stored budget (agent-budget.mjs) asks the budget word (HK-98); one kept in memory compares, as before.
-    budget: typeof budget.fits === "function" ? await budget.fits(maxTokens) : budget.left >= maxTokens ? "within" : "over",
+    budget: within,
   });
-  if (answer !== "call") refuse("agent.model", `the model word answered ${answer}`, { answer, ...(typeof budget.refusal === "function" && budget.refusal() ? { recovery: budget.refusal() } : {}) });
+  // The refusal says what to do next. With no model granted the word's answer alone ("invalid") told a person on
+  // their first message nothing: it is said in plain words first, and the word's answer after it.
+  if (answer !== "call") {
+    const why = !(grant && grant.model) ? "No model is granted yet, so nothing was sent. Open Customize and grant the model that runs in this tab (no key, fetched once), or seal a key for a provider and grant one of its models; then send this again"
+      : within === "over" ? "Today's token budget is used up, so nothing was sent. Raise Tokens a day in Customize, or wait until tomorrow"
+      : null;
+    const recovery = typeof budget.refusal === "function" && within === "over" ? budget.refusal() : null;
+    refuse("agent.model", why ? `${why} (the model word answered ${answer}).` : `the model word answered ${answer}`, { answer, ...(recovery ? { recovery } : {}) });
+  }
   const request = provider.request({ model: grant.model, system: [system, pack.text].filter(Boolean).join("\n\n"), messages, tools, maxTokens });
   const body = requestBytes(request);
   const prompt = (await store.putBlob(body)).label;
+  // In the tab: nothing is sent; the prompt kept by its label above is run here, and its events kept as a provider's.
+  if (provider.inTab) {
+    const events = [];
+    const usage = { input: 0, output: 0, held: 0 };
+    for await (const event of provider.run(request)) {
+      if (event.type === "usage") { usage.input += event.input; usage.output += event.output; usage.held = Math.max(usage.held, event.input ?? 0); }
+      events.push(event);
+      onEvent(event);
+    }
+    const reply = (await store.putBlob(enc.encode(canonical(events)))).label;
+    return { events, prompt, reply, usage, path: "tab" };
+  }
   const { response, path } = await vault.send(grant.secret, request.url, { method: "POST", headers: request.headers, body }, { principal: "worker", pack: pack.pack.privacy });
   if (!response.ok) refuse("provider.status", `the provider answered ${response.status}`, { status: response.status, text: await response.text().catch(() => "") });
   const events = [];
