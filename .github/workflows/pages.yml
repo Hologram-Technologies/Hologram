@@ -68,57 +68,194 @@ jobs:
           node-version: 22
       - name: The prism-code the shell pins
         run: echo "PRISM_CODE=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+      # What every cache below is also keyed on: the runner, the Node.js and zlib that ran the step, and the prism-code.
+      # A change to any of them misses every cache, so nothing is reused across tools.
+      - name: The tools every cache is keyed on
+        run: echo "TOOLS=${RUNNER_OS}-node$(node -p 'process.versions.node')-zlib$(node -p 'process.versions.zlib')-prism-code${PRISM_CODE}" >> "$GITHUB_ENV"
+      # prism-code's own proof store (~/.prism/kappa/proofs, journey/proof-cache.mjs): each model's proofs, once found.
+      # Nothing in it is trusted. A bundle saves finding a proof, never judging one: Lean's kernel judges every proof in
+      # it again, in this run, against the statement the model declares, and a bundle that fails is set aside and the
+      # proofs are found again. So it is restored from the nearest earlier run whatever changed, and every build and
+      # verify below still has Lean's kernel prove every theorem. The key only decides when a new store is kept.
+      - name: prism-code's proof store, from the nearest earlier run
+        id: proofs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.prism/kappa
+          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('app/**', 'model/**', 'features/**', 'prism.toml', 'work/**', 'runtime/**', 'agent/**', 'voice/**', 'net/**', 'home/**') }}
+          restore-keys: prism-proofs-${{ env.TOOLS }}-
       # build checks the model and proves every theorem, then writes the holo and replays its vectors;
       # verify proves again and requires the holo to be the build of the model as committed.
+      # The Holospace kernel is built on every run. Its project is the whole repository, and what its build writes
+      # beside the holo can depend on any file of it (prism-code's workspace.json, template-workspace.mjs), so no key
+      # narrower than the whole repository would be exact; the proof store above keeps it from finding proofs again.
       - name: Build
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # Each other kernel is a template project of its own folder, and everything its build reads or writes beside the
+      # holo is a file of that folder: its model, registers, scenarios, manifest, page and policy files. Its build is
+      # kept under the κ of every file of the folder (hashFiles), with the tools above. When none changed, the build is
+      # not run again, and verify still runs on what it wrote: Lean's kernel proves every theorem again, check holds
+      # the folder to the template contract (CONFORMANCE.md the generation of model/ids.toml included), and the holo
+      # must be the build of the sources and page as they are now and answer every acceptance vector.
       # The work kernel is a workspace of its own, in work/: the same gates, there.
+      - name: The work kernel's last build, when every file of work/ is unchanged
+        id: kernel-work
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            work/app/.prism
+            work/app/session.json
+          key: kernel-work-${{ env.TOOLS }}-${{ hashFiles('work/**') }}
       - name: Build the work kernel
+        if: steps.kernel-work.outputs.cache-hit != 'true'
         working-directory: work
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the work kernel
         working-directory: work
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The runtime kernel, in runtime/: how Node workloads run in a holospace (HK-17, HK-18). The same gates, there.
+      - name: The runtime kernel's last build, when every file of runtime/ is unchanged
+        id: kernel-runtime
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            runtime/app/.prism
+            runtime/app/session.json
+          key: kernel-runtime-${{ env.TOOLS }}-${{ hashFiles('runtime/**') }}
       - name: Build the runtime kernel
+        if: steps.kernel-runtime.outputs.cache-hit != 'true'
         working-directory: runtime
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the runtime kernel
         working-directory: runtime
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The agent kernel, in agent/: what the agent surface may do (HK-23 to HK-29, HK-37, HK-39). The same gates, there.
+      - name: The agent kernel's last build, when every file of agent/ is unchanged
+        id: kernel-agent
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            agent/app/.prism
+            agent/app/session.json
+          key: kernel-agent-${{ env.TOOLS }}-${{ hashFiles('agent/**') }}
       - name: Build the agent kernel
+        if: steps.kernel-agent.outputs.cache-hit != 'true'
         working-directory: agent
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the agent kernel
         working-directory: agent
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The voice kernel, in voice/ (made by npx prism-code init): the voice loop (HK-70 voice, HK-72 turn).
+      - name: The voice kernel's last build, when every file of voice/ is unchanged
+        id: kernel-voice
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            voice/app/.prism
+            voice/app/session.json
+          key: kernel-voice-${{ env.TOOLS }}-${{ hashFiles('voice/**') }}
       - name: Build the voice kernel
+        if: steps.kernel-voice.outputs.cache-hit != 'true'
         working-directory: voice
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the voice kernel
         working-directory: voice
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The net kernel, in net/: what crosses between two tabs (HK-83 to HK-86). The same gates, there.
+      - name: The net kernel's last build, when every file of net/ is unchanged
+        id: kernel-net
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            net/app/.prism
+            net/app/session.json
+          key: kernel-net-${{ env.TOOLS }}-${{ hashFiles('net/**') }}
       - name: Build the net kernel
+        if: steps.kernel-net.outputs.cache-hit != 'true'
         working-directory: net
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the net kernel
         working-directory: net
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The homepage's boot, in home/: the splash step and when the greeter appears (HOME-01 to HOME-04). The same gates, there.
+      - name: The boot app's last build, when every file of home/ is unchanged
+        id: kernel-home
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            home/app/.prism
+            home/app/session.json
+          key: kernel-home-${{ env.TOOLS }}-${{ hashFiles('home/**') }}
       - name: Build the boot app
+        if: steps.kernel-home.outputs.cache-hit != 'true'
         working-directory: home
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the boot app
         working-directory: home
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
-      # build writes CONFORMANCE.md from model/ids.toml; the committed bytes must be that output (R1).
+      # build writes CONFORMANCE.md from model/ids.toml; the committed bytes must be that output (R1). A kernel whose
+      # build was kept is held to the same rule by its verify, whose check compares CONFORMANCE.md with model/ids.toml.
       - name: CONFORMANCE.md is generated, not edited
         run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md
+      # Kept only now, once every kernel is built, verified and its CONFORMANCE.md is the generated one: a build that
+      # failed a gate is never kept. A pull request's are kept for that pull request alone (GitHub scopes a cache to
+      # its branch); main's are what every later run starts from.
+      - name: Keep the work kernel's build for the next run with these inputs
+        if: steps.kernel-work.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            work/app/.prism
+            work/app/session.json
+          key: ${{ steps.kernel-work.outputs.cache-primary-key }}
+      - name: Keep the runtime kernel's build for the next run with these inputs
+        if: steps.kernel-runtime.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            runtime/app/.prism
+            runtime/app/session.json
+          key: ${{ steps.kernel-runtime.outputs.cache-primary-key }}
+      - name: Keep the agent kernel's build for the next run with these inputs
+        if: steps.kernel-agent.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            agent/app/.prism
+            agent/app/session.json
+          key: ${{ steps.kernel-agent.outputs.cache-primary-key }}
+      - name: Keep the voice kernel's build for the next run with these inputs
+        if: steps.kernel-voice.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            voice/app/.prism
+            voice/app/session.json
+          key: ${{ steps.kernel-voice.outputs.cache-primary-key }}
+      - name: Keep the net kernel's build for the next run with these inputs
+        if: steps.kernel-net.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            net/app/.prism
+            net/app/session.json
+          key: ${{ steps.kernel-net.outputs.cache-primary-key }}
+      - name: Keep the boot app's build for the next run with these inputs
+        if: steps.kernel-home.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            home/app/.prism
+            home/app/session.json
+          key: ${{ steps.kernel-home.outputs.cache-primary-key }}
+      - name: Keep prism-code's proof store
+        if: steps.proofs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.prism/kappa
+          key: ${{ steps.proofs.outputs.cache-primary-key }}
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
       - name: Collect the shell's compatibility corpus
         working-directory: shell
@@ -137,11 +274,34 @@ jobs:
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: echo "SITE=${BASE_URL:-https://hologram-technologies.github.io/holospace}" >> "$GITHUB_ENV"
+      # The frame, the bundles and the precache list: seconds, and built every run.
+      - name: The shell's frame, bundles and precache list
+        working-directory: shell
+        run: PRISM_FRAME_HOST="${SITE}/frame/published/" npm run precache
+      # The Linux machine (machine/build.mjs): its emulators, kernels, root layers, ISO and apk mirror are each fetched
+      # and held to the SHA-256 machine/base.json pins, and both booted snapshots must be the pinned ones, so its
+      # machine/dist is a function of the files that build reads: machine/ (base.json and sources.json among them),
+      # machine-net.mjs and the BLAKE3 it imports, and the Node.js and zlib that gzip the snapshots. Kept under those,
+      # and booted again (about 11 minutes) only when one changed.
+      - name: The Linux machine's last build, when its inputs are unchanged
+        id: machine
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/dist
+          key: machine-dist-${{ env.TOOLS }}-${{ hashFiles('shell/machine/**', 'shell/machine-net.mjs', 'shell/vendor/prism-code/src/blake3.mjs') }}
+      - name: Build the Linux machine, which must boot to the pinned snapshots
+        if: steps.machine.outputs.cache-hit != 'true'
+        working-directory: shell
+        run: npm run machine
+      - name: Keep the Linux machine for the next run with these inputs
+        if: steps.machine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/machine/dist
+          key: ${{ steps.machine.outputs.cache-primary-key }}
       - name: Assemble the shell
         working-directory: shell
         run: |
-          PRISM_FRAME_HOST="${SITE}/frame/published/" npm run precache
-          npm run machine
           mkdir _site
           cp -r index.html home.mjs home.css desktop.mjs wallpaper.mjs account.mjs login.mjs qr.mjs wm.mjs desk.mjs q.mjs q device.mjs panels.mjs lockscreen.mjs polite-locks.mjs enterprise.mjs feedback.mjs plymouth.mjs plymouth media favicon.svg console.html agents.html agents-start.mjs agents.bundle.mjs agents-panel.html agents-panel.css agents-panel-shim.js space.html space-start.mjs view.html trusted-types.mjs space.bundle.mjs space.mjs player.mjs adopt.mjs source.mjs ide.mjs ide-bridge.mjs reprove.mjs stores.mjs origin.mjs hash.mjs hash receipt.mjs lean-kernel shell.css shell.mjs worker.bundle.mjs holospace.mjs holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs library.json worker.mjs kernel.mjs open.mjs host.mjs view.mjs store.mjs kappa.mjs hologram.mjs store-worker.mjs session.mjs workspace.mjs workspace-store.mjs workbench.mjs machine-worker.mjs machine-pieces.mjs machine-net.mjs router-extension.mjs machine-v64-worker.mjs machine-app.mjs machine-display.mjs sw.js precache.json kernels vendor fixtures dev.mjs events.mjs signatures.mjs trust process.mjs prism-shell.mjs http.mjs wasi.mjs wasi-host.mjs wasi-http.mjs wasi-worker.bundle.mjs wasi-jco.bundle.mjs wasi terminal.mjs terminal-session.mjs terminal worker-start.mjs backing.mjs toolchain-pin.mjs toolchain.mjs toolchain-job.mjs toolchain-init.mjs toolchain starter relay.mjs device-sync.mjs link.mjs kappa-stream.mjs net-kernel.mjs open-elsewhere.mjs port-share.mjs mcp-peer.mjs agent-net.mjs share-link.mjs net-reach.mjs diagnostics.mjs blocking.mjs derived.mjs vfs.mjs api.mjs semver.mjs resolve.mjs tree.mjs wc-snapshot.mjs persist.mjs install.mjs kappa-remote.mjs kernel-worker.bundle.mjs agent-panel.bundle.mjs agent-page.bundle.mjs secret-worker.bundle.mjs ide-extension agent-context.mjs agent-grants.mjs agent-kernel.mjs agent-providers.mjs agent-secrets.mjs prism-audit.mjs prism-github.mjs prism-ipfs.mjs api.d.ts github.mjs jsh.mjs network.mjs node node-host.mjs node-worker.bundle.mjs npm.mjs preview preview-host.mjs project.html project.mjs sdk.d.ts sdk.mjs ws-client.mjs agent-steer.mjs agent-project.mjs github-push.mjs agent-embed.mjs agent-local.mjs agent-models.mjs agent-pieces.mjs ide-voice.mjs voice.mjs voice-audio.mjs voice-echo.mjs voice-engines.mjs voice-kokoro-gpu.mjs voice-local.mjs voice-pocket.mjs voice-turn.mjs voice-models.mjs voice-tts-worker.mjs models machine-ca.mjs machine-tls.wasm machine-tls.mjs display-rows.mjs machine-workspace.mjs _site/
           # The WASI test suite's cases and tools are made by npm test, for the tests only: the site does not carry them.
