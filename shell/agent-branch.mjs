@@ -11,6 +11,7 @@ import { createVfs } from "./vfs.mjs";
 import { labelOf } from "./store.mjs";
 import { ask } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
+import { sourceKind } from "./source-kind.mjs";
 
 export const CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
 const enc = new TextEncoder();
@@ -47,19 +48,7 @@ export function treeLabelOf(files, known = new WeakMap()) {
  * Opens a branch for `session` over `live` (a vfs), under `root` (the workspace folder). `store` keeps checkpoints.
  * Gives { vfs, base, write, remove, checkpoint, checkpoints, restore, diff, promote }.
  */
-/**
- * What a path holds where the model is the source (HK-71 source): "derived" under any .prism/ folder (builds, generated
- * clients), "model" inside a Prism project (a folder that holds prism.toml: everything its build reads), else "other".
- * `projects` is the set of Prism project folders, relative to the workspace ("" for the workspace itself).
- */
-export function sourceKind(path, projects) {
-  const parts = path.split("/");
-  if (parts.includes(".prism")) return "derived";
-  // A prism.toml declares a project: it is that project's model from the first write (prism-code init writes it first).
-  if (parts[parts.length - 1] === "prism.toml") return "model";
-  for (let i = parts.length - 1; i >= 0; i -= 1) if (projects.has(parts.slice(0, i).join("/"))) return "model";
-  return "other";
-}
+export { sourceKind } from "./source-kind.mjs";
 /** The Prism project folders of a tree's files (path -> bytes), relative to its root. */
 export const prismProjects = (files) => new Set([...files.keys()].filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
 
@@ -78,15 +67,30 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (typeof path !== "string" || path.includes("\0") || path.split("/").some((p) => p === "..")) refuse("agent.path", `${JSON.stringify(path)} is not a path inside the workspace`);
     return path.startsWith(`${base}/`) ? path : `${base}/${path.replace(/^\/+/, "")}`;
   };
-  /** An agent's change to its own branch: apply word, then the write. `expect` is the checkpoint the agent read, if it says one. */
-  async function change(kind, path, bytes, expect) {
-    // The model is the source (HK-71): where the tree holds a Prism project, an agent writes only the model, and what
-    // is derived from it (under .prism/) is never written by an agent.
+  /**
+   * A change to the branch: source word, apply word, then the write. `expect` is the checkpoint the agent read, if it
+   * says one. `principal` is who writes: "agent" unless the caller carries out a prism-code verb's own output, which
+   * is the pinned toolchain's ("toolchain").
+   */
+  async function change(kind, path, bytes, expect, principal = "agent") {
+    // The model is the source (HK-71): an agent writes only LexLean modules, and only where the tree holds a Prism
+    // project; what is derived from the model (under .prism/) is written only by the toolchain.
+    if (principal !== "agent" && principal !== "toolchain") refuse("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
     const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
     // The tree's Prism projects, found once and again only when a write touches a prism.toml.
     projects ??= prismProjects(filesOf(vfs, root));
-    const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal: "agent", mode: projects.size ? "modelfirst" : "open" });
-    if (said !== "write") refuse("agent.source", sourceKind(rel, projects) === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : `${rel} is outside the model: where the model is the source, an agent writes only the model`, { answer: said });
+    const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
+    if (said !== "write") {
+      const kind = sourceKind(rel, projects);
+      const why = kind === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again`
+        : principal !== "agent" ? `the source word answered ${said} to ${principal} for ${rel}`
+        : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads`
+        : kind === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said}`
+        : kind === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex)`
+        : kind === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)`
+        : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
+      refuse("agent.source", why, { answer: said });
+    }
     const head = points.length ? points[points.length - 1].label : null;
     const answer = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === undefined || expect === head ? "current" : "stale", accept: "none", grant: "none" });
     if (answer === "conflict") refuse("agent.conflict", `the branch moved past ${expect}; read it again`, { answer });
@@ -160,8 +164,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
 
   return Object.freeze({
     vfs, base: base.label, repository,
-    write: (path, bytes, { expect } = {}) => change("write", path, bytes, expect),
-    remove: (path, { expect } = {}) => change("remove", path, null, expect),
+    write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
+    remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
     checkpoint, restore, diff, promote,
     checkpoints: () => points.slice(),
   });

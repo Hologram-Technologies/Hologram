@@ -745,24 +745,30 @@ spec("curate", "HK-69", "Whether a correction of the knowledge graph applies",
  [("person none merge", "apply"), ("agent none hide", "ask"), ("model person restore", "apply"), ("peer person merge", "refuse")],
  "A correction of the knowledge graph (a merge, a hidden name, a restored one) applies when the person makes it or says yes to it; an agent's or a model's waits for that yes, and another party's never applies")
 
-# HK-71 source: the model is the one source of truth (Phase 4, model-first)
+# HK-71 source: an agent writes LexLean and nothing else (Phase 4, model-first; the owner's rule of 2026-12-03)
 spec("source", "HK-71", "What may be written where the model is the source",
- "decide whether a write lands, by what the path is: the model (LexLean sources, the project's registers and manifest), something derived from the model (a build, a generated client), or anything else",
- [("path", ["model", "derived", "other"], "what the path holds: the model, a file derived from it (under .prism/), or anything else"),
+ "decide whether a write lands, by what the path is (a LexLean module, a register or manifest of the project, the app's page, something derived from the model, or anything else), who writes, and whether the project keeps the model as its one source",
+ [("path", ["lexlean", "register", "page", "derived", "other"], "what the path holds: a LexLean module (.lex.tex); a register or manifest (model/*.toml, features/suites/*.feature, prism.toml, lexlean.toml); the app's page (view/: HTML, JavaScript, styles); a file derived from the model (under .prism/); or anything else"),
   ("principal", ["agent", "person", "toolchain"], "who writes: an agent, the person, or the pinned toolchain deriving from the model"),
-  ("mode", ["modelfirst", "open"], "whether the project keeps the model as its one source (a Prism project does), or not")],
+  ("mode", ["modelfirst", "open"], "whether the project keeps the model as its one source (a Prism project does), or its files are code")],
  ["write", "refuse"],
  [([("path", "derived"), ("principal", "toolchain")], "write", "only the pinned toolchain writes what is derived from the model"),
   ([("path", "derived")], "refuse", "a derived file is never edited by hand or by an agent: change the model and derive it again"),
-  ([("principal", "agent"), ("mode", "modelfirst"), ("path", "other")], "refuse", "where the model is the source, an agent writes only the model")],
- "write", "the model, by anyone; anything else where the project is open",
+  ([("principal", "agent"), ("mode", "open")], "refuse", "in a project whose files are code, an agent only reads"),
+  ([("principal", "agent"), ("path", "register")], "refuse", "an agent writes no register or manifest: the person does"),
+  ([("principal", "agent"), ("path", "page")], "refuse", "an agent never writes an app's page: HTML, JavaScript and styles are code"),
+  ([("principal", "agent"), ("path", "other")], "refuse", "an agent writes LexLean and nothing else")],
+ "write", "a LexLean module, by an agent where the model is the source; anything not derived, by the person or the toolchain",
  [("never", [("path", "derived"), ("principal", "agent")], "write", "an agent never edits a derived file"),
   ("never", [("path", "derived"), ("principal", "person")], "write", "a derived file is never edited by hand"),
-  ("never", [("principal", "agent"), ("mode", "modelfirst"), ("path", "other")], "write", "where the model is the source, an agent writes nothing but the model"),
-  ("always", [("path", "model"), ("principal", "agent")], "write", "an agent may always propose a change to the model"),
+  ("never", [("principal", "agent"), ("mode", "open")], "write", "in a project whose files are code, an agent writes nothing"),
+  ("never", [("principal", "agent"), ("path", "register")], "write", "an agent never writes a register or manifest"),
+  ("never", [("principal", "agent"), ("path", "page")], "write", "an agent never writes an app's page"),
+  ("never", [("principal", "agent"), ("path", "other")], "write", "an agent writes nothing that is not LexLean"),
+  ("always", [("path", "lexlean"), ("principal", "agent"), ("mode", "modelfirst")], "write", "where the model is the source, an agent may always change a LexLean module"),
   ("always", [("path", "derived"), ("principal", "toolchain")], "write", "the toolchain always writes what it derives")],
- [("model agent modelfirst", "write"), ("derived agent modelfirst", "refuse"), ("other agent modelfirst", "refuse"), ("other agent open", "write"), ("derived toolchain modelfirst", "write"), ("derived person open", "refuse")],
- "Where the model is the source, an agent writes only the model; what is derived from it (builds, generated clients) is written only by the pinned toolchain, never by hand or by an agent")
+ [("lexlean agent modelfirst", "write"), ("lexlean agent open", "refuse"), ("register agent modelfirst", "refuse"), ("page agent modelfirst", "refuse"), ("other agent modelfirst", "refuse"), ("other agent open", "refuse"), ("derived agent modelfirst", "refuse"), ("derived toolchain modelfirst", "write"), ("derived person open", "refuse"), ("register person modelfirst", "write"), ("page person modelfirst", "write")],
+ "An agent writes a project's LexLean modules and nothing else, and only where the model is the source: never a register or manifest, the app's page, a file of a project whose files are code, or anything else; what is derived from the model is written only by the pinned toolchain, never by hand or by an agent")
 
 
 # HK-70 voice: the speech-to-speech loop (huggingface/speech-to-speech in the tab): the microphone, transcription,

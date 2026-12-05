@@ -6,11 +6,15 @@
 \importmodule{Foundation.View.Text.V1.Model}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: sourcePathModel, parameters: [], result: Nat, body: 0}
+definition{name: sourcePathLexlean, parameters: [], result: Nat, body: 0}
 
-definition{name: sourcePathDerived, parameters: [], result: Nat, body: 1}
+definition{name: sourcePathRegister, parameters: [], result: Nat, body: 1}
 
-definition{name: sourcePathOther, parameters: [], result: Nat, body: 2}
+definition{name: sourcePathPage, parameters: [], result: Nat, body: 2}
+
+definition{name: sourcePathDerived, parameters: [], result: Nat, body: 3}
+
+definition{name: sourcePathOther, parameters: [], result: Nat, body: 4}
 
 definition{name: sourcePrincipalAgent, parameters: [], result: Nat, body: 0}
 
@@ -51,7 +55,7 @@ definition{
   name: sourceParsePath,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6d6f64656c : Bool) then (ctor Option.some [Nat] (sourcePathModel)) else (if (prim equal value 0x64657269766564 : Bool) then (ctor Option.some [Nat] (sourcePathDerived)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (sourcePathOther)) else (ctor Option.none [Nat]))))
+  body: (if (prim equal value 0x6c65786c65616e : Bool) then (ctor Option.some [Nat] (sourcePathLexlean)) else (if (prim equal value 0x7265676973746572 : Bool) then (ctor Option.some [Nat] (sourcePathRegister)) else (if (prim equal value 0x70616765 : Bool) then (ctor Option.some [Nat] (sourcePathPage)) else (if (prim equal value 0x64657269766564 : Bool) then (ctor Option.some [Nat] (sourcePathDerived)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (sourcePathOther)) else (ctor Option.none [Nat]))))))
 }
 
 definition{
@@ -138,14 +142,35 @@ definition{
   name: sourceRule3,
   parameters: [request : SourceRequest],
   result: Bool,
-  body: ((((project request principal) =? (sourcePrincipalAgent)) && ((project request mode) =? (sourceModeModelfirst))) && ((project request path) =? (sourcePathOther)))
+  body: (((project request principal) =? (sourcePrincipalAgent)) && ((project request mode) =? (sourceModeOpen)))
+}
+
+definition{
+  name: sourceRule4,
+  parameters: [request : SourceRequest],
+  result: Bool,
+  body: (((project request principal) =? (sourcePrincipalAgent)) && ((project request path) =? (sourcePathRegister)))
+}
+
+definition{
+  name: sourceRule5,
+  parameters: [request : SourceRequest],
+  result: Bool,
+  body: (((project request principal) =? (sourcePrincipalAgent)) && ((project request path) =? (sourcePathPage)))
+}
+
+definition{
+  name: sourceRule6,
+  parameters: [request : SourceRequest],
+  result: Bool,
+  body: (((project request principal) =? (sourcePrincipalAgent)) && ((project request path) =? (sourcePathOther)))
 }
 
 definition{
   name: sourceJudge,
   parameters: [request : SourceRequest],
   result: Nat,
-  body: (if (sourceRule1 request) then (sourceAnswerWrite) else (if (sourceRule2 request) then (sourceAnswerRefuse) else (if (sourceRule3 request) then (sourceAnswerRefuse) else (sourceAnswerWrite))))
+  body: (if (sourceRule1 request) then (sourceAnswerWrite) else (if (sourceRule2 request) then (sourceAnswerRefuse) else (if (sourceRule3 request) then (sourceAnswerRefuse) else (if (sourceRule4 request) then (sourceAnswerRefuse) else (if (sourceRule5 request) then (sourceAnswerRefuse) else (if (sourceRule6 request) then (sourceAnswerRefuse) else (sourceAnswerWrite)))))))
 }
 
 definition{

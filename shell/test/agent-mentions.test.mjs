@@ -14,6 +14,8 @@ async function world() {
   const live = createVfs();
   const w = (p, t) => { live.fs.mkdir(`/workspace/${p}`.replace(/\/[^/]*$/, ""), { recursive: true }); live.fs.writeFile(`/workspace/${p}`, t); };
   w(".gitignore", "build/\n");
+  // The person's manifest: a Prism project, where an agent writes LexLean modules and nothing else (HK-71).
+  w("prism.toml", "[app]\nname = \"game\"\n");
   w("src/board.js", "import x from \"y\";\n\nexport function legalMove(board, at) {\n  return board[at] === null;\n}\n\nconst other = 1;\n");
   w("src/.env", "TOKEN=sk-live-do-not-send\n");
   w("src/id_rsa", "-----BEGIN KEY-----\n");
@@ -59,14 +61,17 @@ test("a line range carries only those lines; the facts are the whole file's", as
 
 test("@git names the branch's changes and carries each changed file through the word", async () => {
   const { branch } = await world();
-  await branch.write("src/board.js", "export function legalMove() { return true; }\n");
-  await branch.write("src/.env", "TOKEN=sk-live-changed\n");
+  await branch.write("app/Game.lex.tex", "definition{name: legalMove, parameters: [], result: Nat, body: 1}\n");
+  // A changed file the context word refuses: a module in the ignored folder (an agent writes no .env at all, HK-71).
+  await branch.write("build/Gen.lex.tex", "definition{name: token, parameters: [], result: Nat, body: 0} % sk-live-changed\n");
+  await assert.rejects(branch.write("src/.env", "TOKEN=sk-live-changed\n"), (e) => e.code === "agent.source");
+  await assert.rejects(branch.write("src/board.js", "export function legalMove() { return true; }\n"), (e) => e.code === "agent.source");
   await branch.checkpoint("simplify legalMove");
   const r = resolveMentions([{ git: true }], { branch });
-  assert.deepEqual(r.files, ["src/.env", "src/board.js"]);
+  assert.deepEqual(r.files, ["app/Game.lex.tex", "build/Gen.lex.tex"]);
   const p = await packOf(branch, [{ git: true }]);
-  assert.deepEqual(p.pack.items.map((i) => i.name), ["@git", "src/board.js"]);
-  assert.match(p.text, /modified src\/board\.js/);
+  assert.deepEqual(p.pack.items.map((i) => i.name), ["@git", "app/Game.lex.tex"]);
+  assert.match(p.text, /modified app\/Game\.lex\.tex/);
   assert.match(p.text, /0: simplify legalMove/);
   assert.ok(!p.text.includes("sk-live"));
 });

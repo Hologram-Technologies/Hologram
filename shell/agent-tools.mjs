@@ -9,6 +9,7 @@
 import { askAll } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { filesOf } from "./agent-branch.mjs";
+import { registered } from "./agent-register.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { openIndex } from "./agent-index.mjs";
 
@@ -54,8 +55,8 @@ export const TOOLS = Object.freeze({
   codebase_search: { effect: "read", description: "Search the codebase for a question's words: where they are defined first, then the files that use them together. Ignored and secret files are never in the index.", schema: obj({ query: str("what to look for, in words or names") }) },
   knowledge_search: { effect: "read", description: "Search the holospace's knowledge base: every document of the workspace (Markdown, text, code, PDF, Word, PowerPoint, Excel, CSV, OpenDocument, EPUB, HTML), by names, the links between them and meaning. Each source comes numbered; cite the sentence it supports with [n].", schema: obj({ query: str("the question, in words"), mode: { type: "string", enum: ["mix", "local", "global", "hybrid", "naive"], description: "LightRAG's modes: mix (default: names, the graph, words and meaning), local (names and their neighbours), global (relations between names), hybrid (both), naive (words and meaning only)" } }, ["query"]) },
   search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str("folder to search; \"\" for all") }, ["pattern"]) },
-  write_file: { effect: "write", description: "Write a file on the agent's branch (never the live tree).", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
-  delete_file: { effect: "write", description: "Delete a file on the agent's branch.", schema: obj({ path: str("path relative to the workspace") }) },
+  write_file: { effect: "write", description: "Write a LexLean module (.lex.tex) on the agent's branch (never the live tree), in a workspace that holds a Prism project. Any other file is refused: registers, manifests, the app's page and code are not an agent's to write.", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
+  delete_file: { effect: "write", description: "Delete a LexLean module (.lex.tex) on the agent's branch. Any other file is refused.", schema: obj({ path: str("path relative to the workspace") }) },
   read_rule: { effect: "read", description: "Read one of the project's rules by its name, when the instructions offer it.", schema: obj({ name: str("the rule's name, as offered") }) },
   diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj({}, []) },
   checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its κ.", schema: obj({ note: str("what this step did") }, []) },
@@ -63,6 +64,7 @@ export const TOOLS = Object.freeze({
   remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj({ text: str("the memory, one or two sentences") }) },
   run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj({ command: str("the command line") }) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
+  "prism.register": { effect: "write", description: "Register a capability the model proves: its ID, one line that states it, and the theorems of the model that prove it (Module.name). The toolchain writes the row in model/ids.toml and its scenario in features/suites/, in the template's form; an ID already registered is written again. An agent cannot write those files itself. Run prism.build after: it writes CONFORMANCE.md from the register and refuses the row unless Lean's kernel proves every theorem named.", schema: { type: "object", properties: { dir: str("the project folder, relative to the workspace (\".\" for the workspace itself)"), id: str("the ID, as APP-02"), statement: str("what is claimed, one line"), theorems: { type: "array", items: { type: "string" }, description: "the theorems that prove it, each Module.name" }, then: str("the scenario's outcome, one line; the statement when left out") }, required: ["id", "statement", "theorems"], additionalProperties: false } },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
   "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
@@ -89,7 +91,8 @@ export const mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ nam
 const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 
 /**
- * The tools over a branch. `exec(line)` runs a Prism shell line in the branch's workspace and gives { status, out };
+ * The tools over a branch. `exec(line, { verb })` runs a Prism shell line in the branch's workspace and gives { status, out }
+ * (`verb`: the line is a prism-code verb of these tools, whose writes are the toolchain's, not the agent's);
  * `store` keeps results. `session` is { tainted, offline } for the tool word.
  * `call(calls, caller)` decides and runs a turn's calls: calls [{ id, name, input }]; caller { granted, live, signed,
  * bound, scope: Set | "all", allowed: "read" | "write" | "network", consent: Set of call ids the person said yes to }.
@@ -168,6 +171,14 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (!memories) return { error: "this session keeps no memories" };
       return memories.propose({ text: input.text, principal: "agent", consent: true, tainted: session.tainted });
     }
+    if (name === "prism.register") {
+      // The registers are written by the toolchain from what the agent says the model proves (agent-register.mjs):
+      // the same rows for the same claim, and check is still what holds the claim to Lean's kernel.
+      const files = new Map([...filesOf(branch.vfs, root)].map(([path, bytes]) => [path, dec.decode(bytes)]));
+      const made = registered(files, { dir: rel(input.dir ?? ""), id: input.id, statement: input.statement, theorems: input.theorems, then: input.then });
+      for (const [path, text] of made.writes) await branch.write(path, text, { principal: "toolchain" });
+      return { registered: made.id, suite: made.suite, replaced: made.replaced, written: made.writes.map(([path]) => path) };
+    }
     if (name === "diff") return branch.diff();
     if (name === "checkpoint") return branch.checkpoint(input.note ?? "");
     if (name === "restore") return branch.restore(input.n);
@@ -178,7 +189,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(input).map(quote).join(" ");
       // A verb run in its project folder leaves the shell where it was: the next call's paths are the workspace's.
-      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words);
+      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {});
       const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
       let report = null; try { report = JSON.parse(text); } catch { /* not --json */ }

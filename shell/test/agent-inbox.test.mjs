@@ -29,12 +29,14 @@ const call = (id, name, input) => sse([start, { type: "content_block_start", ind
 const admit = async (bytes, label) => (await kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
 const BUGGY = "export const legal = (board, at) => at >= 0 && at < 9;\n";
 const FIXED = "export const legal = (board, at) => at >= 0 && at < 9 && board[at] === null;\n";
+// A Prism project, the person's: an agent writes only its LexLean modules (HK-71).
+const PROJECT = { "prism.toml": enc.encode("[app]\nname = \"legal\"\n"), "app/src/Legal.lex.tex": enc.encode(BUGGY) };
 const SETTINGS = { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [],
   models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }, { model: "n", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] };
 
 /** A vault whose provider (a stand-in network) writes the fix and says so; `asked` keeps each model named. */
 async function vaultFor(asked = []) {
-  const replies = [call("w1", "write_file", { path: "src/legal.js", content: FIXED }), text("Fixed.")];
+  const replies = [call("w1", "write_file", { path: "app/src/Legal.lex.tex", content: FIXED }), text("Fixed.")];
   const vault = createVault({ kernels, storage: memoryStorage(), fetch: async (url, init) => { asked.push(JSON.parse(dec.decode(new Uint8Array(await new Response(init.body).arrayBuffer()))).model); return new Response(replies.shift() ?? text("done")); } });
   await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
   return vault;
@@ -46,14 +48,14 @@ async function holospaceWith(files) {
 }
 
 test("the page's agent works on a copy of the workspace and a promote writes the accepted change to it", async () => {
-  const { h, p } = await holospaceWith({ "src/legal.js": enc.encode(BUGGY) });
+  const { h, p } = await holospaceWith(PROJECT);
   const { ai } = await pageAgent({ kernels, store: h.store, workspace: p.workspace, vault: await vaultFor(), settings: async () => SETTINGS });
   const out = await ai.run("Fix legal().");
   assert.equal(out.answer, "Fixed.");
-  assert.equal(dec.decode(await p.workspace.readFile("src/legal.js")), BUGGY, "nothing reaches the workspace before the person accepts");
+  assert.equal(dec.decode(await p.workspace.readFile("app/src/Legal.lex.tex")), BUGGY, "nothing reaches the workspace before the person accepts");
   const promoted = await ai.branch.promote({ accept: true });
   assert.equal(promoted.answer, "apply");
-  assert.equal(dec.decode(await p.workspace.readFile("src/legal.js")), FIXED, "the accepted change is in the workspace");
+  assert.equal(dec.decode(await p.workspace.readFile("app/src/Legal.lex.tex")), FIXED, "the accepted change is in the workspace");
 });
 
 test("a capsule's grants narrow the session that runs it: its class, and only the models it names", () => {
@@ -69,7 +71,7 @@ test("3.1 through the inbox: listed, run only when asked under the capsule's gra
   const relay = relayInMemory();
   const sides = [];
   for (const identity of ids) {
-    const { h, p } = await holospaceWith({ "src/legal.js": enc.encode(BUGGY) });
+    const { h, p } = await holospaceWith(PROJECT);
     const sync = deviceSync({ net, identity, channel: relay.channel, store: h.store, admit, RTC: null, origin: ORIGIN });
     const asked = [];
     const vault = await vaultFor(asked);
@@ -85,27 +87,27 @@ test("3.1 through the inbox: listed, run only when asked under the capsule's gra
   assert.ok(await until(() => desktop.inbox.list().some((i) => i.kind === "task" && i.label === sent.label)), "the task is listed on the desktop");
   assert.equal(desktop.asked.length, 0, "nothing ran before the person asked");
   const ran = await desktop.inbox.run(sent.label);
-  assert.equal(dec.decode(await desktop.h.store.getBlob(ran.result.files["src/legal.js"])), FIXED);
+  assert.equal(dec.decode(await desktop.h.store.getBlob(ran.result.files["app/src/Legal.lex.tex"])), FIXED);
   assert.deepEqual(desktop.asked, ["n", "n"], "only the model the capsule names was called");
-  assert.equal(dec.decode(await desktop.p.workspace.readFile("src/legal.js")), BUGGY, "the desktop's own workspace is untouched");
+  assert.equal(dec.decode(await desktop.p.workspace.readFile("app/src/Legal.lex.tex")), BUGGY, "the desktop's own workspace is untouched");
 
   assert.ok(await until(() => laptop.inbox.list().some((i) => i.kind === "result" && i.label === ran.label)), "the result is listed on the laptop");
   const kept = await laptop.inbox.keep(ran.label);
-  assert.equal(dec.decode(kept.branch.vfs.fs.readFile("/workspace/src/legal.js")), FIXED);
-  assert.equal(dec.decode(await laptop.p.workspace.readFile("src/legal.js")), BUGGY, "kept as a branch: the workspace changes only when the person promotes it");
+  assert.equal(dec.decode(kept.branch.vfs.fs.readFile("/workspace/app/src/Legal.lex.tex")), FIXED);
+  assert.equal(dec.decode(await laptop.p.workspace.readFile("app/src/Legal.lex.tex")), BUGGY, "kept as a branch: the workspace changes only when the person promotes it");
 
   // A read-only capsule writes nothing on the device that runs it.
   const readOnly = await laptop.inbox.send({ live: laptop.ai.branch.vfs, task: "Fix legal().", grants: { allowed: "read", models: ["m"] }, to: { kind: "device", account: me, device: desktopDevice.device.id } });
   assert.ok(await until(() => desktop.inbox.list().some((i) => i.label === readOnly.label)));
   const looked = await desktop.inbox.run(readOnly.label);
-  assert.equal(dec.decode(await desktop.h.store.getBlob(looked.result.files["src/legal.js"])), BUGGY, "a read-only task changes no file");
+  assert.equal(dec.decode(await desktop.h.store.getBlob(looked.result.files["app/src/Legal.lex.tex"])), BUGGY, "a read-only task changes no file");
   sides.forEach((s) => s.sync.stop());
 });
 
 test("3.3 from the CLI: agent.delegate sends the task through the tab's inbox, only when the caller's grant reaches network", async () => {
   const { withAgentRun } = await import("../agent-headless.mjs");
   const { answer } = await import("../ide-bridge.mjs");
-  const { h, p } = await holospaceWith({ "src/legal.js": enc.encode(BUGGY) });
+  const { h, p } = await holospaceWith(PROJECT);
   const { ai } = await pageAgent({ kernels, store: h.store, workspace: p.workspace, vault: await vaultFor(), settings: async () => SETTINGS });
   const sent = [];
   const inbox = { me: "id", send: async (o) => { sent.push(o); return { label: `blake3:${"a".repeat(64)}`, capsule: { base: `blake3:${"b".repeat(64)}` } }; }, list: () => [{ kind: "task", label: "x" }] };
