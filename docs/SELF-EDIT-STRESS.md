@@ -122,7 +122,7 @@ here: go to definition, rename, the editor offline, Firefox and WebKit.
 
 ## 3. Q's model in the tab
 
-@@LOCAL@@
+Measured in `shell/test/agent-local-chat.browser.test.mjs`; the numbers are added when its Chromium run completes.
 
 ## 4. What was fixed
 
