@@ -486,6 +486,17 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await chat.locator(".thread").getByText(/model/i).first().waitFor({ timeout: 120_000 });
       const said = await chat.locator(".thread").innerText();
       assert.match(said, /Customize|grant a model|add a key/i, `the thread says: ${said.replace(/\s+/g, " ").slice(0, 200)}`);
+      assert.match(said, /runs in this tab \(no key/, "and the model in the tab is named");
+      // The project that message began has no settings of its own. A model granted now, in Customize, is the one its
+      // session may call, at once (agents.mjs settingsFor; agent-session.mjs Auto). Found in the built-in browser:
+      // before, such a project never saw the grant.
+      await page.click("#customize");
+      await page.waitForSelector("#settings-root #agent-model-provider");
+      await page.selectOption("#settings-root #agent-model-provider", "local");
+      await page.click("#settings-root #agent-model-form button[type=submit]");
+      await page.waitForFunction(() => /runs in this tab: its 986 MB/.test(document.getElementById("settings-root").textContent));
+      await page.click("#settings-close");
+      assert.deepEqual(await page.evaluate(async () => (await globalThis.holospaceHome.open.ai.models()).map((m) => m.model)), ["qwen2.5-coder-1.5b-instruct"]);
     } finally { await browser.close(); }
   });
 

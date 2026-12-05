@@ -72,6 +72,10 @@ async function library() {
 /** The settings an agent in `space` works under: the person's own for it, with each team policy applied (HK-35). */
 async function settingsFor(h, space) {
   let own = await readSettings(h.store, space);
+  // A project with no settings of its own (one opened before the person granted anything: Hologram itself, say) works
+  // under the person's own, as given on this page, with no trust in its files: its skills are asked about as ever.
+  // Before, such a project had none, and a model granted in Customize was never called there.
+  if (!own && space !== HOME) { const home = await readSettings(h.store, HOME); own = home ? { ...home, trust: undefined } : null; }
   if (!own) return null;
   // The models and keys the person grants in Customize are theirs everywhere: a project, which kept a copy of them when
   // it began, also has every one granted since (and keeps its own).
