@@ -114,6 +114,50 @@
   body.aside-picking .aside-tools [data-surface-id="panel-tools-close"] { display: inline-grid; }
   body.aside-picking .aside-surface, body.aside-picking .aside-surface * { cursor: crosshair; }
   .aside-surface .aside-hover { outline: 2px solid #6aa8ff; outline-offset: 2px; border-radius: 4px; background: rgba(106, 168, 255, 0.08); }
+  /* The + menu (AgentsPanelMenuSurface): each tab a row with its icon, its name and its keys. */
+  .aside-menu { position: absolute; z-index: 6; width: 16rem; margin: 0; padding: 0.3rem; list-style: none; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
+  .aside-menu[hidden] { display: none; }
+  .aside-menu ul { margin: 0; padding: 0; list-style: none; }
+  .aside-menu li { display: flex; align-items: center; border-radius: 6px; }
+  .aside-menu li:hover, .aside-menu li:focus-within { background: var(--surface-2); }
+  .aside-menu button { flex: 1; display: flex; align-items: center; gap: 0.6rem; min-width: 0; font: inherit; font-size: 0.8125rem; text-align: left; color: var(--text); background: none; border: 0; padding: 0.4rem 0.5rem; cursor: pointer; outline: 0; }
+  .aside-menu button .delta { margin-left: 0.25rem; font: 0.75rem ui-monospace, Consolas, monospace; }
+  .aside-menu [data-slot="badge"] { padding: 0 0.55rem; font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+  .aside-menu svg { color: var(--text-2); }
+  .add { color: #5fbf7f; }
+  .del { color: #e0655c; }
+  /* Marks over the preview: drawn in the page's coordinates, said to the chat by the model's element ids. */
+  #aside .aside-marks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+  #aside .aside-marks.on { pointer-events: auto; cursor: crosshair; }
+  .aside-marks polyline, .aside-marks rect { fill: rgba(255, 138, 76, 0.08); stroke: #ff8a4c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .aside-marks polyline { fill: none; }
+  .aside-marks rect { rx: 6px; }
+  .aside-marks .pin { fill: #ff8a4c; }
+  .aside-marks text { fill: #ffd9c4; font: 12px/1 system-ui, sans-serif; paint-order: stroke; stroke: rgba(0, 0, 0, 0.6); stroke-width: 3px; }
+  .aside-note { position: absolute; z-index: 3; width: 15rem; font: inherit; font-size: 0.8125rem; color: var(--text); background: var(--surface); border: 1px solid #ff8a4c; border-radius: 8px; padding: 0.35rem 0.5rem; outline: 0; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+  /* The Changes tab (AgentsChangesSurface): a summary bar with Keep all and Undo all over the diff. */
+  .aside-changes { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .aside-changes > div > header { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--line); }
+  .aside-summary { flex: 1; font-size: 0.8125rem; color: var(--text-2); }
+  .aside-summary .delta { font: 0.75rem ui-monospace, Consolas, monospace; }
+  .aside-changes header button { font: inherit; font-size: 0.8125rem; color: var(--text); background: none; border: 1px solid var(--line-strong); border-radius: 7px; padding: 0.25rem 0.65rem; cursor: pointer; }
+  .aside-changes header button[data-variant="default"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .aside-changes header button:disabled { opacity: 0.4; cursor: default; }
+  .aside-diff { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0.5rem 0.75rem 2rem; }
+  .aside-diff-file { margin-bottom: 0.75rem; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .aside-diff-head { display: flex; align-items: center; gap: 0.5rem; width: 100%; font: inherit; font-size: 0.8125rem; text-align: left; color: var(--text); background: var(--surface); border: 0; border-bottom: 1px solid var(--line); padding: 0.4rem 0.6rem; cursor: pointer; }
+  .aside-diff-head .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aside-diff-head .tag { font-size: 0.6875rem; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 0.3rem; }
+  .aside-diff-head .delta { font: 0.75rem ui-monospace, Consolas, monospace; }
+  .aside-hunk { font: 12px/1.55 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .aside-hunk-at { padding: 0.2rem 0.6rem; color: var(--muted); background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+  .aside-line-del, .aside-line-add { padding: 0 0.6rem 0 1.4rem; position: relative; }
+  .aside-line-del { background: rgba(224, 101, 92, 0.12); color: #f0b4ae; }
+  .aside-line-add { background: rgba(95, 191, 127, 0.12); color: #b6e5c3; }
+  .aside-line-del::before, .aside-line-add::before { position: absolute; left: 0.5rem; }
+  .aside-line-del::before { content: "−"; }
+  .aside-line-add::before { content: "+"; }
+  .aside-hunk.accepted { opacity: 0.55; }
   .aside-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; z-index: 3; cursor: col-resize; }
   .aside-grip:hover, .aside-grip:focus-visible, body.aside-dragging .aside-grip { background: linear-gradient(90deg, #6aa8ff 0, #6aa8ff 2px, transparent 2px); outline: 0; }
   body.aside-dragging { cursor: col-resize; user-select: none; }

@@ -510,10 +510,15 @@ const panel = aside({
   ideLink: () => $("ide").href,
   walk: (workspace) => walk(workspace, { path: "", limit: 2000 }),
   // An element pointed at in the preview: its module as a pill, and a line naming the element by its id in the model.
-  onPick: ({ path, id, slot, text }) => {
+  // Marks on the preview (point, draw, box, note): each names elements of the model by id, all said in one line.
+  onPick: ({ path, id, slot, text, marks }) => {
     if (path) post({ type: "pills", pills: [{ path }] });
-    post({ type: "fill", text: `In ${path ?? "the interface"}, the ${slot} \`${id}\`${text ? ` ("${text}")` : ""}: ` });
+    const said = marks?.length ? marks.join("; ") : `the ${slot} \`${id}\`${text ? ` ("${text}")` : ""}`;
+    post({ type: "fill", text: `In ${path ?? "the interface"}, ${said}: ` });
   },
+  // The Changes tab: Q's branch hunk by hunk; its Keep all and Undo all are the chat's, the person's own.
+  changes: () => door("ai.review", {}),
+  onKeep: (keep) => fromPanel({ type: keep ? "keepAll" : "undoAll" }),
   onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
 });
 $("aside-toggle").addEventListener("click", () => panel.toggle());

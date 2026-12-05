@@ -10685,6 +10685,35 @@ function renderSurface(container, elements, { onAction = () => {
 
 // ui-surfaces.mjs
 var SURFACES = Object.freeze({
+  AgentsChangesSurface: Object.freeze([
+    Object.freeze({ "id": "changes", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-bar", "parent": "changes", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-summary", "parent": "changes-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-undo", "parent": "changes-bar", "slot": "button", "text": "Undo all", "variant": "outline", "action": "changes undo" }),
+    Object.freeze({ "id": "changes-keep", "parent": "changes-bar", "slot": "button", "text": "Keep all", "variant": "default", "action": "changes keep" }),
+    Object.freeze({ "id": "changes-list", "parent": "changes", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
+  AgentsPanelMenuSurface: Object.freeze([
+    Object.freeze({ "id": "menu", "parent": "", "slot": "list", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-session", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-session-open", "parent": "menu-session", "slot": "button", "text": "Session", "variant": "ghost", "action": "panel open session" }),
+    Object.freeze({ "id": "menu-session-keys", "parent": "menu-session", "slot": "badge", "text": "", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-changes", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-changes-open", "parent": "menu-changes", "slot": "button", "text": "Changes", "variant": "ghost", "action": "panel open changes" }),
+    Object.freeze({ "id": "menu-changes-keys", "parent": "menu-changes", "slot": "badge", "text": "Ctrl+Shift+D", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-preview", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-preview-open", "parent": "menu-preview", "slot": "button", "text": "Preview", "variant": "ghost", "action": "panel open preview" }),
+    Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-file", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-file-open", "parent": "menu-file", "slot": "button", "text": "Files", "variant": "ghost", "action": "panel open file" }),
+    Object.freeze({ "id": "menu-file-keys", "parent": "menu-file", "slot": "badge", "text": "Ctrl+Shift+F", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-terminal", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-terminal-open", "parent": "menu-terminal", "slot": "button", "text": "Terminal", "variant": "ghost", "action": "panel open terminal" }),
+    Object.freeze({ "id": "menu-terminal-keys", "parent": "menu-terminal", "slot": "badge", "text": "Ctrl+`", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-app", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-app-open", "parent": "menu-app", "slot": "button", "text": "App", "variant": "ghost", "action": "panel open app" }),
+    Object.freeze({ "id": "menu-app-keys", "parent": "menu-app", "slot": "badge", "text": "", "variant": "ghost", "action": "" })
+  ]),
   AgentsPanelSurface: Object.freeze([
     Object.freeze({ "id": "panel", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "panel-tabs-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
@@ -10702,7 +10731,10 @@ var SURFACES = Object.freeze({
     Object.freeze({ "id": "panel-body", "parent": "panel", "slot": "region", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "panel-tools", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "panel-pick", "parent": "panel-tools", "slot": "button", "text": "Point Q at a part of the screen", "variant": "ghost", "action": "panel pick" }),
-    Object.freeze({ "id": "panel-tools-close", "parent": "panel-tools", "slot": "button", "text": "Stop pointing", "variant": "ghost", "action": "panel unpick" })
+    Object.freeze({ "id": "panel-draw", "parent": "panel-tools", "slot": "button", "text": "Draw over the screen", "variant": "ghost", "action": "panel draw" }),
+    Object.freeze({ "id": "panel-box", "parent": "panel-tools", "slot": "button", "text": "Box a part of the screen", "variant": "ghost", "action": "panel box" }),
+    Object.freeze({ "id": "panel-note", "parent": "panel-tools", "slot": "button", "text": "Add a note", "variant": "ghost", "action": "panel note" }),
+    Object.freeze({ "id": "panel-tools-close", "parent": "panel-tools", "slot": "button", "text": "Stop and clear the marks", "variant": "ghost", "action": "panel unpick" })
   ]),
   AgentsSessionSurface: Object.freeze([
     Object.freeze({ "id": "session", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
