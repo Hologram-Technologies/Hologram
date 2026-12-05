@@ -193,6 +193,19 @@ Medians: 10 saves with no change, 20 edits of one module (`Mnist/Model`).
 | The same κ across engines | pass: check `blake3:15c1f401...`, projection `blake3:79899734...`, identical in Chromium, Firefox and WebKit |
 | Memory against 192 MiB | pass: flat over 20 edits, no instance lost |
 
+A second build, later the same day: `lexlean-a1f7f91fa7-check-only.wasm` (SHA-256 `9084378f...cd43da8`, taken here; commit `a1f7f91fa7`, the first build's content plus kept answers, where a save that changes nothing is answered from the kept body). The LexLean session called it provisional: "Its local gate is not finished". Same harness, model and requests.
+
+| | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Save with no change, check | 2.9 ms | 9 ms | 3 ms |
+| Edit to checked (budget 300 ms) | 70 ms, pass | 293 ms, pass | 66 ms, pass |
+| Edit that breaks a name, to its diagnostic | 45 ms | 167 ms | 46 ms |
+| Save with no change, with projection | 3.6 ms (was 440) | 14 ms (was 1,224) | 4 ms (was 291) |
+| Edit to projected Rust (budget 1 s) | 385 ms, pass (was 782) | 1.5 s, fail (was 2.4 s) | 378 ms, pass (was 730) |
+| Memory after 20 edits, with projection | 174 MiB | 174 MiB | 174 MiB |
+
+Kept equals fresh, back to the original, and the same κ across engines all pass again, and every κ equals the first build's: the two builds give the same answers for the same files. The answer is still the whole 3.0 MB. Firefox is still about four times slower than the others on an edit with projection and is the one engine over the 1 s budget.
+
 What it shows. A kept LexLean answers an unchanged save in milliseconds in every engine, WebKit included: a worker did hold it there. The projection is uncertified Rust, 3.0 MB an answer, sent whole even when nothing changed (440 ms in Chromium), and Firefox is three times slower than the others. What it does not show: Lean's kernel proving anything, a certified projection, TypeScript or Python, or any of it inside Hologram's toolchain.
 
 ## 4. Fixed here
