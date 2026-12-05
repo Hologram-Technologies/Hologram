@@ -57,11 +57,15 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+      # actions: read only to ask which runs of shell test passed on a commit (.github/ci-plan.sh).
+      actions: read
     steps:
       - name: Check out the exact event revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          # The commit and its parents' trees: a merge's second parent is the pull request's head (.github/ci-plan.sh).
+          fetch-depth: 2
       - name: Node.js 22
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -256,11 +260,26 @@ jobs:
         with:
           path: ~/.prism/kappa
           key: ${{ steps.proofs.outputs.cache-primary-key }}
+      # On a push to main the shell's tests are not run a second time on a tree shell test already ran them on whole:
+      # the push merges a pull request's head whose tree it equals (main held nothing the head did not), and a
+      # pull_request run of shell test passed every one of its jobs on that head, npm test among them. That is the rule
+      # shell test skips itself by (.github/ci-plan.sh, held by shell/test/ci-plan.test.mjs). Any other push, every pull
+      # request and every request run them here. npm test reads no kernel this job builds: the committed ones.
+      - name: Did shell test already test this tree whole?
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: push
+          REPO: ${{ github.repository }}
+        run: bash .github/ci-plan.sh
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
       - name: Collect the shell's compatibility corpus
+        if: steps.tested.outputs.tests != 'false'
         working-directory: shell
         run: npm run collect
       - name: The shell's kernels, open path, host and compatibility
+        if: steps.tested.outputs.tests != 'false'
         working-directory: shell
         run: npm test
       # Where the site is published: the custom domain when the repository has one (gethologram.ai), else its github.io
