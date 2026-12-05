@@ -28,12 +28,14 @@ import { homedir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mcpServe, WELCOME } from "../mcp-serve.mjs";
+import { ACCOUNT, PROMOTE, SPACE, coreEffects } from "../agent-surface.mjs";
+export { ACCOUNT, PROMOTE, SPACE, coreEffects };
 
 const SHELL = new URL("../", import.meta.url);
 const FILE_MOST = 4 << 20;
 const BODY_MOST = 16 << 20;
 const CLASSES = ["read", "write", "network"];
-export const PROMOTE = Object.freeze({ name: "promote", description: "Write the branch's changes into the folder this runtime was started in (the owner granted it with --promote). Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
+
 export const INSTRUCTIONS = [
   "This server is Hologram, run by you on your own machine: a holospace over the folder it was started in. Read the resource hologram://welcome first.",
   "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. Before you write or change a model, get the prompt `prism`: the Prism skill of the prism-code release this runtime pins.",
@@ -220,33 +222,6 @@ export async function hologramAgent({ dir, home, allow = "write", promote = fals
   };
 }
 
-export const SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
-export const ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey): its status, or make it. It lasts as long as this runtime runs.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create"] } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
-
-/**
- * The effects Hologram's provider in the UOR core asks for (mcp/src/Hologram.lex.tex): 1 calls a tool, whose payload
- * is {"name", "arguments"} as JSON, and 2 reads a prompt by its name. Each outcome is one byte, 0 or 1 for an error,
- * then the text the client is shown; the call itself goes to `call`, and so to the kernel words.
- */
-export function coreEffects({ call, skill }) {
-  const dec = new TextDecoder(), enc = new TextEncoder();
-  const outcome = (failed, text) => { const b = enc.encode(text); const out = new Uint8Array(b.length + 1); out[0] = failed ? 1 : 0; out.set(b, 1); return out; };
-  return {
-    1: async (payload) => {
-      let asked; try { asked = JSON.parse(dec.decode(payload)); } catch { return outcome(true, "the call could not be read"); }
-      let out; try { out = await call(String(asked.name), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
-      const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
-      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}`);
-    },
-    2: async (payload) => {
-      const name = dec.decode(payload);
-      const { promptName } = await import("../mcp-serve.mjs");
-      const s = await skill().catch(() => null);
-      const found = Object.entries(s?.files ?? {}).find(([path]) => promptName(path) === name);
-      return found ? outcome(false, found[1]) : outcome(true, "");
-    },
-  };
-}
 
 /**
  * MCP's Streamable HTTP on 127.0.0.1; `handle` is mcpServe's. With `core` (a coreHost answer), a request that is not
