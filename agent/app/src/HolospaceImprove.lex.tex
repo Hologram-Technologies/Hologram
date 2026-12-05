@@ -1,0 +1,288 @@
+\begin{lexlean}{HolospaceImprove}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: improveProposerAgent, parameters: [], result: Nat, body: 0}
+
+definition{name: improveProposerPerson, parameters: [], result: Nat, body: 1}
+
+definition{name: improveChecksPassed, parameters: [], result: Nat, body: 0}
+
+definition{name: improveChecksFailed, parameters: [], result: Nat, body: 1}
+
+definition{name: improveChecksNone, parameters: [], result: Nat, body: 2}
+
+definition{name: improveHeldoutBetter, parameters: [], result: Nat, body: 0}
+
+definition{name: improveHeldoutSame, parameters: [], result: Nat, body: 1}
+
+definition{name: improveHeldoutWorse, parameters: [], result: Nat, body: 2}
+
+definition{name: improveHeldoutNone, parameters: [], result: Nat, body: 3}
+
+definition{name: improveSeenNo, parameters: [], result: Nat, body: 0}
+
+definition{name: improveSeenYes, parameters: [], result: Nat, body: 1}
+
+definition{name: improveTargetHarness, parameters: [], result: Nat, body: 0}
+
+definition{name: improveTargetImprover, parameters: [], result: Nat, body: 1}
+
+definition{name: improveStandingNone, parameters: [], result: Nat, body: 0}
+
+definition{name: improveStandingGranted, parameters: [], result: Nat, body: 1}
+
+definition{name: improveConsentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: improveConsentFresh, parameters: [], result: Nat, body: 1}
+
+definition{name: improveAnswerKeep, parameters: [], result: Nat, body: 0}
+
+definition{name: improveAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: improveAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: ImproveRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: proposer, type: Nat},
+    {name: checks, type: Nat},
+    {name: heldout, type: Nat},
+    {name: seen, type: Nat},
+    {name: target, type: Nat},
+    {name: standing, type: Nat},
+    {name: consent, type: Nat}
+  ]
+}
+
+definition{
+  name: improveByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveParseProposer,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (improveProposerAgent)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (improveProposerPerson)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: improveParseChecks,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706173736564 : Bool) then (ctor Option.some [Nat] (improveChecksPassed)) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] (improveChecksFailed)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (improveChecksNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: improveParseHeldout,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x626574746572 : Bool) then (ctor Option.some [Nat] (improveHeldoutBetter)) else (if (prim equal value 0x73616d65 : Bool) then (ctor Option.some [Nat] (improveHeldoutSame)) else (if (prim equal value 0x776f727365 : Bool) then (ctor Option.some [Nat] (improveHeldoutWorse)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (improveHeldoutNone)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: improveParseSeen,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (improveSeenNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (improveSeenYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: improveParseTarget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6861726e657373 : Bool) then (ctor Option.some [Nat] (improveTargetHarness)) else (if (prim equal value 0x696d70726f766572 : Bool) then (ctor Option.some [Nat] (improveTargetImprover)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: improveParseStanding,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (improveStandingNone)) else (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (improveStandingGranted)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: improveParseConsent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (improveConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (improveConsentFresh)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: improveSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: improveFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (improveByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (improveFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: improveDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option ImproveRequest),
+  body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseConsent (improveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImproveRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ImproveRequest] (record ImproveRequest {proposer := v1, checks := v2, heldout := v3, seen := v4, target := v5, standing := v6, consent := v7})) else (ctor Option.none [ImproveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option ImproveRequest),
+  body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseStanding (improveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImproveRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (improveDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [ImproveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option ImproveRequest),
+  body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseTarget (improveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImproveRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (improveDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [ImproveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ImproveRequest),
+  body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseSeen (improveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImproveRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (improveDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [ImproveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ImproveRequest),
+  body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseHeldout (improveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImproveRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (improveDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ImproveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ImproveRequest),
+  body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseChecks (improveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImproveRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (improveDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ImproveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ImproveRequest),
+  body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseProposer (improveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImproveRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (improveDecodeField2 s (e + 1) v1) else (ctor Option.none [ImproveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveRule1,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: ((project request seen) =? (improveSeenYes))
+}
+
+definition{
+  name: improveRule2,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: ((project request checks) =? (improveChecksFailed))
+}
+
+definition{
+  name: improveRule3,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: ((project request checks) =? (improveChecksNone))
+}
+
+definition{
+  name: improveRule4,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: (((project request target) =? (improveTargetImprover)) && ((project request proposer) =? (improveProposerAgent)))
+}
+
+definition{
+  name: improveRule5,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: ((project request heldout) =? (improveHeldoutWorse))
+}
+
+definition{
+  name: improveRule6,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: ((project request consent) =? (improveConsentFresh))
+}
+
+definition{
+  name: improveRule7,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: (((project request heldout) =? (improveHeldoutBetter)) && ((project request standing) =? (improveStandingGranted)))
+}
+
+definition{
+  name: improveJudge,
+  parameters: [request : ImproveRequest],
+  result: Nat,
+  body: (if (improveRule1 request) then (improveAnswerRefuse) else (if (improveRule2 request) then (improveAnswerRefuse) else (if (improveRule3 request) then (improveAnswerRefuse) else (if (improveRule4 request) then (improveAnswerRefuse) else (if (improveRule5 request) then (improveAnswerRefuse) else (if (improveRule6 request) then (improveAnswerKeep) else (if (improveRule7 request) then (improveAnswerKeep) else (improveAnswerAsk))))))))
+}
+
+definition{
+  name: improveEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (improveAnswerKeep)) then 0x6b656570 else (if (code =? (improveAnswerAsk)) then 0x61736b else (if (code =? (improveAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: improveDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (improveDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (improveEncodeAnswer (improveJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

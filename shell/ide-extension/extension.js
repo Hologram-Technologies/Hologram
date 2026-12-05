@@ -330,6 +330,11 @@ function activate(context) {
           else if (m.type === "fork") await call("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null);
           else if (m.type === "forget") await call("ai.forget", { chat: m.chat }).catch(() => null);
           else if (m.type === "consent") await call("ai.consent", { stream: m.stream, ids: m.ids ?? [] });
+          // Q's helpers (kept or undone here, listed again after) and "Save as skill", as on the home page (agents.mjs).
+          else if (m.type === "helper") { const result = await call("ai.helpers", { action: m.action === "merge" ? "merge" : "discard", id: m.id }); webview.postMessage({ type: "helpers", helpers: await call("ai.helpers", {}), result }); await refreshReview(); }
+          else if (m.type === "helpers") webview.postMessage({ type: "helpers", helpers: await call("ai.helpers", {}).catch(() => []) });
+          else if (m.type === "learn") webview.postMessage({ type: "skill", proposal: await call("ai.learn", { model: m.model }) });
+          else if (m.type === "adopt") webview.postMessage({ type: "skill", adopted: await call("ai.adopt", { consent: m.consent === true }) });
           // The microphone button: the holospace listens, and what it hears comes back as a "heard" event.
           else if (m.type === "voice") webview.postMessage({ type: "voice", result: await call("ai.voice", { action: m.action, approval: m.approval === true }) });
           else if (m.type === "restore") { await call("ai.restore", { n: m.n }); await refreshReview({ open: true }); }
