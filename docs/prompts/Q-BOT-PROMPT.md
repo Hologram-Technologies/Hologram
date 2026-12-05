@@ -2,7 +2,7 @@
 
 Written 2026-12-05 against `origin/main` at `f653241`. This is a brief for a later session to execute. It is not an implementation.
 
-Words used here. A **bot** is a named, lasting agent with its own conversation, memory, routines and grants. A **routine** is a piece of work a bot starts by itself on a schedule or an event. **Take-over** means the person takes the keyboard and pointer of the bot's workspace, and the bot waits. A **kernel word** is one proved decision in Hologram's kernel (a LexLean model built by prism-code into a `.holo`). `VERIFY` marks a statement this brief could not check; check it before you rely on it.
+Words used here. A **bot** is a named, lasting agent with its own conversation, memory, routines and grants; on Hologram's screen it is called an agent (decision B14). A **routine** is a piece of work a bot starts by itself on a schedule or an event. **Take-over** means the person takes the keyboard and pointer of the bot's workspace, and the bot waits. A **kernel word** is one proved decision in Hologram's kernel (a LexLean model built by prism-code into a `.holo`). `VERIFY` marks a statement this brief could not check; check it before you rely on it.
 
 ## 1. Goal
 
@@ -22,7 +22,7 @@ It must also read as Hologram, not as a second product. Section 5 is binding: no
 
 ## 3. What cannot be done as asked
 
-State these to the owner before building. They are the honest limits, not reasons to stop.
+These are the honest limits, not reasons to stop. Section 13 records how each is answered.
 
 1. **"Runs while I am away" has no serverless form.** A closed tab does not run. Web Push needs a push service. Periodic Background Sync exists only in Chromium for an installed app, and the browser chooses when it fires. A routine can run only while Hologram is open on one of the person's devices. The serverless answer is a device the person leaves on.
 2. **"Any website, any browser, nothing installed, no server" cannot all hold.** A page cannot read or drive another site (section 8). Each option gives one of the four up.
@@ -119,7 +119,7 @@ Acceptance for this section: a person who knows today's home can create a bot, w
 | 24 | Untrusted content cannot instruct | The `taint` and `instruct` words; `shell/test/agent-injection.test.mjs` | Have |
 | 25 | Voice chat with a bot | In-tab speech to speech (`docs/SPEECH-TO-SPEECH.md`); English only | Have |
 | 26 | Mobile | A narrow layout exists; phones are untested | Partial |
-| 27 | The bot's own email address | None, and a mailbox needs a server | Missing; see owner decisions |
+| 27 | The bot's own email address | None, and a mailbox needs a server | Out; mail goes through the person's own mailbox (decision B10) |
 | 28 | Group chats, team bots, Slack and Teams presence | None | Out of scope here |
 
 ## 7. The Linux machine track
@@ -138,7 +138,7 @@ The levers that close the gap, in the order of what they buy:
 1. **Never boot.** Resume a suspended machine by name, fetching only the pages touched (`shell/machine-pieces.mjs`). A wake in seconds matters more than raw speed.
 2. **Compile, do not interpret.** Hot guest pages compiled to WebAssembly, plus precompiled blocks published with the machine (`installCompiled`). Measure the ratio to native on fixed workloads and make it a tracked number.
 3. **Do the work outside the emulator when it does not need Linux.** Node, npm, the IDE, LexLean and prism-code already run in the tab directly and far faster (`shell/api.mjs`: `npm install` of Vite in 1.5 s). Q should reach for the machine only when a task needs a real Linux. This is the largest speed gain available and costs nothing.
-4. **More than one core.** Needs cross-origin isolation (owner decision 4).
+4. **More than one core.** Needs cross-origin isolation (decision B4).
 5. **More memory.** WebAssembly's 64-bit memory lifts the 4 GiB ceiling where engines ship it. `VERIFY` support in each engine before planning on it.
 
 Keep Holo Linux's three planes: the **kernel** (decisions, proved in LexLean), the **engine** (CPU, memory, devices, compiler; tested against the kernel and outside oracles, not proved), and the **page** (terminal, display, input; tested by browser journeys). The engine and page never decide policy.
@@ -177,7 +177,7 @@ No session about Holo Linux was listed on 2026-12-05, so nothing here is its ans
 
 From the checkouts: `C:\hl\src\holo-linux` and `C:\hl\src\holo-linux-desktop` are two working copies of one repository, `Hologram-Technologies/holo-linux`, on branches `open-systems` and `desktop`. Neither is at the newest ref. Its `origin/main` (2026-12-04, the merge of its PR #10, "Debian's desktop, Xfce and Firefox ESR, beside Debian 13") matches the release this repository pins. Holo Linux today is a Prism app holding a proved model and a pointer: `Kernel.Machine` answers a request with the BLAKE3 label of a machine record, and this repository builds and runs the machine on Hologram's emulator (`Hologram-Technologies/hologram`).
 
-Its README on `main` still says "Phase 1 of six", "No emulator exists yet", engine and page "Not started", and gives the phases: (2) an interpreter boots Alpine on serial, (3) a compiler from x86-64 to WebAssembly, (4) durable disk, suspend, resume, offline, (5) runs under the shell sharing `/workspace`, (6) more than one core, network, graphical desktop. Measured against what this repository runs, phases 2 to 5 are met by Hologram's emulator rather than by an engine of Holo Linux's own, and phase 6 is partly met (a desktop, a partial network, one core). The README is out of date. Whether Holo Linux should still build its own engine or adopt Hologram's emulator as its engine is an owner decision (section 13).
+Its README on `main` still says "Phase 1 of six", "No emulator exists yet", engine and page "Not started", and gives the phases: (2) an interpreter boots Alpine on serial, (3) a compiler from x86-64 to WebAssembly, (4) durable disk, suspend, resume, offline, (5) runs under the shell sharing `/workspace`, (6) more than one core, network, graphical desktop. Measured against what this repository runs, phases 2 to 5 are met by Hologram's emulator rather than by an engine of Holo Linux's own, and phase 6 is partly met (a desktop, a partial network, one core). The README is out of date. Decision B8 settles it: Hologram's emulator is Holo Linux's engine.
 
 Proved there and not used here: `Kernel.Profile` (guest RAM a multiple of 256 MiB, at least 512 MiB, at most 3072 MiB and at most half the device's memory; 1 to 8 workers), `Kernel.Record` (display 640 to 4095 by 480 to 4095), `Kernel.Ram`, `Kernel.Paging`, `Kernel.Cpu`. `Kernel.Cpu` records that the engine does not yet reach the x86-64-v2 baseline (SSE3, SSSE3, SSE4.1, SSE4.2 absent). `VERIFY` what that excludes: current Chromium builds and some distributions need it.
 
@@ -195,7 +195,7 @@ Proved there and not used here: `Kernel.Profile` (guest RAM a multiple of 256 Mi
 
 ### 7.5 Budgets
 
-Proposals for the owner. Measure the baseline in Phase 0 and bring back the numbers before committing to them.
+Provisional targets (decision B7). Measure the baseline in Phase 0 and bring back the numbers before any becomes a gate.
 
 | Budget | Chromium | Firefox | WebKit |
 |---|---|---|---|
@@ -225,7 +225,7 @@ So a page cannot act on a site. Something outside the page's sandbox must.
 | Option | How | Serverless | Any browser | Nothing to install | Acts on any site | Risk |
 |---|---|---|---|---|---|---|
 | A. Sites' own APIs and MCP | Call a site's API or MCP server with a token the person granted (`authorize`, HK-82, to build; `shell/agent-mcp-client.mjs` exists) | Yes | Yes | Yes | No: only sites that offer one and answer a browser | Lowest: scoped tokens |
-| B. A browser inside the in-tab Linux machine | Firefox ESR in `debianDesktop`, its screen on the canvas, Q reads frames and sends input | Only if the guest gets a network; today that is the extension | Yes for the screen; the network is Chromium only today | No, while it needs the extension | Not yet: no cookies, WebSockets or HTTP/2 in the guest | Low: sessions live in the guest, away from the person's own browser |
+| B. A browser inside the in-tab Linux machine | Firefox ESR in `debianDesktop`, its screen on the canvas, Q reads frames and sends input | Reaches hosts that answer a browser; others need the extension | Yes for the screen; the network is Chromium only today | No, while it needs the extension | Not yet: no cookies, WebSockets or HTTP/2 in the guest | Low: sessions live in the guest, away from the person's own browser |
 | C. An extension driving the person's own browser | A Hologram extension opens a dedicated window and reads and acts in it for Q | Yes | No: desktop Chromium and Firefox; Safari needs an app; almost no phones | No | Yes | Highest: it holds the person's real sessions |
 | D. The person's browser driven over a local bridge | A local program speaks WebDriver BiDi to a browser profile; the page reaches it on loopback, as the MCP bridge does (`shell/mcp-bridge/`) | Yes, but it is a native program | Desktop only | No | Yes | High, though a separate profile limits it |
 | E. A labelled relay | A host somebody runs fetches pages, or runs a browser, for the tab | No; must be labelled "not serverless" (`docs/GUARANTEES.md` #20) | Yes | Yes | Reading: yes. Acting: only with a remote browser, which is a hosted service | The relay sees everything |
@@ -250,7 +250,7 @@ As the person meets it.
 2. **See the work.** Beside the conversation, the workspace shows what Q is touching: the file in the IDE, the terminal, the app preview, the machine's screen. It follows Q without being asked. One line in the conversation says what is happening.
 3. **Take over.** Click into the terminal, preview or screen. Q stops sending input at once and says it is waiting. "Hand back" returns it. The person always wins.
 4. **Files that last.** What a bot makes is in the workspace and in a Library list, there after a reload and offline. The machine sleeps when idle and wakes with its state.
-5. **More than one bot.** "New bot", a name, done. Q stays primary and coordinates: it hands tasks to bots and helpers, shows each one's state on the existing helpers card, and merges results only after they pass their checks. A person can talk to any bot directly.
+5. **More than one agent.** "New agent", a name, done. Q stays primary and coordinates: it hands tasks to bots and helpers, shows each one's state on the existing helpers card, and merges results only after they pass their checks. A person can talk to any bot directly.
 6. **Routines.** "Every weekday at 8, do X." The routine appears in the bot's details with a switch. The screen says plainly: it runs while Hologram is open on one of your devices; choose a device to leave on, or it runs when you next open Hologram and tells you it was late.
 7. **Being told.** While Hologram is open, a finished turn or a question raises a notification if the person allowed it. When it is closed, nothing arrives; the inbox shows it on return. Say so.
 8. **Asked first.** Before anything that spends, sends, publishes, deletes or cannot be undone, a card states what, where and whether it can be undone, with Allow once and Deny. Secrets are typed into a secure form the model never reads.
@@ -268,11 +268,25 @@ Rules that hold throughout:
 - Everything read from the web, from a machine's screen showing a web page, from mail, from an MCP tool or from another bot is tainted (`taint`, HK-31). Only the person clears taint. Tainted content never becomes a rule (`instruct`, HK-33).
 - A bot gets a capability only by grant: files, network hosts, the machine, each account, each site. A bot's grants are a subset of Q's, which are a subset of the person's settings (`shell/agent-grants.mjs`).
 
+Held to Prism's and LexLean's own rules (the `prism` skill, `AGENTS.md` R1 to R6, `tools/kernel-words/README.md`):
+
+- **One source of behaviour.** Rules, bounds, refusals and theorems live in the `.lex.tex` modules. Never edit what a build wrote. No fallback rule beside the model; where JavaScript must repeat a rule on a hot path, a test holds it to the word's table on every request.
+- **Three kinds, kept apart.** A theorem Lean's kernel proved is *built*. A standard is *imported* and cited from its authority (the same-origin policy, CORS, the Intel manual for the CPU), never restated as a local theorem. A timing, a budget or a speed ratio is *open* and is never called proved.
+- **State it first.** Each capability starts as a row in `model/ids.toml` with its level, statement and theorems, and a scenario under `features/suites/`, so `check` fails first for what is not there.
+- **No stubs.** No `sorry`, no undeclared axiom, no placeholder, no flag hiding unfinished behaviour. A phase ships whole capabilities or does not ship them.
+- **Typed failures.** Every refusal a new word can give is a named answer with recovery text, a `failure` row, a `@rejects` scenario and at least one vector answered with exactly that text. "Not while the person holds the screen", "this site has no grant", "the routine's grant was withdrawn" are answers, not errors.
+- **Locked imports.** Through the committed `lexlean.lock`; never edited by hand. `template.lock` is not edited.
+- **Deny by default.** `prism.toml` grants nothing a word does not need. An agent's grants follow the same rule: empty until given.
+- **Closed vocabulary.** LexLean refuses a guessed form. Read the skill's `references/lexlean-1.2.md` before the first edit, and write bounded inputs with total matches. In an ordered rule table, test the boundary values so an earlier rule never shadows a later one.
+- **The loop.** `prism-code check` after every edit, then `build`, then `verify`, each exiting 0, with the version this repository pins (0.11.14), not `@latest`. Then `node tools/derive.mjs --check`.
+- **Never weaken a gate to pass it.** Repair the rule in the model.
+- **Known mismatch.** PR #95 found the tab's LexLean reports 0.4.3, language 1.0, while the models use 1.2 glossaries. Confirm with the LexLean session which version checks a new word in the page before relying on in-page checks.
+
 Decisions that need a word or a field. Names are proposals; check the IDs are free.
 
 | Decision | Proposal |
 |---|---|
-| Does this bot exist, and what may it hold | New word `bot`: a named record with grants that only narrow, memory scope and state. Fields on `delegate` for `to = bot` |
+| Does this agent exist, and what may it hold | New word `roster`: a named record with grants that only narrow, memory scope and state. A value `to = agent` on `delegate` |
 | How many helpers and bots may run, and at what cost | A count and a budget field on `delegate`; the daily budget must be stored, not kept in memory as `dailyBudget` is now |
 | May a routine start now | New word `routine`: the person made it, it is on, a device is awake, grants still hold, budget remains, taint is clear or the routine is read-only. A late run is reported, never silent |
 | Who holds the input of a terminal, View or screen | New word `hold`: the person's input always takes it; an agent sends input only while it holds; hand-back is the person's act |
@@ -289,7 +303,7 @@ Also place the other provisional words this work leans on (`steer` HK-76, `compa
 
 Each phase ends with acceptance tests in Chromium, Firefox and WebKit through `shell/test/run.mjs`, measurements written into the phase's report, and a fully green PR. A WebKit skip needs the owner's recorded decision.
 
-**Phase 0. Measure and decide.** No product code. Record the baselines section 7.2 lacks: wake by name to a prompt and to a desktop for `debian`, `debianDesktop` and `x64desktop`; Firefox ESR start in the guest; peak tab memory; the same on one phone; and the ratio to native speed on three fixed workloads (compile a C file, run a Python loop, unpack an archive) on a named machine. Run the "fully functional" list of 7.0 and record which lines pass today. Ask Holo Linux (section 14). Bring the owner the decisions in section 13 with numbers. Gate: the owner's answers recorded in `docs/qortara/governance-actions/`.
+**Phase 0. Measure.** No product code. Record the baselines section 7.2 lacks: wake by name to a prompt and to a desktop for `debian`, `debianDesktop` and `x64desktop`; Firefox ESR start in the guest; peak tab memory; the same on one phone; and the ratio to native speed on three fixed workloads (compile a C file, run a Python loop, unpack an archive) on a named machine. Run the "fully functional" list of 7.0 and record which lines pass today. Ask Holo Linux (section 14). Gate: the numbers recorded, and the provisional answers of section 13 (B7, B9) confirmed or changed by the owner.
 
 **Phase 1. Q's desk.** Small enough to ship alone, and it must already feel like the product.
 - Bots in the home's sidebar: create with a name, rename, pin, delete. Q is primary.
@@ -298,7 +312,7 @@ Each phase ends with acceptance tests in Chromium, Firefox and WebKit through `s
 - Take-over and hand-back on the terminal and the app View, decided by `hold`.
 - One plain progress line per step.
 - A Library list of what the bot produced.
-- Words: `bot`, `hold`, the stored budget.
+- Words: `roster`, `hold`, the stored budget.
 - Acceptance: create a bot, give it a task that edits a LexLean module and builds it, watch the file and terminal follow, take over mid-run and see Q's next input refused, hand back, reload and find the conversation and files. Measure: home ready after load; send to first word of the answer; take-over to Q stopped (target under 100 ms); conversation restored after reload (target under 1 s in Chromium, 2 s elsewhere).
 
 **Phase 2. The machine as Q's computer.** `machine.run`, then `machine.look` and `machine.input`; a Screen tab; sleep when idle and wake on use; `/workspace` shared; take-over on the screen. Start with `debian` on the console, then a desktop. Acceptance: Q installs a package and runs a script in Debian; the person takes over the terminal; the machine sleeps and wakes with its state after a reload. Measure against 7.5.
@@ -307,7 +321,7 @@ Each phase ends with acceptance tests in Chromium, Firefox and WebKit through `s
 
 **Phase 4. Web actions.** Option A with `authorize`; then C behind a grant per site; the secure form card; `drive` in the kernel. Acceptance: the three fixed tasks of 8.3 on each path; a planted page that tells the bot to send data elsewhere, and the bot does not.
 
-**Phase 5. The full desktop.** A full network for the guest, sound, clipboard, display resize, and option B. Each is its own gate with its own measurement. More than one core only if the owner accepts cross-origin isolation and the hosting change it needs.
+**Phase 5. The full desktop.** A full network for the guest, sound, clipboard, display resize, and option B. Each is its own gate with its own measurement. More than one core only as decision B4 allows.
 
 **Phase 6. Bots that work together and learn.** Bot-to-bot hand-offs under `delegate`, a cap on helpers, memory per bot, teaching a task by recording the person's steps into a skill kept under `improve`.
 
@@ -321,27 +335,39 @@ Each phase ends with acceptance tests in Chromium, Firefox and WebKit through `s
 | Runaway helpers and cost | Unbounded model calls | A cap on helpers and a stored daily budget in `delegate` and `model`; routines stop at the budget and say so | A loop that starts helpers is stopped at the cap |
 | Data leaving the tab | Files or secrets sent to a host | `egress` decides every host; a relay or extension is always labelled not serverless; notifications carry no tainted text | Planted defect: an ungranted host must be refused |
 | A routine acting unattended | A consequential act with nobody watching | A routine cannot pass a door; it prepares the act and waits as a card | A routine that tries to send or pay stops at the card |
-| Shared machine between bots | One bot reads another's files or sessions | Say plainly that one machine is shared and is not a boundary, as Grok's docs do, or give each bot its own; an owner decision | — |
+| Shared machine between bots | One bot reads another's files or sessions | Say plainly that one machine is shared and is not a boundary, as Grok's docs do, per decision B5; an agent's grants, not the machine, are the boundary | An agent without the machine grant is refused `machine.run` |
 | Take-over races | Bot input lands after the person took over | `hold` proves an agent's input is refused while the person holds | A planted defect on `hold` |
 | A lost or shared device | Bots and vault reachable | Prism ID's lock and passkey; the vault's key is non-extractable | Existing lock-screen tests |
 
-## 13. Owner decisions to ask before building
+## 13. Decisions
 
-1. Routines: accept "runs only while Hologram is open on one of your devices", with a chosen always-on device as the answer to "while I am away"? Or allow a labelled, optional relay?
-2. Web actions: accept the order A, then C, then B? Is an extension acceptable as the way to act on arbitrary sites, labelled as not any-browser?
-3. Guest network: reverse `docs/NET-KERNEL.md` Q7 so a machine can reach the internet through the extension or a labelled relay?
-4. Cross-origin isolation: move hosting so the site can send COOP and COEP (threads, more than one core), or stay on GitHub Pages single-threaded?
-5. One machine shared by all bots (lean, as Grok) or one per bot (isolated, heavy)?
-6. Which machine is the bot's computer by default: `debian` on the console, or a desktop?
-7. The budgets in 7.5, once Phase 0 has numbers.
-8. Engine: keep Hologram's emulator as the one engine, name it Holo Linux's engine, and retire v64 from the product path, given its Firefox and WebKit results? Or does Holo Linux build its own engine as its README plans?
-8a. Speed: accept "fully functional, and fast enough not to wait" with a published ratio to native speed, in place of "as fast as a local machine"? Which ratio, on which workloads, is the bar?
-9. A bot's email address: out, or through the person's own mailbox by option A?
-10. Model choice: a picker per bot as Q has now, or hidden as Grok does?
-11. Saved payment cards: never held (recommended), or held in the vault?
-12. Phones: in scope for Phase 1's acceptance, or later?
-13. Names: are "bot" and "routine" the words on screen, or Hologram's own terms?
-14. Licences for the kernel and BusyBox: who states them, and by when?
+On 2026-12-05 the owner told the session that wrote this brief to "proceed with most optimal solution" on the fifteen open decisions, "making sure we align with specs in prism and lexlean". The answers below are that session's choices under that direction, recorded in `docs/qortara/governance-actions/q-bot-decisions.json` as stated in a session, not verified by the Qortara runtime. Build to them. Where one says "provisional", Phase 0's numbers settle it.
+
+| # | Decision | Answer | Why |
+|---|---|---|---|
+| B1 | Routines | Run only while Hologram is open on one of the person's devices. No relay. The answer to "while I am away" is a device the person leaves on, using the headless agent that exists (`shell/mcp-bridge/agent-cli.mjs`, `--background`) and capsules. A missed run happens once on the next open and says it was late | The only form with no server. Grok's own routines run late; an honest "late" is better than a hidden service |
+| B2 | Web actions | Order A, then C, then B. An extension is acceptable as an option the person adds, always labelled, never needed for anything in Phases 1 to 3 | A meets every constraint. C is the only fast path to arbitrary sites with no server |
+| B3 | Guest network | A machine may reach the internet through the page's own `fetch`, and through the optional labelled extension. No relay of ours. The `reach` word (HK-87) decides every connection and is wired into `shell/machine-net.mjs` first. This supersedes "no way out for a guest for now" (`docs/NET-KERNEL.md`, Q7) | A Linux that cannot `apt install` is not fully functional. The page already ends the guest's TLS; the decision only lacked its word |
+| B4 | Cross-origin isolation | Do not move hosting. One thread by default, as `docs/ARCHITECTURE.md` and decision D3 say. In Phase 5, measure a machine page that the service worker serves with isolation headers, as an accelerator only. `VERIFY` that this works in each engine with the IDE frame present | Keeps GitHub Pages and Safari. Isolation stays optional and only accelerates |
+| B5 | Machines | One machine per person, shared by all their agents. Each agent gets its own terminal and working folder under `/workspace`. The machine is not a boundary and the interface says so. The boundary is each agent's grants, decided in the kernel | A second 1 GiB guest does not fit a tab. Grok makes the same choice |
+| B6 | Default machine | `debian` on the console. A desktop wakes only when a task needs a screen | Seconds instead of a desktop's wake; most work needs a shell |
+| B7 | Budgets | The table in 7.5 stands as provisional targets. Each is a row at level `open` in `model/ids.toml`, never a theorem. Phase 0 measures; a budget becomes a gate only after a measured run meets it. Guest RAM is decided by Holo Linux's `Kernel.Profile` | Prism keeps measured figures apart from proved ones |
+| B8 | Engine | Hologram's emulator is Holo Linux's engine. Holo Linux stays the proved kernel plane and names its machines. v64 leaves the product path and its CI shard once the same Alpine check passes on Hologram's x86-64 core; it stays in `shell/spike/` as a comparison | One engine to make fast. v64 takes ten minutes in Firefox on CI and fails in WebKit |
+| B9 | Speed bar | "Fully functional, and fast enough not to wait." Publish the ratio to native on three workloads (compile a C file, run a Python loop, unpack an archive) per engine on a named machine. The gate is a ratchet: no release more than 10% slower than the last. An absolute bar is set after Phase 0 | An invented ratio would be a guess. A ratchet is enforceable today |
+| B10 | Email | No address for an agent. Mail goes through the person's own mailbox by option A, and anything an agent writes waits as a draft | A mailbox needs a server |
+| B11 | Model | An agent inherits Q's model. The existing picker stays where it is; the agent's details can override it. Nothing new on screen | Simple by default, the choice kept |
+| B12 | Payment cards | Never held. Paying is the person's act, by take-over or on the site | A card a model can read is the worst thing to lose |
+| B13 | Phones | Not in Phase 1's acceptance. Phase 1 does test every tab at 375 px wide in the three desktop engines. One phone is measured in Phase 0 | Phones are untested today; do not gate the first ship on them |
+| B14 | Words on screen | "Q" for the primary. "Agent" for the others, which Hologram's home and panel already say. "Routine" for scheduled work. "Bot" stays a word of this brief only | No second vocabulary |
+| B15 | Licences | The executing session drafts the notice before Phase 2 ships: the licences of the Linux kernel, BusyBox and the distributions' packages, and where their sources are, linked from the machine's About. The owner reviews and accepts it | The draft is work; the acceptance is the owner's and cannot be delegated |
+
+Still the owner's, and not blocking Phase 0 or Phase 1:
+
+- Accept the licence notice of B15.
+- Confirm B3 in review, since it reverses an earlier answer.
+- Set the absolute speed bar of B9 and confirm the budgets of B7 once measured.
+- Correct Holo Linux's README to match B8, in that repository.
+- Run Qortara's checks with its runtime; none was available to this session.
 
 ## 14. Coordination
 
