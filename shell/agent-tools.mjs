@@ -13,6 +13,7 @@ import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { openIndex } from "./agent-index.mjs";
 import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surface.mjs";
 import { reachOf } from "./agent-plugins.mjs";
+import { stepsWith } from "./skill.mjs";
 
 /** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
 const COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...(c.variants ? { variants: c.variants } : {}), ...(c.text ? { text: true } : {}), ...(c.kids ? { children: true } : {}), ...(c.action ? { action: true } : {}) }]));
@@ -74,6 +75,8 @@ export const TOOLS = Object.freeze({
   // Plugins (agent-plugins.mjs): Q may propose installing a holo of the workspace as a plugin; the extend word decides,
   // and it waits for the person's yes. The installed plugins' own tools are offered beside these, each with its class.
   "plugins.install": { effect: "write", description: "Propose installing a Prism app (.holo) of the workspace as one of your plugins: it must verify with every vector replayed, offer only what the person granted, and the person says yes before it is installed. Its tools are offered to you from your next turn.", schema: obj({ holo: str("the .holo, relative to the workspace") }) },
+  // Skills Q learned (skill.mjs): one call replays a kept skill's steps, each decided again by the tool word.
+  "skill.run": { effect: "write", description: "Run a skill you learned: its steps, as tool calls, with its variables filled in. Use it when a learned skill applies to the request; it takes the place of doing those steps one by one.", schema: obj({ name: str("the skill's name, as offered"), vars: { type: "object", description: "the skill's variables, each a string", additionalProperties: { type: "string" } } }, ["name"]) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
   "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
@@ -113,6 +116,9 @@ const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?
 const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
 export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null }) {
+  // The skills this session may run (agent-session.mjs gives them): [{ name, skill }], loaded by the extend word.
+  let skillsNow = async () => [];
+  const useSkills = (fn) => { skillsNow = fn; };
   // The person's plugins' tools (agent-plugins.mjs), read again before each request that offers tools (refresh).
   let pluginTools = new Map();
   const refresh = async () => { pluginTools = new Map(plugins ? (await plugins.tools()).filter((t) => !TOOLS[t.name]).map((t) => [t.name, t]) : []); };
@@ -296,6 +302,29 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     for (const [i, c] of calls.entries()) {
       const answer = answers[i];
       if (answer !== "ok") { out.push({ id: c.id, name: c.name, answer }); continue; }
+      if (c.name === "skill.run") {
+        // Each step is a call of its own, decided by the kernel as if the model had made it, in order; the first that
+        // is not run stops the skill there, and the model is told where.
+        let result;
+        try {
+          const found = (await skillsNow()).find((k) => k.name === String(c.input?.name ?? ""));
+          if (!found) result = { error: "skill.missing", message: `no learned skill is called ${c.input?.name}` };
+          else {
+            const steps = stepsWith(found.skill, c.input?.vars ?? {});
+            const ran = [];
+            for (const step of steps) {
+              const [r] = await call([{ ...step, id: `${c.id}-${step.id}` }], caller);
+              ran.push(r);
+              if (r.answer !== "ok" || (r.result && typeof r.result === "object" && "error" in r.result)) break;
+            }
+            const done = ran.length === steps.length && ran.every((r) => r.answer === "ok" && !(r.result && typeof r.result === "object" && "error" in r.result));
+            result = { skill: found.name, done, steps: ran.map((r) => ({ tool: r.name, answer: r.answer, ...(r.result?.error ? { error: r.result.error, message: r.result.message } : {}), ...(typeof r.result?.status === "number" ? { status: r.result.status } : {}) })) };
+            out.push(...ran.map((r, k) => ({ ...r, input: steps[k].input, within: c.id })));
+          }
+        } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+        out.push({ id: c.id, name: c.name, answer, result });
+        continue;
+      }
       let result;
       try { result = await runOne(c.name, c.input ?? {}); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
       const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
@@ -309,5 +338,5 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   const grounding = async (answer) => (hits.length && base ? { ...(await base.cite(answer, hits)), sources: hits.map((h) => ({ n: h.n, path: h.path, ...(h.page ? { page: h.page } : {}), ...(h.line ? { line: h.line } : {}), ...(h.marked ? { marked: h.marked } : {}) })) } : null);
   const sourcesReset = () => { hits.length = 0; candidates.clear(); };
   const all = () => [...toolList(), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
-  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, list: all, effectOf, session });
+  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, list: all, effectOf, session });
 }
