@@ -1,0 +1,22 @@
+[package]
+name = "mcp_core_shim"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+# The generated package of UOR-Foundation/mcp at 2f307e2 (crates/lifecycle-oracle/generated/<name>), copied beside this folder.
+mcp_step = { path = "../mcp_step" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

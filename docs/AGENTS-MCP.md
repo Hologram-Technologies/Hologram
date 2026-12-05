@@ -189,6 +189,12 @@ The UOR core is not yet in front (A8). What was found: its tools must be LexLean
 
 Next step: Phase 2b, the UOR core as the protocol layer, as above. Then Phase 3, the IDE and all of Hologram.
 
+## 8c. Phase 2b progress (2026-12-05, partial)
+
+- The core runs as WebAssembly hosted by JavaScript. `mcp/shim/` wraps LexLean's export of the core's step root (`run : Bytes -> List Nat`, unedited) in a byte ABI; built with `RUSTFLAGS="-C link-arg=-zstack-size=8388608" cargo build --release --target wasm32-unknown-unknown` (20 s, about 0.93 MB). `shell/mcp-core.mjs` is the host: the request frame, the turn, the step loop and the response frame, in the core's own wire formats. `shell/mcp-bridge/core-host.mjs` serves it over loopback HTTP.
+- Result: the core's conformance export (`mcp_conformance` at `2f307e2`) built this way and hosted by `core-host.mjs` passes the MCP project's oracle exactly as its native Rust host does: `conformance/oracle/server-suite.mjs` with the suite at `cf022cbb`, revision 2026-07-28, 37 of 37 required scenarios, 12 of 13 not scored (the suite skips the other), nothing failing, in 12 s; the schema oracle finds every message valid. So the same proved protocol layer runs in Node and in a tab.
+- Not done: Hologram's provider in LexLean. The design is fixed by the core: `listTools` returns its list directly, so Hologram's tool table becomes LexLean data, rendered from `shell/agent-tools.mjs` by a generator and held equal to it by a test (one source, as `kgen.py` renders kernel words); `callTool` asks effect 1 with the call as JSON and answers with its outcome (`Tools.answerCall` checks the arguments against the tool's schema first); the welcome is a static resource; a prompt is effect 2. The root is `StepServe.serveStep` over that provider. Exporting it needs LexLean at the core's pin (`5dccf9e5`): on this machine it builds only with Rust's GNU toolchain, since no Microsoft C++ build tools are installed and Git Bash's `link` shadows `link.exe`.
+
 ## 9. Not verified
 
 1. The UOR core's speed in WebAssembly. (Settled 2026-12-05: its generated Rust, `mcp_step` at `2f307e2`, builds for `wasm32-unknown-unknown` unchanged, in 33 s, a 3.3 MB library; not yet linked into a module or run.)
