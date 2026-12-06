@@ -439,7 +439,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // hands.js) tells the page's address and title, and answers Q's snapshot, click and type.
   const frames = el("div", { class: "aside-frames" });
   const FRAMES = new Map(); // tab id -> iframe
-  // In Hologram's Electron app the page is real Chromium (electron/browser-views.cjs), a view of its own placed over
+  // In Hologram's Electron app the page is real Chromium (desktop/browser-views.cjs), a view of its own placed over
   // this area; in a browser with the router extension it is a frame here; else the reader view.
   const native = globalThis.hologramBrowser ?? null;
   const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension());

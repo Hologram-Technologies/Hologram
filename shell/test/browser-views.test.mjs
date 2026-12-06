@@ -1,4 +1,4 @@
-// What a real Chromium view of Hologram's Browser may do (electron/browser-views.cjs): the judge there is the one
+// What a real Chromium view of Hologram's Browser may do (desktop/browser-views.cjs): the judge there is the one
 // ui/app/src/BrowserViews.lex.tex states and whose guarantees Lean's kernel proves. This reads the model (its enum
 // values, each rule's conditions, the judge's order and answers) and holds the JavaScript equal to it in every case.
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { judge, SCHEME, WHO, KIND } = require("../electron/browser-views.cjs");
+const { judge, SCHEME, WHO, KIND } = require("../../desktop/browser-views.cjs");
 
 test("the Browser's judge in the Electron app is the LexLean judge, in all 72 cases", async () => {
   const model = await readFile(new URL("../../ui/app/src/BrowserViews.lex.tex", import.meta.url), "utf8");

@@ -1,0 +1,13 @@
+{
+  "name": "hologram-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Hologram as a desktop app: the site in a window, its Browser as real Chromium.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.6.1"
+  }
+}
