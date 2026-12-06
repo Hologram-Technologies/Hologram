@@ -8,7 +8,7 @@
 // no token, shown to it once. Only the token's SHA-256 is used: as the name of its container and of its profile in R2.
 // With no token, an agent can discover, list and read (in a shared container, the lobby) and make its account.
 import { Container, getContainer } from "@cloudflare/containers";
-import { PROFILE, route } from "./route.mjs";
+import { PROFILE, restoreIfMissing, route } from "./route.mjs";
 
 const PORT = 8787;
 
@@ -26,26 +26,27 @@ export class HologramAgent extends Container {
     PORT: String(PORT),
   };
 
-  /** The agent's profile, put back into a container that has just started, once. */
+  /**
+   * The agent's profile, put back when the container does not hold it: asked of the container itself (HEAD), never of
+   * a flag kept beside it, since a container can end and start again without this object hearing of it. A container
+   * that holds the profile answers 200 and is left alone; one that does not is given the copy kept in R2, if any (an
+   * account being made has none yet).
+   */
   async ready(hash) {
-    if (!hash || (await this.ctx.storage.get("restored"))) return;
+    if (!hash) return;
     this.restoring ??= (async () => {
       await this.startAndWaitForPorts(PORT);
-      const saved = await this.env.PROFILES.get(PROFILE(hash));
-      if (saved) {
-        const put = await this.containerFetch(new Request(`http://container/_hologram/profile/${hash}`, { method: "PUT", body: saved.body }), PORT);
-        if (!put.ok) throw new Error(`the profile could not be restored (${put.status})`);
-      }
-      await this.ctx.storage.put("restored", true);
+      await restoreIfMissing(hash, (request) => this.containerFetch(request, PORT), this.env.PROFILES);
     })().finally(() => { this.restoring = null; });
     return this.restoring;
   }
 
-  /** The agent's profile, kept in R2: after its account is made, and before its container sleeps. */
+  /** The agent's profile, kept in R2: after its account is made, and before its container sleeps. Only one it holds. */
   async save() {
     const hash = await this.ctx.storage.get("hash");
-    if (!hash || !(await this.ctx.storage.get("restored"))) return;
+    if (!hash) return;
     const out = await this.containerFetch(new Request(`http://container/_hologram/profile/${hash}`), PORT);
+    if (out.status === 404) return;
     if (!out.ok) { console.error(`hologram: the profile of ${hash.slice(0, 12)} was not saved (${out.status})`); return; }
     await this.env.PROFILES.put(PROFILE(hash), await out.arrayBuffer());
   }
@@ -69,7 +70,6 @@ export class HologramAgent extends Container {
     await this.stop();
   }
 
-  onStop() { return this.ctx.storage.delete("restored"); }
 }
 
 export default {
