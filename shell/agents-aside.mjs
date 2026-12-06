@@ -397,6 +397,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     draw();
   }
   async function webTab(tab) {
+    if (tab.url && liveOK(tab)) return liveTab(tab);
     const said = el("div", { class: "aside-path", role: "status" });
     const stage = el("div", { class: "aside-surface aside-web" });
     if (!tab.url) { said.textContent = "Type an address or words to search above."; return el("div", { class: "aside-preview" }, said, stage); }
@@ -428,6 +429,79 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     });
     return el("div", { class: "aside-preview" }, said, stage);
   }
+  // ---- the live view: the page as Chrome draws it, in a frame of its own per tab --------------------------------------
+  // With the router extension, a site's "don't frame me" headers are taken off for a frame this page opens (and only
+  // for one), so the page is shown live: Chrome's own rendering at the screen's full pixel density, its images, video
+  // and scripts. The frame is sandboxed: it cannot navigate Hologram or reach it. Each Browser tab keeps its frame,
+  // hidden when another tab is in front, so going back to it is instant. Its in-frame script (the extension's
+  // hands.js) tells the page's address and title, and answers Q's snapshot, click and type.
+  const frames = el("div", { class: "aside-frames" });
+  const FRAMES = new Map(); // tab id -> iframe
+  const liveOK = (tab) => tab.mode !== "reader" && Boolean(extension());
+  function frameOf(tab) {
+    let frame = FRAMES.get(tab.id);
+    if (!frame) {
+      frame = el("iframe", { class: "aside-live", title: "Web page", referrerpolicy: "strict-origin-when-cross-origin", allow: "fullscreen; clipboard-write; autoplay; encrypted-media; picture-in-picture",
+        sandbox: "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" });
+      frame.dataset.tab = String(tab.id);
+      FRAMES.set(tab.id, frame);
+      frames.append(frame);
+    }
+    if (frame.dataset.src !== tab.url) { frame.dataset.src = tab.url; frame.src = tab.url; tab.loading = performance.now(); }
+    return frame;
+  }
+  function showFrame(tab) {
+    const live = tab?.kind === "web" && tab.url && liveOK(tab);
+    for (const [id, frame] of FRAMES) frame.hidden = !(live && id === tab.id);
+    frames.hidden = !live;
+    // A tab closed takes its page with it.
+    for (const [id, frame] of FRAMES) if (!tabs.some((t) => t.id === id)) { frame.remove(); FRAMES.delete(id); }
+  }
+  function liveTab(tab) {
+    const frame = frameOf(tab);
+    if (tab.fresh) { tab.fresh = false; tab.live = null; frame.src = tab.url; tab.loading = performance.now(); }
+    showFrame(tab);
+    const said = el("div", { class: "aside-path live", role: "status" },
+      el("span", { text: tab.live ? `live · ${tab.live.ms} ms` : "loading…" }), el("span", { class: "spacer" }),
+      el("button", { type: "button", class: "aside-mode", title: "Read this page as Hologram draws it: Q can rewrite it for you", text: "Reader view", on: { click: () => { tab.mode = "reader"; draw(); } } }));
+    frame.title = tab.title ?? "Web page";
+    return el("div", { class: "aside-preview aside-live-tab" }, said);
+  }
+  // What a page's in-frame script says: its address and title as it is shown, and the answers to Q's asks.
+  const waiting = new Map(); let asks = 0;
+  globalThis.addEventListener("message", (event) => {
+    const m = event.data;
+    if (!m || m.holo !== "hands") return;
+    const entry = [...FRAMES].find(([, f]) => f.contentWindow === event.source);
+    if (!entry) return;
+    const tab = tabs.find((t) => t.id === entry[0]);
+    if (!tab) return;
+    if (m.op === "page" && typeof m.url === "string") {
+      try { if (!/^https?:$/.test(new URL(m.url).protocol)) return; } catch { return; }
+      const first = !tab.live || tab.url !== m.url;
+      tab.url = m.url; tab.path = m.url; entry[1].dataset.src = m.url;
+      tab.title = String(m.title || new URL(m.url).host).slice(0, 80);
+      if (first) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
+      // Where a page goes by itself (a redirect, a click inside it) is not a host the person opened: only their own
+      // address bar and Hologram's links grant one for Q (navigate).
+      visit(tab);
+      if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said) said.textContent = `live · ${tab.live.ms} ms`; }
+      paintStrip();
+      return;
+    }
+    const w = waiting.get(m.id); if (w) { waiting.delete(m.id); w(m); }
+  });
+  function askFrame(tab, body, ms = 8000) {
+    const frame = FRAMES.get(tab.id);
+    if (!frame?.contentWindow) return Promise.reject(Object.assign(new Error("the page is not shown"), { code: "snapshot.none" }));
+    const id = (asks += 1);
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => { waiting.delete(id); reject(Object.assign(new Error("the page did not answer: is the Hologram extension installed and up to date?"), { code: "hands.silent" })); }, ms);
+      waiting.set(id, (m) => { clearTimeout(t); resolve(m); });
+      frame.contentWindow.postMessage({ holo: "hands", id, ...body }, new URL(tab.url).origin);
+    });
+  }
+
   // Q's hands on the Browser tab (agent-tools.mjs web.open, web.read, web.patch): the page as the person sees it.
   const outline = (els) => els.slice(1).map((e) => `${e.id} ${e.slot}${e.text ? `: ${e.text.replace(/\n/g, " ").slice(0, 300)}` : ""}${e.action.startsWith("web open ") ? ` -> ${e.action.slice(9)}` : ""}`).join("\n").slice(0, 60000);
   const webTabNow = () => { const at = tabs.findIndex((t) => t.kind === "web"); return at >= 0 ? tabs[at] : null; };
@@ -445,14 +519,36 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     for (const input of stage.querySelectorAll("input[data-surface-id]")) if (input.value) values[input.dataset.surfaceId] = input.value;
     return { tab, stage, elements, values, where: tab.kind === "web" ? tab.url : tab.path, ...snapshotOf(elements, { values }) };
   }
+  const liveNow = () => { const tab = tabs[active]; return tab && !root.hidden && tab.kind === "web" && tab.url && liveOK(tab) ? tab : null; };
+  async function liveSnapshot(tab) {
+    const a = await askFrame(tab, { op: "snapshot" });
+    const refs = {};
+    for (const line of a.yaml.split("\n")) { const m = /^- (\w+).*\[ref=(e\d+)\]/.exec(line.trim()); if (m) refs[m[2]] = { role: m[1], acts: m[1] === "link" || m[1] === "button" || m[1] === "checkbox" || m[1] === "radio" || m[1] === "tab" || m[1] === "menuitem" || m[1] === "option" ? ["click"] : m[1] === "textbox" || m[1] === "searchbox" || m[1] === "combobox" ? ["type", "click"] : [] }; }
+    return { yaml: a.yaml, label: labelOf(new TextEncoder().encode(a.yaml)), refs, url: a.url, title: a.title };
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 400));
   const hands = {
-    snapshot() {
+    async snapshot() {
+      const live = liveNow();
+      if (live) { const now = await liveSnapshot(live); return { snapshot: now.label, kind: "web page", where: now.url, title: now.title, yaml: now.yaml, trace: TRACE.at(-1)?.label ?? null }; }
       const now = screen();
       if (!now) throw Object.assign(new Error("nothing is in front to read: open the Preview or the Browser tab"), { code: "snapshot.none" });
       return { snapshot: now.label, kind: now.tab.kind === "web" ? "web page" : "Hologram screen", where: now.where, title: now.tab.title, yaml: now.yaml, trace: TRACE.at(-1)?.label ?? null };
     },
     /** `act` is click or type. Gives the new snapshot; a link followed or a form sent is drawn before it is taken. */
     async act({ snapshot, ref, act, value }) {
+      const live = liveNow();
+      if (live) {
+        const now = await liveSnapshot(live);
+        const said = checkAct(now, Object.keys(now.refs).map((id) => ({ id, action: "" })), { snapshot, ref, act, value });
+        if (!said.ok) throw Object.assign(new Error(said.message), { code: said.code });
+        const done = await askFrame(live, { op: act, ref, value });
+        if (!done.ok) throw Object.assign(new Error(done.message), { code: done.code });
+        await settle();
+        const after = await liveSnapshot(live).catch(() => null);
+        TRACE = step(TRACE, now.label, { ref, act, ...(act === "type" ? { value } : {}) }, after?.label ?? null);
+        return { done: true, step: TRACE.at(-1).label, ...(after ? { snapshot: after.label, yaml: after.yaml, where: after.url } : {}) };
+      }
       const now = screen();
       if (!now) throw Object.assign(new Error("nothing is in front to act on"), { code: "snapshot.none" });
       const said = checkAct(now, now.elements, { snapshot, ref, act, value });
@@ -479,18 +575,30 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       active = tabs.indexOf(tab);
       tab.url = to; tab.path = to;
       tab.page = null;
+      if (liveOK(tab)) {
+        // Live: the page is shown as Chrome draws it; what Q reads of it is its snapshot, once it has said it is shown.
+        tab.live = null;
+        if (root.hidden) show(true);
+        await draw();
+        for (let i = 0; i < 150 && !tab.live; i += 1) await new Promise((r) => setTimeout(r, 100));
+        if (!tab.live) throw Object.assign(new Error(`${to} did not show: the site may refuse to be shown, or the Hologram extension is not installed`), { code: "web.unshown" });
+        const now = await liveSnapshot(tab);
+        return { url: now.url, title: now.title, live: true, snapshot: now.label, page: now.yaml };
+      }
       if (root.hidden) show(true);
       await draw(); // the page is read once; a second draw takes it from memory
       if (!tab.page) throw Object.assign(new Error(body.querySelector(".aside-path")?.textContent ?? "not read"), { code: body.querySelector(".aside-path")?.dataset.code || "web.unreadable" });
       return { url: tab.page.url, title: tab.page.title, label: tab.page.label, via: tab.page.via, page: outline(drawnOf(tab.page)) };
     },
-    read() {
+    async read() {
       const tab = webTabNow();
+      if (tab?.url && liveOK(tab) && tab.live) { const now = await liveSnapshot(tab); return { url: now.url, title: now.title, live: true, snapshot: now.label, page: now.yaml }; }
       if (!tab?.page) throw Object.assign(new Error("no page is open in the Browser tab"), { code: "web.none" });
       return { url: tab.page.url, title: tab.page.title, label: tab.page.label, page: outline(drawnOf(tab.page)) };
     },
     async patch(patches) {
       const tab = webTabNow();
+      if (tab?.url && liveOK(tab)) throw Object.assign(new Error("the page is shown live, as its site draws it: switch the tab to Reader view to rewrite how it is drawn"), { code: "web.live" });
       if (!tab?.page) throw Object.assign(new Error("no page is open in the Browser tab"), { code: "web.none" });
       applyPatch(drawnOf(tab.page), patches); // refused whole, and nothing kept, if it would break the page
       REWRITES.set(tab.page.label, [...(REWRITES.get(tab.page.label) ?? []), patches]);
@@ -754,14 +862,18 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (picking) pickMode(false);
     tools.hidden = tab?.kind !== "preview" && tab?.kind !== "web";
     paintBar();
-    if (!tab) { body.replaceChildren(); return; }
+    showFrame(tab);
+    if (!tab) { for (const c of [...body.children]) if (c !== frames) c.remove(); return; }
     const made = tab.kind === "new" ? cards(tab) : tab.kind === "session" ? sessionTab() : tab.kind === "changes" ? await changesTab() : tab.kind === "web" ? await webTab(tab)
       : tab.kind === "file" ? await file(tab)
       : tab.kind === "preview" ? await preview(tab)
       : tab.kind === "app" ? await app(tab)
       : terminal(tab);
     if (mine !== drawing) return; // another tab was chosen while this one was being read
-    body.replaceChildren(made);
+    // The live pages stay where they are (a frame taken out of the page and put back loads again): the rest is drawn.
+    for (const c of [...body.children]) if (c !== frames) c.remove();
+    body.insertBefore(made, frames.isConnected ? frames : null);
+    if (!frames.isConnected) body.append(frames);
     visit(tab);
     paintStrip();
     paintBar();
