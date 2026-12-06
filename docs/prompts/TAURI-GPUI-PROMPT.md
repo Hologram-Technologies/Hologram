@@ -578,16 +578,35 @@ The owner's words: "proof based computation", "with model centric runtime", and 
 
 Every byte is re-hashed on arrival, as `pullObject` does.
 
-**A claim is not content.** "Theorem key K is proved, its proof is bundle L" is published as a small content record: `{spec: "hologram/derivation/1", domain, key, label, builder, signature}`, stored by its own κ and found by a tag `derived-<key>` in a namespace such as `hologram/derived`. A reader takes it in one of two ways:
-- **Signed.** The record's signature verifies against a builder key set pinned in this repository (CI's key). Then it skips the work.
-- **Unsigned.** It fetches the bundle and has Lean's kernel judge it locally, which is cheap: checking a found proof, not finding one. Then it keeps the verdict in its own store.
+**A claim is not content, so it is attested in Prism's own format.** "Theorem key K is proved, its proof is bundle L" is an in-toto Statement v1 in a DSSE envelope in a Sigstore bundle v0.3: the attestation format prism-code defines (`attestations.mjs`, issue #267, the holo's `attestation-bundle/v1` extension).
+- **Subjects.** The proof bundle, named by both `sha256` and `blake3`, as ADR-015 requires.
+- **Predicate type** `https://uor.foundation/attestation/theorem-verdict/v1`, with:
+  - the theorem's Merkle key and name;
+  - the κ of the kernel, the library and the lowering (prism-code's `proofsKey` operands);
+  - the axioms it rests on.
+- **A certified crate's predicate** also names LexLean's own `production build` attestation ID.
 
-An unsigned claim never marks a theorem proved.
+**Signed with no secret key.** CI signs keylessly through GitHub Actions' OIDC identity, as `pages.yml` already signs the kernels' provenance (`actions/attest-build-provenance`; a verdict uses `actions/attest` with this predicate). There is no key to hold, rotate or leak.
 
-**Who writes, with no server of Hologram's own:**
-- **Now, CI.** A GitHub Actions job (the prism-registry pattern, and the owner's "certify in GitHub Actions"): every push to `main` builds and proves the models, publishes all content by κ, signs the derivation records with a repository secret, and pushes to `registry.uor.foundation` with a kappa token and to a Pages mirror. The token and the signing key are the owner's to provide (decision T8).
-- **Next, people's novelty.** A tab never writes to kappa (kappa refuses it). A signed-in tab offers what it made and proved that the registry lacks, as a pull request or `repository_dispatch` to an intake repository, through the person's own GitHub sign-in and with their yes. CI re-verifies and republishes. That is the compounding loop: each person's new proof becomes everyone's lookup.
-- **Later, per person.** Derivation records signed with the person's Prism ID passkey, readers trusting per person. kappa does not yet accept passkey-signed `/v2/` writes.
+**Verified in the tab.** `shell/signatures.mjs` already verifies a keyless bundle with WebCrypto and nothing fetched: the certificate chain to the pinned Sigstore root, Rekor inclusion and the signed time. The one policy added is the signer's identity, pinned in this repository:
+- certificate SAN `https://github.com/Hologram-Technologies/holospace/.github/workflows/certify.yml@refs/heads/main`;
+- issuer `https://token.actions.githubusercontent.com`.
+
+**How a reader takes a claim:**
+- **An attestation that verifies under that policy** skips the work.
+- **Anything else** has its bundle fetched and judged by Lean's kernel locally, which is cheap: checking a found proof, not finding one. The verdict is then kept in the reader's own store.
+
+An unattested claim never marks a theorem proved.
+
+**Where it lives, with no new credential:**
+- CI publishes content and attestations in prism-code's proof-store layout (`derived/<key>` → label, `bytes/<label>`, the layout `proof-store.mjs` reads from GitHub) with the workflow's own `GITHUB_TOKEN`, to a branch or release of this repository and its Pages site.
+- prism-registry's indexer, which already holds kappa tokens (`KAPPA_MIRROR_TOKENS`), mirrors it into `registry.uor.foundation` under a `hologram/` namespace. Readers use whichever answers first, and re-hash everything.
+
+**People's novelty, signed with Prism ID.**
+- A tab that made and proved something the store lacks signs a claim with Prism ID: `signAction` with the device key and passkey presence (`shell/account.mjs`, `frame/source/identity/prism-id.mjs`). The action is `hologram/claim/1`, and the payload is the in-toto statement's digest.
+- With the person's yes, it offers the claim and its content as a pull request to an intake branch, through the person's own GitHub sign-in.
+- CI re-judges everything and re-attests keylessly. The Prism ID signature records who found it, and readers may later choose to trust particular people's signatures. CI's attestation is what lets everyone else skip the work.
+- A tab never writes to kappa, which refuses it anyway.
 
 **Privacy.** A lookup is one GET of a κ or a derived key. The registry learns that key, the IP and the time, nothing of the model. Immutable caching keeps repeats in the browser. A person may turn lookups off, or read only the static mirror by whole namespaces.
 
@@ -596,7 +615,7 @@ An unsigned claim never marks a theorem proved.
 - Read derivation records and content from `registry.uor.foundation` through `kappa-remote.mjs`: signed claims skip work, unsigned ones are re-judged.
 - Measure the reload with and without the store.
 
-**Step 2e (Phase 2): the write side** in CI, then the intake repository. Done means:
+**Step 2e (Phase 2): the write side.** `certify.yml` publishes and attests keylessly on every push to `main`; then the Prism ID intake. Done means:
 - a second, fresh browser opening a model another person proved judges none of its theorems, and finds none of its proofs;
 - the time saved is in `docs/TAURI-GPUI.md`.
 
@@ -818,7 +837,7 @@ How measurement is done:
 | T2 | Electron or Tauri for the desktop | **Decided 2026-12-06: Tauri** (6.4). Still open: whether the macOS and Linux Browser hands are good enough, or a CDP-capable engine is added there later |
 | T3 | Depend on GPUI (`gpui_web` in the tab, GPUI windows natively) instead of Hologram's own `render/` crate | Not while unpublished (R6). When published, measure both on step 3c's numbers and choose the faster and smaller |
 | T7 | Change the order of the ladder in step 3a | The order given, lowest risk first |
-| T8 | Registry write credentials (a kappa token for `registry.uor.foundation`) and the CI signing key for derivation records; whether user novelty flows through an intake repository | Provide both as repository secrets; intake through pull requests with the person's yes |
+| T8 | Who may sign a verdict others skip work on, and where the shared store lives | **Proposed, needing no secret:** keyless Sigstore from this repository's `certify.yml` on `main` (the pinned identity in 6.8); the store on this repository's Pages and releases with `GITHUB_TOKEN`; prism-registry mirrors it into kappa. Prism ID signs people's claims for credit, and CI re-attests. The owner confirms the identity pin and asks prism-registry to index the `hologram/` store |
 | T4 | Move holospace's LexLean projects from project/1 to project/2 (needed past 0.4.3) | When 0.5 is pinnable (issue 695), as its own PR |
 | T5 | Pin a WebAssembly SQLite for Tauri's sql plugin | Not now; refuse `sql` by name |
 | T6 | Code-sign the desktop installers | Needed before Tauri's updater is turned on; owner supplies the identities |
