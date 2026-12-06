@@ -37,9 +37,9 @@
     "install",
     "substitute"
    ],
-   "blake3": "blake3:f667663056ccfd4cf220b48a4896bbe503b8fc1fc15237a434678f41996c220e",
-   "sha256": "sha256:57a6aa9f0330e9733d8d8236790624589e71d71104057e14fa66ac7e9a923a21",
-   "vectors": 910,
+   "blake3": "blake3:f1fc93bb4c39797d6f9cabc825b34f2fb9988bc41456b3556886f3b777273446",
+   "sha256": "sha256:ab3c7e9ea8994b84cf62adb8f162bb2e4534c5c8757ce3408faad9e2f8ad01c0",
+   "vectors": 914,
    "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
   },
   {

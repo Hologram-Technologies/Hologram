@@ -124,7 +124,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   const EventEmitter = coreModules({})("events");
   const process = new EventEmitter();
   Object.assign(process, {
-    title: "node", version, versions: { node: version.slice(1), v8: "12.4.254.21-node.33", uv: "1.51.0", modules: "127", holospace: "1" },
+    title: "node", version, versions: { node: version.slice(1), v8: "12.4.254.21-node.33", uv: "1.51.0", modules: "127", holospace: "1", webcontainer: "1.6.4" },
     arch: "x64", platform: "linux", release: { name: "node", lts: "Jod" }, pid: 1, ppid: 0, execPath: EXEC_PATH, execArgv: [], argv0: "node",
     env: Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v)])), exitCode: undefined, config: { variables: {} }, features: {},
     cwd: () => current,
