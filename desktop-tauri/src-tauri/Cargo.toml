@@ -1,0 +1,24 @@
+[package]
+name = "hologram-desktop"
+version = "0.1.0"
+description = "Hologram as a desktop app on Tauri v2: the site in a window of its own (docs/prompts/TAURI-GPUI-PROMPT.md, step 2a)."
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.0", features = [] }
+
+# Exact versions, locked by Cargo.lock (AGENTS.md R6): nothing shipped floats.
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+tauri-plugin-opener = "=2.7.3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

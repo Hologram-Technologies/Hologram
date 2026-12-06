@@ -62,3 +62,19 @@ What this means:
 - The Electron app launch.
 - Hologram's Linux machine on each OS, in the tab and native.
 - Making κ_live itself in the tab (`encodeProgram` and `linkGuest`). The build log says only "nothing is compiled".
+
+## Step 2a: Tauri and Electron, first measurements
+
+Local run, 2026-12-06, Windows 11, the owner's desktop. Both apps show https://gethologram.ai/agents.html; one run each, so these are first readings, not a benchmark. CI's installer sizes per OS come from `desktop-tauri.yml` and `desktop.yml`.
+
+| | Tauri v2 (`desktop-tauri/`) | Electron 45.6.1 (`desktop/`) |
+|---|---|---|
+| What ships beside the page | 3.4 MB release binary (Rust core; the system's WebView2) | 358 MB Electron runtime (`node_modules/electron/dist`) |
+| Window | its handle after 438 ms | shown after 1,817 ms (at its first painted frame, `ready-to-show`) |
+| Private memory 8 s after launch | 313 MB: core 5.3 MB, six WebView2 processes 308 MB | 244 MB, four processes |
+| Electron's CI artifacts (zip, both architectures) | from `desktop-tauri.yml` | Windows 441 MB, macOS 416 MB (universal), Linux 193 MB |
+
+What this means:
+- **Size is where Tauri wins, by about a hundred times on disk.**
+- **On Windows, memory is not lower in this reading.** WebView2 ran six processes against Electron's four. The brief's target (under half of Electron's idle memory) is not met here and stays open. It needs repeated runs and the same event on both sides, and macOS and Linux readings.
+- **The two start times measure different moments,** so they are not compared. Tauri's at its first painted frame is still to be measured.
