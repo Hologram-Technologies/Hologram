@@ -34,7 +34,7 @@ env:
 jobs:
   certify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -97,6 +97,12 @@ jobs:
       # copy whose only change is that limit, locked again there; the sources, and so the model's identity, are the
       # same, and the step above held the repository's own lock to this LexLean.
       - name: Check, then project (Lean's kernel checks every certificate)
+        # One proof process at a time, within the budget LexLean's own gate uses on this runner (SPEC §22.11: a profile
+        # is a schedule, never a verdict, and changes no byte published). At the default width the runner ran out of
+        # memory and lost its connection.
+        env:
+          LEXLEAN_VERIFY_WIDTH: "1"
+          LEXLEAN_VERIFY_MEMORY_KIB: "12582912"
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
           rm -rf /tmp/rt && cp -r runtime/app /tmp/rt && cd /tmp/rt
