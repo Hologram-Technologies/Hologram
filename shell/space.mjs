@@ -41,6 +41,7 @@ import { DESK } from "./ui-surfaces.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { linkWorkspace } from "./machine-workspace.mjs";
 import { routerFetch } from "./router-extension.mjs";
+import { browserFetch } from "./machine-net.mjs";
 import { storedAuthority } from "./machine-ca.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
 import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
@@ -616,11 +617,12 @@ async function begin() {
     parts.places = [from, ...places.filter((place) => place !== from)];
     // With a way out, the guest's HTTPS is ended in the page with certificates from this holospace's own authority
     // (machine-ca.mjs), which only its guest trusts; the authority is kept under the holospace, its key never exported.
-    const authority = router ? await storedAuthority(state.app.id).catch(() => null) : null;
+    // With no router extension the way out is the page's own fetch (machine-net.mjs browserFetch), CORS as the web allows.
+    const authority = await storedAuthority(state.app.id).catch(() => null);
     // One machine for this origin's pages (machine-share.mjs): the IDE's terminal attaches to the one Q's home runs, or
     // runs it for both; a machine the person put to sleep wakes here as they left it.
     const own = parts.manifest ? await keptSleep(h.store, named).catch(() => null) : null;
-    machine = await startMachine(parts, { fetchOut: router ? (url, init) => routerFetch(router, url, init) : null, authority, blocks, compiled: asked.get("compiled") !== "0", share: sharedName(named), own, kernels: h.kernels });
+    machine = await startMachine(parts, { fetchOut: router ? (url, init) => routerFetch(router, url, init) : browserFetch, authority, blocks, compiled: asked.get("compiled") !== "0", share: sharedName(named), own, kernels: h.kernels });
     state.machine = { name: named, arch: parts.record.arch, fetchMs: parts.fetchMs, checkMs: parts.checkMs, loadMs: machine.loadMs, resumeMs: machine.resumeMs, byName: Boolean(parts.manifest), hotBytes: machine.hotBytes, attached: machine.attached, totalMs: Math.round(performance.now() - started) };
     say("run-state", `It runs ${state.os ? `${state.os.name}, one of the machines its code names,` : `the ${parts.record.arch} machine its code names,`} resumed in ${state.machine.totalMs} ms; every part was the bytes its label names.`);
     addEventListener("pagehide", () => machine.stop());

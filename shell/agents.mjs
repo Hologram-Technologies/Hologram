@@ -37,6 +37,8 @@ import { agentsSide } from "./agents-roster.mjs";
 import { classWithin, pathOf, readAgent } from "./agent-roster.mjs";
 import { openHold, withHold } from "./agent-hold.mjs";
 import { folderOf, machinePlaces, machineTools, openComputer } from "./agent-machine.mjs";
+import { browserFetch } from "./machine-net.mjs";
+import { storedAuthority } from "./machine-ca.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { withDriveTools } from "./agent-drive.mjs";
 import { openLibrary } from "./agent-library.mjs";
@@ -144,7 +146,10 @@ const computerOf = () => (computerMade ??= (async () => {
   const h = await library();
   const { places, catalog } = await machinePlaces({ kappa: KAPPA, base: location.href });
   if (!catalog) throw Object.assign(new Error("this site names no release of machines"), { code: "machine.release" });
-  return openComputer({ store: h.store, places, catalog, options: { kernels: h.kernels } });
+  // Its way out is the page's own fetch (machine-net.mjs browserFetch): browser native, no credentials, CORS as the web
+  // allows. Its HTTPS is ended here with certificates from the home's own authority, which only its guest trusts.
+  const authority = await storedAuthority(HOME).catch(() => null);
+  return openComputer({ store: h.store, places, catalog, fetchOut: browserFetch, options: { kernels: h.kernels, authority } });
 })().catch((error) => { computerMade = null; throw error; }));
 const computerWatchers = new Set();
 let computerWhy = "";
