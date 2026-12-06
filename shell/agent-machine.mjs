@@ -83,10 +83,9 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     if (kept?.machine === entry.machine) own = await store.getBlob(kept.manifest).catch(() => null);
     set("waking", { phase: own ? "own" : "published" });
     const t1 = now();
-    // One machine for every page of this origin that runs it (the IDE's terminal included): named by its record.
-    machine = await start(parts, { fetchOut, own, tasks: true, shared: sharedName(entry.machine), ...options });
+    machine = await start(parts, { fetchOut, own, tasks: true, ...options });
     timings.startMs = Math.round(now() - t1);
-    timings.from = machine.joined ? "joined" : own ? "sleep" : "published";
+    timings.from = own ? "sleep" : "published";
     printed = machine.recent?.() ?? "";
     machine.onTyped?.(() => { for (const f of typists) f(); });
     if (printed) for (const f of consoles) f(printed);
@@ -209,8 +208,6 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     async type(text) { return using(async (m) => { const handle = m.terminal(() => {}); try { await handle.write(String(text)); } finally { handle.close(); } }); },
     /** The display, when the machine has one, for the person's view. */
     display: () => (machine && record?.display ? machine.display : null),
-    /** Whether this page's machine is its own (no shared worker here), not the one the IDE's terminal shows. */
-    alone: () => Boolean(machine && !machine.sharedHost),
     hasDisplay: () => Boolean(record?.display),
     watch: (f) => { watchers.add(f); return () => watchers.delete(f); },
     /** `f()` is told each time the person types at the machine, here or in another page (the IDE's terminal). */
@@ -269,22 +266,6 @@ export function machineTools(computer, { cwd = "", onOutput = null } = {}) {
       return { error: "machine.tool", message: `no machine tool is called ${name}` };
     },
   });
-}
-
-/** The name every page of this origin opens a machine by, so they share one: its published record's label. */
-export const sharedName = (machineLabel) => `holospace-machine ${machineLabel}`;
-
-/**
- * The person's own sleep of the machine `machineLabel`, when there is one: its manifest's bytes, for a page that runs
- * that machine (the IDE's) to wake it as the person left it, not as published.
- */
-export async function keptSleep(store, machineLabel, os = "debian") {
-  try {
-    const label = await store.getTag(COMPUTER_TAG, os);
-    if (!label) return null;
-    const kept = JSON.parse(dec.decode(await store.getBlob(label)));
-    return kept?.schema === SCHEMA && kept.machine === machineLabel ? (await store.getBlob(kept.manifest)) ?? null : null;
-  } catch { return null; }
 }
 
 /** An agent's own folder under /workspace, from its name: Q works in /workspace itself. */

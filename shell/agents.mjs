@@ -160,7 +160,6 @@ const computerNow = Object.freeze({
   type: async (text) => (await computerOf()).type(text),
   console: (listener) => { const off = []; computerOf().then((c) => off.push(c.console(listener))).catch(() => {}); return () => off.forEach((f) => f()); },
   display: () => state.computer?.display() ?? null,
-  alone: () => state.computer?.alone?.() ?? false,
   watch: (f) => { computerWatchers.add(f); return () => computerWatchers.delete(f); },
   status: async () => (state.computer ? state.computer.status() : { state: "asleep" }),
   /** Whether the person gave Q the machine: their own settings on this page say so, and nothing else. */

@@ -164,16 +164,6 @@ export function echoEnd(seen, line) {
   return seen.indexOf("\n", i);
 }
 
-/** A shared worker's port for the machine named `name`, started; or null where there is none (or no name). */
-function sharedPort(worker, name) {
-  if (!name || typeof SharedWorker !== "function" || /AppleWebKit/.test(globalThis.navigator?.userAgent ?? "") && !/Chrome|Chromium/.test(globalThis.navigator?.userAgent ?? "")) return null;
-  try {
-    const port = new SharedWorker(scriptURL(worker), { type: "module", name }).port;
-    port.start();
-    return Object.assign(port, { terminate: () => port.close() });
-  } catch { return null; }
-}
-
 /**
  * Resume a fetched machine in a worker (machine-worker.mjs, given the bytes checked above) and answer
  * command lines from it, one at a time. Gives { run(command), output(listener), stop(), loadMs, resumeMs }.
@@ -184,11 +174,10 @@ function sharedPort(worker, name) {
  * `own`: a manifest a sleep gave, to wake that machine instead of the published one (the record's pieces still serve
  * what it shares with it). `tasks`: write the task runner into the shared folder at this wake (default yes).
  */
-export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own = null, tasks = true, keep = true, shared = null } = {}) {
-  // `shared`: a name every page of this origin that runs this machine gives, so they run one machine, not one each
-  // (Q's home and the IDE's terminal). Where the browser gives no module shared worker, each page has its own.
-  const port = sharedPort(worker, shared);
-  const process = port ?? new Worker(scriptURL(worker), { type: "module" });
+export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own = null, tasks = true, keep = true } = {}) {
+  // One worker per page. A shared worker (one machine for the home and the IDE) crashed the page whenever the machine
+  // was put to sleep, in Chromium and Firefox alike (docs/Q-BOT-PHASE2.md), so each page runs its own.
+  const process = new Worker(scriptURL(worker), { type: "module" });
   const moduleUrl = URL.createObjectURL(new Blob([machine.module], { type: "text/javascript" }));
   const end = () => { process.terminate(); URL.revokeObjectURL(moduleUrl); };
   const waiting = new Map();
@@ -290,8 +279,6 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   }
   const clip = (text) => { const bytes = enc.encode(text); return bytes.length <= maximum ? text : new TextDecoder().decode(bytes.subarray(bytes.length - maximum)).replace(/^�+/, ""); };
 
-  // Joined a machine another page runs: what its console printed lately is this page's start.
-  if (started.joined && started.recent) printed = started.recent;
   const folder = Object.freeze({
     list: (path) => call("wsList", { path }),
     read: async (path) => { const bytes = await call("wsRead", { path }); return bytes ? new Uint8Array(bytes) : undefined; },
@@ -317,10 +304,6 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     agentType: (text) => call("input", { text: String(text), who: "agent" }),
     /** What its console printed lately, as this page has it. */
     recent: () => printed,
-    /** Whether this machine is one every page of the origin shares (a shared worker), not this page's alone. */
-    sharedHost: Boolean(port),
-    /** Whether this page joined a machine another page of this origin started (`shared`). */
-    joined: Boolean(started.joined),
     /** A line for every page's view of this machine's console, shown and not typed (what Q ran there). */
     note: (text) => call("note", { text }),
     /** A command run through the shared folder, with its output and exit code (machine-tasks.mjs runTask's options). */

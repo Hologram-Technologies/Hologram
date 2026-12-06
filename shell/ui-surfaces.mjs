@@ -221,5 +221,4 @@ export const DESK = Object.freeze({
   "step.machine.input": "Typing on the computer",
   "source.outside": "Linux files stay in Q's computer; move one into the project from the IDE.",
   "computer.folder": "Q's computer: the machine's own folder, /workspace. Files in a project here are not copied in.",
-  "computer.alone": "This browser runs a machine for each page: the IDE and this tab do not share one here.",
 });

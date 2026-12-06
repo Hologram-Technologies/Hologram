@@ -34,7 +34,6 @@ import { bestBacking, openStore } from "./store.mjs";
 import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel, stunOf } from "./relay.mjs";
 import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
-import { keptSleep, sharedName } from "./agent-machine.mjs";
 import { ask as askWord } from "./agent-kernel.mjs";
 import { sourceKind } from "./source-kind.mjs";
 import { DESK } from "./ui-surfaces.mjs";
@@ -617,11 +616,8 @@ async function begin() {
     // With a way out, the guest's HTTPS is ended in the page with certificates from this holospace's own authority
     // (machine-ca.mjs), which only its guest trusts; the authority is kept under the holospace, its key never exported.
     const authority = router ? await storedAuthority(state.app.id).catch(() => null) : null;
-    // One machine for this origin's pages (docs/Q-BOT-PHASE2.md): the IDE's terminal joins the one Q's home runs, by the
-    // same name, or starts it; and a machine the person put to sleep there wakes here as they left it.
-    const own = parts.manifest ? await keptSleep(h.store, named).catch(() => null) : null;
-    machine = await startMachine(parts, { fetchOut: router ? (url, init) => routerFetch(router, url, init) : null, authority, blocks, compiled: asked.get("compiled") !== "0", shared: sharedName(named), own });
-    state.machine = { name: named, arch: parts.record.arch, fetchMs: parts.fetchMs, checkMs: parts.checkMs, loadMs: machine.loadMs, resumeMs: machine.resumeMs, byName: Boolean(parts.manifest), hotBytes: machine.hotBytes, joined: machine.joined, totalMs: Math.round(performance.now() - started) };
+    machine = await startMachine(parts, { fetchOut: router ? (url, init) => routerFetch(router, url, init) : null, authority, blocks, compiled: asked.get("compiled") !== "0" });
+    state.machine = { name: named, arch: parts.record.arch, fetchMs: parts.fetchMs, checkMs: parts.checkMs, loadMs: machine.loadMs, resumeMs: machine.resumeMs, byName: Boolean(parts.manifest), hotBytes: machine.hotBytes, totalMs: Math.round(performance.now() - started) };
     say("run-state", `It runs ${state.os ? `${state.os.name}, one of the machines its code names,` : `the ${parts.record.arch} machine its code names,`} resumed in ${state.machine.totalMs} ms; every part was the bytes its label names.`);
     addEventListener("pagehide", () => machine.stop());
     progress("resume", 0.7);
@@ -641,16 +637,9 @@ async function begin() {
       addEventListener("pagehide", () => clearInterval(streaming));
     }
     window.holospace.machineStatus = () => machine.lazyStatus();
-    // A browser with no shared worker for it runs a machine per page: this one is not Q's computer, and it says so.
-    if (!machine.sharedHost) say("container", DESK["computer.alone"]);
     // The machine's console, for a page or a test that types at it: `listener(text)` is given what it prints.
     window.holospace.terminal = (listener) => machine.terminal(listener);
     linux.console = (listener) => machine.terminal(listener);
-    // The console as every view of it shows it (Q's commands marked among them), for a test or a page that reads it.
-    window.holospace.machineConsole = (listener) => { const off = machine.output(listener); return off; };
-    window.holospace.machineRecent = () => machine.recent();
-    // Keys at the console as the person types them in a terminal (a test types through this as a person would).
-    window.holospace.machineType = (text) => { const t = machine.terminal(() => {}); return t.write(String(text)).finally(() => t.close()); };
     // A Linux machine's /workspace is this holospace's workspace (machine-workspace.mjs): what it writes there is
     // kept, and what the IDE saves is there for it. #workspace=0 leaves the machine's folder its own.
     if (parts.record.prompt && asked.get("workspace") !== "0") {

@@ -329,8 +329,7 @@ const handlers = {
    * before then is fetched on the spot. Every piece is checked against its name by the emulator.
    */
   async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true, authority = null, own = null, runner = null, keep = true }) {
-    // A page that joins a machine already running (a shared worker another page started): it is given that machine.
-    if (machine) return joined();
+    if (machine) refuse("machine.running", "the machine is already running");
     const started = performance.now();
     const store = keep ? await storeOf() : null;
     // A hot pack published gzipped, fetched here only when the store lacks some of it: unpacked and held to its label.
@@ -626,18 +625,8 @@ function serve(target) {
     }
   };
 }
-/** What a page that joins a running machine is told: what was printed lately, and whether its shell answered. */
-function joined() {
-  if (readySaid) queueMicrotask(() => tell(readySaid));
-  return { loadMs: 0, resumeMs: 0, joined: true, recent, runner: runnerWritten, stored: pieceStore ? pieceStore.count : null };
-}
 /** A note from one page for every page's view of the console (what Q ran, marked as Q's): shown, never typed. */
 handlers.note = ({ text }) => { tell({ kind: "note", text: String(text) }); return true; };
 
-if (typeof self.postMessage === "function" && !("onconnect" in self)) {
-  pages.add(self);
-  self.onmessage = serve(self);
-} else {
-  // A shared worker: each page that opens it by name is one more port.
-  self.onconnect = ({ ports: [port] }) => { pages.add(port); port.onmessage = serve(port); port.start(); };
-}
+pages.add(self);
+self.onmessage = serve(self);

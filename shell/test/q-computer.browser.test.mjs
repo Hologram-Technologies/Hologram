@@ -21,14 +21,11 @@ import { TOOLCHAIN, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
 import { DESK } from "../ui-surfaces.mjs";
-import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml" };
-// Holo Linux's app (decision B8), which names the release's catalog of machines: the IDE opens it as a person would.
-const HOLO = `blake3:${blake3Hex(new Uint8Array(await readFile(join(fileURLToPath(new URL("../", import.meta.url)), "fixtures/holo-linux.holo"))))}`;
 // Where the machine comes from is what a person gets: machine/sources.json's first place (the owner's Storj folder,
 // decision B17). MACHINE_KAPPA names another place, given to the pages as their #kappa=/?kappa= override.
 const OVERRIDE = process.env.MACHINE_KAPPA ?? null;
@@ -203,37 +200,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click('.aside-hold[data-hold="machine"] .aside-hold-act[data-act="handback"]');
       await until("the hand back", async () => (await page.getAttribute('.aside-hold[data-hold="machine"]', "data-holder")) === "agent");
 
-      // ---- the IDE: the same machine, the same files, the same hold ----------------------------------------------------
-      // Holo Linux's app in space.html, the editor's page, opening debian: it joins the machine Q's home runs, by name.
-      // WebKit gives no module shared worker here, so there each page would run a machine of its own: not opened there.
-      const shared = name !== "webkit";
-      let ide = null;
-      const ideSaw = [];
-      if (shared) {
-        ide = await context.newPage();
-        ide.on("pageerror", (error) => errors.push(`ide: ${error}`));
-        const i0 = Date.now();
-        await ide.goto(`${url}space.html#app=${HOLO}&holo=./fixtures/holo-linux.holo&os=debian${OVERRIDE ? `&kappa=${encodeURIComponent(OVERRIDE)}` : ""}`);
-        await ide.waitForFunction(() => window.holospace?.error || (window.holospace?.events ?? []).some((e) => e.type === "machine:ready"), null, { timeout: 300_000, polling: 100 });
-        assert.equal(await ide.evaluate(() => window.holospace.error), null);
-        measured.ideJoinMs = Date.now() - i0;
-        assert.equal(await ide.evaluate(() => window.holospace.machine?.joined), true, "the IDE joined the machine Q's home runs: no second machine");
-        assert.ok((await ide.evaluate(() => window.holospace.machineRecent())).includes("person-was-here"), "and sees its console as it is");
-        await ide.evaluate(() => { window.seen = ""; window.holospace.machineConsole((text) => { window.seen += text; }); });
-        // One set of files: the script Q wrote in the guest's /workspace is in the IDE's workspace (machine-workspace.mjs).
-        const f0 = Date.now();
-        await until("Q's file in the IDE", () => ide.evaluate(() => window.holospace.workspaceLink.read("hello.sh").then((b) => new TextDecoder().decode(b), () => null)), 60_000);
-        measured.guestToIdeMs = Date.now() - f0;
-        const f1 = Date.now();
-        await ide.evaluate(() => window.holospace.workspaceLink.write("from-ide.txt", new TextEncoder().encode("written in the IDE\n")));
-        await until("the IDE's file in the guest", async () => (await home(() => globalThis.holospaceHome.computer.run("cat from-ide.txt"))).stdout === "written in the IDE\n", 60_000);
-        measured.ideToGuestMs = Date.now() - f1;
-        // One rule for input: the person typing in the IDE's terminal takes the machine in Q's home.
-        await ide.evaluate(() => window.holospace.machineType("echo typed-in-the-ide\r"));
-        await until("the IDE's typing to take the machine", async () => (await page.getAttribute('.aside-hold[data-hold="machine"]', "data-holder")) === "person");
-        await page.click('.aside-hold[data-hold="machine"] .aside-hold-act[data-act="handback"]');
-        await until("the hand back", async () => (await page.getAttribute('.aside-hold[data-hold="machine"]', "data-holder")) === "agent");
-      }
       gate.back.go();
       await until("Q's command after the hand back", async () => prompts.length >= 6, 300_000).catch(async (error) => {
         // What the machine and the page were doing, for whoever reads the failure.
@@ -247,17 +213,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         throw error;
       });
       assert.deepEqual(JSON.parse(resultOf(prompts[5], "m4").content).stdout, "after-back\n");
-      if (shared) {
-        // A line Q runs is on the IDE's terminal too, marked as Q's, with what came back.
-        await until("Q's line in the IDE's terminal", () => ide.evaluate(() => window.seen.replace(/\r/g, "").includes("Q# echo after-back\nafter-back\n(exit 0)\n")), 60_000);
-        await ide.close();
-      }
       await chat.locator(".msg.assistant p", { hasText: "Done on the computer." }).waitFor({ timeout: 120_000 });
 
       // ---- to sleep, then a reload --------------------------------------------------------------------------------------
       // In every engine: where a worker has no private file system (Playwright's WebKit on Windows), the pieces are kept
       // in IndexedDB (machine-store.mjs), and the machine sleeps and wakes all the same.
-      if (!shared) assert.equal(await page.textContent(".aside-computer-alone"), DESK["computer.alone"], "a browser with no shared machine says so");
       measured.backing = await home(async () => (await globalThis.holospaceHome.computer.status()).lazy?.store?.backing ?? null);
       const s0 = Date.now();
       await page.click('.aside-computer-act[data-act="sleep"]');
