@@ -54,8 +54,10 @@ while read -r base key; do
 done < "$root/targets"
 # The packages and their dependencies the root lacks, as apt would fetch them.
 # shellcheck disable=SC2086
-apt install --print-uris -qq -y $packages | sed -n "s/^'\([^']*\)' [^ ]* [0-9]* SHA256:\([0-9a-f]*\)$/\1 \2/p" > "$root/debs"
-[ -s "$root/debs" ] || { echo "apt would fetch no package: is every one of them installed, or did --print-uris change its form?"; exit 1; }
-while read -r url sha; do take "$url" "$sha"; done < "$root/debs"
+apt install --print-uris -y $packages > "$root/uris"
+# Each line: 'url' file size <hash type>:<hash>; the hash is checked when it is SHA-256 (what Debian's indexes give).
+sed -n "s/^'\([^']*\.deb\)' [^ ]* [0-9]* \([A-Za-z0-9]*\):\([0-9a-f]*\)$/\1 \2 \3/p" "$root/uris" > "$root/debs"
+[ -s "$root/debs" ] || { echo "apt would fetch no package:"; head -40 "$root/uris"; exit 1; }
+while read -r url kind sha; do if [ "$kind" = SHA256 ]; then take "$url" "$sha"; else take "$url"; fi; done < "$root/debs"
 echo "apt mirror: $(wc -l < "$root/debs") packages, $(du -sm "$out/files" | cut -f1) MB, for: $packages"
 rm -rf "$root"
