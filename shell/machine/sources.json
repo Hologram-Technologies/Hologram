@@ -6,7 +6,7 @@
     "https://gateway.pinata.cloud/ipfs/bafybeicsmjdcvcbixv27ncyz347iqukh57lsu6vm3btw5z6iner6pbzvzi/"
   ],
   "release": {
-    "catalog": "blake3:b9d9a8d0b10d76be58824924e971255f68bcb2e1312b90ac9a9199e21d378415",
+    "catalog": "blake3:962b859a7a9a9f377e353bf6325b5772821a0161c6106f8c195bb252aacfd1e0",
     "root": "bafybeicsmjdcvcbixv27ncyz347iqukh57lsu6vm3btw5z6iner6pbzvzi",
     "pinned": "Storj, 2026-12-06 (this catalog and every object it adds); the IPFS folder (root) is the 2026-12-04 release, which lacks them"
   }
