@@ -140,12 +140,16 @@ test("Safari: what a worker of Q's computer has here, the private file system an
     await browser.go(`${url}agents.html`);
     await browser.run(`window.__storage = null; (async () => {
       const src = "onmessage = async () => { const out = {}; try { const root = await navigator.storage.getDirectory(); const f = await root.getFileHandle('t', { create: true }); const h = await f.createSyncAccessHandle(); h.write(new Uint8Array(4096), { at: 0 }); out.opfs = 'sync ' + h.getSize(); h.close(); } catch (e) { out.opfs = 'no: ' + e; } out.indexedDB = typeof indexedDB; postMessage(out); };";
-      const w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
-      const worker = await new Promise((ok) => { w.onmessage = (e) => ok(e.data); w.postMessage(0); setTimeout(() => ok({ opfs: "timeout" }), 10000); });
+      // A page whose policy refuses a blob worker says so, rather than leaving the test to wait for an answer never sent.
+      let worker;
+      try {
+        const w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+        worker = await new Promise((ok) => { w.onmessage = (e) => ok(e.data); w.onerror = (e) => ok({ opfs: "worker error: " + (e.message || "refused"), indexedDB: typeof indexedDB }); w.postMessage(0); setTimeout(() => ok({ opfs: "timeout", indexedDB: typeof indexedDB }), 10000); });
+      } catch (e) { worker = { opfs: "no worker: " + e, indexedDB: typeof indexedDB }; }
       let shared = "none";
       try { const s = new SharedWorker(URL.createObjectURL(new Blob(["onconnect = (e) => e.ports[0].postMessage('ok')"], { type: "text/javascript" })), { type: "module" }); shared = await new Promise((ok) => { s.port.onmessage = (e) => ok(e.data); s.port.start(); setTimeout(() => ok("timeout"), 10000); }); } catch (e) { shared = "no: " + e; }
       window.__storage = { ...worker, sharedWorker: shared };
-    })();`);
+    })().catch((e) => { window.__storage = { error: String(e), indexedDB: typeof indexedDB }; });`);
     const seen = await browser.until("return window.__storage", "the worker's answer");
     console.log(`SAFARI-STORAGE ${JSON.stringify(seen)}`);
     assert.equal(seen.indexedDB, "object", "IndexedDB at least, for the machine's pieces");

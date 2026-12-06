@@ -57,8 +57,12 @@ while :; do
 done
 `;
 
-/** The hidden words that start the loop, said in the same line as the clock: bash's own, so nothing new is fetched. */
-export const RUNNER_START = `[ -f /workspace/${RUNNER} ] && { bash /workspace/${RUNNER} </dev/null >/dev/null 2>&1 & disown; }; `;
+/**
+ * The hidden words that start the loop, said in the same line as the clock, in any POSIX shell. The runner needs bash, so a
+ * machine without it (Alpine's busybox) starts none, and says nothing. It is started in a subshell, so the console's shell
+ * has no job to report or to disown (ash has no `disown`; its "not found" kept the clock's marker from being seen).
+ */
+export const RUNNER_START = `[ -f /workspace/${RUNNER} ] && command -v bash >/dev/null 2>&1 && ( bash /workspace/${RUNNER} </dev/null >/dev/null 2>&1 & ); `;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
