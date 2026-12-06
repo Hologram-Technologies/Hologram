@@ -112,6 +112,11 @@ private range is ever reached. `lexlean production build` (0.4.6) projects the r
 committed as projected, and CI projects it again and fails if one byte differs. The monitor decides nothing itself:
 `vmm/src/policy.rs` only names the words' numbers. No projection gap was met.
 
+The gate fails when it should. Planted defect: `10.0.0.0/8` dropped from `privateV4`. `lexlean production build`
+then stops with `error[LLV7002]: Lean rejected HoloMachine.MachineProofs: omega could not prove the goal`, at the
+theorem that refuses 10/8, and nothing is projected. Restored, `model/project.sh --check` says "the committed crate is
+the model's projection".
+
 **The monitor.** In process, on rust-vmm's `kvm-ioctls`, `vm-superio`, `vmm-sys-util` and `seccompiler`. vm-memory and
 linux-loader were not taken: one 2 GiB mapping and a 150-line ELF loader are smaller, and the snapshot needs to own
 the mapping. The kernel boots through its PVH entry with no firmware (the pinned zstd bzImage is unpacked once to its
