@@ -147,19 +147,22 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
       const listed = [];
       for (let o = 0; o < index.length; o += 32) listed.push(`blake3:${hex(index.subarray(o, o + 32))}`);
       let pack = packs.get(named.hot.pack) ?? null;
-      if (!pack && !(store && listed.every((l) => store.has(l)))) {
+      // Held already: read ahead from the store (IndexedDB answers only asynchronously), not fetched.
+      const held = !pack && store && listed.every((l) => store.has(l)) ? await store.getMany(listed) : null;
+      if (held) stats.fromStore += held.size;
+      if (!pack && !(held && held.size === listed.length)) {
         const packed = named.hot.gz ? await fetchPack(named.hot.gz) : await fetchPack(named.hot.pack);
         packs.delete(named.hot.gz);
         pack = named.hot.gz ? await unpack(packed) : packed;
       }
-      return { index, warmIndex, pack };
+      return { index, warmIndex, pack, held };
     })();
     return begun;
   }
 
   /** The hot pack and its list, before the machine runs; then where every warm and cold piece is. */
   async function hot() {
-    const { index, warmIndex, pack } = await begin();
+    const { index, warmIndex, pack, held } = await begin();
     warmList = [];
     for (let o = 0; o < warmIndex.length; o += 32) warmList.push(`blake3:${hex(warmIndex.subarray(o, o + 32))}`);
     warmList.forEach((label, i) => where.set(label, { pack: named.warm.pack, offset: i * SIZE, size: SIZE }));
@@ -169,7 +172,7 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
     let at = 0;
     for (const label of hotList) {
       if (pack) { const bytes = pack.subarray(at, at + SIZE); have.set(label, bytes); keep(label, bytes); }
-      else have.set(label, local(label));
+      else have.set(label, held.get(label));
       at += SIZE;
     }
     stats.hotBytes = pack ? pack.length : 0;
@@ -248,9 +251,11 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
     const members = inPack.get(label) ?? [];
     const out = new Map();
     const missing = [];
+    // What the store holds of it, read ahead in one go (a batch at a time where the store is IndexedDB).
+    const held = store ? await store.getMany(members.filter((l) => wanted(l) && store.has(l))) : new Map();
     members.forEach((l, i) => {
       if (!wanted(l)) return;
-      const mine = store?.get(l);
+      const mine = held.get(l);
       if (mine) { out.set(l, mine); stats.fromStore++; } else missing.push(i);
     });
     if (missing.length === 0) { stats.packsSkipped++; return out; }
@@ -296,7 +301,7 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
       }
       await between();
     }
-    store?.flush();
+    await store?.flush();
   }
 
   /**
@@ -314,7 +319,7 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
     await Promise.all(Array.from({ length: Math.min(parallel, lacking.length) }, one));
     // What the guest read before (held in memory as it came) is kept too.
     for (const [l, b] of have) if (b?.length === SIZE) keep(l, b);
-    store.flush();
+    await store.flush();
     return { packs: lacking.length };
   }
 

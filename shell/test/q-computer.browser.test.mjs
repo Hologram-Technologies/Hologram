@@ -247,36 +247,34 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await chat.locator(".msg.assistant p", { hasText: "Done on the computer." }).waitFor({ timeout: 120_000 });
 
       // ---- to sleep, then a reload --------------------------------------------------------------------------------------
-      const canSleep = name !== "webkit";
-      if (canSleep) {
-        const s0 = Date.now();
-        await page.click('.aside-computer-act[data-act="sleep"]');
-        await until("the machine asleep", async () => (await computer()).state === "asleep", 1_200_000);
-        measured.sleepMs = Date.now() - s0;
-        measured.slept = (await computer()).timings.slept;
-        assert.ok(measured.slept.pieces > 50_000 && measured.slept.manifestBytes > 0, "the whole machine, named");
-      } else {
-        // No store for its pieces here: it stays awake, and the tab says why.
-        await page.click('.aside-computer-act[data-act="sleep"]');
-        await until("the refusal said", async () => (await page.textContent(".aside-computer-state .says")).length > 0 && (await computer()).state === "awake");
-        assert.match(await home(() => globalThis.holospaceHome.computer.timings.sleepError ?? ""), /no store/);
-      }
-      if (canSleep) {
-        asked.on = true;
-        await page.reload();
-        await ready();
-        await chat.locator("textarea").fill("What did you leave on the computer?");
-        const w0 = Date.now();
-        await chat.locator("textarea").press("Enter");
-        await until("the command after the reload", async () => prompts.length >= 8, 600_000);
-        measured.wakeAfterReloadRunMs = Date.now() - w0;
-        const back = JSON.parse(resultOf(prompts[7], "m5").content);
-        assert.match(back.stdout, /^\d{19}\necho script-ran-\$\(\(6\*7\)\)\n$/, "the files written before the sleep are there");
-        const t2 = (await computer()).timings;
-        Object.assign(measured, { wakeFromSleepMs: t2.readyMs, wakeFrom: t2.from, secondWakePacks: asked.packs.length, secondWakeBytes: asked.bytes });
-        assert.equal(t2.from, "sleep");
-        assert.deepEqual(asked.packs, [], "a second visit fetches no piece the browser already holds");
-      }
+      // In every engine: where a worker has no private file system (Playwright's WebKit on Windows), the pieces are kept
+      // in IndexedDB (machine-store.mjs), and the machine sleeps and wakes all the same.
+      if (!shared) assert.equal(await page.textContent(".aside-computer-alone"), DESK["computer.alone"], "a browser with no shared machine says so");
+      measured.backing = await home(async () => (await globalThis.holospaceHome.computer.status()).lazy?.store?.backing ?? null);
+      const s0 = Date.now();
+      await page.click('.aside-computer-act[data-act="sleep"]');
+      await until("the machine asleep", async () => (await computer()).state === "asleep", 1_200_000);
+      measured.sleepMs = Date.now() - s0;
+      measured.slept = (await computer()).timings.slept;
+      assert.ok(measured.slept.pieces > 50_000 && measured.slept.manifestBytes > 0, "the whole machine, named");
+      asked.on = true;
+      await page.reload();
+      await ready();
+      await chat.locator("textarea").fill("What did you leave on the computer?");
+      const w0 = Date.now();
+      await chat.locator("textarea").press("Enter");
+      await until("the command after the reload", async () => prompts.length >= 8, 600_000);
+      measured.wakeAfterReloadRunMs = Date.now() - w0;
+      const back = JSON.parse(resultOf(prompts[7], "m5").content);
+      assert.match(back.stdout, /^\d{19}\necho script-ran-\$\(\(6\*7\)\)\n$/, "the files written before the sleep are there");
+      const t2 = (await computer()).timings;
+      const after = await home(async () => (await globalThis.holospaceHome.computer.status()).lazy ?? {});
+      Object.assign(measured, { wakeFromSleepMs: t2.readyMs, wakeFrom: t2.from, secondWakePacks: asked.packs.length, secondWakeBytes: asked.bytes, secondWakeDemanded: after.demanded, storedPieces: after.store?.pieces });
+      assert.equal(t2.from, "sleep");
+      // With the private file system every piece is read synchronously from the store: nothing is fetched again. With
+      // IndexedDB, what is read ahead (RAM, the hot pack) is not fetched; a disk block the guest reads before it is read
+      // ahead is fetched again, and the count is recorded.
+      if (measured.backing === "opfs") assert.deepEqual(asked.packs, [], "a second visit fetches no piece the browser already holds");
       assert.deepEqual(errors, []);
       assert.deepEqual(elsewhere, [], "no request but to the static site, the machine's objects by label, and the person's model");
       console.log(`MEASURED ${JSON.stringify(measured)}`);

@@ -394,7 +394,7 @@ const handlers = {
   /** How a machine resumed by name is getting on: what arrived, how, and what is still absent. */
   lazyStatus() {
     const blocks = machine?.blockStats ? JSON.parse(machine.blockStats()) : null;
-    return { ...(lazyStats ?? {}), ...compiledStats, store: pieceStore ? { pieces: pieceStore.count, ...pieceStore.stats } : null, absent: machine?.absentPages?.() ?? null, net: net ? { ...net.stats, https, ...(tlsError ? { tlsError } : {}) } : null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
+    return { ...(lazyStats ?? {}), ...compiledStats, store: pieceStore ? { backing: pieceStore.backing, pieces: pieceStore.count, ...pieceStore.stats } : null, absent: machine?.absentPages?.() ?? null, net: net ? { ...net.stats, https, ...(tlsError ? { tlsError } : {}) } : null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
   },
   /** The page's answer to a fetch out: { status, statusText, headers, body, url, redirected }, or null, or { error }. */
   fetchedOut({ fid, answer }) {
@@ -529,7 +529,7 @@ const handlers = {
       manifest = m;
       for (let i = 0; i < labels.length; i++) { total++; if (store.put(String(labels[i]), pieces[i])) fresh++; }
     }
-    store.flush();
+    await store.flush();
     machine.free();
     machine = null;
     net = null;
