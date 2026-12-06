@@ -83,9 +83,10 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     if (kept?.machine === entry.machine) own = await store.getBlob(kept.manifest).catch(() => null);
     set("waking", { phase: own ? "own" : "published" });
     const t1 = now();
-    machine = await start(parts, { fetchOut, own, tasks: true, ...options });
+    // One machine for this origin's pages (machine-share.mjs): the IDE's terminal attaches to it, or this page to the IDE's.
+    machine = await start(parts, { fetchOut, own, tasks: true, share: sharedName(entry.machine), ...options });
     timings.startMs = Math.round(now() - t1);
-    timings.from = own ? "sleep" : "published";
+    timings.from = machine.attached ? "attached" : own ? "sleep" : "published";
     printed = machine.recent?.() ?? "";
     machine.onTyped?.(() => { for (const f of typists) f(); });
     if (printed) for (const f of consoles) f(printed);
@@ -140,13 +141,21 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     return sleeping;
   }
 
-  /** Each use keeps it awake: a command, a look, a key. */
-  async function using(f) {
+  /**
+   * Each use keeps it awake: a command, a look, a key. A machine another page ran and has closed (machine-share.mjs) is
+   * woken again here, from the person's last sleep, and the use is tried once more.
+   */
+  async function using(f, again = true) {
     const m = await wake();
     busy++;
     if (idle !== null) clearTimeout(idle);
     idle = null;
-    try { return await f(m); } finally { busy--; touch(); }
+    try { return await f(m); } catch (error) {
+      if (error?.code !== "machine.gone" || !again) throw error;
+      machine = null;
+      set("asleep", {});
+      return await using(f, false);
+    } finally { busy--; touch(); }
   }
 
   /** What a console machine's screen shows now: its last `rows` lines, as a terminal would. */
@@ -266,6 +275,22 @@ export function machineTools(computer, { cwd = "", onOutput = null } = {}) {
       return { error: "machine.tool", message: `no machine tool is called ${name}` };
     },
   });
+}
+
+/** The name every page of this origin opens a machine by, so they run one: its published record's label. */
+export const sharedName = (machineLabel) => machineLabel;
+
+/**
+ * The person's own sleep of the machine `machineLabel`, when there is one: its manifest's bytes, for a page that runs
+ * that machine (the IDE's) to wake it as the person left it, not as published.
+ */
+export async function keptSleep(store, machineLabel, os = "debian") {
+  try {
+    const label = await store.getTag(COMPUTER_TAG, os);
+    if (!label) return null;
+    const kept = JSON.parse(dec.decode(await store.getBlob(label)));
+    return kept?.schema === SCHEMA && kept.machine === machineLabel ? (await store.getBlob(kept.manifest)) ?? null : null;
+  } catch { return null; }
 }
 
 /** An agent's own folder under /workspace, from its name: Q works in /workspace itself. */

@@ -2121,8 +2121,8 @@ function layout(bytes, budget = APPLICATION_BUDGET, sealed = void 0) {
   const seal = bytes.subarray(bytes.length - SEAL_LENGTH);
   let label = null;
   if (sealed === void 0 && format === 6) {
-    const [own, whole2] = blake3Extended2(preimage, seal);
-    sealed = equal(own, seal);
+    const [own2, whole2] = blake3Extended2(preimage, seal);
+    sealed = equal(own2, seal);
     label = `blake3:${toHex(whole2)}`;
   } else if (sealed === void 0) {
     sealed = equal(sealOf(format, preimage), seal);
@@ -9161,7 +9161,7 @@ function createNetworks({ store, policy: policy3 = {} } = {}) {
         refuse12(verb, name, entry, "policy", `${entry} is outside the outbound hosts the active policy allows`, { rule: "policy.capabilities" });
       }
       for (const denied of ceiling[DENY] ?? []) {
-        if (entriesOverlap(entry, denied) && !(set[DENY] ?? []).some((own) => entryWithin(denied, own))) {
+        if (entriesOverlap(entry, denied) && !(set[DENY] ?? []).some((own2) => entryWithin(denied, own2))) {
           refuse12(verb, name, entry, "policy", `${entry} reaches ${denied}, which the active policy denies`, { rule: "policy.capabilities" });
         }
       }
@@ -10687,8 +10687,8 @@ function openGraph() {
     if (!r.chunks.size) relations.delete(k);
   }
   const pairsOfExtra = (c) => {
-    const own = new Set(c.part.pairs);
-    return (c.extra?.pairs ?? []).map(([a, b]) => [a, b].sort().join("\0")).filter((k) => !own.has(k));
+    const own2 = new Set(c.part.pairs);
+    return (c.extra?.pairs ?? []).map(([a, b]) => [a, b].sort().join("\0")).filter((k) => !own2.has(k));
   };
   function neighboursOf(key) {
     const n = entities.get(key);
@@ -10704,7 +10704,7 @@ function openGraph() {
     }
     return [...out].filter(([, r]) => r);
   }
-  function attach(c) {
+  function attach2(c) {
     const l = c.label;
     for (const w of c.part.words) {
       let set = words.get(w);
@@ -10751,7 +10751,7 @@ function openGraph() {
     }
     const c = { ...chunk, label: part.label, part, refs: 1, extra: null };
     byLabel.set(c.label, c);
-    attach(c);
+    attach2(c);
     label = null;
     return c;
   }
@@ -10770,7 +10770,7 @@ function openGraph() {
     if (!c) return;
     detach(c);
     c.extra = extra;
-    attach(c);
+    attach2(c);
   }
   const idf = (n) => Math.log(1 + byLabel.size / (1 + n.chunks.size));
   function byName(question) {
@@ -12537,8 +12537,8 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     return { added, skipped, removed, label: current().label };
   }
   async function groundLexical() {
-    const [own, fetched] = await askAll(kernels, [["ground", { cites: "chunk", held: "yes", found: "yes", by: "lexical", origin: "own" }], ["ground", { cites: "chunk", held: "yes", found: "yes", by: "lexical", origin: "untrusted" }]]);
-    return { own, fetched };
+    const [own2, fetched] = await askAll(kernels, [["ground", { cites: "chunk", held: "yes", found: "yes", by: "lexical", origin: "own" }], ["ground", { cites: "chunk", held: "yes", found: "yes", by: "lexical", origin: "untrusted" }]]);
+    return { own: own2, fetched };
   }
   const where = (c) => ({ path: c.path, ...c.page ? { page: c.page } : {}, ...c.line ? { line: c.line } : {}, ...Number.isInteger(c.time) ? { time: c.time } : {}, section: c.section ?? [] });
   async function search(question, { k = 8, embedder = null, mode = "mix", items = [], vision = null, budget = null, rerank = null } = {}) {
@@ -13388,9 +13388,9 @@ var PROMPT_MOST = 16e3;
 var SYSTEM_MOST = 1600;
 function withinBudget(system, messages, tools = []) {
   const at = String(system).indexOf("You are ");
-  const own = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
-  const size = (ms) => chatPrompt(own, ms, tools).length;
-  if (size(messages) <= PROMPT_MOST) return { system: own, messages, dropped: String(system).length > own.length ? { system: String(system).length - own.length } : null };
+  const own2 = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
+  const size = (ms) => chatPrompt(own2, ms, tools).length;
+  if (size(messages) <= PROMPT_MOST) return { system: own2, messages, dropped: String(system).length > own2.length ? { system: String(system).length - own2.length } : null };
   const [first, ...rest] = messages;
   const tail = [];
   for (let i = rest.length - 1; i >= 0; i -= 1) {
@@ -13398,7 +13398,7 @@ function withinBudget(system, messages, tools = []) {
     tail.unshift(rest[i]);
   }
   while (tail.length && tail[0].role === "user" && Array.isArray(tail[0].content) && tail[0].content.some((b) => b?.type === "tool_result")) tail.shift();
-  return { system: own, messages: [first, ...tail], dropped: { system: String(system).length - own.length, messages: rest.length - tail.length } };
+  return { system: own2, messages: [first, ...tail], dropped: { system: String(system).length - own2.length, messages: rest.length - tail.length } };
 }
 function parseReply(text, offered = LOCAL_TOOLS) {
   const calls = [];
@@ -14545,10 +14545,10 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     return candidates.get(path);
   };
   async function runOne(name, input) {
-    const own = pluginTools.get(name);
-    if (own) {
-      const answer = await plugins.call(own.plugin, name, input);
-      if (own.effect !== "write") return answer;
+    const own2 = pluginTools.get(name);
+    if (own2) {
+      const answer = await plugins.call(own2.plugin, name, input);
+      if (own2.effect !== "write") return answer;
       let patches;
       try {
         patches = JSON.parse(answer);
@@ -14837,11 +14837,11 @@ function createMemo({ kernels, max = 1024 } = {}) {
     if (step === "pure" || step === "suggestion") put(step, inputs, value);
     return value;
   }
-  const own = () => [...entries.values()].filter((e) => e.source === "own").map((e) => ({ key: e.key, value: e.value }));
+  const own2 = () => [...entries.values()].filter((e) => e.source === "own").map((e) => ({ key: e.key, value: e.value }));
   function take(key, value, { source, signed }) {
     touch(key, { key, value, source, signed, rederived: false });
   }
-  return Object.freeze({ keyOf: keyOf2, get, put, run, own, take, stats: () => ({ ...stats, size: entries.size }) });
+  return Object.freeze({ keyOf: keyOf2, get, put, run, own: own2, take, stats: () => ({ ...stats, size: entries.size }) });
 }
 
 // agent-session.mjs
@@ -15284,7 +15284,7 @@ async function compact({ messages, fill, decide = compactTable, store, summarise
   } catch {
     original = "missing";
   }
-  const own = span.filter((m) => m.role === "user").flatMap((m) => blocksOf2(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
+  const own2 = span.filter((m) => m.role === "user").flatMap((m) => blocksOf2(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
   const items = [...new Set(span.flatMap((m) => m.role === "assistant" ? ["turn"] : blocksOf2(m).some((b) => b.type === "tool_result") ? ["result"] : []))];
   if (!items.length) return { messages: null, kept: "nothing but the person's own words" };
   const all = async (call) => {
@@ -15303,7 +15303,7 @@ async function compact({ messages, fill, decide = compactTable, store, summarise
     return { messages: null, kept: "the summarising call was refused or failed" };
   }
   text = text.split(FENCE[0]).join("").split(FENCE[1]).join("");
-  const first = { ...messages[0], content: [...blocksOf2(messages[0]).map((b) => ({ ...b })), ...own, { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label}.]
+  const first = { ...messages[0], content: [...blocksOf2(messages[0]).map((b) => ({ ...b })), ...own2, { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label}.]
 ${FENCE[0]}
 ${text}
 ${FENCE[1]}` }] };
@@ -15667,9 +15667,9 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     if (room !== "start") refuse19("agent.budget", room, { answer: room });
     n += 1;
     const id = `${role.name}-${n}`;
-    const own = await openBranch({ kernels, store, live: branch.vfs, session: `helper-${id}`, root });
-    const session = sessionFor({ name: `helper-${id}`, branch: own, model: name, allowed: cls, scope: new Set(role.tools) });
-    const h = { id, role, model: name ?? "Auto", goal, cls, branch: own, session, state: "running", started: t0 };
+    const own2 = await openBranch({ kernels, store, live: branch.vfs, session: `helper-${id}`, root });
+    const session = sessionFor({ name: `helper-${id}`, branch: own2, model: name, allowed: cls, scope: new Set(role.tools) });
+    const h = { id, role, model: name ?? "Auto", goal, cls, branch: own2, session, state: "running", started: t0 };
     helpers.set(id, h);
     h.done = (async () => {
       if (await ask(kernels, "delegate", { stage: "run", ...facts }) !== "run") {
@@ -15683,7 +15683,7 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
         h.state = "failed";
         h.error = String(error?.message ?? error);
       }
-      h.changed = own.diff().map((d) => d.path);
+      h.changed = own2.diff().map((d) => d.path);
       h.ms = Math.round(performance.now() - t0);
       changed();
     })().finally(() => slots?.finish());
@@ -15907,10 +15907,10 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     onChange: onHelpers,
     current: () => running,
     slots: typeof budget.start === "function" ? budget : null,
-    sessionFor: ({ name, branch: own2, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own2, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own2), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
+    sessionFor: ({ name, branch: own3, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own3, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own3), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {
-      const projects = [...prismProjects(filesOf(own(hs), root))];
+      const projects = [...prismProjects(filesOf(own2(hs), root))];
       const lex = paths.filter((p) => p.endsWith(".lex.tex"));
       if (!lex.length) return true;
       const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "read", consent: /* @__PURE__ */ new Set() };
@@ -15924,7 +15924,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
       return true;
     }
   });
-  const own = (hs) => hs.branch.vfs;
+  const own2 = (hs) => hs.branch.vfs;
   if (helpers) tools.useHelpers?.(helpers);
   let last = null;
   let running = null;
@@ -15993,8 +15993,8 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     let seen = 0, end = all.length;
     for (let i = 0; i < all.length; i += 1) {
       const m = all[i];
-      const own2 = m.role === "user" && (typeof m.content === "string" || m.content.some((b) => b.type === "text") && !m.content.some((b) => b.type === "tool_result"));
-      if (own2 && (seen += 1) > turns) {
+      const own3 = m.role === "user" && (typeof m.content === "string" || m.content.some((b) => b.type === "text") && !m.content.some((b) => b.type === "tool_result"));
+      if (own3 && (seen += 1) > turns) {
         end = i;
         break;
       }
@@ -17293,7 +17293,7 @@ var driveTable = async ({ target, action, destination, mode, listed, session, se
 };
 var driveMode = (runMode) => runMode === "allowlist" ? "allowlist" : runMode === "auto" || runMode === "everything" ? "auto" : "manual";
 function withDriveTools(tools, { decide = driveTable, view, mode = () => "ask", allowlist = () => [], isSecret = () => false }) {
-  const own = (name) => Object.hasOwn(DRIVE_TOOLS, name);
+  const own2 = (name) => Object.hasOwn(DRIVE_TOOLS, name);
   let lastRead = null;
   async function one(c, caller) {
     const spec = DRIVE_TOOLS[c.name];
@@ -17328,10 +17328,10 @@ function withDriveTools(tools, { decide = driveTable, view, mode = () => "ask", 
     ...tools,
     list: () => [...tools.list(), ...Object.entries(DRIVE_TOOLS).map(([name, t]) => ({ name, description: t.description, schema: t.schema }))],
     async call(calls, caller) {
-      const others = calls.filter((c) => !own(c.name));
+      const others = calls.filter((c) => !own2(c.name));
       const [theirs, mine] = await Promise.all([others.length ? tools.call(others, caller) : [], (async () => {
         const out = [];
-        for (const c of calls.filter((x) => own(x.name))) out.push(await one(c, caller));
+        for (const c of calls.filter((x) => own2(x.name))) out.push(await one(c, caller));
         return out;
       })()]);
       const by = new Map([...theirs, ...mine].map((r) => [r.id, r]));

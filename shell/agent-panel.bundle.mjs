@@ -1325,8 +1325,8 @@ function layout(bytes, budget = APPLICATION_BUDGET, sealed = void 0) {
   const seal = bytes.subarray(bytes.length - SEAL_LENGTH);
   let label = null;
   if (sealed === void 0 && format === 6) {
-    const [own, whole] = blake3Extended2(preimage, seal);
-    sealed = equal(own, seal);
+    const [own2, whole] = blake3Extended2(preimage, seal);
+    sealed = equal(own2, seal);
     label = `blake3:${toHex(whole)}`;
   } else if (sealed === void 0) {
     sealed = equal(sealOf(format, preimage), seal);
@@ -8365,7 +8365,7 @@ function createNetworks({ store, policy: policy2 = {} } = {}) {
         refuse8(verb, name, entry, "policy", `${entry} is outside the outbound hosts the active policy allows`, { rule: "policy.capabilities" });
       }
       for (const denied of ceiling[DENY] ?? []) {
-        if (entriesOverlap(entry, denied) && !(set[DENY] ?? []).some((own) => entryWithin(denied, own))) {
+        if (entriesOverlap(entry, denied) && !(set[DENY] ?? []).some((own2) => entryWithin(denied, own2))) {
           refuse8(verb, name, entry, "policy", `${entry} reaches ${denied}, which the active policy denies`, { rule: "policy.capabilities" });
         }
       }
@@ -9904,9 +9904,9 @@ var PROMPT_MOST = 16e3;
 var SYSTEM_MOST = 1600;
 function withinBudget(system, messages, tools = []) {
   const at = String(system).indexOf("You are ");
-  const own = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
-  const size = (ms) => chatPrompt(own, ms, tools).length;
-  if (size(messages) <= PROMPT_MOST) return { system: own, messages, dropped: String(system).length > own.length ? { system: String(system).length - own.length } : null };
+  const own2 = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
+  const size = (ms) => chatPrompt(own2, ms, tools).length;
+  if (size(messages) <= PROMPT_MOST) return { system: own2, messages, dropped: String(system).length > own2.length ? { system: String(system).length - own2.length } : null };
   const [first, ...rest] = messages;
   const tail = [];
   for (let i = rest.length - 1; i >= 0; i -= 1) {
@@ -9914,7 +9914,7 @@ function withinBudget(system, messages, tools = []) {
     tail.unshift(rest[i]);
   }
   while (tail.length && tail[0].role === "user" && Array.isArray(tail[0].content) && tail[0].content.some((b) => b?.type === "tool_result")) tail.shift();
-  return { system: own, messages: [first, ...tail], dropped: { system: String(system).length - own.length, messages: rest.length - tail.length } };
+  return { system: own2, messages: [first, ...tail], dropped: { system: String(system).length - own2.length, messages: rest.length - tail.length } };
 }
 function parseReply(text, offered = LOCAL_TOOLS) {
   const calls = [];
@@ -10491,7 +10491,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
     const t = now();
     for (const [n, at] of seen) if (t - at > 2 * WINDOW_MS) seen.delete(n);
   };
-  function attach(socket) {
+  function attach2(socket) {
     let paired = null;
     const reply = async (kind, body) => socket.send(JSON.stringify({ t: kind, body, sig: await sign(keys.privateKey, kind, body) }));
     socket.addEventListener("message", async (event) => {
@@ -10587,7 +10587,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
     const r = await pairings.get(fp);
     if (r) await pairings.set(fp, { ...r, live: false });
   }
-  return Object.freeze({ attach, revoke });
+  return Object.freeze({ attach: attach2, revoke });
 }
 
 // agent-bridge.mjs

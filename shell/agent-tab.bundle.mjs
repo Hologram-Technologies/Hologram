@@ -19,7 +19,7 @@ __export(agent_surface_exports, {
   wireName: () => wireName
 });
 function coreEffects({ call, skill, list: list2 = null }) {
-  const own = async (wire) => list2 ? ownName(wire, (await list2()).map((t) => t.name)) : wire;
+  const own2 = async (wire) => list2 ? ownName(wire, (await list2()).map((t) => t.name)) : wire;
   const dec39 = new TextDecoder(), enc43 = new TextEncoder();
   const outcome = (failed, text) => {
     const b = enc43.encode(text);
@@ -38,7 +38,7 @@ function coreEffects({ call, skill, list: list2 = null }) {
       }
       let out;
       try {
-        out = await call(await own(String(asked.name)), asked.arguments ?? {});
+        out = await call(await own2(String(asked.name)), asked.arguments ?? {});
       } catch (e) {
         out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
       }
@@ -80,7 +80,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
     names = tools.map((t) => t.name);
     return tools.map((t) => ({ ...t, name: wireName(t.name) }));
   };
-  const own = async (wire) => {
+  const own2 = async (wire) => {
     if (!names.length) await listed().catch(() => {
     });
     return ownName(wire, names);
@@ -110,7 +110,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
       if (args === null || typeof args !== "object" || Array.isArray(args)) return fail4(-32602, "a tool's arguments are an object");
       let out;
       try {
-        out = await call(await own(params.name), args);
+        out = await call(await own2(params.name), args);
       } catch (e) {
         out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
       }
@@ -1167,8 +1167,8 @@ function layout(bytes2, budget = APPLICATION_BUDGET, sealed = void 0) {
   const seal = bytes2.subarray(bytes2.length - SEAL_LENGTH);
   let label3 = null;
   if (sealed === void 0 && format === 6) {
-    const [own, whole] = blake3Extended2(preimage, seal);
-    sealed = equal(own, seal);
+    const [own2, whole] = blake3Extended2(preimage, seal);
+    sealed = equal(own2, seal);
     label3 = `blake3:${toHex(whole)}`;
   } else if (sealed === void 0) {
     sealed = equal(sealOf(format, preimage), seal);
@@ -8455,7 +8455,7 @@ function createNetworks({ store, policy: policy3 = {} } = {}) {
         refuse(verb, name, entry, "policy", `${entry} is outside the outbound hosts the active policy allows`, { rule: "policy.capabilities" });
       }
       for (const denied of ceiling[DENY] ?? []) {
-        if (entriesOverlap(entry, denied) && !(set[DENY] ?? []).some((own) => entryWithin(denied, own))) {
+        if (entriesOverlap(entry, denied) && !(set[DENY] ?? []).some((own2) => entryWithin(denied, own2))) {
           refuse(verb, name, entry, "policy", `${entry} reaches ${denied}, which the active policy denies`, { rule: "policy.capabilities" });
         }
       }
@@ -11577,7 +11577,7 @@ function snapshotOf(bytes2) {
 }
 function bounded(given, limits = HOLOSPACE_LIMITS) {
   const c = capabilities(given);
-  const least = (own, limit) => own === 0n || own > limit ? limit : own;
+  const least = (own2, limit) => own2 === 0n || own2 > limit ? limit : own2;
   return capabilities({ ...c, memoryMaxBytes: least(c.memoryMaxBytes, limits.memoryMaxBytes), cpuTimePerEventMs: least(c.cpuTimePerEventMs, limits.cpuTimePerEventMs), storageQuotaBytes: least(c.storageQuotaBytes, limits.storageQuotaBytes) });
 }
 function containerRuntime({ store, engine: engine2, names = null }) {
@@ -12483,12 +12483,12 @@ function readTrustRoot(source) {
   }
 }
 function pinnedTrustRoot({ text = ROOT2, label: pin = PIN.label } = {}) {
-  const own = text === ROOT2 && pin === PIN.label;
-  if (own && pinned3 !== null) return pinned3;
+  const own2 = text === ROOT2 && pin === PIN.label;
+  if (own2 && pinned3 !== null) return pinned3;
   const label3 = `blake3:${blake3Hex(enc5.encode(text))}`;
   if (label3 !== pin) throw Object.assign(new Error(`the trust root is ${label3}, not the pinned ${pin}`), { code: "signature.trust" });
   const root = readTrustRoot(text);
-  if (own) pinned3 = root;
+  if (own2) pinned3 = root;
   return root;
 }
 function keyOf(given) {
@@ -13000,10 +13000,10 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
   async function gate(space, resource, target = "", route = "tab") {
     known(space);
     if (!RESOURCES.includes(resource)) refuse6("host.resource", `${resource} is not a resource`);
-    const own = String(target).startsWith(ownStorageOf(space));
+    const own2 = String(target).startsWith(ownStorageOf(space));
     const scope = space.scopes[resource];
-    const inscope = own || (scope === void 0 ? false : scope.some((prefix) => String(target).startsWith(prefix)));
-    const request = [resource, yes(space.capabilities.includes(resource)), yes(grants.denied(space.id, resource, target)), yes(space.trusted), yes(inscope), yes(grants.granted(space.id, resource, target)), route, yes(own)].join(" ");
+    const inscope = own2 || (scope === void 0 ? false : scope.some((prefix) => String(target).startsWith(prefix)));
+    const request = [resource, yes(space.capabilities.includes(resource)), yes(grants.denied(space.id, resource, target)), yes(space.trusted), yes(inscope), yes(grants.granted(space.id, resource, target)), route, yes(own2)].join(" ");
     return say("capabilityGate", request, await kernels.capabilityGate.decide(request));
   }
   async function lifecycle(space, action, snapshot = space.life.state.saved) {
@@ -15083,8 +15083,8 @@ function emitter(base) {
       fvs = [...fvs, ...more];
       G = body2;
     }
-    const own = (fv) => fv.name.startsWith("split");
-    for (const h of [...fvs.filter((fv) => !own(fv)), ...fvs.filter(own)]) {
+    const own2 = (fv) => fv.name.startsWith("split");
+    for (const h of [...fvs.filter((fv) => !own2(fv)), ...fvs.filter(own2)]) {
       const [g, a] = spine(h.type);
       if (!(g.k === "const" && g.name === "Eq" && a.length === 3)) continue;
       const [T2, Lraw, Kraw] = a, K2 = whnfH(Kraw, project), kc = ctorHead(K2);
@@ -15132,7 +15132,7 @@ function emitter(base) {
       }
       const [lh, la] = spine(Lhs);
       if (lh.k !== "const") continue;
-      if (own(h) && lh.name !== "ite" && lh.name !== "Bool.casesOn") continue;
+      if (own2(h) && lh.name !== "ite" && lh.name !== "Bool.casesOn") continue;
       let s, sT, sOwner, sUs, sArgs;
       if (lh.name === "ite" && la.length >= 5) {
         const [, ea] = spine(la[1]);
@@ -15416,8 +15416,8 @@ function emitter(base) {
           }
         }
         const d = lib.decls.get(h.name);
-        const own = d && d.value && (h.name.startsWith(lib.project ?? "\0") || h.name.startsWith("LexLeanRuntime.") || h.name.startsWith("LexLeanCollections."));
-        if (own) return reduce(apps(substLevels(d.value, new Map(d.levelParams.map((p, j) => [p, h.us[j]]))), ...a), fuel);
+        const own2 = d && d.value && (h.name.startsWith(lib.project ?? "\0") || h.name.startsWith("LexLeanRuntime.") || h.name.startsWith("LexLeanCollections."));
+        if (own2) return reduce(apps(substLevels(d.value, new Map(d.levelParams.map((p, j) => [p, h.us[j]]))), ...a), fuel);
         return apps(h, ...a.map((x) => reduce(x, fuel)));
       }
       return apps(reduce(h, fuel), ...a.map((x) => reduce(x, fuel)));
@@ -16828,8 +16828,8 @@ function verdictDiagnostics(holoBytes, { facts, verdict, failedVectors = null, e
   return out;
 }
 function errorDiagnostics(code, message, given = null) {
-  const own = Array.isArray(given) ? given.map(diagnostic) : [];
-  return Object.freeze(own.length ? own : [diagnostic({ code, message })]);
+  const own2 = Array.isArray(given) ? given.map(diagnostic) : [];
+  return Object.freeze(own2.length ? own2 : [diagnostic({ code, message })]);
 }
 var SEVERITIES, dec11, positive, pointOk, spanIn, hexOf4, vectorBytes;
 var init_diagnostics = __esm({
@@ -17109,8 +17109,8 @@ function workbenchProvider(provider, { root = "/workspace", clock = () => Date.n
   let watchers = 0;
   let ticking = null;
   let turn = Promise.resolve();
-  const check = (own = []) => {
-    const mine = (path) => own.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  const check = (own2 = []) => {
+    const mine = (path) => own2.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
     turn = turn.then(async () => {
       if (watchers === 0) return [];
       const now = await snapshotOf2(provider, { digest });
@@ -20372,12 +20372,12 @@ function placeOf(target, { workspace, storage = [] } = {}) {
     if (parts === null || parts.length === 0) refuse18("permission.field", `${name} is ${JSON.stringify(value)}; it is an absolute path of a folder`);
     return parts;
   };
-  const own = (Array.isArray(storage) ? storage : [storage]).map((value) => rootOf("a storage root", value));
+  const own2 = (Array.isArray(storage) ? storage : [storage]).map((value) => rootOf("a storage root", value));
   const shared = workspace === void 0 || workspace === null ? null : rootOf("the workspace root", workspace);
   const at = segmentsOf(target);
   if (at === null) return "outside";
   const under2 = (parts) => parts.length <= at.length && parts.every((part, i) => part === at[i]);
-  if (own.some(under2)) return "storage";
+  if (own2.some(under2)) return "storage";
   return shared !== null && under2(shared) ? "workspace" : "outside";
 }
 function extensionLine({ resource, declared, denied, trusted, granted, target, workspace, storage, route = "tab" } = {}) {
@@ -21128,14 +21128,14 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     toolchain({ pin = TOOLCHAIN, fetchBytes: fetchToolchain, kernelFetch, host: host2, timeoutMs, chooser = "shell", approval = "none" } = {}) {
       let opened3 = null;
       const allowed = async () => {
-        const own = pin === TOOLCHAIN || pin?.label === TOOLCHAIN.label;
+        const own2 = pin === TOOLCHAIN || pin?.label === TOOLCHAIN.label;
         const answer2 = await kernels.toolchain.decide([
           "match",
-          own || pin?.integrity ? "match" : "none",
-          own ? "pinned" : "other",
+          own2 || pin?.integrity ? "match" : "none",
+          own2 ? "pinned" : "other",
           ["none", "workflow", "person"].includes(approval) ? approval : "?",
           ["shell", "agent", "model", "mcp"].includes(chooser) ? chooser : "?",
-          own || pin?.prismCode === TOOLCHAIN.prismCode ? "same" : "differ"
+          own2 || pin?.prismCode === TOOLCHAIN.prismCode ? "same" : "differ"
         ].join(" "));
         if (answer2 !== "run") refuse18("toolchain.refused", `the toolchain word answered ${answer2} for prism-code ${pin?.prismCode ?? "?"} chosen by ${chooser}`);
       };
@@ -22754,9 +22754,9 @@ ${[...results, text].filter(Boolean).join("\n")}<|im_end|>
 }
 function withinBudget(system, messages, tools = []) {
   const at = String(system).indexOf("You are ");
-  const own = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
-  const size = (ms) => chatPrompt(own, ms, tools).length;
-  if (size(messages) <= PROMPT_MOST) return { system: own, messages, dropped: String(system).length > own.length ? { system: String(system).length - own.length } : null };
+  const own2 = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
+  const size = (ms) => chatPrompt(own2, ms, tools).length;
+  if (size(messages) <= PROMPT_MOST) return { system: own2, messages, dropped: String(system).length > own2.length ? { system: String(system).length - own2.length } : null };
   const [first, ...rest] = messages;
   const tail = [];
   for (let i = rest.length - 1; i >= 0; i -= 1) {
@@ -22764,7 +22764,7 @@ function withinBudget(system, messages, tools = []) {
     tail.unshift(rest[i]);
   }
   while (tail.length && tail[0].role === "user" && Array.isArray(tail[0].content) && tail[0].content.some((b) => b?.type === "tool_result")) tail.shift();
-  return { system: own, messages: [first, ...tail], dropped: { system: String(system).length - own.length, messages: rest.length - tail.length } };
+  return { system: own2, messages: [first, ...tail], dropped: { system: String(system).length - own2.length, messages: rest.length - tail.length } };
 }
 function parseReply(text, offered = LOCAL_TOOLS) {
   const calls = [];
@@ -23842,6 +23842,12 @@ done
   }
 });
 
+// machine-share.mjs
+var init_machine_share = __esm({
+  "machine-share.mjs"() {
+  }
+});
+
 // machine-app.mjs
 var enc32;
 var init_machine_app = __esm({
@@ -23849,6 +23855,7 @@ var init_machine_app = __esm({
     init_store();
     init_trusted_types();
     init_machine_tasks();
+    init_machine_share();
     enc32 = new TextEncoder();
   }
 });
@@ -23958,8 +23965,8 @@ function openGraph() {
     if (!r.chunks.size) relations.delete(k);
   }
   const pairsOfExtra = (c) => {
-    const own = new Set(c.part.pairs);
-    return (c.extra?.pairs ?? []).map(([a, b]) => [a, b].sort().join("\0")).filter((k) => !own.has(k));
+    const own2 = new Set(c.part.pairs);
+    return (c.extra?.pairs ?? []).map(([a, b]) => [a, b].sort().join("\0")).filter((k) => !own2.has(k));
   };
   function neighboursOf(key) {
     const n = entities.get(key);
@@ -23975,7 +23982,7 @@ function openGraph() {
     }
     return [...out].filter(([, r]) => r);
   }
-  function attach(c) {
+  function attach2(c) {
     const l = c.label;
     for (const w of c.part.words) {
       let set = words.get(w);
@@ -24022,7 +24029,7 @@ function openGraph() {
     }
     const c = { ...chunk2, label: part.label, part, refs: 1, extra: null };
     byLabel.set(c.label, c);
-    attach(c);
+    attach2(c);
     label3 = null;
     return c;
   }
@@ -24041,7 +24048,7 @@ function openGraph() {
     if (!c) return;
     detach(c);
     c.extra = extra;
-    attach(c);
+    attach2(c);
   }
   const idf = (n) => Math.log(1 + byLabel.size / (1 + n.chunks.size));
   function byName(question) {
@@ -25808,8 +25815,8 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     return { added, skipped, removed, label: current().label };
   }
   async function groundLexical() {
-    const [own, fetched] = await askAll(kernels, [["ground", { cites: "chunk", held: "yes", found: "yes", by: "lexical", origin: "own" }], ["ground", { cites: "chunk", held: "yes", found: "yes", by: "lexical", origin: "untrusted" }]]);
-    return { own, fetched };
+    const [own2, fetched] = await askAll(kernels, [["ground", { cites: "chunk", held: "yes", found: "yes", by: "lexical", origin: "own" }], ["ground", { cites: "chunk", held: "yes", found: "yes", by: "lexical", origin: "untrusted" }]]);
+    return { own: own2, fetched };
   }
   const where = (c) => ({ path: c.path, ...c.page ? { page: c.page } : {}, ...c.line ? { line: c.line } : {}, ...Number.isInteger(c.time) ? { time: c.time } : {}, section: c.section ?? [] });
   async function search(question, { k = 8, embedder = null, mode = "mix", items = [], vision = null, budget = null, rerank = null } = {}) {
@@ -26252,10 +26259,10 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     return candidates.get(path);
   };
   async function runOne(name, input) {
-    const own = pluginTools.get(name);
-    if (own) {
-      const answer2 = await plugins.call(own.plugin, name, input);
-      if (own.effect !== "write") return answer2;
+    const own2 = pluginTools.get(name);
+    if (own2) {
+      const answer2 = await plugins.call(own2.plugin, name, input);
+      if (own2.effect !== "write") return answer2;
       let patches;
       try {
         patches = JSON.parse(answer2);
@@ -27790,32 +27797,32 @@ async function ensurePersona(session, audience, { presence } = {}) {
   const existing = choosePersona(session, audience);
   if (existing) {
     if (!session.personaDevices.has(audience)) {
-      const own2 = await createDevice({ deviceClass: session.device.record.class, protection: session.device.record.protection, presence });
-      const request = await signRecord(session.device, { kind: KIND4.personaKey, prism: session.prism, audience, persona: existing.persona, device: own2.record });
-      const personaDevices2 = new Map(session.personaDevices).set(audience, own2);
+      const own3 = await createDevice({ deviceClass: session.device.record.class, protection: session.device.record.protection, presence });
+      const request = await signRecord(session.device, { kind: KIND4.personaKey, prism: session.prism, audience, persona: existing.persona, device: own3.record });
+      const personaDevices2 = new Map(session.personaDevices).set(audience, own3);
       return servicePersonas({ ...session, personaDevices: personaDevices2, log: await addRecord(session.log, request) });
     }
     return session;
   }
-  const own = await createDevice({ deviceClass: session.device.record.class, protection: session.device.record.protection, presence });
-  const genesis = await signRecord(own, { kind: KIND4.genesis, device: own.record, nonce: toBase64Url(random(16)) });
+  const own2 = await createDevice({ deviceClass: session.device.record.class, protection: session.device.record.protection, presence });
+  const genesis = await signRecord(own2, { kind: KIND4.genesis, device: own2.record, nonce: toBase64Url(random(16)) });
   const persona = await kappa4(genesis.body);
   let personaLog = await logFromRecords([genesis]);
   let recoverySeal = null;
   if (state2.recovery) {
     const keys = await newKeys(true);
     const personaRecovery = await deviceFromKeys(keys, "recovery", "threshold-shares");
-    personaLog = await addRecord(personaLog, await signRecord(own, { kind: KIND4.bind, prism: persona, device: personaRecovery.record, role: "recovery", scope: [] }));
+    personaLog = await addRecord(personaLog, await signRecord(own2, { kind: KIND4.bind, prism: persona, device: personaRecovery.record, role: "recovery", scope: [] }));
     const secret = canonicalBytes({ kind: KIND4.personaRecovery, persona, device: personaRecovery.record, keys: await exportDeviceSecret(keys) });
     recoverySeal = { recovery: state2.recovery, ...await wrapTo(state2.devices[state2.recovery], secret, { salt: encoder8.encode(persona), info: "prism/persona-recovery/1", aad: persona }) };
     secret.fill(0);
   }
   const record = await signRecord(session.device, { kind: KIND4.persona, prism: session.prism, audience, persona, recovery: recoverySeal });
-  const keyRecord = await signRecord(session.device, { kind: KIND4.personaKey, prism: session.prism, audience, persona, device: own.record });
+  const keyRecord = await signRecord(session.device, { kind: KIND4.personaKey, prism: session.prism, audience, persona, device: own2.record });
   let log = await addRecord(session.log, record);
   log = await addRecord(log, keyRecord);
   const personas = new Map(session.personas).set(persona, personaLog);
-  const personaDevices = new Map(session.personaDevices).set(audience, own);
+  const personaDevices = new Map(session.personaDevices).set(audience, own2);
   return servicePersonas({ ...session, log, personas, personaDevices });
 }
 async function mayActForPersona(session) {
@@ -27833,11 +27840,11 @@ function choosePersona(session, audience) {
 }
 async function personaFor(session, audience) {
   const chosen2 = choosePersona(session, audience);
-  const own = session.personaDevices.get(audience);
-  if (!chosen2 || !own) refuse30("persona", "no persona for this host yet; call ensurePersona");
+  const own2 = session.personaDevices.get(audience);
+  if (!chosen2 || !own2) refuse30("persona", "no persona for this host yet; call ensurePersona");
   const log = session.personas.get(chosen2.persona);
   const state2 = await resolvePrism(chosen2.persona, log);
-  if (!state2.active.includes(own.id)) refuse30("persona", "this device is not yet bound in the persona; another member must sync first");
+  if (!state2.active.includes(own2.id)) refuse30("persona", "this device is not yet bound in the persona; another member must sync first");
   return { persona: chosen2.persona, records: [...log.values()] };
 }
 async function signPersonaAction(session, audience, action, payload, { now, presence }) {
@@ -27848,12 +27855,12 @@ async function servicePersonas(session) {
   if (!session.personas?.size) return session;
   const state2 = await resolvePrism(session.prism, session.log);
   const personas = new Map(session.personas);
-  for (const [audience, own] of session.personaDevices) {
+  for (const [audience, own2] of session.personaDevices) {
     const chosen2 = choosePersona(session, audience);
     if (!chosen2 || !personas.has(chosen2.persona)) continue;
-    let personaSession = { ...emptySession(chosen2.persona, own, personas.get(chosen2.persona)), shareable: false };
+    let personaSession = { ...emptySession(chosen2.persona, own2, personas.get(chosen2.persona)), shareable: false };
     let personaState = await resolvePrism(chosen2.persona, personaSession.log);
-    if (!personaState.active.includes(own.id) || !["member", "recovery"].includes(personaState.roles[own.id])) continue;
+    if (!personaState.active.includes(own2.id) || !["member", "recovery"].includes(personaState.roles[own2.id])) continue;
     for (const [, e] of personaEntries(session, KIND4.personaKey)) {
       if (e.body.persona !== chosen2.persona) continue;
       const target = await kappa4(e.body.device);
@@ -27864,7 +27871,7 @@ async function servicePersonas(session) {
           personaState = await resolvePrism(chosen2.persona, personaSession.log);
         }
       } else if (role && role !== "recovery" && !personaState.active.includes(target) && !personaState.revoked.includes(target)) {
-        const bind = await signRecord(own, { kind: KIND4.bind, prism: chosen2.persona, device: e.body.device, role, scope: role === "delegate" ? state2.scopes[e.signer] : [] });
+        const bind = await signRecord(own2, { kind: KIND4.bind, prism: chosen2.persona, device: e.body.device, role, scope: role === "delegate" ? state2.scopes[e.signer] : [] });
         personaSession.log = await addRecord(personaSession.log, bind);
         personaState = await resolvePrism(chosen2.persona, personaSession.log);
       }
@@ -27900,12 +27907,12 @@ async function recoverPersonas(custodian, recovery, device, secret, hostLogs) {
     let personaSession = { ...emptySession(persona, personaRecovery, await logFromRecords(hostLogs[persona])), shareable: false };
     const before = await resolvePrism(persona, personaSession.log);
     if (!before.active.includes(personaRecovery.id)) continue;
-    const own = await createDevice({ deviceClass: device.record.class, protection: device.record.protection });
-    personaSession.log = await addRecord(personaSession.log, await signRecord(personaRecovery, { kind: KIND4.bind, prism: persona, device: own.record, role: "member", scope: [] }));
+    const own2 = await createDevice({ deviceClass: device.record.class, protection: device.record.protection });
+    personaSession.log = await addRecord(personaSession.log, await signRecord(personaRecovery, { kind: KIND4.bind, prism: persona, device: own2.record, role: "member", scope: [] }));
     for (const id of before.active) if (id !== personaRecovery.id) personaSession = await revokeDevice(personaSession, id, { rotate: false });
-    log = await addRecord(log, await signRecord(device, { kind: KIND4.personaKey, prism: custodian.prism, audience, persona, device: own.record }));
+    log = await addRecord(log, await signRecord(device, { kind: KIND4.personaKey, prism: custodian.prism, audience, persona, device: own2.record }));
     personas.set(persona, personaSession.log);
-    personaDevices.set(audience, own);
+    personaDevices.set(audience, own2);
   }
   return { ...custodian, log, personas, personaDevices };
 }
@@ -28108,7 +28115,7 @@ async function logTopic(prism2) {
 async function publishLog(session, bus) {
   await bus.publish(await logTopic(session.prism), canonicalBytes({ kind: KIND4.publicLog, prism: session.prism, records: [...session.log.values()] }));
 }
-async function heardLog(prism2, log, bus, { own = false } = {}) {
+async function heardLog(prism2, log, bus, { own: own2 = false } = {}) {
   let merged = log;
   for (const bytes2 of await bus.retained(await logTopic(prism2))) {
     try {
@@ -28116,7 +28123,7 @@ async function heardLog(prism2, log, bus, { own = false } = {}) {
       const message = JSON.parse(decoder9.decode(bytes2));
       if (message?.kind !== KIND4.publicLog || message.prism !== prism2) continue;
       const records = await logFromRecords(message.records);
-      const next = own ? await admitRecords(prism2, merged, records) : mergeLogs(merged, records);
+      const next = own2 ? await admitRecords(prism2, merged, records) : mergeLogs(merged, records);
       if (next.size <= MAX_LOG_RECORDS) merged = next;
     } catch (error) {
       if (!(error instanceof PrismIdError || error instanceof SyntaxError || error instanceof TypeError)) throw error;
@@ -29384,10 +29391,10 @@ function arrival({ kernels, Prism, owner, audience, holds: holds2 = "write", now
     const facts = { party: "stranger", proof: proof ? "invalid" : "none", revoked: "no", scope: "beyond", consent: "none" };
     let grant = null;
     if (body2 && body2.action === ARRIVE_ACTION && body2.payload?.key === fp) {
-      const own = body2.prism === mine.prism;
+      const own2 = body2.prism === mine.prism;
       let log = null;
       try {
-        log = own ? mine.log : await Prism.logFromRecords(account.records ?? []);
+        log = own2 ? mine.log : await Prism.logFromRecords(account.records ?? []);
       } catch {
         log = null;
       }
@@ -29397,11 +29404,11 @@ function arrival({ kernels, Prism, owner, audience, holds: holds2 = "write", now
       if (checked.allowed) {
         facts.proof = "valid";
         const device = { prism: body2.prism, device: proof.signer };
-        if (own && checked.role === "member") {
+        if (own2 && checked.role === "member") {
           facts.party = "owner";
           facts.scope = "within";
           grant = { ...device, allowed: holds2, scope: "all", expires: null };
-        } else if (own && checked.role === "delegate") {
+        } else if (own2 && checked.role === "delegate") {
           facts.party = "delegate";
           const d = account.delegation, p = d?.body?.payload;
           const held = d?.body?.action === DELEGATE_ACTION && p?.device === proof.signer && Number.isSafeInteger(p.expires) && Number.isSafeInteger(d.body.at) && p.expires - d.body.at <= DELEGATION_MOST_MS ? await Prism.verifyAction(mine.prism, mine.log, d, { audience, now: d.body.at, requirePresence: true }).catch(() => ({ allowed: false })) : { allowed: false };
@@ -29409,7 +29416,7 @@ function arrival({ kernels, Prism, owner, audience, holds: holds2 = "write", now
             facts.scope = "within";
             grant = { ...device, allowed: asked, scope: p.tools === "all" ? "all" : TOOLS2(p.tools) ? p.tools : [], expires: p.expires };
           }
-        } else if (!own) {
+        } else if (!own2) {
           facts.party = "agent";
           facts.scope = within2(asked, holds2) ? "within" : "beyond";
           grant = { ...device, allowed: asked, scope: "all", expires: now() + DELEGATION_MOST_MS };
@@ -29945,7 +29952,7 @@ async function compact({ messages, fill, decide: decide2 = compactTable, store, 
   } catch {
     original = "missing";
   }
-  const own = span.filter((m) => m.role === "user").flatMap((m) => blocksOf2(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
+  const own2 = span.filter((m) => m.role === "user").flatMap((m) => blocksOf2(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
   const items = [...new Set(span.flatMap((m) => m.role === "assistant" ? ["turn"] : blocksOf2(m).some((b) => b.type === "tool_result") ? ["result"] : []))];
   if (!items.length) return { messages: null, kept: "nothing but the person's own words" };
   const all = async (call) => {
@@ -29964,7 +29971,7 @@ async function compact({ messages, fill, decide: decide2 = compactTable, store, 
     return { messages: null, kept: "the summarising call was refused or failed" };
   }
   text = text.split(FENCE[0]).join("").split(FENCE[1]).join("");
-  const first = { ...messages[0], content: [...blocksOf2(messages[0]).map((b) => ({ ...b })), ...own, { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label3}.]
+  const first = { ...messages[0], content: [...blocksOf2(messages[0]).map((b) => ({ ...b })), ...own2, { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label3}.]
 ${FENCE[0]}
 ${text}
 ${FENCE[1]}` }] };
@@ -30342,9 +30349,9 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     if (room !== "start") refuse34("agent.budget", room, { answer: room });
     n += 1;
     const id = `${role.name}-${n}`;
-    const own = await openBranch({ kernels, store, live: branch.vfs, session: `helper-${id}`, root });
-    const session = sessionFor({ name: `helper-${id}`, branch: own, model: name, allowed: cls, scope: new Set(role.tools) });
-    const h = { id, role, model: name ?? "Auto", goal, cls, branch: own, session, state: "running", started: t0 };
+    const own2 = await openBranch({ kernels, store, live: branch.vfs, session: `helper-${id}`, root });
+    const session = sessionFor({ name: `helper-${id}`, branch: own2, model: name, allowed: cls, scope: new Set(role.tools) });
+    const h = { id, role, model: name ?? "Auto", goal, cls, branch: own2, session, state: "running", started: t0 };
     helpers.set(id, h);
     h.done = (async () => {
       if (await ask(kernels, "delegate", { stage: "run", ...facts }) !== "run") {
@@ -30358,7 +30365,7 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
         h.state = "failed";
         h.error = String(error?.message ?? error);
       }
-      h.changed = own.diff().map((d) => d.path);
+      h.changed = own2.diff().map((d) => d.path);
       h.ms = Math.round(performance.now() - t0);
       changed();
     })().finally(() => slots?.finish());
@@ -30593,10 +30600,10 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     onChange: onHelpers,
     current: () => running,
     slots: typeof budget.start === "function" ? budget : null,
-    sessionFor: ({ name, branch: own2, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own2, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own2), memo, model: model2, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
+    sessionFor: ({ name, branch: own3, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own3, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own3), memo, model: model2, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {
-      const projects = [...prismProjects(filesOf(own(hs), root))];
+      const projects = [...prismProjects(filesOf(own2(hs), root))];
       const lex = paths.filter((p) => p.endsWith(".lex.tex"));
       if (!lex.length) return true;
       const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "read", consent: /* @__PURE__ */ new Set() };
@@ -30610,7 +30617,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
       return true;
     }
   });
-  const own = (hs) => hs.branch.vfs;
+  const own2 = (hs) => hs.branch.vfs;
   if (helpers) tools.useHelpers?.(helpers);
   let last = null;
   let running = null;
@@ -30679,8 +30686,8 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     let seen = 0, end = all.length;
     for (let i = 0; i < all.length; i += 1) {
       const m = all[i];
-      const own2 = m.role === "user" && (typeof m.content === "string" || m.content.some((b) => b.type === "text") && !m.content.some((b) => b.type === "tool_result"));
-      if (own2 && (seen += 1) > turns) {
+      const own3 = m.role === "user" && (typeof m.content === "string" || m.content.some((b) => b.type === "text") && !m.content.some((b) => b.type === "tool_result"));
+      if (own3 && (seen += 1) > turns) {
         end = i;
         break;
       }
@@ -30982,8 +30989,8 @@ ${record.host}`) }, await sealKey(), record.sealed));
       const sent2 = egress === "relay" ? `${relays[target.host]}${target.host}${target.pathname}${target.search}` : target.href;
       return { response: await fetch2(sent2, { ...init, headers: headers2, credentials: "omit", referrerPolicy: "no-referrer" }), path: egress };
     }
-    const attach = await ask(kernels, "secret", { principal: PRINCIPALS.includes(principal) ? principal : "?", action: "attach", host: matches2 ? "granted" : "other", consent: "none" });
-    if (attach !== "allow") refuse36("vault.refused", `the secret word answered ${attach} to an attach for ${principal}`, { answer: attach });
+    const attach2 = await ask(kernels, "secret", { principal: PRINCIPALS.includes(principal) ? principal : "?", action: "attach", host: matches2 ? "granted" : "other", consent: "none" });
+    if (attach2 !== "allow") refuse36("vault.refused", `the secret word answered ${attach2} to an attach for ${principal}`, { answer: attach2 });
     const headers = new Headers(init.headers ?? {});
     for (const h of ["authorization", "x-api-key", "x-goog-api-key", record.header.toLowerCase()]) if (headers.has(h)) refuse36("vault.header", `${h} is set by the vault only`);
     headers.set(record.header, record.prefix + await open(record));
@@ -31060,11 +31067,11 @@ function createMemo({ kernels, max = 1024 } = {}) {
     if (step === "pure" || step === "suggestion") put(step, inputs, value);
     return value;
   }
-  const own = () => [...entries.values()].filter((e) => e.source === "own").map((e) => ({ key: e.key, value: e.value }));
+  const own2 = () => [...entries.values()].filter((e) => e.source === "own").map((e) => ({ key: e.key, value: e.value }));
   function take(key, value, { source, signed }) {
     touch(key, { key, value, source, signed, rederived: false });
   }
-  return Object.freeze({ keyOf: keyOf3, get, put, run, own, take, stats: () => ({ ...stats, size: entries.size }) });
+  return Object.freeze({ keyOf: keyOf3, get, put, run, own: own2, take, stats: () => ({ ...stats, size: entries.size }) });
 }
 var STEPS;
 var init_agent_memo = __esm({
