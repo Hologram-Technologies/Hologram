@@ -278,6 +278,8 @@ function soon() {
 // aliasing in rust"), and the machine was lost. So while the emulator runs, whatever else would touch it waits here,
 // and runs, in order, as soon as the emulator returns.
 let inEmulator = 0;
+// How the emulator failed in its own run, if it did (pump): the page is told, and lazyStatus says so after.
+let crashed = null;
 const waiting = [];
 const whenFree = (f) => (inEmulator ? new Promise((done, fail) => waiting.push(() => { try { done(f()); } catch (error) { fail(error); } })) : f());
 // Every call into the machine goes through the gate: the machine is held behind a guard whose every method runs
@@ -298,7 +300,16 @@ function pump() {
   const started = performance.now();
   // 0: the budget was spent, the guest has work; 1: it went idle; 2: it halted.
   const idleAware = typeof machine.runUntilIdle === "function";
-  const state = inside(() => (idleAware ? machine.runUntilIdle(budget) : machine.run(budget) ? 2 : 0));
+  let state;
+  try {
+    state = inside(() => (idleAware ? machine.runUntilIdle(budget) : machine.run(budget) ? 2 : 0));
+  } catch (error) {
+    // The emulator failed in its own run (a panic leaves it unusable): said to the page with its stack, never silent.
+    crashed = { error: String(error?.message ?? error), stack: String(error?.stack ?? "").slice(0, 3000), at: Math.round(performance.now()) };
+    tell({ kind: "crashed", ...crashed });
+    machine = null;
+    return;
+  }
   const halted = state === 2;
   wasIdle = state === 1;
   pumpNet();
@@ -452,7 +463,7 @@ const handlers = {
   /** How a machine resumed by name is getting on: what arrived, how, and what is still absent. */
   lazyStatus() {
     const blocks = machine?.blockStats ? JSON.parse(machine.blockStats()) : null;
-    return { ...(lazyStats ?? {}), ...compiledStats, store: pieceStore ? { backing: pieceStore.backing, pieces: pieceStore.count, ...pieceStore.stats } : null, absent: machine?.absentPages?.() ?? null, net: net ? { ...net.stats, https, ...(tlsError ? { tlsError } : {}) } : null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
+    return { ...(lazyStats ?? {}), ...compiledStats, ...(crashed ? { crashed } : {}), store: pieceStore ? { backing: pieceStore.backing, pieces: pieceStore.count, ...pieceStore.stats } : null, absent: machine?.absentPages?.() ?? null, net: net ? { ...net.stats, https, ...(tlsError ? { tlsError } : {}) } : null, blocks, run: { ...runStats, ms: Math.round(runStats.ms), insns: machine?.insns?.() ?? null } };
   },
   /** The page's answer to a fetch out: { status, statusText, headers, body, url, redirected }, or null, or { error }. */
   fetchedOut({ fid, answer }) {

@@ -81,6 +81,7 @@ const netNow = () => ({ bytes: net.bytes, requests: net.requests });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
+page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 400)}`); });
 
 const home = (f, a) => page.evaluate(f, a);
 const now = () => Date.now();

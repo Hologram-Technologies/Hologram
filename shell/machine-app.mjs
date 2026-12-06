@@ -213,6 +213,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   let next = 0;
   // A machine built with its boot kept starts with that boot printed, as it was, then its live output after.
   let printed = machine.boot ? new TextDecoder().decode(machine.boot) : "";
+  let lastCrash = null;
   // Terminals open on the console (terminal()): while there is one, it answers the shell's questions.
   let terminals = 0;
   // Settled once the guest's shell answers (the worker says so when its clock's prompt is back); a machine whose
@@ -231,6 +232,8 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       return;
     }
     if (data.kind === "halted") { printed += "\n[the machine powered off]\n"; return; }
+    // The emulator failed in its own run: kept, so the page's status and a test can say how.
+    if (data.kind === "crashed") { lastCrash = { error: data.error, stack: data.stack, at: data.at }; printed += `\n[the machine stopped: ${data.error}]\n`; for (const listener of listeners) listener(`\r\n[the machine stopped: ${data.error}]\r\n`); return; }
     // What another page did on this machine, shown on every view of its console as that page marked it (Q's commands).
     if (data.kind === "note") { printed += data.text; for (const listener of listeners) listener(data.text); owner?.tell({ type: "note", text: data.text }); return; }
     if (data.kind === "typed") { for (const f of typedBy) f(); owner?.tell({ type: "typed" }); return; }
@@ -325,6 +328,8 @@ ${data.stack}` : data.error), { code: data.code }));
     stored: started.stored ?? null,
     /** For a machine resumed by name: what has arrived so far, and how. */
     lazyStatus: () => call("lazyStatus"),
+    /** How the emulator failed in its own run, if it did: { error, stack, at }, else null. */
+    crash: () => lastCrash,
     /** Settles with { answered } once the guest's shell answers at its prompt (answered: false if it did not in time). */
     ready,
     /** The machine's shared folder (the guest's /workspace), as machine-workspace.mjs's `guest`. */
