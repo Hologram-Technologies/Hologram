@@ -1,6 +1,9 @@
 # Hologram's desktop app (desktop/): its installers, built on each platform. A change to desktop/ builds them
-# and keeps them as the run's artifacts; a tag desktop-v<version> also attaches them to that release. They are not
-# code-signed: no signing identity is configured, so Windows and macOS say so when they are first opened.
+# and keeps them as the run's artifacts; a tag desktop-v<version> also attaches them to that release, and puts its
+# update manifests (latest*.yml, pointing at that release's files) in the release desktop-latest, where installed
+# apps look for a new version (electron-updater), with copies of the installers under names that do not change (the
+# site's Download links, shell/get-app.mjs). They are not code-signed: no signing identity is configured, so
+# Windows and macOS say so when they are first opened, and macOS cannot apply an update until they are.
 name: desktop
 
 on:
@@ -46,7 +49,10 @@ jobs:
           path: |
             desktop/dist/*.exe
             desktop/dist/*.dmg
+            desktop/dist/*.zip
             desktop/dist/*.AppImage
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
           if-no-files-found: error
 
   release:
@@ -62,9 +68,23 @@ jobs:
           pattern: hologram-desktop-*
           merge-multiple: true
           path: out
-      - env:
+      # The manifests name their files relative to where they are read; they are read from desktop-latest, and the
+      # files are this version's release, so each file is named by its full address there.
+      - name: point the update manifests at this release
+        run: |
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/"
+          for f in out/latest*.yml; do sed -E -i "s#^(( +- )?url: )([^h][^ ]*)\$#\1${base}\3#; s#^(path: )([^h].*)\$#\1${base}\2#" "$f"; done
+          cat out/latest*.yml
+      - name: publish the release and the update channel
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Installers for Windows, macOS and Linux. Not code-signed, so Windows SmartScreen and macOS Gatekeeper ask before the first open."
-          gh release create "${GITHUB_REF_NAME}" out/* --repo "${GITHUB_REPOSITORY}" --title "Hologram desktop ${GITHUB_REF_NAME#desktop-v}" --notes "$notes" \
-            || gh release upload "${GITHUB_REF_NAME}" out/* --repo "${GITHUB_REPOSITORY}" --clobber
+          notes="Installers for Windows, macOS and Linux. Not code-signed, so Windows SmartScreen and macOS Gatekeeper ask before the first open. Installed apps update themselves from here (Windows and Linux; macOS once signed)."
+          files=$(ls out/* | grep -v '/latest.*\.yml$')
+          gh release create "${GITHUB_REF_NAME}" $files --repo "${GITHUB_REPOSITORY}" --title "Hologram desktop ${GITHUB_REF_NAME#desktop-v}" --notes "$notes" --latest=false             || gh release upload "${GITHUB_REF_NAME}" $files --repo "${GITHUB_REPOSITORY}" --clobber
+          gh release view desktop-latest --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1             || gh release create desktop-latest --repo "${GITHUB_REPOSITORY}" --title "Hologram desktop: update channel" --notes "The update manifests installed Hologram desktop apps read. The installers are in each desktop-v release." --latest=false
+          # The installers again under names with no version, so the site's Download always serves the newest.
+          mkdir -p stable
+          for f in out/Hologram-*.exe out/Hologram-*.dmg out/Hologram-*.AppImage; do [ -e "$f" ] && cp "$f" "stable/$(basename "$f" | sed -E 's/^Hologram-[0-9][^-]*-/Hologram-/')"; done
+          ls stable
+          gh release upload desktop-latest out/latest*.yml stable/* --repo "${GITHUB_REPOSITORY}" --clobber

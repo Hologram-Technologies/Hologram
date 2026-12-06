@@ -14,6 +14,13 @@ Browser tab, as Claude Desktop embeds its browser.
 - `preload.cjs` gives Hologram's page one bridge, `hologramBrowser`; the panel (`shell/agents-aside.mjs`) uses it when
   it is there, and otherwise the router extension's live frame, or the reader view.
 
+- It keeps itself current. A new release is downloaded in the background and installed when the app quits
+  (electron-updater). It reads the release `desktop-latest`, where each `desktop-v<version>` tag's workflow puts its
+  update manifests and copies of its installers under names without a version. Those are the Download links on
+  gethologram.ai (`shell/get-app.mjs`). Windows and Linux update unsigned; macOS needs the app signed first.
+- A `hologram://open/<page>` link opens Hologram's page in the app that is already running (`links.cjs`: Hologram's own
+  origin only). The site's Download button becomes "Open app" on a browser that has downloaded it.
+
 This is the opposite direction of `shell/electron/`, which runs Electron apps *inside* Hologram, in a tab.
 
 ```
