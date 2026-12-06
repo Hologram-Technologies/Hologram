@@ -66,7 +66,7 @@
   const CHATS = `c${Math.random().toString(36).slice(2, 8)}`;
   let chatSeq = 0;
   const newTab = (title = "New Chat") => ({ title, thread: [], id: `${CHATS}-${chatSeq += 1}` });
-  const state = { voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], kept: false, chats: [], menu: null, next: 1 };
+  const state = { helpers: [], skill: null, voice: { on: false, phase: "off", pending: false }, mode: saved.mode ?? "agent", model: saved.model ?? "Auto", models: ["Auto"], tabs: [newTab()], tab: 0, pills: [], running: null, queue: [], files: null, review: [], kept: false, chats: [], menu: null, next: 1 };
   Object.defineProperty(state, "thread", { get: () => state.tabs[state.tab].thread, set: (v) => { state.tabs[state.tab].thread = v; } });
   Object.defineProperty(state, "title", { get: () => state.tabs[state.tab].title, set: (v) => { state.tabs[state.tab].title = v; } });
   const tabOf = (id) => state.tabs.find((x) => x.thread.some((m) => m.id === id)) ?? null;
@@ -177,7 +177,7 @@
     chips.replaceChildren(...state.pills.map((p, i) => el("span", { class: "chip" }, icon(pillIcon(p)), el("span", { text: pillName(p) }), el("button", { "aria-label": `Remove ${pillName(p)}`, on: { click: () => { state.pills.splice(i, 1); paint(); } } }, "×"))));
     // A chat with nothing said may still hold a card that stands on its own (a question asked before any message, data-loose:
     // trusting a project, the voice's download): it is shown, and the chat is not drawn empty. (The Voice session's rule.)
-    const bare = state.thread.length === 0 && ![...thread.children].some((c) => c.classList.contains("notice") || c.dataset.loose);
+    const bare = state.thread.length === 0 && !state.helpers.some((h) => h.state !== "discarded") && !state.skill && ![...thread.children].some((c) => c.classList.contains("notice") || c.dataset.loose);
     app.classList.toggle("fresh", bare);
     app.classList.toggle("solo", state.tabs.length === 1); // one chat open: a window that lists chats elsewhere may hide the strip
     told();
@@ -277,6 +277,55 @@
       ...state.review.map((f) => el("div", { class: "file", role: "button", tabindex: "0", on: { click: () => vscode.postMessage({ type: "review", path: f.path }) } }, icon("file"), el("span", { class: "path", text: f.path }), el("span", { class: "add", text: `+${f.added}` }), el("span", { class: "del", text: `−${f.removed}` }))));
   }
 
+  // Q's helpers, as Cursor lists background agents: each with its role, model and progress; a finished one's branch is
+  // kept (merged into Q's) or undone (discarded) here. What is kept still waits, with Q's own changes, for Keep all.
+  function helpersCard() {
+    const shown = state.helpers.filter((h) => h.state !== "discarded");
+    if (!shown.length) return null;
+    return el("div", { class: "changes helpers", role: "group", "aria-label": "Helpers" },
+      el("div", { class: "changes-head" }, el("span", { class: "count", text: `${shown.length} helper${shown.length === 1 ? "" : "s"}` }), el("span", { class: "spacer" })),
+      ...shown.map((h) => el("div", { class: "file helper", "data-helper": h.id },
+        icon(h.role === "explorer" ? "eye" : "branch"),
+        el("span", { class: "path", text: `${h.role} · ${h.model}`, title: h.goal }),
+        el("span", { class: h.state === "done" ? "add" : h.state === "failed" || h.state === "refused" ? "del" : "count", text: h.state === "running" ? "working…" : h.state === "done" ? `${h.calls} calls${h.changed.length ? `, ${h.changed.length} file${h.changed.length === 1 ? "" : "s"}` : ""}` : h.state }),
+        h.state === "done" && h.changed.length ? el("button", { class: "btn", on: { click: () => vscode.postMessage({ type: "helper", action: "discard", id: h.id }) } }, "Undo") : null,
+        h.state === "done" && h.changed.length ? el("button", { class: "btn primary", title: `Merge ${h.id}'s branch into ${AGENT}'s`, on: { click: () => vscode.postMessage({ type: "helper", action: "merge", id: h.id }) } }, "Keep") : null)));
+  }
+  // A run that changed something and whose checks passed may become a skill: one click proposes it, a second keeps it.
+  const CHECKS = ["prism.check", "prism.build", "lexlean_check"];
+  const learnable = (calls = []) => calls.some((c) => CHECKS.includes(c.name) && c.answer === "ok" && c.result?.status === 0) && calls.some((c) => c.answer === "ok" && !CHECKS.includes(c.name) && !/^(read_file|list_files|search|codebase_search|knowledge_search|diff|surface.read|read_rule)$/.test(c.name));
+  function skillCard() {
+    const k = state.skill;
+    if (!k) return null;
+    if (k.adopted) return el("div", { class: k.adopted.answer === "load" ? "waits taken" : "error", role: "status", text: k.adopted.answer === "load" ? `Kept the skill ${k.proposal.name}: ${AGENT} runs it when a request fits.` : `Not kept (${k.adopted.answer}): ${k.adopted.checks?.map((c) => `${c.tool} ${c.status}`).join(", ") ?? ""}` });
+    return el("div", { class: "approve", role: "group", "aria-label": "Keep this skill" },
+      el("div", { class: "approve-head" }, icon("shield"), el("span", { text: `Keep the skill ${k.proposal.name}?` })),
+      el("div", { class: "approve-text", text: `${k.proposal.when} Steps: ${k.proposal.steps.join(", ")}.${k.proposal.variables.length ? ` It takes: ${k.proposal.variables.join(", ")}.` : ""} It is checked and built with your project before it is kept, as LexLean in ${k.proposal.path}.` }),
+      el("div", { class: "approve-actions" },
+        el("button", { class: "btn", on: { click: () => { state.skill = null; vscode.postMessage({ type: "adopt", consent: false }); drawThread(); } } }, "Not now"),
+        el("button", { class: "btn primary", on: { click: () => vscode.postMessage({ type: "adopt", consent: true }) } }, "Keep skill")));
+  }
+
+  // The plain lines a host said of a run's steps: each one line, the last one moving while the run is under way.
+  const saysOf = (m, moving = true) => (m.says?.length ? [el("div", { class: "says", role: "status" }, m.says.map((line, i) => el("div", { class: `say${moving && i === m.says.length - 1 ? " shimmer" : ""}`, text: line })))] : []);
+  // A conversation the holospace kept (agent-session.mjs restore) comes back as it was: each chat a tab under its own
+  // name, so a follow-up continues it; what was said, what was answered, and the steps taken, as cards. It is put
+  // only while nothing runs: into a panel where nothing has been said, or, when the host says the panel now shows another
+  // project (`replace`), in place of the chats that were open, which were the other project's.
+  // A run that stopped before it answered comes back as it was left: what it said, its steps, and that it stopped.
+  function restoreChats(chats, note, replace = false, stopped = "") {
+    const tabs = (Array.isArray(chats) ? chats : []).filter((c) => /^[A-Za-z0-9._:-]{1,64}$/.test(c?.chat ?? "") && Array.isArray(c.turns) && c.turns.length).slice(-8).map((c) => ({
+      id: c.chat,
+      title: ((t) => (t.length > 48 ? `${t.slice(0, 47)}…` : t))(String(c.turns[0].person ?? "") || "Chat"),
+      thread: [...(typeof note === "string" && note ? [{ role: "note", text: note.slice(0, 200) }] : []), ...c.turns.flatMap((x, n) => [
+        { role: "user", text: String(x.person ?? ""), pills: [], mode: "agent" },
+        { role: "assistant", text: String(x.answer ?? ""), calls: (Array.isArray(x.steps) ? x.steps : []).slice(0, 200).map((s, i) => ({ id: `kept-${n}-${i}`, name: String(s.name ?? ""), answer: String(s.answer ?? ""), input: {} })), grounding: null },
+        ...(x.stopped ? [{ role: "error", text: String(stopped || `Stopped. What ${AGENT} wrote so far is on its branch, for you to keep or undo.`).slice(0, 200) }] : [])])],
+    }));
+    if (state.running == null && (replace === true || (tabs.length && state.tabs.every((x) => x.thread.length === 0)))) { state.tabs = tabs.length ? tabs : [newTab()]; state.tab = state.tabs.length - 1; state.pills = []; state.review = []; state.kept = false; state.helpers = []; state.skill = null; paint(); drawThread(); }
+    requestAnimationFrame(() => vscode.postMessage({ type: "restored", chats: tabs.length }));
+  }
+
   function drawThread() {
     // A card that stands on its own (data-loose) stays until it is answered; the rest is drawn again.
     thread.replaceChildren(...[...thread.children].filter((c) => c.dataset.loose));
@@ -288,15 +337,23 @@
           !m.waits ? el("button", { class: "restore fork", title: "Continue from before this message in a chat of its own", on: { click: () => forkAt(state.thread.indexOf(m)) } }, icon("branch"), "Fork from here") : null,
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
-        thread.append(el("div", { class: "msg assistant" }, ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding)));
+        thread.append(el("div", { class: "msg assistant" }, ...saysOf(m, false), ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding),
+          m === state.thread.filter((x) => x.role === "assistant").at(-1) && learnable(m.calls) && !state.skill ? el("button", { class: "restore", title: `Make what ${AGENT} just did a skill it can run again`, on: { click: () => vscode.postMessage({ type: "learn", model: state.model }) } }, icon("branch"), "Save as skill") : null));
       } else if (m.role === "thinking") {
         // Live progress: tool cards as they happen and the answer as it streams, until the final answer replaces it.
-        const live = el("div", { class: "msg assistant" }, ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []), ...(m.asking ?? []).map((c) => approval(m, c)));
-        if (!m.streamed) live.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
+        // One plain line per step, in front (a host that follows the work says them: stream kind "progress"); the
+        // tool cards stay, after the lines, for whoever wants the detail.
+        const live = el("div", { class: "msg assistant" }, ...saysOf(m), ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []), ...(m.asking ?? []).map((c) => approval(m, c)));
+        if (!m.streamed && !m.says?.length) live.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
         thread.append(live);
       }
       else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert", text: m.text }));
+      else if (m.role === "note") thread.append(el("div", { class: "notice restored", text: m.text }));
     }
+    const helping = helpersCard();
+    if (helping) thread.append(helping);
+    const skill = skillCard();
+    if (skill) thread.append(skill);
     const changes = changesCard();
     if (changes) thread.append(changes);
     // Keeping is a two-way door: the live files as they were just before are kept, and Undo puts them back exactly.
@@ -504,6 +561,7 @@
         : { role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null };
       // The answer goes where its progress was: under its own question, above anything queued after it.
       const was = at.thread.findIndex((x) => x.role === "thinking" && x.id === m.id);
+      if (was >= 0 && at.thread[was].says?.length && said.role === "assistant") said.says = at.thread[was].says;
       const under = was >= 0 ? was : user ? at.thread.indexOf(user) + 1 : at.thread.length;
       at.thread = at.thread.filter((x) => x.role !== "thinking");
       at.thread.splice(Math.min(under, at.thread.length), 0, said);
@@ -520,14 +578,17 @@
       const live = tabOf(m.stream)?.thread.find((x) => x.role === "thinking" && x.id === m.stream);
       if (!live || state.running !== m.stream) return; // a stopped request's progress is not shown
       if (m.kind === "context") { tabOf(m.stream).context = { used: m.used, window: m.window, parts: m.parts ?? {}, compacted: m.compacted ?? 0 }; paintRing(); return; }
+      if (m.kind === "progress") { if (typeof m.text === "string" && m.text) (live.says ??= []).push(m.text.slice(0, 200)); schedule(); return; }
       if (m.kind === "text") live.streamed += m.text;
       else if (m.kind === "tool") live.calls.push({ id: m.id, name: m.name, input: m.input, answer: "running" });
-      else if (m.kind === "calls") for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); }
+      else if (m.kind === "calls") { for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); } if ((m.calls ?? []).some((c) => String(c.name).startsWith("agents."))) vscode.postMessage({ type: "helpers" }); }
       else if (m.kind === "ask") live.asking = (m.calls ?? []).map((c) => ({ ...c, input: live.calls.find((x) => x.id === c.id)?.input ?? {} }));
       if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
       schedule();
     } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }
     else if (m.type === "kept") { state.kept = m.undo === true; drawThread(); }
+    else if (m.type === "helpers") { state.helpers = Array.isArray(m.helpers) ? m.helpers : []; paint(); drawThread(); }
+    else if (m.type === "skill") { if (m.proposal) state.skill = { proposal: m.proposal }; else if (m.adopted && state.skill) state.skill.adopted = m.adopted; paint(); drawThread(); }
     else if (m.type === "docs") { state.docs = Array.isArray(m.docs) ? m.docs.map(String) : []; }
     else if (m.type === "files") { state.files = m.files ?? []; if (state.menu && input.value.includes("@")) openMenu(input, contextMenu(input.value.slice(input.value.lastIndexOf("@") + 1, input.selectionStart))); }
     else if (m.type === "pills") { for (const p of m.pills ?? []) addPill(p); }
@@ -552,6 +613,7 @@
     }
     if (m.type === "extensions") { const ok = (e) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(e?.name ?? ""); projectExtras = [...(Array.isArray(m.skills) ? m.skills : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "skill", name: e.name }, does: String(e.description ?? "").slice(0, 120) })), ...(Array.isArray(m.agents) ? m.agents : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "agent", name: e.name }, does: String(e.description ?? "").slice(0, 120) }))].slice(0, 60); }
     else if (m.type === "fill") { if (typeof m.text === "string") { input.value = m.text.slice(0, 10000); paint(); input.focus(); } }
+    else if (m.type === "restore") { restoreChats(m.chats, m.note, m.replace === true, typeof m.stopped === "string" ? m.stopped : ""); }
     else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.
     else if (m.type === "stop") { if (state.running) stop(); }

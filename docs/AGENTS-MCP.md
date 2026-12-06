@@ -225,6 +225,8 @@ Findings already, for the stress test to confirm or add to:
 | `lexlean_format` finds prism-code's own template not in LexLean's canonical spelling (LLL1003) | prism-code 0.11.14's template | upstream, in the template |
 | A theorem is named by its module in the model (`App.answers_with_the_request`), not with the project's prefix | `prism.register` | say so in the tool's description |
 | `run_command` runs at once in the agent's own runtime | the exec word's run mode | as intended for the owner; recorded so the stress test looks at it |
+| `catalogue_search` and `plugins_install` answer "this session has no catalogue" / "no plugins" in an agent's runtime | the agent's runtime gives the tools no catalogue or plugin store (main, #103/#104) | wire them in agent-tab.mjs and hologram-agent |
+| `tools/kernel-words/agent_specs.py` writes an older `delegate` spec than the one main carries (main changed the JSON in 367a384) | the spec writer and the spec disagree | bring agent_specs.py's delegate up to the JSON, so a rerun cannot revert it |
 
 Not done in Phase 3: the tab's own surface through the core; the IDE's debugger and version control beyond checkpoints (section 7); a published `hologram-agent` package, which the stress test needs.
 

@@ -66,6 +66,15 @@ export function workspaceProvider(call) {
       const entries = await ask("tree", { path: checkPath(path) }).catch(() => null);
       return Array.isArray(entries) ? entries : null;
     },
+    /**
+     * Many files in one request: Map(path -> bytes), a path that is not a file left out; null where the folder does
+     * not answer so (a machine's, or any refusal), and each is then read alone, whose reads say what is wrong.
+     */
+    async readFiles(paths) {
+      const list = [...paths].map(checkPath);
+      const got = await ask("readAll", { files: list }).catch(() => null);
+      return Array.isArray(got) ? new Map(got.filter(([, bytes]) => bytes !== null).map(([path, bytes]) => [path, new Uint8Array(bytes)])) : null;
+    },
     async readFile(path) {
       const got = await ask("read", { path: checkPath(path) });
       if (got === null) refuse("fs.absent", `${path} is not a file`);
@@ -150,6 +159,8 @@ export function gatedProvider(provider, ask) {
   };
   // A whole folder's tree in one request (walk), asked about as a read of that folder, where the folder answers so.
   if (typeof provider.tree === "function") gated.tree = async (path) => { await pass("read", path); return provider.tree(path); };
+  // Many files in one request: every path is asked about before any is read, as writeFiles asks before it writes.
+  if (typeof provider.readFiles === "function") gated.readFiles = async (paths) => { const list = [...paths]; for (const path of list) await pass("read", path); return provider.readFiles(list); };
   for (const [method, resource] of Object.entries(FILE_RESOURCE)) {
     gated[method] = async (path, ...rest) => {
       await pass(resource, path);

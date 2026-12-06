@@ -110,6 +110,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#agent-keys button[data-key=featherless]");
       await page.waitForFunction(() => /featherless removed/.test(document.getElementById("agent-status").textContent));
       assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, []);
+      // The model in the tab (agent-local-chat.mjs): granted with no key, its size said; no key is offered for it.
+      assert.ok(!(await page.$$eval("#agent-key-provider option", (o) => o.map((x) => x.value))).includes("local"));
+      await page.selectOption("#agent-model-provider", "local");
+      assert.equal(await page.inputValue("#agent-model-id"), "qwen2.5-coder-1.5b-instruct");
+      await page.click("#agent-model-form button[type=submit]");
+      await page.waitForFunction(() => /runs in this tab: its 986 MB are fetched once/.test(document.getElementById("agent-status").textContent));
+      assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, [{ model: "qwen2.5-coder-1.5b-instruct", provider: "local", secret: null, providerClass: "local" }]);
       // Publishing: an IPFS node that is not loopback over plain HTTP is refused; a loopback one is kept, then dropped.
       await page.fill("#agent-ipfs-api", "http://ipfs.example:5001");
       await page.click("#agent-ipfs-form button[type=submit]");
@@ -144,14 +151,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const redrawn = await page.evaluate(async () => {
         const { SURFACES } = await import("./ui-surfaces.mjs");
         const { applyPatch } = await import("./surface.mjs");
-        const next = applyPatch(SURFACES.AiSettingsSurface, [{ set: "intro", field: "text", value: "Changed by the model." }, ...["customize", "mcp-title", "agent-mcp-form", "mcp-list", "web-title", "agent-web-form", "web-list", "search-title", "agent-search-form"].reverse().map((id) => ({ move: id, parent: "settings", after: "bridge" }))]);
+        const next = applyPatch(SURFACES.AiSettingsSurface, [{ set: "intro", field: "text", value: "Changed by the model." }, ...["customize", "mcp-title", "agent-mcp-form", "mcp-list", "plugins-title", "plugins-about", "agent-plugin-actions", "plugin-list", "skills-title", "skills-about", "agent-skill-search", "skill-results", "skill-list", "web-title", "agent-web-form", "web-list", "search-title", "agent-search-form"].reverse().map((id) => ({ move: id, parent: "settings", after: "bridge" }))]);
         const drawn = globalThis.panel.surface(next);
         return { drawn, intro: document.querySelector('[data-surface-id="intro"]').textContent, headings: [...document.querySelectorAll("#root h2")].map((n) => n.textContent), titles: [...document.querySelectorAll("#root h2, #root h3")].map((n) => n.textContent).join(" | "), order: JSON.stringify([...document.querySelectorAll("#root [data-surface-id]")].map((n) => n.getAttribute("data-surface-id"))) === JSON.stringify(next.map((e) => e.id)), value: document.getElementById("agent-model-id").value, focused: document.activeElement?.id };
       });
       assert.equal(redrawn.intro, "Changed by the model.");
       assert.deepEqual(redrawn.headings, ["Agents", "Customize", "Models", "Publishing"]);
       assert.ok(redrawn.order, "the page's elements are in the model's order");
-      assert.match(redrawn.titles, /^Agents \| Approvals and execution \| (Outside agents \| )?Customize \| MCP servers \| Web pages \| Web search \| Models \| Keys \| Models \| Publishing$/);
+      assert.match(redrawn.titles, /^Agents \| Approvals and execution \| (Outside agents \| )?Customize \| MCP servers \| Plugins \| Skills \| Web pages \| Web search \| Models \| Keys \| Models \| Publishing$/);
       assert.equal(redrawn.value, "half-typed");
       assert.equal(redrawn.focused, "agent-model-id");
       assert.equal(redrawn.drawn.created, 0, "nothing made again: the screen was changed in place");

@@ -176,8 +176,8 @@ theorems = ["HolospacePolicyProofs.policyInv001Holds", "HolospacePolicyProofs.po
 id = "HK-34"
 level = "build"
 suite = "holospace"
-statement = "A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here"
-theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds"]
+statement = "A task is delegated only to the person's devices, a peer they granted, or a helper in this tab, with grants no wider than the delegator's; a capsule and its result are signed and have an expiry; a result is kept only as a branch, and a peer's or a helper's only once checked here"
+theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds", "HolospaceDelegateProofs.delegateInv010Holds", "HolospaceDelegateProofs.delegateInv011Holds", "HolospaceDelegateProofs.delegateInv012Holds", "HolospaceDelegateProofs.delegateInv013Holds", "HolospaceDelegateProofs.delegateInv014Holds", "HolospaceDelegateProofs.delegateInv015Holds"]
 
 [[id]]
 id = "HK-64"
@@ -234,6 +234,140 @@ level = "build"
 suite = "holospace"
 statement = "A change that can be undone goes ahead at once; one that cannot waits for the person's fresh yes, with the host's own checks passed and a way that can be undone offered first; an agent never changes the frozen core"
 theorems = ["HolospaceDoorProofs.doorInv001Holds", "HolospaceDoorProofs.doorInv002Holds", "HolospaceDoorProofs.doorInv003Holds", "HolospaceDoorProofs.doorInv004Holds", "HolospaceDoorProofs.doorInv005Holds", "HolospaceDoorProofs.doorInv006Holds"]
+
+[[id]]
+id = "HK-79"
+level = "build"
+suite = "holospace"
+statement = "Nothing fetched, no model's reply and no hook extends the agent; a plugin loads only as a verified holo held to its label with the person's yes, a skill the agent learned only once it checks and builds and the person says yes, and nothing that reaches wider than the person's grant"
+theorems = ["HolospaceExtendProofs.extendInv001Holds", "HolospaceExtendProofs.extendInv002Holds", "HolospaceExtendProofs.extendInv003Holds", "HolospaceExtendProofs.extendInv004Holds", "HolospaceExtendProofs.extendInv005Holds", "HolospaceExtendProofs.extendInv006Holds", "HolospaceExtendProofs.extendInv007Holds", "HolospaceExtendProofs.extendInv008Holds", "HolospaceExtendProofs.extendInv009Holds", "HolospaceExtendProofs.extendInv010Holds", "HolospaceExtendProofs.extendInv011Holds"]
+
+[[id]]
+id = "HK-93"
+level = "build"
+suite = "holospace"
+statement = "A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent changes its own improver, and without the person's yes only when self-improvement is on and it measured better"
+theorems = ["HolospaceImproveProofs.improveInv001Holds", "HolospaceImproveProofs.improveInv002Holds", "HolospaceImproveProofs.improveInv003Holds", "HolospaceImproveProofs.improveInv004Holds", "HolospaceImproveProofs.improveInv005Holds", "HolospaceImproveProofs.improveInv006Holds", "HolospaceImproveProofs.improveInv007Holds", "HolospaceImproveProofs.improveInv008Holds", "HolospaceImproveProofs.improveInv009Holds"]
+
+[[id]]
+id = "HK-96"
+level = "build"
+suite = "holospace"
+statement = "A named agent is made, renamed, pinned or deleted only as the roster allows: it never holds more than Q does, Q itself is never renamed or deleted, no two agents share a name, and only the person, with a fresh yes, deletes an agent or changes what it may hold"
+theorems = ["HolospaceRosterProofs.rosterInv001Holds", "HolospaceRosterProofs.rosterInv002Holds", "HolospaceRosterProofs.rosterInv003Holds", "HolospaceRosterProofs.rosterInv004Holds", "HolospaceRosterProofs.rosterInv005Holds", "HolospaceRosterProofs.rosterInv006Holds", "HolospaceRosterProofs.rosterInv007Holds", "HolospaceRosterProofs.rosterInv008Holds", "HolospaceRosterProofs.rosterInv009Holds", "HolospaceRosterProofs.rosterInv010Holds", "HolospaceRosterProofs.rosterInv011Holds", "HolospaceRosterProofs.rosterInv012Holds", "HolospaceRosterProofs.rosterInv013Holds", "HolospaceRosterProofs.rosterInv014Holds", "HolospaceRosterProofs.rosterInv015Holds", "HolospaceRosterProofs.rosterInv016Holds", "HolospaceRosterProofs.rosterInv017Holds", "HolospaceRosterProofs.rosterInv018Holds", "HolospaceRosterProofs.rosterInv019Holds", "HolospaceRosterProofs.rosterInv020Holds"]
+
+[[id]]
+id = "HK-961"
+level = "build"
+suite = "holospace"
+statement = "A rename, a deletion or a change of grants aimed at Q itself is refused"
+theorems = ["HolospaceRosterProofs.rosterInv001Holds", "HolospaceRosterProofs.rosterInv002Holds", "HolospaceRosterProofs.rosterInv003Holds", "HolospaceRosterProofs.rosterInv004Holds", "HolospaceRosterProofs.rosterInv005Holds", "HolospaceRosterProofs.rosterInv006Holds", "HolospaceRosterProofs.rosterInv007Holds", "HolospaceRosterProofs.rosterInv008Holds", "HolospaceRosterProofs.rosterInv009Holds", "HolospaceRosterProofs.rosterInv010Holds", "HolospaceRosterProofs.rosterInv011Holds", "HolospaceRosterProofs.rosterInv012Holds", "HolospaceRosterProofs.rosterInv013Holds", "HolospaceRosterProofs.rosterInv014Holds", "HolospaceRosterProofs.rosterInv015Holds", "HolospaceRosterProofs.rosterInv016Holds", "HolospaceRosterProofs.rosterInv017Holds", "HolospaceRosterProofs.rosterInv018Holds", "HolospaceRosterProofs.rosterInv019Holds", "HolospaceRosterProofs.rosterInv020Holds"]
+failure = "primary"
+negative = "HK-96"
+
+[[id]]
+id = "HK-962"
+level = "build"
+suite = "holospace"
+statement = "A change to an agent that does not exist is refused"
+theorems = ["HolospaceRosterProofs.rosterInv001Holds", "HolospaceRosterProofs.rosterInv002Holds", "HolospaceRosterProofs.rosterInv003Holds", "HolospaceRosterProofs.rosterInv004Holds", "HolospaceRosterProofs.rosterInv005Holds", "HolospaceRosterProofs.rosterInv006Holds", "HolospaceRosterProofs.rosterInv007Holds", "HolospaceRosterProofs.rosterInv008Holds", "HolospaceRosterProofs.rosterInv009Holds", "HolospaceRosterProofs.rosterInv010Holds", "HolospaceRosterProofs.rosterInv011Holds", "HolospaceRosterProofs.rosterInv012Holds", "HolospaceRosterProofs.rosterInv013Holds", "HolospaceRosterProofs.rosterInv014Holds", "HolospaceRosterProofs.rosterInv015Holds", "HolospaceRosterProofs.rosterInv016Holds", "HolospaceRosterProofs.rosterInv017Holds", "HolospaceRosterProofs.rosterInv018Holds", "HolospaceRosterProofs.rosterInv019Holds", "HolospaceRosterProofs.rosterInv020Holds"]
+failure = "missing"
+negative = "HK-96"
+
+[[id]]
+id = "HK-963"
+level = "build"
+suite = "holospace"
+statement = "A name another agent already has is refused"
+theorems = ["HolospaceRosterProofs.rosterInv001Holds", "HolospaceRosterProofs.rosterInv002Holds", "HolospaceRosterProofs.rosterInv003Holds", "HolospaceRosterProofs.rosterInv004Holds", "HolospaceRosterProofs.rosterInv005Holds", "HolospaceRosterProofs.rosterInv006Holds", "HolospaceRosterProofs.rosterInv007Holds", "HolospaceRosterProofs.rosterInv008Holds", "HolospaceRosterProofs.rosterInv009Holds", "HolospaceRosterProofs.rosterInv010Holds", "HolospaceRosterProofs.rosterInv011Holds", "HolospaceRosterProofs.rosterInv012Holds", "HolospaceRosterProofs.rosterInv013Holds", "HolospaceRosterProofs.rosterInv014Holds", "HolospaceRosterProofs.rosterInv015Holds", "HolospaceRosterProofs.rosterInv016Holds", "HolospaceRosterProofs.rosterInv017Holds", "HolospaceRosterProofs.rosterInv018Holds", "HolospaceRosterProofs.rosterInv019Holds", "HolospaceRosterProofs.rosterInv020Holds"]
+failure = "taken"
+negative = "HK-96"
+
+[[id]]
+id = "HK-964"
+level = "build"
+suite = "holospace"
+statement = "A name that is not a name is refused"
+theorems = ["HolospaceRosterProofs.rosterInv001Holds", "HolospaceRosterProofs.rosterInv002Holds", "HolospaceRosterProofs.rosterInv003Holds", "HolospaceRosterProofs.rosterInv004Holds", "HolospaceRosterProofs.rosterInv005Holds", "HolospaceRosterProofs.rosterInv006Holds", "HolospaceRosterProofs.rosterInv007Holds", "HolospaceRosterProofs.rosterInv008Holds", "HolospaceRosterProofs.rosterInv009Holds", "HolospaceRosterProofs.rosterInv010Holds", "HolospaceRosterProofs.rosterInv011Holds", "HolospaceRosterProofs.rosterInv012Holds", "HolospaceRosterProofs.rosterInv013Holds", "HolospaceRosterProofs.rosterInv014Holds", "HolospaceRosterProofs.rosterInv015Holds", "HolospaceRosterProofs.rosterInv016Holds", "HolospaceRosterProofs.rosterInv017Holds", "HolospaceRosterProofs.rosterInv018Holds", "HolospaceRosterProofs.rosterInv019Holds", "HolospaceRosterProofs.rosterInv020Holds"]
+failure = "malformed"
+negative = "HK-96"
+
+[[id]]
+id = "HK-965"
+level = "build"
+suite = "holospace"
+statement = "An agent asked to hold more than Q holds is refused"
+theorems = ["HolospaceRosterProofs.rosterInv001Holds", "HolospaceRosterProofs.rosterInv002Holds", "HolospaceRosterProofs.rosterInv003Holds", "HolospaceRosterProofs.rosterInv004Holds", "HolospaceRosterProofs.rosterInv005Holds", "HolospaceRosterProofs.rosterInv006Holds", "HolospaceRosterProofs.rosterInv007Holds", "HolospaceRosterProofs.rosterInv008Holds", "HolospaceRosterProofs.rosterInv009Holds", "HolospaceRosterProofs.rosterInv010Holds", "HolospaceRosterProofs.rosterInv011Holds", "HolospaceRosterProofs.rosterInv012Holds", "HolospaceRosterProofs.rosterInv013Holds", "HolospaceRosterProofs.rosterInv014Holds", "HolospaceRosterProofs.rosterInv015Holds", "HolospaceRosterProofs.rosterInv016Holds", "HolospaceRosterProofs.rosterInv017Holds", "HolospaceRosterProofs.rosterInv018Holds", "HolospaceRosterProofs.rosterInv019Holds", "HolospaceRosterProofs.rosterInv020Holds"]
+failure = "wider"
+negative = "HK-96"
+
+[[id]]
+id = "HK-966"
+level = "build"
+suite = "holospace"
+statement = "An agent's own attempt to delete an agent or change what one may hold is refused"
+theorems = ["HolospaceRosterProofs.rosterInv001Holds", "HolospaceRosterProofs.rosterInv002Holds", "HolospaceRosterProofs.rosterInv003Holds", "HolospaceRosterProofs.rosterInv004Holds", "HolospaceRosterProofs.rosterInv005Holds", "HolospaceRosterProofs.rosterInv006Holds", "HolospaceRosterProofs.rosterInv007Holds", "HolospaceRosterProofs.rosterInv008Holds", "HolospaceRosterProofs.rosterInv009Holds", "HolospaceRosterProofs.rosterInv010Holds", "HolospaceRosterProofs.rosterInv011Holds", "HolospaceRosterProofs.rosterInv012Holds", "HolospaceRosterProofs.rosterInv013Holds", "HolospaceRosterProofs.rosterInv014Holds", "HolospaceRosterProofs.rosterInv015Holds", "HolospaceRosterProofs.rosterInv016Holds", "HolospaceRosterProofs.rosterInv017Holds", "HolospaceRosterProofs.rosterInv018Holds", "HolospaceRosterProofs.rosterInv019Holds", "HolospaceRosterProofs.rosterInv020Holds"]
+failure = "owner"
+negative = "HK-96"
+
+[[id]]
+id = "HK-97"
+level = "build"
+suite = "holospace"
+statement = "The person's input always takes a terminal or a View, an agent's input is accepted only while the agent holds it, and only the person hands it back: from the person taking it until they hand it back, no agent input is accepted"
+theorems = ["HolospaceHoldProofs.holdInitialHolds", "HolospaceHoldProofs.holdInputKeepsHolds", "HolospaceHoldProofs.holdTakeKeepsHolds", "HolospaceHoldProofs.holdHandbackKeepsHolds", "HolospaceHoldProofs.holdPersonWinsHolds", "HolospaceHoldProofs.holdAgentNeverTakesHolds", "HolospaceHoldProofs.holdHandbackIsThePersonsHolds"]
+
+[[id]]
+id = "HK-971"
+level = "build"
+suite = "holospace"
+statement = "An agent's input or take-over while the person holds the input is refused, and says to wait for the hand back"
+theorems = ["HolospaceHoldProofs.holdInitialHolds", "HolospaceHoldProofs.holdInputKeepsHolds", "HolospaceHoldProofs.holdTakeKeepsHolds", "HolospaceHoldProofs.holdHandbackKeepsHolds", "HolospaceHoldProofs.holdPersonWinsHolds", "HolospaceHoldProofs.holdAgentNeverTakesHolds", "HolospaceHoldProofs.holdHandbackIsThePersonsHolds"]
+failure = "held: the person holds the input; wait for the hand back"
+negative = "HK-97"
+
+[[id]]
+id = "HK-972"
+level = "build"
+suite = "holospace"
+statement = "An agent's hand-back is refused: only the person hands the input back"
+theorems = ["HolospaceHoldProofs.holdInitialHolds", "HolospaceHoldProofs.holdInputKeepsHolds", "HolospaceHoldProofs.holdTakeKeepsHolds", "HolospaceHoldProofs.holdHandbackKeepsHolds", "HolospaceHoldProofs.holdPersonWinsHolds", "HolospaceHoldProofs.holdAgentNeverTakesHolds", "HolospaceHoldProofs.holdHandbackIsThePersonsHolds"]
+failure = "refused: only the person hands the input back"
+negative = "HK-97"
+
+[[id]]
+id = "HK-98"
+level = "build"
+suite = "holospace"
+statement = "What is spent in a day never passes the person's limit and the helpers running never pass the cap: a spend is allowed only when it fits what is left, a start only while a slot is free, and both hold from an empty day through every spend, start and finish"
+theorems = ["HolospaceBudgetProofs.budgetInitialHolds", "HolospaceBudgetProofs.budgetSpendKeepsHolds", "HolospaceBudgetProofs.budgetStartKeepsHolds", "HolospaceBudgetProofs.budgetFinishKeepsHolds", "HolospaceBudgetProofs.budgetNeverOverspendsHolds", "HolospaceBudgetProofs.budgetNeverPastTheCapHolds"]
+
+[[id]]
+id = "HK-981"
+level = "build"
+suite = "holospace"
+statement = "A model call that does not fit what is left of the day's budget is refused, and says where the budget is raised"
+theorems = ["HolospaceBudgetProofs.budgetInitialHolds", "HolospaceBudgetProofs.budgetSpendKeepsHolds", "HolospaceBudgetProofs.budgetStartKeepsHolds", "HolospaceBudgetProofs.budgetFinishKeepsHolds", "HolospaceBudgetProofs.budgetNeverOverspendsHolds", "HolospaceBudgetProofs.budgetNeverPastTheCapHolds"]
+failure = "over: today's budget is spent; raise it in AI settings"
+negative = "HK-98"
+
+[[id]]
+id = "HK-982"
+level = "build"
+suite = "holospace"
+statement = "A helper or an agent's run is not started while as many run as the cap allows, and says to wait"
+theorems = ["HolospaceBudgetProofs.budgetInitialHolds", "HolospaceBudgetProofs.budgetSpendKeepsHolds", "HolospaceBudgetProofs.budgetStartKeepsHolds", "HolospaceBudgetProofs.budgetFinishKeepsHolds", "HolospaceBudgetProofs.budgetNeverOverspendsHolds", "HolospaceBudgetProofs.budgetNeverPastTheCapHolds"]
+failure = "full: every helper slot is busy; wait for one to finish"
+negative = "HK-98"
+
+[[id]]
+id = "HK-983"
+level = "build"
+suite = "holospace"
+statement = "A finish with nothing running is refused"
+theorems = ["HolospaceBudgetProofs.budgetInitialHolds", "HolospaceBudgetProofs.budgetSpendKeepsHolds", "HolospaceBudgetProofs.budgetStartKeepsHolds", "HolospaceBudgetProofs.budgetFinishKeepsHolds", "HolospaceBudgetProofs.budgetNeverOverspendsHolds", "HolospaceBudgetProofs.budgetNeverPastTheCapHolds"]
+failure = "idle: no helper is running, so none can finish"
+negative = "HK-98"
 
 [[id]]
 id = "HK-94"

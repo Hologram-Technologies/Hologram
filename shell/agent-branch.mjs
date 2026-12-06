@@ -64,6 +64,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   const points = [];
   let projects = null;
 
+  /** The label of bytes a tree holds (8 MB of files are labelled in about 30 ms; a vfs hands out a copy at each read, so nothing is kept by the bytes). */
+  const labelKnown = (bytes) => { let label = known.get(bytes); if (label === undefined) { label = labelOf(bytes); known.set(bytes, label); } return label; };
   const full = (path) => {
     const base = root.replace(/\/$/, "");
     if (typeof path !== "string" || path.includes("\0") || path.split("/").some((p) => p === "..")) refuse("agent.path", `${JSON.stringify(path)} is not a path inside the workspace`);
@@ -91,7 +93,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
         : principal !== "agent" ? `the source word answered ${said} to ${principal} for ${rel}`
         : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads`
         : kind === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said}`
-        : kind === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex)`
+        : kind === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex). To register a capability the model proves, call prism.register`
         : kind === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)`
         : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
       refuse("agent.source", why, { answer: said });
@@ -123,7 +125,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   async function checkpoint(note = "") {
     const files = filesOf(vfs, root);
     const { label: tree, listing } = treeLabelOf(files, known);
-    for (const [path, bytes] of files) await store.putBlob(bytes);
+    for (const bytes of files.values()) await store.putBlob(bytes);
     const record = { schema: CHECKPOINT_SCHEMA, session, n: points.length, parent: points.length ? points[points.length - 1].label : null, base: base.label, tree, files: listing, note: String(note) };
     const { label } = await store.putBlob(enc.encode(canonical(record)));
     await store.setTag(repository, `cp-${points.length}`, label);
@@ -139,7 +141,10 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const record = JSON.parse(dec.decode(await store.getBlob(point.label)));
     projects = null;
     for (const path of filesOf(vfs, root).keys()) if (!(path in record.files)) vfs.fs.rm(full(path));
+    const now = filesOf(vfs, root);
     for (const [path, label] of Object.entries(record.files)) {
+      // A file that already is the one the checkpoint names (the same label) is left as it is: only what differs is read.
+      if (now.has(path) && labelKnown(now.get(path)) === label) continue;
       const bytes = await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`);
       const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
       if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
@@ -203,7 +208,12 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (record.schema !== LIVE_SCHEMA) refuse("agent.undo", `${label} is not a live tree kept by a promote`);
     for (const path of filesOf(live, root).keys()) if (!(path in record.files)) live.fs.rm(full(path));
     let restored = 0;
+    // Only a file that differs is read from the store: one whose bytes already have the label the record names is that
+    // file exactly, so an undo costs what the promote changed, not the size of the project (540 store reads for
+    // Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md).
+    const now = filesOf(live, root);
     for (const [path, blob] of Object.entries(record.files)) {
+      if (now.has(path) && labelKnown(now.get(path)) === blob) continue;
       const bytes = await store.getBlob(blob) ?? refuse("store.missing", `${blob} is not in the store`);
       const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
       if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });

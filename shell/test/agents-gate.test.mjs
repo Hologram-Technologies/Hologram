@@ -55,6 +55,14 @@ const CASES = {
   checkpoint: [{ note: "gate" }, (r) => assert.match(ok(r).label, /^blake3:/)],
   restore: [{ n: 0 }, (r) => assert.match(ok(r).label, /^blake3:/)],
   "agent.run": [{ goal: "say hello" }, refused("agent\\.model")], // no model granted: Q makes no call (D7)
+  // Helpers, skills, plugins and the catalogue (from main, #103 and #104): each answers an outside agent by name.
+  "agents.start": [{ role: "explorer", goal: "look" }, (r) => assert.match(ok(r).id, /^explorer-\d+$/)],
+  "agents.wait": [{}, (r) => assert.ok(Array.isArray(ok(r)))],
+  "agents.merge": [{ id: "nobody" }, (r) => assert.equal(r.json.error, "helpers.missing")],
+  "agents.discard": [{ id: "nobody" }, (r) => assert.equal(r.json.error, "helpers.missing")],
+  "skill.run": [{ name: "none" }, (r) => assert.equal(r.json.error, "skill.missing")],
+  "catalogue.search": [{ query: "lexlean" }, (r) => assert.match(r.text, /no catalogue/)], // not wired in an agent's runtime yet (8d)
+  "plugins.install": [{ holo: "none.holo" }, (r) => assert.match(r.text, /no plugins/)], // likewise
 };
 
 async function agent(options) {

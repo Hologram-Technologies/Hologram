@@ -25,7 +25,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai", "ai.undoPromote": "ai", "ai.snapshotLive": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.models": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai", "ai.trustProject": "ai",
+  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.models": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai", "ai.trustProject": "ai", "ai.helpers": "ai", "ai.learn": "ai", "ai.adopt": "ai", "ai.skills": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
@@ -198,6 +198,18 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();
     if (call === "ai.models") return typeof ai.models === "function" ? ai.models() : [];
+    // Q's helpers (agent-helpers.mjs): listed, and kept (merged into Q's branch) or undone (discarded) by the person.
+    if (call === "ai.helpers") {
+      if (!ai.helpers) return [];
+      const action = String(o.action ?? "list");
+      if (action === "merge") return ai.helpers.merge(String(o.id ?? ""));
+      if (action === "discard") return ai.helpers.discard(String(o.id ?? ""));
+      return ai.helpers.list();
+    }
+    // A skill from the last run that finished (skill.mjs): proposed on the person's "Save as skill", kept on their yes.
+    if (call === "ai.learn") return typeof ai.learnLast === "function" ? ai.learnLast(modelOf(o)) : refuse("ide.refused", "this session learns no skills");
+    if (call === "ai.adopt") return typeof ai.adoptLast === "function" ? ai.adoptLast({ consent: o.consent === true }) : refuse("ide.refused", "this session learns no skills");
+    if (call === "ai.skills") return typeof ai.skills === "function" ? (await ai.skills()).map((k) => ({ name: k.name, when: k.skill.when, path: k.path, adopted: k.adopted })) : [];
     // The AI settings are the shell's own page (keys are typed there and nowhere else): the editor may ask for them
     // to be shown, and is told whether they were. Nothing of them crosses this channel.
     if (call === "ai.settings") { if (typeof showSettings !== "function") refuse("ide.refused", "this holospace shows no AI settings"); showSettings(); return true; }
@@ -205,7 +217,8 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     // is; no model is called and nothing is written. A session with no checker says so.
     if (call === "ai.check") return typeof ai.check === "function" ? ai.check({ path: String(o.path ?? ""), text: typeof o.text === "string" ? o.text.slice(0, 1 << 20) : null }) : { checked: false, reason: "this holospace gave the editor no LexLean" };
     if (call === "ai.docs") return typeof ai.docs === "function" ? ai.docs() : [];
-    if (call === "ai.review") return ai.review.files();
+    // The review is of the agent's branch against the person's files as they are now (agent-host.mjs refresh).
+    if (call === "ai.review") { if (typeof ai.refresh === "function") await ai.refresh().catch(() => 0); return ai.review.files(); }
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
     if (call === "ai.hunk") return ai.review.act(String(o.path ?? ""), String(o.id ?? ""), String(o.action ?? ""), "person");
     if (call === "ai.file") return ai.review.file(String(o.path ?? ""), String(o.action ?? ""), "person");

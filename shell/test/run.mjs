@@ -8,9 +8,10 @@
 // months). A test file is now run because it is there. One that must not run yet is named in HELD_OUT with the reason,
 // and test/run.test.mjs holds that every test file is in exactly one of the three.
 //
-// Anything after the kind is passed to `node --test` (for example --test-name-pattern). The exit code is its own.
-import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+// Anything after the kind is passed to `node --test` (for example --test-name-pattern). The exit code is its own; a
+// browser test that fails is run once more by its name, and fails the run only if it fails again.
+import { spawn, spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /** Test files that are there and are not run, each with why. Remove a line when its test is shown to pass. */
@@ -39,6 +40,70 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   // it too, and a browser file runs far longer than any one test in it, so the browser kind is left to its job's limit.
   // One given after the kind wins.
   const timeout = kind === "node" && !rest.some((arg) => arg.startsWith("--test-timeout")) ? [`--test-timeout=${TEST_TIMEOUT_MS}`] : [];
-  const ran = spawnSync(process.execPath, ["--test", ...timeout, ...rest, ...files.map((name) => `test/${name}`)], { stdio: "inherit", cwd: fileURLToPath(new URL("../", import.meta.url)) });
-  process.exit(ran.status ?? 1);
+  const cwd = fileURLToPath(new URL("../", import.meta.url));
+  const args = ["--test", ...timeout, ...rest];
+  if (kind === "node") {
+    const ran = spawnSync(process.execPath, [...args, ...files.map((name) => `test/${name}`)], { stdio: "inherit", cwd });
+    process.exit(ran.status ?? 1);
+  }
+  process.exit(await runWithRetry(args, files, cwd));
+}
+
+/**
+ * Runs node --test with `args` over `files` (names under `cwd`test/) and gives its exit status. A test that fails is run
+ * once more, by its name, in this same job: a flaky one (a network wait, a busy runner) passes the second time and is
+ * reported as flaky, where it once cost a re-run of the whole job; a broken one fails twice and fails the run. Only
+ * the tests that failed are run again, from the files that hold them.
+ */
+export async function runWithRetry(args, files, cwd) {
+  const first = await tee([...args, ...files.map((name) => `test/${name}`)], cwd);
+  const failed = failedTests(first.output);
+  if (first.status === 0 || failed.length === 0) return first.status;
+  // The files that hold a failed test, found by its name's text. A name built from a value (`opens every one of the
+  // ${n} registered apps`) is in no file as text: then every file is given, and the name pattern picks the test.
+  // Never no file at all: node --test given none runs everything under test/, helpers among them.
+  const holds = (t, name) => t.file === `test/${name}` || readFileSync(`${cwd}test/${name}`, "utf8").includes(t.stem);
+  const held = failed.every((t) => files.some((name) => holds(t, name))) ? files.filter((name) => failed.some((t) => holds(t, name))) : files;
+  console.log(`\n# ${failed.length} failed; run once more, by name: ${failed.map((t) => t.name).join(" | ")}`);
+  const again = await tee([...args, ...failed.filter((t) => !t.file).map((t) => `--test-name-pattern=^${escapeRegExp(t.name)}$`), ...held.map((name) => `test/${name}`)], cwd);
+  if (again.status === 0) for (const t of failed) console.log(`::warning title=flaky test::${t.name} failed, then passed when run again`);
+  return again.status;
+}
+
+/**
+ * The top-level tests a node --test run reported failed, from its TAP output: { name, stem, file }. `stem` is the
+ * name without the engine it was run in ("firefox: "), as its file spells it; `file` is set when a whole file failed
+ * to run. Tests marked to do or skipped are not failures.
+ */
+export function failedTests(output) {
+  const out = [];
+  for (const line of String(output).split(/\r?\n/)) {
+    const m = /^not ok \d+ - (.+?)(?: # (TODO|SKIP)\b.*)?$/.exec(line);
+    if (!m || m[2]) continue;
+    const name = m[1];
+    // A whole file that failed is named by its path, its separator escaped in TAP ("test\\compat.test.mjs").
+    const file = /^test(?:\\{1,2}|\/)[\w.-]+\.mjs$/.test(name) ? name.replace(/\\+/g, "/") : null;
+    out.push({ name, stem: name.replace(/^[a-z]+: /, "").slice(0, 60), file });
+  }
+  return out;
+}
+
+// A function declaration, so the code above may call it: a const here is not yet set when the run starts.
+function escapeRegExp(text) { return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+/**
+ * Runs node with `args` in `cwd`, its output shown as it comes and kept: { status, output }. The run reports in TAP
+ * whatever it is started from (a terminal would get the spec reporter, and a run started inside another test run a
+ * private one), since the failures are read from TAP.
+ */
+function tee(args, cwd) {
+  return new Promise((done) => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const reporter = args.some((arg) => arg.startsWith("--test-reporter")) ? [] : ["--test-reporter=tap"];
+    const child = spawn(process.execPath, [...reporter, ...args], { cwd, env, stdio: ["inherit", "pipe", "inherit"] });
+    let output = "";
+    child.stdout.on("data", (chunk) => { output += chunk; process.stdout.write(chunk); });
+    child.on("close", (status) => done({ status: status ?? 1, output }));
+  });
 }

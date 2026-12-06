@@ -15,6 +15,7 @@ import { githubTarget } from "./prism-github.mjs";
 import { BRIDGE_PORT } from "./agent-bridge.mjs";
 import { renderSurface } from "./surface-render.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
+import { LOCAL_CHAT } from "./agent-local-chat.mjs";
 import { labelOf } from "./store.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 export { bridgeLink } from "./agent-bridge.mjs";
@@ -30,7 +31,14 @@ export const PROVIDERS = Object.freeze({
   openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
   gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
   featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] },
+  // The model that runs in this tab (agent-local-chat.mjs): no key, no host; granting it is the yes to fetch it once.
+  local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model] },
 });
+/** The provider whose key this plainly is, by the prefix each writes its keys with, or null where it is not plain. */
+const KEY_PREFIXES = Object.freeze([["anthropic", /^sk-ant-/], ["featherless", /^rc_[0-9a-f]{16,}$/], ["gemini", /^AIza/], ["openai", /^sk-proj-/]]);
+export const keyOwner = (key) => KEY_PREFIXES.find(([, shape]) => shape.test(String(key).trim()))?.[0] ?? null;
+/** The providers a key is sealed for: every one but the model in the tab, which needs none. */
+export const KEYED = Object.freeze(Object.keys(PROVIDERS).filter((name) => !PROVIDERS[name].local));
 const CLASSES = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 /** Cursor's run modes, by the names the exec word takes (agent-grants.mjs holds the setting to these four). */
 const RUN_MODES = [["ask", "only when you say Run"], ["allowlist", "at once when listed below; else ask"], ["auto", "at once while off the network; else ask"], ["everything", "at once, always"]];
@@ -56,7 +64,7 @@ const nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g
  * holospace's κ the settings are for. `fetchTools(server)` is how a remote server is reached (remoteMcp over the
  * vault by default). Gives { settings(), refresh() }.
  */
-export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null, surface = SURFACES.AiSettingsSurface }) {
+export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null, surface = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null }) {
   let settings = (await readSettings(store, space)) ?? structuredClone(EMPTY);
   // The screen and its forms are Hologram's interface model (ui/app/src/AiSettingsSurface.lex.tex, projected into
   // ui-surfaces.mjs): words, sections in Cursor's order (Agents, Models, Customize, as the installed app showed them on
@@ -70,6 +78,8 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   const status = el("p", { id: "agent-status", role: "status" });
   const tell = (text) => { status.textContent = text; };
   const save = async (next, said) => {
+    // The plugins' records are the registry's (it writes them as each is added or removed): a save here keeps them.
+    if (plugins) next = { ...next, plugins: plugins.records().map((r) => ({ label: r.label, name: r.name, consent: true })) };
     try { await writeSettings(store, space, next); settings = next; tell(said); paint(); } catch (error) { tell(`Not saved: ${error?.message ?? error}`); }
   };
   const keyList = el("ul", { id: "agent-keys" });
@@ -78,6 +88,29 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   const mcpList = el("div", { id: "agent-mcp" });
   const webList = el("ul", { id: "agent-web" });
   const ipfsNow = el("p", { id: "agent-ipfs-now" });
+  // Plugins (agent-plugins.mjs): each a proved Prism app; installing it is its proof, what it asks for, and the
+  // person's yes, which pressing Add is. The list says what each offers, and Remove forgets it.
+  const pluginList = el("ul", { id: "agent-plugins" });
+  // Skills (agent-catalogue.mjs): one search over Skillz and the Hermes Agent marketplace; each result says where it
+  // runs, and a skill that runs here is added in one click (pinned, held to its blob, kept as the extend word answers).
+  const skillResults = el("ul", { id: "agent-skill-results" });
+  const skillList = el("ul", { id: "agent-skills" });
+  const paintSkills = () => skillList.replaceChildren(...(settings.skills ?? []).map((k) => el("li", {}, el("span", { text: `${k.name}: ${k.description ?? ""} (${k.repo} at ${k.commit.slice(0, 7)})` }),
+    el("button", { type: "button", text: "Remove", "data-skill": k.name, on: { click: () => save({ ...settings, skills: (settings.skills ?? []).filter((x) => x.name !== k.name) }, `${k.name} removed: Q no longer reads it.`) } }))));
+  const pluginFile = el("input", { type: "file", accept: ".holo", id: "agent-plugin-file", hidden: true, on: { change: async () => { const f = pluginFile.files?.[0]; pluginFile.value = ""; if (f) await installPlugin(new Uint8Array(await f.arrayBuffer()), f.name); } } });
+  const installPlugin = async (bytes, name) => {
+    if (!plugins) return tell("Plugins are not open on this page.");
+    tell(`Checking ${name}: it must verify, with every vector replayed…`);
+    const out = await plugins.install(bytes, { origin: "user", consent: true }).catch((error) => ({ answer: "refuse", why: String(error?.message ?? error) }));
+    if (out.answer === "load") tell(`${out.manifest.name} is installed: ${out.manifest.tools.map((t) => `${t.name} (${t.class})`).join(", ")}. Q may call them from its next request.`);
+    else tell(`Not installed (the extend word answered ${out.answer})${out.why ? `: ${out.why}` : ""}.`);
+    await paintPlugins();
+  };
+  const paintPlugins = async () => {
+    const list = plugins ? await plugins.list() : [];
+    pluginList.replaceChildren(...list.map((p) => el("li", {}, el("span", { text: p.manifest ? `${p.name}: ${p.manifest.tools.map((t) => `${t.name} (${t.class})`).join(", ")}` : `${p.name}: ${p.error}` }),
+      el("button", { type: "button", text: "Remove", "data-plugin": p.name, on: { click: async () => { await plugins.remove(p.label); tell(`${p.name} removed: Q no longer has its tools.`); await paintPlugins(); } } }))));
+  };
   let nextKey = null;
 
   // Choosing a provider offers its models and picks the key kept under its name, when there is one: as Cursor's
@@ -87,6 +120,8 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
     $("agent-model-id")?.setAttribute("placeholder", p.models[0] ?? "model name");
     if ((settings.secrets ?? []).includes(value("agent-model-provider")) && $("agent-model-key")) $("agent-model-key").value = value("agent-model-provider");
+    // The model in the tab is one model, with no key and no provider class to choose.
+    if (p.local && $("agent-model-id")) $("agent-model-id").value = p.models[0];
   };
 
   const submit = {
@@ -97,6 +132,11 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       const typed = value("agent-key-value");
       $("agent-key-value").value = ""; // the key leaves the page's field at once, whatever happens next
       if (!typed) return tell("Not kept: no key was typed.");
+      // A key that is plainly another provider's (each writes its keys with a prefix of its own) is not sealed for this
+      // one, where it would be sent to the wrong host and never work. Found in the built-in browser: a Featherless key
+      // pasted while the form still said Anthropic was sealed as "anthropic".
+      const owner = keyOwner(typed);
+      if (owner && owner !== provider) return tell(`Not kept: that looks like a ${PROVIDERS[owner].label} key, and the provider chosen is ${p.label}. Choose ${PROVIDERS[owner].label} and paste it again.`);
       try {
         await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed });
         // The model form turns to the provider just keyed, so its models are offered next.
@@ -107,6 +147,12 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     // Models: which may be called, through which key, at which provider class.
     "agent-model-form": async () => {
       const model = value("agent-model-id").trim();
+      if (PROVIDERS[value("agent-model-provider")]?.local) {
+        const others = settings.models.filter((m) => m.model !== LOCAL_CHAT.model);
+        await save({ ...settings, models: [{ model: LOCAL_CHAT.model, provider: "local", secret: null, providerClass: "local" }, ...others] }, `${LOCAL_CHAT.name} runs in this tab: its ${Math.round(LOCAL_CHAT.size / 1e6)} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.`);
+        $("agent-model-id").value = "";
+        return;
+      }
       if (!model || !value("agent-model-key")) return tell("Not granted: a model needs its name and a key.");
       const others = settings.models.filter((m) => m.model !== model);
       await save({ ...settings, models: [...others, { model, provider: value("agent-model-provider"), secret: value("agent-model-key"), providerClass: value("agent-model-class") }] }, `${model} may be called in this holospace.`);
@@ -114,10 +160,24 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     },
     // What the agent may do, how its commands run (Cursor's run modes; the exec word decides each command), what leaves
     // the tab, and how much a day.
+    "agent-skill-search": async () => {
+      if (!catalogue) return tell("The catalogue is not open on this page.");
+      const found = await catalogue.search(value("agent-skill-query"));
+      if (!found.length) tell("Nothing in Skillz or the Hermes marketplace fits those words.");
+      skillResults.replaceChildren(...found.map((r) => el("li", {}, el("span", { text: `${r.kind} · ${r.title}: ${r.does} — ${r.where} (${r.source}, ${r.licence})` }),
+        r.kind === "skill" && r.runs === "tab" && !(settings.skills ?? []).some((k) => k.name === r.name)
+          ? el("button", { type: "button", text: "Add", "data-add": r.name, on: { click: async () => {
+            tell(`Fetching ${r.name} at its pinned version…`);
+            const out = await addSkill(r.name).catch((error) => ({ answer: "refuse", why: String(error?.message ?? error) }));
+            if (out.answer !== "load") return tell(`Not added (${out.answer})${out.why ? `: ${out.why}` : ""}.`);
+            await save({ ...settings, skills: [...(settings.skills ?? []).filter((k) => k.name !== out.skill.name), out.skill] }, `${out.skill.name} is added: Q reads it when a request fits it.`);
+          } } })
+          : null)));
+    },
     "agent-limits": async () => {
       const perDay = Number(value("agent-budget"));
       const names = value("agent-allowlist").split(/[\s,]+/).filter(Boolean);
-      await save({ ...settings, privacy: value("agent-privacy"), allowed: value("agent-allowed"), runMode: value("agent-run-mode"), allowlist: names, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
+      await save({ ...settings, privacy: value("agent-privacy"), allowed: value("agent-allowed"), runMode: value("agent-run-mode"), selfImprove: value("agent-self-improve") === "on", allowlist: names, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
     },
     // Remote MCP servers: the host granted with no key, each tool classed by the person; an unclassed tool is refused.
     "agent-mcp-form": async () => {
@@ -179,6 +239,8 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   };
   // A button's request line, as the model wrote it.
   const requests = {
+    "plugins add": () => pluginFile.click(),
+    "plugins add surface-kit": async () => { if (!kit) return tell("surface-kit is not offered on this page."); await installPlugin(new Uint8Array(await kit()), "surface-kit"); },
     "publishing stop": () => { const { publish, ...rest } = settings; return save(rest, "share hands the holo over as a file again; nothing is published."); },
   };
   root.addEventListener("submit", (event) => {
@@ -210,10 +272,12 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       if (nextKey && held.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
       nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
-    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
+    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: m.provider === "local" ? `${m.model} (in this tab, no key, nothing leaves this device)` : `${m.model} (${PROVIDERS[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
     const set = (id, v) => { if ($(id)) $(id).value = v; };
     set("agent-ipfs-api", settings.publish?.ipfs ?? "");
     ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : settings.publish?.github ? `share publishes to github:${settings.publish.github}.` : "share hands the holo over as a file: nowhere to publish is named.";
+    set("agent-self-improve", settings.selfImprove ? "on" : "off");
+    paintSkills();
     set("agent-privacy", settings.privacy); set("agent-allowed", settings.allowed); set("agent-budget", String(settings.budget.perDay));
     set("agent-run-mode", settings.runMode ?? "ask"); set("agent-allowlist", (settings.allowlist ?? []).join(" "));
     mcpList.replaceChildren(...settings.mcp.map((m) => el("fieldset", { "data-server": m.name }, el("legend", { text: `${m.name}: ${m.url}` }),
@@ -275,7 +339,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   ] : [];
 
   // What the model places and this module draws into: the regions of the screen.
-  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
+  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "skill-results": [skillResults], "skill-list": [skillList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
   const put = (elements) => {
     const drawn = renderSurface(root, elements, { onAction: (line) => requests[line]?.() });
     for (const [id, nodes] of Object.entries(mounts)) {
@@ -309,5 +373,6 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   };
   draw(surface);
   paint();
+  paintPlugins().catch(() => {});
   return Object.freeze({ settings: () => structuredClone(settings), refresh: paint, surface: draw });
 }

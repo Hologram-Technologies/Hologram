@@ -30,3 +30,6 @@ machine/release-kept/
 
 # A local copy of the boot app (home/app/.prism/site), for previewing the root; the site gets it from the build.
 /home/
+
+# Hologram's own model, published by content (self.mjs): derived from git at each build.
+/self/

@@ -55,7 +55,7 @@ export async function gitBlobId(bytes) {
  * caches files by their git ids. Gives { owner, repo, ref, commit, files: [[path, bytes, mode]], links: [[path,
  * target]], skipped: [{ path, reason }], fetched, fromStore, bytes, ms }; paths are relative to `path`.
  */
-export async function readRepository(source, { ref, path, token = null, store = null, fetch: f = globalThis.fetch.bind(globalThis), api = API, raw = RAW, concurrency = 16, limits = LIMITS } = {}) {
+export async function readRepository(source, { ref, path, token = null, store = null, fetch: f = globalThis.fetch.bind(globalThis), api = API, raw = RAW, concurrency = 16, limits = LIMITS, keep = null } = {}) {
   const started = Date.now();
   const named = parseSource(source);
   const where = { ...named, ref: ref ?? named.ref, path: String(path ?? named.path).replace(/^\/+|\/+$/g, "") };
@@ -83,6 +83,8 @@ export async function readRepository(source, { ref, path, token = null, store = 
     const at = entry.path.slice(prefix.length);
     if (entry.type === "commit") { skipped.push({ path: at, reason: "a submodule: not followed" }); continue; }
     if (entry.type !== "blob") continue;
+    // `keep(path, size)`: a part of the tree chosen by the caller (a repository's model, without its built files).
+    if (keep && !keep(at, entry.size ?? 0)) continue;
     total += entry.size ?? 0;
     files.push({ at, full: entry.path, sha: entry.sha, mode: entry.mode, size: entry.size ?? 0 });
   }
