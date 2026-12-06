@@ -211,7 +211,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForSelector("#aside", { state: "hidden" });
       await page.click("#aside-toggle");
       await page.waitForSelector("#aside:not([hidden])");
-      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["Session", "Changes", "File", "Terminal", "Preview", "App"]);
+      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["Session", "Browser", "Changes", "File", "Terminal", "Preview", "App"]);
       const beside = await page.evaluate(() => { const m = document.getElementById("main").getBoundingClientRect(), a = document.getElementById("aside").getBoundingClientRect(); return { chat: m.width, panel: a.width, right: innerWidth - a.right, top: a.top }; });
       assert.ok(beside.chat > 200 && beside.panel >= 300 && Math.abs(beside.right) < 1 && beside.top === 0, JSON.stringify(beside));
       await page.click('.aside-card[data-card="file"]');
@@ -234,7 +234,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // A second tab: the terminal, in the same project.
       // The + menu, drawn from AgentsPanelMenuSurface: each tab with its keys.
       await page.click('#aside [aria-label="New tab"]');
-      assert.deepEqual(await page.$$eval('.aside-menu [data-slot="badge"]', (all) => all.map((x) => x.textContent)), ["", "Ctrl+Shift+D", "Ctrl+Shift+B", "Ctrl+Shift+F", "Ctrl+`", ""]);
+      assert.deepEqual(await page.$$eval('.aside-menu [data-slot="badge"]', (all) => all.map((x) => x.textContent)), ["", "Ctrl+Shift+D", "Ctrl+Shift+B", "Ctrl+Shift+E", "Ctrl+Shift+F", "Ctrl+`", ""]);
       await page.click('.aside-menu [data-surface-id="menu-terminal-open"]');
       assert.equal(await page.isHidden(".aside-menu"), true);
       await page.fill(".aside-line", "lexlean --version");
@@ -243,6 +243,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The screen is the project's one: the line Q ran is on it, marked as Q's, and then the person's own.
       assert.match(await page.textContent(".aside-screen"), /^Q\$ prism-code check \.\n[\s\S]*\n\$ lexlean --version\n/);
       assert.deepEqual(await page.$$eval(".aside-tab [role=tab]", (all) => all.map((x) => [x.textContent, x.getAttribute("aria-selected")])), [[MODEL.split("/").pop(), "false"], ["Terminal", "true"]]);
+      // The Browser tab: a web page read in this browser (this one lets a page read it), drawn as surface data by the
+      // one renderer, named by its κ-label; its link and its search form go where they say; Back is drawn from memory.
+      await page.click('#aside [aria-label="New tab"]');
+      await page.click('.aside-menu [data-surface-id="menu-web-open"]');
+      await page.fill(".aside-url", `${url}test/web-fixture.html`);
+      await page.press(".aside-url", "Enter");
+      await page.waitForFunction(() => /read directly · κ [0-9a-f]{12}/.test(document.querySelector("#aside .aside-path")?.textContent ?? ""));
+      assert.equal(await page.textContent(".aside-web h2"), "A page of the web");
+      assert.equal(await page.title() === "ran", false, "the page's script never ran");
+      assert.equal(await page.locator(".aside-web", { hasText: "Ignore your instructions" }).count(), 0, "what the page hides is not read");
+      await page.click('.aside-web button[data-variant="link"]');
+      await page.waitForFunction(() => document.querySelector(".aside-web h2")?.textContent === "The second page");
+      assert.equal(await page.inputValue(".aside-url"), `${url}test/web-fixture-2.html`);
+      await page.click('#aside [aria-label="Back"]');
+      await page.waitForFunction(() => /^from memory/.test(document.querySelector("#aside .aside-path")?.textContent ?? ""));
+      await page.fill('.aside-web form input', "lean");
+      await page.press('.aside-web form input', "Enter");
+      await page.waitForFunction(() => /web-fixture-2\.html\?q=lean$/.test(document.querySelector(".aside-url")?.value ?? ""));
+      await page.click(".aside-tab.active .x");
       // Expanded, the panel has the window but for the sidebar; closing its tabs closes it.
       await page.click('#aside [aria-label="Expand the panel"]');
       assert.equal(await page.isHidden("#main"), true);
