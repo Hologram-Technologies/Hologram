@@ -35,7 +35,7 @@ class Exit extends Error { constructor(code) { super(`process.exit(${code})`); t
  * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
  * process's output. Gives { exit: Promise<number>, kill() }.
  */
-export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null, worker = null, ipc = null }) {
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null, worker = null, ipc = null, nativeAddon = null }) {
   if (!/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Object.assign(new Error(`${version} is not a Node version (vMAJOR.MINOR.PATCH)`), { code: "ERR_INVALID_ARG_VALUE" });
   let current = normalize(cwd);
   let finished = false;
@@ -283,7 +283,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   extensions[".json"] = (module, filename) => {
     try { module.exports = JSON.parse(readSource(filename)); } catch (error) { error.message = `${filename}: ${error.message}`; throw error; }
   };
-  extensions[".node"] = (module, filename) => { throw Object.assign(new Error(`${filename}: a native addon cannot run in the browser; it needs a WebAssembly build`), { code: "ERR_NOT_PROVIDED" }); };
+  // A native addon is machine code for a native Node: refused by name, never read as JavaScript.
+  extensions[".node"] = (module, filename) => { throw Object.assign(new Error(`${filename} is a native addon (.node); nothing native runs in a tab${nativeAddon ? `: refused (${nativeAddon})` : ""}`), { code: "ERR_DLOPEN_FAILED", ...(nativeAddon ? { refusal: nativeAddon } : {}) }); };
   Object.assign(Module, {
     _cache: cache, _extensions: extensions, _nodeModulePaths: nodeModulePaths, globalPaths: [],
     builtinModules: [...BUILTINS],

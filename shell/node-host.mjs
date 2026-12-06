@@ -34,8 +34,12 @@ async function startWorker(entry, { stackSizeMb } = {}) {
  * answers). Gives { output, input, exit, kill, resize }, as @holospace/api's spawn gives: `output` is stdout and stderr
  * together, as a terminal shows them; `onOutput(fd, text)` hears each write with its stream as well. `onSpawn(spec,
  * { output(fd, text), exit(code), error(error) })` starts a child process and gives { input(text), end(), kill() }.
+ * `channel` ({ port, data }) is a MessagePort the process's host speaks to it on, with what it is told before it runs:
+ * the program finds both at globalThis[Symbol.for("holospace.channel")] (electron/main.cjs is one such program's
+ * module). `guard(path)` is asked before a change the process made is taken into the live tree: a refusal's name
+ * keeps it out, and the process is told so on stderr. `nativeAddon` names the refusal a require of a .node file gives.
  */
-export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onData = null, onSpawn = null, version, network = null, worker = null, ipc = false, onMessage = null, onDisconnect = null }) {
+export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onData = null, onSpawn = null, version, network = null, worker = null, ipc = false, onMessage = null, onDisconnect = null, channel = null, guard = null, nativeAddon = null }) {
   const port = await startWorker(entry, { stackSizeMb: worker?.stackSizeMb });
   live += 1;
   let ended = false;
@@ -93,7 +97,10 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
       const text = typeof data === "string" ? data : (decoders[message.output] ??= new TextDecoder()).decode(data, { stream: true });
       if (text) { onOutput?.(message.output, text); controller.enqueue(text.replace(/\n/g, "\r\n")); }
     }
-    else if (message.changes) for (const [path, state] of message.changes) { own.add(path); try { applyState(vfs, path, state); } catch (error) { own.delete(path); controller.enqueue(`node: the change to ${path} was not taken: ${error.message}\r\n`); } }
+    else if (message.changes) for (const [path, state] of message.changes) {
+      const refused = guard?.(path, state) ?? null;
+      if (refused) { const text = `node: the change to ${path} was not taken: refused (${refused})\n`; onData?.(2, text); onOutput?.(2, text); controller.enqueue(text.replace(/\n/g, "\r\n")); continue; }
+      own.add(path); try { applyState(vfs, path, state); } catch (error) { own.delete(path); controller.enqueue(`node: the change to ${path} was not taken: ${error.message}\r\n`); } }
     else if (message.spawn) {
       const { id, ...spec } = message.spawn;
       if (!onSpawn) { port.post({ childError: { id, message: `spawn ${spec.command} ENOENT: this process cannot start others here`, code: "ENOENT" } }); return; }
@@ -151,7 +158,8 @@ export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", ta
     else if (message.exit !== undefined) finish(message.exit);
     else if (message.ready) {
       // In a tab, the tree's files go as Blobs: shared with every other worker, read only when a process opens them.
-      port.post({ run: { snapshot: inBrowser() ? sharedSnapshot(vfs) : vfs.snapshot(), argv, env, cwd, root, table, ...(version ? { version } : {}), ...(worker ? { worker } : {}), ...(ipc ? { ipc: true } : {}), wasm: [...COMPILED] } }, worker?.port ? [worker.port] : []);
+      const transfer = [...(worker?.port ? [worker.port] : []), ...(channel?.port ? [channel.port] : [])];
+      port.post({ run: { snapshot: inBrowser() ? sharedSnapshot(vfs) : vfs.snapshot(), argv, env, cwd, root, table, ...(version ? { version } : {}), ...(worker ? { worker } : {}), ...(ipc ? { ipc: true } : {}), ...(channel ? { channel } : {}), ...(nativeAddon ? { nativeAddon } : {}), wasm: [...COMPILED] } }, transfer);
       started = true;
       for (const message of waiting.splice(0)) port.post(message);
       watcher = vfs.fs.watch("/", { recursive: true }, (_event, name) => {

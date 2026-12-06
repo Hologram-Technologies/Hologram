@@ -160,11 +160,32 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await page.inputValue("#start"), made.id, "the chat now belongs to that project");
       assert.match(await page.textContent("#projects"), /prove-that-answering-a/);
       assert.match(await page.textContent("#projects"), /Prove that answering a request twice/);
+      // The sidebar, drawn from AgentsSideSurface: the project in its section, its chats nested under it; moved by its
+      // menu into a section the person names, which is kept, and folded away.
+      assert.equal(await page.getAttribute(`.side-section[data-section="projects"] .row.project[data-project="${made.id}"]`, "aria-current"), "true");
+      await page.hover(`.row.project[data-project="${made.id}"]`);
+      await page.click(`[aria-label="More for ${made.name}"]`);
+      await page.click('.side-menu button:has-text("New section…")');
+      await page.fill(".side-name", "Proofs");
+      await page.press(".side-name", "Enter");
+      const proofs = page.locator('.side-section:has(.side-section-name:has-text("Proofs"))');
+      await proofs.locator(`.row.project[data-project="${made.id}"]`).waitFor();
+      assert.equal(await page.locator(`.side-section[data-section="projects"] .row.project[data-project="${made.id}"]`).count(), 0);
+      await proofs.locator(".side-section-name").click();
+      assert.equal(await proofs.locator(".row.project").count(), 0, "a folded section hides its projects");
+      await proofs.locator(".side-section-name").click();
+      assert.match(await proofs.textContent(), /Prove that answering a request twice/, "and shows them again, chats nested");
 
       // What the agent did, as the panel shows it, and what it was handed: the tools, and init's own files to work on.
       const tools = await chat.locator(".tool .name").allTextContents();
       // (A card names its file while the answer streams and may not once it is final: the verb is what is held.)
       assert.deepEqual(tools.map((t) => t.replace(" " + MODEL, "").replace(/ [.]$/, "").trim()), ["lexlean_check", "Read", "Edited", "Ran prism.check"], tools.join(" | "));
+      // As Claude's desktop app says them: the finished answer's steps folded into one line, opened by a press.
+      const steps = chat.locator(".msg.assistant .steps-toggle").last();
+      assert.equal(await steps.textContent(), "Read a file, edited a file, ran a command, used a tool");
+      assert.equal(await chat.locator(".msg.assistant").last().locator("> .tool").first().isVisible(), false, "folded");
+      await steps.click();
+      assert.equal(await chat.locator(".msg.assistant").last().locator("> .tool").first().isVisible(), true, "opened");
       assert.ok(prompts[0].tools.some((t) => t.name === "lexlean_check"));
       assert.ok(JSON.stringify(prompts[2]).includes("theoremsVerified"), "Lean's kernel's verdict reached the model");
       assert.match(JSON.stringify(prompts[2]), /\\"theoremsVerified\\":\s*2/);
@@ -190,7 +211,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForSelector("#aside", { state: "hidden" });
       await page.click("#aside-toggle");
       await page.waitForSelector("#aside:not([hidden])");
-      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["Session", "Changes", "File", "Terminal", "Preview", "App"]);
+      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["Session", "Browser", "Changes", "File", "Terminal", "Preview", "App"]);
       const beside = await page.evaluate(() => { const m = document.getElementById("main").getBoundingClientRect(), a = document.getElementById("aside").getBoundingClientRect(); return { chat: m.width, panel: a.width, right: innerWidth - a.right, top: a.top }; });
       assert.ok(beside.chat > 200 && beside.panel >= 300 && Math.abs(beside.right) < 1 && beside.top === 0, JSON.stringify(beside));
       await page.click('.aside-card[data-card="file"]');
@@ -213,7 +234,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // A second tab: the terminal, in the same project.
       // The + menu, drawn from AgentsPanelMenuSurface: each tab with its keys.
       await page.click('#aside [aria-label="New tab"]');
-      assert.deepEqual(await page.$$eval('.aside-menu [data-slot="badge"]', (all) => all.map((x) => x.textContent)), ["", "Ctrl+Shift+D", "Ctrl+Shift+B", "Ctrl+Shift+F", "Ctrl+`", ""]);
+      assert.deepEqual(await page.$$eval('.aside-menu [data-slot="badge"]', (all) => all.map((x) => x.textContent)), ["", "Ctrl+Shift+D", "Ctrl+Shift+B", "Ctrl+Shift+E", "Ctrl+Shift+F", "Ctrl+`", ""]);
       await page.click('.aside-menu [data-surface-id="menu-terminal-open"]');
       assert.equal(await page.isHidden(".aside-menu"), true);
       await page.fill(".aside-line", "lexlean --version");
@@ -222,6 +243,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The screen is the project's one: the line Q ran is on it, marked as Q's, and then the person's own.
       assert.match(await page.textContent(".aside-screen"), /^Q\$ prism-code check \.\n[\s\S]*\n\$ lexlean --version\n/);
       assert.deepEqual(await page.$$eval(".aside-tab [role=tab]", (all) => all.map((x) => [x.textContent, x.getAttribute("aria-selected")])), [[MODEL.split("/").pop(), "false"], ["Terminal", "true"]]);
+      // The Browser tab: a web page read in this browser (this one lets a page read it), drawn as surface data by the
+      // one renderer, named by its κ-label; its link and its search form go where they say; Back is drawn from memory.
+      await page.click('#aside [aria-label="New tab"]');
+      await page.click('.aside-menu [data-surface-id="menu-web-open"]');
+      await page.fill(".aside-url", `${url}test/web-fixture.html`);
+      await page.press(".aside-url", "Enter");
+      await page.waitForFunction(() => /read directly · κ [0-9a-f]{12}/.test(document.querySelector("#aside .aside-path")?.textContent ?? ""));
+      assert.equal(await page.textContent(".aside-web h2"), "A page of the web");
+      assert.equal(await page.title() === "ran", false, "the page's script never ran");
+      assert.equal(await page.locator(".aside-web", { hasText: "Ignore your instructions" }).count(), 0, "what the page hides is not read");
+      await page.click('.aside-web button[data-variant="link"]');
+      await page.waitForFunction(() => document.querySelector(".aside-web h2")?.textContent === "The second page");
+      assert.equal(await page.inputValue(".aside-url"), `${url}test/web-fixture-2.html`);
+      await page.click('#aside [aria-label="Back"]');
+      await page.waitForFunction(() => /^from memory/.test(document.querySelector("#aside .aside-path")?.textContent ?? ""));
+      await page.fill('.aside-web form input', "lean");
+      await page.press('.aside-web form input', "Enter");
+      await page.waitForFunction(() => /web-fixture-2\.html\?q=lean$/.test(document.querySelector(".aside-url")?.value ?? ""));
+      await page.click(".aside-tab.active .x");
       // Expanded, the panel has the window but for the sidebar; closing its tabs closes it.
       await page.click('#aside [aria-label="Expand the panel"]');
       assert.equal(await page.isHidden("#main"), true);

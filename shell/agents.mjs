@@ -22,6 +22,8 @@ import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 import { aside } from "./agents-aside.mjs";
+import { drawSideChrome, sideProjects } from "./agents-side.mjs";
+import { withWebTools } from "./agent-web-tools.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
 import { filesOf } from "./agent-branch.mjs";
@@ -44,6 +46,15 @@ import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
 
 const $ = (id) => document.getElementById(id);
+// The sidebar's chrome is drawn from its model before anything here binds its buttons by id.
+drawSideChrome($("side"));
+// The person's sections of projects, each project with its chats nested beneath it (agents-side.mjs).
+const side = sideProjects({
+  root: $("projects"),
+  choose: (id) => choose(id),
+  ageOf: (at) => ageOf(at),
+  forget: (id) => forgetProject(id),
+});
 const enc = new TextEncoder();
 /** The settings a person gives on this page, before any project: a new project begins with them, on the person's own start. */
 export const HOME = labelOf(enc.encode("holospace/home/1"));
@@ -61,7 +72,7 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, plugins: null, catalogue: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
+const state = { unread: new Set(), changed: new Map(), HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, plugins: null, catalogue: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
 // The page's state is not offered as a global: the chat's frame is a page of this same origin, and a global would
 // put the vault and the store one property away from any script that ever ran there. A test on a loopback address
 // is given it, to read what the page did.
@@ -282,7 +293,9 @@ async function projectFor(id, firstWords) {
     // The day's budget is the person's, stored once for every project (the budget word, HK-98).
     budget: budgetOf(h),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
-    wrap: (tools, settings) => withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+    wrap: (tools, settings) => withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+      // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
+      { web: panel.web, hands: panel.hands, granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
@@ -417,6 +430,7 @@ async function review() {
   panel.refresh(); // what the agent's kept changes left in the project
   const files = await door("ai.review", {}).catch(() => []);
   state.changes = files.map((f) => ({ path: f.path, added: f.added, removed: f.removed }));
+  if (state.open) state.changed.set(state.open.id, files.length);
   post({ type: "review", files: files.map((f) => ({ path: f.path, added: f.added, removed: f.removed, hunks: f.hunks.length })) });
   panel.refresh();
   return files;
@@ -434,20 +448,7 @@ function shown() {
   $("start-name").textContent = project ? (list.find((p) => p.id === project.id)?.name ?? "This project") : "Start from scratch";
   // The person's named agents have their own list above (agents-roster.mjs); a project here is one that is not an agent's.
   agentsList.draw();
-  $("projects").replaceChildren(...list.filter((p) => !p.agent).flatMap((p) => {
-    const row = Object.assign(document.createElement("button"), { type: "button", className: "row" });
-    row.dataset.project = p.id;
-    // A dot while the agent is working in that project.
-    row.append(Object.assign(document.createElement("span"), { className: "dot", hidden: !state.working.has(p.id), title: "The agent is working" }));
-    if (project?.id === p.id) row.setAttribute("aria-current", "true");
-    row.append(Object.assign(document.createElement("span"), { className: "name", textContent: p.name }), Object.assign(document.createElement("span"), { className: "age", textContent: ageOf(p.at) }));
-    row.addEventListener("click", () => choose(p.id));
-    return [row, ...(p.chats ?? []).slice(0, 5).map((c) => {
-      const chat = Object.assign(document.createElement("div"), { className: "row chat" });
-      chat.append(Object.assign(document.createElement("span"), { className: "name", textContent: c.title }), Object.assign(document.createElement("span"), { className: "age", textContent: ageOf(c.at) }));
-      return chat;
-    })];
-  }));
+  side.draw({ list: list.filter((p) => !p.agent), current: project?.id ?? null, working: state.working, unread: state.unread, changes: state.changed });
   commands();
   panel.refresh();
   $("side-back").disabled = state.at <= 0;
@@ -460,6 +461,7 @@ async function choose(id, { visit = true } = {}) {
   if (visit) { state.visited = [...state.visited.slice(0, state.at + 1), id].slice(-50); state.at = state.visited.length - 1; }
   state.open = null;
   state.changes = []; state.task = null; state.since = null;
+  state.unread.delete(id);
   if (id !== "") {
     say("Opening the project…");
     state.choosing = projectFor(id, "");
@@ -592,7 +594,7 @@ async function fromPanel(m) {
       state.streaming = m.id;
       const result = await (m.mode === "ask"
         ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })
-        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })).finally(() => { state.working.delete(project.id); if (state.streaming === m.id) state.streaming = null; shown(); panel.refresh(); });
+        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })).finally(() => { state.working.delete(project.id); if (state.streaming === m.id) state.streaming = null; if (state.open?.id !== project.id) state.unread.add(project.id); shown(); panel.refresh(); });
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -689,12 +691,17 @@ const panel = aside({
   // An element pointed at in the preview: its module as a pill, and a line naming the element by its id in the model.
   // Marks on the preview (point, draw, box, note): each names elements of the model by id, all said in one line.
   onPick: ({ path, id, slot, text, marks }) => {
-    if (path) post({ type: "pills", pills: [{ path }] });
+    // A mark on a web page names the page (an @Web pill), not a file.
+    if (path) post({ type: "pills", pills: [/^https?:\/\//.test(path) ? { web: path } : { path }] });
     const said = marks?.length ? marks.join("; ") : `the ${slot} \`${id}\`${text ? ` ("${text}")` : ""}`;
     post({ type: "fill", text: `In ${path ?? "the interface"}, ${said}: ` });
   },
   // The Changes tab: Q's branch hunk by hunk; its Keep all and Undo all are the chat's, the person's own.
   changes: () => door("ai.review", {}),
+  // The Browser tab reads a site that refuses a page through the router extension, when the person has it: its id
+  // from the address (?router=…), kept for the next visit. Each page's bytes are kept in the store by their label.
+  extension: () => { try { const id = new URLSearchParams(location.search).get("router"); if (id) localStorage.setItem("holospace.router", id); return id ?? localStorage.getItem("holospace.router"); } catch { return null; } },
+  keepPage: async (bytes) => { if (state.h?.store) await state.h.store.putBlob(bytes); },
   onKeep: (keep) => fromPanel({ type: keep ? "keepAll" : "undoAll" }),
   desk: DESK,
   hold: holdNow,
@@ -749,6 +756,8 @@ const find = finder({
   }),
 });
 $("side-find").addEventListener("click", () => find.open());
+$("side-search").addEventListener("click", () => find.open());
+$("side-new-section").addEventListener("click", () => side.newSection());
 $("start").addEventListener("change", () => choose($("start").value));
 
 // The pickers (docs/GROK-BUILD-OBSERVED.md): each opens a small panel under itself, with a search over what it lists.

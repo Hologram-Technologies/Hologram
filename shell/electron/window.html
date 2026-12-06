@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PM9m+VrFOPHoGrkcJKFvSllNBu+uPUVzdMiC3ip3UeI=' blob:; style-src blob: 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta charset="utf-8">
+<title>Electron window</title>
+</head>
+<script>
+// A BrowserWindow in a sandboxed frame (scripts only: no way to the shell's page, storage or cookies), the kind a window
+// is while no preview zone is named (electron/host.mjs). This loader is the one script the policy above admits, by its
+// hash (test/electron.test.mjs holds it to these bytes). It takes the port the host hands it, with renderer.js's text,
+// and runs that from a blob: URL; renderer.js then writes the app's page. No network from the page: connect-src 'none'.
+(() => {
+  "use strict";
+  const first = (event) => {
+    if (event.source !== parent || event.data?.holospaceElectron !== 1 || !event.ports[0] || typeof event.data.renderer !== "string") return;
+    removeEventListener("message", first);
+    Object.defineProperty(window, Symbol.for("holospace.window"), { configurable: true, value: { port: event.ports[0] } });
+    const script = document.createElement("script");
+    script.src = URL.createObjectURL(new Blob([event.data.renderer], { type: "text/javascript" }));
+    document.head.append(script);
+  };
+  addEventListener("message", first);
+  parent.postMessage({ holospaceElectronWindow: 1 }, "*");
+})();
+</script>
+</html>

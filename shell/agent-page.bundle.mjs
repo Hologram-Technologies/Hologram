@@ -14589,10 +14589,11 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       if (refused2) return { error: "notsupported", message: refused2 };
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(input).map(quote).join(" ");
-      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
+      const { status, out, err } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {
       });
       const text = typeof out === "string" ? out : dec15.decode(out ?? new Uint8Array());
+      const said = typeof err === "string" ? err : dec15.decode(err ?? new Uint8Array());
       let report = null;
       try {
         report = JSON.parse(text);
@@ -14601,9 +14602,9 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       const codes2 = [...new Set((report?.diagnostics ?? []).map((d) => d?.code).filter((code) => LEXLEAN_CODE.test(code ?? "")))];
       let explanations = null;
       if (codes2.length && name !== "lexlean_explain") {
-        const said = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
+        const said2 = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
         try {
-          explanations = JSON.parse(typeof said?.out === "string" ? said.out : dec15.decode(said?.out ?? new Uint8Array())).explanations ?? null;
+          explanations = JSON.parse(typeof said2?.out === "string" ? said2.out : dec15.decode(said2?.out ?? new Uint8Array())).explanations ?? null;
         } catch {
         }
       }
@@ -14620,7 +14621,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
           }
         }
       }
-      return { status, ...report ? { report } : { output: text.slice(0, 65536) }, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
+      return { status, ...report ? { report } : { output: (text + said).slice(0, 65536) }, ...report && said.trim() ? { stderr: said.slice(0, 8e3) } : {}, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
     }
     return { error: "no such tool" };
   }
@@ -15292,9 +15293,12 @@ var SURFACES = Object.freeze({
     Object.freeze({ "id": "menu-changes", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "menu-changes-open", "parent": "menu-changes", "slot": "button", "text": "Changes", "variant": "ghost", "action": "panel open changes" }),
     Object.freeze({ "id": "menu-changes-keys", "parent": "menu-changes", "slot": "badge", "text": "Ctrl+Shift+D", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-web", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-web-open", "parent": "menu-web", "slot": "button", "text": "Browser", "variant": "ghost", "action": "panel open web" }),
+    Object.freeze({ "id": "menu-web-keys", "parent": "menu-web", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
     Object.freeze({ "id": "menu-preview", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "menu-preview-open", "parent": "menu-preview", "slot": "button", "text": "Preview", "variant": "ghost", "action": "panel open preview" }),
-    Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+E", "variant": "ghost", "action": "" }),
     Object.freeze({ "id": "menu-file", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "menu-file-open", "parent": "menu-file", "slot": "button", "text": "Files", "variant": "ghost", "action": "panel open file" }),
     Object.freeze({ "id": "menu-file-keys", "parent": "menu-file", "slot": "badge", "text": "Ctrl+Shift+F", "variant": "ghost", "action": "" }),
@@ -15337,6 +15341,23 @@ var SURFACES = Object.freeze({
     Object.freeze({ "id": "session-outputs", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "session-tasks-head", "parent": "session", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
     Object.freeze({ "id": "session-tasks", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
+  AgentsSideSurface: Object.freeze([
+    Object.freeze({ "id": "side-body", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-icons", "parent": "side-body", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-hide", "parent": "side-icons", "slot": "button", "text": "Hide the sidebar", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-find", "parent": "side-icons", "slot": "button", "text": "Search chats, files and actions", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-spacer", "parent": "side-icons", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-back", "parent": "side-icons", "slot": "button", "text": "Back", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-forward", "parent": "side-icons", "slot": "button", "text": "Forward", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-rows", "parent": "side-body", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "new-chat", "parent": "side-rows", "slot": "button", "text": "New chat", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-search", "parent": "side-rows", "slot": "button", "text": "Search", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "customize", "parent": "side-rows", "slot": "button", "text": "Customize", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-new-section", "parent": "side-rows", "slot": "button", "text": "New section", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "agents-title", "parent": "side-body", "slot": "subheading", "text": "Agents", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agents", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "projects", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" })
   ]),
   AiSettingsSurface: Object.freeze([
     Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),

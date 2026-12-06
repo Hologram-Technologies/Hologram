@@ -310,6 +310,20 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await page.locator(".aside-marks rect").count(), 0);
       await pill.click();
       await chat.locator("textarea").fill("");
+      // Q sees the Preview as Playwright sees a page (an ARIA snapshot, refs that are the model's ids) and acts on it by
+      // ref; an action that names a snapshot the screen has moved on from is refused (ui/app/src/QHands.lex.tex).
+      const labelIn = (body) => /blake3:[0-9a-f]{64}/.exec((resultsOf(body)[0]?.text ?? "").split("snapshot")[1] ?? "")?.[0];
+      const typed = await s.ask("Put lexlean in the settings screen's skill search.", (turn, body) => (
+        turn === 1 ? reply([["s", "browser_snapshot", {}]], "I will look at the screen.")
+        : turn === 2 ? reply([["t", "browser_type", { snapshot: labelIn(body), ref: "agent-skill-query", text: "lexlean" }]])
+        : turn === 3 ? reply([["c", "browser_type", { snapshot: "blake3:0000", ref: "agent-skill-query", text: "stale" }]])
+        : reply([], "Typed lexlean.")), "Typed lexlean.");
+      const seen = resultsOf(typed.bodies[1])[0]?.text ?? "";
+      assert.ok(seen.includes("- heading") && seen.includes("[ref=agents]"), "the snapshot is Playwright's form, refs the model's ids");
+      assert.ok(seen.includes("[ref=agent-skill-query]") && seen.includes("textbox"), "the field is there to name");
+      assert.equal(await page.inputValue('.aside-surface [data-surface-id="agent-skill-query"]'), "lexlean", "Q typed into the field it named");
+      assert.match(resultsOf(typed.bodies[3])[0]?.text ?? "", /snapshot\.stale/, "a stale snapshot is refused, and nothing typed");
+      assert.equal(await page.inputValue('.aside-surface [data-surface-id="agent-skill-query"]'), "lexlean");
       if (process.env.SCREENSHOTS) await page.screenshot({ path: join(process.env.SCREENSHOTS, `self-edit-${name}-preview.png`) });
       const said = { first: "send to the model's first request", read: "surface.read", patch: "surface.patch", drawn: "the model's patch to the Preview drawn from Q's branch", check: "prism.check after the patch", total: "the whole turn (the model answers at once)", keep: "Keep all to the person's project" };
       const out = {};
