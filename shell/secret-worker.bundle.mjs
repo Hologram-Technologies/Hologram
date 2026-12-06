@@ -9433,6 +9433,8 @@ var WORDS = Object.freeze({
   curate: "curate",
   source: "source",
   door: "door",
+  account: "account",
+  arrive: "arrive",
   extend: "extend",
   improve: "improve",
   roster: "roster",

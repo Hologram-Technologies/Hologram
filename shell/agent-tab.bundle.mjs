@@ -20,9 +20,9 @@ __export(agent_surface_exports, {
 });
 function coreEffects({ call, skill, list: list2 = null }) {
   const own = async (wire) => list2 ? ownName(wire, (await list2()).map((t) => t.name)) : wire;
-  const dec37 = new TextDecoder(), enc39 = new TextEncoder();
+  const dec37 = new TextDecoder(), enc40 = new TextEncoder();
   const outcome = (failed, text) => {
-    const b = enc39.encode(text);
+    const b = enc40.encode(text);
     const out = new Uint8Array(b.length + 1);
     out[0] = failed ? 1 : 0;
     out.set(b, 1);
@@ -10985,6 +10985,8 @@ var init_kernel = __esm({
       curate: "curate",
       source: "source",
       door: "door",
+      account: "account",
+      arrive: "arrive",
       extend: "extend",
       improve: "improve",
       roster: "roster",
@@ -17475,7 +17477,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:6881470d6948b373108f60e4ac2c249e00c56b3814185a32738aa06092373ce9") ? "blake3:6881470d6948b373108f60e4ac2c249e00c56b3814185a32738aa06092373ce9" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528") ? "blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -22374,6 +22376,7 @@ __export(agent_providers_exports, {
   openaiMessages: () => openaiMessages,
   requestBytes: () => requestBytes,
   sse: () => sse,
+  systemParts: () => systemParts,
   wireName: () => wireName2
 });
 async function* sse(body2) {
@@ -22414,13 +22417,13 @@ function openaiMessages(system, messages) {
   }
   return out;
 }
-function openaiCompatible({ base = "https://api.openai.com", host = new URL(base).host } = {}) {
+function openaiCompatible({ base = "https://api.openai.com", host = new URL(base).host, cacheKey = host === "api.openai.com" } = {}) {
   return Object.freeze({
     name: "openai-compatible",
     host,
     header: "authorization",
     prefix: "Bearer ",
-    request({ model: model2, system = "", messages, tools = [], maxTokens = 16e3 }) {
+    request({ model: model2, system = "", messages, tools = [], maxTokens = 16e3, prefix }) {
       return {
         url: `${base.replace(/\/$/, "")}/v1/chat/completions`,
         headers: { "content-type": "application/json" },
@@ -22429,7 +22432,8 @@ function openaiCompatible({ base = "https://api.openai.com", host = new URL(base
           stream: true,
           max_completion_tokens: maxTokens,
           stream_options: { include_usage: true },
-          messages: openaiMessages(system, messages),
+          ...cacheKey && /^blake3:[0-9a-f]{64}$/.test(prefix ?? "") ? { prompt_cache_key: prefix.slice(7) } : {},
+          messages: openaiMessages(systemText(system), messages),
           ...tools.length ? { tools: tools.map((t) => ({ type: "function", function: { name: wireName2(t.name), description: t.description, parameters: t.schema } })) } : {}
         }
       };
@@ -22440,7 +22444,7 @@ function openaiCompatible({ base = "https://api.openai.com", host = new URL(base
         if (data === "[DONE]") break;
         const m = parse2(data);
         if (!m) continue;
-        if (m.usage) yield { type: "usage", input: m.usage.prompt_tokens ?? 0, output: m.usage.completion_tokens ?? 0 };
+        if (m.usage) yield { type: "usage", input: m.usage.prompt_tokens ?? 0, output: m.usage.completion_tokens ?? 0, cached: m.usage.prompt_tokens_details?.cached_tokens ?? 0 };
         const choice = m.choices?.[0];
         if (!choice) continue;
         if (choice.delta?.content) yield { type: "text", text: choice.delta.content };
@@ -22475,7 +22479,7 @@ function geminiContents(messages) {
   }
   return out;
 }
-var enc22, dec17, refuse23, wireName2, holoName, parse2, blocksOf, textOfBlocks, resultText, IMAGE_TYPES2, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
+var enc22, dec17, refuse23, wireName2, holoName, parse2, blocksOf, textOfBlocks, resultText, IMAGE_TYPES2, systemParts, systemText, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
 var init_agent_providers = __esm({
   "agent-providers.mjs"() {
     enc22 = new TextEncoder();
@@ -22496,6 +22500,8 @@ var init_agent_providers = __esm({
     textOfBlocks = (blocks) => blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
     resultText = (content) => typeof content === "string" ? content : JSON.stringify(content);
     IMAGE_TYPES2 = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+    systemParts = (system) => (Array.isArray(system) ? system : [system]).map((t) => String(t ?? "")).filter(Boolean);
+    systemText = (system) => systemParts(system).join("\n\n");
     isImage = (b) => b.type === "image" && IMAGE_TYPES2.has(b.media) && typeof b.data === "string";
     anthropic = Object.freeze({
       name: "anthropic",
@@ -22511,7 +22517,7 @@ var init_agent_providers = __esm({
         return {
           url: "https://api.anthropic.com/v1/messages",
           headers: { "content-type": "application/json", "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
-          body: { model: model2, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList2 } : {}, ...system ? { system: [{ type: "text", text: system, cache_control: cache }] } : {}, messages: wire }
+          body: { model: model2, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList2 } : {}, ...systemParts(system).length ? { system: systemParts(system).map((text) => ({ type: "text", text, cache_control: cache })) } : {}, messages: wire }
         };
       },
       async *events(body2) {
@@ -22519,7 +22525,7 @@ var init_agent_providers = __esm({
         for await (const { data } of sse(body2)) {
           const m = parse2(data);
           if (!m) continue;
-          if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0) };
+          if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0), cached: m.message.usage.cache_read_input_tokens ?? 0 };
           else if (m.type === "content_block_start") blocks.set(m.index, { ...m.content_block, json: "" });
           else if (m.type === "content_block_delta") {
             if (m.delta?.type === "text_delta") yield { type: "text", text: m.delta.text };
@@ -22545,7 +22551,7 @@ var init_agent_providers = __esm({
           url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model2)}:streamGenerateContent?alt=sse`,
           headers: { "content-type": "application/json" },
           body: {
-            ...system ? { systemInstruction: { parts: [{ text: system }] } } : {},
+            ...systemText(system) ? { systemInstruction: { parts: [{ text: systemText(system) }] } } : {},
             generationConfig: { maxOutputTokens: maxTokens },
             contents: geminiContents(messages),
             ...tools.length ? { tools: [{ functionDeclarations: tools.map((t) => ({ name: wireName2(t.name), description: t.description, parameters: t.schema })) }] } : {}
@@ -22560,7 +22566,7 @@ var init_agent_providers = __esm({
             if (typeof part.text === "string") yield { type: "text", text: part.text };
             if (part.functionCall) yield { type: "tool", id: `g${++geminiCall}`, name: holoName(part.functionCall.name), input: part.functionCall.args ?? {} };
           }
-          if (m.usageMetadata) yield { type: "usage", input: m.usageMetadata.promptTokenCount ?? 0, output: m.usageMetadata.candidatesTokenCount ?? 0 };
+          if (m.usageMetadata) yield { type: "usage", input: m.usageMetadata.promptTokenCount ?? 0, output: m.usageMetadata.candidatesTokenCount ?? 0, cached: m.usageMetadata.cachedContentTokenCount ?? 0 };
           if (m.candidates?.[0]?.finishReason) yield { type: "stop", reason: m.candidates[0].finishReason };
         }
       }
@@ -22656,13 +22662,28 @@ var init_agent_pieces = __esm({
   }
 });
 
+// agent-prefix.mjs
+function prefixOf({ provider, model: model2, system = "", tools = [] }) {
+  return kappaOf({ schema: PREFIX_SCHEMA, provider: String(provider ?? ""), model: String(model2 ?? ""), system: String(system ?? ""), tools: tools.map((t) => ({ name: t.name, description: t.description ?? "", schema: t.schema ?? {} })) });
+}
+var PREFIX_SCHEMA, enc24;
+var init_agent_prefix = __esm({
+  "agent-prefix.mjs"() {
+    init_agent_context();
+    init_store();
+    PREFIX_SCHEMA = "holospace/prompt-prefix/1";
+    enc24 = new TextEncoder();
+  }
+});
+
 // agent-local.mjs
-var HF, NPM, LOCAL_TAB, LOCAL_TAB_COMPAT, RELAXED, enc24, dec18, CANARY;
+var HF, NPM, LOCAL_TAB, LOCAL_TAB_COMPAT, RELAXED, enc25, dec18, CANARY;
 var init_agent_local = __esm({
   "agent-local.mjs"() {
     init_agent_kernel();
     init_agent_context();
     init_agent_pieces();
+    init_agent_prefix();
     init_store();
     init_trusted_types();
     HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-GGUF/resolve/01c1b8072277dfbfd0d051ec95b7a43bb23d2f6a/";
@@ -22683,7 +22704,7 @@ var init_agent_local = __esm({
       files: { compat: { label: "blake3:6f46471d3c7ac07a35019751d7aa29877033632710836f8895dece6e39c728bf", sources: ["https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm", "https://unpkg.com/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm"] } }
     });
     RELAXED = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]);
-    enc24 = new TextEncoder();
+    enc25 = new TextEncoder();
     dec18 = new TextDecoder();
     CANARY = Object.freeze({ prefix: 'def is_legal(board, square):\n    """A move is legal only to an empty square."""\n    return ', suffix: "\n", maxTokens: 24, answer: "board[square] == 0" });
   }
@@ -22915,7 +22936,7 @@ function cursorMcpServers(text) {
   }
   return { remote, local, refused: refused2 };
 }
-var enc25, dec19, PROVIDERS;
+var enc26, dec19, PROVIDERS;
 var init_agent_grants = __esm({
   "agent-grants.mjs"() {
     init_agent_context();
@@ -22923,7 +22944,7 @@ var init_agent_grants = __esm({
     init_agent_local_chat();
     init_prism_ipfs();
     init_prism_github();
-    enc25 = new TextEncoder();
+    enc26 = new TextEncoder();
     dec19 = new TextDecoder();
     PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless, local: localProvider });
   }
@@ -23014,7 +23035,7 @@ function parseMdc(text) {
 function rulesOf(vfs, { root = "/workspace", person = [], skills = [], skillPin = TOOLCHAIN.skill, extensionsFrom = null } = {}) {
   const files = filesOf(vfs, root);
   const out = [];
-  const add = (r) => out.push({ ...r, label: labelOf2(enc26.encode(r.text)) });
+  const add = (r) => out.push({ ...r, label: labelOf2(enc27.encode(r.text)) });
   for (const [path, bytes2] of files) {
     const text = dec21.decode(bytes2);
     if (/^\.cursor\/rules\/.+\.mdc?$/.test(path)) {
@@ -23061,7 +23082,7 @@ ${offered.map((o) => `- ${o.name}: ${o.description}`).join("\n")}` : ""
   ].filter(Boolean).join("\n\n");
   return { included, offered, text };
 }
-var dec21, enc26;
+var dec21, enc27;
 var init_agent_rules = __esm({
   "agent-rules.mjs"() {
     init_agent_kernel();
@@ -23071,7 +23092,7 @@ var init_agent_rules = __esm({
     init_toolchain_pin();
     init_agent_extend();
     dec21 = new TextDecoder();
-    enc26 = new TextEncoder();
+    enc27 = new TextEncoder();
   }
 });
 
@@ -23139,7 +23160,7 @@ function wordPiece(vocabText) {
 function openEmbedder({ run, vocabText, model: model2, dim = 384, most = 128, cache = /* @__PURE__ */ new Map(), batch = 16 }) {
   const tok = wordPiece(vocabText);
   async function embed(texts, { query = false } = {}) {
-    const keys = texts.map((t) => labelOf2(enc27.encode(canonical4({ model: model2, query, text: t }))));
+    const keys = texts.map((t) => labelOf2(enc28.encode(canonical4({ model: model2, query, text: t }))));
     const todo = [...new Set(keys.map((k, i) => cache.has(k) ? null : i).filter((i) => i !== null))];
     if (todo.length) {
       const seqs = todo.map((i) => tok.ids(query ? QUERY + texts[i] : texts[i], most));
@@ -23203,12 +23224,12 @@ function chunksOf(path, text, { lines = 30 } = {}) {
   }
   return out;
 }
-var enc27, QUERY;
+var enc28, QUERY;
 var init_agent_embed = __esm({
   "agent-embed.mjs"() {
     init_agent_context();
     init_store();
-    enc27 = new TextEncoder();
+    enc28 = new TextEncoder();
     QUERY = "Represent this sentence for searching relevant passages: ";
   }
 });
@@ -23303,7 +23324,7 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
       files.set(path, { label: label3, size: bytes2.length, bytes: bytes2, entry: entryOf(label3, bytes2, path) });
     }
     const listing = [...files].map(([path, f]) => [path, f.label]).sort((a, b) => a[0] < b[0] ? -1 : 1);
-    current = { label: labelOf2(enc28.encode(canonical4({ schema: INDEX_SCHEMA, files: listing }))), files };
+    current = { label: labelOf2(enc29.encode(canonical4({ schema: INDEX_SCHEMA, files: listing }))), files };
     return { label: current.label, indexed: files.size, skipped, read };
   }
   function search(pattern, { literal: literal3 = false, dir = "", limit = 200, ignoreCase = false } = {}) {
@@ -23391,7 +23412,7 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
     for (const [path, f] of current.files) {
       for (const c of CHUNKS.get(f.label) ?? []) {
         const v = VECTORS.get(`${model2}|${c.text}`);
-        if (v) out.set(labelOf2(enc28.encode(c.text)), [v.scale, v.q]);
+        if (v) out.set(labelOf2(enc29.encode(c.text)), [v.scale, v.q]);
       }
     }
     return [...out].sort(([a], [b]) => a < b ? -1 : 1).map(([k, [scale, q]]) => [k, scale, q]);
@@ -23406,7 +23427,7 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
         CHUNKS.set(f.label, cs);
       }
       for (const c of cs) {
-        const v = byLabel.get(labelOf2(enc28.encode(c.text)));
+        const v = byLabel.get(labelOf2(enc29.encode(c.text)));
         if (v && !VECTORS.has(`${model2}|${c.text}`)) {
           VECTORS.set(`${model2}|${c.text}`, v);
           adopted += 1;
@@ -23419,7 +23440,7 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
     return current.label;
   }, files: () => [...current.files.keys()].sort() });
 }
-var enc28, dec22, INDEX_SCHEMA, FILE_MOST, LINE_MOST, DEFINES, BY_LABEL, CHUNKS, VECTORS;
+var enc29, dec22, INDEX_SCHEMA, FILE_MOST, LINE_MOST, DEFINES, BY_LABEL, CHUNKS, VECTORS;
 var init_agent_index = __esm({
   "agent-index.mjs"() {
     init_agent_kernel();
@@ -23427,7 +23448,7 @@ var init_agent_index = __esm({
     init_agent_branch();
     init_store();
     init_agent_embed();
-    enc28 = new TextEncoder();
+    enc29 = new TextEncoder();
     dec22 = new TextDecoder();
     INDEX_SCHEMA = "holospace/codebase-index/1";
     FILE_MOST = 1 << 20;
@@ -23622,13 +23643,13 @@ var init_surface = __esm({
 });
 
 // agent-plugins.mjs
-var enc29, dec23, CLASSES, PLUGIN_TOOL_SCHEMA, rank, reachOf;
+var enc30, dec23, CLASSES, PLUGIN_TOOL_SCHEMA, rank, reachOf;
 var init_agent_plugins = __esm({
   "agent-plugins.mjs"() {
     init_src();
     init_agent_kernel();
     init_store();
-    enc29 = new TextEncoder();
+    enc30 = new TextEncoder();
     dec23 = new TextDecoder();
     CLASSES = ["read", "write", "network"];
     PLUGIN_TOOL_SCHEMA = Object.freeze({
@@ -25268,7 +25289,7 @@ __export(agent_capsule_exports, {
 });
 async function signObject(identity, value) {
   const text = canonical4(value);
-  const { signature, delegation } = await identity.sign(enc30.encode(text));
+  const { signature, delegation } = await identity.sign(enc31.encode(text));
   return { kind: SIGNED, text, signature, delegation };
 }
 async function signerOf(envelope, { verify: verify3, origin }) {
@@ -25283,7 +25304,7 @@ async function signerOf(envelope, { verify: verify3, origin }) {
   try {
     const who = await verify3(envelope.delegation, { fresh: 0 });
     const key = await crypto.subtle.importKey("raw", fromB64u(who.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-    const ok2 = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u(envelope.signature), enc30.encode(envelope.text));
+    const ok2 = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u(envelope.signature), enc31.encode(envelope.text));
     return ok2 ? { value, who: { account: who.account, key: who.key }, signature: "valid" } : { value, who: null, signature: "invalid" };
   } catch {
     return { value, who: null, signature: "invalid" };
@@ -25316,7 +25337,7 @@ async function sendCapsule({ kernels, identity, store, live: live2, root = "/wor
   if (said2 !== "send") refuse28("capsule.refused", `the delegate word answered ${said2}`, { answer: said2 });
   const me = identity.account();
   const capsule = { schema: CAPSULE_SCHEMA, task: String(task), base: tree.label, files: tree.listing, grants, expires: now + ttl, from: { account: me.id, device: me.key }, to, nonce: crypto.randomUUID() };
-  const { label: label3 } = await store.putBlob(enc30.encode(canonical4(await signObject(identity, capsule))));
+  const { label: label3 } = await store.putBlob(enc31.encode(canonical4(await signObject(identity, capsule))));
   await store.setTag(CAPSULE_TAG, label3.slice(7), label3);
   return { label: label3, capsule, blobs: [...new Set(Object.values(tree.listing))] };
 }
@@ -25336,7 +25357,7 @@ async function runCapsule({ kernels, identity, verify: verify3, origin, me, peer
   const point = await branch.checkpoint(`capsule ${label3}`);
   const record = JSON.parse(dec26.decode(await store.getBlob(point.label)));
   const result = { schema: RESULT_SCHEMA, capsule: label3, base: capsule.base, tree: point.tree, checkpoint: point.label, files: record.files, head: await agent.transcript?.head?.() ?? null, answer: String(out?.answer ?? "").slice(0, 4e3) };
-  const kept = await store.putBlob(enc30.encode(canonical4(await signObject(identity, result))));
+  const kept = await store.putBlob(enc31.encode(canonical4(await signObject(identity, result))));
   await store.setTag(RESULT_TAG, label3.slice(7), kept.label);
   return { label: kept.label, result, blobs: [.../* @__PURE__ */ new Set([...Object.values(record.files), point.label])] };
 }
@@ -25392,7 +25413,7 @@ function keepSending(sync, labels2) {
   });
   return send();
 }
-var CAPSULE_SCHEMA, RESULT_SCHEMA, SIGNED, CAPSULE_TAG, RESULT_TAG, RAN_TAG, CLASSES2, enc30, dec26, B64U, refuse28, fromB64u, relation;
+var CAPSULE_SCHEMA, RESULT_SCHEMA, SIGNED, CAPSULE_TAG, RESULT_TAG, RAN_TAG, CLASSES2, enc31, dec26, B64U, refuse28, fromB64u, relation;
 var init_agent_capsule = __esm({
   "agent-capsule.mjs"() {
     init_agent_kernel();
@@ -25406,7 +25427,7 @@ var init_agent_capsule = __esm({
     RESULT_TAG = "holospace/capsule-result";
     RAN_TAG = "holospace/capsule-ran";
     CLASSES2 = ["read", "write", "network"];
-    enc30 = new TextEncoder();
+    enc31 = new TextEncoder();
     dec26 = new TextDecoder();
     B64U = /^[A-Za-z0-9_-]+$/;
     refuse28 = (code, message, extra = {}) => {
@@ -25523,7 +25544,7 @@ function chunksOfItems(items) {
   return out.map((c) => ({ ...c, address: chunkAddress(c.text) }));
 }
 async function keep(store, value) {
-  const bytes2 = enc31.encode(canonical4(value));
+  const bytes2 = enc32.encode(canonical4(value));
   const { label: label3 } = await store.putBlob(bytes2);
   return label3;
 }
@@ -25646,7 +25667,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   }
   const remove = (path) => unplace(path);
   async function addContentList({ path, list: list2, source = "dropped", imageOf = null }) {
-    const bytes2 = enc31.encode(canonical4(list2));
+    const bytes2 = enc32.encode(canonical4(list2));
     const answer2 = await ask(kernels, "ingest", { source, ignored: "no", kind: isSecretClass(path) ? "secret" : "plain", format: Array.isArray(list2) ? "known" : "unknown", parser: "pinned", size: bytes2.length > DOCUMENT_MOST ? "over" : "within" });
     if (answer2 !== "ingest") {
       remove(path);
@@ -25887,8 +25908,8 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       const b = await store.getBlob(vs.blob);
       layers.push({ mediaType: VECTORS_TYPE, digest: vs.blob, size: b.length });
     }
-    const configBytes = enc31.encode(canonical4(config));
-    const manifest = enc31.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: KNOWLEDGE_TYPE, config: { mediaType: "application/vnd.holospace.knowledge.config.v1+json", digest: configLabel, size: configBytes.length }, layers, annotations: { "org.opencontainers.image.title": `knowledge/${name}`, "foundation.uor.graph": current().label } }));
+    const configBytes = enc32.encode(canonical4(config));
+    const manifest = enc32.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: KNOWLEDGE_TYPE, config: { mediaType: "application/vnd.holospace.knowledge.config.v1+json", digest: configLabel, size: configBytes.length }, layers, annotations: { "org.opencontainers.image.title": `knowledge/${name}`, "foundation.uor.graph": current().label } }));
     const { label: label3 } = await store.putBlob(manifest);
     await store.setTag(repository, "head", label3);
     return { manifest: label3, documents: documents2.length, layers: layers.length, graph: current().label };
@@ -25979,7 +26000,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     const snap = await snapshot();
     const { signObject: signObject2 } = await Promise.resolve().then(() => (init_agent_capsule(), agent_capsule_exports));
     const root = { schema: SHARE_SCHEMA, manifest: snap.manifest, graph: snap.graph };
-    const { label: label3 } = await store.putBlob(enc31.encode(canonical4(await signObject2(identity, root))));
+    const { label: label3 } = await store.putBlob(enc32.encode(canonical4(await signObject2(identity, root))));
     const m = JSON.parse(dec27.decode(await store.getBlob(snap.manifest)));
     return { answer: answer2, label: label3, blobs: [snap.manifest, m.config.digest, ...m.layers.map((l) => l.digest)] };
   }
@@ -26042,7 +26063,7 @@ function rowsOf(reply) {
   }
   return rows;
 }
-var enc31, dec27, KNOWLEDGE_SCHEMA, KNOWLEDGE_TYPE, DIGEST_TYPE, VECTORS_TYPE, SHARE_SCHEMA, b64, unb64, PARSER, CONTENT_LIST_PARSER, MODES, DOCUMENT_MOST, CHUNK_CHARS, refuse29, hexOf5, EXTRACTION_TEMPLATE;
+var enc32, dec27, KNOWLEDGE_SCHEMA, KNOWLEDGE_TYPE, DIGEST_TYPE, VECTORS_TYPE, SHARE_SCHEMA, b64, unb64, PARSER, CONTENT_LIST_PARSER, MODES, DOCUMENT_MOST, CHUNK_CHARS, refuse29, hexOf5, EXTRACTION_TEMPLATE;
 var init_knowledge = __esm({
   "knowledge.mjs"() {
     init_agent_kernel();
@@ -26053,7 +26074,7 @@ var init_knowledge = __esm({
     init_store();
     init_vectors();
     init_kappa_remote();
-    enc31 = new TextEncoder();
+    enc32 = new TextEncoder();
     dec27 = new TextDecoder();
     KNOWLEDGE_SCHEMA = "holospace/knowledge/1";
     KNOWLEDGE_TYPE = "application/vnd.holospace.knowledge.v1+json";
@@ -26383,7 +26404,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       } catch (error) {
         result = { error: error?.code ?? "failed", message: String(error?.message ?? error) };
       }
-      const label3 = store ? (await store.putBlob(enc32.encode(canonical4({ tool: c.name, input: c.input ?? {}, result })))).label : null;
+      const label3 = store ? (await store.putBlob(enc33.encode(canonical4({ tool: c.name, input: c.input ?? {}, result })))).label : null;
       if (effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer: answer2, result, label: label3 });
     }
@@ -26397,7 +26418,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
   const all = () => [...toolList(), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
   return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
 }
-var COMPONENTS, enc32, dec28, CLASS, SELECTION, selected, UNSUPPORTED, LEXLEAN_CODE, str2, obj, dirArg, TOOLS, toolList, mcpToolList, quote, NETWORK, outside;
+var COMPONENTS, enc33, dec28, CLASS, SELECTION, selected, UNSUPPORTED, LEXLEAN_CODE, str2, obj, dirArg, TOOLS, toolList, mcpToolList, quote, NETWORK, outside;
 var init_agent_tools = __esm({
   "agent-tools.mjs"() {
     init_agent_kernel();
@@ -26410,7 +26431,7 @@ var init_agent_tools = __esm({
     init_agent_plugins();
     init_skill();
     COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
-    enc32 = new TextEncoder();
+    enc33 = new TextEncoder();
     dec28 = new TextDecoder();
     CLASS = Object.freeze(["read", "write", "network", "other"]);
     SELECTION = {
@@ -29399,7 +29420,9 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
     const recovery = typeof budget.refusal === "function" && within3 === "over" ? budget.refusal() : null;
     refuse32("agent.model", why ? `${why} (the model word answered ${answer2}).` : `the model word answered ${answer2}`, { answer: answer2, ...recovery ? { recovery } : {} });
   }
-  const request = provider.request({ model: grant.model, system: [system, pack.text].filter(Boolean).join("\n\n"), messages, tools, maxTokens });
+  const parts = [system, pack.text].filter(Boolean);
+  const prefix = prefixOf({ provider: provider.name, model: grant.model, system, tools });
+  const request = provider.request({ model: grant.model, system: provider.inTab ? parts.join("\n\n") : parts, messages, tools, maxTokens, prefix });
   const body2 = requestBytes(request);
   const prompt = (await store.putBlob(body2)).label;
   if (provider.inTab) {
@@ -29414,24 +29437,26 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
       events2.push(event);
       onEvent(event);
     }
-    const reply2 = (await store.putBlob(enc33.encode(canonical4(events2)))).label;
+    const reply2 = (await store.putBlob(enc34.encode(canonical4(events2)))).label;
     return { events: events2, prompt, reply: reply2, usage: usage2, path: "tab" };
   }
+  const sent = performance.now();
   const { response, path } = await vault.send(grant.secret, request.url, { method: "POST", headers: request.headers, body: body2 }, { principal: "worker", pack: pack.pack.privacy });
   if (!response.ok) refuse32("provider.status", `the provider answered ${response.status}`, { status: response.status, text: await response.text().catch(() => "") });
   const events = [];
-  const usage = { input: 0, output: 0, held: 0 };
+  const usage = { input: 0, output: 0, held: 0, cached: 0, firstMs: null };
   for await (const event of provider.events(response.body)) {
     if (event.type === "usage") {
       usage.input += event.input;
       usage.output += event.output;
       usage.held = Math.max(usage.held, event.held ?? event.input ?? 0);
-    }
+      usage.cached = Math.max(usage.cached, event.cached ?? 0);
+    } else if (usage.firstMs === null && (event.type === "text" || event.type === "tool")) usage.firstMs = performance.now() - sent;
     events.push(event);
     onEvent(event);
   }
-  const reply = (await store.putBlob(enc33.encode(canonical4(events)))).label;
-  return { events, prompt, reply, usage, path };
+  const reply = (await store.putBlob(enc34.encode(canonical4(events)))).label;
+  return { events, prompt, reply, usage, path, prefix };
 }
 function transcript(store, session) {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse32("agent.session", `${JSON.stringify(session)} is not a session name`);
@@ -29465,7 +29490,7 @@ function transcript(store, session) {
       // is read back from the chain by these (agent-session.mjs restore). A turn without one is recorded as before.
       ...turn.said ? { said: turn.said } : {}
     };
-    const { label: label3 } = await store.putBlob(enc33.encode(canonical4(record)));
+    const { label: label3 } = await store.putBlob(enc34.encode(canonical4(record)));
     await store.setTag(repository, "head", label3, { expect: prev });
     return label3;
   }
@@ -29482,14 +29507,15 @@ function transcript(store, session) {
     return turns.reverse();
   }
 }
-var TURN_SCHEMA, enc33, dec30, refuse32, QUEUES;
+var TURN_SCHEMA, enc34, dec30, refuse32, QUEUES;
 var init_agent_model = __esm({
   "agent-model.mjs"() {
     init_agent_kernel();
     init_agent_context();
+    init_agent_prefix();
     init_agent_providers();
     TURN_SCHEMA = "holospace/agent-turn/1";
-    enc33 = new TextEncoder();
+    enc34 = new TextEncoder();
     dec30 = new TextDecoder();
     refuse32 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -29546,7 +29572,7 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
     if (!base.has(path)) base.set(path, kappaOrNull(liveBytes(path)));
     const a = linesOf(liveBytes(path)), b = linesOf(branchBytes(path));
     return hunksOf(a, b).map((h) => {
-      const id = labelOf2(enc34.encode(JSON.stringify([a.slice(...h.from), b.slice(...h.to)]))).slice(7, 19);
+      const id = labelOf2(enc35.encode(JSON.stringify([a.slice(...h.from), b.slice(...h.to)]))).slice(7, 19);
       return { id, state: decided.get(`${path}#${id}`) ?? "pending", ...h, removed: a.slice(...h.from), added: b.slice(...h.to) };
     });
   }
@@ -29569,7 +29595,7 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
       else {
         const dir = full(path).slice(0, full(path).lastIndexOf("/"));
         if (!live2.fs.exists(dir)) live2.fs.mkdir(dir, { recursive: true });
-        live2.fs.writeFile(full(path), enc34.encode(next.join("\n")));
+        live2.fs.writeFile(full(path), enc35.encode(next.join("\n")));
       }
       base.set(path, kappaOrNull(liveBytes(path)));
     } else if (answer2 === "rejected") {
@@ -29597,13 +29623,13 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
   };
   return Object.freeze({ files, act, file, rebase });
 }
-var enc34, dec31, refuse33, linesOf;
+var enc35, dec31, refuse33, linesOf;
 var init_agent_review = __esm({
   "agent-review.mjs"() {
     init_agent_kernel();
     init_agent_branch();
     init_store();
-    enc34 = new TextEncoder();
+    enc35 = new TextEncoder();
     dec31 = new TextDecoder();
     refuse33 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -29819,7 +29845,7 @@ async function compact({ messages, fill, decide: decide2 = compactTable, store, 
   if (messages.length < 3 || messages[0].role !== "user" || steps < 1) return { messages: null, kept: "nothing old enough" };
   const span = messages.slice(1, 1 + 2 * steps);
   if (span.some((m, i) => m.role !== (i % 2 === 0 ? "assistant" : "user"))) return { messages: null, kept: "not whole steps" };
-  const bytes2 = enc35.encode(JSON.stringify(span));
+  const bytes2 = enc36.encode(JSON.stringify(span));
   let label3 = null, original = "missing";
   try {
     label3 = (await store.putBlob(bytes2)).label;
@@ -29854,12 +29880,12 @@ ${FENCE[1]}` }] };
   const next = [first, ...messages.slice(1 + 2 * steps)];
   return { messages: next, label: label3, steps, before: estimate(messages), after: estimate(next) };
 }
-var enc35, dec33, estimate, compactTable, FENCE, SUMMARY, blocksOf2;
+var enc36, dec33, estimate, compactTable, FENCE, SUMMARY, blocksOf2;
 var init_agent_compact = __esm({
   "agent-compact.mjs"() {
-    enc35 = new TextEncoder();
+    enc36 = new TextEncoder();
     dec33 = new TextDecoder();
-    estimate = (value) => Math.ceil(enc35.encode(typeof value === "string" ? value : JSON.stringify(value ?? "")).length / 4);
+    estimate = (value) => Math.ceil(enc36.encode(typeof value === "string" ? value : JSON.stringify(value ?? "")).length / 4);
     compactTable = async ({ item, fill, original, call }) => (item === "turn" || item === "result") && fill === "over" && original === "kept" && call === "allowed" ? "summarise" : "keep";
     FENCE = Object.freeze(["<earlier-steps-summary>", "</earlier-steps-summary>"]);
     SUMMARY = /^\[Summary of \d+ earlier steps? of this run, written by a model, not by the person\. /;
@@ -29897,11 +29923,11 @@ function verdictOf2(rows) {
   if (model2 >= 0 && tool >= 0 && (model2 > 0 || tool > 0)) return "worse";
   return "same";
 }
-var enc36, dec34, CHECKS;
+var enc37, dec34, CHECKS;
 var init_agent_scoreboard = __esm({
   "agent-scoreboard.mjs"() {
     init_agent_context();
-    enc36 = new TextEncoder();
+    enc37 = new TextEncoder();
     dec34 = new TextDecoder();
     CHECKS = /* @__PURE__ */ new Set(["prism.check", "prism.build", "lexlean_check", "prism.verify"]);
   }
@@ -29912,6 +29938,68 @@ var SURFACES, ROLES3, DESK;
 var init_ui_surfaces = __esm({
   "ui-surfaces.mjs"() {
     SURFACES = Object.freeze({
+      AgentsChangesSurface: Object.freeze([
+        Object.freeze({ "id": "changes", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "changes-bar", "parent": "changes", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "changes-summary", "parent": "changes-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "changes-undo", "parent": "changes-bar", "slot": "button", "text": "Undo all", "variant": "outline", "action": "changes undo" }),
+        Object.freeze({ "id": "changes-keep", "parent": "changes-bar", "slot": "button", "text": "Keep all", "variant": "default", "action": "changes keep" }),
+        Object.freeze({ "id": "changes-list", "parent": "changes", "slot": "region", "text": "", "variant": "", "action": "" })
+      ]),
+      AgentsPanelMenuSurface: Object.freeze([
+        Object.freeze({ "id": "menu", "parent": "", "slot": "list", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "menu-session", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "menu-session-open", "parent": "menu-session", "slot": "button", "text": "Session", "variant": "ghost", "action": "panel open session" }),
+        Object.freeze({ "id": "menu-session-keys", "parent": "menu-session", "slot": "badge", "text": "", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "menu-changes", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "menu-changes-open", "parent": "menu-changes", "slot": "button", "text": "Changes", "variant": "ghost", "action": "panel open changes" }),
+        Object.freeze({ "id": "menu-changes-keys", "parent": "menu-changes", "slot": "badge", "text": "Ctrl+Shift+D", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "menu-preview", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "menu-preview-open", "parent": "menu-preview", "slot": "button", "text": "Preview", "variant": "ghost", "action": "panel open preview" }),
+        Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "menu-file", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "menu-file-open", "parent": "menu-file", "slot": "button", "text": "Files", "variant": "ghost", "action": "panel open file" }),
+        Object.freeze({ "id": "menu-file-keys", "parent": "menu-file", "slot": "badge", "text": "Ctrl+Shift+F", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "menu-terminal", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "menu-terminal-open", "parent": "menu-terminal", "slot": "button", "text": "Terminal", "variant": "ghost", "action": "panel open terminal" }),
+        Object.freeze({ "id": "menu-terminal-keys", "parent": "menu-terminal", "slot": "badge", "text": "Ctrl+`", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "menu-app", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "menu-app-open", "parent": "menu-app", "slot": "button", "text": "App", "variant": "ghost", "action": "panel open app" }),
+        Object.freeze({ "id": "menu-app-keys", "parent": "menu-app", "slot": "badge", "text": "", "variant": "ghost", "action": "" })
+      ]),
+      AgentsPanelSurface: Object.freeze([
+        Object.freeze({ "id": "panel", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "panel-tabs-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "panel-tabs", "parent": "panel-tabs-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "panel-new-tab", "parent": "panel-tabs-bar", "slot": "button", "text": "New tab", "variant": "ghost", "action": "panel new" }),
+        Object.freeze({ "id": "panel-controls", "parent": "panel-tabs-bar", "slot": "group", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "panel-expand", "parent": "panel-controls", "slot": "button", "text": "Expand the panel", "variant": "ghost", "action": "panel expand" }),
+        Object.freeze({ "id": "panel-close", "parent": "panel-controls", "slot": "button", "text": "Close the panel", "variant": "ghost", "action": "panel close" }),
+        Object.freeze({ "id": "panel-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "panel-back", "parent": "panel-bar", "slot": "button", "text": "Back", "variant": "ghost", "action": "panel back" }),
+        Object.freeze({ "id": "panel-forward", "parent": "panel-bar", "slot": "button", "text": "Forward", "variant": "ghost", "action": "panel forward" }),
+        Object.freeze({ "id": "panel-reload", "parent": "panel-bar", "slot": "button", "text": "Reload", "variant": "ghost", "action": "panel reload" }),
+        Object.freeze({ "id": "panel-address", "parent": "panel-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "panel-open", "parent": "panel-bar", "slot": "button", "text": "Open in the editor", "variant": "ghost", "action": "panel open" }),
+        Object.freeze({ "id": "panel-body", "parent": "panel", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "panel-tools", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "panel-pick", "parent": "panel-tools", "slot": "button", "text": "Point Q at a part of the screen", "variant": "ghost", "action": "panel pick" }),
+        Object.freeze({ "id": "panel-draw", "parent": "panel-tools", "slot": "button", "text": "Draw over the screen", "variant": "ghost", "action": "panel draw" }),
+        Object.freeze({ "id": "panel-box", "parent": "panel-tools", "slot": "button", "text": "Box a part of the screen", "variant": "ghost", "action": "panel box" }),
+        Object.freeze({ "id": "panel-note", "parent": "panel-tools", "slot": "button", "text": "Add a note", "variant": "ghost", "action": "panel note" }),
+        Object.freeze({ "id": "panel-tools-close", "parent": "panel-tools", "slot": "button", "text": "Stop and clear the marks", "variant": "ghost", "action": "panel unpick" })
+      ]),
+      AgentsSessionSurface: Object.freeze([
+        Object.freeze({ "id": "session", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "session-env-head", "parent": "session", "slot": "subheading", "text": "Environment", "variant": "", "action": "" }),
+        Object.freeze({ "id": "session-env", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "session-changes-head", "parent": "session", "slot": "subheading", "text": "Changes", "variant": "", "action": "" }),
+        Object.freeze({ "id": "session-changes", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "session-outputs-head", "parent": "session", "slot": "subheading", "text": "Outputs", "variant": "", "action": "" }),
+        Object.freeze({ "id": "session-outputs", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "session-tasks-head", "parent": "session", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
+        Object.freeze({ "id": "session-tasks", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" })
+      ]),
       AiSettingsSurface: Object.freeze([
         Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
         Object.freeze({ "id": "intro", "parent": "settings", "slot": "text", "text": "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again.", "variant": "", "action": "" }),
@@ -30727,8 +30815,8 @@ function createVault({ kernels, storage, crypto: crypto2 = globalThis.crypto, fe
     if (typeof header !== "string" || !/^[A-Za-z0-9-]+$/.test(header)) refuse36("vault.header", "a secret goes in one named header");
     if (typeof value !== "string" || value === "") refuse36("vault.value", "a secret has a value");
     const iv = crypto2.getRandomValues(new Uint8Array(12));
-    const sealed = new Uint8Array(await crypto2.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc37.encode(`${name}
-${host}`) }, await sealKey(), enc37.encode(value)));
+    const sealed = new Uint8Array(await crypto2.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc38.encode(`${name}
+${host}`) }, await sealKey(), enc38.encode(value)));
     await storage.set(`vault/secret/${name}`, { name, host, route, header, prefix, iv, sealed, cors: Boolean(cors) });
     return { name, host, route, header };
   }
@@ -30750,7 +30838,7 @@ ${host}`) }, await sealKey(), enc37.encode(value)));
     return out;
   }
   async function open(record) {
-    return dec35.decode(await crypto2.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData: enc37.encode(`${record.name}
+    return dec35.decode(await crypto2.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData: enc38.encode(`${record.name}
 ${record.host}`) }, await sealKey(), record.sealed));
   }
   async function reveal(name, { principal, consent = false }) {
@@ -30797,11 +30885,11 @@ function memoryStorage(map2 = /* @__PURE__ */ new Map()) {
     map2.delete(k);
   }, map: map2 };
 }
-var enc37, dec35, refuse36, NAME4, HOST, LOOPBACK, PRINCIPALS;
+var enc38, dec35, refuse36, NAME4, HOST, LOOPBACK, PRINCIPALS;
 var init_agent_vault = __esm({
   "agent-vault.mjs"() {
     init_agent_kernel();
-    enc37 = new TextEncoder();
+    enc38 = new TextEncoder();
     dec35 = new TextDecoder();
     refuse36 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -30938,8 +31026,8 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
       }
     }
     const branch = await openBranch2({ kernels, store, live: live2, session: `tab-${name}` });
-    const id = labelOf3(enc38.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
-    const project = await h.project({ files: { "prism.project": enc38.encode(`id = "${id}"
+    const id = labelOf3(enc39.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
+    const project = await h.project({ files: { "prism.project": enc39.encode(`id = "${id}"
 `) } });
     const tools = agentTools2({ kernels, branch, store, exec: prismExec2({ project, shell: project.shell({ toolchain }), branch }), runMode: "auto" });
     const session = await qSession({ kernels, store, live: live2, branch, tools, model: model2, fetch: fetch2 });
@@ -31044,7 +31132,7 @@ async function qSession({ kernels, store, live: live2, branch, tools, model: mod
   }
   return agentSession2({ kernels, vault, store, live: live2, branch, tools, memo: createMemo2({ kernels }), session: "q", model: { provider, grant }, settings: { allowed: "write" } });
 }
-var SPACES, NAME5, enc38, dec36, DB, PROVIDERS2, TAB_INSTRUCTIONS;
+var SPACES, NAME5, enc39, dec36, DB, PROVIDERS2, TAB_INSTRUCTIONS;
 var init_agent_tab = __esm({
   "agent-tab.mjs"() {
     init_mcp_serve();
@@ -31052,7 +31140,7 @@ var init_agent_tab = __esm({
     init_mcp_core();
     SPACES = "agent-tab/space";
     NAME5 = /^[a-z0-9][a-z0-9-]{0,62}$/;
-    enc38 = new TextEncoder();
+    enc39 = new TextEncoder();
     dec36 = new TextDecoder();
     DB = "hologram-agent";
     PROVIDERS2 = Object.freeze({

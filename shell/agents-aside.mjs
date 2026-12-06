@@ -18,6 +18,7 @@
 // says so.
 import { renderSurface } from "./surface-render.mjs";
 import { readSurface } from "./surface.mjs";
+import { SURFACES } from "./ui-surfaces.mjs";
 
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
@@ -33,7 +34,9 @@ const el = (tag, props = {}, ...children) => {
 };
 const SVG = "http://www.w3.org/2000/svg";
 const glyph = (d) => { const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); for (const part of d.split("|")) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", part); s.append(p); } return s; };
-const ICON = { file: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z|M14 3v4h4", terminal: "M4 5h16v14H4z|M8 10l3 2.5L8 15|M13 15h4", app: "M4 5h16v14H4z|M4 9h16", preview: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z|M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", plus: "M12 5v14M5 12h14", close: "M7 7l10 10M17 7L7 17", expand: "M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" };
+const ICON = { file: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z|M14 3v4h4", terminal: "M4 5h16v14H4z|M8 10l3 2.5L8 15|M13 15h4", app: "M4 5h16v14H4z|M4 9h16", preview: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z|M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", plus: "M12 5v14M5 12h14", close: "M7 7l10 10M17 7L7 17", expand: "M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6",
+  "new-tab": "M12 5v14M5 12h14", back: "M15 6l-6 6 6 6", forward: "M9 6l6 6-6 6", reload: "M20 11a8 8 0 1 0-2.3 5.7|M20 5v6h-6", open: "M14 4h6v6|M20 4l-8 8|M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+  pick: "M5 3l6 16 2.2-6.8L20 10z", draw: "M4 20c4-1 5-6 8-8s5 0 8-4", box: "M5 5h14v14H5z", note: "M5 5h14v10H9l-4 4z", changes: "M8 4v16M4 8h8M12 16h8", session: "M4 5h16v14H4z|M15 5v14", folder: "M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", laptop: "M5 6h14v9H5z|M3 18h18", spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6", key: "M7 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M10 11h10M17 11v3M20 11v2", spin: "M12 4a8 8 0 1 0 8 8", "tools-close": "M7 7l10 10M17 7L7 17", dot: "M12 11.5a.5.5 0 1 0 0 1" };
 const dec = new TextDecoder();
 const SKIP = new Set(["node_modules", ".git", ".claude", ".agents", "target"]);
 const derivedPath = (path) => path.split("/").includes(".prism");
@@ -45,31 +48,318 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  * { path, text, source: "branch" | "project" } or null; with no path, the project's first. Gives { toggle(),
  * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
-export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, onChange = () => {},
+export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
   let active = -1, seq = 0;
   const strip = el("div", { class: "aside-tabs", role: "tablist", "aria-label": "Panel tabs" });
   const body = el("div", { class: "aside-body" });
-  const add = el("button", { type: "button", class: "aside-icon", "aria-label": "New tab", title: "New tab", on: { click: () => open("new") } }, glyph(ICON.plus));
-  const expand = el("button", { type: "button", class: "aside-icon", "aria-label": "Expand the panel", title: "Expand the panel", "aria-pressed": "false", on: { click: () => { const on = !document.body.classList.contains("aside-wide"); document.body.classList.toggle("aside-wide", on); expand.setAttribute("aria-pressed", String(on)); onChange(); } } }, glyph(ICON.expand));
+  const address = el("div", { class: "aside-address", title: "" });
+  // The panel's chrome is LexLean data (ui/app/src/AgentsPanelSurface.lex.tex), drawn by the one renderer: Q changes it
+  // as it changes any interface. Each of its buttons is a request line, answered here.
+  const chrome = el("div", { class: "aside-chrome" });
+  renderSurface(chrome, SURFACES.AgentsPanelSurface, { onAction: (line) => act(line) });
+  const part = (id) => chrome.querySelector(`[data-surface-id="${id}"]`);
+  // An icon button keeps its words as its name (aria-label, title): what the model says it is, what a person hears.
+  for (const button of chrome.querySelectorAll("button[data-surface-id]")) {
+    const id = button.dataset.surfaceId;
+    const name = button.textContent.trim();
+    button.setAttribute("aria-label", name);
+    button.title = name;
+    button.classList.add("aside-icon");
+    button.replaceChildren(glyph(ICON[id.replace(/^panel-/, "")] ?? ICON.dot));
+  }
+  part("panel-tabs").replaceWith(strip);
   // In a narrow window the panel is shown in place of the chat: this is the way back to it.
-  const back = el("button", { type: "button", class: "aside-icon aside-back", "aria-label": "Back to the chat", title: "Back to the chat", on: { click: () => show(false) } }, glyph("M19 12H5|M11 6l-6 6 6 6"));
-  root.replaceChildren(el("div", { class: "aside-head" }, back, strip, add, el("span", { class: "spacer" }), expand), body);
+  part("panel-tabs-bar").prepend(el("button", { type: "button", class: "aside-icon aside-back", "aria-label": "Back to the chat", title: "Back to the chat", on: { click: () => show(false) } }, glyph("M19 12H5|M11 6l-6 6 6 6")));
+  part("panel-address").replaceWith(address);
+  part("panel-body").replaceWith(body);
+  const expand = part("panel-expand");
+  expand.setAttribute("aria-pressed", "false");
+  const tools = part("panel-tools");
+  tools.classList.add("aside-tools");
+  // The splitter between the chat and the panel: dragged, or moved by the arrow keys; its width is kept for next time.
+  const grip = el("div", { class: "aside-grip", role: "separator", "aria-orientation": "vertical", "aria-label": "Resize the panel", tabindex: "0" });
+  const WIDTH = "holospace.aside.width";
+  const widthTo = (px) => {
+    const most = Math.max(320, globalThis.innerWidth - 360);
+    const w = Math.round(Math.min(most, Math.max(320, px)));
+    document.body.style.setProperty("--aside-w", `${w}px`);
+    grip.setAttribute("aria-valuenow", String(w));
+    try { localStorage.setItem(WIDTH, String(w)); } catch {}
+  };
+  try { const kept = Number(localStorage.getItem(WIDTH)); if (kept > 0) document.body.style.setProperty("--aside-w", `${kept}px`); } catch {}
+  grip.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    document.body.classList.add("aside-dragging");
+    const move = (e) => widthTo(globalThis.innerWidth - e.clientX);
+    const up = () => { grip.removeEventListener("pointermove", move); document.body.classList.remove("aside-dragging"); };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up, { once: true });
+    grip.addEventListener("pointercancel", up, { once: true });
+  });
+  grip.addEventListener("keydown", (event) => {
+    const by = event.key === "ArrowLeft" ? 32 : event.key === "ArrowRight" ? -32 : 0;
+    if (!by) return;
+    event.preventDefault();
+    widthTo(root.getBoundingClientRect().width + by);
+  });
+  root.replaceChildren(grip, chrome);
+  queueMicrotask(() => root.append(menu));
+  const widen = (on) => { document.body.classList.toggle("aside-wide", on); expand.setAttribute("aria-pressed", String(on)); onChange(); };
+  function act(line) {
+    const tab = tabs[active];
+    if (line === "panel new") menuOpen(menu.hidden);
+    else if (line.startsWith("panel open ")) { menuOpen(false); openKind(line.slice("panel open ".length), { fresh: true }); }
+    else if (line === "panel expand") widen(!document.body.classList.contains("aside-wide"));
+    else if (line === "panel close") show(false);
+    else if (line === "panel back" || line === "panel forward") travel(line === "panel back" ? -1 : 1);
+    else if (line === "panel reload") { if (tab?.kind === "preview" && tab.paint) tab.paint(); else draw(); }
+    else if (line === "panel open") globalThis.open(ideLink(), "_blank", "noopener");
+    else if (line === "panel pick" || line === "panel draw" || line === "panel box" || line === "panel note") markMode(line.slice("panel ".length));
+    else if (line === "panel unpick") { markMode(null); clearMarks(); }
+  }
+  // Back and forward walk what this tab showed (a file, a card, a surface), as a browser's history does.
+  const visit = (tab) => {
+    const at = JSON.stringify([tab.kind, tab.path ?? null]);
+    tab.history ??= [];
+    tab.at ??= -1;
+    if (tab.history[tab.at] === at) return;
+    tab.history.splice(tab.at + 1, Infinity, at);
+    tab.at = tab.history.length - 1;
+  };
+  function travel(by) {
+    const tab = tabs[active];
+    const to = (tab?.at ?? -1) + by;
+    if (!tab || to < 0 || to >= tab.history.length) return;
+    tab.at = to;
+    const [kind, path] = JSON.parse(tab.history[to]);
+    tab.kind = kind; tab.path = path ?? undefined; tab.title = kind === "file" && path ? path.split("/").pop() : TITLES[kind] ?? "New tab";
+    draw();
+  }
+  // ---- the + menu: what a tab may show, each with the keys that open it -------------------------------------------
+  // The menu is LexLean data (ui/app/src/AgentsPanelMenuSurface.lex.tex), and so are its keys: each item's badge is
+  // bound here as it reads, so a change to the model changes the keys.
+  const menu = el("div", { class: "aside-menu", role: "menu", "aria-label": "Open in a new tab", hidden: true });
+  renderSurface(menu, SURFACES.AgentsPanelMenuSurface, { onAction: (line) => act(line) });
+  const KINDS = SURFACES.AgentsPanelMenuSurface.filter((e) => e.slot === "button").map((e) => ({ kind: e.action.slice("panel open ".length), keys: SURFACES.AgentsPanelMenuSurface.find((k) => k.id === e.id.replace(/-open$/, "-keys"))?.text ?? "" }));
+  for (const { kind } of KINDS) {
+    const button = menu.querySelector(`[data-surface-id="menu-${kind}-open"]`);
+    button.setAttribute("role", "menuitem");
+    button.prepend(glyph(ICON[kind] ?? ICON.dot));
+  }
+  const keysOf = (text) => {
+    const parts = text.split("+");
+    const key = parts.pop();
+    return key ? { ctrl: parts.includes("Ctrl"), shift: parts.includes("Shift"), alt: parts.includes("Alt"), key: key.toLowerCase() } : null;
+  };
+  const pressed = (k, event) => k && (event.ctrlKey || event.metaKey) === k.ctrl && event.shiftKey === k.shift && event.altKey === k.alt
+    && (k.key === "`" ? event.code === "Backquote" : event.key.toLowerCase() === k.key);
+  const BOUND = KINDS.map((x) => ({ ...x, k: keysOf(x.keys) })).filter((x) => x.k);
+  document.addEventListener("keydown", (event) => {
+    const hit = BOUND.find((x) => pressed(x.k, event));
+    if (!hit) return;
+    event.preventDefault();
+    // A key opens its tab, or closes the panel when that tab is already in front: one key shows and hides it.
+    if (!root.hidden && tabs[active]?.kind === hit.kind) show(false); else openKind(hit.kind);
+  });
+  function menuOpen(on) {
+    menu.hidden = !on;
+    part("panel-new-tab").setAttribute("aria-expanded", String(on));
+    if (!on) return;
+    const at = part("panel-new-tab").getBoundingClientRect(), box = root.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(at.left - box.left, box.width - 268))}px`;
+    menu.style.top = `${at.bottom - box.top + 6}px`;
+    const delta = menu.querySelector('[data-surface-id="menu-changes"] .delta') ?? menu.querySelector('[data-surface-id="menu-changes-open"]').appendChild(el("span", { class: "delta" }));
+    const now = session()?.changes ?? [];
+    const added = now.reduce((n, c) => n + (c.added ?? 0), 0), removed = now.reduce((n, c) => n + (c.removed ?? 0), 0);
+    delta.replaceChildren(...(now.length ? [el("span", { class: "add", text: `+${added}` }), el("span", { class: "del", text: ` −${removed}` })] : []));
+    menu.querySelector("button")?.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (event) => { if (!menu.hidden && !menu.contains(event.target) && !part("panel-new-tab").contains(event.target)) menuOpen(false); });
+  menu.addEventListener("keydown", (event) => {
+    const items = [...menu.querySelectorAll("button")];
+    const at = items.indexOf(document.activeElement);
+    if (event.key === "Escape") { menuOpen(false); part("panel-new-tab").focus(); }
+    else if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); items[(at + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus(); }
+  });
+  /** A tab of `kind`: the one already showing it, or a new one. The App opens in the editor. */
+  function openKind(kind, { fresh = false } = {}) {
+    if (kind === "app" && !appView) { globalThis.open(ideLink(), "_blank", "noopener"); return; }
+    const at = fresh ? -1 : tabs.findIndex((tab) => tab.kind === kind);
+    if (at >= 0) active = at; else { tabs.push({ id: (seq += 1), kind, title: TITLES[kind] ?? "New tab" }); active = tabs.length - 1; }
+    if (root.hidden) show(true); else draw();
+  }
+
+  // ---- marks on the preview: point, draw, box and note -----------------------------------------------------------
+  // Each mark is said to the chat by the elements of the model it touches (their ids), not by pixels: Q changes the
+  // model, so what the person marked is named in the model's own words. The marks are drawn over the preview until
+  // the tools are closed.
+  let mode = null;
+  let picking = false; // pointing, the one mode that answers a plain click on the preview
+  const overlay = document.createElementNS(SVG, "svg");
+  overlay.setAttribute("class", "aside-marks");
+  overlay.setAttribute("aria-hidden", "true");
+  const stageOf = () => body.querySelector(".aside-surface");
+  const nameOf = (node) => ({ id: node.dataset.surfaceId, slot: node.dataset.slot ?? ({ h2: "heading", h3: "subheading", p: "text", div: "region" })[node.localName] ?? node.localName, text: node.textContent.trim().slice(0, 80) });
+  const nodes = () => [...(stageOf()?.querySelectorAll("[data-surface-id]") ?? [])];
+  // The deepest element of the model under a point (the last in document order whose box holds it).
+  const hitAt = (x, y) => { let found = null; for (const node of nodes()) { const r = node.getBoundingClientRect(); if (r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) found = node; } return found; };
+  function markMode(next) {
+    mode = next && tabs[active]?.kind === "preview" ? (mode === next ? null : next) : null;
+    picking = mode === "pick";
+    document.body.classList.toggle("aside-picking", mode !== null);
+    for (const name of ["pick", "draw", "box", "note"]) part(`panel-${name}`).setAttribute("aria-pressed", String(mode === name));
+    overlay.classList.toggle("on", mode === "draw" || mode === "box" || mode === "note");
+    if (mode && !overlay.isConnected) body.append(overlay);
+  }
+  const pickMode = (on) => markMode(on ? "pick" : null);
+  function clearMarks() { overlay.replaceChildren(); if (tabs[active]) tabs[active].marks = []; overlay.remove(); }
+  function said(tab) {
+    const all = tab.marks ?? [];
+    const words = all.map((m) => m.kind === "point" ? `the ${m.els[0].slot} \`${m.els[0].id}\`${m.els[0].text ? ` ("${m.els[0].text}")` : ""}`
+      : m.kind === "note" ? `the ${m.els[0].slot} \`${m.els[0].id}\`: ${m.note}`
+      : `${m.kind === "box" ? "the box around" : "what I drew over"} ${m.els.map((e) => `\`${e.id}\``).join(", ")}`);
+    return words;
+  }
+  function marked(kind, els, note) {
+    const tab = tabs[active];
+    if (!tab || !els.length) return;
+    tab.marks = [...(tab.marks ?? []), { kind, els, note }];
+    onPick({ path: tab.path, id: els[0].id, slot: els[0].slot, text: els[0].text, marks: said(tab) });
+  }
+  const pickOver = (event) => {
+    if (!picking) return;
+    for (const old of root.querySelectorAll(".aside-hover")) old.classList.remove("aside-hover");
+    event.target.closest?.(".aside-surface [data-surface-id]")?.classList.add("aside-hover");
+  };
+  const pickAt = (event) => {
+    if (!picking) return;
+    const node = event.target.closest?.(".aside-surface [data-surface-id]");
+    if (!node) return;
+    event.preventDefault();
+    event.stopPropagation();
+    node.classList.remove("aside-hover");
+    marked("point", [nameOf(node)]);
+    markMode(null);
+  };
+  const svg = (tag, attrs) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  overlay.addEventListener("pointerdown", (event) => {
+    if (!mode || mode === "pick") return;
+    event.preventDefault();
+    const box = overlay.getBoundingClientRect();
+    const at = (e) => [e.clientX - box.left, e.clientY - box.top];
+    const [x0, y0] = at(event);
+    if (mode === "note") {
+      const node = hitAt(event.clientX, event.clientY);
+      if (!node) return;
+      const input = el("input", { type: "text", class: "aside-note", placeholder: "Say what to change, then Enter", "aria-label": "A note on this element", style: `left:${x0}px;top:${y0}px` });
+      body.append(input);
+      input.focus();
+      const done = (keep) => { const text = input.value.trim(); input.remove(); if (keep && text) { overlay.append(svg("circle", { cx: x0, cy: y0, r: 5, class: "pin" })); const t = svg("text", { x: x0 + 9, y: y0 + 4 }); t.textContent = text.slice(0, 60); overlay.append(t); marked("note", [nameOf(node)], text); } };
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); done(true); } else if (e.key === "Escape") done(false); });
+      input.addEventListener("blur", () => { if (input.isConnected) done(true); });
+      return;
+    }
+    overlay.setPointerCapture(event.pointerId);
+    const points = [[event.clientX, event.clientY]];
+    const shape = mode === "box" ? svg("rect", { x: x0, y: y0, width: 0, height: 0 }) : svg("polyline", { points: `${x0},${y0}` });
+    overlay.append(shape);
+    const move = (e) => {
+      const [x, y] = at(e);
+      if (mode === "box") { shape.setAttribute("x", Math.min(x, x0)); shape.setAttribute("y", Math.min(y, y0)); shape.setAttribute("width", Math.abs(x - x0)); shape.setAttribute("height", Math.abs(y - y0)); }
+      else { points.push([e.clientX, e.clientY]); shape.setAttribute("points", `${shape.getAttribute("points")} ${x},${y}`); }
+    };
+    const up = (e) => {
+      overlay.removeEventListener("pointermove", move);
+      let found;
+      if (mode === "box") {
+        // The outermost elements wholly in the box: a box around a form names the form, not each of its fields.
+        const l = Math.min(e.clientX, event.clientX), r = Math.max(e.clientX, event.clientX), t = Math.min(e.clientY, event.clientY), b = Math.max(e.clientY, event.clientY);
+        const inside = nodes().filter((n) => { const q = n.getBoundingClientRect(); return q.width && q.left >= l - 2 && q.right <= r + 2 && q.top >= t - 2 && q.bottom <= b + 2; });
+        found = inside.filter((n) => !inside.some((o) => o !== n && o.contains(n)));
+        if (!found.length) { const n = hitAt((l + r) / 2, (t + b) / 2); if (n) found = [n]; }
+      } else {
+        found = [...new Set(points.filter((_, i) => i % 3 === 0).map(([x, y]) => hitAt(x, y)).filter(Boolean))];
+        found = found.filter((n) => !found.some((o) => o !== n && n.contains(o)));
+      }
+      marked(mode, (found ?? []).slice(0, 8).map(nameOf));
+    };
+    overlay.addEventListener("pointermove", move);
+    overlay.addEventListener("pointerup", up, { once: true });
+  });
+  root.addEventListener("pointerover", pickOver);
+  root.addEventListener("click", pickAt, true);
+  root.addEventListener("keydown", (event) => { if (event.key === "Escape" && mode) markMode(null); });
 
   const none = (text) => el("p", { class: "aside-none", text });
-  const TITLES = { new: "New tab", file: "File", terminal: "Terminal", preview: "Preview" };
-  TITLES.app = "App";
+  const TITLES = { new: "New tab", session: "Session", changes: "Changes", file: "File", terminal: "Terminal", preview: "Preview", app: "App" };
 
   // ---- the cards ---------------------------------------------------------------------------------------------------
   function cards(tab) {
     const card = (kind, name, icon, does) => el("button", { type: "button", class: "aside-card", "data-card": kind, title: does, on: { click: () => { if (kind === "app" && !appView) { globalThis.open(ideLink(), "_blank", "noopener"); return; } tab.kind = kind; tab.title = TITLES[kind]; draw(); } } }, glyph(icon), el("span", { text: name }));
     return el("div", { class: "aside-cards" },
+      card("session", "Session", ICON.session, "This chat's project, model, changes and what runs"),
+      card("changes", "Changes", ICON.changes, "Q's branch against your files, hunk by hunk: keep or undo"),
       card("file", "File", ICON.file, "A file of this project, read only, with what LexLean says of it"),
       card("terminal", "Terminal", ICON.terminal, "The project's own shell: check, build, verify, lexlean"),
       card("preview", "Preview", ICON.preview, "The project's interface, drawn from its model as Q changes it"),
       appView ? card("app", "App", ICON.app, "The project's built app, here beside the chat") : card("app", "App ↗", ICON.app, "The built app, in the editor"));
+  }
+
+  // ---- the session: what this chat works in and on, as Claude Desktop's side panel shows it --------------------------
+  // Its sections are LexLean data (ui/app/src/AgentsSessionSurface.lex.tex); what fills them is the page's own state.
+  function sessionTab() {
+    const now = session();
+    if (!project() || !now) return none("Start or open a project to see its session here.");
+    const view = el("div", { class: "aside-session" });
+    renderSurface(view, SURFACES.AgentsSessionSurface);
+    const fill = (id, ...rows) => view.querySelector(`[data-surface-id="${id}"]`).replaceChildren(...rows.flat().filter(Boolean));
+    const row = (icon, name, value, props = {}) => el(props.on ? "button" : "div", { class: "aside-row", ...(props.on ? { type: "button" } : {}), ...props }, glyph(icon), el("span", { class: "name", text: name }), value == null ? null : el("span", { class: "value", text: value }));
+    fill("session-env",
+      row(ICON.folder, now.project, now.where ?? null),
+      row(ICON.laptop, "Runs on", now.runOn ?? "This tab"),
+      row(ICON.spark, "Model", now.model ?? "Auto"),
+      now.label ? row(ICON.key, "κ", now.label.replace(/^blake3:/, "").slice(0, 12), { title: now.label }) : null);
+    const changes = now.changes ?? [];
+    fill("session-changes", changes.length
+      ? changes.map((c) => {
+        const line = row(ICON.file, c.path.split("/").pop(), null, { title: c.path, "data-path": c.path, on: { click: () => openFile(c.path) } });
+        line.append(el("span", { class: "delta" }, el("span", { class: "add", text: `+${c.added ?? 0}` }), el("span", { class: "del", text: ` −${c.removed ?? 0}` })));
+        return line;
+      })
+      : [none("Q's branch holds no change. What it changes waits here for Keep all or Undo.")]);
+    const drawn = changes.filter((c) => /Surface\.lex\.tex$/.test(c.path));
+    fill("session-outputs", drawn.length
+      ? drawn.map((c) => row(ICON.preview, c.path.split("/").pop().replace(/\.lex\.tex$/, ""), "Preview", { title: c.path, on: { click: () => surfaceChanged(c.path) } }))
+      : [none("An interface Q changes is drawn here, before it is kept.")]);
+    fill("session-tasks", now.working
+      ? row(ICON.spin, now.task ?? "Q is working", now.since ? ages(Date.now() - now.since) : null, { class: "aside-row working" })
+      : [none(now.task ? `Last: ${now.task}` : "Nothing runs.")]);
+    return view;
+  }
+  const ages = (ms) => (ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))}s` : ms < 3_600_000 ? `${Math.round(ms / 60_000)}m` : `${Math.round(ms / 3_600_000)}h`);
+
+  // ---- the changes: Q's branch against the person's files, as a diff (AgentsChangesSurface.lex.tex) ---------------
+  // Each hunk is named by its κ-label (agent-review.mjs). Keep all and Undo all are the person's, as in the chat.
+  async function changesTab() {
+    if (!project()) return none("Start or open a project to review Q's changes here.");
+    const files = await Promise.resolve().then(() => changes()).catch(() => []);
+    const view = el("div", { class: "aside-changes" });
+    renderSurface(view, SURFACES.AgentsChangesSurface, { onAction: (line) => { if (line === "changes keep" || line === "changes undo") onKeep(line === "changes keep"); } });
+    const at = (id) => view.querySelector(`[data-surface-id="${id}"]`);
+    const added = files.reduce((n, f) => n + (f.added ?? 0), 0), removed = files.reduce((n, f) => n + (f.removed ?? 0), 0);
+    at("changes-summary").replaceWith(el("span", { class: "aside-summary" }, el("span", { text: files.length ? `${files.length} file${files.length === 1 ? "" : "s"}` : "No changes" }), files.length ? el("span", { class: "delta" }, el("span", { class: "add", text: ` +${added}` }), el("span", { class: "del", text: ` −${removed}` })) : null));
+    for (const id of ["changes-keep", "changes-undo"]) at(id).disabled = files.length === 0;
+    at("changes-list").replaceWith(el("div", { class: "aside-diff" }, files.length ? files.map((f) => el("section", { class: "aside-diff-file", "data-path": f.path },
+      el("button", { type: "button", class: "aside-diff-head", title: `Open ${f.path}`, on: { click: () => openFile(f.path) } }, glyph(ICON.file), el("span", { class: "name", text: f.path }), f.created ? el("span", { class: "tag", text: "new" }) : f.deleted ? el("span", { class: "tag", text: "deleted" }) : null, el("span", { class: "delta" }, el("span", { class: "add", text: `+${f.added ?? 0}` }), el("span", { class: "del", text: ` −${f.removed ?? 0}` }))),
+      ...(f.hunks ?? []).map((h) => el("div", { class: `aside-hunk ${h.state ?? "pending"}`, "data-hunk": h.id ?? "" },
+        el("div", { class: "aside-hunk-at", text: `@@ −${(h.from?.[0] ?? 0) + 1} +${(h.to?.[0] ?? 0) + 1} @@  κ ${h.id ?? ""}` }),
+        ...(h.removed ?? []).slice(0, 400).map((line) => el("div", { class: "aside-line-del", text: line === "" ? " " : line })),
+        ...(h.added ?? []).slice(0, 400).map((line) => el("div", { class: "aside-line-add", text: line === "" ? " " : line })))))) : none("Q's branch holds no change. Ask Q for one in the chat.")));
+    return view;
   }
 
   // ---- a file ------------------------------------------------------------------------------------------------------
@@ -85,7 +375,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     entries.sort((a, b) => (Number(derivedPath(a)) - Number(derivedPath(b))) || (Number(b.endsWith(".lex.tex")) - Number(a.endsWith(".lex.tex"))) || (a < b ? -1 : a > b ? 1 : 0));
     const show = async (path) => {
       tab.path = path; tab.title = path.split("/").pop();
+      visit(tab);
       paintStrip();
+      paintBar();
       for (const row of list.children) row.setAttribute("aria-selected", String(row.dataset.path === path));
       view.replaceChildren(none("Reading…"));
       let text = "";
@@ -288,19 +580,36 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       el("button", { type: "button", role: "tab", "aria-selected": String(i === active), title: tab.path ?? tab.title, text: tab.title, on: { click: () => { active = i; draw(); } } }),
       el("button", { type: "button", class: "x", "aria-label": `Close ${tab.title}`, on: { click: () => close(i) } }, glyph(ICON.close)))));
   }
+  // The bar names what the tab shows, as an address: the project, then the file or surface.
+  function paintBar() {
+    const tab = tabs[active];
+    const name = project()?.name ?? "No project";
+    const where = tab?.path ?? (tab?.kind === "terminal" ? "shell" : tab?.kind === "new" || !tab ? "" : tab.kind);
+    address.replaceChildren(...[el("span", { class: "host", text: name }), where ? el("span", { class: "path", text: ` / ${where}` }) : null].filter(Boolean));
+    address.title = where ? `${name} / ${where}` : name;
+    part("panel-back").disabled = !tab || !(tab.at > 0);
+    part("panel-forward").disabled = !tab || tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
+    part("panel-open").disabled = !project();
+  }
   let drawing = 0;
   async function draw() {
     const mine = (drawing += 1);
     paintStrip();
     const tab = tabs[active];
+    if (picking) pickMode(false);
+    tools.hidden = tab?.kind !== "preview";
+    paintBar();
     if (!tab) { body.replaceChildren(); return; }
-    const made = tab.kind === "new" ? cards(tab) : tab.kind === "file" ? await file(tab)
+    const made = tab.kind === "new" ? cards(tab) : tab.kind === "session" ? sessionTab() : tab.kind === "changes" ? await changesTab()
+      : tab.kind === "file" ? await file(tab)
       : tab.kind === "preview" ? await preview(tab)
       : tab.kind === "app" ? await app(tab)
       : terminal(tab);
     if (mine !== drawing) return; // another tab was chosen while this one was being read
     body.replaceChildren(made);
+    visit(tab);
     paintStrip();
+    paintBar();
     body.querySelector(".aside-line, .aside-filter")?.focus({ preventScroll: true });
   }
   function open(kind = "new") {
@@ -316,7 +625,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   function show(on) {
     root.hidden = !on;
     document.body.classList.toggle("aside-open", on);
-    if (!on) document.body.classList.remove("aside-wide");
+    if (!on && document.body.classList.contains("aside-wide")) widen(false);
     if (on && !tabs.length) { tabs.push({ id: (seq += 1), kind: "new", title: TITLES.new }); active = 0; }
     if (on) draw();
     onChange();
@@ -339,7 +648,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   }
   const refresh = () => {
     if (root.hidden) return;
-    if (tabs[active]?.kind === "file") draw();
+    if (["file", "session", "changes"].includes(tabs[active]?.kind)) draw();
     else if (tabs[active]?.kind === "preview" && tabs[active].paint) tabs[active].paint();
   };
   return { toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden,

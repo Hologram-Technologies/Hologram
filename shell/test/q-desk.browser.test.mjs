@@ -234,8 +234,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // ---- the app the agent built, in the App tab; taking it over ------------------------------------------------------
       await page.click('#aside [aria-label="New tab"]');
-      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["File", "Terminal", "Preview", "App"]);
-      await page.click('.aside-card[data-card="app"]');
+      assert.deepEqual(await page.$$eval('.aside-menu [role="menuitem"]', (all) => all.map((x) => x.textContent.replace(/\s*\+\d[\s\S]*$/, "").trim())), ["Session", "Changes", "Preview", "Files", "Terminal", "App"]);
+      await page.click('.aside-menu [data-surface-id="menu-app-open"]');
       await until("the built app to be shown", async () => (await page.getAttribute(".aside-app-tab", "data-shown").catch(() => null)) === "true", 300_000);
       assert.equal(await page.isVisible(".aside-app"), true);
       assert.deepEqual([await page.getAttribute('.aside-hold[data-hold="view"]', "data-holder"), await page.textContent('.aside-hold[data-hold="view"] .says')], ["agent", DESK["hold.agent.view"]]);
@@ -333,7 +333,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.locator(".aside-library [data-made]").first().click();
       await until("the kept file shown", async () => (await page.textContent(".aside-code")).includes("answers_twice"));
       await page.click('#aside [aria-label="New tab"]');
-      await page.click('.aside-card[data-card="terminal"]');
+      assert.ok(await fits(".aside-menu"), "the + menu fits a narrow window");
+      await page.click('.aside-menu [data-surface-id="menu-terminal-open"]');
       assert.ok((await fits(".aside-line")) && (await fits(".aside-screen")) && (await fits('.aside-hold[data-hold="terminal"] .aside-hold-act')) && (await fits('.aside-hold[data-hold="terminal"] .says')), "the Terminal tab: screen, line and who holds it");
       await page.fill(".aside-line", "lexlean --version");
       await page.press(".aside-line", "Enter");
@@ -342,7 +343,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click('.aside-hold[data-hold="terminal"] .aside-hold-act');
       await until("the terminal handed back", async () => (await page.getAttribute('.aside-hold[data-hold="terminal"]', "data-holder")) === "agent");
       await page.click('#aside [aria-label="New tab"]');
-      await page.click('.aside-card[data-card="app"]');
+      await page.click('.aside-menu [data-surface-id="menu-app-open"]');
       await until("the app tab to settle", async () => (await page.getAttribute(".aside-app-tab", "data-shown").catch(() => null)) !== null, 300_000);
       assert.ok((await fits('.aside-hold[data-hold="view"] .aside-hold-act')) && (await fits(".aside-app-link")), "the App tab: who holds it and the way to the editor");
       assert.ok(await noSideways());
