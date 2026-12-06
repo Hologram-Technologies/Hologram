@@ -5,7 +5,7 @@
  "vectors": 93,
  "source": "https://hologram-technologies.github.io/holospace/app.holo",
  "repository": "https://github.com/Hologram-Technologies/holospace",
- "commit": "7c74d96",
+ "commit": "8ac139c",
  "onDemand": [
   {
    "name": "work",
@@ -35,11 +35,18 @@
     "semver",
     "tree",
     "install",
-    "substitute"
+    "substitute",
+    "appwindow",
+    "appdialog",
+    "appfile",
+    "appfetch",
+    "appexternal",
+    "appipc",
+    "appapi"
    ],
-   "blake3": "blake3:f667663056ccfd4cf220b48a4896bbe503b8fc1fc15237a434678f41996c220e",
-   "sha256": "sha256:57a6aa9f0330e9733d8d8236790624589e71d71104057e14fa66ac7e9a923a21",
-   "vectors": 910,
+   "blake3": "blake3:10c4ee3a87c1450d69ff10d6814988d320d794315067f476607325cace909223",
+   "sha256": "sha256:a3381824fb595a0ae90f4690a9a4d4f20e1886245561e01c0aecc61872939aae",
+   "vectors": 977,
    "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
   },
   {

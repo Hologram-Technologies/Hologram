@@ -310,7 +310,10 @@ export async function browserRelay({ site = "https://gethologram.ai", home, engi
   const browser = playwright[engine] ?? playwright.default?.[engine];
   if (!browser) throw Object.assign(new Error(`--engine is chromium, firefox or webkit, not ${engine}`), { code: "usage" });
   // The command owns its signals (main): Playwright's own handlers close the browser but leave this process running.
-  const context = await browser.launchPersistentContext(join(home, "browser", engine), { headless: true, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
+  // HOLOGRAM_CHROMIUM_ARGS: extra switches where the host needs them, e.g. --disable-dev-shm-usage in a container
+  // whose /dev/shm is small (a proof aborts in 64 MB).
+  const args = engine === "chromium" ? String(process.env.HOLOGRAM_CHROMIUM_ARGS ?? "").split(/\s+/).filter(Boolean) : [];
+  const context = await browser.launchPersistentContext(join(home, "browser", engine), { headless: true, args, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
   const page = context.pages()[0] ?? await context.newPage();
   page.on("pageerror", (e) => log(`hologram-agent: the tab: ${e}`));
   const t0 = Date.now();

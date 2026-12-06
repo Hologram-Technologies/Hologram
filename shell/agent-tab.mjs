@@ -16,6 +16,7 @@
 import { mcpServe, WELCOME } from "./mcp-serve.mjs";
 import { ACCOUNT, PROMOTE, SPACE, coreEffects } from "./agent-surface.mjs";
 import { answerMessage, openCore } from "./mcp-core.mjs";
+import { appTools, folderFiles } from "./agent-apps.mjs";
 
 const SPACES = "agent-tab/space";
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -121,9 +122,25 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
     return { answer: "ok", result: shown() };
   }
 
+  // Hologram apps, driven as a person drives them (agent-apps.mjs). The Electron host is loaded on first use, from its
+  // own folder and not bundled, since it finds its shim files beside itself. Its windows go in the page's #apps.
+  let electronHost = null, electronOpen = null;
+  const electron = async () => (electronHost ??= await import(/* @vite-ignore */ new URL("./electron/host.mjs", open.base ?? import.meta.url).href));
+  const opener = async () => (electronOpen ??= await import(/* @vite-ignore */ new URL("./electron/open-app.mjs", open.base ?? import.meta.url).href));
+  const apps = appTools({
+    store,
+    decided,
+    // From the store, else pulled from the Prism registry (open.registry for a test's own; the registry by default).
+    launch: async (options) => (await opener()).openByLabel({ ...options, ...(open.registry ? { registry: open.registry } : {}) }),
+    storeApp: async (into, files) => (await electron()).storeApp(into, files),
+    filesOf: async (dir) => (/(^|\/)\.\.(\/|$)/.test(dir) ? null : folderFiles(space.live.fs, `/workspace/${String(dir).replace(/^\/+|\/+$/g, "")}`)),
+    get container() { return globalThis.document?.getElementById("apps") ?? globalThis.document?.body ?? null; },
+  });
+
   let n = 0;
-  const list = async () => [...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT];
+  const list = async () => [...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT, ...apps.list];
   async function call(name, args = {}) {
+    if (apps.has(name)) return apps.call(name, args);
     if (name === SPACE.name) return spaceTool(args);
     if (name === ACCOUNT.name) return accountTool(args);
     if (name === PROMOTE.name) {
@@ -163,6 +180,7 @@ export const TAB_INSTRUCTIONS = [
   "This is Hologram, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. Read the resource hologram://welcome first.",
   "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. Get the prompt `prism`, the Prism skill of the pinned release, before you write a model; or ask Q with agent.run once you have given it a model with account (action model).",
   "You write LexLean modules (.lex.tex) only, in a folder with a prism.toml, on your branch; promote keeps it. Check after every edit with lexlean_check, then prism.check.",
+  "You drive Hologram's apps as a person does: app_launch by an app's κ label (or a folder of your holospace), then app_snapshot, app_click and app_type on its windows, app_ipc on its channels. Each runs under its own grant; app_refusals says what it was refused.",
 ].join("\n\n");
 
 /** Q's session on the agent's own key, sealed in a vault in this page and attached only to its provider's host. */

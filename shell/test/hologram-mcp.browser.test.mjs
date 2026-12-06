@@ -3,6 +3,7 @@
 // Each agent is its own tab; the server keeps only its token's hash. Each case names the defect that would break it.
 import assert from "node:assert/strict";
 import { execSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -28,8 +29,8 @@ test.after(() => site.close());
 // The server's tabs in the browser this run tests: a run installs only its own (shell-test.yml).
 const ENGINE = (process.env.BROWSERS ?? "chromium").split(",")[0];
 
-function serve(data, port) {
-  const child = spawn(process.execPath, [fileURLToPath(new URL("../mcp-bridge/hologram-mcp.mjs", import.meta.url)), "--site", siteUrl, "--data", data, "--port", String(port), "--host", "127.0.0.1", "--engine", ENGINE, "--base", `http://127.0.0.1:${port}/mcp`], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PLAYWRIGHT_MODULE } });
+function serve(data, port, env = {}) {
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../mcp-bridge/hologram-mcp.mjs", import.meta.url)), "--site", siteUrl, "--data", data, "--port", String(port), "--host", "127.0.0.1", "--engine", ENGINE, "--base", `http://127.0.0.1:${port}/mcp`], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PLAYWRIGHT_MODULE, ...env } });
   let err = "";
   child.stderr.on("data", (d) => { err += d; });
   const up = new Promise((ok, no) => { const t = setTimeout(() => no(new Error(`did not start: ${err}`)), 30_000); child.stderr.on("data", () => { if (err.includes("listening")) { clearTimeout(t); ok(); } }); });
@@ -60,10 +61,12 @@ test(`${ENGINE}: a cloud agent: discovers with no token, makes its account, work
     assert.equal(refused.status, 401);
     assert.match(refused.body.error.message, /account/);
     // The account: the token comes back once.
-    const made = await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "create" } }));
+    // Defect: a caller choosing its own token, as only gethologram.ai's Worker may (HOLOGRAM_INTERNAL).
+    const made = await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "create" } }), { "x-hologram-issue": "C".repeat(43) });
     assert.equal(made.status, 200, JSON.stringify(made.body));
     const { connect } = made.body.result.structuredContent;
     assert.match(connect.token, /^[A-Za-z0-9_-]{43}$/);
+    assert.notEqual(connect.token, "C".repeat(43));
     const prism = JSON.parse(made.body.result.content[0].text).prism;
     // Defect: the token kept on disk. Only its hash names the agent's folder.
     const folders = await readdir(join(data, "agents"));
@@ -90,6 +93,8 @@ test(`${ENGINE}: a cloud agent: discovers with no token, makes its account, work
     assert.equal((await post(mcp, rpc("tools/list"), { authorization: "Bearer nope" })).status, 401);
     assert.equal((await post(mcp, rpc("tools/list"), { authorization: `Bearer ${"A".repeat(43)}` })).status, 401);
     assert.equal((await post(mcp, rpc("tools/list"), { origin: "https://evil.example" })).status, 403);
+    // Defect: an agent's profile readable from outside. Without HOLOGRAM_INTERNAL there is no such path.
+    assert.equal((await fetch(`http://127.0.0.1:${port}/_hologram/profile/${folders[0]}`)).status, 404);
     // A restart: the agent's tab opens again on its profile, and its account and work are there.
     await server.stop();
     server = serve(data, port);
@@ -97,4 +102,42 @@ test(`${ENGINE}: a cloud agent: discovers with no token, makes its account, work
     const again = await post(`${mcp}/${connect.token}`, rpc("tools/call", { name: "account", arguments: { action: "status" } }));
     assert.equal(JSON.parse(again.body.result.content[0].text).prism, prism, server.err());
   } finally { await server.stop(); await rm(data, { recursive: true, force: true }).catch(() => {}); }
+});
+
+// Behind gethologram.ai's Worker (deploy/worker), each agent's container loses its disk when it sleeps: the Worker
+// makes the token, takes the profile with GET before the container sleeps, and gives it back with PUT to the next.
+test(`${ENGINE}: behind the Worker, an account made with the Worker's token outlives its container through its profile`, { timeout: 300_000 }, async () => {
+  const first = await mkdtemp(join(tmpdir(), "hmcp-a-"));
+  const second = await mkdtemp(join(tmpdir(), "hmcp-b-"));
+  const port = 19300 + Math.floor(Math.random() * 500);
+  const mcp = `http://127.0.0.1:${port}/mcp`;
+  const token = "Hk".repeat(21) + "x";
+  const hash = createHash("sha256").update(token).digest("hex");
+  let server = serve(first, port, { HOLOGRAM_INTERNAL: "1" });
+  try {
+    await server.up;
+    const made = await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "create" } }), { "x-hologram-issue": token });
+    assert.equal(made.body.result.structuredContent.connect.token, token, JSON.stringify(made.body).slice(0, 300));
+    const prism = JSON.parse(made.body.result.content[0].text).prism;
+    // The Worker takes the profile: the tab is closed first, so the browser has written it out.
+    const taken = await fetch(`http://127.0.0.1:${port}/_hologram/profile/${hash}`);
+    assert.equal(taken.status, 200);
+    const tar = new Uint8Array(await taken.arrayBuffer());
+    assert.ok(tar.length > 1024, `a profile of ${tar.length} bytes`);
+    // Defects: a profile path that is not a hash; another verb.
+    assert.equal((await fetch(`http://127.0.0.1:${port}/_hologram/profile/../x`)).status, 404);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/_hologram/profile/${hash}`, { method: "POST" })).status, 405);
+    // The container sleeps: its disk is gone. The next starts empty, and the Worker gives the profile back.
+    await server.stop();
+    server = serve(second, port, { HOLOGRAM_INTERNAL: "1" });
+    await server.up;
+    assert.equal((await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "status" } }), { authorization: `Bearer ${token}` })).status, 401, "before the profile is back, no Hologram has the token");
+    const put = await fetch(`http://127.0.0.1:${port}/_hologram/profile/${hash}`, { method: "PUT", body: tar }).catch((e) => { throw new Error(`${e.cause?.message ?? e.message}: ${server.err()}`); });
+    assert.equal(put.status, 204);
+    const again = await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "status" } }), { authorization: `Bearer ${token}` });
+    assert.equal(JSON.parse(again.body.result.content[0].text).prism, prism, server.err());
+  } finally {
+    await server.stop();
+    for (const d of [first, second]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
+  }
 });

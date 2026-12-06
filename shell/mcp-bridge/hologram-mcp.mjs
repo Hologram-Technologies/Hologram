@@ -13,8 +13,9 @@
 // can discover, list and read, and make its account; nothing else.
 import { createServer } from "node:http";
 import { realpathSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdir, stat } from "node:fs/promises";
+import { mkdir, rm, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -22,6 +23,27 @@ const BODY_MOST = 4 << 20;
 const OPEN_TO_ANYONE = new Set(["initialize", "ping", "server/discover", "tools/list", "resources/list", "resources/read", "resources/templates/list", "prompts/list", "prompts/get"]);
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const hashOf = (token) => createHash("sha256").update(token).digest("hex");
+
+// An agent's profile as a tar stream, without what the browser makes again by itself (its caches).
+const CACHES = ["Cache", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache", "GraphiteDawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "component_crx_cache", "Crashpad", "SingletonLock", "SingletonCookie", "SingletonSocket"];
+// tar runs in the profile's folder, so no path is parsed (Git's tar on Windows mangles one given with -C).
+const tarRun = (cwd, argv, wire) => new Promise((ok, no) => {
+  const child = spawn("tar", argv, { cwd, stdio: ["pipe", "pipe", "pipe"] });
+  let err = "";
+  child.stderr.on("data", (d) => { err += d; });
+  child.on("error", no);
+  child.on("close", (code) => (code === 0 ? ok() : no(new Error(`tar ${code}: ${err.trim()}`))));
+  wire(child);
+});
+async function tarOut(dir, out) {
+  return tarRun(dir, ["-cf", "-", ...CACHES.map((c) => `--exclude=${c}`), "."], (child) => { child.stdin.end(); child.stdout.pipe(out); });
+}
+async function tarIn(dir, input) {
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+  // --no-same-owner and no absolute names: a profile is unpacked into its own folder and nowhere else.
+  return tarRun(dir, ["-xf", "-", "--no-same-owner", "--no-same-permissions"], (child) => { child.stdout.resume(); input.pipe(child.stdin); });
+}
 const rpcError = (id, code, message, data) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message, ...(data ? { data } : {}) } });
 
 /**
@@ -51,6 +73,9 @@ export function agentPool({ open, data, agents = 8, idleMs = 10 * 60_000, now = 
       return a.tab;
     },
     exists: (hash) => stat(join(data, "agents", hash)).then(() => true, () => false),
+    /** Closes the agent's tab, if open, so its browser has written its profile to disk. */
+    release: (hash) => (live.has(hash) ? evict(hash) : Promise.resolve()),
+    dir: (hash) => join(data, "agents", hash),
     size: () => live.size,
     close: async () => { clearInterval(timer); for (const hash of [...live.keys()]) await evict(hash); if (lobby) (await lobby).close(); },
   };
@@ -60,7 +85,7 @@ export function agentPool({ open, data, agents = 8, idleMs = 10 * 60_000, now = 
  * Answers one HTTP request. `pool` is agentPool's; `base` is the public address (https://gethologram.ai/mcp), named in
  * the answer to a new account so the agent knows where to go next. `calls` limits each agent to `perMinute` messages.
  */
-export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://gethologram.ai"], core = null, hosts: allowed = ["gethologram.ai"], log = () => {} }) {
+export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://gethologram.ai"], core = null, hosts: allowed = ["gethologram.ai"], internal = false, log = () => {} }) {
   const windows = new Map(); // hash -> { at, n }
   // MCP 2026-07-28 from an agent with a token: the UOR core checks the real request (its headers, the Origin and Host
   // against the allow-list, the parameters, the rate) before any tab is asked; each tool call it admits is then one
@@ -85,6 +110,22 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
     const send = (status, body, headers = {}) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", ...headers }); res.end(body === null ? "" : JSON.stringify(body)); };
     const url = new URL(req.url, "http://x");
     const parts = url.pathname.split("/").filter(Boolean);
+    // Behind gethologram.ai's Worker (deploy/worker), each agent's server is a container the Worker alone can reach, and
+    // its disk does not outlive the container: the Worker keeps the agent's profile in R2, taking it with GET and giving
+    // it back with PUT. Only with `internal`; a server reached directly has no such path.
+    if (internal && parts[0] === "_hologram" && parts[1] === "profile" && /^[0-9a-f]{64}$/.test(parts[2] ?? "") && parts.length === 3) {
+      const hash = parts[2];
+      try {
+        if (req.method === "GET") {
+          if (!(await pool.exists(hash))) return send(404, null);
+          await pool.release(hash);
+          res.writeHead(200, { "content-type": "application/x-tar" });
+          return await tarOut(pool.dir(hash), res);
+        }
+        if (req.method === "PUT") { await pool.release(hash); await tarIn(pool.dir(hash), req); return send(204, null); }
+      } catch (e) { log(`hologram-mcp: profile ${hash.slice(0, 12)}: ${e.message}`); if (!res.headersSent) return send(500, null); return res.destroy(); }
+      return send(405, null, { allow: "GET, PUT" });
+    }
     if (parts[0] !== "mcp" || parts.length > 2) return send(404, rpcError(null, -32601, "MCP is at /mcp"));
     if (req.headers.origin && !origins.includes(req.headers.origin)) return send(403, rpcError(null, -32600, "this origin may not call Hologram's MCP from a page"));
     if (req.method === "GET") return send(405, null, { allow: "POST" });
@@ -110,7 +151,9 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
       if (token === null) {
         if (creating) {
           // A new agent: its token, its profile, its tab, and its Prism ID made there by the account word.
-          const made = randomBytes(32).toString("base64url");
+          // Behind the Worker the token is the Worker's to make, as it names the agent's container by the token's hash.
+          const issued = internal ? String(req.headers["x-hologram-issue"] ?? "") : "";
+          const made = TOKEN.test(issued) ? issued : randomBytes(32).toString("base64url");
           const hash = hashOf(made);
           const out = await (await pool.of(hash)).mcp(message);
           const result = out?.result;
@@ -158,7 +201,8 @@ async function main() {
   const base = option("--base", process.env.HOLOGRAM_BASE ?? "https://gethologram.ai/mcp");
   // The names the core admits in Host: the public one, and the server's own behind the proxy (HOLOGRAM_HOSTS).
   const hosts = [new URL(base).hostname, ...String(process.env.HOLOGRAM_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean)];
-  const handler = mcpHandler({ pool, base, core, hosts, log });
+  // HOLOGRAM_INTERNAL=1: this server is one agent's container behind gethologram.ai's Worker (deploy/worker).
+  const handler = mcpHandler({ pool, base, core, hosts, log, internal: process.env.HOLOGRAM_INTERNAL === "1" });
   const server = createServer(handler);
   const port = Number(option("--port", process.env.PORT ?? "8787"));
   server.listen(port, option("--host", "0.0.0.0"), () => log(`hologram-mcp: listening on ${port}; tabs from ${site}; agents kept in ${data}`));
