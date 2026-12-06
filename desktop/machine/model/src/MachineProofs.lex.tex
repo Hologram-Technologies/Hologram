@@ -1,0 +1,792 @@
+\begin{lexlean}{MachineProofs}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{machine.titles@1.0.0}
+\importmodule{Machine}
+\title{Native machine proofs}
+\begin{semanticmodule}
+definition{
+  name: breaksNativeNeedsAll,
+  parameters: [app : Nat, hypervisor : Nat, allowed : Nat],
+  result: Bool,
+  body: (((Machine::engineFor app hypervisor allowed) =? 1) && (not (((app =? 1) && (hypervisor =? 1)) && (allowed =? 1))))
+}
+
+theorem{
+  name: nativeNeedsAll,
+  parameters: [app : Nat, hypervisor : Nat, allowed : Nat],
+  statement: ((breaksNativeNeedsAll app hypervisor allowed) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::engineEmulator,
+      Machine::engineFor,
+      Machine::engineNative,
+      breaksNativeNeedsAll
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksOtherWindowRefused,
+  parameters: [window : Nat, state : Nat, call : Nat],
+  result: Bool,
+  body: ((not (window =? 0)) && ((Machine::callAnswer window state call) =? 0))
+}
+
+theorem{
+  name: otherWindowRefused,
+  parameters: [window : Nat, state : Nat, call : Nat],
+  statement: ((breaksOtherWindowRefused window state call) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::answerAllow,
+      Machine::answerBusy,
+      Machine::answerNoGrant,
+      Machine::answerNotAsleep,
+      Machine::answerNotAwake,
+      Machine::answerUnknownCall,
+      Machine::callAnswer,
+      breaksOtherWindowRefused
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksRunOnlyAwake,
+  parameters: [window : Nat, state : Nat],
+  result: Bool,
+  body: ((not (state =? 2)) && ((Machine::callAnswer window state 2) =? 0))
+}
+
+theorem{
+  name: runOnlyAwake,
+  parameters: [window : Nat, state : Nat],
+  statement: ((breaksRunOnlyAwake window state) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::answerAllow,
+      Machine::answerBusy,
+      Machine::answerNoGrant,
+      Machine::answerNotAsleep,
+      Machine::answerNotAwake,
+      Machine::answerUnknownCall,
+      Machine::callAnswer,
+      breaksRunOnlyAwake
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTypeOnlyAwake,
+  parameters: [window : Nat, state : Nat],
+  result: Bool,
+  body: ((not (state =? 2)) && ((Machine::callAnswer window state 3) =? 0))
+}
+
+theorem{
+  name: typeOnlyAwake,
+  parameters: [window : Nat, state : Nat],
+  statement: ((breaksTypeOnlyAwake window state) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::answerAllow,
+      Machine::answerBusy,
+      Machine::answerNoGrant,
+      Machine::answerNotAsleep,
+      Machine::answerNotAwake,
+      Machine::answerUnknownCall,
+      Machine::callAnswer,
+      breaksTypeOnlyAwake
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSleepOnlyAwake,
+  parameters: [window : Nat, state : Nat],
+  result: Bool,
+  body: ((not (state =? 2)) && ((Machine::callAnswer window state 1) =? 0))
+}
+
+theorem{
+  name: sleepOnlyAwake,
+  parameters: [window : Nat, state : Nat],
+  statement: ((breaksSleepOnlyAwake window state) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::answerAllow,
+      Machine::answerBusy,
+      Machine::answerNoGrant,
+      Machine::answerNotAsleep,
+      Machine::answerNotAwake,
+      Machine::answerUnknownCall,
+      Machine::callAnswer,
+      breaksSleepOnlyAwake
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWakeOnlyAsleep,
+  parameters: [window : Nat, state : Nat],
+  result: Bool,
+  body: ((not (state =? 0)) && ((Machine::callAnswer window state 0) =? 0))
+}
+
+theorem{
+  name: wakeOnlyAsleep,
+  parameters: [window : Nat, state : Nat],
+  statement: ((breaksWakeOnlyAsleep window state) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::answerAllow,
+      Machine::answerBusy,
+      Machine::answerNoGrant,
+      Machine::answerNotAsleep,
+      Machine::answerNotAwake,
+      Machine::answerUnknownCall,
+      Machine::callAnswer,
+      breaksWakeOnlyAsleep
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksFilesNotMidway,
+  parameters: [window : Nat, state : Nat],
+  result: Bool,
+  body: (((state =? 1) || (state =? 3)) && ((Machine::callAnswer window state 5) =? 0))
+}
+
+theorem{
+  name: filesNotMidway,
+  parameters: [window : Nat, state : Nat],
+  statement: ((breaksFilesNotMidway window state) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::answerAllow,
+      Machine::answerBusy,
+      Machine::answerNoGrant,
+      Machine::answerNotAsleep,
+      Machine::answerNotAwake,
+      Machine::answerUnknownCall,
+      Machine::callAnswer,
+      breaksFilesNotMidway
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknownCallRefused,
+  parameters: [window : Nat, state : Nat, call : Nat],
+  result: Bool,
+  body: ((5 <? call) && ((Machine::callAnswer window state call) =? 0))
+}
+
+theorem{
+  name: unknownCallRefused,
+  parameters: [window : Nat, state : Nat, call : Nat],
+  statement: ((breaksUnknownCallRefused window state call) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::answerAllow,
+      Machine::answerBusy,
+      Machine::answerNoGrant,
+      Machine::answerNotAsleep,
+      Machine::answerNotAwake,
+      Machine::answerUnknownCall,
+      Machine::callAnswer,
+      breaksUnknownCallRefused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksGrantOwnWindowOnly,
+  parameters: [window : Nat, call : Nat],
+  result: Bool,
+  body: ((Machine::callGranted window call) && (not (window =? 0)))
+}
+
+theorem{
+  name: grantOwnWindowOnly,
+  parameters: [window : Nat, call : Nat],
+  statement: ((breaksGrantOwnWindowOnly window call) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::callGranted,
+      breaksGrantOwnWindowOnly
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksGrantAgreesWithAnswer,
+  parameters: [window : Nat, call : Nat],
+  result: Bool,
+  body: ((not (Machine::callGranted window call)) && ((Machine::callAnswer window 2 call) =? 0))
+}
+
+theorem{
+  name: grantAgreesWithAnswer,
+  parameters: [window : Nat, call : Nat],
+  statement: ((breaksGrantAgreesWithAnswer window call) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::answerAllow,
+      Machine::answerBusy,
+      Machine::answerNoGrant,
+      Machine::answerNotAsleep,
+      Machine::answerNotAwake,
+      Machine::answerUnknownCall,
+      Machine::callAnswer,
+      Machine::callGranted,
+      breaksGrantAgreesWithAnswer
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksStatesStayKnown,
+  parameters: [state : Nat, event : Nat],
+  result: Bool,
+  body: ((state <? 4) && (3 <? (Machine::lifecycleNext state event)))
+}
+
+theorem{
+  name: statesStayKnown,
+  parameters: [state : Nat, event : Nat],
+  statement: ((breaksStatesStayKnown state event) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::lifecycleNext,
+      Machine::stateAsleep,
+      Machine::stateAwake,
+      Machine::stateSleeping,
+      Machine::stateWaking,
+      breaksStatesStayKnown
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSleepingOnlyFromAwake,
+  parameters: [state : Nat, event : Nat],
+  result: Bool,
+  body: (((Machine::lifecycleNext state event) =? 3) && (not ((state =? 2) || (state =? 3))))
+}
+
+theorem{
+  name: sleepingOnlyFromAwake,
+  parameters: [state : Nat, event : Nat],
+  statement: ((breaksSleepingOnlyFromAwake state event) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::lifecycleNext,
+      Machine::stateAsleep,
+      Machine::stateAwake,
+      Machine::stateSleeping,
+      Machine::stateWaking,
+      breaksSleepingOnlyFromAwake
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAwakeOnlyAfterWaking,
+  parameters: [state : Nat, event : Nat],
+  result: Bool,
+  body: (((Machine::lifecycleNext state event) =? 2) && (not (((state =? 1) || (state =? 2)) || (state =? 3))))
+}
+
+theorem{
+  name: awakeOnlyAfterWaking,
+  parameters: [state : Nat, event : Nat],
+  statement: ((breaksAwakeOnlyAfterWaking state event) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::lifecycleNext,
+      Machine::stateAsleep,
+      Machine::stateAwake,
+      Machine::stateSleeping,
+      Machine::stateWaking,
+      breaksAwakeOnlyAfterWaking
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAsleepOnlyWakes,
+  parameters: [event : Nat],
+  result: Bool,
+  body: (not (((Machine::lifecycleNext 0 event) =? 0) || ((Machine::lifecycleNext 0 event) =? 1)))
+}
+
+theorem{
+  name: asleepOnlyWakes,
+  parameters: [event : Nat],
+  statement: ((breaksAsleepOnlyWakes event) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::lifecycleNext,
+      Machine::stateAsleep,
+      Machine::stateAwake,
+      Machine::stateSleeping,
+      Machine::stateWaking,
+      breaksAsleepOnlyWakes
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressNeedsName,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: ((not (named =? 1)) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressNeedsName,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressNeedsName named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressNeedsName
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressNeverPrivate,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: ((Machine::privateV4 a b c) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressNeverPrivate,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressNeverPrivate named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressNeverPrivate
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressRefusesLoopback,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: ((a =? 127) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressRefusesLoopback,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressRefusesLoopback named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressRefusesLoopback
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressRefusesTen,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: ((a =? 10) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressRefusesTen,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressRefusesTen named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressRefusesTen
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressRefusesOneSevenTwo,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: (((a =? 172) && ((15 <? b) && (b <? 32))) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressRefusesOneSevenTwo,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressRefusesOneSevenTwo named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressRefusesOneSevenTwo
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressRefusesOneNineTwo,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: (((a =? 192) && (b =? 168)) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressRefusesOneNineTwo,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressRefusesOneNineTwo named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressRefusesOneNineTwo
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressRefusesLinkLocal,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: (((a =? 169) && (b =? 254)) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressRefusesLinkLocal,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressRefusesLinkLocal named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressRefusesLinkLocal
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressRefusesSharedCgnat,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: (((a =? 100) && ((63 <? b) && (b <? 128))) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressRefusesSharedCgnat,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressRefusesSharedCgnat named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressRefusesSharedCgnat
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressRefusesMulticast,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: ((223 <? a) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressRefusesMulticast,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressRefusesMulticast named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressRefusesMulticast
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressRefusesThisNetwork,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: ((a =? 0) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressRefusesThisNetwork,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressRefusesThisNetwork named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressRefusesThisNetwork
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgressWebPortsOnly,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Bool,
+  body: ((not ((port =? 80) || (port =? 443))) && ((Machine::egressV4 named port a b c d) =? 0))
+}
+
+theorem{
+  name: egressWebPortsOnly,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  statement: ((breaksEgressWebPortsOnly named port a b c d) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV4,
+      Machine::portAllowed,
+      Machine::privateV4,
+      breaksEgressWebPortsOnly
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgress6NeedsName,
+  parameters: [named : Nat, port : Nat, h0 : Nat, h1 : Nat],
+  result: Bool,
+  body: ((not (named =? 1)) && ((Machine::egressV6 named port h0 h1) =? 0))
+}
+
+theorem{
+  name: egress6NeedsName,
+  parameters: [named : Nat, port : Nat, h0 : Nat, h1 : Nat],
+  statement: ((breaksEgress6NeedsName named port h0 h1) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV6,
+      Machine::globalV6,
+      Machine::portAllowed,
+      breaksEgress6NeedsName
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgress6GlobalOnly,
+  parameters: [named : Nat, port : Nat, h0 : Nat, h1 : Nat],
+  result: Bool,
+  body: ((not ((8191 <? h0) && (h0 <? 16384))) && ((Machine::egressV6 named port h0 h1) =? 0))
+}
+
+theorem{
+  name: egress6GlobalOnly,
+  parameters: [named : Nat, port : Nat, h0 : Nat, h1 : Nat],
+  statement: ((breaksEgress6GlobalOnly named port h0 h1) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV6,
+      Machine::globalV6,
+      Machine::portAllowed,
+      breaksEgress6GlobalOnly
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgress6No6to4,
+  parameters: [named : Nat, port : Nat, h1 : Nat],
+  result: Bool,
+  body: ((Machine::egressV6 named port 8194 h1) =? 0)
+}
+
+theorem{
+  name: egress6No6to4,
+  parameters: [named : Nat, port : Nat, h1 : Nat],
+  statement: ((breaksEgress6No6to4 named port h1) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV6,
+      Machine::globalV6,
+      Machine::portAllowed,
+      breaksEgress6No6to4
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEgress6WebPortsOnly,
+  parameters: [named : Nat, port : Nat, h0 : Nat, h1 : Nat],
+  result: Bool,
+  body: ((not ((port =? 80) || (port =? 443))) && ((Machine::egressV6 named port h0 h1) =? 0))
+}
+
+theorem{
+  name: egress6WebPortsOnly,
+  parameters: [named : Nat, port : Nat, h0 : Nat, h1 : Nat],
+  statement: ((breaksEgress6WebPortsOnly named port h0 h1) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Machine::egressAllow,
+      Machine::egressInvalid,
+      Machine::egressNotNamed,
+      Machine::egressPort,
+      Machine::egressPrivate,
+      Machine::egressV6,
+      Machine::globalV6,
+      Machine::portAllowed,
+      breaksEgress6WebPortsOnly
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: egressPublicNamedAllowed,
+  parameters: [],
+  statement: ((Machine::egressV4 1 443 1 1 1 1) = 0),
+  proof: decide{},
+  axioms: []
+}
+
+theorem{
+  name: egressGlobal6Allowed,
+  parameters: [],
+  statement: ((Machine::egressV6 1 443 9729 18528) = 0),
+  proof: decide{},
+  axioms: []
+}
+
+theorem{
+  name: nativeWhenAllHold,
+  parameters: [],
+  statement: ((Machine::engineFor 1 1 1) = 1),
+  proof: decide{},
+  axioms: []
+}
+
+theorem{
+  name: runWhenAwake,
+  parameters: [],
+  statement: ((Machine::callAnswer 0 2 2) = 0),
+  proof: decide{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
