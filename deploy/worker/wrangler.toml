@@ -1,10 +1,39 @@
-# The Worker on gethologram.ai/mcp* (docs/AGENTS-MCP.md 8f). The zone's DNS record for gethologram.ai must be proxied
-# by Cloudflare for a route to run; the rest of the site stays GitHub Pages behind it.
-name = "hologram-mcp-route"
+# gethologram.ai/mcp on Cloudflare only (docs/AGENTS-MCP.md 8f): this Worker on the route gethologram.ai/mcp*, one
+# container per agent running hologram-mcp (deploy/mcp/Dockerfile), and the agents' browser profiles in R2 while their
+# containers sleep. The zone's DNS records for gethologram.ai must be proxied by Cloudflare for the route to run; the
+# rest of the site stays GitHub Pages behind it. Deployed by .github/workflows/mcp-server.yml.
+name = "hologram-mcp"
 main = "worker.mjs"
 compatibility_date = "2026-11-01"
 routes = [{ pattern = "gethologram.ai/mcp*", zone_name = "gethologram.ai" }]
 
-[vars]
-# Where hologram-mcp runs (deploy/mcp/Dockerfile), for example https://hologram-mcp.fly.dev. Set at deploy.
-HOLOGRAM_MCP_ORIGIN = ""
+# One instance per agent with an open session, and one for the lobby. 1 vCPU and 6 GiB: Chromium with Hologram's
+# tab, Lean's kernel included. A container sleeps after ten idle minutes (worker.mjs sleepAfter).
+[[containers]]
+class_name = "HologramAgent"
+image = "../mcp/Dockerfile"
+image_build_context = "../.."
+instance_type = "standard-2"
+max_instances = 50
+
+[[durable_objects.bindings]]
+name = "HOLOGRAM_AGENT"
+class_name = "HologramAgent"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HologramAgent"]
+
+# Each agent's browser profile (its store and Prism ID), by its token's SHA-256, while its container sleeps.
+[[r2_buckets]]
+binding = "PROFILES"
+bucket_name = "hologram-agent-profiles"
+
+# New accounts: at most five a minute from one address.
+[[ratelimits]]
+name = "CREATES"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
+
+[observability]
+enabled = true
