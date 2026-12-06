@@ -580,11 +580,11 @@ Every byte is re-hashed on arrival, as `pullObject` does.
 
 **A claim is not content, so it is attested in Prism's own format.** "Theorem key K is proved, its proof is bundle L" is an in-toto Statement v1 in a DSSE envelope in a Sigstore bundle v0.3: the attestation format prism-code defines (`attestations.mjs`, issue #267, the holo's `attestation-bundle/v1` extension).
 - **Subjects.** The proof bundle, named by both `sha256` and `blake3`, as ADR-015 requires.
-- **Predicate type** `https://uor.foundation/attestation/theorem-verdict/v1`, with:
-  - the theorem's Merkle key and name;
-  - the κ of the kernel, the library and the lowering (prism-code's `proofsKey` operands);
-  - the axioms it rests on.
-- **A certified crate's predicate** also names LexLean's own `production build` attestation ID.
+- **Predicate type** `https://uor.foundation/attestation/theorem-verdict/v1`. It points at LexLean's own record instead of restating it (LexLean coordinator, 2026-12-06). A language-1.2 project's `verify` writes `lexlean/attestation/4` (`schemas/attestation-v2.schema.json`): its lock hashes, its process records, its `.olean` hashes, the axiom policies and observed sets, `preservation.json`, and status `verified`. The predicate carries:
+  - that attestation file's κ and its schema ID;
+  - an index into it: each theorem's Merkle key (prism-code's `lower.mjs`), name and axioms;
+  - for prism-code's in-process proofs, the κ of the kernel, the library and the lowering (the `proofsKey` operands).
+- **A certified crate's predicate** names the same LexLean attestation. LexLean has no per-theorem verdict schema of its own, so this is an index into LexLean's record, not a competing one.
 
 **Signed with no secret key.** CI signs keylessly through GitHub Actions' OIDC identity, as `pages.yml` already signs the kernels' provenance (`actions/attest-build-provenance`; a verdict uses `actions/attest` with this predicate). There is no key to hold, rotate or leak.
 

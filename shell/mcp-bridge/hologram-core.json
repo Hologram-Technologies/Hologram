@@ -1,10 +1,10 @@
 {
  "wasm": "hologram-core.wasm",
- "blake3": "blake3:b4d51af4be689322166f385d55fcd02b6bfedbf6c4cc5757e0c2a9583eab265d",
- "bytes": 1047649,
+ "blake3": "blake3:6e2c7fbd033c4ed4200295b9063019163a11a1280d1373c0b015ac19e86a0be8",
+ "bytes": 1050853,
  "core": {
   "repository": "UOR-Foundation/mcp",
   "commit": "2f307e2e96e90357e03db2f005378b948e64644d"
  },
- "source": "e32ec8b29d97ed0f97ce345d7a2bdba6dad62b91"
+ "source": "007811576abf31de768926a9ce45c87e55bc9f4c"
 }

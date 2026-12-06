@@ -9377,13 +9377,34 @@ var init_src = __esm({
 // kernel.mjs
 init_src();
 init_hash();
+
+// vendor/prism-code/src/journey/proof-cache.mjs
+init_hash();
 var enc = new TextEncoder();
-var dec = new TextDecoder();
+var dec = new TextDecoder("utf-8", { fatal: true });
+function derive(domain, operands) {
+  const parts = [domain, ...operands].map((part) => enc.encode(part));
+  const bytes2 = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
+  const view = new DataView(bytes2.buffer);
+  let at = 0;
+  for (const part of parts) {
+    view.setUint32(at, part.length, true);
+    bytes2.set(part, at + 4);
+    at += 4 + part.length;
+  }
+  return kappa(bytes2);
+}
+
+// kernel.mjs
+var enc2 = new TextEncoder();
+var dec2 = new TextDecoder();
 var sha2562 = async (bytes2) => "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes2))].map((b) => b.toString(16).padStart(2, "0")).join("");
 var refuse2 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
 var KEPT_ANSWERS = 512;
+var ANSWER_MEMO = "holospace/kernel-answer/1";
+var UNKEPT = /* @__PURE__ */ new Set(["admission"]);
 var WORDS = Object.freeze({
   launchVerdict: "verdict",
   admission: "admission",
@@ -9469,7 +9490,7 @@ async function openKernels({ holoBytes, pin, sha256: second = null, vectors = nu
 }
 var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
 var onDemandOf = (pinned3, get) => (Array.isArray(pinned3?.onDemand) ? pinned3.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
-async function openHolo({ holoBytes, pin, sha256: second = null }) {
+async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
   if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse2("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
   const second256 = sha2562(holoBytes);
   second256.catch(() => {
@@ -9498,7 +9519,18 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
       answered.set(request, known);
       return known;
     }
-    const asking = holo.dispatch(enc.encode(request)).then((bytes2) => dec.decode(bytes2));
+    const asking = (async () => {
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
+      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
+      if (m) {
+        const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);
+        if (typeof kept === "string") return kept;
+      }
+      const answer = dec2.decode(await holo.dispatch(enc2.encode(request)));
+      if (m) Promise.resolve().then(() => m.put(key, answer)).catch(() => {
+      });
+      return answer;
+    })();
     answered.set(request, asking);
     asking.catch(() => {
       if (answered.get(request) === asking) answered.delete(request);
@@ -9518,11 +9550,11 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
     }
   };
 }
-function onDemandKernel(kernel) {
+function onDemandKernel(kernel, memo = null) {
   let opening2 = null;
   const open = () => {
     opening2 ??= (async () => {
-      const opened = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null });
+      const opened = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
       if (pinnedCount(kernel.vectors) === null) await opened.replay();
       return opened;
     })();
@@ -9534,12 +9566,16 @@ function onDemandKernel(kernel) {
   return { ask: (word, line) => open().then((opened) => opened.ask(word, line)) };
 }
 async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [] }) {
-  const opened = await openHolo({ holoBytes, pin, sha256: second });
+  const memo = { current: null };
+  const opened = await openHolo({ holoBytes, pin, sha256: second, memo });
   const byWord = /* @__PURE__ */ new Map();
   for (const kernel of onDemand) {
-    const later = onDemandKernel(kernel);
+    const later = onDemandKernel(kernel, memo);
     for (const word of kernel.words ?? []) byWord.set(word, later);
   }
+  const keepAnswersIn = (store) => {
+    memo.current = store && typeof store.get === "function" && typeof store.put === "function" ? store : null;
+  };
   const kernels = {};
   for (const [name, word] of Object.entries(WORDS)) {
     const holo = byWord.get(word) ?? opened;
@@ -9549,7 +9585,8 @@ async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [
     address: opened.address,
     sha256: opened.sha256,
     replay: opened.replay,
-    withVectors: (vectors) => Object.freeze({ address: opened.address, sha256: opened.sha256, fingerprint: opened.fingerprint, vectors, ...kernels })
+    // keepAnswersIn is not enumerable: what a page lists of this object is its kernels and their facts.
+    withVectors: (vectors) => Object.freeze(Object.defineProperty({ address: opened.address, sha256: opened.sha256, fingerprint: opened.fingerprint, vectors, ...kernels }, "keepAnswersIn", { value: keepAnswersIn, enumerable: false }))
   });
 }
 
@@ -9618,8 +9655,8 @@ async function ask(kernels, word, facts) {
 }
 
 // agent-vault.mjs
-var enc2 = new TextEncoder();
-var dec2 = new TextDecoder();
+var enc3 = new TextEncoder();
+var dec3 = new TextDecoder();
 var refuse4 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
@@ -9642,8 +9679,8 @@ function createVault({ kernels, storage, crypto: crypto2 = globalThis.crypto, fe
     if (typeof header !== "string" || !/^[A-Za-z0-9-]+$/.test(header)) refuse4("vault.header", "a secret goes in one named header");
     if (typeof value !== "string" || value === "") refuse4("vault.value", "a secret has a value");
     const iv = crypto2.getRandomValues(new Uint8Array(12));
-    const sealed = new Uint8Array(await crypto2.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc2.encode(`${name}
-${host}`) }, await sealKey(), enc2.encode(value)));
+    const sealed = new Uint8Array(await crypto2.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc3.encode(`${name}
+${host}`) }, await sealKey(), enc3.encode(value)));
     await storage.set(`vault/secret/${name}`, { name, host, route, header, prefix, iv, sealed, cors: Boolean(cors) });
     return { name, host, route, header };
   }
@@ -9665,7 +9702,7 @@ ${host}`) }, await sealKey(), enc2.encode(value)));
     return out;
   }
   async function open(record) {
-    return dec2.decode(await crypto2.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData: enc2.encode(`${record.name}
+    return dec3.decode(await crypto2.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData: enc3.encode(`${record.name}
 ${record.host}`) }, await sealKey(), record.sealed));
   }
   async function reveal(name, { principal, consent = false }) {

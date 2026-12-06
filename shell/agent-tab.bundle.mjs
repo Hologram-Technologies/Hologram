@@ -62,7 +62,7 @@ var init_agent_surface = __esm({
   "agent-surface.mjs"() {
     wireName = (name) => String(name).replace(/\./g, "_");
     ownName = (name, names) => names.find((n) => wireName(n) === name) ?? name;
-    wireText = (text) => String(text).replace(/(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)/g, "$1_$2");
+    wireText = (text) => String(text).replace(/\b(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)\b/g, "$1_$2");
     PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch's changes as your holospace's own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
     SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
     ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey, no person): its status, or make it, or give Q a model on your own key (action model). In a browser tab the account is kept by the browser; in the Node runtime it lasts as long as the process.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create", "model"] }, provider: { type: "string", enum: ["anthropic", "openai", "featherless"] }, model: { type: "string" }, key: { type: "string", description: "your own key for that provider; it stays in this runtime" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
@@ -97,7 +97,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
     if (method === "initialize") {
       const asked = params?.protocolVersion;
       const protocolVersion = SUPPORTED.includes(asked) ? asked : SUPPORTED[0];
-      return ok2({ protocolVersion, capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name, version }, instructions });
+      return ok2({ protocolVersion, capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name, version }, instructions: instructions && wireText(instructions) });
     }
     if (id === void 0) return null;
     if (method === "ping") return ok2({});
@@ -141,7 +141,7 @@ Q: ${out.q}` : ""}`;
     if (method === "resources/read") {
       const found = resources.find((r) => r.uri === params?.uri);
       if (!found) return fail4(-32002, `${params?.uri} is not a resource of this holospace`);
-      return ok2({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: found.text }] });
+      return ok2({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: wireText(found.text) }] });
     }
     if (method === "resources/templates/list") return ok2({ resourceTemplates: [] });
     return fail4(-32601, `${method} is not a method of this holospace`);
@@ -424,7 +424,7 @@ var init_agent_apps = __esm({
 function topicOf(ask2) {
   const words = String(ask2 ?? "").toLowerCase();
   for (const name of Object.keys(GUIDE)) if (words.includes(name)) return name;
-  const hints = { start: /begin|first|how do i|hello|help/, apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/ };
+  const hints = { apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/, start: /begin|first|how do i|hello|help/ };
   return Object.entries(hints).find(([, re]) => re.test(words))?.[0] ?? null;
 }
 function greeting({ account, space, projects = [], model: model2 = null, made = false }) {
@@ -12793,12 +12793,128 @@ var init_src = __esm({
   }
 });
 
+// vendor/prism-code/src/journey/proof-cache.mjs
+function derive(domain, operands) {
+  const parts = [domain, ...operands].map((part) => enc6.encode(part));
+  const bytes2 = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
+  const view = new DataView(bytes2.buffer);
+  let at = 0;
+  for (const part of parts) {
+    view.setUint32(at, part.length, true);
+    bytes2.set(part, at + 4);
+    at += 4 + part.length;
+  }
+  return kappa(bytes2);
+}
+function proofsKey({ semanticId, kernel, library, lowering }) {
+  if (!ID.test(semanticId ?? "") || ![kernel, library, lowering].every((label3) => LABEL3.test(label3 ?? ""))) return null;
+  return derive(PROOFS_SCHEMA, [kernel, library, lowering, `semantic_id:${semanticId}`]);
+}
+function proofsBundle({ key, semanticId, kernel, library, lowering, theorems, lines }) {
+  return enc6.encode(canonical2({ schema: PROOFS_SCHEMA, key, semantic_id: semanticId, kernel, library, lowering, theorems: [...theorems].sort(), lines }));
+}
+function readBundle(bytes2, key) {
+  let bundle;
+  try {
+    bundle = JSON.parse(typeof bytes2 === "string" ? bytes2 : dec5.decode(bytes2));
+  } catch {
+    return null;
+  }
+  if (bundle?.schema !== PROOFS_SCHEMA || bundle.key !== key || typeof bundle.lines !== "string") return null;
+  if (!Array.isArray(bundle.theorems) || bundle.theorems.some((name) => typeof name !== "string")) return null;
+  return { theorems: bundle.theorems, lines: bundle.lines };
+}
+function numbering(library, ...texts) {
+  const names = new Map(library.names.map((name, ix) => [ix, name]));
+  const top = { in: library.maxIn, il: library.maxIl, ie: library.maxIe };
+  for (const text of texts) {
+    for (const line of text.split("\n")) {
+      if (!line.startsWith('{"i')) continue;
+      const o = JSON.parse(line);
+      for (const kind of ENTRY2) if (kind in o) top[kind] = Math.max(top[kind], o[kind]);
+      if ("in" in o) {
+        const part = o.str ?? o.num;
+        const pre = names.get(part.pre) ?? "";
+        const tail = o.str ? part.str : String(part.i);
+        names.set(o.in, pre ? `${pre}.${tail}` : tail);
+      }
+    }
+  }
+  return { names, top };
+}
+function inadmissible(lines, top) {
+  const last = { ...top };
+  for (const line of lines.split("\n")) {
+    if (!line) continue;
+    let o;
+    try {
+      o = JSON.parse(line);
+    } catch {
+      return "a line is not JSON";
+    }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return "a line is not an object";
+    const kinds = Object.keys(o);
+    const entry = ENTRY2.find((kind) => kind in o);
+    if (entry) {
+      if (kinds.filter((kind) => ENTRY2.includes(kind)).length !== 1 || kinds.length !== 2) return "a line declares more than one entry";
+      if (!Number.isSafeInteger(o[entry]) || o[entry] <= last[entry]) return `an index ${o[entry]} is not new`;
+      last[entry] = o[entry];
+      continue;
+    }
+    if (kinds.length !== 1 || kinds[0] !== "thm") return `a line declares ${kinds.join(", ")}, which a proof may not`;
+    const t = o.thm;
+    if (!t || !Number.isSafeInteger(t.name) || !Number.isSafeInteger(t.type) || !Number.isSafeInteger(t.value) || !Array.isArray(t.levelParams) || t.levelParams.length) return "a theorem line is not one the emitter writes";
+  }
+  return null;
+}
+function bindLines(theorems, { names, top }) {
+  const out = [];
+  const byName = new Map([...names].map(([ix, name]) => [name, ix]));
+  let nIn = top.in;
+  let nIe = top.ie;
+  const nameIx = (full) => {
+    if (byName.has(full)) return byName.get(full);
+    const cut = full.lastIndexOf(".");
+    const pre = cut < 0 ? 0 : nameIx(full.slice(0, cut));
+    const ix = ++nIn;
+    out.push(JSON.stringify({ in: ix, str: { pre, str: full.slice(cut + 1) } }));
+    byName.set(full, ix);
+    return ix;
+  };
+  const constant = (full) => {
+    const ix = ++nIe;
+    out.push(JSON.stringify({ ie: ix, const: { name: nameIx(full), us: [] } }));
+    return ix;
+  };
+  for (const name of theorems) {
+    const bound = nameIx(`LexBind.${name}`);
+    const type = constant(`LexStmt.${name}`);
+    const value = constant(name);
+    out.push(JSON.stringify({ thm: { all: [bound], levelParams: [], name: bound, type, value } }));
+  }
+  return out.length ? `${out.join("\n")}
+` : "";
+}
+var PROOFS_SCHEMA, enc6, dec5, LABEL3, ID, canonical2, ENTRY2;
+var init_proof_cache = __esm({
+  "vendor/prism-code/src/journey/proof-cache.mjs"() {
+    init_hash();
+    PROOFS_SCHEMA = "prism/kernel-proofs/1";
+    enc6 = new TextEncoder();
+    dec5 = new TextDecoder("utf-8", { fatal: true });
+    LABEL3 = /^blake3:[0-9a-f]{64}$/;
+    ID = /^[0-9a-f]{64}$/;
+    canonical2 = (value) => Array.isArray(value) ? `[${value.map(canonical2).join(",")}]` : value && typeof value === "object" ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical2(value[k])}`).join(",")}}` : JSON.stringify(value);
+    ENTRY2 = ["in", "il", "ie"];
+  }
+});
+
 // kernel.mjs
 async function openKernels({ holoBytes, pin, sha256: second = null, vectors = null, onDemand = [] }) {
   const loaded = await loadKernels({ holoBytes, pin, sha256: second, onDemand });
   return loaded.withVectors(pinnedCount(vectors) ?? await loaded.replay());
 }
-async function openHolo({ holoBytes, pin, sha256: second = null }) {
+async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
   if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse8("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
   const second256 = sha2562(holoBytes);
   second256.catch(() => {
@@ -12827,7 +12943,18 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
       answered.set(request, known);
       return known;
     }
-    const asking = holo.dispatch(enc6.encode(request)).then((bytes2) => dec5.decode(bytes2));
+    const asking = (async () => {
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
+      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
+      if (m) {
+        const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);
+        if (typeof kept === "string") return kept;
+      }
+      const answer2 = dec6.decode(await holo.dispatch(enc7.encode(request)));
+      if (m) Promise.resolve().then(() => m.put(key, answer2)).catch(() => {
+      });
+      return answer2;
+    })();
     answered.set(request, asking);
     asking.catch(() => {
       if (answered.get(request) === asking) answered.delete(request);
@@ -12847,11 +12974,11 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
     }
   };
 }
-function onDemandKernel(kernel) {
+function onDemandKernel(kernel, memo = null) {
   let opening = null;
   const open = () => {
     opening ??= (async () => {
-      const opened3 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null });
+      const opened3 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
       if (pinnedCount(kernel.vectors) === null) await opened3.replay();
       return opened3;
     })();
@@ -12863,12 +12990,16 @@ function onDemandKernel(kernel) {
   return { ask: (word, line) => open().then((opened3) => opened3.ask(word, line)) };
 }
 async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [] }) {
-  const opened3 = await openHolo({ holoBytes, pin, sha256: second });
+  const memo = { current: null };
+  const opened3 = await openHolo({ holoBytes, pin, sha256: second, memo });
   const byWord = /* @__PURE__ */ new Map();
   for (const kernel of onDemand) {
-    const later = onDemandKernel(kernel);
+    const later = onDemandKernel(kernel, memo);
     for (const word of kernel.words ?? []) byWord.set(word, later);
   }
+  const keepAnswersIn = (store) => {
+    memo.current = store && typeof store.get === "function" && typeof store.put === "function" ? store : null;
+  };
   const kernels = {};
   for (const [name, word] of Object.entries(WORDS)) {
     const holo = byWord.get(word) ?? opened3;
@@ -12878,21 +13009,25 @@ async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [
     address: opened3.address,
     sha256: opened3.sha256,
     replay: opened3.replay,
-    withVectors: (vectors) => Object.freeze({ address: opened3.address, sha256: opened3.sha256, fingerprint: opened3.fingerprint, vectors, ...kernels })
+    // keepAnswersIn is not enumerable: what a page lists of this object is its kernels and their facts.
+    withVectors: (vectors) => Object.freeze(Object.defineProperty({ address: opened3.address, sha256: opened3.sha256, fingerprint: opened3.fingerprint, vectors, ...kernels }, "keepAnswersIn", { value: keepAnswersIn, enumerable: false }))
   });
 }
-var enc6, dec5, sha2562, refuse8, KEPT_ANSWERS, WORDS, kappa3, pinnedCount, onDemandOf;
+var enc7, dec6, sha2562, refuse8, KEPT_ANSWERS, ANSWER_MEMO, UNKEPT, WORDS, kappa3, pinnedCount, onDemandOf;
 var init_kernel = __esm({
   "kernel.mjs"() {
     init_src();
     init_hash();
-    enc6 = new TextEncoder();
-    dec5 = new TextDecoder();
+    init_proof_cache();
+    enc7 = new TextEncoder();
+    dec6 = new TextDecoder();
     sha2562 = async (bytes2) => "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes2))].map((b) => b.toString(16).padStart(2, "0")).join("");
     refuse8 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     KEPT_ANSWERS = 512;
+    ANSWER_MEMO = "holospace/kernel-answer/1";
+    UNKEPT = /* @__PURE__ */ new Set(["admission"]);
     WORDS = Object.freeze({
       launchVerdict: "verdict",
       admission: "admission",
@@ -12979,10 +13114,10 @@ var init_kernel = __esm({
 
 // hologram.mjs
 function encode(iri, refs, payload) {
-  return join2([enc7.encode(iri), Uint8Array.of(0), u322(refs.length), ...refs.map(label), u322(payload.length), payload]);
+  return join2([enc8.encode(iri), Uint8Array.of(0), u322(refs.length), ...refs.map(label), u322(payload.length), payload]);
 }
 function decode(iri, bytes2) {
-  const head = enc7.encode(iri);
+  const head = enc8.encode(iri);
   if (bytes2.length < head.length + 9 || bytes2[head.length] !== 0 || !head.every((byte, i) => bytes2[i] === byte)) refuse9("hologram.iri", `these bytes are not a ${iri.slice(iri.lastIndexOf("/") + 1)}`);
   const view = new DataView(bytes2.buffer, bytes2.byteOffset, bytes2.byteLength);
   let at = head.length + 1;
@@ -12991,8 +13126,8 @@ function decode(iri, bytes2) {
   if (at + count * KAPPA2 + 4 > bytes2.length) refuse9("hologram.truncated", "the realization is cut short");
   const refs = [];
   for (let i = 0; i < count; i++) {
-    const ref = dec6.decode(bytes2.subarray(at, at + KAPPA2));
-    if (!LABEL3.test(ref)) refuse9("hologram.label", "a reference is not a \u03BA-label");
+    const ref = dec7.decode(bytes2.subarray(at, at + KAPPA2));
+    if (!LABEL4.test(ref)) refuse9("hologram.label", "a reference is not a \u03BA-label");
     refs.push(ref);
     at += KAPPA2;
   }
@@ -13028,7 +13163,7 @@ function capabilitySetOf(bytes2) {
       for (let i = 0; i < count; i++) {
         const length = view.getUint32(at, true);
         at += 4;
-        list2.push(dec6.decode(payload.subarray(at, at + length)));
+        list2.push(dec7.decode(payload.subarray(at, at + length)));
         at += length;
       }
     }
@@ -13088,7 +13223,7 @@ function containerRuntime({ store, engine: engine2, names = null }) {
     allowed(caps);
     const grant = await capsOf(caps);
     const manifest = containerManifestOf(await need(id, "the container"));
-    const onSaved = name === null || names === null ? null : ({ state: state2 }) => names.set(name, dec6.decode(state2));
+    const onSaved = name === null || names === null ? null : ({ state: state2 }) => names.set(name, dec7.decode(state2));
     const instance = await engine2.instantiate(await need(manifest.code, "the container's code"), { capabilities: grant, store, onSaved, containerId: id });
     let used = 0n;
     if (snapshot === null) await engine2.init(instance, await need(manifest.initialState, "the container's initial state"));
@@ -13128,7 +13263,7 @@ function containerRuntime({ store, engine: engine2, names = null }) {
     async recover(name, id, caps, { storage = null } = {}) {
       const saved = names === null ? null : await names.get(name);
       if (typeof saved !== "string" || saved === "") refuse9("runtime.absent", `nothing is saved under the name ${name}`);
-      return start(id, caps, { state: enc7.encode(saved), storageUsed: 0n, kappa: null }, storage, name);
+      return start(id, caps, { state: enc8.encode(saved), storageUsed: 0n, kappa: null }, storage, name);
     },
     /** How far a container's steps are saved: { steps, saved }. A step counts as saved only once the store has answered. */
     saved(handle) {
@@ -13248,8 +13383,8 @@ function journalOf(bytes2) {
 }
 async function journalFrom(store, state2, { containerId = null } = {}) {
   if (state2.length === 0) return [];
-  let at = dec6.decode(state2);
-  if (state2.length !== KAPPA2 || !LABEL3.test(at)) refuse9("engine.state", "a Prism guest's state is the \u03BA of its newest journal object, or nothing");
+  let at = dec7.decode(state2);
+  if (state2.length !== KAPPA2 || !LABEL4.test(at)) refuse9("engine.state", "a Prism guest's state is the \u03BA of its newest journal object, or nothing");
   const segments = [];
   for (let hops = 0; at !== null; hops++) {
     if (hops >= CHAIN_MAXIMUM) refuse9("engine.state", "the journal's chain does not end");
@@ -13302,7 +13437,7 @@ function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
       instance.head = head;
       instance.saved += steps.length;
       instance.failed = null;
-      await instance.onSaved?.({ state: enc7.encode(head), saved: instance.saved });
+      await instance.onSaved?.({ state: enc8.encode(head), saved: instance.saved });
     } catch (error) {
       if (instance.saved + instance.pending.length < instance.journal.length) instance.pending = [...steps, ...instance.pending];
       instance.failed = error;
@@ -13402,13 +13537,13 @@ function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
     async state(instance) {
       await save(instance);
       if (instance.pending.length > 0) throw instance.failed ?? Object.assign(new Error("the journal could not be saved"), { code: "engine.state" });
-      return instance.head === null ? new Uint8Array() : enc7.encode(instance.head);
+      return instance.head === null ? new Uint8Array() : enc8.encode(instance.head);
     },
     async restore(instance, bytes2) {
       instance.journal = (await journalFrom(instance.store, bytes2, { containerId: instance.containerId })).map((step) => step.labels);
       instance.pending = [];
       instance.saved = instance.journal.length;
-      instance.head = bytes2.length === 0 ? null : dec6.decode(bytes2);
+      instance.head = bytes2.length === 0 ? null : dec7.decode(bytes2);
     },
     /** How far the journal is saved: { steps, saved, failed }. `failed` is the last write's error while steps still wait on it. */
     savedOf: (instance) => ({ steps: instance.journal.length, saved: instance.saved, failed: instance.saved < instance.journal.length ? instance.failed : null }),
@@ -13422,7 +13557,7 @@ function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
   });
 }
 function answersOf(bytes2) {
-  if (bytes2[0] === 1) return { ended: dec6.decode(bytes2.subarray(1)) };
+  if (bytes2[0] === 1) return { ended: dec7.decode(bytes2.subarray(1)) };
   const view = new DataView(bytes2.buffer, bytes2.byteOffset, bytes2.byteLength);
   const answers = [];
   let at = 5;
@@ -13472,7 +13607,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
       instance.head = head;
       instance.saved += steps.length;
       instance.failed = null;
-      await instance.onSaved?.({ state: enc7.encode(head), saved: instance.saved });
+      await instance.onSaved?.({ state: enc8.encode(head), saved: instance.saved });
     } catch (error) {
       instance.pending = [...steps, ...instance.pending];
       instance.failed = error;
@@ -13575,7 +13710,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
     async state(instance) {
       await save(instance);
       if (instance.pending.length > 0) throw instance.failed ?? Object.assign(new Error("the journal could not be saved"), { code: "engine.state" });
-      return instance.head === null ? new Uint8Array() : enc7.encode(instance.head);
+      return instance.head === null ? new Uint8Array() : enc8.encode(instance.head);
     },
     async restore(instance, bytes2) {
       const steps = await journalFrom(instance.store, bytes2, { containerId: instance.containerId });
@@ -13583,7 +13718,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
       instance.journal = steps.map((step) => step.labels);
       instance.pending = [];
       instance.saved = steps.length;
-      instance.head = bytes2.length === 0 ? null : dec6.decode(bytes2);
+      instance.head = bytes2.length === 0 ? null : dec7.decode(bytes2);
       const last = steps.at(-1);
       instance.ended = last && answersOf(last.answer).ended !== void 0 ? answersOf(last.answer).ended : null;
       await drop(instance);
@@ -13592,17 +13727,17 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
     journalOf: (instance) => instance.journal.map((step) => [...step])
   });
 }
-var enc7, dec6, refuse9, LABEL3, KAPPA2, IRI, u322, u643, join2, str, label, NEP1, ordered, scopes, containerManifestBytes, snapshotBytes, LAYER_KIND, HOLOSPACE_LIMITS, PAGE, leb, readLeb, JOURNAL_VERSION, CHAIN_MAXIMUM, GUEST2, NODE_PORT, PAGE_PORT, SETUP_MS, SESSION_GUEST, SESSION_STEPS_MAXIMUM, answersBytes, endedBytes, sameBytes, SESSION_ENTRY, REPLAY_GUEST, REPLAY_MS;
+var enc8, dec7, refuse9, LABEL4, KAPPA2, IRI, u322, u643, join2, str, label, NEP1, ordered, scopes, containerManifestBytes, snapshotBytes, LAYER_KIND, HOLOSPACE_LIMITS, PAGE, leb, readLeb, JOURNAL_VERSION, CHAIN_MAXIMUM, GUEST2, NODE_PORT, PAGE_PORT, SETUP_MS, SESSION_GUEST, SESSION_STEPS_MAXIMUM, answersBytes, endedBytes, sameBytes, SESSION_ENTRY, REPLAY_GUEST, REPLAY_MS;
 var init_hologram = __esm({
   "hologram.mjs"() {
     init_store();
     init_trusted_types();
-    enc7 = new TextEncoder();
-    dec6 = new TextDecoder();
+    enc8 = new TextEncoder();
+    dec7 = new TextDecoder();
     refuse9 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
-    LABEL3 = /^blake3:[0-9a-f]{64}$/;
+    LABEL4 = /^blake3:[0-9a-f]{64}$/;
     KAPPA2 = 71;
     IRI = Object.freeze({
       capabilitySet: "https://hologram.foundation/realization/capability-set",
@@ -13632,13 +13767,13 @@ var init_hologram = __esm({
       return out;
     };
     str = (text) => {
-      const bytes2 = enc7.encode(text);
+      const bytes2 = enc8.encode(text);
       return join2([u322(bytes2.length), bytes2]);
     };
-    label = (value) => LABEL3.test(value ?? "") ? enc7.encode(value) : refuse9("hologram.label", `${JSON.stringify(value)} is not a blake3 \u03BA-label`);
-    NEP1 = enc7.encode("NEP1");
+    label = (value) => LABEL4.test(value ?? "") ? enc8.encode(value) : refuse9("hologram.label", `${JSON.stringify(value)} is not a blake3 \u03BA-label`);
+    NEP1 = enc8.encode("NEP1");
     ordered = (scopes2) => [...new Set(scopes2)].sort((a, b) => {
-      const [x, y] = [enc7.encode(a), enc7.encode(b)];
+      const [x, y] = [enc8.encode(a), enc8.encode(b)];
       for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
       return x.length - y.length;
     });
@@ -13735,7 +13870,7 @@ on(async (message) => {
 `;
     SESSION_STEPS_MAXIMUM = 1e4;
     answersBytes = (answers) => join2([Uint8Array.of(0), u322(answers.length), ...answers.flatMap((answer2) => [u322(answer2.length), answer2])]);
-    endedBytes = (code) => join2([Uint8Array.of(1), enc7.encode(String(code))]);
+    endedBytes = (code) => join2([Uint8Array.of(1), enc8.encode(String(code))]);
     sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
     SESSION_ENTRY = () => new URL(typeof Worker === "function" ? "./session-worker.bundle.mjs" : "./session-worker.mjs", import.meta.url).href;
     REPLAY_GUEST = `
@@ -13780,8 +13915,8 @@ function fromBase64(text) {
   return out;
 }
 function pae(payloadType, payload) {
-  const type = enc8.encode(payloadType);
-  return concat3(enc8.encode(`DSSEv1 ${type.length} `), type, enc8.encode(` ${payload.length} `), payload);
+  const type = enc9.encode(payloadType);
+  return concat3(enc9.encode(`DSSEv1 ${type.length} `), type, enc9.encode(` ${payload.length} `), payload);
 }
 function tlv(bytes2, offset = 0) {
   if (offset + 2 > bytes2.length) throw new Error("truncated element");
@@ -13859,19 +13994,19 @@ function identityOf(cert) {
   if (san) {
     for (const name of children(tlv(san))) {
       if (name.tag === 134 || name.tag === 129) {
-        identity = dec7.decode(name.body);
+        identity = dec8.decode(name.body);
         break;
       }
       if (name.tag === 160) {
         const [, value] = children(name);
-        identity = dec7.decode(tlv(children(value)[0].all).body);
+        identity = dec8.decode(tlv(children(value)[0].all).body);
         break;
       }
     }
   }
   const v2 = cert.extensions.get(OID.fulcioIssuerV2);
   const v1 = cert.extensions.get(OID.fulcioIssuer);
-  const issuer = v2 ? dec7.decode(tlv(v2).body) : v1 ? dec7.decode(v1) : null;
+  const issuer = v2 ? dec8.decode(tlv(v2).body) : v1 ? dec8.decode(v1) : null;
   return { identity, issuer };
 }
 function keyKind(spki) {
@@ -13973,7 +14108,7 @@ function readTrustRoot(source) {
 function pinnedTrustRoot({ text = ROOT2, label: pin = PIN.label } = {}) {
   const own2 = text === ROOT2 && pin === PIN.label;
   if (own2 && pinned3 !== null) return pinned3;
-  const label3 = `blake3:${blake3Hex(enc8.encode(text))}`;
+  const label3 = `blake3:${blake3Hex(enc9.encode(text))}`;
   if (label3 !== pin) throw Object.assign(new Error(`the trust root is ${label3}, not the pinned ${pin}`), { code: "signature.trust" });
   const root = readTrustRoot(text);
   if (own2) pinned3 = root;
@@ -13994,7 +14129,7 @@ function setPayload(entry) {
     if (!/^(0|[1-9][0-9]{0,18})$/.test(String(value))) throw new Error("not an integer");
     return String(value);
   };
-  return enc8.encode(`{"body":${JSON.stringify(entry.canonicalizedBody)},"integratedTime":${digits(entry.integratedTime)},"logID":${JSON.stringify(toHex3(fromBase64(entry.logId.keyId)))},"logIndex":${digits(entry.logIndex)}}`);
+  return enc9.encode(`{"body":${JSON.stringify(entry.canonicalizedBody)},"integratedTime":${digits(entry.integratedTime)},"logID":${JSON.stringify(toHex3(fromBase64(entry.logId.keyId)))},"logIndex":${digits(entry.logIndex)}}`);
 }
 async function promisedTime(entry, root) {
   let keyId;
@@ -14040,7 +14175,7 @@ async function verifyBundle(bundle, { content = () => null, keys = [], root: giv
     try {
       payload = fromBase64(envelope.payload);
       signature = fromBase64(envelope.signatures[0].sig);
-      statement = JSON.parse(dec7.decode(payload));
+      statement = JSON.parse(dec8.decode(payload));
     } catch {
       refuse37("signature.bundle", "the envelope's payload or signature is not base64, or the payload is not JSON");
       return done();
@@ -14163,14 +14298,14 @@ async function judgeSignatures(statements, { blobs: blobs2 = [], keys = [], trus
   const fact = bundles.length === 0 ? "absent" : bundles.some((b) => b.outcome === "invalid") ? "invalid" : bundles.some((b) => b.outcome === "unjudged") ? "unjudged" : "valid";
   return { fact, bundles };
 }
-var enc8, dec7, CODES, UNJUDGED, Unavailable, toHex3, equal2, concat3, OID, ED25519_PROBE, ed25519, hasEd25519, CERT_HASH, inRange, validFor, pinned3, isObject6, DIGESTS;
+var enc9, dec8, CODES, UNJUDGED, Unavailable, toHex3, equal2, concat3, OID, ED25519_PROBE, ed25519, hasEd25519, CERT_HASH, inRange, validFor, pinned3, isObject6, DIGESTS;
 var init_signatures = __esm({
   "signatures.mjs"() {
     init_verify();
     init_hash();
     init_sigstore();
-    enc8 = new TextEncoder();
-    dec7 = new TextDecoder("utf-8", { fatal: true });
+    enc9 = new TextEncoder();
+    dec8 = new TextDecoder("utf-8", { fatal: true });
     CODES = Object.freeze({
       "signature.bundle": "the bundle is not one this verifier reads: one DSSE signature over an in-toto statement, and a key or certificate",
       "signature.subject": "a subject of the statement is not an object of this holo, or a digest it gives is not that object's",
@@ -14396,14 +14531,14 @@ var init_open = __esm({
 });
 
 // host.mjs
-function canonical2(value) {
+function canonical3(value) {
   if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
   if (typeof value === "number") {
     if (!Number.isSafeInteger(value)) refuse10("identity.number", "a definition holds whole numbers only");
     return String(value);
   }
-  if (Array.isArray(value)) return `[${value.map(canonical2).join(",")}]`;
-  if (typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical2(value[k])}`).join(",")}}`;
+  if (Array.isArray(value)) return `[${value.map(canonical3).join(",")}]`;
+  if (typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical3(value[k])}`).join(",")}}`;
   refuse10("identity.value", `a definition cannot hold a ${typeof value}`);
 }
 function preimageOf(definition, arch) {
@@ -14412,7 +14547,7 @@ function preimageOf(definition, arch) {
   if (definition === null || typeof definition !== "object" || Array.isArray(definition)) refuse10("identity.definition", "a definition is an object");
   const bytes2 = new Uint8Array(33);
   bytes2[0] = index;
-  bytes2.set(blake32(enc9.encode(canonical2(definition))), 1);
+  bytes2.set(blake32(enc10.encode(canonical3(definition))), 1);
   return bytes2;
 }
 function identityOf2(definition, arch) {
@@ -14458,7 +14593,7 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
   }
   async function persist(space, phase, entries) {
     if (!store) return;
-    const state2 = enc9.encode(JSON.stringify(entries.map(([key, value]) => [keyHere(space, key), value])));
+    const state2 = enc10.encode(JSON.stringify(entries.map(([key, value]) => [keyHere(space, key), value])));
     const config = { schema: "holospace/state/1", identity: space.id, arch: space.arch, phase, saved: space.life.state.saved, kept: kept.get(space.id) ?? {} };
     const put = await store.putObject(state2, { artifactType: STATE_TYPE, config });
     await store.setTag(repositoryOf2(space), "state", put.manifest);
@@ -14503,7 +14638,7 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
       if (restore === null) {
         const durable = await durableState(space);
         if (durable === null || durable.config.saved !== before.saved) refuse10("host.snapshot", `snapshot ${before.saved} of this holospace is not in the store`);
-        restore = new Map(JSON.parse(dec8.decode(durable.bytes)).map(([key, value]) => [keyOf3(space, key), value]));
+        restore = new Map(JSON.parse(dec9.decode(durable.bytes)).map(([key, value]) => [keyOf3(space, key), value]));
       }
     }
     const answer2 = say("lifecycle", action, await space.life.step(action, snapshot));
@@ -14608,11 +14743,11 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
     }
   });
 }
-var enc9, ARCHITECTURES, refuse10, RESOURCES, ownStorageOf, yes, STATE_TYPE, KEPT_TYPE, dec8;
+var enc10, ARCHITECTURES, refuse10, RESOURCES, ownStorageOf, yes, STATE_TYPE, KEPT_TYPE, dec9;
 var init_host = __esm({
   "host.mjs"() {
     init_hash();
-    enc9 = new TextEncoder();
+    enc10 = new TextEncoder();
     ARCHITECTURES = Object.freeze(["riscv64", "aarch64", "x86_64"]);
     refuse10 = (code, message) => {
       throw Object.assign(new Error(message), { code });
@@ -14622,7 +14757,7 @@ var init_host = __esm({
     yes = (flag) => flag ? "yes" : "no";
     STATE_TYPE = "application/vnd.holospace.state.v1+json";
     KEPT_TYPE = "application/vnd.holospace.kept.v1";
-    dec8 = new TextDecoder();
+    dec9 = new TextDecoder();
   }
 });
 
@@ -14659,7 +14794,7 @@ async function stepOf(session, request, { asBytes: asBytes3, asText: asText2 }) 
     return { request, error: error?.code ?? "session.failed" };
   }
 }
-var refuse11, same, STEPS_MAXIMUM, enc10, strict, hexOf3, asText, asBytes2;
+var refuse11, same, STEPS_MAXIMUM, enc11, strict, hexOf3, asText, asBytes2;
 var init_session2 = __esm({
   "session.mjs"() {
     refuse11 = (code, message) => {
@@ -14667,7 +14802,7 @@ var init_session2 = __esm({
     };
     same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     STEPS_MAXIMUM = 1e4;
-    enc10 = new TextEncoder();
+    enc11 = new TextEncoder();
     strict = new TextDecoder("utf-8", { fatal: true });
     hexOf3 = (bytes2) => "hex:" + Array.from(bytes2, (b) => b.toString(16).padStart(2, "0")).join("");
     asText = (bytes2) => {
@@ -14678,18 +14813,18 @@ var init_session2 = __esm({
         return hexOf3(bytes2);
       }
     };
-    asBytes2 = (text) => /^hex:(?:[0-9a-f]{2})*$/.test(text) ? Uint8Array.from(text.slice(4).match(/../g) ?? [], (h) => parseInt(h, 16)) : enc10.encode(text);
+    asBytes2 = (text) => /^hex:(?:[0-9a-f]{2})*$/.test(text) ? Uint8Array.from(text.slice(4).match(/../g) ?? [], (h) => parseInt(h, 16)) : enc11.encode(text);
   }
 });
 
 // vendor/prism-code/src/journey/wasi-memory.mjs
-var E, FILETYPE, enc11, dec9;
+var E, FILETYPE, enc12, dec10;
 var init_wasi_memory = __esm({
   "vendor/prism-code/src/journey/wasi-memory.mjs"() {
     E = Object.freeze({ SUCCESS: 0, BADF: 8, INVAL: 28, ISDIR: 31, NOENT: 44, NOSYS: 52, NOTDIR: 54, ROFS: 69, NOTCAPABLE: 76 });
     FILETYPE = Object.freeze({ CHARACTER_DEVICE: 2, DIRECTORY: 3, REGULAR_FILE: 4 });
-    enc11 = new TextEncoder();
-    dec9 = new TextDecoder();
+    enc12 = new TextEncoder();
+    dec10 = new TextDecoder();
   }
 });
 
@@ -14700,14 +14835,14 @@ var init_module_source = __esm({
 });
 
 // vendor/prism-code/src/journey/lexlean-core.mjs
-var dec10, enc12;
+var dec11, enc13;
 var init_lexlean_core = __esm({
   "vendor/prism-code/src/journey/lexlean-core.mjs"() {
     init_errors();
     init_wasi_memory();
     init_module_source();
-    dec10 = new TextDecoder();
-    enc12 = new TextEncoder();
+    dec11 = new TextDecoder();
+    enc13 = new TextEncoder();
   }
 });
 
@@ -17270,122 +17405,6 @@ var init_plan = __esm({
   }
 });
 
-// vendor/prism-code/src/journey/proof-cache.mjs
-function derive(domain, operands) {
-  const parts = [domain, ...operands].map((part) => enc13.encode(part));
-  const bytes2 = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
-  const view = new DataView(bytes2.buffer);
-  let at = 0;
-  for (const part of parts) {
-    view.setUint32(at, part.length, true);
-    bytes2.set(part, at + 4);
-    at += 4 + part.length;
-  }
-  return kappa(bytes2);
-}
-function proofsKey({ semanticId, kernel, library, lowering }) {
-  if (!ID.test(semanticId ?? "") || ![kernel, library, lowering].every((label3) => LABEL4.test(label3 ?? ""))) return null;
-  return derive(PROOFS_SCHEMA, [kernel, library, lowering, `semantic_id:${semanticId}`]);
-}
-function proofsBundle({ key, semanticId, kernel, library, lowering, theorems, lines }) {
-  return enc13.encode(canonical3({ schema: PROOFS_SCHEMA, key, semantic_id: semanticId, kernel, library, lowering, theorems: [...theorems].sort(), lines }));
-}
-function readBundle(bytes2, key) {
-  let bundle;
-  try {
-    bundle = JSON.parse(typeof bytes2 === "string" ? bytes2 : dec11.decode(bytes2));
-  } catch {
-    return null;
-  }
-  if (bundle?.schema !== PROOFS_SCHEMA || bundle.key !== key || typeof bundle.lines !== "string") return null;
-  if (!Array.isArray(bundle.theorems) || bundle.theorems.some((name) => typeof name !== "string")) return null;
-  return { theorems: bundle.theorems, lines: bundle.lines };
-}
-function numbering(library, ...texts) {
-  const names = new Map(library.names.map((name, ix) => [ix, name]));
-  const top = { in: library.maxIn, il: library.maxIl, ie: library.maxIe };
-  for (const text of texts) {
-    for (const line of text.split("\n")) {
-      if (!line.startsWith('{"i')) continue;
-      const o = JSON.parse(line);
-      for (const kind of ENTRY2) if (kind in o) top[kind] = Math.max(top[kind], o[kind]);
-      if ("in" in o) {
-        const part = o.str ?? o.num;
-        const pre = names.get(part.pre) ?? "";
-        const tail = o.str ? part.str : String(part.i);
-        names.set(o.in, pre ? `${pre}.${tail}` : tail);
-      }
-    }
-  }
-  return { names, top };
-}
-function inadmissible(lines, top) {
-  const last = { ...top };
-  for (const line of lines.split("\n")) {
-    if (!line) continue;
-    let o;
-    try {
-      o = JSON.parse(line);
-    } catch {
-      return "a line is not JSON";
-    }
-    if (!o || typeof o !== "object" || Array.isArray(o)) return "a line is not an object";
-    const kinds = Object.keys(o);
-    const entry = ENTRY2.find((kind) => kind in o);
-    if (entry) {
-      if (kinds.filter((kind) => ENTRY2.includes(kind)).length !== 1 || kinds.length !== 2) return "a line declares more than one entry";
-      if (!Number.isSafeInteger(o[entry]) || o[entry] <= last[entry]) return `an index ${o[entry]} is not new`;
-      last[entry] = o[entry];
-      continue;
-    }
-    if (kinds.length !== 1 || kinds[0] !== "thm") return `a line declares ${kinds.join(", ")}, which a proof may not`;
-    const t = o.thm;
-    if (!t || !Number.isSafeInteger(t.name) || !Number.isSafeInteger(t.type) || !Number.isSafeInteger(t.value) || !Array.isArray(t.levelParams) || t.levelParams.length) return "a theorem line is not one the emitter writes";
-  }
-  return null;
-}
-function bindLines(theorems, { names, top }) {
-  const out = [];
-  const byName = new Map([...names].map(([ix, name]) => [name, ix]));
-  let nIn = top.in;
-  let nIe = top.ie;
-  const nameIx = (full) => {
-    if (byName.has(full)) return byName.get(full);
-    const cut = full.lastIndexOf(".");
-    const pre = cut < 0 ? 0 : nameIx(full.slice(0, cut));
-    const ix = ++nIn;
-    out.push(JSON.stringify({ in: ix, str: { pre, str: full.slice(cut + 1) } }));
-    byName.set(full, ix);
-    return ix;
-  };
-  const constant = (full) => {
-    const ix = ++nIe;
-    out.push(JSON.stringify({ ie: ix, const: { name: nameIx(full), us: [] } }));
-    return ix;
-  };
-  for (const name of theorems) {
-    const bound = nameIx(`LexBind.${name}`);
-    const type = constant(`LexStmt.${name}`);
-    const value = constant(name);
-    out.push(JSON.stringify({ thm: { all: [bound], levelParams: [], name: bound, type, value } }));
-  }
-  return out.length ? `${out.join("\n")}
-` : "";
-}
-var PROOFS_SCHEMA, enc13, dec11, LABEL4, ID, canonical3, ENTRY2;
-var init_proof_cache = __esm({
-  "vendor/prism-code/src/journey/proof-cache.mjs"() {
-    init_hash();
-    PROOFS_SCHEMA = "prism/kernel-proofs/1";
-    enc13 = new TextEncoder();
-    dec11 = new TextDecoder("utf-8", { fatal: true });
-    LABEL4 = /^blake3:[0-9a-f]{64}$/;
-    ID = /^[0-9a-f]{64}$/;
-    canonical3 = (value) => Array.isArray(value) ? `[${value.map(canonical3).join(",")}]` : value && typeof value === "object" ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical3(value[k])}`).join(",")}}` : JSON.stringify(value);
-    ENTRY2 = ["in", "il", "ie"];
-  }
-});
-
 // vendor/prism-code/src/vendor/kernel-path/declarations.mjs
 var init_declarations = __esm({
   "vendor/prism-code/src/vendor/kernel-path/declarations.mjs"() {
@@ -18745,7 +18764,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:77046ecfada3c4f35170c4fc7abe467000bfa87303bcaa8053e2f9d4d5bdba53") ? "blake3:77046ecfada3c4f35170c4fc7abe467000bfa87303bcaa8053e2f9d4d5bdba53" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:4eeda9ed3ac0e269a3bb8326ad1aeeb806f196eb6e812992a85166fd1534c23c") ? "blake3:4eeda9ed3ac0e269a3bb8326ad1aeeb806f196eb6e812992a85166fd1534c23c" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -21771,6 +21790,20 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     kernels = loaded.withVectors(total);
     if (kernelReceipts !== null) kernelReceipt = await kernelReceipts.write(kernels.address, { facts: KERNEL_FACTS, replay: { total, passed: total } }).catch(() => false) ? "written" : heldForKernel?.status === "refused" ? "refused" : "absent";
   }
+  const ANSWERS = "kappa/kernel-answers";
+  kernels.keepAnswersIn({
+    get: async (k) => {
+      const label3 = await store.getTag(ANSWERS, k.slice(7)).catch(() => null);
+      const bytes2 = label3 ? await store.getBlob(label3).catch(() => null) : null;
+      return bytes2 && labelOf(bytes2) === label3 ? new TextDecoder().decode(bytes2) : null;
+    },
+    put: async (k, answer2) => {
+      if (store.writable === false) return;
+      const bytes2 = new TextEncoder().encode(answer2);
+      const put = await store.putBlob(bytes2);
+      await store.setTag(ANSWERS, k.slice(7), put?.label ?? labelOf(bytes2));
+    }
+  });
   const given = grants ?? { granted: () => false, denied: () => false };
   const book = /* @__PURE__ */ new Map();
   const inBook = (id, kind, resource, target) => (book.get(id)?.[kind] ?? []).some(([r, prefix]) => r === resource && String(target).startsWith(prefix));

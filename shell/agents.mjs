@@ -25,9 +25,10 @@ import { aside, details } from "./agents-aside.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
 import { withWebTools } from "./agent-web-tools.mjs";
 import { finder } from "./agents-find.mjs";
-import { editorCheck } from "./agent-lexlean.mjs";
+import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
+import { surfacesOf } from "./projection.mjs";
 import { filesOf } from "./agent-branch.mjs";
-import { isSurface, readSurface } from "./surface.mjs";
+import { isSurface } from "./surface.mjs";
 import { decideDoor } from "./door.mjs";
 import { SELF, readSelf, selfKeep } from "./self-source.mjs";
 import { projectIn } from "./toolchain.mjs";
@@ -400,7 +401,7 @@ export const SELF_ID = labelOf(enc.encode("holospace/self/1")).slice("blake3:".l
 //   - only the project opened as Hologram itself (SELF_ID), which holds the model this site published by content,
 //     and what the person has since kept in it: a project is not Hologram's by naming itself so;
 //   - only what is in the person's stored project, which an agent reaches only through their Keep (the apply word);
-//   - only a module LexLean accepts, read by the writer's own form (surface.mjs readSurface refuses any other);
+//   - only a module LexLean accepts, drawn as LexLean checked it (its snapshot's term, projection.mjs), never read from its text;
 //   - only when the door word (HK-92) says go: drawing is a two-way door, since the panel keeps the last version
 //     that held, probes each new one, puts the last back when a form or a region is missing, and never draws again
 //     a version that failed (agent-panel.mjs: the health window, and a quarantine that survives a reload).
@@ -422,12 +423,17 @@ async function followSelf(consent = "none") {
     const text = new TextDecoder().decode(bytes);
     // LexLean's own word on the module, where it stands in the person's project (agent-lexlean.mjs).
     const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(mine.workspace, dir)).error) return dir; } return null; };
-    const checked = await editorCheck({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), explain: (codes) => state.toolchain.explain(codes), projectOf })({ path }).catch(() => null);
-    const accepted = checked?.checked === true && checked.ok === true;
+    // The model as LexLean checked it: its word and its elements in one run (agent-lexlean.mjs editorSnapshot). What
+    // is drawn is the surface's checked term (projection.mjs), never a reading of the module's text.
+    const snapshot = await editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), projectOf })({ path }).catch(() => null);
+    const module = path.split("/").pop().replace(/\.lex\.tex$/, "");
+    let projected = null;
+    try { projected = snapshot ? surfacesOf(snapshot).find((s) => s.module === module) ?? null : null; } catch { projected = null; }
+    const accepted = projected !== null;
     const said = accepted && isSurface(text) ? await decideDoor(h.kernels, { reversible: "yes", core: "no", principal: "person", consent, checks: "passed", alternative: "offered" }) : "refuse";
     if (said !== "go") { out.push({ path, label, drawn: false, why: accepted ? `the door word answered ${said}` : "LexLean does not accept the model as it is kept" }); say(`Hologram's own screen stays as it is: ${out.at(-1).why}.`); continue; }
     let drew = null;
-    try { drew = screen.surface(readSurface(text).elements); } catch (error) { drew = { refused: String(error?.message ?? error) }; }
+    try { drew = screen.surface(projected.elements); } catch (error) { drew = { refused: String(error?.message ?? error) }; }
     selfDrawn.set(path, label);
     out.push({ path, label, drawn: !drew?.refused, ...(drew?.refused ? { why: drew.refused } : {}) });
   }
@@ -767,6 +773,14 @@ const panel = aside({
   check: (path) => door("ai.check", { path }),
   projection: (path) => door("ai.projection", { path }),
   surface: (path) => surfaceOf(path),
+  // The model as LexLean checks it with the branch's module laid over the project (agent-lexlean.mjs editorSnapshot):
+  // what the Preview draws (projection.mjs), null when LexLean refuses the edit, so the last good drawing stays.
+  snapshot: async ({ path, text }) => {
+    const space = state.open?.space;
+    if (!space?.workspace || !state.toolchain) return undefined;
+    const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(space.workspace, dir)).error) return dir; } return null; };
+    return editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), projectOf })({ path, text });
+  },
   // The Session tab: this chat's project, where it runs, its model, Q's changes and what runs now.
   session: () => (!state.open ? null : { project: state.open.name, where: state.open.id === SELF_ID ? "Hologram itself" : null, runOn: "This tab", model: state.model ?? "Auto", changes: state.changes ?? [], working: state.working.has(state.open.id), task: state.task ?? null, since: state.since ?? null }),
   ideLink: () => $("ide").href,

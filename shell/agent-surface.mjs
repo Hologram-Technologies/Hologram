@@ -11,7 +11,7 @@ export const wireName = (name) => String(name).replace(/\./g, "_");
 /** The tool a wire name calls: the one of `names` whose wire name it is, else the name as given. */
 export const ownName = (name, names) => names.find((n) => wireName(n) === name) ?? name;
 /** Text an agent reads (a description, a guide) with each dotted tool name it names written as the agent calls it. */
-export const wireText = (text) => String(text).replace(/(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)/g, "$1_$2");
+export const wireText = (text) => String(text).replace(/\b(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)\b/g, "$1_$2");
 
 export const PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch\'s changes as your holospace\'s own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
 

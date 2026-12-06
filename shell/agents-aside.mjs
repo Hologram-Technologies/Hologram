@@ -21,6 +21,7 @@
 // says so.
 import { renderSurface } from "./surface-render.mjs";
 import { applyPatch, readSurface } from "./surface.mjs";
+import { surfacesOf } from "./projection.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
 import { addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
 import { routerFetch } from "./router-extension.mjs";
@@ -66,11 +67,12 @@ const derivedPath = (path) => path.split("/").includes(".prism");
 /**
  * `root`: the panel's element. `project()`: the open project ({ space, name }) or null. `toolchain()`: the pinned
  * toolchain. `check(path)`: LexLean on a module of the project. `ideLink()`: the editor's address for the project.
- * `walk(workspace)`: the project's files. `surface(path)`: a surface module as the agent's branch has it,
+ * `walk(workspace)`: the project's files. `snapshot({ path, text })`: LexLean's snapshot of the project with that module
+ * laid over it, null when LexLean refuses it, undefined where no project holds it. `surface(path)`: a surface module as the agent's branch has it,
  * { path, text, source: "branch" | "project" } or null; with no path, the project's first. Gives { toggle(),
  * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
-export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
+export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
   extension = () => null, keepPage = async () => {},
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null, computer = null, attachDisplay = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
@@ -739,6 +741,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const stage = el("div", { class: "aside-surface" });
     // A form of the surface is drawn, never sent: its controls answer in the app, not in this preview.
     stage.addEventListener("submit", (event) => event.preventDefault());
+    // The tab may be drawn again (another tab shown, then this one) while LexLean answers: an answer goes to the stage
+    // and the line the tab shows now.
+    tab.stageEl = stage;
+    tab.saidEl = said;
     // Drawn again in place: the renderer changes only what the model changed, so a change shows in the next frame.
     tab.paint = async () => {
       const found = await Promise.resolve().then(() => surface(tab.path ?? null)).catch(() => null);
@@ -746,14 +752,41 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       tab.path = found.path;
       tab.title = `Preview ${found.path.split("/").pop().replace(/\.lex\.tex$/, "")}`;
       const from = performance.now();
-      try {
-        tab.elements = readSurface(found.text).elements;
-        const did = renderSurface(stage, tab.elements);
+      const where = found.source === "branch" ? "as Q's branch has it, not yet kept" : "as the project has it";
+      const module = found.path.split("/").pop().replace(/\.lex\.tex$/, "");
+      const draw = (elements, tier, kappa = null) => {
+        const stage = tab.stageEl;
+        const did = renderSurface(stage, elements);
+        tab.elements = elements;
         tab.drawn = (tab.drawn ?? 0) + 1;
         stage.dataset.drawn = String(tab.drawn);
         stage.dataset.source = found.source;
-        said.textContent = `${found.path} · ${found.source === "branch" ? "as Q's branch has it, not yet kept" : "as the project has it"} · drawn in ${(performance.now() - from).toFixed(1)} ms (${did.created} made, ${did.changed} changed)`;
+        stage.dataset.tier = tier;
+        if (kappa) stage.dataset.kappa = kappa; else delete stage.dataset.kappa;
+        return did;
+      };
+      // Two tiers, so an edit shows at once and what stays on screen is what LexLean checked (projection.mjs,
+      // docs/prompts/TAURI-GPUI-PROMPT.md 6.0): first the writer's own form, in this frame, marked as not yet checked;
+      // then the surface's term from LexLean's snapshot of the project with this module laid over it. A refusal puts
+      // back the last drawing LexLean accepted. A later paint makes an earlier answer stale.
+      const turn = (tab.turn = (tab.turn ?? 0) + 1);
+      try {
+        const did = draw(readSurface(found.text).elements, "written");
+        said.textContent = `${found.path} · ${where} · drawn in ${(performance.now() - from).toFixed(1)} ms (${did.created} made, ${did.changed} changed) · checking with LexLean…`;
       } catch (error) { said.textContent = `${found.path} · the last drawing is kept: ${error?.message ?? error}`; }
+      Promise.resolve().then(() => snapshot({ path: found.path, text: found.text })).catch(() => undefined).then((checked) => {
+        if (tab.turn !== turn || checked === undefined) { if (tab.turn === turn) tab.saidEl.textContent = tab.saidEl.textContent.replace(" · checking with LexLean…", " · not checked: no project holds it"); return; }
+        let projected = null;
+        try { projected = checked ? surfacesOf(checked).find((x) => x.module === module) ?? null : null; } catch { projected = null; }
+        if (!projected) {
+          if (tab.checked) draw(tab.checked.elements, "checked", tab.checked.kappa);
+          tab.saidEl.textContent = `${found.path} · LexLean does not accept this edit; the last drawing it accepted is kept`;
+          return;
+        }
+        tab.checked = { elements: projected.elements, kappa: projected.kappa };
+        const did = draw(projected.elements, "checked", projected.kappa);
+        tab.saidEl.textContent = `${found.path} · ${where} · as LexLean checked it, ${(performance.now() - from).toFixed(0)} ms after the edit (${did.created} made, ${did.changed} changed)`;
+      });
     };
     await tab.paint();
     return el("div", { class: "aside-preview" }, said, stage);
