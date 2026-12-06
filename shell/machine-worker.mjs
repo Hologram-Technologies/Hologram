@@ -280,6 +280,10 @@ function soon() {
 let inEmulator = 0;
 const waiting = [];
 const whenFree = (f) => (inEmulator ? new Promise((done, fail) => waiting.push(() => { try { done(f()); } catch (error) { fail(error); } })) : f());
+// Every call into the machine goes through the gate: the machine is held behind a guard whose every method runs
+// inside(), however it is reached (a handler, a timer, a promise). The gate's count nests, so a call within a call is
+// fine; only a call from outside, while one is on the stack, waits.
+const guard = (m) => new Proxy(m, { get(target, key) { const v = target[key]; return typeof v === "function" ? (...args) => inside(() => v.apply(target, args)) : v; } });
 const inside = (f) => { inEmulator++; try { return f(); } finally { inEmulator--; if (!inEmulator && waiting.length) for (const next of waiting.splice(0)) next(); } };
 function pump() {
   timer = null;
@@ -350,7 +354,7 @@ function stop() {
   timer = null;
 }
 function run(snapshot) {
-  machine = arch === "x86_64" ? emulator.X64Workspace.resume(snapshot) : emulator.Workspace.resume_devcontainer(snapshot);
+  machine = guard(inside(() => (arch === "x86_64" ? emulator.X64Workspace.resume(snapshot) : emulator.Workspace.resume_devcontainer(snapshot))));
   // A resumed x86-64 machine hands back its whole console, from the first line of its boot. What was
   // printed before the suspend is not printed again: the page shows the prompt the machine waits at.
   if (arch === "x86_64") machine.terminal_delta();
@@ -401,11 +405,11 @@ const handlers = {
       const published = emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), () => undefined, () => undefined);
       const names = published.names();
       published.free();
-      machine = emulator.X64Workspace.resumeLazy(new Uint8Array(own), ask, (_index, label) => ask(label));
+      machine = guard(inside(() => emulator.X64Workspace.resumeLazy(new Uint8Array(own), ask, (_index, label) => ask(label))));
       pieces.learn(machine.names());
       pieces.placeBy(names);
     } else {
-      machine = emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), ask, (_index, label) => ask(label));
+      machine = guard(inside(() => emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), ask, (_index, label) => ask(label))));
       pieces.learn(machine.names());
     }
     // The agent's task runner (machine-tasks.mjs), into the shared folder before the clock's line starts it.
@@ -483,7 +487,7 @@ const handlers = {
     const disk = image.assemble_bootable(diskBytes);
     image.free();
     const assembled = performance.now();
-    machine = emulator.Workspace.boot_devcontainer(new Uint8Array(kernel), disk);
+    machine = guard(inside(() => emulator.Workspace.boot_devcontainer(new Uint8Array(kernel), disk)));
     decoder = new TextDecoder();
     toBash = "";
     busyUntil = performance.now() + QUIET_MS;
