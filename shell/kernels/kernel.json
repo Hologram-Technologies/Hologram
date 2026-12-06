@@ -79,11 +79,13 @@
     "improve",
     "roster",
     "hold",
-    "budget"
+    "budget",
+    "account",
+    "arrive"
    ],
-   "blake3": "blake3:2869f93d5c31729f2117e11668af745ea7f086fdffc9395d67bfe740899c7ae6",
-   "sha256": "sha256:c125bf393c65975758756ed03da1fba0f598807b4ada1c57f58a504fbd4afdb4",
-   "vectors": 518,
+   "blake3": "blake3:9079f6f28fa241b58857be45cb832d586ea388dc16c5e6c557b02edc3a0cdca7",
+   "sha256": "sha256:e7f3de9126c9f880a9984ac811744c678d0d3d239d945f39beadad3efb88c345",
+   "vectors": 567,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   },
   {

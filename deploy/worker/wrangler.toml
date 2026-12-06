@@ -1,0 +1,10 @@
+# The Worker on gethologram.ai/mcp* (docs/AGENTS-MCP.md 8f). The zone's DNS record for gethologram.ai must be proxied
+# by Cloudflare for a route to run; the rest of the site stays GitHub Pages behind it.
+name = "hologram-mcp-route"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "gethologram.ai/mcp*", zone_name = "gethologram.ai" }]
+
+[vars]
+# Where hologram-mcp runs (deploy/mcp/Dockerfile), for example https://hologram-mcp.fly.dev. Set at deploy.
+HOLOGRAM_MCP_ORIGIN = ""

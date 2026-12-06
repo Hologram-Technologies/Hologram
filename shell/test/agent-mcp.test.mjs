@@ -47,7 +47,9 @@ test("an MCP client lists the tools, reads, writes on the branch, and the live t
   const init = await rpc(core, 1, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "claude-code" } });
   assert.equal(init.result.protocolVersion, "2025-11-25");
   const list = await rpc(core, 2, "tools/list", {});
-  assert.ok(list.result.tools.some((t) => t.name === "prism.check") && list.result.tools.some((t) => t.name === "write_file"));
+  assert.ok(list.result.tools.some((t) => t.name === "prism_check") && list.result.tools.some((t) => t.name === "write_file"));
+  // Every agent is shown names its API takes (no dots); a dotted name an agent already knows is still taken (line 110).
+  assert.ok(list.result.tools.every((t) => /^[A-Za-z0-9_-]{1,64}$/.test(t.name)));
   const read = await rpc(core, 3, "tools/call", { name: "read_file", arguments: { path: "app/model.lex.tex" } });
   assert.equal(read.result.isError, false);
   assert.equal(JSON.parse(read.result.content[0].text), "% a model\n");

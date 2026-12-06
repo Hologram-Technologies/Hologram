@@ -190,7 +190,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForSelector("#aside", { state: "hidden" });
       await page.click("#aside-toggle");
       await page.waitForSelector("#aside:not([hidden])");
-      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["File", "Terminal", "Preview", "App"]);
+      assert.deepEqual(await page.$$eval(".aside-card span", (all) => all.map((x) => x.textContent)), ["Session", "Changes", "File", "Terminal", "Preview", "App"]);
       const beside = await page.evaluate(() => { const m = document.getElementById("main").getBoundingClientRect(), a = document.getElementById("aside").getBoundingClientRect(); return { chat: m.width, panel: a.width, right: innerWidth - a.right, top: a.top }; });
       assert.ok(beside.chat > 200 && beside.panel >= 300 && Math.abs(beside.right) < 1 && beside.top === 0, JSON.stringify(beside));
       await page.click('.aside-card[data-card="file"]');
@@ -201,9 +201,21 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForFunction(() => /LexLean accepts the model/.test(document.querySelector(".aside-said")?.textContent ?? ""), null, { timeout: 120_000, polling: 200 });
       assert.equal(await page.locator(".aside-diag").count(), 0);
       assert.equal(await page.$eval(".aside-code", (code) => code.isContentEditable), false);
+      // The chrome is drawn from AgentsPanelSurface: an address naming the file, and back and forward through what the
+      // tab showed.
+      assert.match(await page.textContent(".aside-address"), new RegExp(`/ ${MODEL.replace(/[.]/g, "\\.")}$`));
+      await page.click('#aside [aria-label="Back"]');
+      await page.waitForSelector('.aside-card[data-card="file"]');
+      assert.equal(await page.isDisabled('#aside [aria-label="Back"]'), true);
+      await page.click('#aside [aria-label="Forward"]');
+      await page.waitForSelector(".aside-code li");
+      assert.equal(await page.isDisabled('#aside [aria-label="Forward"]'), true);
       // A second tab: the terminal, in the same project.
+      // The + menu, drawn from AgentsPanelMenuSurface: each tab with its keys.
       await page.click('#aside [aria-label="New tab"]');
-      await page.click('.aside-card[data-card="terminal"]');
+      assert.deepEqual(await page.$$eval('.aside-menu [data-slot="badge"]', (all) => all.map((x) => x.textContent)), ["", "Ctrl+Shift+D", "Ctrl+Shift+B", "Ctrl+Shift+F", "Ctrl+`", ""]);
+      await page.click('.aside-menu [data-surface-id="menu-terminal-open"]');
+      assert.equal(await page.isHidden(".aside-menu"), true);
       await page.fill(".aside-line", "lexlean --version");
       await page.press(".aside-line", "Enter");
       await page.waitForFunction(() => /lexlean \d+\.\d+\.\d+/.test(document.querySelector(".aside-screen")?.textContent ?? ""), null, { timeout: 120_000, polling: 200 });

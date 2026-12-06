@@ -481,7 +481,9 @@ const talk = async (args) => answer({ kernels: state.h.kernels, walled: true, sp
 async function review() {
   panel.refresh(); // what the agent's kept changes left in the project
   const files = await door("ai.review", {}).catch(() => []);
+  state.changes = files.map((f) => ({ path: f.path, added: f.added, removed: f.removed }));
   post({ type: "review", files: files.map((f) => ({ path: f.path, added: f.added, removed: f.removed, hunks: f.hunks.length })) });
+  panel.refresh();
   return files;
 }
 function shown() {
@@ -522,10 +524,16 @@ async function choose(id, { visit = true } = {}) {
   // Back and forward walk the chats visited, as a browser does: a new visit drops what was ahead.
   if (visit) { state.visited = [...state.visited.slice(0, state.at + 1), id].slice(-50); state.at = state.visited.length - 1; }
   state.open = null;
+  state.changes = []; state.task = null; state.since = null;
   if (id !== "") {
     say("Opening the project…");
     state.choosing = projectFor(id, "");
-    try { state.open = await state.choosing; say(""); offerModels().catch(() => {}); } catch (error) { say(`Not opened: ${error?.message ?? error}`); } finally { state.choosing = null; }
+    try {
+      state.open = await state.choosing; say(""); offerModels().catch(() => {});
+      // What Q's branch already holds is in the Session tab from the start (the chat shows it once asked).
+      const opened = state.open;
+      door("ai.review", {}).then((files) => { if (state.open === opened) { state.changes = files.map((f) => ({ path: f.path, added: f.added, removed: f.removed })); panel.refresh(); } }, () => {});
+    } catch (error) { say(`Not opened: ${error?.message ?? error}`); } finally { state.choosing = null; }
   } else say("");
   // A reopened agent's conversation may already be on screen (state.early): it is not cleared for a new chat.
   if (state.early !== id) post({ type: "new" });
@@ -645,11 +653,11 @@ async function fromPanel(m) {
       const list = remembered();
       const mine = list.find((p) => p.id === project.id);
       if (mine) { mine.chats = [{ title: String(m.text).slice(0, 80), at: Date.now() }, ...(mine.chats ?? [])].slice(0, 20); remember(list); shown(); }
-      state.working.add(project.id); shown();
+      state.working.add(project.id); state.task = String(m.text).slice(0, 80); state.since = Date.now(); state.model = typeof m.model === "string" ? m.model : state.model; shown(); panel.refresh();
       state.streaming = m.id;
       const result = await (m.mode === "ask"
         ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })
-        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })).finally(() => { state.working.delete(project.id); if (state.streaming === m.id) state.streaming = null; shown(); });
+        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })).finally(() => { state.working.delete(project.id); if (state.streaming === m.id) state.streaming = null; shown(); panel.refresh(); });
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -739,8 +747,20 @@ const panel = aside({
   check: (path) => door("ai.check", { path }),
   projection: (path) => door("ai.projection", { path }),
   surface: (path) => surfaceOf(path),
+  // The Session tab: this chat's project, where it runs, its model, Q's changes and what runs now.
+  session: () => (!state.open ? null : { project: state.open.name, where: state.open.id === SELF_ID ? "Hologram itself" : null, runOn: "This tab", model: state.model ?? "Auto", changes: state.changes ?? [], working: state.working.has(state.open.id), task: state.task ?? null, since: state.since ?? null }),
   ideLink: () => $("ide").href,
   walk: (workspace) => walk(workspace, { path: "", limit: 2000 }),
+  // An element pointed at in the preview: its module as a pill, and a line naming the element by its id in the model.
+  // Marks on the preview (point, draw, box, note): each names elements of the model by id, all said in one line.
+  onPick: ({ path, id, slot, text, marks }) => {
+    if (path) post({ type: "pills", pills: [{ path }] });
+    const said = marks?.length ? marks.join("; ") : `the ${slot} \`${id}\`${text ? ` ("${text}")` : ""}`;
+    post({ type: "fill", text: `In ${path ?? "the interface"}, ${said}: ` });
+  },
+  // The Changes tab: Q's branch hunk by hunk; its Keep all and Undo all are the chat's, the person's own.
+  changes: () => door("ai.review", {}),
+  onKeep: (keep) => fromPanel({ type: keep ? "keepAll" : "undoAll" }),
   desk: DESK,
   hold: holdNow,
   library: () => libraryNow(),
