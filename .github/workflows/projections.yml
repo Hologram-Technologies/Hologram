@@ -99,7 +99,7 @@ jobs:
           lexlean --color never check | tee /tmp/check.txt
           node ../../tools/projections/request.mjs /tmp/check.txt lexlean.lock > /tmp/request.json
           cat /tmp/request.json
-          ( ulimit -v 12000000; lexlean --color never production build --request /tmp/request.json ) | tee /tmp/production.txt
+          lexlean --color never production build --request /tmp/request.json | tee /tmp/production.txt
       - name: The crates, beside the gate
         run: |
           bundle=$(find runtime/app/.lexlean/production -mindepth 1 -maxdepth 1 -type d | head -1)
