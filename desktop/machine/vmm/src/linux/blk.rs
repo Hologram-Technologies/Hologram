@@ -4,6 +4,8 @@
 
 use super::snap::{Reader, Writer};
 use super::virtio::{Ctx, Device};
+use crate::kappa::{self, Label, Store};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::unix::fs::FileExt;
@@ -27,6 +29,9 @@ pub struct Overlay {
     map_path: PathBuf,
     size: u64,
     changed: bool,
+    /// 1 MiB pieces of the overlay written since they were last labelled, and the labels of the others.
+    dirty: BTreeSet<u64>,
+    labels: BTreeMap<u64, Label>,
 }
 
 impl Overlay {
@@ -50,7 +55,63 @@ impl Overlay {
                 }
             }
         }
-        Ok(Overlay { base, over, map, map_path, size, changed: false })
+        Ok(Overlay { base, over, map, map_path, size, changed: false, dirty: BTreeSet::new(), labels: BTreeMap::new() })
+    }
+
+    /// Makes the overlay in `dir` from a manifest's pieces, when the machine wakes somewhere it has never run.
+    pub fn materialize(dir: &Path, size: u64, map: &[u8], pieces: &[(u64, Label)], store: &Store) -> io::Result<()> {
+        let path = dir.join("disk.overlay");
+        let tmp = dir.join("disk.overlay.part");
+        let f = File::create(&tmp)?;
+        f.set_len(size)?;
+        for (index, l) in pieces {
+            let b = store.get(l)?;
+            f.write_all_at(&b, index * kappa::PIECE as u64)?;
+        }
+        f.sync_all()?;
+        std::fs::write(dir.join("disk.map"), map)?;
+        std::fs::rename(&tmp, &path)?;
+        Ok(())
+    }
+
+    /// The labels of the overlay's pieces (those holding any written block): the pieces written since the last
+    /// call are read, labelled and stored; the others keep their labels. Gives the block map with them.
+    pub fn pieces(&mut self, store: &Store) -> io::Result<(Vec<u8>, Vec<(u64, Label)>)> {
+        let per = (kappa::PIECE as u64 / BLOCK) as usize;
+        let mut out = Vec::new();
+        let pieces = self.size.div_ceil(kappa::PIECE as u64);
+        for p in 0..pieces {
+            let first = p as usize * per;
+            let any = (first..(first + per).min(self.map.len() * 64)).any(|b| self.map[b / 64] & (1 << (b % 64)) != 0);
+            if !any {
+                continue;
+            }
+            let l = match (self.dirty.contains(&p), self.labels.get(&p)) {
+                (false, Some(l)) => *l,
+                _ => {
+                    let mut b = vec![0u8; kappa::PIECE];
+                    let n = self.over.read_at(&mut b, p * kappa::PIECE as u64)?;
+                    b.truncate(n.max(0));
+                    b.resize(kappa::PIECE, 0);
+                    let l = store.put(&b)?;
+                    self.labels.insert(p, l);
+                    l
+                }
+            };
+            out.push((p, l));
+        }
+        self.dirty.clear();
+        let mut map = Vec::with_capacity(self.map.len() * 8);
+        for w in &self.map {
+            map.extend_from_slice(&w.to_le_bytes());
+        }
+        Ok((map, out))
+    }
+
+    /// The labels a wake found the overlay's pieces under.
+    pub fn set_labels(&mut self, pieces: &[(u64, Label)]) {
+        self.labels = pieces.iter().copied().collect();
+        self.dirty.clear();
     }
 
     fn has(&self, block: u64) -> bool {
@@ -59,6 +120,7 @@ impl Overlay {
 
     fn mark(&mut self, block: u64) {
         self.map[(block / 64) as usize] |= 1 << (block % 64);
+        self.dirty.insert(block * BLOCK / kappa::PIECE as u64);
         self.changed = true;
     }
 
@@ -138,7 +200,7 @@ impl Overlay {
 }
 
 pub struct Blk {
-    disk: Overlay,
+    pub disk: Overlay,
 }
 
 impl Blk {

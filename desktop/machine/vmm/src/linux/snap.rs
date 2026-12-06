@@ -2,7 +2,7 @@
 
 use std::io;
 
-pub const MAGIC: &[u8; 8] = b"HOLOSNP1";
+pub const MAGIC: &[u8; 8] = b"HOLOSNP2";
 
 #[derive(Default)]
 pub struct Writer {

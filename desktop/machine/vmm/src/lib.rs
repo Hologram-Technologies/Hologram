@@ -13,6 +13,7 @@
 pub mod agent;
 pub mod egress;
 pub mod files;
+pub mod kappa;
 pub mod policy;
 pub mod proto;
 
@@ -117,11 +118,17 @@ pub struct Config {
     pub cmdline: String,
     /// Confine the monitor (Landlock, seccomp) once it is set up. On by default.
     pub sandbox: bool,
+    /// The κ store: pieces by label, shared by every machine that uses it (default `state/pieces`).
+    pub store: PathBuf,
+    /// A published snapshot (`blake3:<hex>`, its manifest's label in the store) to wake from when the machine has
+    /// none of its own: the machine booted once, its agent up, so a first wake is a restore.
+    pub from: Option<String>,
 }
 
 impl Config {
     pub fn new(kernel: PathBuf, initrd: Option<PathBuf>, disk: PathBuf, state: PathBuf, workspace: PathBuf) -> Config {
-        Config { kernel, initrd, disk, state, workspace, cpus: 4, memory_mib: 2048, egress: Vec::new(), cmdline: String::new(), sandbox: true }
+        let store = state.join("pieces");
+        Config { kernel, initrd, disk, state, workspace, cpus: 4, memory_mib: 2048, egress: Vec::new(), cmdline: String::new(), sandbox: true, store, from: None }
     }
 }
 
@@ -172,7 +179,12 @@ pub struct Woke {
 /// How a sleep went.
 #[derive(Debug, Clone)]
 pub struct Slept {
-    pub pages_written: u64,
+    /// 1 MiB pieces of memory read and labelled (those changed since the wake).
+    pub pieces_labelled: u64,
+    /// Of those, pieces the store did not hold, so written.
+    pub pieces_new: u64,
+    /// The snapshot's manifest, by label: the machine, named.
+    pub label: String,
     pub took: Duration,
 }
 

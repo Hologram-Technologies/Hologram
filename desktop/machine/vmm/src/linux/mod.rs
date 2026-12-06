@@ -13,6 +13,7 @@ pub mod snap;
 pub mod virtio;
 pub mod vsock;
 
+use crate::kappa::{self, Label, Store};
 use crate::{Config, Engine, Slept, Wiring};
 use bus::Bus;
 use kvm_bindings::{
@@ -22,7 +23,7 @@ use kvm_bindings::{
 use kvm_ioctls::{Kvm as KvmSys, VcpuExit, VcpuFd, VmFd};
 use mem::GuestMem;
 use snap::{pod_bytes, pod_from, Reader, Writer};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{self, Write as _};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -78,8 +79,10 @@ pub struct Kvm {
     threads: Mutex<Vec<JoinHandle<()>>>,
     cpus: usize,
     state_dir: std::path::PathBuf,
-    restored_from: Option<File>,
-    msr_list: Vec<u32>,
+    store: Store,
+    /// The label of each 1 MiB piece of memory as the machine woke (None: zeros), so a sleep labels only the
+    /// pieces changed since.
+    pieces: Vec<Option<Label>>,
 }
 
 fn other(e: impl std::fmt::Display) -> io::Error {
@@ -198,8 +201,42 @@ impl Kvm {
     pub fn start(cfg: &Config, wiring: Wiring) -> io::Result<(Kvm, bool)> {
         fs::create_dir_all(&cfg.state)?;
         fs::create_dir_all(&cfg.workspace)?;
+        let store = Store::open(&cfg.store)?;
+        // The snapshot to wake from: the machine's own (its last sleep), else a published one named by its label.
         let snapshot = cfg.state.join("state");
-        let restore = snapshot.exists() && cfg.state.join("memory").exists();
+        let manifest: Option<Vec<u8>> = if snapshot.exists() {
+            Some(fs::read(&snapshot)?)
+        } else if let Some(from) = &cfg.from {
+            let l = kappa::parse(from).ok_or_else(|| other(format!("not a label: {from}")))?;
+            Some(store.get(&l)?)
+        } else {
+            None
+        };
+        let own = snapshot.exists();
+        let restore = manifest.is_some();
+        let manifest = manifest.unwrap_or_default();
+        let mut r = Reader::new(&manifest);
+        let mut pieces: Vec<Option<Label>> = Vec::new();
+        let mut disk_map = Vec::new();
+        let mut disk_pieces: Vec<(u64, Label)> = Vec::new();
+        if restore {
+            if !manifest.starts_with(snap::MAGIC) {
+                return Err(other("not a snapshot of this monitor"));
+            }
+            r = Reader::new(&manifest[snap::MAGIC.len()..]);
+            let len = r.u64()?;
+            if len != cfg.memory_mib as u64 * 1024 * 1024 {
+                return Err(other("the snapshot's memory size differs from the machine's"));
+            }
+            for _ in 0..r.u32()? {
+                pieces.push(if r.bool()? { Some(r.bytes()?.try_into().map_err(|_| other("a piece label"))?) } else { None });
+            }
+            disk_map = r.bytes()?;
+            for _ in 0..r.u32()? {
+                let i = r.u64()?;
+                disk_pieces.push((i, r.bytes()?.try_into().map_err(|_| other("a piece label"))?));
+            }
+        }
         let kvm = KvmSys::new().map_err(other)?;
         let vm = Arc::new(kvm.create_vm().map_err(other)?);
         vm.set_tss_address(0xfffb_d000).map_err(other)?;
@@ -212,15 +249,16 @@ impl Kvm {
         if size as u64 > PCI_BAR_BASE {
             return Err(other("memory above 3 GiB is not laid out yet"));
         }
-        let (mem, restored_from) = if restore {
-            let f = OpenOptions::new().read(true).write(true).open(cfg.state.join("memory"))?;
-            if f.metadata()?.len() != size as u64 {
-                return Err(other("the snapshot's memory size differs from the machine's"));
+        // Memory: zeros, with each held piece mapped copy-on-write in its place.
+        let mem = GuestMem::anonymous(size)?;
+        if pieces.is_empty() {
+            pieces = vec![None; size / kappa::PIECE];
+        }
+        for (i, l) in pieces.iter().enumerate() {
+            if let Some(l) = l {
+                mem.map_piece(i, &File::open(store.path(l))?)?;
             }
-            (GuestMem::from_snapshot(&f, size)?, Some(f))
-        } else {
-            (GuestMem::anonymous(size)?, None)
-        };
+        }
         let mem = Arc::new(mem);
         let region = kvm_bindings::kvm_userspace_memory_region {
             slot: 0,
@@ -236,7 +274,15 @@ impl Kvm {
         // Devices.
         let serial_irq = EventFd::new(libc::EFD_NONBLOCK).map_err(other)?;
         vm.register_irqfd(&serial_irq, bus::SERIAL_IRQ).map_err(other)?;
-        let disk = blk::Overlay::open(&cfg.disk, &cfg.state)?;
+        if restore && !own {
+            // A machine waking from a published snapshot: its disk overlay is made from the manifest's pieces.
+            let size = fs::metadata(&cfg.disk)?.len();
+            blk::Overlay::materialize(&cfg.state, size, &disk_map, &disk_pieces, &store)?;
+        }
+        let mut disk = blk::Overlay::open(&cfg.disk, &cfg.state)?;
+        if restore {
+            disk.set_labels(&disk_pieces);
+        }
         let devices: Vec<Box<dyn virtio::Device>> = vec![
             Box::new(blk::Blk::new(disk)),
             Box::new(vsock::Vsock::new(vsock::listeners(wiring.listeners))),
@@ -267,11 +313,6 @@ impl Kvm {
         let msrs = msr_list(&kvm)?;
 
         if restore {
-            let bytes = fs::read(&snapshot)?;
-            if !bytes.starts_with(snap::MAGIC) {
-                return Err(other("not a snapshot of this monitor"));
-            }
-            let mut r = Reader::new(&bytes[snap::MAGIC.len()..]);
             let n = r.u32()? as usize;
             if n != cpus {
                 return Err(other("the snapshot has a different number of vCPUs"));
@@ -373,7 +414,7 @@ impl Kvm {
             })?
         };
         let threads = spawner.join().map_err(|_| other("the vCPU spawner panicked"))??;
-        let k = Kvm { vm, mem, bus, shared, threads: Mutex::new(threads), cpus, state_dir: cfg.state.clone(), restored_from, msr_list: msrs };
+        let k = Kvm { vm, mem, bus, shared, threads: Mutex::new(threads), cpus, state_dir: cfg.state.clone(), store, pieces };
         if restore {
             // The guest's vsock driver is told its connections are gone; the agent connects again.
             if let Ok(mut p) = vsock_dev.lock() {
@@ -455,9 +496,59 @@ impl Kvm {
         self.shared.alive.store(false, Ordering::SeqCst);
     }
 
-    fn write_snapshot(&self, states: &[VcpuState]) -> io::Result<u64> {
+    /// Writes the snapshot as κ pieces and a manifest. Gives (pieces labelled, pieces new to the store, the
+    /// manifest's label).
+    fn write_snapshot(&self, states: &[VcpuState]) -> io::Result<(u64, u64, Label)> {
         let mut w = Writer::default();
         w.buf.extend_from_slice(snap::MAGIC);
+        for slot in &self.bus.slots {
+            slot.dev.lock().map_err(|_| other("device lock"))?.device.quiesce()?;
+        }
+
+        // Memory: only pieces holding pages this mapping owns privately (written since the wake, by the guest or a
+        // device) are read and labelled; the rest keep the labels they woke with. Zero pieces are no pieces.
+        let per = (kappa::PIECE / 4096) as u64;
+        let mut dirty: Vec<usize> = self.mem.private_pages()?.iter().map(|p| (p / per) as usize).collect();
+        dirty.dedup();
+        let mut labels = self.pieces.clone();
+        let zero = kappa::zero_label();
+        let (mut labelled, mut new) = (0u64, 0u64);
+        for batch in dirty.chunks(64) {
+            let bytes: Vec<Vec<u8>> = batch.iter().map(|i| self.mem.piece(*i)).collect::<Result<_, _>>()?;
+            let refs: Vec<&[u8]> = bytes.iter().map(|b| b.as_slice()).collect();
+            let ls = kappa::label_all(&refs);
+            for ((i, b), l) in batch.iter().zip(&bytes).zip(ls) {
+                labelled += 1;
+                if l == zero {
+                    labels[*i] = None;
+                } else {
+                    new += self.store.put_labelled(&l, b)? as u64;
+                    labels[*i] = Some(l);
+                }
+            }
+        }
+        w.u64(self.mem.len() as u64);
+        w.u32(labels.len() as u32);
+        for l in &labels {
+            w.bool(l.is_some());
+            if let Some(l) = l {
+                w.bytes(l);
+            }
+        }
+        // The disk overlay, the same way.
+        let blk = self.bus.slots.first().ok_or_else(|| other("no disk"))?;
+        let (map, disk) = {
+            let mut d = blk.dev.lock().map_err(|_| other("device lock"))?;
+            let b = d.device.as_any().downcast_mut::<blk::Blk>().ok_or_else(|| other("no disk"))?;
+            b.disk.pieces(&self.store)?
+        };
+        w.bytes(&map);
+        w.u32(disk.len() as u32);
+        for (i, l) in &disk {
+            w.u64(*i);
+            w.bytes(l);
+        }
+
         w.u32(states.len() as u32);
         for s in states {
             save_vcpu(&mut w, s);
@@ -471,37 +562,16 @@ impl Kvm {
             self.vm.get_irqchip(&mut chip).map_err(other)?;
             w.bytes(&pod_bytes(&chip));
         }
-        for slot in &self.bus.slots {
-            slot.dev.lock().map_err(|_| other("device lock"))?.device.quiesce()?;
-        }
         self.bus.save(&mut w)?;
 
-        // Memory: the pages this mapping holds privately. A fresh machine's are all it ever touched; a woken
-        // machine's are those changed since it woke, written over the snapshot it was mapped from.
-        let pages = self.mem.private_pages()?;
+        let label = self.store.put(&w.buf)?;
         let state = self.state_dir.join("state");
-        let _ = fs::remove_file(&state);
-        let memory = self.state_dir.join("memory");
-        match &self.restored_from {
-            Some(f) => {
-                self.mem.write_pages(f, &pages)?;
-                f.sync_data()?;
-            }
-            None => {
-                let tmp = self.state_dir.join("memory.part");
-                let f = OpenOptions::new().read(true).write(true).create(true).truncate(true).open(&tmp)?;
-                f.set_len(self.mem.len() as u64)?;
-                self.mem.write_pages(&f, &pages)?;
-                f.sync_data()?;
-                fs::rename(&tmp, &memory)?;
-            }
-        }
         let tmp = self.state_dir.join("state.part");
         let mut f = File::create(&tmp)?;
         f.write_all(&w.buf)?;
         f.sync_all()?;
         fs::rename(&tmp, &state)?;
-        Ok(pages.len() as u64)
+        Ok((labelled, new, label))
     }
 
     /// The monitor's resident memory outside the guest's mapping: RSS less what the guest mapping holds.
@@ -615,9 +685,9 @@ impl Engine for Kvm {
         let t = Instant::now();
         let states = self.pause(true)?;
         match self.write_snapshot(&states) {
-            Ok(pages) => {
+            Ok((labelled, new, label)) => {
                 self.halt_threads();
-                Ok(Slept { pages_written: pages, took: t.elapsed() })
+                Ok(Slept { pieces_labelled: labelled, pieces_new: new, label: kappa::text(&label), took: t.elapsed() })
             }
             Err(e) => {
                 // Could not sleep: the guest goes on.

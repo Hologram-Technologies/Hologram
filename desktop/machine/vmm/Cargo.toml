@@ -28,6 +28,7 @@ landlock = "0.4"
 p9 = "0.3"
 libc = "0.2"
 ruzstd = "0.8"
+blake3 = "1.8"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
