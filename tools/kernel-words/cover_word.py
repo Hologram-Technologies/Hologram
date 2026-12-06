@@ -16,9 +16,12 @@ def covering(k):
             if all(values[w["field"]] == w["value"] for w in r["when"]): return i
         return None
     chosen, seen = [], set()
+    # A word whose spec asks for "vectors": "all" carries every request of its domain, so the dispatch that runs is
+    # replayed against the judge that is proved on the whole domain, not only on one request per rule.
+    every = k.s.get("vectors") == "all"
     for combo in itertools.product(*[f["values"] for f in k.fields]):
         rule = first_rule(dict(zip(names, combo)))
-        if rule not in seen:
+        if rule not in seen or every:
             seen.add(rule); chosen.append(" ".join(combo))
     missing = [i + 1 for i in range(len(k.s["rules"])) if i not in seen]
     assert not missing, f"no request reaches these rules first: {missing}"

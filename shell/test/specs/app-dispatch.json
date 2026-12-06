@@ -1,0 +1,107 @@
+{
+ "schema": "holospace/app-dispatch/1",
+ "reasons": [
+  "allow",
+  "undeclaredRoot",
+  "pathEscapesRoot",
+  "undeclaredOrigin",
+  "undeclaredChannel",
+  "dialogsNotDeclared",
+  "externalNotDeclared",
+  "tooManyWindows",
+  "notSupported"
+ ],
+ "dispatch": {
+  "windowOpen": [
+   "appwindow",
+   "origin",
+   "room"
+  ],
+  "dialogOpen": [
+   "appdialog",
+   "=open",
+   "dialogs"
+  ],
+  "dialogSave": [
+   "appdialog",
+   "=save",
+   "dialogs"
+  ],
+  "fsRead": [
+   "appfile",
+   "=read",
+   "path"
+  ],
+  "fsWrite": [
+   "appfile",
+   "=write",
+   "path"
+  ],
+  "netFetch": [
+   "appfetch",
+   "origin"
+  ],
+  "shellOpenExternal": [
+   "appexternal",
+   "external"
+  ],
+  "ipc": [
+   "appipc",
+   "channel"
+  ],
+  "sendSync": [
+   "appapi",
+   "=sendSync"
+  ],
+  "protocol": [
+   "appapi",
+   "=protocol"
+  ],
+  "autoUpdater": [
+   "appapi",
+   "=autoUpdater"
+  ],
+  "tray": [
+   "appapi",
+   "=tray"
+  ],
+  "globalShortcut": [
+   "appapi",
+   "=globalShortcut"
+  ],
+  "menu": [
+   "appapi",
+   "=menu"
+  ],
+  "singleInstance": [
+   "appapi",
+   "=singleInstance"
+  ],
+  "nativeAddon": [
+   "appapi",
+   "=nativeAddon"
+  ]
+ },
+ "minimal": {
+  "origin": [
+   "self",
+   "undeclared",
+   "none"
+  ],
+  "path": [
+   "escape",
+   "outside",
+   "none"
+  ],
+  "dialogs": [
+   "no"
+  ],
+  "external": [
+   "no"
+  ],
+  "channel": [
+   "undeclared",
+   "none"
+  ]
+ }
+}

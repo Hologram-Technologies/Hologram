@@ -1,9 +1,8 @@
 // Electron apps in a tab: the one decision every window, dialog, file, network request and ipc channel of an app
 // goes through.
 //
-// PENDING KERNEL WORD: this table is a stand-in for the LexLean kernel word `app` (module Kernel.App), to be proved
-// and pinned in kernels/kernel.json beside the others. It is shaped to the contract LexLean proposed, so the swap
-// changes the body of decide() and nothing that calls it:
+// The decision is the runtime kernel's proved words (HK-984 to HK-990, pinned in kernels/kernel.json; see decisionOf
+// below). It follows the contract LexLean proposed:
 //   Request  windowOpen(origin) | dialogOpen | dialogSave | fsRead(path) | fsWrite(path) | netFetch(origin)
 //            | shellOpenExternal(url) | ipc(channel) | notSupported(Api)
 //   Grant    { roots: [Path], origins: [Origin], channels: [Channel], dialogs: Bool, external: Bool, windows: Nat }
@@ -11,9 +10,11 @@
 //   Reason   undeclaredRoot | pathEscapesRoot | undeclaredOrigin | undeclaredChannel | dialogsNotDeclared
 //            | externalNotDeclared | tooManyWindows | notSupported(Api)
 //   Api      sendSync | protocol | autoUpdater | tray | globalShortcut | menu | singleInstance | nativeAddon
-//   decide : Grant -> Nat (windows open) -> Request -> Answer
+//   Picks    the exact paths the person chose in a dialog this run (a folder only from a folder picker)
+//   decide : Grant -> Picks -> Nat (windows open) -> Request -> Answer
 // The package.json `hologram` block is parsed into a Grant (grantOf); a malformed block is refused before launch. An
-// app with no block has the minimal grant: windows on its own files (SELF) and nothing else.
+// app with no block has the minimal grant (Grant.minimal): windows on its own files (SELF) and nothing else, which the
+// launcher shows. The app's own files are a read-only mount, outside this decision.
 
 /** The origin of an app's own files: what a window that loads them opens on. */
 export const SELF = "app://self";
@@ -92,42 +93,102 @@ const under = (path, root) => { const r = normalisePath(root); return r === "/" 
 /** The origin of a URL, or null. */
 export const originOf = (url) => { try { const o = new URL(String(url)).origin; return o === "null" ? null : o; } catch { return null; } };
 
-const allow = Object.freeze({ allow: true });
-const refuse = (reason) => Object.freeze({ allow: false, reason });
+// ---- The decision, and the host's one unproved step ----
+//
+// The decision is the runtime kernel's seven words, HK-984 to HK-990 (runtime/app/src/HolospaceApp*.lex.tex), each
+// proved by Lean's kernel: appwindow, appdialog, appfile, appfetch, appexternal, appipc and appapi. Their answers come
+// from one closed list (HolospaceAppReasons), the REASONS here. What the words decide on are labels. Turning the grant,
+// the picks, the windows open and the request into those labels (factsOf), and choosing the word that answers
+// (DISPATCH), is this module's, in JavaScript, and not proved:
+//   - DISPATCH must equal shell/test/specs/app-dispatch.json, which tools/kernel-words/app_specs.py holds, with the
+//     seven words, to the one wide table on all 7,680 requests (test/electron.test.mjs checks the two are equal);
+//   - under the minimal grant the labels are MINIMAL_FACTS (no roots or picks, no dialogs, no links out, no channels,
+//     only the app's own origin), and app_specs.py checks that the words then allow only the app's own window.
+// The words' answers are gathered once per launch (appAnswers, as resolve.mjs's decisionTable gathers the resolve
+// word's), so a decision is answered synchronously from them, and from nothing else.
 
-/**
- * The decision: `grant` (grantOf), `open` the number of the app's windows open now, `request` { kind, [argument] }.
- * Pure: the same three always give the same answer.
- */
-export function decide(grant, open, request) {
-  const kind = request?.kind;
-  if (typeof kind !== "string" || !Object.hasOwn(REQUESTS, kind)) return refuse(`notSupported(${typeof kind === "string" ? kind : "unknown"})`);
-  const g = grant ?? MINIMAL_GRANT;
-  switch (kind) {
-    case "notSupported": return refuse(`notSupported(${Object.hasOwn(APIS, request.api) ? request.api : "unknown"})`);
-    case "windowOpen":
-      if (!g.origins.includes(request.origin)) return refuse("undeclaredOrigin");
-      return Number.isInteger(open) && open < g.windows ? allow : refuse("tooManyWindows");
-    case "dialogOpen": case "dialogSave": return g.dialogs ? allow : refuse("dialogsNotDeclared");
-    case "fsRead": case "fsWrite": {
-      const path = normalisePath(request.path);
-      if (path === null) return refuse("pathEscapesRoot");
-      if (g.roots.some((root) => under(path, root))) return allow;
-      // Written under a root, but its ".." leaves it: an escape, not a path never declared.
-      return g.roots.some((root) => String(request.path).startsWith(`${normalisePath(root)}/`)) ? refuse("pathEscapesRoot") : refuse("undeclaredRoot");
-    }
-    case "netFetch": return g.origins.includes(request.origin) && request.origin !== SELF ? allow : refuse("undeclaredOrigin");
-    case "shellOpenExternal": return g.external && originOf(request.url) !== null ? allow : refuse("externalNotDeclared");
-    case "ipc": return g.channels.includes(request.channel) ? allow : refuse("undeclaredChannel");
-    default: return refuse(`notSupported(${kind})`);
-  }
+/** Which word answers each act, and its facts in that word's order ("=x" a fixed fact). As app-dispatch.json. */
+export const DISPATCH = Object.freeze({
+  windowOpen: ["appwindow", "origin", "room"], dialogOpen: ["appdialog", "=open", "dialogs"], dialogSave: ["appdialog", "=save", "dialogs"],
+  fsRead: ["appfile", "=read", "path"], fsWrite: ["appfile", "=write", "path"], netFetch: ["appfetch", "origin"],
+  shellOpenExternal: ["appexternal", "external"], ipc: ["appipc", "channel"],
+  ...Object.fromEntries(Object.keys(APIS).map((api) => [api, ["appapi", `=${api}`]])),
+});
+/** The labels under the minimal grant, as app-dispatch.json's "minimal". */
+export const MINIMAL_FACTS = Object.freeze({ origin: ["self", "undeclared", "none"], path: ["escape", "outside", "none"], dialogs: ["no"], external: ["no"], channel: ["undeclared", "none"] });
+/** Each word's facts and their values, in its request's order. */
+export const WORDS = Object.freeze({
+  appwindow: [["origin", ["self", "declared", "undeclared", "none"]], ["room", ["yes", "no"]]],
+  appdialog: [["op", ["open", "save"]], ["dialogs", ["yes", "no"]]],
+  appfile: [["op", ["read", "write"]], ["path", ["root", "pick", "escape", "outside", "none"]]],
+  appfetch: [["origin", ["self", "declared", "undeclared", "none"]]],
+  appexternal: [["external", ["yes", "no"]]],
+  appipc: [["channel", ["declared", "undeclared", "none"]]],
+  appapi: [["api", Object.keys(APIS)]],
+});
+/** Every request of every word: [word, line]. */
+export const WORD_LINES = Object.freeze(Object.entries(WORDS).flatMap(([word, fields]) => fields.reduce((acc, [, values]) => acc.flatMap((head) => values.map((v) => [...head, v])), [[]]).map((facts) => [word, facts.join(" ")])));
+
+/** The words' answers to every request, asked once: `ask(word, line)` is the kernel's (kernels[word].decide(line)). */
+export async function appAnswers(ask) {
+  const answers = await Promise.all(WORD_LINES.map(async ([word, line]) => [`${word} ${line}`, String(await ask(word, line)).trim()]));
+  for (const [line, answer] of answers) if (!Object.hasOwn(REASONS, answer) && answer !== "allow" && answer !== "notSupported") throw Object.assign(new Error(`the kernel answered ${JSON.stringify(answer)} to "${line}"`), { code: "ERR_HOLOSPACE_KERNEL" });
+  return new Map(answers);
 }
 
-/** The request as one kernel request line: the kind, then its argument ("-" for none). */
-export function lineOf(request) {
-  const arg = REQUESTS[request?.kind];
-  if (arg === undefined) return "?";
-  return arg === null ? request.kind : `${request.kind} ${JSON.stringify(String(request[arg] ?? ""))}`;
+const originLabel = (g, origin) => (origin == null || origin === "" ? "none" : origin === SELF ? (g.origins.includes(SELF) ? "self" : "undeclared") : g.origins.includes(origin) ? "declared" : "undeclared");
+function pathLabel(g, picks, raw) {
+  if (raw == null || raw === "") return "none";
+  const path = normalisePath(raw);
+  if (path === null) return "escape";
+  if (g.roots.some((root) => under(path, root))) return "root";
+  // A pick is that path and nothing under it; a folder is picked only by a folder picker, which gives the folder.
+  if ((picks ?? []).some((p) => normalisePath(p) === path || (String(p).endsWith("/") && under(path, p)))) return "pick";
+  // Written under a root, but its ".." leaves it: an escape, not a path never declared.
+  return g.roots.some((root) => String(raw).startsWith(`${normalisePath(root)}/`)) ? "escape" : "outside";
+}
+
+/** The request's labels (the wide table's facts), or null for a request outside the list. */
+export function factsOf(grant, picks, open, request) {
+  const g = grant ?? MINIMAL_GRANT;
+  const act = request?.kind === "notSupported" ? request.api : request?.kind;
+  if (typeof act !== "string" || !Object.hasOwn(DISPATCH, act)) return null;
+  return {
+    act,
+    origin: originLabel(g, request.origin),
+    room: Number.isInteger(open) && open < g.windows ? "yes" : "no",
+    path: pathLabel(g, picks, request.path),
+    dialogs: g.dialogs ? "yes" : "no",
+    external: g.external && originOf(request.url) !== null ? "yes" : "no",
+    channel: request.channel == null || request.channel === "" ? "none" : g.channels.includes(request.channel) ? "declared" : "undeclared",
+  };
+}
+
+/** The word and its request line for `facts` (factsOf). */
+export function wordLineOf(facts) {
+  const [word, ...fields] = DISPATCH[facts.act];
+  return [word, fields.map((f) => (f.startsWith("=") ? f.slice(1) : facts[f])).join(" ")];
+}
+
+/**
+ * The decision, answered from the words' `answers` (appAnswers): a function of `grant` (grantOf), `picks` the paths the
+ * person chose in a dialog this run, `open` the number of the app's windows open now and `request` { kind, [argument] }.
+ * It gives { allow: true, line } or { allow: false, reason, line }, `line` the word's request line.
+ */
+export function decisionOf(answers) {
+  return (grant, picks, open, request) => {
+    const facts = factsOf(grant, picks, open, request);
+    if (!facts) {
+      const named = request?.kind === "notSupported" ? request.api : request?.kind;
+      return Object.freeze({ allow: false, reason: `notSupported(${typeof named === "string" ? named : "unknown"})`, line: "?" });
+    }
+    const [word, line] = wordLineOf(facts);
+    const answer = answers.get(`${word} ${line}`);
+    if (answer === undefined) throw Object.assign(new Error(`no answer of the kernel for "${word} ${line}"`), { code: "ERR_HOLOSPACE_KERNEL" });
+    const at = `${word} ${line}`;
+    if (answer === "allow") return Object.freeze({ allow: true, line: at });
+    return Object.freeze({ allow: false, reason: answer === "notSupported" ? `notSupported(${facts.act})` : answer, line: at });
+  };
 }
 
 /** An Error carrying a refusal: code ERR_HOLOSPACE_REFUSED, `refusal` the reason's name, as the shim throws it. */

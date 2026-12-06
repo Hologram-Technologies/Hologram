@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
-import { APIS, decide, grantOf, lineOf, MINIMAL_GRANT, REASONS, REQUESTS, SELF } from "../electron/decide.mjs";
+import { APIS, appAnswers, decisionOf, DISPATCH, factsOf, grantOf, MINIMAL_FACTS, MINIMAL_GRANT, REASONS, REQUESTS, SELF, WORD_LINES, wordLineOf } from "../electron/decide.mjs";
 import { launchElectron, mountApp, readAsar, storeApp, writeAsar } from "../electron/host.mjs";
 import { decisionTable } from "../resolve.mjs";
 import { createVfs } from "../vfs.mjs";
@@ -14,6 +14,11 @@ import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 
 const table = await decisionTable((line) => kernels.resolve.decide(line));
+// The decision is the pinned runtime kernel's seven words (HK-984 to HK-990), asked once for every request they have.
+const answers = await appAnswers((word, line) => kernels[word].decide(line));
+const decideFull = decisionOf(answers);
+// What a decision answers, without the word's line it was asked on.
+const decide = (...args) => { const { line: _line, ...answer } = decideFull(...args); return answer; };
 const at = (path) => new URL(`../${path}`, import.meta.url);
 
 // LexLean's contract for the `app` word, as executable statements the proved word will carry as theorems.
@@ -46,24 +51,40 @@ test("decide gives each answer of the contract", () => {
   ];
   const reached = new Set();
   for (const [grant, open, request, reason] of cases) {
-    assert.deepEqual(decide(grant, open, request), reason ? { allow: false, reason } : { allow: true }, JSON.stringify(request));
+    assert.deepEqual(decide(grant, [], open, request), reason ? { allow: false, reason } : { allow: true }, JSON.stringify(request));
     if (reason) reached.add(reason);
   }
-  for (const api of Object.keys(APIS)) { assert.deepEqual(decide(FULL, 0, { kind: "notSupported", api }), { allow: false, reason: `notSupported(${api})` }); reached.add(`notSupported(${api})`); }
+  for (const api of Object.keys(APIS)) { assert.deepEqual(decide(FULL, [], 0, { kind: "notSupported", api }), { allow: false, reason: `notSupported(${api})` }); reached.add(`notSupported(${api})`); }
   assert.deepEqual([...reached].filter((r) => r in REASONS).sort(), Object.keys(REASONS).sort(), "every reason is reachable");
 });
 
 test("theorem: an empty grant refuses every request", () => {
-  for (const request of SAMPLE) assert.equal(decide(EMPTY, 0, request).allow, false, JSON.stringify(request));
+  for (const request of SAMPLE) assert.equal(decide(EMPTY, [], 0, request).allow, false, JSON.stringify(request));
 });
 
 test("theorem: fsRead and fsWrite are allowed only for a path that lies under a granted root once normalised", () => {
   for (const path of ["/Documents/a", "/Documents/x/../b", "/Documents", "/Docs", "/Documents/../../x", "/a/../Documents/c", "/", "/Documentsy"]) {
-    const answer = decide(FULL, 0, { kind: "fsWrite", path });
+    const answer = decide(FULL, [], 0, { kind: "fsWrite", path });
     const parts = []; let escaped = false;
     for (const p of path.split("/")) { if (!p || p === ".") continue; if (p === "..") { if (!parts.length) escaped = true; parts.pop(); } else parts.push(p); }
     const n = `/${parts.join("/")}`;
     assert.equal(answer.allow, !escaped && (n === "/Documents" || n.startsWith("/Documents/")), path);
+  }
+});
+
+test("theorem: fsRead and fsWrite are allowed for a path the person picked, and only that path", () => {
+  const picks = ["/Downloads/a.md", "/Projects/"];
+  assert.equal(decide(MINIMAL_GRANT, picks, 0, { kind: "fsWrite", path: "/Downloads/a.md" }).allow, true);
+  assert.equal(decide(MINIMAL_GRANT, picks, 0, { kind: "fsRead", path: "/Downloads/b.md" }).allow, false, "a pick is not its folder");
+  assert.equal(decide(MINIMAL_GRANT, picks, 0, { kind: "fsRead", path: "/Projects/x/y.md" }).allow, true, "a folder picker's pick covers what is under it");
+  assert.equal(decide(MINIMAL_GRANT, picks, 0, { kind: "fsRead", path: "/Downloads/../Downloads/a.md" }).allow, true);
+});
+
+test("theorem: the minimal grant allows no fsRead, fsWrite, netFetch, shellOpenExternal, dialog or ipc", () => {
+  for (const request of SAMPLE) {
+    const answer = decide(MINIMAL_GRANT, [], 0, request);
+    if (request.kind === "windowOpen" && request.origin === SELF) assert.equal(answer.allow, true);
+    else assert.equal(answer.allow, false, JSON.stringify(request));
   }
 });
 
@@ -72,16 +93,21 @@ test("theorem: decide never allows a request whose capability the grant lacks", 
   const needs = { windowOpen: ["origins", []], dialogOpen: ["dialogs", false], dialogSave: ["dialogs", false], fsRead: ["roots", []], fsWrite: ["roots", []], netFetch: ["origins", [SELF]], shellOpenExternal: ["external", false], ipc: ["channels", []] };
   for (const request of SAMPLE) {
     const need = needs[request.kind];
-    if (need) assert.equal(decide(without(...need), 0, request).allow, false, JSON.stringify(request));
+    if (need) assert.equal(decide(without(...need), [], 0, request).allow, false, JSON.stringify(request));
   }
-  assert.equal(decide({ ...FULL, windows: 0 }, 0, { kind: "windowOpen", origin: SELF }).allow, false);
+  assert.equal(decide({ ...FULL, windows: 0 }, [], 0, { kind: "windowOpen", origin: SELF }).allow, false);
 });
 
-test("each request is one kernel line: its kind and its argument", () => {
-  assert.equal(lineOf({ kind: "windowOpen", origin: SELF }), 'windowOpen "app://self"');
-  assert.equal(lineOf({ kind: "dialogOpen" }), "dialogOpen");
-  assert.equal(lineOf({ kind: "notSupported", api: "tray" }), 'notSupported "tray"');
-  assert.equal(lineOf({ kind: "exec" }), "?");
+test("the host's dispatch is the one table app_specs.py checks, and every word's request is answered by the kernel", async () => {
+  const spec = JSON.parse(await readFile(new URL("./specs/app-dispatch.json", import.meta.url), "utf8"));
+  assert.deepEqual(DISPATCH, spec.dispatch, "DISPATCH is app-dispatch.json's");
+  assert.deepEqual(MINIMAL_FACTS, spec.minimal, "and so are the minimal grant's labels");
+  assert.equal(WORD_LINES.length, 39, "every request of the seven words' domains");
+  assert.equal(answers.size, 39);
+  for (const [line, answer] of answers) assert.ok(answer === "allow" || answer === "notSupported" || Object.hasOwn(REASONS, answer), `${line} -> ${answer}`);
+  assert.deepEqual(wordLineOf(factsOf(MINIMAL_GRANT, [], 0, { kind: "windowOpen", origin: SELF })), ["appwindow", "self yes"]);
+  assert.deepEqual(wordLineOf(factsOf(MINIMAL_GRANT, ["/a.md"], 0, { kind: "fsWrite", path: "/a.md" })), ["appfile", "write pick"]);
+  assert.equal(factsOf(MINIMAL_GRANT, [], 0, { kind: "exec" }), null, "a request outside the list has no word");
   assert.deepEqual(Object.keys(REQUESTS).sort(), ["dialogOpen", "dialogSave", "fsRead", "fsWrite", "ipc", "netFetch", "notSupported", "shellOpenExternal", "windowOpen"]);
 });
 
@@ -121,7 +147,7 @@ test("an app is mounted from the store by one κ label, as a folder or as an .as
 
 const run = async (main, { hologram, userFiles = createVfs().fs, extra = {} } = {}) => {
   let out = "";
-  const app = await launchElectron({ files: { "package.json": JSON.stringify({ name: "t", main: "main.js", ...(hologram ? { hologram } : {}) }), "main.js": main, ...extra }, table, userFiles, onOutput: (_fd, text) => { out += text; } });
+  const app = await launchElectron({ files: { "package.json": JSON.stringify({ name: "t", main: "main.js", ...(hologram ? { hologram } : {}) }), "main.js": main, ...extra }, table, answers, userFiles, onOutput: (_fd, text) => { out += text; } });
   const code = await app.exit;
   return { code, out, refusals: app.refusals.map((r) => r.refusal), app };
 };

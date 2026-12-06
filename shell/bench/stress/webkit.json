@@ -1,0 +1,382 @@
+{
+  "engine": "webkit",
+  "version": "26.0",
+  "at": "2026-12-06T13:00:28.764Z",
+  "host": {
+    "cpu": "AMD64 Family 26 Model 112 Stepping 0, AuthenticAMD",
+    "platform": "win32"
+  },
+  "steps": {
+    "coldWake": {
+      "readyMs": 85599,
+      "ok": true,
+      "timings": {
+        "fetchMs": 3321,
+        "startMs": 3343,
+        "from": "published",
+        "readyMs": 85292
+      },
+      "bytesBeforePrompt": 137961517,
+      "requests": 143,
+      "firstEchoMs": 93050
+    }
+  },
+  "functional": [
+    {
+      "name": "image: what is installed",
+      "ok": true,
+      "ms": 21843,
+      "exit": 0,
+      "out": "136\ngcc=no cc=no make=no python3=no perl=yes node=no git=no curl=no wget=no ssh=no openssl=yes sqlite3=no vim=no nano=yes less=yes htop=no jq=no bc=no tar=yes gzip=yes xz=no \n"
+    },
+    {
+      "name": "systemd running, no failed units",
+      "ok": true,
+      "ms": 19787,
+      "exit": 0,
+      "out": "running\n0\n"
+    },
+    {
+      "name": "a service started, stopped, restarted",
+      "ok": true,
+      "ms": 58586,
+      "exit": 0,
+      "out": "active\n● systemd-networkd.service - Network Configuration\n     Loaded: loaded (/usr/lib/systemd/system/systemd-networkd.service; enabled; preset: enabled)\n     Active: active (running) since Mon 2026-04-13 19:43:45 UTC; 7 months 23 days ago\n"
+    },
+    {
+      "name": "users and permissions",
+      "ok": true,
+      "ms": 35167,
+      "exit": 0,
+      "out": "tester\n-rw-rw-r-- 1 tester tester 0 Dec  6 13:02 /home/tester/f\nroot\n"
+    },
+    {
+      "name": "processes: kill, nice, parallel jobs",
+      "ok": true,
+      "ms": 23473,
+      "exit": 0,
+      "out": "started 502\n"
+    },
+    {
+      "name": "a fork bomb, held by ulimit",
+      "ok": false,
+      "ms": 303910,
+      "exit": 143,
+      "timedOut": true,
+      "out": ""
+    },
+    {
+      "name": "memory pressure meets the OOM killer",
+      "ok": true,
+      "ms": 39392,
+      "exit": 0,
+      "out": "Out of memory in perl:util:safesysrealloc\npanic: fold_constants JMPENV_PUSH returned 2 at -e line 1.\nexit=12\nkilled=0\nsurvived\n\n[stderr] /workspace/.hs-tasks/tmxbv1vmra79x4.run: fork: retry: Resource temporarily unavailable\n/workspace/.hs-tasks/tmxbv1vmra79x4.run: fork: retry: Resource temporarily unavailable\n/workspace/.hs-tasks/tmxbv1vmra79x4.run: fork: retry: Resource temporarily unavailable\n"
+    },
+    {
+      "name": "the disk filled to 100% and recovered",
+      "ok": true,
+      "ms": 28240,
+      "exit": 0,
+      "out": "100%\nrefused\n 26%\n\n[stderr] fallocate: fallocate failed: No space left on device\n"
+    },
+    {
+      "name": "links and permissions on the disk",
+      "ok": true,
+      "ms": 17400,
+      "exit": 0,
+      "out": "3\n600\n"
+    },
+    {
+      "name": "the clock against the host's",
+      "ok": true,
+      "ms": 9084,
+      "exit": 0,
+      "out": "1796562350\nhost=1796562796\n"
+    },
+    {
+      "name": "loopback networking: a server and a client",
+      "ok": true,
+      "ms": 63297,
+      "exit": 0,
+      "out": "pong\n"
+    },
+    {
+      "name": "addresses and routes",
+      "ok": true,
+      "ms": 14199,
+      "exit": 0,
+      "out": "lo               UNKNOWN        127.0.0.1/8 ::1/128 \neth0             UP             10.0.2.15/24 metric 1024 fe80::5054:ff:fe12:3456/64 \ndefault via 10.0.2.2 dev eth0 proto dhcp src 10.0.2.15 metric 1024 \n10.0.2.0/24 dev eth0 proto kernel scope link src 10.0.2.15 metric 1024 \n10.0.2.2 dev eth0 proto dhcp scope link src 10.0.2.15 metric 1024 \n10.0.2.3 dev eth0 proto dhcp scope link src 10.0.2.15 metric 1024 \n"
+    },
+    {
+      "name": "outbound HTTPS (a host that answers browsers): perl",
+      "ok": true,
+      "ms": 34605,
+      "exit": 0,
+      "out": "connected\n"
+    },
+    {
+      "name": "apt-get update (Debian's mirrors)",
+      "ok": false,
+      "ms": 74140,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "openssl: a key, encrypt, decrypt",
+      "ok": false,
+      "ms": 2,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "an agent's own folder",
+      "ok": false,
+      "ms": 1,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "process creation: 300 runs of /bin/true",
+      "ok": false,
+      "ms": 2,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "perl: sum to 2,000,000",
+      "ok": false,
+      "ms": 1,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "perl: a prime sieve to 50,000",
+      "ok": false,
+      "ms": 1,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "sha256 of 4 MB",
+      "ok": false,
+      "ms": 1,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "gzip of 4 MB",
+      "ok": false,
+      "ms": 1,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "write 64 MB to the guest's disk",
+      "ok": false,
+      "ms": 2,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "write 4 MB to /workspace (9p)",
+      "ok": false,
+      "ms": 1,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "unpack an archive: /usr/share/perl5 packed then unpacked",
+      "ok": false,
+      "ms": 1,
+      "exit": null,
+      "out": ""
+    },
+    {
+      "name": "find / (all files)",
+      "ok": false,
+      "ms": 1,
+      "exit": null,
+      "out": ""
+    }
+  ],
+  "terminal": [
+    {
+      "name": "key to echo (40 keys at the prompt)",
+      "ok": true,
+      "ms": 1904,
+      "detail": {
+        "ok": true,
+        "medianMs": 31,
+        "p95Ms": 262,
+        "maxMs": 346
+      }
+    },
+    {
+      "name": "history: Up brings back the last line",
+      "ok": true,
+      "ms": 1023
+    },
+    {
+      "name": "Tab completes a path",
+      "ok": true,
+      "ms": 3549
+    },
+    {
+      "name": "Ctrl+C ends a running program",
+      "ok": true,
+      "ms": 22398,
+      "detail": {
+        "ok": true,
+        "backMs": 804
+      }
+    },
+    {
+      "name": "Enter ends a line a program reads (read, a Y/n prompt)",
+      "ok": true,
+      "ms": 4272
+    },
+    {
+      "name": "Ctrl+Z and fg",
+      "ok": true,
+      "ms": 15247
+    },
+    {
+      "name": "colours: ls --color and 256 colours",
+      "ok": true,
+      "ms": 5857
+    },
+    {
+      "name": "Unicode and wide characters",
+      "ok": false,
+      "ms": 1406,
+      "detail": {
+        "ok": false,
+        "note": "rendering judged from the screenshot"
+      }
+    },
+    {
+      "name": "top, full screen",
+      "ok": true,
+      "ms": 14095
+    },
+    {
+      "name": "less, full screen, and quit",
+      "ok": true,
+      "ms": 4744
+    },
+    {
+      "name": "nano: edit, save (Ctrl+O), quit (Ctrl+X)",
+      "ok": true,
+      "ms": 23841,
+      "detail": {
+        "ok": true,
+        "saved": "written in nano in the browser"
+      }
+    },
+    {
+      "name": "resize: the console follows the panel",
+      "ok": true,
+      "ms": 17426,
+      "detail": {
+        "ok": true,
+        "sizes": [
+          "40x70",
+          "40x70",
+          "29x52"
+        ],
+        "before": "40 70",
+        "first": "40 70\nroot@holo-debian:/workspace#"
+      }
+    },
+    {
+      "name": "a paste of several lines",
+      "ok": true,
+      "ms": 743
+    },
+    {
+      "name": "10,000 lines out, terminal stays responsive",
+      "ok": true,
+      "ms": 8402,
+      "detail": {
+        "ok": true,
+        "outMs": 7480,
+        "nextEchoMs": 922
+      }
+    }
+  ],
+  "throughput": [
+    {
+      "name": "process creation: 300 runs of /bin/true",
+      "seconds": null,
+      "ok": false
+    },
+    {
+      "name": "perl: sum to 2,000,000",
+      "seconds": null,
+      "ok": false
+    },
+    {
+      "name": "perl: a prime sieve to 50,000",
+      "seconds": null,
+      "ok": false
+    },
+    {
+      "name": "sha256 of 4 MB",
+      "seconds": null,
+      "ok": false
+    },
+    {
+      "name": "gzip of 4 MB",
+      "seconds": null,
+      "ok": false
+    },
+    {
+      "name": "write 64 MB to the guest's disk",
+      "seconds": null,
+      "ok": false
+    },
+    {
+      "name": "write 4 MB to /workspace (9p)",
+      "seconds": null,
+      "ok": false
+    },
+    {
+      "name": "unpack an archive: /usr/share/perl5 packed then unpacked",
+      "seconds": null,
+      "ok": false
+    },
+    {
+      "name": "find / (all files)",
+      "seconds": null,
+      "ok": false
+    }
+  ],
+  "notes": [],
+  "error": "page.evaluate: Target crashed \n    at home (C:\\hl\\src\\holospace\\.claude\\worktrees\\q-bot-phase2-178576\\shell\\bench\\linux-stress.mjs:85:29)\n    at C:\\hl\\src\\holospace\\.claude\\worktrees\\q-bot-phase2-178576\\shell\\bench\\linux-stress.mjs:227:37",
+  "memory": {
+    "privateMB": 6180,
+    "workingSetMB": 4745,
+    "samples": 696
+  },
+  "network": {
+    "fromPlaces": {
+      "bytes": 171479085,
+      "requests": 315
+    },
+    "elsewhere": []
+  },
+  "pageErrors": [
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian/20261201T000000Z/dists/trixie/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian/20261201T000000Z/dists/trixie-updates/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian-security/20261201T000000Z/dists/trixie-security/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian-security/20261201T000000Z/dists/trixie-security/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian/20261201T000000Z/dists/trixie-updates/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian/20261201T000000Z/dists/trixie/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian/20261201T000000Z/dists/trixie/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian/20261201T000000Z/dists/trixie-updates/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian-security/20261201T000000Z/dists/trixie-security/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian-security/20261201T000000Z/dists/trixie-security/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian/20261201T000000Z/dists/trixie-updates/InRelease due to access control checks.",
+    "Fetch API cannot load https: /snapshot.debian.org/archive/debian/20261201T000000Z/dists/trixie/InRelease due to access control checks."
+  ]
+}

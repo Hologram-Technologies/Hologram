@@ -23,6 +23,7 @@
 // (HK-27) still decides every call, and the source (HK-71) and door (HK-92) words every write. A tab's bridge
 // (bridge.mjs) is the other way in, where calls come from someone else and are signed and paired.
 import { createServer } from "node:http";
+import { realpathSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -309,7 +310,10 @@ export async function browserRelay({ site = "https://gethologram.ai", home, engi
   const browser = playwright[engine] ?? playwright.default?.[engine];
   if (!browser) throw Object.assign(new Error(`--engine is chromium, firefox or webkit, not ${engine}`), { code: "usage" });
   // The command owns its signals (main): Playwright's own handlers close the browser but leave this process running.
-  const context = await browser.launchPersistentContext(join(home, "browser", engine), { headless: true, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
+  // HOLOGRAM_CHROMIUM_ARGS: extra switches where the host needs them, e.g. --disable-dev-shm-usage in a container
+  // whose /dev/shm is small (a proof aborts in 64 MB).
+  const args = engine === "chromium" ? String(process.env.HOLOGRAM_CHROMIUM_ARGS ?? "").split(/\s+/).filter(Boolean) : [];
+  const context = await browser.launchPersistentContext(join(home, "browser", engine), { headless: true, args, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
   const page = context.pages()[0] ?? await context.newPage();
   page.on("pageerror", (e) => log(`hologram-agent: the tab: ${e}`));
   const t0 = Date.now();
@@ -367,4 +371,5 @@ async function main() {
   if (port !== null) serveHttp({ handle, port: Number(port), origins: argv.flatMap((a, i) => (a === "--origin" ? [argv[i + 1]] : [])), log, core: coreAnswer });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// Run as a command: directly, or through npm's bin link, which is a symbolic link on Linux and macOS.
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) main();
