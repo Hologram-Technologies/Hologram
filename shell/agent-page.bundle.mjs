@@ -15535,7 +15535,7 @@ var DESK = Object.freeze({
   "computer.asleep": "Asleep",
   "computer.waking": "Waking\u2026",
   "computer.awake": "Ready",
-  "computer.sleeping": "Going to sleep\u2026",
+  "computer.sleeping": "Going to sleep\u2026 Close the tab now and it wakes as it was at its last sleep.",
   "computer.sleep": "Sleep now",
   "computer.wake": "Wake",
   "computer.shared": "One computer for you and your agents. It is not a wall between them: what each agent may do is its grant.",

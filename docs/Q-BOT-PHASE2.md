@@ -1,113 +1,137 @@
 # Q's computer: Phase 2 of the Q bot brief
 
-Written 2026-12-05. Executes Phase 2 of `docs/prompts/Q-BOT-PROMPT.md`, built on Phase 1 (`docs/Q-BOT-PHASE1.md`).
+Written 2026-12-05 and 06. Executes Phase 2 of `docs/prompts/Q-BOT-PROMPT.md`, built on Phase 1 (`docs/Q-BOT-PHASE1.md`).
 *Measured* means run here; *not verified* means not checked.
 
-## 1. The result
+## 0. Read this first: what does not meet the bar
 
-Q has a Linux computer in the tab: Debian 13 (x86-64, Linux 6.12, systemd) on Hologram's own emulator, one per person,
-shared by their agents (B5), woken by name on first use (B6). In the home (`agents.html`):
+- **Sleeping is slow: 392 to 456 s** (Chromium, two fresh runs). 151 s fetches the disk blocks the guest never read
+  (76 packs, about 300 MB, once per browser) and 210 to 277 s is the emulator's own suspend. The person never waits on
+  it (it runs in the background after two idle minutes, and the screen says that closing the tab then keeps the machine
+  as it was at its last sleep), but against "fast" it is a miss. The cause is in hologram-compute; the issue text is in
+  section 6.
+- **Phase 2 is partial**: "Q installs a package" is not met. The guest has no way out to Debian's mirrors (section 5).
+- **One machine for Q's home and the IDE's terminal (the owner's point 1) is not in this PR**: a shared worker crashed
+  the page whenever the machine slept, in Chromium and Firefox (section 5). Each page runs its own machine.
+- **Cold wake is slower than `space.html`'s path**, which Phase 0 measured at 9.0 s (section 4).
 
-- **`machine.run`**: a command in, `{ stdout, stderr, exit_code }` out, not text read off a terminal. `exit 7` comes back
-  as 7, standard error apart from standard output.
-- **`machine.look`** and **`machine.input`**: the screen (an image where the machine has a display; Debian's console as
-  text) and keys, text and a click.
-- **The Computer tab** in the existing right panel, in the Terminal tab's form: one hold line with Take over or Hand
-  back, the console with Q's commands on it marked `Q#` and what came back, one line to type. It says it is one computer
-  for the person and their agents and not a wall between them (B5, threat model). It holds the person's yes, "Let Q use
-  it", and taking it back.
-- **Take-over**: the person's line, or a press of Take over, takes the computer; from then Q's commands and keys are
-  refused by the hold word until the person hands it back.
-- **Sleep and wake**: unused for two minutes (or on "Sleep now") the machine sleeps by name; it wakes on use, as it was,
-  after a reload too.
-- **κ pieces**: every 4 KiB piece of every machine is kept once in the browser, by its BLAKE3 label; a wake fetches only
-  pieces the browser has never held.
+## 1. What a person sees
+
+1. They ask Q for something that needs Linux. Q's first try is refused by the kernel, and the Computer tab comes to the
+   front by itself with one line and one button: "Q may not use this computer until you say so." **Let Q use it**.
+2. They press it. The tab says **Waking…**, then **Ready**. Q's command appears on the console as `Q# <command>`, then
+   what came back and `(exit n)`. Q gets the output and exit code, not text read off a screen.
+3. The tab always says "One computer for you and your agents. It is not a wall between them: what each agent may do is
+   its grant."
+4. They type a line in the tab, or press **Take over**: the line runs on the console and Q's next command is refused
+   ("Not sent: you hold the computer. Hand it back and Q carries on."). **Hand back** returns it.
+5. Two minutes without use, or **Sleep now**: **Going to sleep… Close the tab now and it wakes as it was at its last
+   sleep.**, then **Asleep**. After a reload, Q's next command wakes it as it was.
+6. If a wake fails: "It could not wake. Check your connection, then press Wake." The technical reason is only on hover.
+
+Nothing is configured first: the machine's parts come from the owner's Storj folder by default (B17), it sleeps after
+two idle minutes, and its RAM is the published machine's (1 GiB). No address, label, engine or image is shown or asked
+for. Technical words that still show: `Q#` before Q's commands, and `/workspace` in the B16 folder line of the IDE.
+Screenshots per step were not taken.
 
 ## 2. Decisions and the kernel
 
-- **The `tool` word (HK-27) gains a class and a field**, not a new word (brief 10: prefer a field). Effect `machine`;
-  field `machine`: whether the person gave this caller their Linux machine. Rules: a machine call with no machine given
-  or over a read grant is `effectBeyondGrant`; a tainted session uses the machine only on the person's fresh yes. Five
-  more theorems (`toolInv014Holds` to `toolInv018Holds`, `linear_arithmetic`), five more examples.
-- **`prism-code build`** in `agent/` (0.11.14): 277 of 277 theorems proved, 516 of 516 vectors; `verify` passes.
-- **Planted defect** in `agent/model/brief.toml`: "A caller the person never gave the Linux machine uses it" (rule 12
-  answers ok). `prism-code defects`: 10 of 10 caught; this one by `contract.theorem-unproved HK-27`, `proof.rejected`
-  and 2 acceptance vectors.
-- **The exec word (HK-30)** decides each `machine.run` as it decides `run_command`: the person's run mode, whether the
-  command reaches the network (apt, curl, wget, pip, npm, git clone and the like), and the session's taint. A command
-  in the machine is inside the machine, whatever paths it names.
-- **The hold word (HK-97)**, unchanged: a third surface, `machine`, held once for the page (the computer is the
-  person's, whichever project is open).
-- **Taint (HK-31)**: a look at the screen taints the session (a screen may show a web page); so does a command that
-  reached the network.
-- **Deny by default**: the machine is given only by the person's settings on the home (`machine: true`, checked by
-  `agent-grants.mjs`), read at each turn. Named agents and helpers inherit Q's, never more.
-- **Words** on screen are Hologram's model's: 21 new records in `ui/app/src/AgentDesk.lex.tex` (`prism-code build` in
-  `ui/`: 3 of 3 theorems, 1 of 1 vector), projected by `ui-sync.mjs`.
-- **`/workspace` is Q's computer's own folder (decision B16)**: kept by its sleep, and the IDE shows it as its own
-  workspace (`machine-workspace.mjs`, both ways, on its two-second timer). Each agent works in a folder of its own under
-  it, Q in `/workspace` itself. A file the machine writes into a Prism project there is put to the `source` word
-  (HK-71) with a new principal, `machine`, which it always answers `outside`: the file stays in the machine and the IDE
-  says, in the desk's words, "Linux files stay in Q's computer; move one into the project from the IDE." A project
-  changes only through Q's branch (LexLean, kept after `lexlean_check`) or the person's own hand. Two more theorems
-  (`sourceInv009Holds`, `sourceInv010Holds`), a refusal row `HK-711` with its `@rejects` scenario and vector, and a
-  planted defect (rule 1 answers `write`). The agent kernel then: 279 of 279 theorems, 518 of 518 vectors. B16 was
-  chosen by an agent at the owner's direction ("proceed with optimal answer making sure it aligns with prism and lexlean
-  spec"); the owner did not name the option. It is recorded in `docs/qortara/governance-actions/q-bot-decisions.json`
-  and section 13 of the brief, not verified by the Qortara runtime.
-- **One machine for the origin's pages**: the machine's worker is a module `SharedWorker` named by the published
-  machine's label (`holospace-machine blake3:…`), so Q's tools and the Computer tab in the home, and the IDE's terminal
-  in `space.html` (Holo Linux's app, `os=debian`), drive one Debian. A page that opens it while it runs joins it and is
-  given what its console printed lately. Each command Q runs is shown on every view of the console as `Q# <command>`,
-  then what came back and `(exit n)`. The person typing in any view tells every page, and the home's hold word gives
-  them the machine. The IDE wakes the person's own sleep of it, as the home does. Where the browser gives no module
-  shared worker (WebKit here), each page runs a machine of its own, and the IDE's is not Q's.
+- **The `tool` word (HK-27) gains a class and a field**, not a new word. Effect `machine`; field `machine`: whether the
+  person gave this caller their Linux machine. A machine call with no machine given, or over a read grant, is
+  `effectBeyondGrant`; a tainted session uses the machine only on the person's fresh yes. Five more theorems
+  (`toolInv014Holds` to `toolInv018Holds`, `linear_arithmetic`), five more examples, a planted defect.
+- **The `source` word (HK-71) gains a principal, `machine`, answered `outside`** (decision B16): a write from the
+  machine never lands in a project's tree. Two more theorems, a refusal row `HK-711` with its `@rejects` scenario and a
+  vector answered `outside`, a planted defect. The IDE's `/workspace` link asks it before copying a guest file into a
+  Prism project there, and says "Linux files stay in Q's computer; move one into the project from the IDE." A project
+  changes only through Q's branch (LexLean, kept after `lexlean_check`) or the person's own hand.
+- **Agent kernel** (`prism-code` 0.11.14 in `agent/`): 279 of 279 theorems, 518 of 518 vectors, `verify` passes,
+  `defects` 11 of 11 caught (HK-27's by 1 theorem and 2 vectors; HK-71's by 2 theorems and 2 vectors).
+  `node tools/derive.mjs --check` passes.
+- **The exec word (HK-30)** decides each `machine.run` as `run_command`: run mode, whether the command reaches the
+  network, taint. **The hold word (HK-97)**, unchanged: a third surface, `machine`, held once for the page.
+  **Taint (HK-31)**: a look at the screen taints the session, and so does a command that reached the network.
+- **Deny by default**: the machine is given only by the person's own settings on the home (`machine: true`), read at
+  each turn. Named agents and helpers inherit Q's, never more.
+- **Words** are Hologram's model's: 24 records in `ui/app/src/AgentDesk.lex.tex`, now 12 refusals (UI-02, proved).
+- **B16** (Linux files stay in Q's computer) and **B17** (the owner's Storj folder first) are in
+  `docs/qortara/governance-actions/q-bot-decisions.json` and section 13 of the brief. B16 was chosen by an agent at the
+  owner's direction; B17 is the owner's own words, "for now". Neither is verified by the Qortara runtime.
+- **The machine is the one Holo Linux names** (B8): `test/q-computer.test.mjs` asks the verified
+  `fixtures/holo-linux.holo` for `holospace.machine` and checks it names the release's catalog. v64 stays in the
+  catalog and CI as before.
+- **Which store backing is used** (OPFS or IndexedDB) decides nothing about what may happen, only where bytes are kept,
+  so no kernel word decides it.
 
 ## 3. How it is built
 
 | File | What |
 | --- | --- |
-| `shell/machine-tasks.mjs` | The task runner. The page writes `/workspace/.hs-tasks/<id>.cmd` (and `.cwd`); a bash loop in the guest runs it in a session of its own, stdout to `.out`, stderr to `.err`, the exit status to `.exit`, written last and whole; `.kill` ends the process group. The page reads and removes them. Hologram-compute's own convention (CC-53). |
-| `shell/machine-worker.mjs` | Writes the runner into the shared folder at each wake and starts it in the hidden line that already sets the guest's clock, so the Debian image is not rebuilt. `sleep()` suspends by name. |
-| `shell/machine-store.mjs` | The browser's pieces, by label: two files in the origin's private file system (OPFS), opened with synchronous access handles in the worker, written 1,024 pieces at a time. |
-| `shell/machine-pieces.mjs` | Every piece the browser holds is taken from the store, every piece fetched is kept there; of a pack only the runs the store lacks are fetched (Range), or the whole pack when it lacks most; the hot pack overlaps the emulator's load; before a sleep, the disk blocks the store lacks are fetched in parallel. |
-| `shell/agent-machine.mjs` | Q's computer: wake, run, look, input, sleep when idle, wake on use; the sleeping machine's manifest kept in the holospace's store under the person's tag. The three tools' body. |
-| `shell/agent-tools.mjs`, `agent-hold.mjs`, `agent-session.mjs`, `agent-host.mjs`, `agents.mjs`, `agents-aside.mjs` | The tools offered, decided and followed by the panel. |
+| `shell/machine-tasks.mjs` | The task runner: the page writes `/workspace/.hs-tasks/<id>.cmd` (and `.cwd`); a bash loop in the guest runs it in a session of its own, stdout to `.out`, stderr to `.err`, the exit status to `.exit`, written last and whole; `.kill` ends the process group. Hologram-compute's convention (CC-53). It starts with bash builtins only. |
+| `shell/machine-worker.mjs` | Writes the runner into the shared folder at each wake and starts it in the hidden line that already sets the guest's clock, so the Debian image is not rebuilt. `sleep()` suspends by name into the store. |
+| `shell/machine-store.mjs` | Every piece once, by its BLAKE3 label: OPFS with synchronous access handles, 1,024 pieces a write; where a worker has no OPFS, IndexedDB (batches as records, read ahead before the emulator asks). |
+| `shell/machine-pieces.mjs` | A piece the browser holds is taken from the store; of a pack only the runs it lacks are fetched; the hot pack overlaps the emulator's load; before a sleep the disk blocks it lacks are fetched in parallel. |
+| `shell/agent-machine.mjs` | Q's computer: wake, run, look, input, sleep when idle, wake on use; the sleep's manifest kept in the holospace's store under the person's tag. |
+| `shell/agents-aside.mjs`, `agents.mjs`, `agent-tools.mjs`, `agent-hold.mjs`, `agent-session.mjs`, `agent-host.mjs` | The Computer tab, the grant, the tools, decided and followed. |
+| `shell/machine-workspace.mjs`, `space.mjs` | The IDE's `/workspace` link, asking the source word before a file enters a project (B16). |
 
-The emulator's checks are the label checks: it takes a piece only if its bytes are the BLAKE3 digest it asked for
-(`resumeLazy`, `providePage`), so a piece read back from the store is checked as one fetched is.
+Every piece is checked against its label by the emulator before it takes it (`resumeLazy`, `providePage`), whether it
+came from the network or the store.
 
 ## 4. Measurements
 
 Machine: AMD Ryzen AI Max 390, 28 GB, Windows 11 Home; Chromium 141.0.7390.37, Firefox 142.0.1, WebKit 26.0
-(Playwright 1.56.1). Debian served from the owner's Storj folder. One run each unless said.
+(Playwright 1.56.1). Debian from the owner's Storj folder over the owner's network. One run each unless said.
 
-MEASUREMENTS_TABLE
-
-Against section 7.5 (provisional budgets, B7):
-
-BUDGETS_TABLE
+RESULTS
 
 ## 5. Not done, and why
 
-- **`apt install` from the network (item 5, the `reach` word in `machine-net.mjs`)**: not built. Without the router
-  extension the guest's `apt-get update` still answers 502. So "Q installs a package" of the brief's acceptance is not
-  met; Q runs a script instead.
-- **Cold wake is slower than `space.html`'s**: the runner's first start reaches parts of the guest the published warm
-  pack does not hold, each fetched by a synchronous request. The fix is to record the runner's start into the warm pack
-  at the next build of the image (`shell/machine/build-x64.mjs`), not done here.
-- **The first sleep in a browser fetches the disk blocks it never read** (about 300 MB for Debian), because the
-  emulator's named suspend reads every block its sink does not hold, and the sink cannot ask the page. The fix belongs
-  in hologram-compute (a `suspendNamedTo` that asks whether the page already holds a label). Here they are fetched in
-  parallel into the store before the suspend, once per browser.
-- **WebKit cannot sleep**: Playwright's WebKit 26.0 on Windows has no private file system for a worker
-  (`navigator.storage.getDirectory` is undefined), so it keeps no pieces. The machine stays awake there and the tab
-  says why; the test holds it to that. Whether that ships is the owner's decision.
+- **`apt install` (item 5, the `reach` word, B3)**: not built. Checked on 2026-12-06: `deb.debian.org` and
+  `snapshot.debian.org` send no `Access-Control-Allow-Origin`, so the page's own `fetch` can never read them, whatever
+  the reach word decides; PyPI and npm do send it. So B3's "the page's own fetch" gives the guest pip and npm, not apt.
+  apt needs a mirror that answers browsers (Debian's packages published by label, as the machines are) or the labelled
+  router extension. Follow-up: wire `reach` (HK-87) into `machine-net.mjs` for CORS hosts, and decide apt's source.
+- **One machine for the home and the IDE (point 1)**: built with a module `SharedWorker` named by the machine's label,
+  and it worked awake (the IDE joined, Q's lines showed in its terminal, files crossed, typing there took the hold). The
+  page crashed whenever the machine slept from it: 2 of 2 runs in Chromium, 1 of 1 in Firefox. With a dedicated worker
+  every sleep tried succeeded (3 of 3). Taken out (`a208ada`). Next to try: one page owns the machine in a dedicated
+  worker, chosen by a Web Lock named by the label, and other pages attach over a BroadcastChannel. Not built.
+- **One set of files (point 2)** follows from point 1: the IDE links its own machine's `/workspace` with its workspace
+  (both ways, every 2 s, B16 enforced and tested in `test/machine-workspace.test.mjs`), but while each page runs its own
+  machine, a file Q writes in the home's machine is not in the IDE's tree or the Library.
+- **Cold wake slower than Phase 0's 9.0 s**: the runner's first start reaches parts of the guest the published warm pack
+  does not hold, each fetched by one synchronous request. The fix is to record the runner's start into the warm pack at
+  the next image build (`shell/machine/build-x64.mjs`).
+- **The κ store**: the pieces are not in `shell/store.mjs`'s registry layout. The emulator asks for each piece
+  synchronously and `store.mjs` reads asynchronously, so a piece not read ahead would come from the network: a wake
+  from the person's sleep took 6.0 s with no piece fetched, against 30 to 100 demand fetches of 0.3 to 1.6 s each.
+  Moving to kappa-registry is then an export (packs as κ blobs and an OCI manifest at push time), not built; the
+  registry refuses a browser's push today. The owner has not decided.
+- **WebKit**: Playwright's WebKit 26.0 on Windows has no private file system for a worker; the pieces go to IndexedDB
+  there. What real Safari has is probed by `test/safari.mac.test.mjs` on the macOS CI job (`SAFARI-STORAGE` line).
 - **The desktop** (`debian-desktop`) is not wired as Q's computer, and its first minutes are not recorded into its
-  packs: both need the image rebuilt and released. `machine.look` and `machine.input` are written for a display and
-  tested only on the console.
-- **Fetch once across machines** follows from the store being keyed by label alone, but was not measured with the
-  desktop.
-- **The machine's sources**: `shell/machine/sources.json` still names the IPFS gateways, which fail on the owner's
-  network. The test uses the owner's Storj folder through `?kappa=`. Adding it to `sources.json` is the owner's call.
-- **Licence notice (B15)**: not drafted in this phase.
+  packs: both need the image rebuilt. `machine.look` and `machine.input` are tested only on the console.
+- **Guest RAM by `Kernel.Profile`**: not wired; the machine's RAM is its published 1 GiB.
+- **The catalog's other machines**: the Storj folder holds debian, debian-desktop, alpine-desktop and the catalog; the
+  other 22 (alpine, freedos, the boot-sector demos and the rest) answer 404 there and still come only from the IPFS
+  gateways, which fail on the owner's network.
+- **The desktop's wallpaper** loads through `prism-unsplash.trinity-03d.workers.dev`, a Cloudflare Worker: a computing
+  server, on the page a visit starts on. It is not the machine's, and the serverless check covers Q's home only.
+- **Licence notice (B15)** and **screenshots of section 1**: not done.
+
+## 6. Issue text for hologram-compute
+
+> **A named suspend reads every disk block it has not seen, and keeps them in the emulator's memory**
+>
+> `X64Workspace::suspend_named_to` (and `suspend_named`) name the disk through `KappaBacking::names_into`, which for
+> each block whose label the sink does not `contains` calls `self.store.get(k)` and puts the bytes into the sink. The
+> sink (`Sink` in `emulator/x64.rs`) only knows what it emitted in this suspend, so every unsplit block of a machine
+> resumed by name is fetched through the page's synchronous callback and held in the `PageStore`'s `MemKappaStore`. For
+> Debian 13 (1 GiB) that is about 77,000 blocks, 300 MB: 151 s of fetching and 210 to 277 s of suspend in Chromium, and
+> memory enough that the page crashed when the worker was a SharedWorker.
+>
+> An unsplit block's label is already its name, and the published manifest names it: the suspend needs no bytes to
+> name it. Ask: in `names_into`, name an unsplit block by its label without reading it (or let the caller say which
+> labels its destination already holds, e.g. `suspendNamedTo(emit, has)`), and emit bytes only for split or new blocks.
+> The label check on resume is unchanged: every piece is still taken only if its bytes are its label.

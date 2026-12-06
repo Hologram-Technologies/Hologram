@@ -94,8 +94,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // 100% serverless: every request the page makes is to its own static site, to the folder serving the machine's
       // objects by their BLAKE3 labels, or to the model provider the person named. Nothing else, and no WebSocket.
       const elsewhere = [];
+      // From Q's home on: the desktop page a visit starts on loads its wallpaper through a Cloudflare Worker (an image
+      // proxy), which is the desktop's and is reported in docs/Q-BOT-PHASE2.md, not this page's.
+      const watching = { on: false };
       page.on("websocket", (ws) => elsewhere.push(`websocket ${ws.url()}`));
       context.on("request", (request) => {
+        if (!watching.on) return;
         const at = request.url();
         if (at.startsWith(url) || at.startsWith(SOURCE) || at.startsWith("https://api.anthropic.com/") || /^(data|blob):/.test(at)) return;
         if ([KAPPA, ...sources.sources].some((place) => at.startsWith(place) && /^[0-9a-f]{64}$/.test(at.slice(place.length)))) return;
@@ -138,6 +142,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
       await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
+      watching.on = true;
       await page.goto(`${url}agents.html${OVERRIDE ? `?kappa=${encodeURIComponent(OVERRIDE)}` : ""}`);
       await ready();
       // The person's own settings, with no machine given: deny by default.
@@ -242,11 +247,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // With the private file system every piece is read synchronously from the store: nothing is fetched again. With
       // IndexedDB, what is read ahead (RAM, the hot pack) is not fetched; a disk block the guest reads before it is read
       // ahead is fetched again, and the count is recorded.
+      measured.gatewaysAsked = gatewaysAsked.length;
+      console.log(`MEASURED ${JSON.stringify(measured)}`);
       if (measured.backing === "opfs") assert.deepEqual(asked.packs, [], "a second visit fetches no piece the browser already holds");
       assert.deepEqual(errors, []);
       assert.deepEqual(elsewhere, [], "no request but to the static site, the machine's objects by label, and the person's model");
-      measured.gatewaysAsked = gatewaysAsked.length;
-      console.log(`MEASURED ${JSON.stringify(measured)}`);
     } finally {
       await browser.close();
     }

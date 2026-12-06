@@ -320,6 +320,12 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
     // What the guest read before (held in memory as it came) is kept too.
     for (const [l, b] of have) if (b?.length === SIZE) keep(l, b);
     await store.flush();
+    // A store that answers only asynchronously (IndexedDB) cannot answer the suspend's synchronous asks: the disk blocks
+    // are read into memory first, for the suspend alone (about 300 MB for Debian), else each would be fetched again.
+    if (store.backing === "indexeddb") {
+      const disk = [...where.keys()].filter((l) => wanted(l) && store.has(l));
+      for (let i = 0; i < disk.length; i += 4096) for (const [l, b] of await store.getMany(disk.slice(i, i + 4096))) have.set(l, b);
+    }
     return { packs: lacking.length };
   }
 
