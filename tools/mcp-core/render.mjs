@@ -46,7 +46,7 @@ export const plain = (text) => String(text).replace(/\\/g, "/").replace(/"/g, "'
 export function render({ tools, welcome, prompts }) {
   const toolItems = tools.map((t) => `(Fixture::plainTool ${str(wireName(t.name))} ${str(plain(wireText(t.description)))} ${object(JSON.parse(JSON.stringify(t.inputSchema).replace(/\\\\/g, "/").replace(/\\"/g, "'")))})`);
   const promptItems = prompts.map((p) => `(record Content::Prompt {name := ${str(p.name)}, title := (ctor Option.none [String]), icons := (ctor Option.none [(List Common::Icon)]), description := (ctor Option.some [String] ${str(plain(p.description))}), arguments := (ctor Option.none [(List Content::PromptArgument)]), meta := (ctor Option.none [Json::JsonObject])})`);
-  const lines = welcome.text.split("\n").map((l) => str(plain(l)));
+  const lines = wireText(welcome.text).split("\n").map((l) => str(plain(l)));
   return [
     "\\begin{lexlean}{HologramCatalogue}",
     "\\useglossary{lexlean.std.bool@1.2.0}",

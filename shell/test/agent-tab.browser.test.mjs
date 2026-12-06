@@ -45,10 +45,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForFunction(() => document.getElementById("state").textContent.startsWith("Ready"), null, { timeout: 120_000 });
       const init = await mcp(page, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "q" } });
       assert.match(init.result.instructions, /I'm Q/);
+      const welcome = (await mcp(page, "resources/read", { uri: "hologram://welcome" })).result.contents[0].text;
+      assert.match(welcome, /prism_check/);
+      assert.doesNotMatch(welcome, /\bprism\.check\b/, "the welcome names tools as they are called");
       const listed = (await mcp(page, "tools/list")).result.tools;
       assert.equal(listed[0].name, "q", "Q is the first tool an agent sees");
       // Defect: a dotted name in what an agent reads, where it must call the underscored one.
-      assert.ok(!listed.some((t) => /prism\.(init|check|build|register)/.test(t.description)), "descriptions name tools as they are called");
+      assert.ok(!listed.some((t) => /\bprism\.(init|check|build|register)\b/.test(t.description)), "descriptions name tools as they are called");
       // The first call: Q makes the Prism ID, with no person and no passkey, and greets.
       const hello = (await tool(page, "q", {})).json;
       assert.match(hello.prism, /^sha256:[0-9a-f]{64}$/);

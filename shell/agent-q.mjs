@@ -28,11 +28,11 @@ export const GUIDE = Object.freeze({
   model: `I need no model to greet or guide you. To have me do a goal for you (q with goal, or ${w("agent.run")}), give me a model once: ${w("account")} {"action":"model","provider":"anthropic|openai|featherless","model":"...","key":"..."}. Your key stays in this browser.`,
 });
 
-/** The topic of a question in words: the guide's section whose name or words it shares most. */
+/** The topic of a question in words: a section named in it, else the first whose words it has; "how do I" alone is start. */
 export function topicOf(ask) {
   const words = String(ask ?? "").toLowerCase();
   for (const name of Object.keys(GUIDE)) if (words.includes(name)) return name;
-  const hints = { start: /begin|first|how do i|hello|help/, apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/ };
+  const hints = { apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/, start: /begin|first|how do i|hello|help/ };
   return Object.entries(hints).find(([, re]) => re.test(words))?.[0] ?? null;
 }
 

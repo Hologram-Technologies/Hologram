@@ -33,7 +33,7 @@ export function mcpServe({ name, version = "0.1.0", instructions, list, call, sk
     if (method === "initialize") {
       const asked = params?.protocolVersion;
       const protocolVersion = SUPPORTED.includes(asked) ? asked : SUPPORTED[0];
-      return ok({ protocolVersion, capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name, version }, instructions });
+      return ok({ protocolVersion, capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name, version }, instructions: instructions && wireText(instructions) });
     }
     if (id === undefined) return null; // a notification (notifications/initialized and the rest) is answered by nothing
     if (method === "ping") return ok({});
@@ -67,7 +67,7 @@ Q: ${out.q}` : ""}`;
     if (method === "resources/read") {
       const found = resources.find((r) => r.uri === params?.uri);
       if (!found) return fail(-32002, `${params?.uri} is not a resource of this holospace`);
-      return ok({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: found.text }] });
+      return ok({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: wireText(found.text) }] });
     }
     if (method === "resources/templates/list") return ok({ resourceTemplates: [] });
     return fail(-32601, `${method} is not a method of this holospace`);

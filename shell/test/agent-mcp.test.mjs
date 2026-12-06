@@ -12,6 +12,7 @@ import { newKeyPair, nonce, sign } from "../mcp-frame.mjs";
 import { bridgeCore, INSTRUCTIONS } from "../mcp-bridge/bridge.mjs";
 import { labelOf } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
+import { wireText } from "../agent-surface.mjs";
 
 const dec = new TextDecoder();
 
@@ -129,7 +130,7 @@ test("an agent is told where the skill is on connecting, and is given the pinned
   const { core } = await world({ skill: async () => SKILL });
   const init = await rpc(core, 1, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "any-agent" } });
   assert.ok(init.result.capabilities.prompts, "prompts are offered");
-  assert.equal(init.result.instructions, INSTRUCTIONS);
+  assert.equal(init.result.instructions, wireText(INSTRUCTIONS), "the instructions name tools as they are called");
   assert.match(init.result.instructions, /prompt `prism`/);
   const list = await rpc(core, 2, "prompts/list", {});
   assert.deepEqual(list.result.prompts.map((p) => p.name), ["prism", "prism-lexlean-1.2", "prism-apps-chess"], "the skill's text files, and no other");

@@ -62,7 +62,7 @@ var init_agent_surface = __esm({
   "agent-surface.mjs"() {
     wireName = (name) => String(name).replace(/\./g, "_");
     ownName = (name, names) => names.find((n) => wireName(n) === name) ?? name;
-    wireText = (text) => String(text).replace(/(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)/g, "$1_$2");
+    wireText = (text) => String(text).replace(/\b(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)\b/g, "$1_$2");
     PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch's changes as your holospace's own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
     SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
     ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey, no person): its status, or make it, or give Q a model on your own key (action model). In a browser tab the account is kept by the browser; in the Node runtime it lasts as long as the process.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create", "model"] }, provider: { type: "string", enum: ["anthropic", "openai", "featherless"] }, model: { type: "string" }, key: { type: "string", description: "your own key for that provider; it stays in this runtime" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
@@ -97,7 +97,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
     if (method === "initialize") {
       const asked = params?.protocolVersion;
       const protocolVersion = SUPPORTED.includes(asked) ? asked : SUPPORTED[0];
-      return ok2({ protocolVersion, capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name, version }, instructions });
+      return ok2({ protocolVersion, capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name, version }, instructions: instructions && wireText(instructions) });
     }
     if (id === void 0) return null;
     if (method === "ping") return ok2({});
@@ -141,7 +141,7 @@ Q: ${out.q}` : ""}`;
     if (method === "resources/read") {
       const found = resources.find((r) => r.uri === params?.uri);
       if (!found) return fail4(-32002, `${params?.uri} is not a resource of this holospace`);
-      return ok2({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: found.text }] });
+      return ok2({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: wireText(found.text) }] });
     }
     if (method === "resources/templates/list") return ok2({ resourceTemplates: [] });
     return fail4(-32601, `${method} is not a method of this holospace`);
@@ -424,7 +424,7 @@ var init_agent_apps = __esm({
 function topicOf(ask2) {
   const words = String(ask2 ?? "").toLowerCase();
   for (const name of Object.keys(GUIDE)) if (words.includes(name)) return name;
-  const hints = { start: /begin|first|how do i|hello|help/, apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/ };
+  const hints = { apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/, start: /begin|first|how do i|hello|help/ };
   return Object.entries(hints).find(([, re]) => re.test(words))?.[0] ?? null;
 }
 function greeting({ account, space, projects = [], model: model2 = null, made = false }) {
