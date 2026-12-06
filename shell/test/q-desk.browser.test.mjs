@@ -234,7 +234,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // ---- the app the agent built, in the App tab; taking it over ------------------------------------------------------
       await page.click('#aside [aria-label="New tab"]');
-      assert.deepEqual(await page.$$eval('.aside-menu [role="menuitem"]', (all) => all.map((x) => x.textContent.replace(/\s*\+\d[\s\S]*$/, "").trim())), ["Session", "Changes", "Preview", "Files", "Terminal", "App"]);
+      assert.deepEqual(await page.$$eval('.aside-menu [role="menuitem"]', (all) => all.map((x) => x.textContent.replace(/\s*\+\d[\s\S]*$/, "").trim())), ["Session", "Changes", "Browser", "Preview", "Files", "Terminal", "App"]);
       await page.click('.aside-menu [data-surface-id="menu-app-open"]');
       await until("the built app to be shown", async () => (await page.getAttribute(".aside-app-tab", "data-shown").catch(() => null)) === "true", 300_000);
       assert.equal(await page.isVisible(".aside-app"), true);

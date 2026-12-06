@@ -198,6 +198,27 @@
   .aside-line-del::before { content: "−"; }
   .aside-line-add::before { content: "+"; }
   .aside-hunk.accepted { opacity: 0.55; }
+  /* The Browser tab (web-page.mjs): a web page drawn as Hologram's own, in a reading column, its links quiet and blue. */
+  .aside-url { width: 100%; font: inherit; font-size: 0.8125rem; text-align: center; color: var(--text); background: none; border: 0; outline: 0; padding: 0.2rem 0.5rem; border-radius: 6px; }
+  .aside-url:focus { text-align: left; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .aside-web { font-size: 14.5px; line-height: 1.6; }
+  .aside-path.loading { background: linear-gradient(90deg, transparent, rgba(106, 168, 255, 0.18), transparent) 0 100% / 40% 1px no-repeat; animation: aside-load 1s linear infinite; }
+  @keyframes aside-load { from { background-position: -40% 100%; } to { background-position: 140% 100%; } }
+  .aside-web > main { max-width: 44rem; margin: 0 auto; }
+  .aside-web h2 { font-size: 1.35rem; line-height: 1.3; margin: 1.2rem 0 0.5rem; }
+  .aside-web h3 { font-size: 1.05rem; margin: 1rem 0 0.35rem; }
+  .aside-web p { margin: 0.35rem 0 0.7rem; color: #dadada; }
+  .aside-web ul { margin: 0.3rem 0 0.8rem; padding-left: 1.3rem; }
+  .aside-web li { margin: 0.2rem 0; }
+  .aside-web button[data-variant="link"] { display: block; max-width: 100%; margin: 0.15rem 0; padding: 0; border: 0; background: none; color: #8fb8ff; text-align: left; font-size: inherit; cursor: pointer; overflow-wrap: anywhere; }
+  .aside-web li > button[data-variant="link"] { display: inline; }
+  .aside-web button[data-variant="link"]:hover { text-decoration: underline; }
+  .aside-web form { margin: 0.5rem 0 1rem; }
+  .aside-web form > :not(input):not(button) { flex-basis: 100%; }
+  .aside-web ul:has(> li > button[data-variant="link"]:only-child) { list-style: none; padding-left: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+  .aside-web form input { flex: 1; min-width: 12rem; padding: 0.45rem 0.75rem; border-radius: 999px; }
+  .aside-web form button { border-radius: 999px; padding: 0.35rem 0.9rem; }
+  .aside-web hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
   .aside-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; z-index: 3; cursor: col-resize; }
   .aside-grip:hover, .aside-grip:focus-visible, body.aside-dragging .aside-grip { background: linear-gradient(90deg, #6aa8ff 0, #6aa8ff 2px, transparent 2px); outline: 0; }
   body.aside-dragging { cursor: col-resize; user-select: none; }

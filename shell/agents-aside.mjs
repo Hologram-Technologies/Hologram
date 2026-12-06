@@ -17,8 +17,11 @@
 // It is the page's own DOM: no frame, nothing fetched, nothing kept. A project must be open; without one each tab
 // says so.
 import { renderSurface } from "./surface-render.mjs";
-import { readSurface } from "./surface.mjs";
+import { applyPatch, readSurface } from "./surface.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
+import { addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
+import { routerFetch } from "./router-extension.mjs";
+import { labelOf } from "./store.mjs";
 
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
@@ -36,7 +39,7 @@ const SVG = "http://www.w3.org/2000/svg";
 const glyph = (d) => { const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); for (const part of d.split("|")) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", part); s.append(p); } return s; };
 const ICON = { file: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z|M14 3v4h4", terminal: "M4 5h16v14H4z|M8 10l3 2.5L8 15|M13 15h4", app: "M4 5h16v14H4z|M4 9h16", preview: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z|M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", plus: "M12 5v14M5 12h14", close: "M7 7l10 10M17 7L7 17", expand: "M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6",
   "new-tab": "M12 5v14M5 12h14", back: "M15 6l-6 6 6 6", forward: "M9 6l6 6-6 6", reload: "M20 11a8 8 0 1 0-2.3 5.7|M20 5v6h-6", open: "M14 4h6v6|M20 4l-8 8|M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
-  pick: "M5 3l6 16 2.2-6.8L20 10z", draw: "M4 20c4-1 5-6 8-8s5 0 8-4", box: "M5 5h14v14H5z", note: "M5 5h14v10H9l-4 4z", changes: "M8 4v16M4 8h8M12 16h8", session: "M4 5h16v14H4z|M15 5v14", folder: "M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", laptop: "M5 6h14v9H5z|M3 18h18", spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6", key: "M7 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M10 11h10M17 11v3M20 11v2", spin: "M12 4a8 8 0 1 0 8 8", "tools-close": "M7 7l10 10M17 7L7 17", dot: "M12 11.5a.5.5 0 1 0 0 1" };
+  pick: "M5 3l6 16 2.2-6.8L20 10z", web: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z|M3 12h18|M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z", draw: "M4 20c4-1 5-6 8-8s5 0 8-4", box: "M5 5h14v14H5z", note: "M5 5h14v10H9l-4 4z", changes: "M8 4v16M4 8h8M12 16h8", session: "M4 5h16v14H4z|M15 5v14", folder: "M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", laptop: "M5 6h14v9H5z|M3 18h18", spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6", key: "M7 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M10 11h10M17 11v3M20 11v2", spin: "M12 4a8 8 0 1 0 8 8", "tools-close": "M7 7l10 10M17 7L7 17", dot: "M12 11.5a.5.5 0 1 0 0 1" };
 const dec = new TextDecoder();
 const SKIP = new Set(["node_modules", ".git", ".claude", ".agents", "target"]);
 const derivedPath = (path) => path.split("/").includes(".prism");
@@ -49,6 +52,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
 export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
+  extension = () => null, keepPage = async () => {},
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
@@ -116,8 +120,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     else if (line === "panel expand") widen(!document.body.classList.contains("aside-wide"));
     else if (line === "panel close") show(false);
     else if (line === "panel back" || line === "panel forward") travel(line === "panel back" ? -1 : 1);
-    else if (line === "panel reload") { if (tab?.kind === "preview" && tab.paint) tab.paint(); else draw(); }
-    else if (line === "panel open") globalThis.open(ideLink(), "_blank", "noopener");
+    else if (line === "panel reload") { if (tab?.kind === "preview" && tab.paint) tab.paint(); else if (tab?.kind === "web") { tab.fresh = true; draw(); } else draw(); }
+    else if (line === "panel open") globalThis.open(tab?.kind === "web" && tab.url ? tab.url : ideLink(), "_blank", "noopener");
     else if (line === "panel pick" || line === "panel draw" || line === "panel box" || line === "panel note") markMode(line.slice("panel ".length));
     else if (line === "panel unpick") { markMode(null); clearMarks(); }
   }
@@ -137,6 +141,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     tab.at = to;
     const [kind, path] = JSON.parse(tab.history[to]);
     tab.kind = kind; tab.path = path ?? undefined; tab.title = kind === "file" && path ? path.split("/").pop() : TITLES[kind] ?? "New tab";
+    if (kind === "web") tab.url = path ?? undefined;
     draw();
   }
   // ---- the + menu: what a tab may show, each with the keys that open it -------------------------------------------
@@ -208,7 +213,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // The deepest element of the model under a point (the last in document order whose box holds it).
   const hitAt = (x, y) => { let found = null; for (const node of nodes()) { const r = node.getBoundingClientRect(); if (r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) found = node; } return found; };
   function markMode(next) {
-    mode = next && tabs[active]?.kind === "preview" ? (mode === next ? null : next) : null;
+    mode = next && ["preview", "web"].includes(tabs[active]?.kind) ? (mode === next ? null : next) : null;
     picking = mode === "pick";
     document.body.classList.toggle("aside-picking", mode !== null);
     for (const name of ["pick", "draw", "box", "note"]) part(`panel-${name}`).setAttribute("aria-pressed", String(mode === name));
@@ -295,13 +300,14 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   root.addEventListener("keydown", (event) => { if (event.key === "Escape" && mode) markMode(null); });
 
   const none = (text) => el("p", { class: "aside-none", text });
-  const TITLES = { new: "New tab", session: "Session", changes: "Changes", file: "File", terminal: "Terminal", preview: "Preview", app: "App" };
+  const TITLES = { new: "New tab", session: "Session", changes: "Changes", web: "Browser", file: "File", terminal: "Terminal", preview: "Preview", app: "App" };
 
   // ---- the cards ---------------------------------------------------------------------------------------------------
   function cards(tab) {
     const card = (kind, name, icon, does) => el("button", { type: "button", class: "aside-card", "data-card": kind, title: does, on: { click: () => { if (kind === "app" && !appView) { globalThis.open(ideLink(), "_blank", "noopener"); return; } tab.kind = kind; tab.title = TITLES[kind]; draw(); } } }, glyph(icon), el("span", { text: name }));
     return el("div", { class: "aside-cards" },
       card("session", "Session", ICON.session, "This chat's project, model, changes and what runs"),
+      card("web", "Browser", ICON.web, "A web page, read in this browser and drawn as Hologram's own: Q can read and rewrite it"),
       card("changes", "Changes", ICON.changes, "Q's branch against your files, hunk by hunk: keep or undo"),
       card("file", "File", ICON.file, "A file of this project, read only, with what LexLean says of it"),
       card("terminal", "Terminal", ICON.terminal, "The project's own shell: check, build, verify, lexlean"),
@@ -361,6 +367,98 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         ...(h.added ?? []).slice(0, 400).map((line) => el("div", { class: "aside-line-add", text: line === "" ? " " : line })))))) : none("Q's branch holds no change. Ask Q for one in the chat.")));
     return view;
   }
+
+  // ---- the browser: a web page as LexLean surface data (web-page.mjs), drawn by the one renderer ----------------
+  // A page is fetched in this browser (directly, or through the router extension), named by the κ-label of its bytes,
+  // and turned into a surface once per label: back, forward and a page seen before are drawn from memory, never
+  // fetched again unless Reload asks. Q's rewrites of a page (web.patch) are kept by its label and drawn over it.
+  const PAGES = new Map();   // url -> label of the bytes last read there
+  const SURFACE_OF = new Map(); // label -> { elements, title, forms, via, url }
+  const REWRITES = new Map(); // label -> patches Q made to how the page is drawn
+  async function pageAt(url, { fresh = false } = {}) {
+    const known = !fresh && PAGES.get(url);
+    if (known && SURFACE_OF.has(known)) return { label: known, ...SURFACE_OF.get(known), cached: true };
+    const got = await webFetch(url, { extension: extension(), routerFetch });
+    const label = labelOf(got.bytes);
+    PAGES.set(url, label); if (got.url !== url) PAGES.set(got.url, label);
+    if (!SURFACE_OF.has(label)) SURFACE_OF.set(label, { ...surfaceOfPage(got), via: got.via, url: got.url });
+    keepPage(got.bytes, { url: got.url, label }).catch(() => {});
+    return { label, ...SURFACE_OF.get(label), cached: false };
+  }
+  const drawnOf = (page) => { let els = page.elements; for (const p of REWRITES.get(page.label) ?? []) els = applyPatch(els, p); return els; };
+  // The hosts the person opened themselves (typed, followed, searched): Q may open those too (agent-web-tools.mjs).
+  const OPENED = new Set();
+  function navigate(tab, url) {
+    tab.url = url; tab.path = url; tab.title = new URL(url).host; OPENED.add(new URL(url).host.toLowerCase());
+    // The page on screen stays until the next is drawn (as a browser keeps it), and says at once that it is going.
+    const said = body.querySelector(".aside-path");
+    if (said && tabs[active] === tab) { said.textContent = `Loading ${url}…`; said.classList.add("loading"); }
+    draw();
+  }
+  async function webTab(tab) {
+    const said = el("div", { class: "aside-path", role: "status" });
+    const stage = el("div", { class: "aside-surface aside-web" });
+    if (!tab.url) { said.textContent = "Type an address or words to search above."; return el("div", { class: "aside-preview" }, said, stage); }
+    said.textContent = `Loading ${tab.url}…`;
+    const from = performance.now();
+    try {
+      const page = await pageAt(tab.url, { fresh: tab.fresh === true });
+      tab.fresh = false;
+      tab.page = page;
+      tab.title = page.title || new URL(tab.url).host;
+      const did = renderSurface(stage, drawnOf(page), { onAction: (line) => { if (line.startsWith("web open ")) navigate(tab, line.slice("web open ".length)); } });
+      stage.dataset.label = page.label;
+      stage.dataset.via = page.via;
+      said.textContent = `${page.cached ? "from memory" : page.via === "extension" ? "read through the extension" : "read directly"} · κ ${page.label.slice(7, 19)} · ${did.created} elements · ${(performance.now() - from).toFixed(0)} ms${REWRITES.get(page.label)?.length ? " · as Q rewrote it" : ""}`;
+    } catch (error) {
+      tab.page = null;
+      said.textContent = error?.message ?? String(error);
+      said.dataset.code = error?.code ?? "";
+    }
+    // A form of the page that asks by GET (a search) goes where it says, here.
+    stage.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.target.closest("form[data-surface-id]");
+      const info = tab.page?.forms?.[form?.dataset.surfaceId];
+      if (!info) return;
+      const values = {};
+      for (const input of form.querySelectorAll("input[data-surface-id]")) values[input.dataset.surfaceId] = input.value;
+      navigate(tab, formAddress(info, values));
+    });
+    return el("div", { class: "aside-preview" }, said, stage);
+  }
+  // Q's hands on the Browser tab (agent-tools.mjs web.open, web.read, web.patch): the page as the person sees it.
+  const outline = (els) => els.slice(1).map((e) => `${e.id} ${e.slot}${e.text ? `: ${e.text.replace(/\n/g, " ").slice(0, 300)}` : ""}${e.action.startsWith("web open ") ? ` -> ${e.action.slice(9)}` : ""}`).join("\n").slice(0, 60000);
+  const webTabNow = () => { const at = tabs.findIndex((t) => t.kind === "web"); return at >= 0 ? tabs[at] : null; };
+  const web = {
+    hosts: () => [...OPENED],
+    async open(url) {
+      const to = addressOf(url);
+      if (!to) throw Object.assign(new Error("not an address"), { code: "web.address" });
+      let tab = webTabNow();
+      if (!tab) { tabs.push(tab = { id: (seq += 1), kind: "web", title: TITLES.web }); }
+      active = tabs.indexOf(tab);
+      tab.url = to; tab.path = to;
+      tab.page = null;
+      if (root.hidden) show(true);
+      await draw(); // the page is read once; a second draw takes it from memory
+      if (!tab.page) throw Object.assign(new Error(body.querySelector(".aside-path")?.textContent ?? "not read"), { code: body.querySelector(".aside-path")?.dataset.code || "web.unreadable" });
+      return { url: tab.page.url, title: tab.page.title, label: tab.page.label, via: tab.page.via, page: outline(drawnOf(tab.page)) };
+    },
+    read() {
+      const tab = webTabNow();
+      if (!tab?.page) throw Object.assign(new Error("no page is open in the Browser tab"), { code: "web.none" });
+      return { url: tab.page.url, title: tab.page.title, label: tab.page.label, page: outline(drawnOf(tab.page)) };
+    },
+    async patch(patches) {
+      const tab = webTabNow();
+      if (!tab?.page) throw Object.assign(new Error("no page is open in the Browser tab"), { code: "web.none" });
+      applyPatch(drawnOf(tab.page), patches); // refused whole, and nothing kept, if it would break the page
+      REWRITES.set(tab.page.label, [...(REWRITES.get(tab.page.label) ?? []), patches]);
+      if (tabs[active] === tab && !root.hidden) await draw();
+      return { label: tab.page.label, rewrites: REWRITES.get(tab.page.label).length, page: outline(drawnOf(tab.page)) };
+    },
+  };
 
   // ---- a file ------------------------------------------------------------------------------------------------------
   async function file(tab) {
@@ -589,6 +687,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // The bar names what the tab shows, as an address: the project, then the file or surface.
   function paintBar() {
     const tab = tabs[active];
+    if (tab?.kind === "web") {
+      // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
+      const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
+        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const to = addressOf(event.currentTarget.value); if (to) navigate(tab, to); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? ""; }, focus: (event) => event.currentTarget.select() } });
+      address.replaceChildren(field);
+      address.title = tab.url ?? "";
+      part("panel-back").disabled = !(tab.at > 0);
+      part("panel-forward").disabled = tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
+      part("panel-open").disabled = !tab.url;
+      return;
+    }
     const name = project()?.name ?? "No project";
     const where = tab?.path ?? (tab?.kind === "terminal" ? "shell" : tab?.kind === "new" || !tab ? "" : tab.kind);
     address.replaceChildren(...[el("span", { class: "host", text: name }), where ? el("span", { class: "path", text: ` / ${where}` }) : null].filter(Boolean));
@@ -603,10 +712,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     paintStrip();
     const tab = tabs[active];
     if (picking) pickMode(false);
-    tools.hidden = tab?.kind !== "preview";
+    tools.hidden = tab?.kind !== "preview" && tab?.kind !== "web";
     paintBar();
     if (!tab) { body.replaceChildren(); return; }
-    const made = tab.kind === "new" ? cards(tab) : tab.kind === "session" ? sessionTab() : tab.kind === "changes" ? await changesTab()
+    const made = tab.kind === "new" ? cards(tab) : tab.kind === "session" ? sessionTab() : tab.kind === "changes" ? await changesTab() : tab.kind === "web" ? await webTab(tab)
       : tab.kind === "file" ? await file(tab)
       : tab.kind === "preview" ? await preview(tab)
       : tab.kind === "app" ? await app(tab)
@@ -657,6 +766,6 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (["file", "session", "changes"].includes(tabs[active]?.kind)) draw();
     else if (tabs[active]?.kind === "preview" && tabs[active].paint) tabs[active].paint();
   };
-  return { toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden,
+  return { toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden, web,
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }

@@ -23,6 +23,7 @@ import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 import { aside } from "./agents-aside.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
+import { withWebTools } from "./agent-web-tools.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
 import { filesOf } from "./agent-branch.mjs";
@@ -292,7 +293,9 @@ async function projectFor(id, firstWords) {
     // The day's budget is the person's, stored once for every project (the budget word, HK-98).
     budget: budgetOf(h),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
-    wrap: (tools, settings) => withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+    wrap: (tools, settings) => withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+      // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
+      { web: panel.web, granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
@@ -688,12 +691,17 @@ const panel = aside({
   // An element pointed at in the preview: its module as a pill, and a line naming the element by its id in the model.
   // Marks on the preview (point, draw, box, note): each names elements of the model by id, all said in one line.
   onPick: ({ path, id, slot, text, marks }) => {
-    if (path) post({ type: "pills", pills: [{ path }] });
+    // A mark on a web page names the page (an @Web pill), not a file.
+    if (path) post({ type: "pills", pills: [/^https?:\/\//.test(path) ? { web: path } : { path }] });
     const said = marks?.length ? marks.join("; ") : `the ${slot} \`${id}\`${text ? ` ("${text}")` : ""}`;
     post({ type: "fill", text: `In ${path ?? "the interface"}, ${said}: ` });
   },
   // The Changes tab: Q's branch hunk by hunk; its Keep all and Undo all are the chat's, the person's own.
   changes: () => door("ai.review", {}),
+  // The Browser tab reads a site that refuses a page through the router extension, when the person has it: its id
+  // from the address (?router=…), kept for the next visit. Each page's bytes are kept in the store by their label.
+  extension: () => { try { const id = new URLSearchParams(location.search).get("router"); if (id) localStorage.setItem("holospace.router", id); return id ?? localStorage.getItem("holospace.router"); } catch { return null; } },
+  keepPage: async (bytes) => { if (state.h?.store) await state.h.store.putBlob(bytes); },
   onKeep: (keep) => fromPanel({ type: keep ? "keepAll" : "undoAll" }),
   desk: DESK,
   hold: holdNow,
