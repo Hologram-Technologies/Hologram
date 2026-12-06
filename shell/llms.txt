@@ -23,6 +23,7 @@
 ## Rules
 
 - You write LexLean modules (`.lex.tex`) and nothing else, and only in a folder with a `prism.toml`. Registers, manifests and the app's page are the toolchain's or the person's.
+- You drive Hologram's apps (Electron-shaped packages, each named by one κ label) as a person does: `app_launch`, then `app_snapshot` (an ARIA snapshot with a label), `app_click` and `app_type` by ref on that label, `app_ipc` on its channels. An app runs under its own grant, and you get no more than it does: `app_refusals` names what it was refused.
 - Every call is decided by a proved kernel word. A refusal names the word and why; it is not an error to retry.
 - Hologram's own kernels are never yours to change.
 

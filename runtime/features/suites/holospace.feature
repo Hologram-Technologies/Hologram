@@ -53,3 +53,52 @@ Feature: holospace
     When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with substitute are answered by the runtime kernel, by HolospaceSubstitute
+
+  @HK-984 @build
+  Scenario: Given the host's labels for the window's origin (self, declared, undeclared or none, from the grant's origins) and its room (from the count of open windows against the grant's windows), both computed by shell/electron/decide.mjs, decide whether an Electron app in a tab may open the window: only on its own files or a declared origin, and only with room
+    Given the model in app/src/HolospaceAppwindowProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with appwindow are answered by the runtime kernel, by HolospaceAppwindow
+
+  @HK-985 @build
+  Scenario: Given the host's label for whether the grant declares dialogs (from the grant, by shell/electron/decide.mjs), decide whether an Electron app in a tab may show an open or save dialog: only when it does
+    Given the model in app/src/HolospaceAppdialogProofs.lex.tex
+    When prism-code check proves its 3 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with appdialog are answered by the runtime kernel, by HolospaceAppdialog
+
+  @HK-986 @build
+  Scenario: Given the host's label for a path (root, pick, escape, outside or none), computed by shell/electron/decide.mjs's normalisePath and the grant's roots and the person's picks in JavaScript, not proved here, decide whether an Electron app in a tab may read or write a file of the person's: only for a path labelled root or pick, never one labelled escape
+    Given the model in app/src/HolospaceAppfileProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with appfile are answered by the runtime kernel, by HolospaceAppfile
+
+  @HK-987 @build
+  Scenario: Given the host's label for an origin (self, declared, undeclared or none, from the grant's origins, by shell/electron/decide.mjs), decide whether an Electron app's main process in a tab may fetch from it: only one labelled declared
+    Given the model in app/src/HolospaceAppfetchProofs.lex.tex
+    When prism-code check proves its 4 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with appfetch are answered by the runtime kernel, by HolospaceAppfetch
+
+  @HK-988 @build
+  Scenario: Given the host's label for whether the grant declares links out (by shell/electron/decide.mjs), decide whether an Electron app in a tab may open a link outside it: only when it does
+    Given the model in app/src/HolospaceAppexternalProofs.lex.tex
+    When prism-code check proves its 2 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with appexternal are answered by the runtime kernel, by HolospaceAppexternal
+
+  @HK-989 @build
+  Scenario: Given the host's label for an ipc channel (declared, undeclared or none, from the grant's channels, by shell/electron/decide.mjs), decide whether a message between an Electron app's windows and its main process in a tab may pass: only on one labelled declared
+    Given the model in app/src/HolospaceAppipcProofs.lex.tex
+    When prism-code check proves its 3 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with appipc are answered by the runtime kernel, by HolospaceAppipc
+
+  @HK-990 @build
+  Scenario: Refuse by name each Electron feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock and native addons
+    Given the model in app/src/HolospaceAppapiProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with appapi are answered by the runtime kernel, by HolospaceAppapi
