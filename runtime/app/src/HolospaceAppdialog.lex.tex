@@ -7,17 +7,17 @@
 \importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: appdialogOpOpen, parameters: [], result: Nat, body: 0}
+definition{name: appdialogOpOpen, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appdialogOpSave, parameters: [], result: Nat, body: 1}
+definition{name: appdialogOpSave, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appdialogDialogsYes, parameters: [], result: Nat, body: 0}
+definition{name: appdialogDialogsYes, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appdialogDialogsNo, parameters: [], result: Nat, body: 1}
+definition{name: appdialogDialogsNo, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appdialogAnswerAllow, parameters: [], result: Nat, body: 0}
+definition{name: appdialogAnswerAllow, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appdialogAnswerDialogsNotDeclared, parameters: [], result: Nat, body: 5}
+definition{name: appdialogAnswerDialogsNotDeclared, parameters: [], result: Nat, body: 5, executable: true}
 
 structure{
   name: AppdialogRequest,
@@ -36,21 +36,24 @@ definition{
   body: (match (prim index s i : (Option UInt8))
     | Option.none => (ctor Option.none [Nat])
     | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appdialogParseOp,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (appdialogOpOpen)) else (if (prim equal value 0x73617665 : Bool) then (ctor Option.some [Nat] (appdialogOpSave)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (appdialogOpOpen)) else (if (prim equal value 0x73617665 : Bool) then (ctor Option.some [Nat] (appdialogOpSave)) else (ctor Option.none [Nat]))),
+  executable: true
 }
 
 definition{
   name: appdialogParseDialogs,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (appdialogDialogsYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (appdialogDialogsNo)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (appdialogDialogsYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (appdialogDialogsNo)) else (ctor Option.none [Nat]))),
+  executable: true
 }
 
 definition{
@@ -59,7 +62,8 @@ definition{
   result: Bytes,
   body: (match (prim slice s start count : (Option Bytes))
     | Option.none => 0x
-    | Option.some part => part)
+    | Option.some part => part),
+  executable: true
 }
 
 definition{
@@ -72,7 +76,8 @@ definition{
       | Option.none => i
       | Option.some d => (if (d =? 32) then i else (appdialogFieldEnd s (i + 1) rest)))),
   axioms: [Quot.sound, propext],
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  executable: true
 }
 
 definition{
@@ -82,7 +87,8 @@ definition{
   body: (let e : Nat := (appdialogFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appdialogParseDialogs (appdialogSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppdialogRequest])
     | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppdialogRequest] (record AppdialogRequest {op := v1, dialogs := v2})) else (ctor Option.none [AppdialogRequest])))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
@@ -92,28 +98,33 @@ definition{
   body: (let e : Nat := (appdialogFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appdialogParseOp (appdialogSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppdialogRequest])
     | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (appdialogDecodeField2 s (e + 1) v1) else (ctor Option.none [AppdialogRequest])))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appdialogRule1,
   parameters: [request : AppdialogRequest],
   result: Bool,
-  body: ((project request dialogs) =? (appdialogDialogsNo))
+  body: ((project request dialogs) =? (appdialogDialogsNo)),
+  executable: true
 }
 
 definition{
   name: appdialogJudge,
   parameters: [request : AppdialogRequest],
   result: Nat,
-  body: (if (appdialogRule1 request) then (appdialogAnswerDialogsNotDeclared) else (appdialogAnswerAllow))
+  body: (if (appdialogRule1 request) then (appdialogAnswerDialogsNotDeclared) else (appdialogAnswerAllow)),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
 }
 
 definition{
   name: appdialogEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (HolospaceAppReasons::appReasonEncode code)
+  body: (HolospaceAppReasons::appReasonEncode code),
+  executable: true
 }
 
 definition{
@@ -123,7 +134,9 @@ definition{
   body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appdialogDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appdialogEncodeAnswer (appdialogJudge request)))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}

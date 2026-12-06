@@ -177,13 +177,7 @@ theorem{
   name: appwindowAgreesAllowHolds,
   parameters: [],
   statement: ((appwindowBreaksAgreesAllow) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonAllow,
-      HolospaceAppwindow::appwindowAnswerAllow,
-      appwindowBreaksAgreesAllow
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
@@ -198,13 +192,7 @@ theorem{
   name: appwindowAgreesUndeclaredOriginHolds,
   parameters: [],
   statement: ((appwindowBreaksAgreesUndeclaredOrigin) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonUndeclaredOrigin,
-      HolospaceAppwindow::appwindowAnswerUndeclaredOrigin,
-      appwindowBreaksAgreesUndeclaredOrigin
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
@@ -219,13 +207,7 @@ theorem{
   name: appwindowAgreesTooManyWindowsHolds,
   parameters: [],
   statement: ((appwindowBreaksAgreesTooManyWindows) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonTooManyWindows,
-      HolospaceAppwindow::appwindowAnswerTooManyWindows,
-      appwindowBreaksAgreesTooManyWindows
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 

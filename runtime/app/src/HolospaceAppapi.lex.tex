@@ -7,23 +7,23 @@
 \importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: appapiApiSendSync, parameters: [], result: Nat, body: 0}
+definition{name: appapiApiSendSync, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appapiApiProtocol, parameters: [], result: Nat, body: 1}
+definition{name: appapiApiProtocol, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appapiApiAutoUpdater, parameters: [], result: Nat, body: 2}
+definition{name: appapiApiAutoUpdater, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: appapiApiTray, parameters: [], result: Nat, body: 3}
+definition{name: appapiApiTray, parameters: [], result: Nat, body: 3, executable: true}
 
-definition{name: appapiApiGlobalShortcut, parameters: [], result: Nat, body: 4}
+definition{name: appapiApiGlobalShortcut, parameters: [], result: Nat, body: 4, executable: true}
 
-definition{name: appapiApiMenu, parameters: [], result: Nat, body: 5}
+definition{name: appapiApiMenu, parameters: [], result: Nat, body: 5, executable: true}
 
-definition{name: appapiApiSingleInstance, parameters: [], result: Nat, body: 6}
+definition{name: appapiApiSingleInstance, parameters: [], result: Nat, body: 6, executable: true}
 
-definition{name: appapiApiNativeAddon, parameters: [], result: Nat, body: 7}
+definition{name: appapiApiNativeAddon, parameters: [], result: Nat, body: 7, executable: true}
 
-definition{name: appapiAnswerNotSupported, parameters: [], result: Nat, body: 8}
+definition{name: appapiAnswerNotSupported, parameters: [], result: Nat, body: 8, executable: true}
 
 structure{
   name: AppapiRequest,
@@ -41,14 +41,16 @@ definition{
   body: (match (prim index s i : (Option UInt8))
     | Option.none => (ctor Option.none [Nat])
     | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appapiParseApi,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x73656e6453796e63 : Bool) then (ctor Option.some [Nat] (appapiApiSendSync)) else (if (prim equal value 0x70726f746f636f6c : Bool) then (ctor Option.some [Nat] (appapiApiProtocol)) else (if (prim equal value 0x6175746f55706461746572 : Bool) then (ctor Option.some [Nat] (appapiApiAutoUpdater)) else (if (prim equal value 0x74726179 : Bool) then (ctor Option.some [Nat] (appapiApiTray)) else (if (prim equal value 0x676c6f62616c53686f7274637574 : Bool) then (ctor Option.some [Nat] (appapiApiGlobalShortcut)) else (if (prim equal value 0x6d656e75 : Bool) then (ctor Option.some [Nat] (appapiApiMenu)) else (if (prim equal value 0x73696e676c65496e7374616e6365 : Bool) then (ctor Option.some [Nat] (appapiApiSingleInstance)) else (if (prim equal value 0x6e61746976654164646f6e : Bool) then (ctor Option.some [Nat] (appapiApiNativeAddon)) else (ctor Option.none [Nat])))))))))
+  body: (if (prim equal value 0x73656e6453796e63 : Bool) then (ctor Option.some [Nat] (appapiApiSendSync)) else (if (prim equal value 0x70726f746f636f6c : Bool) then (ctor Option.some [Nat] (appapiApiProtocol)) else (if (prim equal value 0x6175746f55706461746572 : Bool) then (ctor Option.some [Nat] (appapiApiAutoUpdater)) else (if (prim equal value 0x74726179 : Bool) then (ctor Option.some [Nat] (appapiApiTray)) else (if (prim equal value 0x676c6f62616c53686f7274637574 : Bool) then (ctor Option.some [Nat] (appapiApiGlobalShortcut)) else (if (prim equal value 0x6d656e75 : Bool) then (ctor Option.some [Nat] (appapiApiMenu)) else (if (prim equal value 0x73696e676c65496e7374616e6365 : Bool) then (ctor Option.some [Nat] (appapiApiSingleInstance)) else (if (prim equal value 0x6e61746976654164646f6e : Bool) then (ctor Option.some [Nat] (appapiApiNativeAddon)) else (ctor Option.none [Nat]))))))))),
+  executable: true
 }
 
 definition{
@@ -57,7 +59,8 @@ definition{
   result: Bytes,
   body: (match (prim slice s start count : (Option Bytes))
     | Option.none => 0x
-    | Option.some part => part)
+    | Option.some part => part),
+  executable: true
 }
 
 definition{
@@ -70,7 +73,8 @@ definition{
       | Option.none => i
       | Option.some d => (if (d =? 32) then i else (appapiFieldEnd s (i + 1) rest)))),
   axioms: [Quot.sound, propext],
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  executable: true
 }
 
 definition{
@@ -80,77 +84,89 @@ definition{
   body: (let e : Nat := (appapiFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appapiParseApi (appapiSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppapiRequest])
     | Option.some v1 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppapiRequest] (record AppapiRequest {api := v1})) else (ctor Option.none [AppapiRequest])))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appapiRule1,
   parameters: [request : AppapiRequest],
   result: Bool,
-  body: ((project request api) =? (appapiApiSendSync))
+  body: ((project request api) =? (appapiApiSendSync)),
+  executable: true
 }
 
 definition{
   name: appapiRule2,
   parameters: [request : AppapiRequest],
   result: Bool,
-  body: ((project request api) =? (appapiApiProtocol))
+  body: ((project request api) =? (appapiApiProtocol)),
+  executable: true
 }
 
 definition{
   name: appapiRule3,
   parameters: [request : AppapiRequest],
   result: Bool,
-  body: ((project request api) =? (appapiApiAutoUpdater))
+  body: ((project request api) =? (appapiApiAutoUpdater)),
+  executable: true
 }
 
 definition{
   name: appapiRule4,
   parameters: [request : AppapiRequest],
   result: Bool,
-  body: ((project request api) =? (appapiApiTray))
+  body: ((project request api) =? (appapiApiTray)),
+  executable: true
 }
 
 definition{
   name: appapiRule5,
   parameters: [request : AppapiRequest],
   result: Bool,
-  body: ((project request api) =? (appapiApiGlobalShortcut))
+  body: ((project request api) =? (appapiApiGlobalShortcut)),
+  executable: true
 }
 
 definition{
   name: appapiRule6,
   parameters: [request : AppapiRequest],
   result: Bool,
-  body: ((project request api) =? (appapiApiMenu))
+  body: ((project request api) =? (appapiApiMenu)),
+  executable: true
 }
 
 definition{
   name: appapiRule7,
   parameters: [request : AppapiRequest],
   result: Bool,
-  body: ((project request api) =? (appapiApiSingleInstance))
+  body: ((project request api) =? (appapiApiSingleInstance)),
+  executable: true
 }
 
 definition{
   name: appapiRule8,
   parameters: [request : AppapiRequest],
   result: Bool,
-  body: ((project request api) =? (appapiApiNativeAddon))
+  body: ((project request api) =? (appapiApiNativeAddon)),
+  executable: true
 }
 
 definition{
   name: appapiJudge,
   parameters: [request : AppapiRequest],
   result: Nat,
-  body: (if (appapiRule1 request) then (appapiAnswerNotSupported) else (if (appapiRule2 request) then (appapiAnswerNotSupported) else (if (appapiRule3 request) then (appapiAnswerNotSupported) else (if (appapiRule4 request) then (appapiAnswerNotSupported) else (if (appapiRule5 request) then (appapiAnswerNotSupported) else (if (appapiRule6 request) then (appapiAnswerNotSupported) else (if (appapiRule7 request) then (appapiAnswerNotSupported) else (if (appapiRule8 request) then (appapiAnswerNotSupported) else (appapiAnswerNotSupported)))))))))
+  body: (if (appapiRule1 request) then (appapiAnswerNotSupported) else (if (appapiRule2 request) then (appapiAnswerNotSupported) else (if (appapiRule3 request) then (appapiAnswerNotSupported) else (if (appapiRule4 request) then (appapiAnswerNotSupported) else (if (appapiRule5 request) then (appapiAnswerNotSupported) else (if (appapiRule6 request) then (appapiAnswerNotSupported) else (if (appapiRule7 request) then (appapiAnswerNotSupported) else (if (appapiRule8 request) then (appapiAnswerNotSupported) else (appapiAnswerNotSupported))))))))),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
 }
 
 definition{
   name: appapiEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (HolospaceAppReasons::appReasonEncode code)
+  body: (HolospaceAppReasons::appReasonEncode code),
+  executable: true
 }
 
 definition{
@@ -160,7 +176,9 @@ definition{
   body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appapiDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appapiEncodeAnswer (appapiJudge request)))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}

@@ -1,0 +1,23 @@
+[package]
+name = "holospace_projection_gate_std"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# LexLean's exports, copied beside this folder by .github/workflows/projections.yml, never edited.
+holospace_appwindow_judge = { path = "../generated/rust-std-holospace_appwindow_judge" }
+holospace_appdialog_judge = { path = "../generated/rust-std-holospace_appdialog_judge" }
+holospace_appfile_judge = { path = "../generated/rust-std-holospace_appfile_judge" }
+holospace_appfetch_judge = { path = "../generated/rust-std-holospace_appfetch_judge" }
+holospace_appexternal_judge = { path = "../generated/rust-std-holospace_appexternal_judge" }
+holospace_appipc_judge = { path = "../generated/rust-std-holospace_appipc_judge" }
+holospace_appapi_judge = { path = "../generated/rust-std-holospace_appapi_judge" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]

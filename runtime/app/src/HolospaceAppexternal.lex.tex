@@ -7,13 +7,13 @@
 \importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: appexternalExternalYes, parameters: [], result: Nat, body: 0}
+definition{name: appexternalExternalYes, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appexternalExternalNo, parameters: [], result: Nat, body: 1}
+definition{name: appexternalExternalNo, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appexternalAnswerAllow, parameters: [], result: Nat, body: 0}
+definition{name: appexternalAnswerAllow, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appexternalAnswerExternalNotDeclared, parameters: [], result: Nat, body: 6}
+definition{name: appexternalAnswerExternalNotDeclared, parameters: [], result: Nat, body: 6, executable: true}
 
 structure{
   name: AppexternalRequest,
@@ -31,14 +31,16 @@ definition{
   body: (match (prim index s i : (Option UInt8))
     | Option.none => (ctor Option.none [Nat])
     | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appexternalParseExternal,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (appexternalExternalYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (appexternalExternalNo)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (appexternalExternalYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (appexternalExternalNo)) else (ctor Option.none [Nat]))),
+  executable: true
 }
 
 definition{
@@ -47,7 +49,8 @@ definition{
   result: Bytes,
   body: (match (prim slice s start count : (Option Bytes))
     | Option.none => 0x
-    | Option.some part => part)
+    | Option.some part => part),
+  executable: true
 }
 
 definition{
@@ -60,7 +63,8 @@ definition{
       | Option.none => i
       | Option.some d => (if (d =? 32) then i else (appexternalFieldEnd s (i + 1) rest)))),
   axioms: [Quot.sound, propext],
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  executable: true
 }
 
 definition{
@@ -70,28 +74,33 @@ definition{
   body: (let e : Nat := (appexternalFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appexternalParseExternal (appexternalSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppexternalRequest])
     | Option.some v1 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppexternalRequest] (record AppexternalRequest {external := v1})) else (ctor Option.none [AppexternalRequest])))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appexternalRule1,
   parameters: [request : AppexternalRequest],
   result: Bool,
-  body: ((project request external) =? (appexternalExternalYes))
+  body: ((project request external) =? (appexternalExternalYes)),
+  executable: true
 }
 
 definition{
   name: appexternalJudge,
   parameters: [request : AppexternalRequest],
   result: Nat,
-  body: (if (appexternalRule1 request) then (appexternalAnswerAllow) else (appexternalAnswerExternalNotDeclared))
+  body: (if (appexternalRule1 request) then (appexternalAnswerAllow) else (appexternalAnswerExternalNotDeclared)),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
 }
 
 definition{
   name: appexternalEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (HolospaceAppReasons::appReasonEncode code)
+  body: (HolospaceAppReasons::appReasonEncode code),
+  executable: true
 }
 
 definition{
@@ -101,7 +110,9 @@ definition{
   body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appexternalDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appexternalEncodeAnswer (appexternalJudge request)))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}
