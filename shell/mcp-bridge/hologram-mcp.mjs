@@ -12,6 +12,7 @@
 // set no header. Only the token's SHA-256 is kept, as the name of the agent's profile folder. With no token, an agent
 // can discover, list and read, and make its account; nothing else.
 import { createServer } from "node:http";
+import { realpathSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -165,4 +166,5 @@ async function main() {
   process.on("SIGTERM", stop); process.on("SIGINT", stop);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// Run as a command: directly, or through npm's bin link, which is a symbolic link on Linux and macOS.
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) main();

@@ -23,6 +23,7 @@
 // (HK-27) still decides every call, and the source (HK-71) and door (HK-92) words every write. A tab's bridge
 // (bridge.mjs) is the other way in, where calls come from someone else and are signed and paired.
 import { createServer } from "node:http";
+import { realpathSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -367,4 +368,5 @@ async function main() {
   if (port !== null) serveHttp({ handle, port: Number(port), origins: argv.flatMap((a, i) => (a === "--origin" ? [argv[i + 1]] : [])), log, core: coreAnswer });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// Run as a command: directly, or through npm's bin link, which is a symbolic link on Linux and macOS.
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) main();
