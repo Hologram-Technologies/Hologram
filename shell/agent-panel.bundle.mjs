@@ -10774,6 +10774,23 @@ var SURFACES = Object.freeze({
     Object.freeze({ "id": "session-tasks-head", "parent": "session", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
     Object.freeze({ "id": "session-tasks", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" })
   ]),
+  AgentsSideSurface: Object.freeze([
+    Object.freeze({ "id": "side-body", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-icons", "parent": "side-body", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-hide", "parent": "side-icons", "slot": "button", "text": "Hide the sidebar", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-find", "parent": "side-icons", "slot": "button", "text": "Search chats, files and actions", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-spacer", "parent": "side-icons", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-back", "parent": "side-icons", "slot": "button", "text": "Back", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-forward", "parent": "side-icons", "slot": "button", "text": "Forward", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-rows", "parent": "side-body", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "new-chat", "parent": "side-rows", "slot": "button", "text": "New chat", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-search", "parent": "side-rows", "slot": "button", "text": "Search", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "customize", "parent": "side-rows", "slot": "button", "text": "Customize", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-new-section", "parent": "side-rows", "slot": "button", "text": "New section", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "agents-title", "parent": "side-body", "slot": "subheading", "text": "Agents", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agents", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "projects", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
   AiSettingsSurface: Object.freeze([
     Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "intro", "parent": "settings", "slot": "text", "text": "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again.", "variant": "", "action": "" }),

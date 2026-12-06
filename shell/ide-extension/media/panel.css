@@ -199,3 +199,6 @@ textarea::placeholder { color: var(--faint); }
 .pick.use { border-radius: 12px; margin-left: 4px; background: var(--surface-2); color: var(--text); }
 .pick.use .drop { margin-left: 2px; color: var(--muted); padding: 0 2px; }
 .pick.use .drop:hover { color: var(--text); }
+
+/* The steps line of a finished answer folds its steps in the home (agents-panel.css); here the cards stay as they are. */
+.steps-toggle { display: none; }

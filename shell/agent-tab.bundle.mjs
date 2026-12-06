@@ -17477,7 +17477,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528") ? "blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:1047f0dfbdfd5586ae94ebf6a10a10a23b793c2df8632356aaad7c1a6f14b0dc") ? "blake3:1047f0dfbdfd5586ae94ebf6a10a10a23b793c2df8632356aaad7c1a6f14b0dc" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -30000,6 +30000,23 @@ var init_ui_surfaces = __esm({
         Object.freeze({ "id": "session-outputs", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
         Object.freeze({ "id": "session-tasks-head", "parent": "session", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
         Object.freeze({ "id": "session-tasks", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" })
+      ]),
+      AgentsSideSurface: Object.freeze([
+        Object.freeze({ "id": "side-body", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "side-icons", "parent": "side-body", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "side-hide", "parent": "side-icons", "slot": "button", "text": "Hide the sidebar", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "side-find", "parent": "side-icons", "slot": "button", "text": "Search chats, files and actions", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "side-spacer", "parent": "side-icons", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "side-back", "parent": "side-icons", "slot": "button", "text": "Back", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "side-forward", "parent": "side-icons", "slot": "button", "text": "Forward", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "side-rows", "parent": "side-body", "slot": "group", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "new-chat", "parent": "side-rows", "slot": "button", "text": "New chat", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "side-search", "parent": "side-rows", "slot": "button", "text": "Search", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "customize", "parent": "side-rows", "slot": "button", "text": "Customize", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "side-new-section", "parent": "side-rows", "slot": "button", "text": "New section", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "agents-title", "parent": "side-body", "slot": "subheading", "text": "Agents", "variant": "", "action": "" }),
+        Object.freeze({ "id": "agents", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "projects", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" })
       ]),
       AiSettingsSurface: Object.freeze([
         Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
