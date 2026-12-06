@@ -49,3 +49,13 @@ test("without a memo, or with one that fails, the guest answers", async () => {
   broken.keepAnswersIn(null);
   assert.equal(await broken.appwindow.decide("self yes"), "allow");
 });
+
+test("admission is never kept: the store asks it of every blob it reads, so a memo read through the store must not ask it again", async () => {
+  const memo = memory();
+  const k = await open();
+  k.keepAnswersIn(memo);
+  await k.admission.decide("matches blake3 runtime none");
+  await settle();
+  assert.equal(memo.counts().gets, 0, "the memo was not read for admission");
+  assert.equal(memo.kept.size, 0, "nor written");
+});

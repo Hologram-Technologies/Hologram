@@ -27,6 +27,9 @@ const refuse = (code, message) => { throw Object.assign(new Error(message), { co
 const KEPT_ANSWERS = 512;
 // The domain of an answer's key: the derivation of the holo's label and the request (prism-code proof-cache.mjs derive).
 export const ANSWER_MEMO = "holospace/kernel-answer/1";
+// Words never kept in that memo: the store asks admission of every blob it reads, so a memo read through the store
+// would ask admission again while the same question waits on it, and never answer. Admission is the guest's alone.
+const UNKEPT = new Set(["admission"]);
 
 // The shell's name for each kernel, and the word the holos route on.
 const WORDS = Object.freeze({ launchVerdict: "verdict", admission: "admission", isolation: "isolation", capabilityGate: "gate", lifecycle: "lifecycle", ideBoundary: "ide", programImports: "imports", process: "process", command: "command", commandLine: "line", routing: "route", start: "start", blocking: "blocking", builtin: "builtin", semver: "semver", resolve: "resolve", tree: "tree", install: "install", substitute: "substitute", 
@@ -112,7 +115,7 @@ async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) 
     // the request alone, so it is kept under the derivation of those two and taken back before the guest is asked
     // (docs/prompts/TAURI-GPUI-PROMPT.md 6.8). A memo that cannot be read or written only means the guest is asked.
     const asking = (async () => {
-      const m = memo?.current ?? null;
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
       const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
       if (m) { const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null); if (typeof kept === "string") return kept; }
       const answer = dec.decode(await holo.dispatch(enc.encode(request)));
