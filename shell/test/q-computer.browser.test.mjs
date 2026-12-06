@@ -29,7 +29,9 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml" };
 // Holo Linux's app (decision B8), which names the release's catalog of machines: the IDE opens it as a person would.
 const HOLO = `blake3:${blake3Hex(new Uint8Array(await readFile(join(fileURLToPath(new URL("../", import.meta.url)), "fixtures/holo-linux.holo"))))}`;
-const KAPPA = process.env.MACHINE_KAPPA ?? "https://link.storjshare.io/raw/jwzzna5hwljfanr7jjkokbsxelsq/holo-linux/";
+// Where the machine comes from is what a person gets: machine/sources.json's first place (the owner's Storj folder,
+// decision B17). MACHINE_KAPPA names another place, given to the pages as their #kappa=/?kappa= override.
+const OVERRIDE = process.env.MACHINE_KAPPA ?? null;
 
 const scratch = await mkdtemp(join(tmpdir(), "q-computer-"));
 test.after(() => rm(scratch, { recursive: true, force: true }));
@@ -54,6 +56,9 @@ const SOURCE = `${TOOLCHAIN.source}${TOOLCHAIN.store}`;
 
 // The published machine's packs, by label: a wake that asks for one of these asked for pieces.
 const sources = JSON.parse(await readFile(join(root, "machine/sources.json"), "utf8"));
+const KAPPA = OVERRIDE ?? sources.sources[0];
+// The IPFS gateways after it: unreachable in this test, as they are on the owner's network.
+const GATEWAYS = sources.sources.filter((place) => place !== KAPPA);
 const catalog = await (await fetch(new URL(sources.release.catalog.slice(7), KAPPA))).json();
 const debian = await (await fetch(new URL(catalog.machines.find((m) => m.id === "debian").machine.slice(7), KAPPA))).json();
 const PACKS = new Set([debian.named.hot.pack, debian.named.hot.gz, debian.named.warm.pack, ...debian.named.cold].filter(Boolean).map((l) => l.slice(7)));
@@ -84,6 +89,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
         catch { await route.fulfill({ status: 404, body: "" }); }
       });
+      // A first visit with the IPFS gateways unreachable still wakes debian: every request to them fails.
+      const gatewaysAsked = [];
+      for (const place of GATEWAYS) await context.route(`${new URL(place).origin}/**`, (route) => { gatewaysAsked.push(route.request().url()); return route.abort("connectionrefused"); });
       // What the machine's places were asked for, from the reload on: a pack's label is a piece fetched.
       const asked = { on: false, packs: [], bytes: 0 };
       // 100% serverless: every request the page makes is to its own static site, to the folder serving the machine's
@@ -133,7 +141,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
       await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
-      await page.goto(`${url}agents.html?kappa=${encodeURIComponent(KAPPA)}`);
+      await page.goto(`${url}agents.html${OVERRIDE ? `?kappa=${encodeURIComponent(OVERRIDE)}` : ""}`);
       await ready();
       // The person's own settings, with no machine given: deny by default.
       await home(async () => {
@@ -205,7 +213,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         ide = await context.newPage();
         ide.on("pageerror", (error) => errors.push(`ide: ${error}`));
         const i0 = Date.now();
-        await ide.goto(`${url}space.html#app=${HOLO}&holo=./fixtures/holo-linux.holo&os=debian&kappa=${encodeURIComponent(KAPPA)}`);
+        await ide.goto(`${url}space.html#app=${HOLO}&holo=./fixtures/holo-linux.holo&os=debian${OVERRIDE ? `&kappa=${encodeURIComponent(OVERRIDE)}` : ""}`);
         await ide.waitForFunction(() => window.holospace?.error || (window.holospace?.events ?? []).some((e) => e.type === "machine:ready"), null, { timeout: 300_000, polling: 100 });
         assert.equal(await ide.evaluate(() => window.holospace.error), null);
         measured.ideJoinMs = Date.now() - i0;
@@ -277,6 +285,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       if (measured.backing === "opfs") assert.deepEqual(asked.packs, [], "a second visit fetches no piece the browser already holds");
       assert.deepEqual(errors, []);
       assert.deepEqual(elsewhere, [], "no request but to the static site, the machine's objects by label, and the person's model");
+      measured.gatewaysAsked = gatewaysAsked.length;
       console.log(`MEASURED ${JSON.stringify(measured)}`);
     } finally {
       await browser.close();
