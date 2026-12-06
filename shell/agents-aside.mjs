@@ -550,50 +550,81 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // it at all is the person's yes (the tool word's machine class), given here or in Customize.
   const MACHINE = [];
   const machinePainters = new Set();
-  const machineTyped = (text) => { MACHINE.push(text); if (MACHINE.length > 4000) MACHINE.splice(0, MACHINE.length - 4000); for (const paint of machinePainters) paint(); };
+  const machineTyped = (text) => { MACHINE.push(text); if (MACHINE.length > 4000) MACHINE.splice(0, MACHINE.length - 4000); for (const paint of machinePainters) paint(text); };
+  // A line of the panel's own (a refusal Q met), as a terminal shows it: each line starts at the left edge.
+  const machineSaid = (text) => machineTyped(text.replace(/\r?\n/g, "\r\n"));
   // The console's own output, kept from the start: the tab shows the prompt the machine waits at when it is opened.
   if (computer) computer.console((text) => { if (text) machineTyped(text); });
   function computerTab(tab) {
+    // One row: a dot and one word for the machine's state, its one action, and who holds it (Take over / Hand back).
+    // One quiet line under it: that it is shared by the person's agents, and Q's access with a small Revoke. Before the
+    // person has given it, that line is the one question instead: "Let Q use this computer?" Allow.
     const status = el("div", { class: "aside-computer-state", role: "status" });
+    const actSlot = el("span", { class: "aside-computer-actslot" });
+    const head = el("div", { class: "aside-computer-head" }, el("span", { class: "aside-computer-dot", "aria-hidden": "true" }), status, actSlot, holdStrip("machine"));
+    const meta = el("div", { class: "aside-computer-meta" });
+    // The console, in a real terminal: xterm (terminal.mjs, the IDE's own, each file held to its pinned label), fed what
+    // the machine prints and given what the person types, keys as they are. Until it has loaded, and where it cannot,
+    // the console is plain text (`.aside-screen`), as it always was.
     const out = el("pre", { class: "aside-screen", "aria-live": "polite", "aria-label": "The computer's console" });
-    const line = el("input", { type: "text", class: "aside-line", "aria-label": "A line for the computer", placeholder: word("computer.line"), autocomplete: "off", spellcheck: "false" });
+    const termBox = el("div", { class: "aside-xterm", "aria-label": "The computer's terminal" });
     const screen = el("canvas", { class: "aside-display", hidden: true, tabindex: "0", "aria-label": "The computer's screen" });
     let shownDisplay = null;
-    const paint = () => { out.textContent = plainText(MACHINE.join("")).split("\n").slice(-400).join("\n"); out.scrollTop = out.scrollHeight; };
+    let term = null;
+    const paint = (text) => {
+      out.textContent = plainText(MACHINE.join("")).split("\n").slice(-400).join("\n");
+      out.scrollTop = out.scrollHeight;
+      if (term && typeof text === "string") term.write(text);
+    };
     machinePainters.clear(); machinePainters.add(paint);
+    // The person's keys take the machine (the hold word decides), then go to its console as typed.
+    const typed = async (data) => {
+      if (hold && hold.holder("machine") !== "person") await hold.personInput("machine");
+      await computer.type(data).catch((error) => machineSaid(`\nnot sent: ${error?.message ?? error}\n`));
+    };
+    tab.releaseTerm?.();
+    import(/* @vite-ignore */ new URL("./terminal.mjs", import.meta.url).href)
+      .then((t) => t.openTerminal(termBox, { convertEol: false }))
+      .then((opened) => {
+        if (!termBox.isConnected && !document.body.contains(termBox)) { opened.release(); return; }
+        term = opened;
+        term.write(MACHINE.join(""));
+        term.onData((data) => { typed(data); });
+        term.onResize(({ cols, rows }) => computer.size?.(cols, rows));
+        computer.size?.(term.cols, term.rows);
+        computer.openScreen?.();
+        termBox.dataset.xterm = "ready";
+        out.hidden = true;
+        tab.releaseTerm = () => { computer.closeScreen?.(); term?.release(); term = null; };
+      })
+      .catch(() => { termBox.hidden = true; out.hidden = false; });
     const paintState = async () => {
       const now = computer.state();
       const given = await Promise.resolve().then(() => computer.given?.()).catch(() => null);
-      const act = now === "awake" ? el("button", { type: "button", class: "aside-computer-act", "data-act": "sleep", text: word("computer.sleep"), on: { click: () => computer.sleep().catch(() => {}) } })
-        : now === "asleep" ? el("button", { type: "button", class: "aside-computer-act", "data-act": "wake", text: word("computer.wake"), on: { click: () => computer.wake().catch(() => {}) } }) : null;
-      // The person's yes, or taking it back: the tool word's machine class reads it at Q's next step.
-      const give = given === null ? null : el("button", { type: "button", class: "aside-computer-give", "data-given": String(given), text: word(given ? "computer.revoke" : "computer.give"), on: { click: async () => { await computer.give?.(!given); paintState(); } } });
+      head.dataset.state = now;
       status.dataset.state = now;
-      // One word for the machine's state; a failure in one plain sentence, its technical reason only on hover.
+      // A failure is one plain sentence; its technical reason only on hover.
       const why = computer.why?.() ?? "";
-      // (replaceChildren writes a null as the text "null": the parts that are not there are left out first.)
-      status.replaceChildren(...[el("span", { class: "says", text: word(`computer.${now}`) }),
-        now === "asleep" && why ? el("span", { class: "aside-computer-failed", title: why, text: word("computer.failed") }) : null, act,
-        el("p", { class: "aside-computer-shared", text: word("computer.shared") }),
-        given === null ? null : el("p", { class: "aside-computer-grant", "data-given": String(given), text: word(given ? "computer.given" : "computer.notgiven") }, give)].filter(Boolean));
+      status.replaceChildren(...[el("span", { class: "says", text: word(`computer.${now}`), title: now === "sleeping" ? word("computer.sleeping.note") : null }),
+        now === "asleep" && why ? el("span", { class: "aside-computer-failed", title: why, text: word("computer.failed") }) : null].filter(Boolean));
+      actSlot.replaceChildren(...[now === "awake" ? el("button", { type: "button", class: "aside-computer-act", "data-act": "sleep", text: word("computer.sleep"), on: { click: () => computer.sleep().catch(() => {}) } })
+        : now === "asleep" ? el("button", { type: "button", class: "aside-computer-act", "data-act": "wake", text: word("computer.wake"), on: { click: () => computer.wake().catch(() => {}) } }) : null].filter(Boolean));
+      // The person's yes, or taking it back: the tool word's machine class reads it at Q's next step.
+      const give = given === null ? null : el("button", { type: "button", class: given ? "aside-computer-give quiet" : "aside-computer-give", "data-given": String(given), text: word(given ? "computer.revoke" : "computer.give"), on: { click: async () => { await computer.give?.(!given); paintState(); } } });
+      meta.dataset.given = String(given);
+      meta.replaceChildren(...[given === false ? null : el("span", { class: "aside-computer-shared", text: word("computer.shared") }),
+        given === null ? null : el("span", { class: "aside-computer-grant", "data-given": String(given) }, el("span", { text: word(given ? "computer.given" : "computer.notgiven") }), give)].filter(Boolean));
       const display = computer.display?.();
       if (display && attachDisplay && shownDisplay !== display) { shownDisplay = display; screen.hidden = false; tab.stopDisplay?.(); tab.stopDisplay = attachDisplay(screen, display).stop; }
     };
     tab.unwatch?.();
     tab.unwatch = computer.watch(() => { if (status.isConnected) paintState(); });
-    const send = async () => {
-      const text = line.value;
-      line.value = "";
-      // The person's line takes the machine: from here Q's commands and keys are refused until the hand back.
-      if (hold && hold.holder("machine") !== "person") await hold.personInput("machine");
-      await computer.type(`${text}\r`).catch((error) => machineTyped(`not sent: ${error?.message ?? error}\n`));
-    };
-    line.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); send(); } else if (event.key === "c" && event.ctrlKey && !line.value) { event.preventDefault(); computer.type("\u0003").catch(() => {}); } });
     // A press on the screen takes it too.
     screen.addEventListener("pointerdown", () => { if (hold && hold.holder("machine") !== "person") hold.personInput("machine"); });
     paint();
     paintState();
-    return el("div", { class: "aside-term aside-computer" }, holdStrip("machine"), status, screen, out, el("label", { class: "aside-prompt" }, el("span", { text: "#", "aria-hidden": "true" }), line));
+    out.hidden = true;
+    return el("div", { class: "aside-term aside-computer" }, head, meta, screen, termBox, out);
   }
 
   // ---- following the agent ------------------------------------------------------------------------------------------
@@ -639,9 +670,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       // A command that runs is shown by the machine itself, on every view of its console (agent-machine.mjs run): here
       // only what never reached it, a refusal, is written.
       if (step.phase === "start") front("computer");
-      else if (refused) machineTyped(`\nQ# ${what}\n(not run: ${step.answer})\n`);
-      else if (step.answer === "ok" && typeof step.result?.error === "string") machineTyped(`\nQ# ${what}\nrefused: ${step.result.message ?? step.result.error}\n`);
-      else if (step.answer === "ok" && step.name !== "machine.run") machineTyped(`\nQ# ${what}\n`);
+      else if (refused) machineSaid(`\nQ# ${what}\n(not run: ${step.answer})\n`);
+      else if (step.answer === "ok" && typeof step.result?.error === "string") machineSaid(`\nQ# ${what}\nrefused: ${step.result.message ?? step.result.error}\n`);
+      else if (step.answer === "ok" && step.name !== "machine.run") machineSaid(`\nQ# ${what}\n`);
     } else if (step.surface === "view") {
       if (step.phase === "start" && appView) front("app");
     } else if (step.phase === "done" && step.answer === "ok" && ["write_file", "delete_file", "surface.patch"].includes(step.name) && typeof input.path === "string" && !(step.result && typeof step.result.error === "string")) {

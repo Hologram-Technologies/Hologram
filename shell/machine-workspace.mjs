@@ -54,6 +54,9 @@ const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 export function linkWorkspace({ guest, host, every = 2000, fileLimit = 16 * MiB, totalLimit = 64 * MiB, onError = () => {}, admit = async () => true }) {
   // What both sides held after the last pass: path → digest.
   let last = new Map();
+  // The guest's file sizes at the last pass, and how often a pass reads every guest file whatever its size (30 s).
+  let sizes = new Map();
+  const fullEvery = Math.max(1, Math.round(30_000 / every));
   let timer = null;
   let running = null;
   const state = { passes: 0, copiedIn: 0, copiedOut: 0, deleted: 0, skipped: [], outside: [], error: null };
@@ -64,6 +67,8 @@ export function linkWorkspace({ guest, host, every = 2000, fileLimit = 16 * MiB,
 
   async function once() {
     const [inGuest, inHost] = await Promise.all([filesOf((p) => guest.list(p)), filesOf(hostList)]);
+    const full = state.passes % fullEvery === 0;
+    const seen = new Map();
     const skipped = [];
     const outside = new Map();
     // A file of the guest's that would reach the workspace: copied only when admitted; else left in the machine.
@@ -74,6 +79,7 @@ export function linkWorkspace({ guest, host, every = 2000, fileLimit = 16 * MiB,
       return false;
     };
     let total = 0;
+    let reads = 0;
     const paths = [...new Set([...inGuest.keys(), ...inHost.keys(), ...last.keys()])].sort();
     const now = new Map();
     const toHost = new Map();
@@ -81,14 +87,20 @@ export function linkWorkspace({ guest, host, every = 2000, fileLimit = 16 * MiB,
       const gSize = inGuest.get(path);
       const hSize = inHost.get(path);
       if ((gSize ?? 0) > fileLimit || (hSize ?? 0) > fileLimit || total > totalLimit) { skipped.push(path); if (last.has(path)) now.set(path, last.get(path)); continue; }
-      const g = gSize === undefined ? undefined : await guest.read(path);
+      const was = last.get(path);
+      // Reading the guest's files is what costs: every read is a trip into the machine's worker (and, for a page
+      // attached to another page's machine, over a channel). Between full passes a guest file is read only when it is
+      // new or its size changed; one of the same size is taken as it was (a same-size edit is seen at the next full pass).
+      const guestSame = !full && gSize !== undefined && was !== undefined && sizes.get(path) === gSize;
+      const read = gSize === undefined || guestSame ? undefined : (reads++, await guest.read(path));
+      const g = guestSame ? null : read;
       const h = hSize === undefined ? undefined : await host.readFile(path).catch((error) => (error?.code === "fs.absent" ? undefined : Promise.reject(error)));
       total += Math.max(g?.length ?? 0, h?.length ?? 0);
-      const gd = g === undefined ? undefined : digestOf(g);
+      const gd = guestSame ? was : g === undefined ? undefined : digestOf(g);
       const hd = h === undefined ? undefined : digestOf(h);
-      const was = last.get(path);
+      if (gSize !== undefined) seen.set(path, gSize);
       if (g !== undefined && h !== undefined) {
-        if (gd === hd && equal(g, h)) { now.set(path, gd); continue; }
+        if (gd === hd && (g === null || equal(g, h))) { now.set(path, gd); continue; }
         // Changed on one side: that side's. Changed on both, or new on both: the guest's.
         if (gd === was) { await guest.write(path, h); state.copiedIn++; now.set(path, hd); }
         else if (await out(path, g)) now.set(path, gd);
@@ -104,6 +116,8 @@ export function linkWorkspace({ guest, host, every = 2000, fileLimit = 16 * MiB,
     }
     if (toHost.size) await host.writeFiles(toHost);
     last = now;
+    sizes = seen;
+    state.guestReads = (state.guestReads ?? 0) + reads;
     state.passes++;
     state.skipped = skipped.slice(0, 20);
     state.outside = [...outside].slice(0, 20).map(([path, said]) => ({ path, said }));

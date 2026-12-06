@@ -158,6 +158,9 @@ const computerNow = Object.freeze({
   look: async () => (await computerOf()).look(),
   input: async (keys) => (await computerOf()).input(keys),
   type: async (text) => (await computerOf()).type(text),
+  openScreen: () => { computerOf().then((c) => c.openScreen()).catch(() => {}); },
+  closeScreen: () => { state.computer?.closeScreen(); },
+  size: (cols, rows) => { computerOf().then((c) => c.size(cols, rows)).catch(() => {}); },
   console: (listener) => { const off = []; computerOf().then((c) => off.push(c.console(listener))).catch(() => {}); return () => off.forEach((f) => f()); },
   display: () => state.computer?.display() ?? null,
   watch: (f) => { computerWatchers.add(f); return () => computerWatchers.delete(f); },
@@ -168,7 +171,15 @@ const computerNow = Object.freeze({
     const h = await library();
     const own = (await readSettings(h.store, HOME)) ?? { schema: "holospace/agent-settings/1", models: [], privacy: "private", allowed: "write", budget: { perDay: 200000 }, mcp: [], secrets: [] };
     await writeSettings(h.store, HOME, { ...own, machine: yes === true });
+    // Given: it wakes now, so Q's first command finds it ready.
+    if (yes === true) computerNow.warm();
   },
+  /**
+   * Wake ahead of need: when the person gives the machine, and each time they send Q a message while it is given. The
+   * wake runs while the model thinks, so a command Q sends a few seconds later finds a shell (machine.run waits for the
+   * same wake, never starts a second). Nothing happens when the machine is not given or is already awake.
+   */
+  warm: () => { computerNow.given().then((yes) => { if (yes && computerNow.state() === "asleep") computerNow.wake().catch(() => {}); }).catch(() => {}); },
 });
 computerOf().then((c) => {
   state.computer = c;
@@ -640,6 +651,8 @@ async function fromPanel(m) {
       if (state.restoring) { state.timings.restore = performance.now() - state.restoring.t0; if (state.reopened) { state.timings.restoredSinceLoad ??= performance.now(); } state.restoring = null; }
     } else if (m.type === "send") {
       state.sent += 1;
+      // Q may need Linux for this: the person's computer starts waking now, while the model reads the message.
+      computerNow.warm();
       // The person's first message begins the project: from scratch, a new Prism app by init; else the one chosen.
       // (A project begun by the first message is where this visit now is, for back and forward.)
       // A project being opened (a reopened agent) is waited for: what is typed into its conversation is its own.

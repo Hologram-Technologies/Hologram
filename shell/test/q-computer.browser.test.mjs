@@ -166,9 +166,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal((await computer()).state, "asleep", "and nothing was woken for it");
       await page.waitForSelector(".aside-computer .aside-computer-grant[data-given=false]", { timeout: 60_000 });
       assert.equal(await page.textContent(".aside-computer-grant"), `${DESK["computer.notgiven"]}${DESK["computer.give"]}`);
-      assert.equal(await page.textContent(".aside-computer-shared"), DESK["computer.shared"]);
       await page.click(".aside-computer-give");
       await until("the grant to be kept", async () => (await page.getAttribute(".aside-computer-give", "data-given").catch(() => null)) === "true");
+      // Once given, the quiet line says it is shared by the person's agents and not a wall between them.
+      assert.equal(await page.textContent(".aside-computer-shared"), DESK["computer.shared"]);
       gate.given.go();
 
       // ---- given: a command in, stdout, stderr and the exit code out ---------------------------------------------------
@@ -194,8 +195,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // ---- the person takes the computer over: Q's next command is refused ---------------------------------------------
       assert.deepEqual([await page.getAttribute('.aside-hold[data-hold="machine"]', "data-holder"), await page.textContent('.aside-hold[data-hold="machine"] .says')], ["agent", DESK["hold.agent.machine"]]);
       const t0 = Date.now();
-      await page.fill(".aside-computer .aside-line", "echo person-was-here");
-      await page.press(".aside-computer .aside-line", "Enter");
+      // The console is a real terminal (xterm): the person clicks into it and types, keys as they are.
+      await page.waitForSelector('.aside-xterm[data-xterm="ready"]', { timeout: 60_000 });
+      await page.click(".aside-xterm");
+      await page.keyboard.type("echo person-was-here");
+      await page.keyboard.press("Enter");
       await until("the person to hold the computer", async () => (await page.getAttribute('.aside-hold[data-hold="machine"]', "data-holder")) === "person");
       measured.takeOverMs = Date.now() - t0;
       measured.takeOverKernelMs = Math.round((await home(() => globalThis.holospaceHome.timings.takeover)) * 10) / 10;

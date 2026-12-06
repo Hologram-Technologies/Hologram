@@ -44,6 +44,13 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
   let printed = "";
   const watchers = new Set();
   const consoles = new Set();
+  // The person's terminal on the console, when one is open (openScreen): its handle on the machine, and its size.
+  const screen = { wanted: false, handle: null, cols: 0, rows: 0,
+    attach() {
+      if (!machine || this.handle) return;
+      this.handle = machine.terminal(() => {});
+      if (this.cols > 0 && this.rows > 0) this.handle.resize(this.cols, this.rows);
+    } };
   const typists = new Set();
   const timings = {};
   const set = (next, detail = {}) => { state = next; for (const f of watchers) f(next, detail); };
@@ -95,6 +102,10 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     timings.readyMs = Math.round(now() - t0);
     if (!answered) refuse("machine.ready", "the machine's shell did not answer");
     if (!machine.runner && options.tasks !== false) refuse("machine.tasks", "the machine took no task runner: it has no shared folder");
+    // The person's terminal, open before the machine woke, is attached now.
+    // A machine woken from a snapshot does not draw its prompt again; an empty line makes the shell draw it, so the
+    // person's terminal shows a prompt at once (sent as the page's, so it takes nothing from Q or the person).
+    if (screen.wanted) { screen.attach(); machine.agentType?.("\r").catch?.(() => {}); }
     set("awake", { ...timings });
     touch();
     return machine;
@@ -129,6 +140,7 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
         touch();
         return { slept: false, why: error?.code ?? "failed" };
       }
+      screen.handle = null;
       const { label: manifest } = await store.putBlob(done.manifest);
       const { label } = await store.putBlob(enc.encode(JSON.stringify({ schema: SCHEMA, machine: machineLabel, manifest, at: Date.now() })));
       await store.setTag(COMPUTER_TAG, os, label);
@@ -213,8 +225,21 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
       consoles.add(listener);
       return () => consoles.delete(listener);
     },
-    /** The person types at the console: the machine is woken for it, and kept awake. */
-    async type(text) { return using(async (m) => { const handle = m.terminal(() => {}); try { await handle.write(String(text)); } finally { handle.close(); } }); },
+    /**
+     * The person types at the console: the machine is woken for it, and kept awake. With their terminal open (`screen`)
+     * the keys go through it, as a terminal sends them; else through a terminal opened for the keys alone.
+     */
+    async type(text) {
+      if (screen.handle && machine) { touch(); return screen.handle.write(String(text)); }
+      return using(async (m) => { const handle = m.terminal(() => {}); try { await handle.write(String(text)); } finally { handle.close(); } });
+    },
+    /**
+     * The person's terminal (an xterm in the Computer tab) is open: while it is, it answers the shell's questions (where
+     * the cursor is) and its size is the console's. `size(cols, rows)` is told the guest as a terminal tells its tty.
+     */
+    openScreen: () => { screen.wanted = true; screen.attach(); },
+    closeScreen: () => { screen.wanted = false; screen.handle?.close(); screen.handle = null; },
+    size: (cols, rows) => { screen.cols = cols; screen.rows = rows; screen.handle?.resize(cols, rows); },
     /** The display, when the machine has one, for the person's view. */
     display: () => (machine && record?.display ? machine.display : null),
     hasDisplay: () => Boolean(record?.display),

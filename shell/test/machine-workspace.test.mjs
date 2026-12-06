@@ -91,3 +91,23 @@ test("a file the machine writes into a Prism project stays in the machine, refus
   assert.ok(!asked.includes(".hs-tasks/t1.out"));
   assert.equal(dec.decode(g.held.get("app/prism.toml")), "[application]", "the project's own files still reach the machine");
 });
+
+test("between full passes a guest file of the same size is not read again, and an edit on either side still crosses", async () => {
+  const files = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`f${i}.txt`, `file ${i}`]));
+  const { g, h, guest, host } = sides(files, {});
+  let reads = 0;
+  const counted = { ...guest, read: async (p) => { reads++; return guest.read(p); } };
+  const link = linkWorkspace({ guest: counted, host, every: 2000 });
+  link.stop();
+  await link.pass(); // the first pass is a full one: all 50 read and copied out
+  assert.equal(reads, 50);
+  reads = 0;
+  await link.pass(); // nothing changed: no guest file is read
+  assert.equal(reads, 0);
+  g.held.set("f1.txt", new TextEncoder().encode("grown in the guest"));
+  h.held.set("f2.txt", new TextEncoder().encode("edited host"));
+  await link.pass();
+  assert.equal(reads, 1, "only the file whose size changed");
+  assert.equal(h.text()["f1.txt"], "grown in the guest");
+  assert.equal(dec.decode(g.held.get("f2.txt")), "edited host", "a host edit crosses without reading the guest's copy");
+});
