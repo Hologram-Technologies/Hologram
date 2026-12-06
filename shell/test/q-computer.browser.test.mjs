@@ -261,7 +261,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       measured.backing = await home(async () => (await globalThis.holospaceHome.computer.status()).lazy?.store?.backing ?? null);
       const s0 = Date.now();
       await page.click('.aside-computer-act[data-act="sleep"]');
-      await until("the machine asleep", async () => (await computer()).state === "asleep", 1_200_000);
+      await until("the machine asleep", async () => { const c = await computer(); if (c.state === "awake" && c.timings?.sleepError) assert.fail(`the sleep was refused: ${c.timings.sleepError}`); return c.state === "asleep"; }, 1_200_000);
       measured.sleepMs = Date.now() - s0;
       measured.slept = (await computer()).timings.slept;
       assert.ok(measured.slept.pieces > 50_000 && measured.slept.manifestBytes > 0, "the whole machine, named");

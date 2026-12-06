@@ -72,8 +72,7 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     const entry = listed.catalog?.find((m) => m.id === os);
     if (!entry) refuse("machine.os", `the release offers no machine called ${os}`);
     // The hot pack is the worker's to fetch, and only for what the browser's store lacks of it.
-    const parts = await fetchParts(entry.machine, { from: places[0], fetchBytes: across, hot: false });
-    if (parts.catalog) refuse("machine.record", "the catalog names a catalog, not a machine");
+    const parts = await fetchParts(entry.machine, { from: places[0], fetchBytes: across, hot: false });    if (parts.catalog) refuse("machine.record", "the catalog names a catalog, not a machine");
     parts.places = places;
     record = parts.record;
     published = entry.machine;
@@ -112,6 +111,8 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
   /** To sleep: the machine's state kept by label, the worker ended. A machine that cannot sleep is left running. */
   async function sleep({ why = "asked" } = {}) {
     if (waking) await waking.catch(() => {});
+    // Asked while a command runs: it sleeps once that command is done (an idle sleep only comes when none is).
+    for (const until = now() + 600_000; busy > 0 && now() < until; ) await new Promise((r) => setTimeout(r, 200));
     if (state !== "awake" || !machine || busy > 0) return { slept: false, why: state !== "awake" ? state : "busy" };
     if (idle !== null) clearTimeout(idle);
     idle = null;

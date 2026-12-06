@@ -277,7 +277,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       // The person's yes, or taking it back: the tool word's machine class reads it at Q's next step.
       const give = given === null ? null : el("button", { type: "button", class: "aside-computer-give", "data-given": String(given), text: word(given ? "computer.revoke" : "computer.give"), on: { click: async () => { await computer.give?.(!given); paintState(); } } });
       status.dataset.state = now;
-      status.replaceChildren(el("span", { class: "says", text: word(`computer.${now}`, computer.why?.() ?? "") }), act,
+      // One word for the machine's state; a failure in one plain sentence, its technical reason only on hover.
+      const why = computer.why?.() ?? "";
+      status.replaceChildren(el("span", { class: "says", text: word(`computer.${now}`) }),
+        now === "asleep" && why ? el("span", { class: "aside-computer-failed", title: why, text: word("computer.failed") }) : null, act,
         el("p", { class: "aside-computer-shared", text: word("computer.shared") }),
         computer.alone?.() ? el("p", { class: "aside-computer-alone", text: word("computer.alone") }) : null,
         given === null ? null : el("p", { class: "aside-computer-grant", "data-given": String(given), text: word(given ? "computer.given" : "computer.notgiven") }, give));
