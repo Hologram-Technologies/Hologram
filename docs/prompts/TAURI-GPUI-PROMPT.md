@@ -228,6 +228,26 @@ The feedback loop maps onto words Hologram already has:
 
 An adaptation is therefore a model edit that passes `check`, is swapped in live by κ, and is later replaced by its certified projection.
 
+### 4.6 hologram-compute and hologram-live (read 2026-12-06)
+
+**hologram-compute** (Hologram-Technologies/hologram-compute, MIT or Apache-2.0, 0.14.0) has the κ building blocks the live loop needs:
+- `hologram_space::derive_label(domain, inputs)` (`crates/hologram-space/src/substrate.rs:173`) labels a result by the labels of its inputs, the key for memoising any projection step.
+- `GraphMemo` (`crates/hologram-exec/src/session.rs:46-112`) is an LRU from input κ to output κ. Its own benchmarks show an 8-op chain going from 584 µs to 150 ns on a hit.
+- `PieceTree` and `StreamVerifier` (`crates/hologram-space/src/piece.rs`: 1 MiB pieces, each a BLAKE3 subtree) verify bytes against their κ as they arrive, and verify ranges.
+- The OPFS `js_api` store persists by κ across reloads.
+
+It has no cache of compiled WebAssembly modules and no browser WebGPU path.
+
+**hologram-live** (Hologram-Technologies/hologram-live, 1.0.0, MIT or Apache-2.0) is a native daemon with a Tauri desktop app that runs it as a sidecar. It does not project a model into a UI: its "live" is a 600 ms file-watch debounce that recompiles a whole archive, and its LexLean use only checks CLI command names. The daemon conflicts with "no server", so take its disciplines, not its shape:
+- **Last good.** A failed build never replaces the running version (`crates/hologram-application-watch/src/lib.rs:267-298`). That is rule 3 in 6.0.
+- **Prepare once, fresh state per call.** Compile and test-instantiate a guest once, keep the compiled code warm, and give each call a fresh store (`src/holo_component.rs:741-755`).
+- **One origin per surface,** derived from κ and position, with GET and HEAD only, a strict CSP and `nosniff` (`apps/desktop/src-tauri/src/view_surface.rs:574-622`, `src/holo_view_provider.rs:109-114`). This is the pattern for step 2a's asset protocol.
+- **One bounded intent channel** from a view to its model: versioned, size-capped, unknown fields refused (`crates/hologram-view-surface/src/lib.rs:8-56`). In Hologram, the caps are declared in the model.
+- **Honest labels.** `x-hologram-stream: native|emulated` and a typed `LIVE_CAPABILITY_MISSING` instead of a simulated result. These match 6.0 rule 6 and the refusals by name.
+- **An agent front door.** Every page has a machine-readable twin (`.md` or `.json`), and `/.well-known/agent-card.json` names the MCP endpoint. In Hologram, the twin of a surface is its κ-named snapshot, generated from the model.
+
+Its `docs/PRISMPM_PERFORMANCE_REPORT.md` figures ("13.2 ns dispatch", "75% DRAM reduction") are not backed by its measuring script. Do not cite them.
+
 ## 5. The idea in one paragraph
 
 An app is a model with two roots: `step : State × Event → State × List Effect` and `view : State → Surface`. One model gives two projections, which carry the same κ-named semantics:
@@ -573,6 +593,11 @@ Edit a model, see Hologram change in place. Its decisions are certified Rust. St
 
 **Step 1c: Live projection in the tab.**
 - Files: `shell/projection.mjs` (new: make κ_live from a model edit, open, swap by κ, mark the tier), `shell/projection-worker.mjs`, tests in three engines.
+- Make it instant (4.6):
+  - **Compile the evaluator once.** It is one fixed module (κ `blake3:24e68c12…`) whatever the model, so compile it once per tab and keep it. Each edit only writes the new program into a fresh instance's memory. Hold this to `linkGuest`'s bytes by `guestAgrees`; κ_live stays the label of the linked bytes.
+  - **Coalesce per frame.** Edits arriving within one animation frame make one projection, not one per keystroke, and there is no fixed debounce.
+  - **Memoise by κ.** A projection step's result is kept under `derive_label(step, κ of its inputs)`, as `GraphMemo` does. An edit then recomputes only what its κ changed, and a reload starts warm from the OPFS store.
+  - **Last good.** An edit that fails stays in the editor with its diagnostic, and the running projection is untouched.
 - Done means:
   - editing a surface model in Hologram's editor shows the change in the running app within the frame budget in section 9, in all three engines;
   - every answer carries its tier;
