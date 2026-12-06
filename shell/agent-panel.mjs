@@ -15,6 +15,7 @@ import { githubTarget } from "./prism-github.mjs";
 import { BRIDGE_PORT } from "./agent-bridge.mjs";
 import { renderSurface } from "./surface-render.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
+import { LOCAL_CHAT } from "./agent-local-chat.mjs";
 import { labelOf } from "./store.mjs";
 export { secrets as secretsOf } from "./agent-secrets.mjs";
 export { bridgeLink } from "./agent-bridge.mjs";
@@ -30,7 +31,14 @@ export const PROVIDERS = Object.freeze({
   openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
   gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
   featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] },
+  // The model that runs in this tab (agent-local-chat.mjs): no key, no host; granting it is the yes to fetch it once.
+  local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model] },
 });
+/** The provider whose key this plainly is, by the prefix each writes its keys with, or null where it is not plain. */
+const KEY_PREFIXES = Object.freeze([["anthropic", /^sk-ant-/], ["featherless", /^rc_[0-9a-f]{16,}$/], ["gemini", /^AIza/], ["openai", /^sk-proj-/]]);
+export const keyOwner = (key) => KEY_PREFIXES.find(([, shape]) => shape.test(String(key).trim()))?.[0] ?? null;
+/** The providers a key is sealed for: every one but the model in the tab, which needs none. */
+export const KEYED = Object.freeze(Object.keys(PROVIDERS).filter((name) => !PROVIDERS[name].local));
 const CLASSES = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 /** Cursor's run modes, by the names the exec word takes (agent-grants.mjs holds the setting to these four). */
 const RUN_MODES = [["ask", "only when you say Run"], ["allowlist", "at once when listed below; else ask"], ["auto", "at once while off the network; else ask"], ["everything", "at once, always"]];
@@ -69,10 +77,11 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   const value = (id) => $(id)?.value ?? "";
   const status = el("p", { id: "agent-status", role: "status" });
   const tell = (text) => { status.textContent = text; };
-  const save = async (next, said) => {
+  let keeping = Promise.resolve(); // the settings' writes, one after another
+  const save = async (next, said, { repaint = true } = {}) => {
     // The plugins' records are the registry's (it writes them as each is added or removed): a save here keeps them.
     if (plugins) next = { ...next, plugins: plugins.records().map((r) => ({ label: r.label, name: r.name, consent: true })) };
-    try { await writeSettings(store, space, next); settings = next; tell(said); paint(); } catch (error) { tell(`Not saved: ${error?.message ?? error}`); }
+    try { await writeSettings(store, space, next); settings = next; tell(said); if (repaint) paint(); } catch (error) { tell(`Not saved: ${error?.message ?? error}`); }
   };
   const keyList = el("ul", { id: "agent-keys" });
   const modelList = el("ul", { id: "agent-models" });
@@ -112,6 +121,8 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
     $("agent-model-id")?.setAttribute("placeholder", p.models[0] ?? "model name");
     if ((settings.secrets ?? []).includes(value("agent-model-provider")) && $("agent-model-key")) $("agent-model-key").value = value("agent-model-provider");
+    // The model in the tab is one model, with no key and no provider class to choose.
+    if (p.local && $("agent-model-id")) $("agent-model-id").value = p.models[0];
   };
 
   const submit = {
@@ -122,6 +133,11 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       const typed = value("agent-key-value");
       $("agent-key-value").value = ""; // the key leaves the page's field at once, whatever happens next
       if (!typed) return tell("Not kept: no key was typed.");
+      // A key that is plainly another provider's (each writes its keys with a prefix of its own) is not sealed for this
+      // one, where it would be sent to the wrong host and never work. Found in the built-in browser: a Featherless key
+      // pasted while the form still said Anthropic was sealed as "anthropic".
+      const owner = keyOwner(typed);
+      if (owner && owner !== provider) return tell(`Not kept: that looks like a ${PROVIDERS[owner].label} key, and the provider chosen is ${p.label}. Choose ${PROVIDERS[owner].label} and paste it again.`);
       try {
         await secrets.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed });
         // The model form turns to the provider just keyed, so its models are offered next.
@@ -132,6 +148,12 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     // Models: which may be called, through which key, at which provider class.
     "agent-model-form": async () => {
       const model = value("agent-model-id").trim();
+      if (PROVIDERS[value("agent-model-provider")]?.local) {
+        const others = settings.models.filter((m) => m.model !== LOCAL_CHAT.model);
+        await save({ ...settings, models: [{ model: LOCAL_CHAT.model, provider: "local", secret: null, providerClass: "local" }, ...others] }, `${LOCAL_CHAT.name} runs in this tab: its ${Math.round(LOCAL_CHAT.size / 1e6)} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.`);
+        $("agent-model-id").value = "";
+        return;
+      }
       if (!model || !value("agent-model-key")) return tell("Not granted: a model needs its name and a key.");
       const others = settings.models.filter((m) => m.model !== model);
       await save({ ...settings, models: [...others, { model, provider: value("agent-model-provider"), secret: value("agent-model-key"), providerClass: value("agent-model-class") }] }, `${model} may be called in this holospace.`);
@@ -226,11 +248,22 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     const answer = submit[event.target?.id];
     if (!answer) return; // a form this module drew itself (the bridge's) answers its own
     event.preventDefault();
-    answer();
+    // In turn with the choices kept as they are made (change, below).
+    keeping = keeping.then(() => answer()).catch(() => {});
   });
   root.addEventListener("change", (event) => {
     if (event.target?.id === "agent-key-provider") $("agent-key-name")?.setAttribute("placeholder", event.target.value);
     if (event.target?.id === "agent-model-provider") offer();
+    // A choice of how the agent works (what it may do, how its commands run, where the person's code may go) is kept
+    // when it is made, as a settings screen keeps a choice. Before, it waited for a Save beside the daily budget, and
+    // in the built-in browser a person chose "open", went on to another form, and the choice was never kept.
+    // Only that choice is kept, over the settings as they are when it is written (one write after another), so a
+    // half-typed field beside it is not, and a Save pressed meanwhile is not undone.
+    const field = { "agent-privacy": "privacy", "agent-allowed": "allowed", "agent-run-mode": "runMode", "agent-self-improve": "selfImprove" }[event.target?.id];
+    if (field) {
+      const chosen = field === "selfImprove" ? event.target.value === "on" : event.target.value;
+      keeping = keeping.then(() => save({ ...settings, [field]: chosen }, "Saved.", { repaint: false })).catch(() => {});
+    }
   });
 
   function paint() {
@@ -251,7 +284,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       if (nextKey && held.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
       nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
-    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
+    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: m.provider === "local" ? `${m.model} (in this tab, no key, nothing leaves this device)` : `${m.model} (${PROVIDERS[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
     const set = (id, v) => { if ($(id)) $(id).value = v; };
     set("agent-ipfs-api", settings.publish?.ipfs ?? "");
     ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : settings.publish?.github ? `share publishes to github:${settings.publish.github}.` : "share hands the holo over as a file: nowhere to publish is named.";

@@ -43,8 +43,8 @@ test("chat answers about the named files, and the turn is kept by its κ", async
   const { s, sent } = await world([textReply("Moves are legal on empty squares.")]);
   const out = await s.chat("When is a move legal?", { files: ["app/src/Game.lex.tex", ".env"] });
   assert.equal(out.answer, "Moves are legal on empty squares.");
-  assert.ok(sent[0].system[0].text.includes("square is empty"));
-  assert.deepEqual(sent[0].system[0].cache_control, { type: "ephemeral" }, "the system prefix is a cache breakpoint");
+  assert.ok(sent[0].system.at(-1).text.includes("square is empty"), "the pack is the last system block");
+  assert.ok(sent[0].system.every((b) => b.cache_control?.type === "ephemeral"), "each system block is a cache breakpoint");
   assert.deepEqual(out.refused.map((r) => r.name), [".env"]);
   assert.equal((await s.transcript.read()).at(-1).label, out.turn);
 });
@@ -152,4 +152,25 @@ test("a local holospace's Tab runs on the pinned local model, with nothing sent;
   await assert.rejects(make(false).complete({ path: "a.js", prefix: "const other = ", suffix: "\n" }), (e) => e.answer === "refuse");
   assert.equal(asked, 1, "unpinned weights never ran");
   assert.equal(sent.length, 0);
+});
+
+// A session that began with no model granted (a project opened before the person granted one): Auto takes the first
+// model granted since, read when the message is sent. Before, the grant was not seen until the project opened again.
+test("a model granted after the session began is the one Auto calls", async () => {
+  const sent = [];
+  const fetch = async (url, init) => { sent.push(JSON.parse(dec.decode(init.body))); return new Response(textReply("Granted and answering."), { status: 200 }); };
+  const vault = createVault({ kernels, storage: memoryStorage(), fetch });
+  await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
+  const live = createVfs();
+  live.fs.mkdir("/workspace/app", { recursive: true });
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "s9" });
+  const granted = [];
+  const s = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), model: { provider: null, grant: null }, session: "s9", settings: { allowed: "read", budget: { left: 1e9 }, modelsNow: async () => granted } });
+  await assert.rejects(s.chat("Hello?"), (e) => e.code === "agent.model" && /No model is granted yet/.test(e.message));
+  granted.push({ model: "claude-opus-5-5", provider: "anthropic", secret: "anthropic", providerClass: "standard" });
+  const out = await s.chat("Hello?");
+  assert.equal(out.answer, "Granted and answering.");
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].model, "claude-opus-5-5");
 });

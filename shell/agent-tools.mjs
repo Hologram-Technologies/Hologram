@@ -281,9 +281,12 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(input).map(quote).join(" ");
       // A verb run in its project folder leaves the shell where it was: the next call's paths are the workspace's.
-      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
+      const { status, out, err } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {});
       const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
+      // What the verb said on its error stream is part of its answer: a refusal that printed nothing on its output
+      // (a holo it could not read, a path that is not there) was a status with no words, and an agent had no next call.
+      const said = typeof err === "string" ? err : dec.decode(err ?? new Uint8Array());
       let report = null; try { report = JSON.parse(text); } catch { /* not --json */ }
       // A refusal that teaches: what LexLean's own `explain` says of each of its codes in the report, in this one
       // result, so an agent that has never seen LexLean does not need a second call to learn what a code means.
@@ -293,7 +296,23 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         const said = await exec(`explain --json ${codes.map(quote).join(" ")}`).catch(() => null);
         try { explanations = JSON.parse(typeof said?.out === "string" ? said.out : dec.decode(said?.out ?? new Uint8Array())).explanations ?? null; } catch { /* the report stands without them */ }
       }
-      return { status, ...(report ? { report } : { output: text.slice(0, 65536) }), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
+      // Where each theorem Lean's kernel did not prove is stated. prism-code's report names such a theorem and gives it
+      // no file or line (its members are prism-code's own, held equal to npx's), so the place is found here, in the
+      // branch's own modules, and handed over beside the report: an agent told only a name had to search for it.
+      const unproved = (report?.diagnostics ?? []).filter((d) => d?.code === "proof.rejected" && !d.file && typeof d.message === "string").map((d) => d.message.split(":")[0].trim().split(".").pop()).filter((n) => /^[A-Za-z_][\w']*$/.test(n));
+      const places = [];
+      if (unproved.length) {
+        const dir = rel(input.dir ?? "").replace(/^\.$/, "").replace(/\/+$/, "");
+        for (const [path, bytes] of filesOf(branch.vfs, root)) {
+          if (!path.endsWith(".lex.tex") || path.split("/").includes(".prism") || (dir !== "" && !path.startsWith(`${dir}/`))) continue;
+          const lines = (typeof bytes === "string" ? bytes : dec.decode(bytes)).split("\n");
+          for (const theorem of unproved) {
+            const at = lines.findIndex((line, i) => line.trim() === `name: ${theorem},` && /^\s*theorem\{\s*$/.test(lines[i - 1] ?? ""));
+            if (at >= 0) places.push({ theorem, file: path, line: at + 1, column: lines[at].indexOf("name:") + 1 });
+          }
+        }
+      }
+      return { status, ...(report ? { report } : { output: (text + said).slice(0, 65536) }), ...(report && said.trim() ? { stderr: said.slice(0, 8000) } : {}), ...(places.length ? { places } : {}), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
     }
     return { error: "no such tool" };
   }

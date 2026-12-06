@@ -296,3 +296,13 @@ The gate, against what it asked:
 5. First bench numbers against the Phase 1 baseline: the table under "Phase 2: the same steps, with Node in the tab" above. Holospace is ahead on every step in every engine.
 
 Items 1 to 7 are in, with these left open and carried to Phase 3: https and `egress` (refused, not guessed); `2>` and `2>&1`; pnpm's and yarn's own lockfiles; git history and push; the preview zone's domain (D2); the synchronous `child_process` forms; prerelease order in HK-19.
+
+### Phase 2: the Linux bar (2026-12-02)
+
+Phase 2's browser tests run in Playwright's Linux image (`mcr.microsoft.com/playwright:v1.56.1-noble`), in Chromium, Firefox and WebKit: `node.browser`, `tutorial.browser`, `vite.browser`, `preview.browser`, `sdk.browser`, `install.browser` and `terminal.browser` all pass (33 tests); `github.browser` needs `GITHUB_WITNESS=1` and was not run. The tutorial there: `npm install` 8.4 / 11.3 / 4.7 s, start to server-ready 0.62 / 0.47 / 1.11 s, nodemon's restart 0.21 / 0.32 / 0.41 s.
+
+Vite React in WebKit, closed as not met, passes on Linux: install 11.4 s, server-ready 2.2 s, first render 3.1 s, an edit to the refreshed component with its state kept 90 ms. The abort is of Playwright's WebKit for Windows alone, so `vite.browser.test.mjs` now marks it to do only there. Safari on macOS is still to be run (Phase 3).
+
+## Phase 3 progress (2026-12-05)
+
+The starter suite in three engines (`shell/test/starters.browser.test.mjs`, under project.html's page policy; one Windows desktop): 34 of 57 pass. All five servers (Express, Fastify, Hono, Koa, NestJS) pass in all three; the Vite family passes in Chromium and Firefox but for Preact; SvelteKit in all three; React Router in Firefox and WebKit. Not yet in any engine: Astro, Nuxt, Next.js, Qwik, Angular, and Vite Preact; in WebKit on Windows also Vite vanilla, Svelte, Solid and Lit, whose builds go through esbuild-wasm, which aborts there as above. Prisma with SQLite, the twentieth, is not yet in the suite.

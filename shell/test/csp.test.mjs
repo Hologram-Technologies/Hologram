@@ -15,7 +15,7 @@ import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const text = (path) => readFile(join(root, path), "utf8");
-const SHELL_PAGES = ["console.html", "space.html", "project.html", "agents.html"];
+const SHELL_PAGES = ["agent.html", "console.html", "space.html", "project.html", "agents.html"];
 
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
@@ -54,7 +54,7 @@ function policyOf(html) {
 
 test("every page the site publishes opens its head with its policy", async () => {
   const pages = await publishedPages();
-  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agents-panel.html", "agents.html", "console.html", "index.html", "project.html", "space.html", "view.html"]);
+  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agent.html", "agents-panel.html", "agents.html", "console.html", "index.html", "project.html", "space.html", "view.html"]);
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);
@@ -117,8 +117,12 @@ test("agents.html: the agent-first home reaches the person's model provider and 
   // made from held bytes. The provider and the toolchain's κ folder are any HTTPS host the person's grants and the pin
   // name; the kernels decide which (HK-23), the policy only bounds it. ws://127.0.0.1 is the bridge to an outside agent.
   assert.deepEqual(d["script-src"], ["'self'", "blob:", "'wasm-unsafe-eval'"]);
-  assert.deepEqual(d["connect-src"], ["'self'", "https:", "ws://127.0.0.1:*"]);
-  assert.deepEqual(d["frame-src"], ["'self'"], "the chat panel's page, and nothing of another origin");
+  // blob: is the page's own: the model in the tab is handed to its engine as a blob address it reads with fetch
+  // (agent-local-chat.mjs); without it the 1 GB download ended in "Failed to fetch" (found in the built-in browser).
+  assert.deepEqual(d["connect-src"], ["'self'", "blob:", "https:", "ws://127.0.0.1:*"]);
+  // https: is the Browser tab's live view: a web page shown as Chrome draws it, in a sandboxed frame that cannot reach
+  // the page or navigate it (agents-aside.mjs); 'self' is the chat panel's page.
+  assert.deepEqual(d["frame-src"], ["'self'", "https:"], "the chat panel's page, and a web page shown live");
   assert.deepEqual(d["worker-src"], ["'self'", "blob:"]);
   assert.deepEqual(d["img-src"], ["'self'", "data:"]);
   assert.deepEqual(d["form-action"], ["'none'"]);
@@ -168,7 +172,8 @@ test("space.html: the frame, the containers, the IDE and the players, and nothin
   // An app's bytes, its proofs and its source come from wherever its link says it is published (any https address, or
   // a store on GitHub), so https: as a scheme; and the origins the frame checks for by name before it uses them.
   const connect = d["connect-src"];
-  assert.deepEqual(connect.slice(0, 2), ["'self'", "https:"]);
+  // blob: is the page's own, for the models in the tab, read by their engine through a blob address (agent-local.mjs).
+  assert.deepEqual(connect.slice(0, 3), ["'self'", "blob:", "https:"]);
   for (const origin of ["https://registry.uor.foundation", "https://prism-unsplash.trinity-03d.workers.dev"]) assert.ok(connect.includes(origin), origin);
   // The relay is listened to by server-sent events over https: no wss: source is in the policy, for any host.
   assert.ok(!connect.some((source) => source.startsWith("wss:")), "no secure socket source");

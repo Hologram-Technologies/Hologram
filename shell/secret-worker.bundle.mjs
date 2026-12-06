@@ -9433,8 +9433,13 @@ var WORDS = Object.freeze({
   curate: "curate",
   source: "source",
   door: "door",
+  account: "account",
+  arrive: "arrive",
   extend: "extend",
   improve: "improve",
+  roster: "roster",
+  hold: "hold",
+  budget: "budget",
   peer: "peer",
   carry: "carry",
   serve: "serve",
@@ -9573,6 +9578,10 @@ var FIELDS = Object.freeze({
   door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
   extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
   improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+  roster: ["action", "principal", "target", "name", "reach", "consent"],
+  hold: ["holder", "event", "principal"],
+  account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
+  arrive: ["party", "proof", "revoked", "scope", "consent"],
   voice: ["principal", "action", "engine", "privacy", "consent"],
   turn: ["state", "event"],
   relay: ["step", "mark", "waiting", "text"],
@@ -9582,7 +9591,7 @@ var FIELDS = Object.freeze({
   end: ["quiet", "sounds"],
   manner: ["cue", "loaded"]
 });
-var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
 var WORD = /^[a-z]+$/;
 var refuse3 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });

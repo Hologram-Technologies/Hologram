@@ -11,7 +11,22 @@
 import { ask } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { openPieces } from "./agent-pieces.mjs";
+import { prefixStates } from "./agent-prefix.mjs";
 import { labelOf } from "./store.mjs";
+import { scriptURL } from "./trusted-types.mjs";
+
+/**
+ * `work()` with every Worker it starts given its address through the page's Trusted Types policy (trusted-types.mjs:
+ * this origin, or a blob: it made, and nothing else). wllama starts its worker from a blob it makes of its own verified
+ * module, with a plain string, which a page that requires Trusted Types refuses ("This document requires
+ * 'TrustedScriptURL' assignment": found in the built-in browser). Only for the length of `work`.
+ */
+export async function withTrustedWorkers(work) {
+  const Plain = globalThis.Worker;
+  if (typeof Plain !== "function" || !globalThis.trustedTypes) return work();
+  globalThis.Worker = class extends Plain { constructor(url, options) { super(scriptURL(url), options); } };
+  try { return await work(); } finally { globalThis.Worker = Plain; }
+}
 
 const HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-GGUF/resolve/01c1b8072277dfbfd0d051ec95b7a43bb23d2f6a/";
 const NPM = ["https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/", "https://unpkg.com/@wllama/wllama@4.0.0/esm/"];
@@ -78,7 +93,7 @@ export async function openPinned({ kernels, store, fetch = globalThis.fetch, app
  * label, written once and checked by its size after (a browser may keep a large Blob in temporary storage it cannot
  * read back); a Blob of the bytes where there is no OPFS.
  */
-async function modelFile(bytes, label) {
+export async function modelFile(bytes, label) {
   const root = await globalThis.navigator?.storage?.getDirectory?.().catch(() => null);
   if (!root) return new Blob([bytes]);
   try {
@@ -108,7 +123,7 @@ const CANARY = Object.freeze({ prefix: "def is_legal(board, square):\n    \"\"\"
 const webkit = () => /AppleWebKit/.test(globalThis.navigator?.userAgent ?? "") && !/Chrome|Chromium|Edg|Firefox/.test(globalThis.navigator?.userAgent ?? "");
 export const threadsHere = () => (globalThis.crossOriginIsolated === true && !webkit() ? Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)) : 1);
 
-export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, approval = false, tables = "models/", threads = threadsHere(), context = 2048 }) {
+export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, approval = false, tables = "models/", threads = threadsHere(), context = 2048, memo = null }) {
   const got = await openPinned({ kernels, store, fetch, approval, model: LOCAL_TAB, tables });
   if (got.answer !== "run") return got;
   const moduleUrl = URL.createObjectURL(new Blob([got.bytes.module], { type: "text/javascript" }));
@@ -128,13 +143,16 @@ export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, a
   }
   const file = await modelFile(got.bytes.model, LOCAL_TAB.files.model.label);
   const load = async (gpu) => {
-    const w = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
-    w.setCompat(compatUrl ? { wasm: compatUrl } : null);
-    await w.loadModel([file], { n_ctx: context, n_threads: threads, ...(gpu ? {} : { n_gpu_layers: 0 }) });
+    const w = await withTrustedWorkers(async () => {
+      const made = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, cacheManager: none, modelManager: { cacheManager: none } });
+      made.setCompat(compatUrl ? { wasm: compatUrl } : null);
+      await made.loadModel([file], { n_ctx: context, n_threads: threads, ...(gpu ? {} : { n_gpu_layers: 0 }) });
+      return made;
+    });
     return w;
   };
-  const completeWith = (w) => async ({ prefix, suffix = "", maxTokens = 32 }) => {
-    const prompt = `<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
+  // `prompt`, when given, is sent as it is (a prefix the engine may hold already, then what follows it).
+  const completeWith = (w) => async ({ prefix, suffix = "", maxTokens = 32, prompt = `<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>` }) => {
     const t = performance.now();
     let first = null, text = "", tokens = 0;
     await w.createCompletion({ prompt, max_tokens: maxTokens, temperature: 0, stream: true, onData: (chunk) => { first ??= performance.now() - t; tokens += 1; text += chunk?.choices?.[0]?.text ?? ""; } });
@@ -150,5 +168,11 @@ export async function openLocalTab({ kernels, store, fetch = globalThis.fetch, a
   if (gpu && !onGpu) { await wllama.exit(); wllama = await load(false); }
   const stats = { loadMs: performance.now() - t0, threads, gpu: onGpu, canary, compat: compatUrl !== null };
   const complete = completeWith(wllama);
-  return { answer: "run", size: got.size, engine: { complete, stats, exit: async () => { await wllama.exit(); URL.revokeObjectURL(wasmUrl); } } };
+  // A prefix's KV state, kept by κ (agent-prefix.mjs): `ready(text)` makes the engine's slot hold `text` read,
+  // restoring a kept state when the memo word allows it. Only with a memo to decide by.
+  const kv = memo ? prefixStates({ store, memo, engine: LOCAL_TAB.files.wasm.label, model: LOCAL_TAB.files.model.label,
+    prime: (text) => wllama.createCompletion({ prompt: text, max_tokens: 1, temperature: 0 }),
+    save: async () => new Uint8Array(await wllama.saveSlotState(0)),
+    restore: (bytes) => wllama.restoreSlotState(bytes, 0) }) : null;
+  return { answer: "run", size: got.size, engine: { complete, stats, ...(kv ? { ready: kv.ready, kv: kv.stats } : {}), exit: async () => { await wllama.exit(); URL.revokeObjectURL(wasmUrl); } } };
 }

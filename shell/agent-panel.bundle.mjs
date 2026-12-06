@@ -586,6 +586,10 @@ var init_agent_kernel = __esm({
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
       improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      roster: ["action", "principal", "target", "name", "reach", "consent"],
+      hold: ["holder", "event", "principal"],
+      account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
+      arrive: ["party", "proof", "revoked", "scope", "consent"],
       voice: ["principal", "action", "engine", "privacy", "consent"],
       turn: ["state", "event"],
       relay: ["step", "mark", "waiting", "text"],
@@ -595,7 +599,7 @@ var init_agent_kernel = __esm({
       end: ["quiet", "sounds"],
       manner: ["cue", "loaded"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
     WORD = /^[a-z]+$/;
     refuse = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -670,6 +674,7 @@ __export(agent_providers_exports, {
   openaiMessages: () => openaiMessages,
   requestBytes: () => requestBytes,
   sse: () => sse,
+  systemParts: () => systemParts,
   wireName: () => wireName
 });
 async function* sse(body) {
@@ -710,13 +715,13 @@ function openaiMessages(system, messages) {
   }
   return out;
 }
-function openaiCompatible({ base = "https://api.openai.com", host = new URL(base).host } = {}) {
+function openaiCompatible({ base = "https://api.openai.com", host = new URL(base).host, cacheKey = host === "api.openai.com" } = {}) {
   return Object.freeze({
     name: "openai-compatible",
     host,
     header: "authorization",
     prefix: "Bearer ",
-    request({ model, system = "", messages, tools = [], maxTokens = 16e3 }) {
+    request({ model, system = "", messages, tools = [], maxTokens = 16e3, prefix }) {
       return {
         url: `${base.replace(/\/$/, "")}/v1/chat/completions`,
         headers: { "content-type": "application/json" },
@@ -725,7 +730,8 @@ function openaiCompatible({ base = "https://api.openai.com", host = new URL(base
           stream: true,
           max_completion_tokens: maxTokens,
           stream_options: { include_usage: true },
-          messages: openaiMessages(system, messages),
+          ...cacheKey && /^blake3:[0-9a-f]{64}$/.test(prefix ?? "") ? { prompt_cache_key: prefix.slice(7) } : {},
+          messages: openaiMessages(systemText(system), messages),
           ...tools.length ? { tools: tools.map((t) => ({ type: "function", function: { name: wireName(t.name), description: t.description, parameters: t.schema } })) } : {}
         }
       };
@@ -736,7 +742,7 @@ function openaiCompatible({ base = "https://api.openai.com", host = new URL(base
         if (data === "[DONE]") break;
         const m = parse(data);
         if (!m) continue;
-        if (m.usage) yield { type: "usage", input: m.usage.prompt_tokens ?? 0, output: m.usage.completion_tokens ?? 0 };
+        if (m.usage) yield { type: "usage", input: m.usage.prompt_tokens ?? 0, output: m.usage.completion_tokens ?? 0, cached: m.usage.prompt_tokens_details?.cached_tokens ?? 0 };
         const choice = m.choices?.[0];
         if (!choice) continue;
         if (choice.delta?.content) yield { type: "text", text: choice.delta.content };
@@ -771,7 +777,7 @@ function geminiContents(messages) {
   }
   return out;
 }
-var enc3, dec3, refuse2, wireName, holoName, parse, blocksOf, textOfBlocks, resultText, IMAGE_TYPES, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
+var enc3, dec3, refuse2, wireName, holoName, parse, blocksOf, textOfBlocks, resultText, IMAGE_TYPES, systemParts, systemText, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
 var init_agent_providers = __esm({
   "agent-providers.mjs"() {
     enc3 = new TextEncoder();
@@ -792,6 +798,8 @@ var init_agent_providers = __esm({
     textOfBlocks = (blocks) => blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
     resultText = (content) => typeof content === "string" ? content : JSON.stringify(content);
     IMAGE_TYPES = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+    systemParts = (system) => (Array.isArray(system) ? system : [system]).map((t) => String(t ?? "")).filter(Boolean);
+    systemText = (system) => systemParts(system).join("\n\n");
     isImage = (b) => b.type === "image" && IMAGE_TYPES.has(b.media) && typeof b.data === "string";
     anthropic = Object.freeze({
       name: "anthropic",
@@ -807,7 +815,7 @@ var init_agent_providers = __esm({
         return {
           url: "https://api.anthropic.com/v1/messages",
           headers: { "content-type": "application/json", "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
-          body: { model, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList } : {}, ...system ? { system: [{ type: "text", text: system, cache_control: cache }] } : {}, messages: wire }
+          body: { model, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList } : {}, ...systemParts(system).length ? { system: systemParts(system).map((text) => ({ type: "text", text, cache_control: cache })) } : {}, messages: wire }
         };
       },
       async *events(body) {
@@ -815,7 +823,7 @@ var init_agent_providers = __esm({
         for await (const { data } of sse(body)) {
           const m = parse(data);
           if (!m) continue;
-          if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0) };
+          if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0), cached: m.message.usage.cache_read_input_tokens ?? 0 };
           else if (m.type === "content_block_start") blocks.set(m.index, { ...m.content_block, json: "" });
           else if (m.type === "content_block_delta") {
             if (m.delta?.type === "text_delta") yield { type: "text", text: m.delta.text };
@@ -841,7 +849,7 @@ var init_agent_providers = __esm({
           url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
           headers: { "content-type": "application/json" },
           body: {
-            ...system ? { systemInstruction: { parts: [{ text: system }] } } : {},
+            ...systemText(system) ? { systemInstruction: { parts: [{ text: systemText(system) }] } } : {},
             generationConfig: { maxOutputTokens: maxTokens },
             contents: geminiContents(messages),
             ...tools.length ? { tools: [{ functionDeclarations: tools.map((t) => ({ name: wireName(t.name), description: t.description, parameters: t.schema })) }] } : {}
@@ -856,13 +864,24 @@ var init_agent_providers = __esm({
             if (typeof part.text === "string") yield { type: "text", text: part.text };
             if (part.functionCall) yield { type: "tool", id: `g${++geminiCall}`, name: holoName(part.functionCall.name), input: part.functionCall.args ?? {} };
           }
-          if (m.usageMetadata) yield { type: "usage", input: m.usageMetadata.promptTokenCount ?? 0, output: m.usageMetadata.candidatesTokenCount ?? 0 };
+          if (m.usageMetadata) yield { type: "usage", input: m.usageMetadata.promptTokenCount ?? 0, output: m.usageMetadata.candidatesTokenCount ?? 0, cached: m.usageMetadata.cachedContentTokenCount ?? 0 };
           if (m.candidates?.[0]?.finishReason) yield { type: "stop", reason: m.candidates[0].finishReason };
         }
       }
     });
     featherless = Object.freeze({ ...openaiCompatible({ base: "https://api.featherless.ai" }), name: "featherless" });
     requestBytes = (request) => enc3.encode(JSON.stringify(request.body));
+  }
+});
+
+// agent-pieces.mjs
+var PIECE, enc4;
+var init_agent_pieces = __esm({
+  "agent-pieces.mjs"() {
+    init_agent_context();
+    init_store();
+    PIECE = 1 << 20;
+    enc4 = new TextEncoder();
   }
 });
 
@@ -886,10 +905,10 @@ var init_prism_github = __esm({
 });
 
 // vfs.mjs
-var enc6;
+var enc9;
 var init_vfs = __esm({
   "vfs.mjs"() {
-    enc6 = new TextEncoder();
+    enc9 = new TextEncoder();
   }
 });
 
@@ -920,7 +939,7 @@ var init_source_kind = __esm({
 });
 
 // agent-branch.mjs
-var enc7, dec5;
+var enc10, dec6;
 var init_agent_branch = __esm({
   "agent-branch.mjs"() {
     init_vfs();
@@ -930,18 +949,18 @@ var init_agent_branch = __esm({
     init_door();
     init_source_kind();
     init_source_kind();
-    enc7 = new TextEncoder();
-    dec5 = new TextDecoder();
+    enc10 = new TextEncoder();
+    dec6 = new TextDecoder();
   }
 });
 
 // agent-embed.mjs
-var enc9;
+var enc12;
 var init_agent_embed = __esm({
   "agent-embed.mjs"() {
     init_agent_context();
     init_store();
-    enc9 = new TextEncoder();
+    enc12 = new TextEncoder();
   }
 });
 
@@ -6558,7 +6577,7 @@ var init_verify = __esm({
       function inspectionOfV5(bytes, facts, checks) {
         const status = (id) => checks.find((c) => c.id === id)?.status === "pass";
         const v6 = facts.holoVersion === 6;
-        const kappaOf = (payload) => v6 ? digestsOf2(payload) : { sha256: sha256Hex2(payload) };
+        const kappaOf2 = (payload) => v6 ? digestsOf2(payload) : { sha256: sha256Hex2(payload) };
         const labelFor = (payload) => v6 ? `blake3:${blake3Hex2(payload)}` : `sha256:${sha256Hex2(payload)}`;
         const objectOf = (role) => facts.sections.find((s) => s.role === role);
         const sections = facts.sections.map((s) => ({
@@ -6568,7 +6587,7 @@ var init_verify = __esm({
           role: s.role,
           offset: s.offset,
           length: s.length,
-          digest: kappaOf(s.payload),
+          digest: kappaOf2(s.payload),
           label: labelFor(s.payload)
         }));
         const { manifest, provenance, modelDocument } = facts.documents;
@@ -6586,7 +6605,7 @@ var init_verify = __esm({
           physical_version: facts.holoVersion,
           flags: 0,
           size: bytes.length,
-          digest: kappaOf(bytes),
+          digest: kappaOf2(bytes),
           footer: facts.footer.stored,
           sections,
           manifest: manifest ? { uri: manifest.schema, labels: { capability_set: labelOf3("capabilities"), guest: labelOf3("guest"), view: labelOf3("view") }, ...MANIFEST_SUFFIX_FIELDS2 } : null,
@@ -6604,7 +6623,7 @@ var init_verify = __esm({
               response: orNull(application.response_maximum),
               guest_allocation: orNull(application.guest_allocation_maximum)
             },
-            digest: kappaOf(model.payload)
+            digest: kappaOf2(model.payload)
           } : null,
           provenance: provenance ? {
             schema: orNull(provenance.schema),
@@ -9787,6 +9806,211 @@ var init_src = __esm({
 init_agent_context();
 init_agent_providers();
 
+// agent-local.mjs
+init_agent_kernel();
+init_agent_context();
+init_agent_pieces();
+
+// agent-prefix.mjs
+init_agent_context();
+init_store();
+var enc5 = new TextEncoder();
+
+// agent-local.mjs
+init_store();
+init_trusted_types();
+var HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-GGUF/resolve/01c1b8072277dfbfd0d051ec95b7a43bb23d2f6a/";
+var NPM = ["https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/", "https://unpkg.com/@wllama/wllama@4.0.0/esm/"];
+var LOCAL_TAB = Object.freeze({
+  name: "Qwen2.5-Coder-0.5B Q4_0",
+  licence: "Apache-2.0",
+  engine: "wllama 4.0.0 (MIT)",
+  files: {
+    model: { label: "blake3:8d5c0c31770e7cb7d0f2c6da0495b4400ba0fc2d21cd70dcf13484ee88f1871c", sources: [`${HF}Qwen2.5-Coder-0.5B-Q4_0.gguf`] },
+    module: { label: "blake3:6ad42dbd01ef399aa0c7ee8c20d97cd097f030c8d5ccbbea571e0922fea13585", sources: NPM.map((b) => `${b}index.js`) },
+    wasm: { label: "blake3:220c9830f7c99d32ebcdb12c733fc6050b2d6797e4906310265ad8a63e72893d", sources: NPM.map((b) => `${b}wasm/wllama.wasm`) }
+  }
+});
+var LOCAL_TAB_COMPAT = Object.freeze({
+  name: "wllama compat build",
+  licence: "MIT",
+  files: { compat: { label: "blake3:6f46471d3c7ac07a35019751d7aa29877033632710836f8895dece6e39c728bf", sources: ["https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm", "https://unpkg.com/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm"] } }
+});
+var RELAXED = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]);
+var enc6 = new TextEncoder();
+var dec4 = new TextDecoder();
+var CANARY = Object.freeze({ prefix: 'def is_legal(board, square):\n    """A move is legal only to an empty square."""\n    return ', suffix: "\n", maxTokens: 24, answer: "board[square] == 0" });
+
+// agent-local-chat.mjs
+var HF2 = "https://huggingface.co/bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/1af47f78b1f9b0c242fabe43f7a365d5a67f3207/";
+var LOCAL_CHAT = Object.freeze({
+  name: "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+  model: "qwen2.5-coder-1.5b-instruct",
+  licence: "Apache-2.0",
+  engine: "wllama 4.0.0 (MIT)",
+  size: 986048800,
+  files: {
+    model: { label: "blake3:0a9d643844c050b1e93c37bdd05de3047f7ab78f581c07fdb92539f4660cc156", sources: [`${HF2}Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf`] },
+    module: LOCAL_TAB.files.module,
+    wasm: LOCAL_TAB.files.wasm
+  }
+});
+var LOCAL_TOOLS = Object.freeze(["list_files", "read_file", "search", "surface.read", "surface.patch", "write_file", "lexlean_check", "prism.check"]);
+var firstSentence = (text) => String(text ?? "").split(/(?<=\.)\s/)[0].slice(0, 240);
+var textOf = (content) => typeof content === "string" ? content : (Array.isArray(content) ? content : []).filter((b) => b?.type === "text").map((b) => b.text).join("");
+var resultOf = (content) => typeof content === "string" ? content : Array.isArray(content) ? content.map((b) => b?.type === "text" ? b.text : JSON.stringify(b)).join("") : JSON.stringify(content ?? null);
+function chatPrompt(system, messages, tools = []) {
+  const head = tools.length ? `${system ? `${system}
+
+` : ""}# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+${tools.map((t) => JSON.stringify({ type: "function", function: { name: t.name, description: firstSentence(t.description), parameters: t.schema ?? { type: "object", properties: {} } } })).join("\n")}
+</tools>
+
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call>` : system;
+  let out = head ? `<|im_start|>system
+${head}<|im_end|>
+` : "";
+  for (const m of messages) {
+    const blocks = typeof m.content === "string" ? [{ type: "text", text: m.content }] : Array.isArray(m.content) ? m.content : [];
+    if (m.role === "assistant") {
+      const calls = blocks.filter((b) => b.type === "tool_use").map((b) => `<tool_call>
+${JSON.stringify({ name: b.name, arguments: b.input ?? {} })}
+</tool_call>`);
+      out += `<|im_start|>assistant
+${[textOf(blocks), ...calls].filter(Boolean).join("\n")}<|im_end|>
+`;
+    } else {
+      const results = blocks.filter((b) => b.type === "tool_result").map((b) => `<tool_response>
+${resultOf(b.content).slice(0, 6e3)}
+</tool_response>`);
+      const text = textOf(blocks.filter((b) => b.type === "text"));
+      out += `<|im_start|>user
+${[...results, text].filter(Boolean).join("\n")}<|im_end|>
+`;
+    }
+  }
+  return `${out}<|im_start|>assistant
+`;
+}
+var PROMPT_MOST = 16e3;
+var SYSTEM_MOST = 1600;
+function withinBudget(system, messages, tools = []) {
+  const at = String(system).indexOf("You are ");
+  const own = (at >= 0 ? String(system).slice(at) : String(system)).slice(0, SYSTEM_MOST);
+  const size = (ms) => chatPrompt(own, ms, tools).length;
+  if (size(messages) <= PROMPT_MOST) return { system: own, messages, dropped: String(system).length > own.length ? { system: String(system).length - own.length } : null };
+  const [first, ...rest] = messages;
+  const tail = [];
+  for (let i = rest.length - 1; i >= 0; i -= 1) {
+    if (size([first, rest[i], ...tail]) > PROMPT_MOST) break;
+    tail.unshift(rest[i]);
+  }
+  while (tail.length && tail[0].role === "user" && Array.isArray(tail[0].content) && tail[0].content.some((b) => b?.type === "tool_result")) tail.shift();
+  return { system: own, messages: [first, ...tail], dropped: { system: String(system).length - own.length, messages: rest.length - tail.length } };
+}
+function parseReply(text, offered = LOCAL_TOOLS) {
+  const calls = [];
+  const said = String(text).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body) => {
+    let call = null;
+    try {
+      call = JSON.parse(body);
+    } catch {
+    }
+    if (call && typeof call.name === "string" && offered.includes(call.name)) calls.push({ name: call.name, input: call.arguments && typeof call.arguments === "object" ? call.arguments : {} });
+    else return `(a tool call that could not be read: ${body.slice(0, 200)})`;
+    return "";
+  }).replace(/<\|im_end\|>[\s\S]*$/, "").trim();
+  return { text: said, calls };
+}
+function localChatProvider({ open }) {
+  let engine = null;
+  return Object.freeze({
+    name: "local",
+    inTab: true,
+    host: null,
+    request({ model, system = "", messages, tools = [], maxTokens = 1024 }) {
+      const offered = tools.filter((t) => LOCAL_TOOLS.includes(t.name));
+      const kept = withinBudget(system, messages, offered);
+      return { url: "local:", headers: {}, body: { model, max_tokens: Math.min(maxTokens, 1024), tools: offered.map((t) => t.name), prompt: chatPrompt(kept.system, kept.messages, offered), ...kept.dropped ? { dropped: kept.dropped } : {} } };
+    },
+    async *run(request) {
+      engine ??= await open();
+      let streamed = "", held = "", stopped = false;
+      const pending = [];
+      let wake = null;
+      let finished = false;
+      const done = engine.complete(request.body.prompt, { maxTokens: request.body.max_tokens, onText: (chunk) => {
+        pending.push(chunk);
+        wake?.();
+      } }).finally(() => {
+        finished = true;
+        wake?.();
+      });
+      while (!finished || pending.length) {
+        if (!pending.length) {
+          await new Promise((r) => {
+            wake = r;
+          });
+          wake = null;
+          continue;
+        }
+        held += pending.shift();
+        if (!stopped) {
+          const at = held.search(/<(t|\||$)/);
+          if (at >= 0) {
+            if (at > 0) {
+              const piece = held.slice(0, at);
+              held = held.slice(at);
+              streamed += piece;
+              yield { type: "text", text: piece };
+            }
+            stopped = true;
+          }
+        }
+        if (stopped) continue;
+        const safe = held.length - 12;
+        if (safe > 0) {
+          const piece = held.slice(0, safe);
+          held = held.slice(safe);
+          streamed += piece;
+          yield { type: "text", text: piece };
+        }
+      }
+      const out = await done;
+      const reply = parseReply(streamed + held, request.body.tools);
+      const rest = reply.text.startsWith(streamed.trim()) ? reply.text.slice(streamed.trim().length) : reply.text.slice(streamed.length);
+      if (rest.trim()) yield { type: "text", text: rest };
+      let n = 0;
+      for (const c of reply.calls) yield { type: "tool", id: `local-${Date.now().toString(36)}-${n++}`, name: c.name, input: c.input };
+      yield { type: "usage", input: out.promptTokens ?? Math.ceil(request.body.prompt.length / 4), output: out.tokens ?? 0 };
+      yield { type: "stop", reason: reply.calls.length ? "tool_use" : "end_turn" };
+    }
+  });
+}
+var opener = null;
+var opened = null;
+var localProvider = () => localChatProvider({
+  open: async () => {
+    if (!opener) throw Object.assign(new Error("this page cannot run a model in the tab"), { code: "local.unavailable" });
+    opened ??= Promise.resolve(opener()).then((got) => {
+      if (got?.answer !== "run") throw Object.assign(new Error(got?.answer === "ask" ? `the model in the tab is not fetched yet (${Math.round((got.size ?? 0) / 1e6)} MB): grant it in Customize to fetch it once` : `the weights word answered ${got?.answer}`), { code: "local.weights" });
+      return got.engine;
+    }).catch((error) => {
+      opened = null;
+      throw error;
+    });
+    return opened;
+  }
+});
+
 // prism-ipfs.mjs
 init_store();
 init_agent_kernel();
@@ -9808,16 +10032,17 @@ function ipfsApi(text = "http://127.0.0.1:5001") {
 // agent-grants.mjs
 init_prism_github();
 var SETTINGS_SCHEMA = "holospace/agent-settings/1";
-var enc4 = new TextEncoder();
-var dec4 = new TextDecoder();
+var enc7 = new TextEncoder();
+var dec5 = new TextDecoder();
 var refuse5 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
-var PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless });
+var PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => openaiCompatible(), gemini: () => gemini, featherless: () => featherless, local: localProvider });
+var grantOk = (m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && (m.provider === "local" ? m.secret === null && m.providerClass === "local" : /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass));
 var CLASSES = ["read", "write", "network"];
 function checkSettings(s) {
   if (s?.schema !== SETTINGS_SCHEMA) refuse5("agent.settings", "not agent settings");
-  if (!Array.isArray(s.models) || !s.models.every((m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass))) refuse5("agent.settings", "a model grant names a model, a provider, a secret and a provider class");
+  if (!Array.isArray(s.models) || !s.models.every(grantOk)) refuse5("agent.settings", "a model grant names a model, a provider, a secret and a provider class; the model in the tab names no secret");
   if (!["open", "private", "local"].includes(s.privacy)) refuse5("agent.settings", "privacy is open, private or local");
   if (!CLASSES.includes(s.allowed)) refuse5("agent.settings", "the agent's class is read, write or network");
   if (!Number.isSafeInteger(s.budget?.perDay) || s.budget.perDay < 0) refuse5("agent.settings", "a daily budget in tokens");
@@ -9856,7 +10081,7 @@ var repositoryOf = (space) => {
 };
 var tagOf = (space) => space.slice("blake3:".length);
 async function writeSettings(store, space, settings) {
-  const { label } = await store.putBlob(enc4.encode(canonical(checkSettings(settings))));
+  const { label } = await store.putBlob(enc7.encode(canonical(checkSettings(settings))));
   await store.setTag(repositoryOf(space), tagOf(space), label);
   return label;
 }
@@ -9864,7 +10089,7 @@ async function readSettings(store, space) {
   const label = await store.getTag(repositoryOf(space), tagOf(space));
   if (!label) return null;
   try {
-    return checkSettings(JSON.parse(dec4.decode(await store.getBlob(label))));
+    return checkSettings(JSON.parse(dec5.decode(await store.getBlob(label))));
   } catch {
     return null;
   }
@@ -9943,7 +10168,7 @@ init_agent_context();
 var PROTOCOL = "holospace/mcp-bridge/1";
 var WINDOW_MS = 6e4;
 var NONCE = /^[0-9a-f]{32}$/;
-var enc5 = new TextEncoder();
+var enc8 = new TextEncoder();
 var ALG = { name: "ECDSA", namedCurve: "P-256" };
 var SIGN = { name: "ECDSA", hash: "SHA-256" };
 var b64 = (bytes) => {
@@ -9962,7 +10187,7 @@ async function fingerprint(raw, crypto2 = globalThis.crypto) {
 }
 var importPublic = (raw, crypto2 = globalThis.crypto) => crypto2.subtle.importKey("raw", raw, ALG, true, ["verify"]);
 var nonce = (crypto2 = globalThis.crypto) => hex(crypto2.getRandomValues(new Uint8Array(16)));
-var signed = (kind, body) => enc5.encode(`${PROTOCOL}
+var signed = (kind, body) => enc8.encode(`${PROTOCOL}
 ${kind}
 ${canonical(body)}`);
 async function sign(privateKey, kind, body, crypto2 = globalThis.crypto) {
@@ -10003,11 +10228,11 @@ var TOOLCHAIN = Object.freeze({
 
 // agent-extend.mjs
 init_agent_kernel();
-var dec6 = new TextDecoder();
+var dec7 = new TextDecoder();
 
 // agent-rules.mjs
-var dec7 = new TextDecoder();
-var enc8 = new TextEncoder();
+var dec8 = new TextDecoder();
+var enc11 = new TextEncoder();
 
 // agent-index.mjs
 init_agent_kernel();
@@ -10015,8 +10240,8 @@ init_agent_context();
 init_agent_branch();
 init_store();
 init_agent_embed();
-var enc10 = new TextEncoder();
-var dec8 = new TextDecoder();
+var enc13 = new TextEncoder();
+var dec9 = new TextDecoder();
 var FILE_MOST = 1 << 20;
 
 // surface.mjs
@@ -10091,8 +10316,8 @@ var RECORD = new RegExp(String.raw`\(record SurfaceElement \{` + FIELDS2.map((f)
 init_src();
 init_agent_kernel();
 init_store();
-var enc11 = new TextEncoder();
-var dec9 = new TextDecoder();
+var enc14 = new TextEncoder();
+var dec10 = new TextDecoder();
 var PLUGIN_TOOL_SCHEMA = Object.freeze({
   type: "object",
   properties: {
@@ -10110,8 +10335,8 @@ var STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
 
 // agent-tools.mjs
 var COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
-var enc12 = new TextEncoder();
-var dec10 = new TextDecoder();
+var enc15 = new TextEncoder();
+var dec11 = new TextDecoder();
 var CLASS = Object.freeze(["read", "write", "network", "other"]);
 var SELECTION = {
   project: { type: "string", description: "the project folder, the one that holds prism.toml" },
@@ -10192,8 +10417,9 @@ var mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, descri
 
 // agent-mcp.mjs
 init_store();
-var dec11 = new TextDecoder();
-function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null }) {
+var dec12 = new TextDecoder();
+function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null }) {
+  const ended = (record) => Number.isFinite(record?.expires) && now() > record.expires;
   const seen = /* @__PURE__ */ new Map();
   const prune = () => {
     const t = now();
@@ -10215,16 +10441,27 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
           if (raw.length !== 65) return socket.close();
           const fp = await fingerprint(raw);
           let record = await pairings.get(fp);
+          if (record?.live && ended(record) && msg.account) record = null;
           if (!record) {
-            const yes = await approve(fp);
+            let yes = null;
+            if (msg.account && arrive) {
+              const asked = ["read", "write", "network"].includes(msg.allowed) ? msg.allowed : "read";
+              const first = await arrive(fp, msg.account, asked);
+              if (first.answer === "pair") yes = first.grant;
+              else if (first.answer === "ask") {
+                const said = await approve(fp);
+                const second = said ? await first.again("fresh") : null;
+                if (second?.answer === "pair") yes = { ...second.grant, allowed: said.allowed, scope: said.scope ?? second.grant.scope };
+              }
+            } else yes = await approve(fp);
             if (!yes) {
               await reply("refused", { reason: "not paired" });
               return socket.close();
             }
-            record = { fp, key: b64(raw), allowed: yes.allowed, scope: yes.scope ?? "all", live: true };
+            record = { fp, key: b64(raw), allowed: yes.allowed, scope: yes.scope ?? "all", live: true, ...yes.expires ? { expires: yes.expires } : {}, ...yes.prism ? { account: { prism: yes.prism, device: yes.device } } : {} };
             await pairings.set(fp, record);
           }
-          if (!record.live) {
+          if (!record.live || ended(record)) {
             await reply("refused", { reason: "revoked" });
             return socket.close();
           }
@@ -10244,7 +10481,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
           signature: signatureOk ? "valid" : "invalid",
           nonce: fresh,
           time: Number.isFinite(body.at) && Math.abs(now() - body.at) <= WINDOW_MS ? "within" : "stale",
-          session: current?.live ? "live" : "revoked",
+          session: current?.live && !ended(current) ? "live" : "revoked",
           channel,
           frame: shape ? "admitted" : "refused"
         });
@@ -10260,7 +10497,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
         if (msg.t === "skill") {
           const files = skill ? await skill() : null;
           const main = files?.get("SKILL.md") ?? null;
-          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec11.decode(bytes)])) } : null });
+          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec12.decode(bytes)])) } : null });
           return;
         }
         const [out] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
@@ -10475,6 +10712,88 @@ function renderSurface(container, elements, { onAction = () => {
 
 // ui-surfaces.mjs
 var SURFACES = Object.freeze({
+  AgentsChangesSurface: Object.freeze([
+    Object.freeze({ "id": "changes", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-bar", "parent": "changes", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-summary", "parent": "changes-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-undo", "parent": "changes-bar", "slot": "button", "text": "Undo all", "variant": "outline", "action": "changes undo" }),
+    Object.freeze({ "id": "changes-keep", "parent": "changes-bar", "slot": "button", "text": "Keep all", "variant": "default", "action": "changes keep" }),
+    Object.freeze({ "id": "changes-list", "parent": "changes", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
+  AgentsPanelMenuSurface: Object.freeze([
+    Object.freeze({ "id": "menu", "parent": "", "slot": "list", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-session", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-session-open", "parent": "menu-session", "slot": "button", "text": "Session", "variant": "ghost", "action": "panel open session" }),
+    Object.freeze({ "id": "menu-session-keys", "parent": "menu-session", "slot": "badge", "text": "", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-changes", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-changes-open", "parent": "menu-changes", "slot": "button", "text": "Changes", "variant": "ghost", "action": "panel open changes" }),
+    Object.freeze({ "id": "menu-changes-keys", "parent": "menu-changes", "slot": "badge", "text": "Ctrl+Shift+D", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-web", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-web-open", "parent": "menu-web", "slot": "button", "text": "Browser", "variant": "ghost", "action": "panel open web" }),
+    Object.freeze({ "id": "menu-web-keys", "parent": "menu-web", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-preview", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-preview-open", "parent": "menu-preview", "slot": "button", "text": "Preview", "variant": "ghost", "action": "panel open preview" }),
+    Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+E", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-file", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-file-open", "parent": "menu-file", "slot": "button", "text": "Files", "variant": "ghost", "action": "panel open file" }),
+    Object.freeze({ "id": "menu-file-keys", "parent": "menu-file", "slot": "badge", "text": "Ctrl+Shift+F", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-terminal", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-terminal-open", "parent": "menu-terminal", "slot": "button", "text": "Terminal", "variant": "ghost", "action": "panel open terminal" }),
+    Object.freeze({ "id": "menu-terminal-keys", "parent": "menu-terminal", "slot": "badge", "text": "Ctrl+`", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-app", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-app-open", "parent": "menu-app", "slot": "button", "text": "App", "variant": "ghost", "action": "panel open app" }),
+    Object.freeze({ "id": "menu-app-keys", "parent": "menu-app", "slot": "badge", "text": "", "variant": "ghost", "action": "" })
+  ]),
+  AgentsPanelSurface: Object.freeze([
+    Object.freeze({ "id": "panel", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tabs-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tabs", "parent": "panel-tabs-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-new-tab", "parent": "panel-tabs-bar", "slot": "button", "text": "New tab", "variant": "ghost", "action": "panel new" }),
+    Object.freeze({ "id": "panel-controls", "parent": "panel-tabs-bar", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-expand", "parent": "panel-controls", "slot": "button", "text": "Expand the panel", "variant": "ghost", "action": "panel expand" }),
+    Object.freeze({ "id": "panel-close", "parent": "panel-controls", "slot": "button", "text": "Close the panel", "variant": "ghost", "action": "panel close" }),
+    Object.freeze({ "id": "panel-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-back", "parent": "panel-bar", "slot": "button", "text": "Back", "variant": "ghost", "action": "panel back" }),
+    Object.freeze({ "id": "panel-forward", "parent": "panel-bar", "slot": "button", "text": "Forward", "variant": "ghost", "action": "panel forward" }),
+    Object.freeze({ "id": "panel-reload", "parent": "panel-bar", "slot": "button", "text": "Reload", "variant": "ghost", "action": "panel reload" }),
+    Object.freeze({ "id": "panel-address", "parent": "panel-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-open", "parent": "panel-bar", "slot": "button", "text": "Open in the editor", "variant": "ghost", "action": "panel open" }),
+    Object.freeze({ "id": "panel-body", "parent": "panel", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tools", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-pick", "parent": "panel-tools", "slot": "button", "text": "Point Q at a part of the screen", "variant": "ghost", "action": "panel pick" }),
+    Object.freeze({ "id": "panel-draw", "parent": "panel-tools", "slot": "button", "text": "Draw over the screen", "variant": "ghost", "action": "panel draw" }),
+    Object.freeze({ "id": "panel-box", "parent": "panel-tools", "slot": "button", "text": "Box a part of the screen", "variant": "ghost", "action": "panel box" }),
+    Object.freeze({ "id": "panel-note", "parent": "panel-tools", "slot": "button", "text": "Add a note", "variant": "ghost", "action": "panel note" }),
+    Object.freeze({ "id": "panel-tools-close", "parent": "panel-tools", "slot": "button", "text": "Stop and clear the marks", "variant": "ghost", "action": "panel unpick" })
+  ]),
+  AgentsSessionSurface: Object.freeze([
+    Object.freeze({ "id": "session", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-env-head", "parent": "session", "slot": "subheading", "text": "Environment", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-env", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-changes-head", "parent": "session", "slot": "subheading", "text": "Changes", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-changes", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-outputs-head", "parent": "session", "slot": "subheading", "text": "Outputs", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-outputs", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-tasks-head", "parent": "session", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-tasks", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
+  AgentsSideSurface: Object.freeze([
+    Object.freeze({ "id": "side-body", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-icons", "parent": "side-body", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-hide", "parent": "side-icons", "slot": "button", "text": "Hide the sidebar", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-find", "parent": "side-icons", "slot": "button", "text": "Search chats, files and actions", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-spacer", "parent": "side-icons", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-back", "parent": "side-icons", "slot": "button", "text": "Back", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-forward", "parent": "side-icons", "slot": "button", "text": "Forward", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-rows", "parent": "side-body", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "new-chat", "parent": "side-rows", "slot": "button", "text": "New chat", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-search", "parent": "side-rows", "slot": "button", "text": "Search", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "customize", "parent": "side-rows", "slot": "button", "text": "Customize", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-new-section", "parent": "side-rows", "slot": "button", "text": "New section", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "agents-title", "parent": "side-body", "slot": "subheading", "text": "Agents", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agents", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "projects", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
   AiSettingsSurface: Object.freeze([
     Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "intro", "parent": "settings", "slot": "text", "text": "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again.", "variant": "", "action": "" }),
@@ -10530,6 +10849,7 @@ var SURFACES = Object.freeze({
     Object.freeze({ "id": "agent-model-provider-openai", "parent": "agent-model-provider", "slot": "option", "text": "OpenAI", "variant": "", "action": "openai" }),
     Object.freeze({ "id": "agent-model-provider-gemini", "parent": "agent-model-provider", "slot": "option", "text": "Google Gemini", "variant": "", "action": "gemini" }),
     Object.freeze({ "id": "agent-model-provider-featherless", "parent": "agent-model-provider", "slot": "option", "text": "Featherless (open models)", "variant": "", "action": "featherless" }),
+    Object.freeze({ "id": "agent-model-provider-local", "parent": "agent-model-provider", "slot": "option", "text": "In this tab, no key (Qwen2.5-Coder 1.5B, 986 MB once)", "variant": "", "action": "local" }),
     Object.freeze({ "id": "agent-model-id-field", "parent": "agent-model-form", "slot": "label", "text": "Model", "variant": "", "action": "" }),
     Object.freeze({ "id": "agent-model-id", "parent": "agent-model-id-field", "slot": "input", "text": "claude-opus-5-5", "variant": "text", "action": "" }),
     Object.freeze({ "id": "model-suggest", "parent": "agent-model-form", "slot": "region", "text": "", "variant": "", "action": "" }),
@@ -10603,6 +10923,75 @@ var ROLES = Object.freeze([
   Object.freeze({ "name": "reviewer", "effect": "write", "model": "strong", "tools": ["read_file", "list_files", "search", "diff", "lexlean_check", "prism.check"], "about": "Runs the checks and reads the diff, and reports what fails and why. Changes nothing of the model." }),
   Object.freeze({ "name": "designer", "effect": "write", "model": "fast", "tools": ["surface.read", "surface.patch", "read_file", "list_files"], "about": "Changes interfaces only by surface patches: words, order, components." })
 ]);
+var DESK = Object.freeze({
+  "agents.title": "Agents",
+  "agents.new": "New agent",
+  "agents.name": "Name",
+  "agents.hint": "Say what it is for in your first message.",
+  "agents.create": "Create agent",
+  "agents.cancel": "Cancel",
+  "agents.rename": "Rename",
+  "agents.save": "Save",
+  "agents.pin": "Pin",
+  "agents.unpin": "Unpin",
+  "agents.delete": "Delete",
+  "agents.delete.ask": "Delete {name}? Its conversation and its files are removed from this browser. This cannot be undone.",
+  "agents.primary": "Primary",
+  "agents.more": "More for {name}",
+  "agents.making": "Making {name}\u2026",
+  "agents.unchecked": "{name} was not kept: LexLean refused its module.",
+  "agents.details": "Details",
+  "agents.holds": "It may",
+  "agents.holds.read": "Read the project",
+  "agents.holds.write": "Change the project",
+  "agents.model": "Model",
+  "agents.model.q": "Q's model",
+  "agents.details.hint": "Never more than Q holds. Saving is your yes.",
+  "restore.stopped": "Stopped before it answered. What it wrote is on its branch.",
+  "hold.take": "Take over",
+  "hold.back": "Hand back",
+  "hold.agent.terminal": "Q may type here. Type or press Take over and it stops.",
+  "hold.agent.view": "Q may use the app. Click it or press Take over and it stops.",
+  "hold.person.terminal": "You hold the terminal. Q waits until you hand it back.",
+  "hold.person.view": "You hold the app. Q waits until you hand it back.",
+  "library.title": "Library",
+  "library.none": "Nothing made yet. What the agent writes is listed here.",
+  "library.kept": "kept",
+  "library.branch": "not kept yet",
+  "app.none": "No app is built yet. Ask Q to build it, or run build in the terminal.",
+  "app.building": "Opening the built app\u2026",
+  "app.blocked": "The built app did not verify, so it is not shown.",
+  "restore.note": "Earlier conversation, kept in this browser.",
+  "step.read_file": "Reading {what}",
+  "step.write_file": "Editing {what}",
+  "step.delete_file": "Deleting {what}",
+  "step.list_files": "Looking through the files",
+  "step.search": "Searching the project",
+  "step.run_command": "Running {what} in the terminal",
+  "step.lexlean_check": "Checking the model with LexLean",
+  "step.prism.check": "Proving the model",
+  "step.prism.build": "Building the app",
+  "step.prism.verify": "Verifying the built app",
+  "step.surface.patch": "Changing the interface {what}",
+  "step.view_read": "Reading the app's screen",
+  "step.view_press": "Pressing a control in the app",
+  "step.view_type": "Typing into the app",
+  "step.agents.start": "Starting a helper",
+  "step.other": "Working: {what}",
+  "step.held": "Waiting: you hold the {what}",
+  "roster.ask": "Q proposes this. It goes ahead on your yes.",
+  "roster.primary": "Q is the primary agent: it is not renamed or deleted, and what it may hold is set in Customize.",
+  "roster.missing": "No agent has that name. Choose one from the list, or create it first.",
+  "roster.taken": "An agent already has that name. Choose another.",
+  "roster.malformed": "A name is 1 to 30 letters, digits, spaces or hyphens, and starts with a letter.",
+  "roster.wider": "An agent holds no more than Q does. Give it less, or grant Q more in Customize first.",
+  "roster.owner": "Only you delete an agent or change what it may hold.",
+  "hold.held": "Not sent: you hold the {what}. Hand it back and Q carries on.",
+  "hold.owner": "Only you hand the input back.",
+  "budget.over": "Today's budget is spent. Raise it in Customize, or carry on tomorrow.",
+  "budget.full": "Every helper slot is busy. Q waits for one to finish.",
+  "budget.idle": "No helper is running."
+});
 
 // agent-panel.mjs
 init_store();
@@ -10666,8 +11055,13 @@ var PROVIDERS2 = Object.freeze({
   anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "", models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] },
   openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
   gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
-  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] }
+  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] },
+  // The model that runs in this tab (agent-local-chat.mjs): no key, no host; granting it is the yes to fetch it once.
+  local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model] }
 });
+var KEY_PREFIXES = Object.freeze([["anthropic", /^sk-ant-/], ["featherless", /^rc_[0-9a-f]{16,}$/], ["gemini", /^AIza/], ["openai", /^sk-proj-/]]);
+var keyOwner = (key) => KEY_PREFIXES.find(([, shape]) => shape.test(String(key).trim()))?.[0] ?? null;
+var KEYED = Object.freeze(Object.keys(PROVIDERS2).filter((name) => !PROVIDERS2[name].local));
 var CLASSES2 = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 var EMPTY = Object.freeze({ schema: SETTINGS_SCHEMA, models: [], privacy: "private", allowed: "write", budget: { perDay: 2e5 }, mcp: [], secrets: [] });
 function el(tag, props = {}, ...children) {
@@ -10692,13 +11086,14 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
   const tell = (text) => {
     status.textContent = text;
   };
-  const save = async (next2, said) => {
+  let keeping = Promise.resolve();
+  const save = async (next2, said, { repaint = true } = {}) => {
     if (plugins) next2 = { ...next2, plugins: plugins.records().map((r) => ({ label: r.label, name: r.name, consent: true })) };
     try {
       await writeSettings(store, space, next2);
       settings = next2;
       tell(said);
-      paint();
+      if (repaint) paint();
     } catch (error) {
       tell(`Not saved: ${error?.message ?? error}`);
     }
@@ -10750,6 +11145,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
     $("agent-model-id")?.setAttribute("placeholder", p.models[0] ?? "model name");
     if ((settings.secrets ?? []).includes(value("agent-model-provider")) && $("agent-model-key")) $("agent-model-key").value = value("agent-model-provider");
+    if (p.local && $("agent-model-id")) $("agent-model-id").value = p.models[0];
   };
   const submit = {
     // Keys: given once, sealed in the secret worker, listed by name and host only.
@@ -10759,6 +11155,8 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       const typed2 = value("agent-key-value");
       $("agent-key-value").value = "";
       if (!typed2) return tell("Not kept: no key was typed.");
+      const owner = keyOwner(typed2);
+      if (owner && owner !== provider) return tell(`Not kept: that looks like a ${PROVIDERS2[owner].label} key, and the provider chosen is ${p.label}. Choose ${PROVIDERS2[owner].label} and paste it again.`);
       try {
         await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed2 });
         $("agent-model-provider").value = provider;
@@ -10771,6 +11169,12 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     // Models: which may be called, through which key, at which provider class.
     "agent-model-form": async () => {
       const model = value("agent-model-id").trim();
+      if (PROVIDERS2[value("agent-model-provider")]?.local) {
+        const others2 = settings.models.filter((m) => m.model !== LOCAL_CHAT.model);
+        await save({ ...settings, models: [{ model: LOCAL_CHAT.model, provider: "local", secret: null, providerClass: "local" }, ...others2] }, `${LOCAL_CHAT.name} runs in this tab: its ${Math.round(LOCAL_CHAT.size / 1e6)} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.`);
+        $("agent-model-id").value = "";
+        return;
+      }
       if (!model || !value("agent-model-key")) return tell("Not granted: a model needs its name and a key.");
       const others = settings.models.filter((m) => m.model !== model);
       await save({ ...settings, models: [...others, { model, provider: value("agent-model-provider"), secret: value("agent-model-key"), providerClass: value("agent-model-class") }] }, `${model} may be called in this holospace.`);
@@ -10898,11 +11302,18 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     const answer = submit[event.target?.id];
     if (!answer) return;
     event.preventDefault();
-    answer();
+    keeping = keeping.then(() => answer()).catch(() => {
+    });
   });
   root.addEventListener("change", (event) => {
     if (event.target?.id === "agent-key-provider") $("agent-key-name")?.setAttribute("placeholder", event.target.value);
     if (event.target?.id === "agent-model-provider") offer();
+    const field2 = { "agent-privacy": "privacy", "agent-allowed": "allowed", "agent-run-mode": "runMode", "agent-self-improve": "selfImprove" }[event.target?.id];
+    if (field2) {
+      const chosen2 = field2 === "selfImprove" ? event.target.value === "on" : event.target.value;
+      keeping = keeping.then(() => save({ ...settings, [field2]: chosen2 }, "Saved.", { repaint: false })).catch(() => {
+      });
+    }
   });
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
@@ -10922,7 +11333,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       if (nextKey && held2.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
       nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
-    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
+    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: m.provider === "local" ? `${m.model} (in this tab, no key, nothing leaves this device)` : `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
     const set = (id, v) => {
       if ($(id)) $(id).value = v;
     };
@@ -11070,8 +11481,10 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
 }
 export {
   EMPTY,
+  KEYED,
   PROVIDERS2 as PROVIDERS,
   agentPanel,
   bridgeLink,
+  keyOwner,
   secrets as secretsOf
 };

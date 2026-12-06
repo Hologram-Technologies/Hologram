@@ -113,8 +113,12 @@ console.log(fs.readdirSync("out").sort(), fs.statSync("out").isDirectory(), fs.s
 fs.renameSync("out/a.txt", "out/deep/b.txt");
 console.log(fs.readdirSync("out/deep").sort(), fs.readdirSync("out", { withFileTypes: true }).map((d) => [d.name, d.isDirectory()]));
 try { fs.readFileSync("out/missing.txt"); } catch (error) { console.log(error.code, error.syscall); }
-fs.readFile("out/deep/b.txt", "utf8", (error, text) => console.log("callback", error, text));
-fs.promises.readFile("out/deep/b.txt").then((bytes) => console.log("promise", bytes.length));
+// One read after the other: two reads started together finish in either order in Node itself (its thread pool), so
+// their order is no part of what is held to Node.
+fs.readFile("out/deep/b.txt", "utf8", (error, text) => {
+  console.log("callback", error, text);
+  fs.promises.readFile("out/deep/b.txt").then((bytes) => console.log("promise", bytes.length));
+});
 fs.writeFileSync("kept.json", JSON.stringify({ kept: true }));
 ` },
   "require: modules, JSON, cycles, cache": {
