@@ -289,7 +289,7 @@
   {
    "name": "agent",
    "holo": "kernels/holospace-agent-kernel.holo",
-   "blake3": "blake3:87b123c856342433f14cda0cbdcbc89cae5e81289d43ac6fa3fd6b720f0d7fff",
+   "blake3": "blake3:7f81659dc2acba8a15d069dc9be2b26fd0d8237199e4bfdc9318a2ece25fc4cf",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -303,9 +303,19 @@
      "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
     },
     {
+     "name": "HolospaceAccount",
+     "kappa": "blake3:d51d264d3fedfe67b2a7c00a88c8ed63e450eb321b99a6c87d0be78b6222d4f0",
+     "linked": "blake3:b78b2e1757455a04d6067bd37c6c5267445f674af3cf99b1727e350e2305ef30"
+    },
+    {
+     "name": "HolospaceAccountProofs",
+     "kappa": "blake3:01ccffc4388e9a86ace91792e2f0823ff7a3aff99d36010561217a0173b35ec4",
+     "linked": "blake3:c82520414d4a578dcd0241ad945bef133ea6d2b08d6052c2f44f4ddefc945f51"
+    },
+    {
      "name": "HolospaceAgent",
-     "kappa": "blake3:926414fa6bdcf66b82722da1313aba1f6162e299ae65cc4ff3ebdf3a1a742448",
-     "linked": "blake3:7767cc9968c99fa3799c8306febe6776914c1f07ceb2a70a260ef914316281e2"
+     "kappa": "blake3:f113e97657c11e20320d4434be2ae99b1c75d8c713497697437d4b4bde686040",
+     "linked": "blake3:b4608bcf5053380211c9fb369fbccb646da4e0d366475e28a3727afaae04b870"
     },
     {
      "name": "HolospaceApply",
@@ -316,6 +326,16 @@
      "name": "HolospaceApplyProofs",
      "kappa": "blake3:7371d42ff6be813b24f51ab1ffdb17f5430d95bdc8e135a2b99e5f8dbb799f7c",
      "linked": "blake3:1e3d3069d4d7debe2b79709b49880daad4a307c45ad212ffe181c37e93e9e916"
+    },
+    {
+     "name": "HolospaceArrive",
+     "kappa": "blake3:2ac0df153bb9be6e8f6083e4034dfa4682637031b75a8b54a056d1adfd437622",
+     "linked": "blake3:51813e30ead9203cee4b03031b689e2e77da65f2c6e9e9f36f00e04d0e1638d0"
+    },
+    {
+     "name": "HolospaceArriveProofs",
+     "kappa": "blake3:139a8fac7788f8ddca6cd3e08a6181a3d2ea2fbd93992c36491202f573a7df96",
+     "linked": "blake3:b244a78250eabd025d1310c7221dc16a20d215ae35daadc3b442f80febc1d81b"
     },
     {
      "name": "HolospaceBridge",
