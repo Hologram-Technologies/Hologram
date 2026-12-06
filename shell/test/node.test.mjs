@@ -341,6 +341,37 @@ require("fs").writeFileSync("child-" + arg + ".txt", "written by " + arg);
 console.log("child says", arg);
 `,
   },
+  // What Next.js's dev server met: Node's CommonJS hooks (a wrapped require.extensions handler, a new extension, an
+  // alias in Module._resolveFilename, a module made from a string with _compile), the deprecated constants module,
+  // and fs.writev (tar falls back to process.binding without it).
+  "module: require.extensions, Module._resolveFilename and _compile are the loader's own hooks": {
+    "main.js": `
+const Module = require("module");
+const path = require("path");
+const old = require.extensions[".js"];
+require.extensions[".js"] = function (mod, filename) { if (filename.endsWith("b.js")) console.log("hooked", path.basename(filename)); return old(mod, filename); };
+require.extensions[".txt"] = function (mod, filename) { mod.exports = require("fs").readFileSync(filename, "utf8").trim().toUpperCase(); };
+const resolve = Module._resolveFilename;
+Module._resolveFilename = function (request, parent, ...rest) { return resolve.call(this, request === "alias" ? "./b" : request, parent, ...rest); };
+console.log(require("./b.js"), require("alias"), require("./note.txt"));
+const m = new Module(path.join(__dirname, "virtual.js"), module);
+m.filename = m.id; m.paths = Module._nodeModulePaths(__dirname);
+m._compile("module.exports = require('./b') + 1", m.filename);
+console.log("compiled", m.exports, Array.isArray(m.paths), Module._extensions === require.extensions);
+console.log("resolve", path.basename(require.resolve("alias")), require.resolve("fs"));
+const c = require("constants");
+console.log("constants", c.ENOENT, c.EEXIST, c.SIGTERM, c.SIGKILL, c.F_OK, c.R_OK);
+const fs = require("fs");
+const fd = fs.openSync("v.txt", "w");
+console.log("writev", fs.writevSync(fd, [Buffer.from("ab"), Buffer.from("cd")]), fs.writevSync(fd, [Buffer.from("X")], 1));
+fs.closeSync(fd);
+const parts = [Buffer.alloc(1), Buffer.alloc(2)], rd = fs.openSync("v.txt", "r");
+console.log("readv", fs.readvSync(rd, parts), parts.map(String), fs.readFileSync("v.txt", "utf8"));
+fs.closeSync(rd);
+`,
+    "b.js": "module.exports = 41;\n",
+    "note.txt": "quiet\n",
+  },
   // What Nuxt's CLI met, each once a fault here: stream.addAbortSignal (not there); process.exit() in an async function
   // told to an unhandledRejection listener (Node has ended by then); a server unref'd before listen() ended the process
   // while its bind was being answered (get-port-please does this); fs.watch not keeping the process alive.

@@ -87,7 +87,15 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
   const futimesSync = (fd, a, m) => vfs.fs.utimes(fileOf(fd, "futime").path, a, m);
   const fchmodSync = (fd, mode) => vfs.fs.chmod(fileOf(fd, "fchmod").path, typeof mode === "string" ? parseInt(mode, 8) : mode);
   const noop = (fd) => { if (!(fd >= 0 && fd <= 2)) fileOf(fd, "fsync"); };
-  const sync = { openSync, closeSync, readSync, writeSync, fstatSync, ftruncateSync, futimesSync, fchmodSync, fsyncSync: noop, fdatasyncSync: noop, fchownSync: noop };
+  // Vectored: the buffers in order, as one write or as reads that fill each in turn.
+  const concat = (buffers) => { const out = new Uint8Array(buffers.reduce((n, b) => n + b.byteLength, 0)); let at = 0; for (const b of buffers) { out.set(bytesOf(b), at); at += b.byteLength; } return out; };
+  const writevSync = (fd, buffers, position = null) => { const all = concat(buffers); return writeSync(fd, all, 0, all.length, typeof position === "number" ? position : null); };
+  const readvSync = (fd, buffers, position = null) => {
+    let total = 0;
+    for (const b of buffers) { const n = readSync(fd, b, 0, b.byteLength, typeof position === "number" ? position + total : null); total += n; if (n < b.byteLength) break; }
+    return total;
+  };
+  const sync = { openSync, closeSync, readSync, writeSync, writevSync, readvSync, fstatSync, ftruncateSync, futimesSync, fchmodSync, fsyncSync: noop, fdatasyncSync: noop, fchownSync: noop };
 
   // A read of stdin (fd 0) waits for what the process is given; at its end, 0 bytes. Its callback is never called
   // during the read itself, even when bytes are already waiting: Node never does, and Go's WebAssembly runtime (esbuild's)
@@ -127,6 +135,8 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
     },
     write(fd, data, ...rest) { const cb = typeof rest[rest.length - 1] === "function" ? rest.pop() : () => {}; try { const n = writeSync(fd, data, ...rest); later(() => cb(null, n, data)); } catch (e) { later(() => cb(e)); } },
   };
+  callbacks.writev = (fd, buffers, position, cb) => { if (typeof position === "function") [cb, position] = [position, null]; try { const n = writevSync(fd, buffers, position); later(() => cb(null, n, buffers)); } catch (e) { later(() => cb(e)); } };
+  callbacks.readv = (fd, buffers, position, cb) => { if (typeof position === "function") [cb, position] = [position, null]; try { const n = readvSync(fd, buffers, position); later(() => cb(null, n, buffers)); } catch (e) { later(() => cb(e)); } };
   for (const name of ["fstat", "ftruncate", "futimes", "fchmod", "fsync", "fdatasync", "fchown"]) callbacks[name] = (...args) => { const cb = typeof args[args.length - 1] === "function" ? args.pop() : () => {}; try { const r = sync[`${name}Sync`](...args); later(() => cb(null, r)); } catch (e) { later(() => cb(e)); } };
 
   // fs.promises.open: a FileHandle.
@@ -134,6 +144,8 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
     constructor(fd) { super(); this.fd = fd; }
     async read(buffer, offset, length, position) { if (buffer === undefined || (buffer !== null && typeof buffer === "object" && !ArrayBuffer.isView(buffer))) { const o = buffer ?? {}; buffer = o.buffer ?? Buffer.alloc(16384); ({ offset, length, position } = o); } return { bytesRead: readSync(this.fd, buffer, offset, length, position), buffer }; }
     async write(data, ...rest) { return { bytesWritten: writeSync(this.fd, data, ...rest), buffer: data }; }
+    async writev(buffers, position) { return { bytesWritten: writevSync(this.fd, buffers, position), buffers }; }
+    async readv(buffers, position) { return { bytesRead: readvSync(this.fd, buffers, position), buffers }; }
     async readFile(options) { const bytes = Buffer.from(vfs.fs.readFile(fileOf(this.fd, "read").path)); const e = typeof options === "string" ? options : options?.encoding; return e ? bytes.toString(e) : bytes; }
     async writeFile(data, options) { const f = fileOf(this.fd, "write"); vfs.fs.writeFile(f.path, bytesOf(data, typeof options === "string" ? options : options?.encoding)); }
     async appendFile(data, options) { vfs.fs.appendFile(fileOf(this.fd, "write").path, bytesOf(data, typeof options === "string" ? options : options?.encoding)); }

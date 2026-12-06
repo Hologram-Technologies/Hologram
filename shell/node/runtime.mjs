@@ -139,7 +139,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     umask: () => 0o22, getuid: () => 1000, getgid: () => 1000, geteuid: () => 1000, getegid: () => 1000,
     emitWarning(warning, type = "Warning") { const message = warning instanceof Error ? warning.message : warning; write(2, `(node:1) ${typeof type === "string" ? type : type?.type ?? "Warning"}: ${message}\n(Use \`node --trace-warnings ...\` to show where the warning was created)\n`); },
     kill: () => { throw Object.assign(new Error("process.kill is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
-    binding: () => { throw Object.assign(new Error("process.binding is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
+    binding: (name) => { throw Object.assign(new Error(`process.binding("${name}") is not provided here`), { code: "ERR_NOT_PROVIDED" }); },
   });
   // stdout and stderr are Writables; stdin a Readable of what the process is given (input()), ended by endInput().
   const { Writable, Readable } = coreModules({})("stream");
@@ -231,46 +231,86 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   const resolver = moduleResolver({ vfs, root, table, provided: PROVIDED });
   const cache = Object.create(null);
   const formatOf = (path) => (path.endsWith(".json") ? "json" : resolver.resolveSync(path, { from: path, mode: "require" }).format);
+  // Node's CommonJS loader, with its hooks honoured: require goes through Module._load and Module._resolveFilename, and
+  // a file is read by the handler require.extensions names for it, so a program can replace any of them (Next.js's
+  // config loader wraps the '.js' handler to compile TypeScript; its server aliases packages in _resolveFilename).
+  const extensions = Object.create(null);
+  const nodeModulePaths = (dir) => {
+    const parts = String(dir).split("/").filter(Boolean), out = [];
+    for (let i = parts.length; i >= 0; i -= 1) if (parts[i - 1] !== "node_modules") out.push(`/${[...parts.slice(0, i), "node_modules"].join("/")}`);
+    return out;
+  };
+  // The longest registered extension of the file's name, as Node finds it ('.test.js' before '.js').
+  const extensionOf = (filename) => {
+    const name = filename.slice(filename.lastIndexOf("/") + 1);
+    for (let at = name.indexOf(".", 1); at !== -1; at = name.indexOf(".", at + 1)) if (extensions[name.slice(at)]) return name.slice(at);
+    return ".js";
+  };
   class Module {
-    constructor(id, parent) { this.id = id; this.filename = id; this.path = id.slice(0, id.lastIndexOf("/")) || "/"; this.exports = {}; this.loaded = false; this.children = []; this.parent = parent ?? null; this.paths = []; this.require = requireFrom(this); }
+    constructor(id = "", parent) {
+      id = String(id);
+      this.id = id; this.filename = id; this.path = id.includes("/") ? id.slice(0, id.lastIndexOf("/")) || "/" : ".";
+      this.exports = {}; this.loaded = false; this.children = []; this.parent = parent ?? null;
+      this.paths = id.startsWith("/") ? nodeModulePaths(this.path) : [];
+      this.require = requireFrom(this);
+    }
+    _compile(content, filename) { return compile(this, content, filename ?? this.filename); }
+    load(filename) { this.filename = filename; extensions[extensionOf(filename)](this, filename); this.loaded = true; }
   }
   const requireFrom = (module) => {
-    const require = (specifier) => load(specifier, module);
-    require.resolve = (specifier) => { const found = resolver.resolveSync(specifier, { from: module.filename, mode: "require" }); return found.kind === "builtin" ? found.name.replace(/^node:/, "") : found.path; };
-    require.resolve.paths = () => [];
+    const require = (specifier) => Module._load(specifier, module, false);
+    require.resolve = (specifier, options) => Module._resolveFilename(specifier, module, false, options);
+    require.resolve.paths = (specifier) => (/^(\.|\/)/.test(specifier) ? [module.path] : BUILTINS.includes(String(specifier).replace(/^node:/, "")) ? null : module.paths);
     require.cache = cache;
+    require.extensions = extensions;
     require.main = mainModule;
     return require;
   };
-  const compile = (module, source) => {
-    const text = rewriteDynamicImports(source.startsWith("#!") ? `//${source}` : source, module.filename);
-    const wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `${text}\n//# sourceURL=${module.filename}`);
-    wrapper.call(module.exports, module.exports, module.require, module, module.filename, module.path);
+  const compile = (module, source, filename = module.filename) => {
+    const text = rewriteDynamicImports(source.startsWith("#!") ? `//${source}` : source, filename);
+    const wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `${text}\n//# sourceURL=${filename}`);
+    return wrapper.call(module.exports, module.exports, module.require, module, filename, filename.includes("/") ? filename.slice(0, filename.lastIndexOf("/")) || "/" : ".");
   };
-  const load = (specifier, parent) => {
-    const found = resolver.resolveSync(specifier, { from: parent.filename, mode: "require" });
-    if (found.kind === "builtin") return core(found.name.replace(/^node:/, ""));
-    if (cache[found.path]) return cache[found.path].exports;
-    if (found.format === "module") throw Object.assign(new Error(`require() of ES Module ${found.path} from ${parent.filename} is not supported here yet.`), { code: "ERR_REQUIRE_ESM" });
-    const module = new Module(found.path, parent);
-    cache[found.path] = module;
-    parent.children?.push(module);
-    try {
-      const source = vfs.fs.readFile(found.path, "utf8");
-      if (found.format === "json") module.exports = JSON.parse(source.charCodeAt(0) === 0xfeff ? source.slice(1) : source);
-      else compile(module, source);
-    } catch (error) { delete cache[found.path]; throw error; }
-    module.loaded = true;
-    return module.exports;
+  const readSource = (filename) => { const text = vfs.fs.readFile(filename, "utf8"); return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text; };
+  extensions[".js"] = (module, filename) => {
+    let format = "commonjs";
+    try { format = formatOf(filename); } catch { /* a name the resolver does not type: read as CommonJS */ }
+    if (format === "module") throw Object.assign(new Error(`require() of ES Module ${filename} from ${module.parent?.filename ?? "the program"} is not supported here yet.`), { code: "ERR_REQUIRE_ESM" });
+    module._compile(readSource(filename), filename);
   };
-  const moduleModule = Object.assign(function ModuleConstructor() {}, {
-    builtinModules: [...BUILTINS], Module: undefined,
+  extensions[".json"] = (module, filename) => {
+    try { module.exports = JSON.parse(readSource(filename)); } catch (error) { error.message = `${filename}: ${error.message}`; throw error; }
+  };
+  extensions[".node"] = (module, filename) => { throw Object.assign(new Error(`${filename}: a native addon cannot run in the browser; it needs a WebAssembly build`), { code: "ERR_NOT_PROVIDED" }); };
+  Object.assign(Module, {
+    _cache: cache, _extensions: extensions, _nodeModulePaths: nodeModulePaths, globalPaths: [],
+    builtinModules: [...BUILTINS],
+    // Builtins come back by name (no "node:" unless only reached that way, as Node does); files by their path.
+    _resolveFilename(request, parent) {
+      const found = resolver.resolveSync(request, { from: parent?.filename?.startsWith("/") ? parent.filename : `${current === "/" ? "" : current}/[eval]`, mode: "require" });
+      return found.kind === "builtin" ? found.name.replace(/^node:/, "") : found.path;
+    },
+    _load(request, parent) {
+      const resolved = Module._resolveFilename(request, parent, false);
+      if (!resolved.startsWith("/")) return core(resolved.replace(/^node:/, ""));
+      if (cache[resolved]) return cache[resolved].exports;
+      const module = new Module(resolved, parent);
+      cache[resolved] = module;
+      parent?.children?.push(module);
+      try { module.load(resolved); } catch (error) { delete cache[resolved]; throw error; }
+      return module.exports;
+    },
+    wrapper: ["(function (exports, require, module, __filename, __dirname) { ", "\n});"],
+    wrap: (script) => `(function (exports, require, module, __filename, __dirname) { ${script}\n});`,
     // A path, a URL, or a file: URL as text (import.meta.url), as Node takes it.
     createRequire: (filename) => requireFrom(new Module(filename instanceof URL || String(filename).startsWith("file:") ? decodeURIComponent(new URL(String(filename)).pathname) : normalize(String(filename), current))),
     isBuiltin: (name) => BUILTINS.includes(String(name).replace(/^node:/, "")),
-    _cache: cache,
+    syncBuiltinESMExports() {},
+    // No source maps are kept: a caller asking for one is told there is none, as Node tells it without --enable-source-maps.
+    findSourceMap: () => undefined,
   });
-  moduleModule.Module = moduleModule;
+  Module.Module = Module;
+  const moduleModule = Module;
   // A child keeps its parent alive until it has ended, as a handle does in Node.
   const keepAlive = () => { handles += 1; let released = false; return () => { if (!released) { released = true; handles -= 1; settle(); } }; };
   core = coreModules({ vfs, process, console: console_, spawnChild, transport, worker, keepAlive, cwd: () => current, setImmediate: setImmediateT, clearImmediate: untrack, moduleModule });
@@ -335,7 +375,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   scope.addEventListener?.("error", (event) => { event.preventDefault?.(); fatal(event.error ?? event.message); });
 
   // ES modules: an import resolves by the same table, a CommonJS module imported is run by the same loader.
-  const esm = esmLoader({ resolver, core, keepAlive, requireFile: (path) => load(path, { filename: path, children: [] }), readFile: (path) => vfs.fs.readFile(path, "utf8") });
+  const esm = esmLoader({ resolver, core, keepAlive, requireFile: (path) => Module._load(path, { filename: path, children: [] }), readFile: (path) => vfs.fs.readFile(path, "utf8") });
   // `new Function(..., "return import(x)")` (a package keeping a native import() from a CommonJS build): Node resolves
   // that import() from the module that made the function. Here the body is pointed at the loader, from that module,
   // read from the stack (every module carries its path as its sourceURL); a body with no import() is left as it is.
@@ -396,8 +436,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
       mainModule = new Module(found.path);
       mainModule.require.main = mainModule;
       cache[found.path] = mainModule;
-      compile(mainModule, vfs.fs.readFile(found.path, "utf8"));
-      mainModule.loaded = true;
+      mainModule.load(found.path);
     }
     settle();
   }));

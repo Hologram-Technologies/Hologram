@@ -418,7 +418,7 @@ function osModule() {
     cpus: () => [{ model: "Holospace", speed: 0, times: { user: 0, nice: 0, sys: 0, idle: 0, irq: 0 } }], availableParallelism: () => 1,
     totalmem: () => 2 ** 32, freemem: () => 2 ** 31, uptime: () => Math.floor(performance.now() / 1000), loadavg: () => [0, 0, 0],
     networkInterfaces: () => ({}), userInfo: () => ({ uid: 1000, gid: 1000, username: "holospace", homedir: globalThis.process?.env?.HOME ?? "/home", shell: "/bin/jsh" }),
-    constants: { signals: { SIGINT: 2, SIGTERM: 15, SIGKILL: 9 }, errno: {} },
+    constants: { signals: { SIGHUP: 1, SIGINT: 2, SIGQUIT: 3, SIGKILL: 9, SIGUSR1: 10, SIGUSR2: 12, SIGPIPE: 13, SIGALRM: 14, SIGTERM: 15 }, errno: { EPERM: 1, ENOENT: 2, EINTR: 4, EIO: 5, EBADF: 9, EAGAIN: 11, ENOMEM: 12, EACCES: 13, EEXIST: 17, ENOTDIR: 20, EISDIR: 21, EINVAL: 22, EMFILE: 24, ENOSPC: 28, EPIPE: 32, ENOTEMPTY: 39, EADDRINUSE: 98, ECONNRESET: 104, ETIMEDOUT: 110, ECONNREFUSED: 111 } },
   };
 }
 function ttyModule() { return { isatty: () => false, ReadStream: class ReadStream {}, WriteStream: class WriteStream {} }; }
@@ -634,7 +634,7 @@ function asyncHooksModule() {
 }
 
 /** The core modules this runtime provides, by name (without `node:`). */
-export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "crypto", "diagnostics_channel", "dns", "dns/promises", "events", "fs", "fs/promises", "http", "http2", "https", "inspector", "module", "net", "os", "path", "path/posix", "perf_hooks", "process", "querystring", "readline", "readline/promises", "stream", "stream/promises", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm", "worker_threads", "zlib"]);
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "constants", "crypto", "diagnostics_channel", "dns", "dns/promises", "events", "fs", "fs/promises", "http", "http2", "https", "inspector", "module", "net", "os", "path", "path/posix", "perf_hooks", "process", "querystring", "readline", "readline/promises", "stream", "stream/promises", "stream/web", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm", "worker_threads", "zlib"]);
 
 /** Makes the provided core modules for one process: name -> exports, built when first required. */
 export function coreModules(context) {
@@ -647,6 +647,8 @@ export function coreModules(context) {
       case "events": value = eventsModule(); break;
       case "stream": value = streamModule(get("events")); break;
       case "stream/promises": value = get("stream").promises; break;
+      // The engine's own WHATWG streams, as Node's stream/web are the same classes as its globals.
+      case "stream/web": value = Object.fromEntries(["ReadableStream", "ReadableStreamDefaultReader", "ReadableStreamBYOBReader", "ReadableStreamBYOBRequest", "ReadableByteStreamController", "ReadableStreamDefaultController", "TransformStream", "TransformStreamDefaultController", "WritableStream", "WritableStreamDefaultWriter", "WritableStreamDefaultController", "ByteLengthQueuingStrategy", "CountQueuingStrategy", "TextEncoderStream", "TextDecoderStream", "CompressionStream", "DecompressionStream"].map((n) => [n, globalThis[n]])); break;
       case "readline": value = readlineModule(get("events")); break;
       case "readline/promises": value = get("readline").promises; break;
       case "vm": value = vmModule(); break;
@@ -682,6 +684,8 @@ export function coreModules(context) {
       case "timers": value = { setTimeout, clearTimeout, setInterval, clearInterval, setImmediate: context.setImmediate, clearImmediate: context.clearImmediate }; break;
       case "timers/promises": value = { setTimeout: (ms, v) => new Promise((r) => setTimeout(() => r(v), ms)), setImmediate: (v) => new Promise((r) => context.setImmediate(() => r(v))) }; break;
       case "module": value = context.moduleModule; break;
+      // Deprecated in Node but still required (watchpack under Next.js): os errno and signals, fs and crypto constants.
+      case "constants": value = Object.freeze({ ...get("os").constants.errno, ...get("os").constants.signals, ...get("fs").constants, ...(get("crypto").constants ?? {}) }); break;
       default: throw Object.assign(new Error(`Cannot find module 'node:${name}'`), { code: "ERR_UNKNOWN_BUILTIN_MODULE" });
     }
     made.set(name, value);
