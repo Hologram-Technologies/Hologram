@@ -373,6 +373,7 @@ const handlers = {
       installCompiled(compiled, from, blocks).catch((error) => { compiledStats.compiledError = String(error?.message ?? error); });
     }
     const hotPages = await pieces.hot();
+    await pieces.preload();
     for (const label of hotPages) for (const index of pieces.pagesOf(label)) machine.providePage(index, pieces.haveOf(label));
     const ready = performance.now();
     machine.terminal_delta();

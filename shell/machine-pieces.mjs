@@ -104,8 +104,11 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
   }
 
   /** The emulator's list of names: 37 bytes each, kind, index (u32), BLAKE3 digest. */
+  // Every label the running machine names (the first list learned), for a store read ahead whole (`preload`).
+  let running = null;
   function learn(names) {
     const seen = new Set();
+    running ??= seen;
     for (let o = 0; o < names.length; o += 37) {
       const kind = names[o];
       const index = names[o + 1] | (names[o + 2] << 8) | (names[o + 3] << 16) | (names[o + 4] * 2 ** 24);
@@ -331,5 +334,21 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
     return { packs: lacking.length };
   }
 
-  return { piece, learn, placeBy, begin, hot, stream, prefetchDisk, stats, keep, pagesOf: (label) => pages.get(label) ?? [], haveOf: (label) => have.get(label) };
+  /**
+   * Where the store answers only asynchronously (IndexedDB), every piece of the running machine it holds is read into
+   * memory before the machine runs: the emulator's asks are synchronous, and each one the store cannot answer then would
+   * go to the network. IndexedDB reads are quick (75,000 pieces in 5.5 s in WebKit); the cost is memory, about the
+   * machine's size. With the private file system nothing is read ahead.
+   */
+  async function preload() {
+    if (store?.backing !== "indexeddb" || !running) return { pieces: 0 };
+    const t0 = performance.now();
+    const wanted = [...running].filter((l) => !have.has(l) && store.has(l));
+    for (let i = 0; i < wanted.length; i += 4096) for (const [l, b] of await store.getMany(wanted.slice(i, i + 4096))) have.set(l, b);
+    stats.preloaded = wanted.length;
+    stats.preloadMs = Math.round(performance.now() - t0);
+    return { pieces: wanted.length };
+  }
+
+  return { piece, learn, placeBy, begin, hot, stream, prefetchDisk, preload, stats, keep, pagesOf: (label) => pages.get(label) ?? [], haveOf: (label) => have.get(label) };
 }
