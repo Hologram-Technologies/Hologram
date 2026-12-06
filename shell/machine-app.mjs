@@ -248,7 +248,9 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     }
     const done = waiting.get(data.id);
     waiting.delete(data.id);
-    if (done) data.ok ? done.resolve(data.value) : done.reject(Object.assign(new Error(data.error), { code: data.code }));
+    if (done) data.ok ? done.resolve(data.value) : done.reject(Object.assign(new Error(data.stack ? `${data.error}
+(in the machine's worker, during ${data.kind ?? "a request"})
+${data.stack}` : data.error), { code: data.code }));
   };
   const call = (kind, payload = {}, transfer = []) => new Promise((resolve, reject) => {
     const id = ++next;

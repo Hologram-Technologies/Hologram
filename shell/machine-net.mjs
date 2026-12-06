@@ -432,5 +432,5 @@ export async function browserFetch(url, { method = "GET", headers = [], body } =
   const sent = new Headers();
   for (const [k, v] of headers) { try { sent.append(k, v); } catch { /* a header a page may not set */ } }
   const got = await fetch(url, { method, headers: sent, body: body && method !== "GET" && method !== "HEAD" ? body : undefined, credentials: "omit", cache: "no-store", redirect: "follow", mode: "cors" });
-  return { status: got.status, statusText: got.statusText, headers: got.headers, body: new Uint8Array(await got.arrayBuffer()), redirected: got.redirected, url: got.url };
+  return { status: got.status, statusText: got.statusText, headers: [...got.headers], body: new Uint8Array(await got.arrayBuffer()), redirected: got.redirected, url: got.url };
 }

@@ -691,7 +691,8 @@ function serve(target) {
       if (value?.transfer) delete value.transfer;
       target.postMessage({ id, ok: true, value }, transfer);
     } catch (error) {
-      target.postMessage({ id, ok: false, error: error?.message ?? String(error), code: error?.code });
+      // The worker's own stack goes with it: what failed in here is otherwise invisible to the page.
+      target.postMessage({ id, ok: false, error: error?.message ?? String(error), code: error?.code, kind, stack: String(error?.stack ?? "").slice(0, 3000) });
     }
   };
   return handle;
