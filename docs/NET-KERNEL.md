@@ -16,7 +16,7 @@ Given by the owner in the session that built this, recorded as stated, not throu
 | Q3 | The words live in a new on-demand kernel, `net/`. |
 | Q4 | ntfy.sh stays the default meeting point. Superseded 2026-12-06, below. |
 
-2026-12-06, the owner, in a Claude Code session ("Host our own relay", aiming at "100% vendor free"), recorded as stated, not through the Qortara runtime: Hologram hosts its own relay and STUN server, `relay.gethologram.ai` (`deploy/relay`: open-source ntfy, coturn STUN-only, Caddy). `PRISM_RELAY`, `RELAY_DEFAULT` and `STUN_DEFAULT` name it; `index.html` and `space.html` admit it in place of `https://ntfy.sh`. A person who chose ntfy.sh by hand must choose again, since the page policy no longer admits it.
+2026-12-06, the owner, in a Claude Code session ("Host our own relay", then "use cloudflare for now only"), recorded as stated, not through the Qortara runtime: Hologram runs its own relay, `relay.gethologram.ai`, for now as a Cloudflare Worker with one Durable Object per topic (`deploy/relay-worker`, ntfy's publish, poll, server-sent events and health, tested through stitch's relay bus). `PRISM_RELAY` and `RELAY_DEFAULT` name it; `index.html` and `space.html` admit it in place of `https://ntfy.sh`. STUN stays `stun:stun.cloudflare.com:3478`. `deploy/relay` (open-source ntfy and coturn) is the same relay for a host of Hologram's own, the vendor-free step, not yet taken. A person who chose ntfy.sh by hand must choose again, since the page policy no longer admits it.
 
 ## What is proved
 
