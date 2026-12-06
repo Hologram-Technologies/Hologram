@@ -35,7 +35,7 @@ The bar: lean, measured as fast, nothing requiring a server, and the same in Chr
 
 ## 2. Non-goals
 
-- Rewriting Hologram's shell in Rust by hand. Hologram's behaviour moves into its models, and from there into projected Rust. What stays hand-written is a small, fixed host that moves bytes, draws surfaces and performs effects the words allowed. Phase 7 measures that host shrinking.
+- Rewriting Hologram's shell in Rust by hand. Hologram's behaviour moves into its models, and from there into projected Rust. What stays hand-written is a small, fixed host that moves bytes, draws surfaces and performs effects the words allowed. Step 3a measures that host shrinking.
 - Hand-writing any decision in Rust, or editing a generated crate. LexLean coordinator: "Do not hand-write Rust (or JS) decision functions, and do not edit generated crates."
 - Shipping a dependency on `gpui`, `gpui_platform`, `gpui_wgpu` or `gpui_web` while they are unpublished or published only as a stale crates.io version (section 4.2). R6 forbids git dependencies in shipped outputs.
 - Replacing the DOM renderer. It stays the accessible default; a GPU renderer is added only where measurement demands it.
@@ -100,7 +100,7 @@ Read on 2026-12-06 from v2.tauri.app, docs.rs (tauri 2.13.0) and the `dev` branc
 
 **Updater, size, web target.**
 - The updater's signatures cannot be disabled. The update manifest is a static JSON of `{ version, platforms: { <target>: { url, signature } } }`, so it is serverless on GitHub Releases (https://v2.tauri.app/plugin/updater/).
-- Tauri says a minimal app "can be less than 600KB" (https://v2.tauri.app/start/). It publishes no memory figures and no comparison with Electron, so Phase 0 measures them.
+- Tauri says a minimal app "can be less than 600KB" (https://v2.tauri.app/start/). It publishes no memory figures and no comparison with Electron, so step 1a measures them.
 - Tauri has no official browser or WebAssembly target. One third-party project, R1, compiles `src-tauri` to WebAssembly for a browser (https://dev.to/r__1/r1-a-runtime-that-runs-tauri-apps-in-the-browser-1h64). `VERIFY` it before learning from it; do not depend on it.
 - A Tauri frontend is a static SPA or MPA (no SSR) in `build.frontendDist`. Outside Tauri, `isTauri()` is false and `invoke` throws, so a frontend runs in a tab only with a shim.
 
@@ -381,7 +381,7 @@ The request-line codec stays host code, as the LexLean coordinator noted: "the 1
 | Holding certified to live | the vectors; `production run` as a third witness | a differential gate: certified wasm, certified native and the live guest give equal answers on every vector, and on the whole request space where it is finite (as `app_specs.py` does for 7,680 requests) |
 | 0.5 `serve` | released? No: nothing on 0.5 can be pinned (issue 695) | when pinnable, `serve` gives the edit-time check and projections in the tab; until then, prism-code's in-tab path |
 
-**Version question, decided first** (Phase 1): whether `lexlean production build` at the LexLean that prism-code 0.11.14 pins (0.4.3) projects these roots. The coordinator inferred yes but did not check it against the tag. `mcp-core.yml` uses LexLean at the MCP core's own revision `5dccf9e5`, not 0.4.3. If 0.4.3 cannot, use the MCP core's pattern: a pinned LexLean revision for the production build only, recorded in the projection record. Moving holospace to project/2 is an owner decision (T4).
+**Version question, decided first** (step 1b): whether `lexlean production build` at the LexLean that prism-code 0.11.14 pins (0.4.3) projects these roots. The coordinator inferred yes but did not check it against the tag. `mcp-core.yml` uses LexLean at the MCP core's own revision `5dccf9e5`, not 0.4.3. If 0.4.3 cannot, use the MCP core's pattern: a pinned LexLean revision for the production build only, recorded in the projection record. Moving holospace to project/2 is an owner decision (T4).
 
 ### 6.4 Hologram's desktop app: from Electron to Tauri
 
@@ -391,7 +391,7 @@ The reasons, in order:
 
 1. **It is the native host the vision needs.** A Tauri core is Rust. It links the certified `rust-std` crates directly, with no WebAssembly between the proof and the machine, and runs the live guests on wasmtime from the same bytes. Electron would put the same crates behind Node and a native addon, or run them as WebAssembly only.
 2. **It removes a hand-written judge.** `desktop/browser-views.cjs` re-types the BrowserViews judge in JavaScript and is held to it by regular expressions. In Tauri, the judge is the projected crate.
-3. **Size and memory.** Electron bundles Chromium and Node. Tauri uses the OS webview. Section 4.1 gives Tauri's published figures. Phase 0 measures Hologram's own installers.
+3. **Size and memory.** Electron bundles Chromium and Node. Tauri uses the OS webview. Section 4.1 gives Tauri's published figures. Step 1a measures Hologram's own installers.
 4. **Security posture.** Tauri's core enforces its access control list in Rust, before a command runs. That is where Hologram's decision should sit too.
 
 **The known cost: the Browser pane's real Chromium with CDP.**
@@ -399,7 +399,7 @@ The reasons, in order:
 - On macOS and Linux, the system webview has no CDP. Q's hands come from a page agent injected into an isolated script world (WKWebView `WKContentWorld`; WebKitGTK script worlds), which reads the accessibility tree from the DOM and acts by dispatching events. Real OS-level input is not available there. `VERIFY` each API.
 - Tauri's multi-webview, needed for a view per Browser tab, is behind an unstable feature (section 4.1).
 
-**Cut-over.** Tauri becomes the desktop app when Phase 2's done-means pass. In the same or the next PR, `desktop/` and `.github/workflows/desktop.yml` are removed, and `desktop-tauri/` takes the name `desktop/`.
+**Cut-over.** Tauri becomes the desktop app when step 2a's done-means pass. In the same or the next PR, `desktop/` and `.github/workflows/desktop.yml` are removed, and `desktop-tauri/` takes the name `desktop/`.
 
 Wherever Q's Browser hands are weaker (macOS and Linux, until a CDP-equivalent exists), the Browser pane says so on screen, and `docs/TAURI-GPUI.md` lists exactly what differs. Section 9's desktop numbers are recorded for both apps before Electron is removed, so the gain is measured, not assumed.
 
@@ -407,10 +407,7 @@ Removing Electron from Hologram's own desktop does not touch `shell/electron/`. 
 
 **One codebase with the browser build:**
 - The desktop window loads the same κ-pinned shell release, bundled as Tauri's `frontendDist`, served by Tauri's asset protocol and checked against the release root κ. The live site stays a fallback.
-- The shell talks to its host through one interface, `shell/host.mjs`: `{ files, dialogs, external, views, notify, kernels }`.
-  - In a tab it is implemented with web APIs.
-  - Under Tauri it is implemented with `invoke` to the core's commands.
-  - It is selected once at start by the presence of `window.__TAURI_INTERNALS__`.
+- The shell's host interface is Tauri's own API (6.7). Under Tauri it is Tauri's. In a tab it is the shim's, selected once at start by `isTauri()`.
 - The core's commands are few and are all effects: open a real file, open a view, show a notification. Each is decided by the projected words in Rust before it runs.
 - The native binary updates through Tauri's signed updater from static files on GitHub Releases. The shell inside updates by κ pins, as the site does, so most releases need no binary update.
 
@@ -436,7 +433,7 @@ This is the counterpart of `shell/electron/`, in `shell/tauri/`:
 
 - **Custom commands.** An app's own `#[tauri::command]` functions are native code.
   - Without a WebAssembly build, each is refused as `notSupported(nativeCommand)`, and the refusal says which command.
-  - The rebuild path is a separate phase with its own gate (Phase 6). A crate `tauri-holo`, patched in by `[patch.crates-io]`, provides the `command` macro, `State`, `AppHandle` and the IPC types for `wasm32-wasip2`. The app's `src-tauri` then rebuilds with its source unchanged and runs on holonode's WASI.
+  - The rebuild path is a separate step with its own gate (step 3b). A crate `tauri-holo`, patched in by `[patch.crates-io]`, provides the `command` macro, `State`, `AppHandle` and the IPC types for `wasm32-wasip2`. The app's `src-tauri` then rebuilds with its source unchanged and runs on holonode's WASI.
   - That is "unmodified source", not "unmodified binary". Say so on screen.
 - **Agents drive a Tauri app as they drive an Electron app.** Expose the same `windows`, `snapshot`, `click`, `type` and `ipc` (now `invoke`) calls, and the same `app_*` MCP tools.
 
@@ -465,7 +462,7 @@ Hologram adopts four things:
    - `wgpu` to WebGPU in the tab (WebGL2 where WebGPU is absent), drawing to an `OffscreenCanvas` in a worker, and to Metal, DX12 or Vulkan natively;
    - a DOM accessibility mirror for every element drawn: role, name, value, focus, selection, and IME through a hidden input.
 
-The GPU renderer is used only where it wins. Candidates are the terminal, the editor viewport, long lists (search results, file trees, logs), diffs and graphs. A surface is marked `render: gpu` in its model only after Phase 0's numbers show that the DOM misses the frame budget there.
+The GPU renderer is used only where it wins. Candidates are the terminal, the editor viewport, long lists (search results, file trees, logs), diffs and graphs. A surface is marked `render: gpu` in its model only after step 1a's numbers show that the DOM misses the frame budget there.
 
 Why not use `gpui_web` directly:
 - It is unpublished (R6).
@@ -475,6 +472,48 @@ Why not use `gpui_web` directly:
 Hologram's renderer needs only the scene and the draw. Elements, layout and state come from the model, not from GPUI's entities. A small crate over published wgpu, Taffy and cosmic-text is therefore leaner than all of GPUI.
 
 Decision T3 revisits this when Zed publishes `gpui_platform`, `gpui_wgpu` and `gpui_web`. At that point, measure `gpui_web` drawing a surface against `render/`, on the same numbers.
+
+### 6.7 Tauri's ecosystem, every device, and simplicity (the owner's additions)
+
+The owner added: "this will also enable Hologram to leverage existing Tauri library and ecosystem while delivering seamless cross device interoperability; aim to abstract complexity and deliver simplicity; make it fast, lean and secure; making the most of lexlean and prism sdk to deliver this."
+
+**Tauri's API is Hologram's host interface.**
+- Hologram's shell does not invent a host API. It calls `@tauri-apps/api` and the official plugins' JavaScript packages (`@tauri-apps/plugin-fs`, `-dialog`, `-notification`, `-opener`, `-store`, `-clipboard-manager`, `-os`, `-deep-link`, `-updater`, `-global-shortcut`, `-window-state` and the rest in 4.1).
+- On desktop and mobile, these are Tauri's own: Rust, native, maintained by Tauri.
+- In a tab, the shim from 6.5 answers the same calls with web equivalents, or with a refusal by name.
+
+So one shell runs unchanged on every device. Hologram's own apps and third-party Tauri apps use the same API, and each Tauri plugin Hologram adopts is a version bump, not new code. `shell/host.mjs` in 6.4 is therefore not a new interface. It is the thin module that loads Tauri's API, or the shim when `isTauri()` is false.
+
+**Two locks, one source.**
+- Natively, every command passes two checks.
+  - Tauri's own capability check.
+  - The projected words, in the core.
+- The capability files are not hand-written. They are generated from the Grant in Hologram's model by a production root, `tauriCapabilities : Grant → Bytes`, projected like any other.
+- They are written to `desktop/src-tauri/capabilities/hologram.json`. CI holds the checked-in file equal to the projection's output.
+
+So Tauri's access control and Hologram's proofs cannot disagree, and a mistake in one is still caught by the other.
+
+**Every device, one state.** Tauri v2 builds the same core for Windows, macOS, Linux, iOS and Android (4.1). The tab covers every other device.
+- A Hologram window's state is model data under a κ label. Moving a window to another device is offering that κ over the net kernel's session (`docs/NET-KERNEL.md`: `peer`, `carry`, `serve`, `flow`, `reach`; WebRTC between a person's devices, every frame held to its label).
+- The receiving device runs the same model's projection and continues from the same state.
+- No server holds the state.
+- Tauri's `deep-link` plugin opens `hologram://blake3:<hex>` links natively. In a browser, `run.html#blake3:<hex>` is the same link.
+
+**Prism SDK, used to the full.**
+- `prism-code check`, `build` and `verify` stay the one acceptance boundary for every model.
+- `prism-code generate` writes the typed Rust and JavaScript bindings the core and the shell call. No hand-written binding is allowed.
+- An app is shipped as a `.holo` holding its model, live guest, certified wasm32 module and vectors. It is opened by κ and verified the same way in the tab (`prism-code/browser`), on desktop and on mobile.
+- Whether prism-code offers holo verification in Rust, or the core must run the JavaScript verifier, is a question for PrismPM before step 2a. `VERIFY`.
+
+**Simplicity, as the person sees it.** The person sees apps, windows and their devices, nothing else:
+- tiers, κ labels and grants are one tap away, never in the way;
+- an app opens from a link;
+- a window moves to another device from its menu;
+- an edit shows at once.
+
+What is hidden is still exact. Every detail is available to the person, Q and agents on request (6.0 rule 6).
+
+**Fast, lean, secure, as numbers.** Section 9's targets apply on every device. Mobile is added as a column for cold start, memory and install size, measured on one current iPhone and one current Android phone and named.
 
 ## 7. Architecture
 
@@ -500,9 +539,13 @@ Every arrow carries bytes, and every decision is a projected word. Host code rea
 
 ## 8. Phases
 
-Each phase is one PR, or a few, merged only when every check is green. Each lists the files it touches and what done means, as evidence.
+Three phases, each a set of steps. Each step is one PR, or a few, merged only when every check is green. Each lists the files it touches and what done means, as evidence. A phase is done when all its steps are.
 
-**Phase 0: Baseline measurement.** Nothing changes behaviour.
+### Phase 1: The model runs everywhere, proved
+
+Edit a model, see Hologram change in place. Its decisions are certified Rust. Steps 1a, 1b and 1c.
+
+**Step 1a: Baseline measurement.** Nothing changes behaviour.
 - Files: `bench/native/` (new), `docs/TAURI-GPUI.md` (new, the results).
 - Measure, with the method in section 9:
   - the Electron desktop app's installer size, cold start to first paint, and idle and working memory, on all three OSes in CI;
@@ -513,7 +556,7 @@ Each phase is one PR, or a few, merged only when every check is green. Each list
   - the Electron app launch.
 - Done means: a table of medians and p95s from at least 20 runs per cell, the raw runs committed as JSON, and the machine named.
 
-**Phase 1: Words as certified projections.**
+**Step 1b: Words as certified projections.**
 - Files:
   - `runtime/app/src/HolospaceApp*.lex.tex` and `ui/app/src/BrowserViews.lex.tex`: production markers, added through `tools/kernel-words/kgen.py`, not by hand;
   - `.github/workflows/projections.yml` (new, generalising `mcp-core.yml` to a list of roots);
@@ -527,12 +570,26 @@ Each phase is one PR, or a few, merged only when every check is green. Each list
   - a differential gate shows the certified wasm, the certified native build (`cargo test` on the CI runner) and the current kernel guest equal on every vector, and on all 7,680 app requests and all 72 BrowserViews cases;
   - a planted defect is caught: a wrong answer in one projected crate, simulated by swapping the pin, is refused by the gate.
 
-**Phase 2: Tauri desktop, replacing Electron.**
+**Step 1c: Live projection in the tab.**
+- Files: `shell/projection.mjs` (new: make κ_live from a model edit, open, swap by κ, mark the tier), `shell/projection-worker.mjs`, tests in three engines.
+- Done means:
+  - editing a surface model in Hologram's editor shows the change in the running app within the frame budget in section 9, in all three engines;
+  - every answer carries its tier;
+  - a stale certified projection is refused with `projection.stale`;
+  - state survives a swap, checked by a test that edits a model mid-interaction.
+
+### Phase 2: Tauri, one Hologram on every device
+
+The desktop app becomes Tauri and links the certified crates natively. One grant governs every app, and Hologram runs on desktop, mobile and the web with the same core and the same models. Steps 2a, 2b and 2c.
+
+**Step 2a: Tauri desktop, replacing Electron.**
 - Files:
   - `desktop-tauri/` (new: `src-tauri/` with the core, commands, capabilities; frontend is the bundled shell release);
-  - `shell/host.mjs` (the one host interface; its Tauri implementation replaces `desktop/preload.cjs`'s `hologramBrowser` bridge);
+  - `shell/host.mjs` (loads `@tauri-apps/api` and plugins, or the tab shim when `isTauri()` is false; replaces `desktop/preload.cjs`'s `hologramBrowser` bridge, 6.7);
+  - `desktop-tauri/src-tauri/capabilities/hologram.json` (generated from the model by `tauriCapabilities`, 6.7);
   - `.github/workflows/desktop-tauri.yml` (pinned actions, as `desktop.yml`).
-- The core links the certified crates from Phase 1 natively (as `mcp/shim` links its generated crate today; confirm with `prism-code check` that this link meets R6 before relying on it) and runs live guests on wasmtime. It has no hand-written judge.
+- The part of 6.5's tab shim that the shell itself calls is built here (`shell/tauri/internals.js` and the plugins the shell uses). Step 3b extends it to third-party apps.
+- The core links the certified crates from step 1b natively (as `mcp/shim` links its generated crate today; confirm with `prism-code check` that this link meets R6 before relying on it) and runs live guests on wasmtime. It has no hand-written judge.
 - Done means:
   - installers for Windows, macOS and Linux built unsigned in CI;
   - the same origin lock and permission set as `desktop/main.cjs`, shown by tests;
@@ -542,15 +599,7 @@ Each phase is one PR, or a few, merged only when every check is green. Each list
 
   Then the cut-over in 6.4: Electron's `desktop/` is removed.
 
-**Phase 3: Live projection in the tab.**
-- Files: `shell/projection.mjs` (new: make κ_live from a model edit, open, swap by κ, mark the tier), `shell/projection-worker.mjs`, tests in three engines.
-- Done means:
-  - editing a surface model in Hologram's editor shows the change in the running app within the frame budget in section 9, in all three engines;
-  - every answer carries its tier;
-  - a stale certified projection is refused with `projection.stale`;
-  - state survives a swap, checked by a test that edits a model mid-interaction.
-
-**Phase 4: One grant.**
+**Step 2b: One grant.**
 - Files:
   - `runtime/app/src/HolospaceAppfile.lex.tex` (deny roots), `HolospaceAppipc.lex.tex` (per-window channels), `HolospaceAppapi.lex.tex` (new Api names), `HolospaceAppReasons.lex.tex`;
   - `runtime/model/ids.toml`, `ledger.toml`;
@@ -562,31 +611,23 @@ Each phase is one PR, or a few, merged only when every check is green. Each list
   - new HK IDs with scenarios, theorems and vectors;
   - `prism-code check` and `build` pass;
   - `app_specs.py` holds dispatch plus words equal to the wide table on the enlarged request space;
-  - the projections from Phase 1 are rebuilt and the differential gate passes;
+  - the projections from step 1b are rebuilt and the differential gate passes;
   - two planted defects are caught: deny not taking precedence, and a window granted a channel its capability does not name.
 
-**Phase 5: GPU surfaces.**
-- Files: `render/` (Rust crate, wasm32 and native), `shell/render-worker.mjs`, `ui/app/src/*Surface.lex.tex` (a `render` field on the surfaces Phase 0 named), the accessibility mirror in `shell/surface-render.mjs`.
+**Step 2c: One Hologram on every device.**
+- Files: `desktop/src-tauri/` gains the iOS and Android targets (`tauri ios init`, `tauri android init`), `.github/workflows/mobile.yml`, and `shell/devices.mjs` (handoff over the net kernel).
+- The same Rust core and the same certified crates are built for `aarch64-apple-ios` and `aarch64-linux-android`. The shell is the same bundled release.
+- Handoff: a window's model state is κ-labelled data, so moving it to another device is offering that κ over the net kernel's session (`peer`, `carry`, `serve`, `flow`), as projects already open across devices (`docs/NET-KERNEL.md`).
 - Done means:
-  - on each surface moved to the GPU path, p95 frame time is at least two times better than the DOM's in all three engines, at the sizes Phase 0 used;
-  - the accessibility tree is equal to the DOM renderer's for the same surface (a test compares the two ARIA snapshots);
-  - IME and selection work, checked by a test in each engine.
+  - the mobile builds run the shell and answer the same vectors as desktop and tab, shown in CI;
+  - a window moves from a desktop to a phone and back with its state equal by κ, shown by a test over two browser contexts and recorded once on real devices;
+  - every plugin the core uses on mobile is listed with its mobile support, from Tauri's plugin pages.
 
-  A surface that does not meet this stays on the DOM, and the result is recorded.
+### Phase 3: Everything a projection
 
-**Phase 6: Tauri apps in a tab.**
-- Files: `shell/tauri/` (host, `internals.js`, plugins), `shell/test/tauri.test.mjs`, `shell/test/tauri.browser.test.mjs`, and fixtures under `shell/test/tauri-apps/`:
-  - the `create-tauri-app` vanilla template, byte for byte, with its source commit and licence recorded;
-  - one app that uses fs, dialog and http.
-- Done means:
-  - both fixtures run unmodified in Chromium, Firefox and WebKit;
-  - every plugin call is decided by the words;
-  - each refusal in 6.5 is shown by a test that expects its name;
-  - two planted defects are caught (an fs deny ignored; an undeclared command allowed).
+Hologram's own interface moves into its models. Third-party Tauri apps run in a tab, and dense surfaces get the GPU renderer where it measures faster. Steps 3a, 3b and 3c.
 
-  The `tauri-holo` rebuild path for custom commands is a spike inside this phase. It ships only if one real app's `src-tauri` rebuilds unchanged and runs; otherwise it is recorded as not done.
-
-**Phase 7: Hologram itself a projection.** Hologram's own behaviour moves into its models, one PR per step, in this order:
+**Step 3a: Hologram itself a projection.** Hologram's own behaviour moves into its models, one PR per step, in this order:
 1. **The desktop.** `wm.mjs`'s windows, snapping, layouts and `APPS` become a model with `step` and `view` roots. `SNAPS`, `LAYOUTS` and `snapAt` are pure functions today and translate directly.
 2. **The agent panel and the aside.** Their surfaces already live in `ui/app/src/`. Their state machines move from `agents-aside.mjs` and `agent-panel.mjs` into `step` roots.
 3. **Settings, account and the remaining surfaces.**
@@ -600,9 +641,30 @@ Done means:
 - the shell's hand-written lines that decide or hold UI state are counted before and after each step, and the count falls to zero, leaving only byte moving, drawing and effects;
 - a planted defect is caught: the host keeping a piece of UI state outside the model, by a test that swaps the projection and checks that the screen equals `view(state)`.
 
+**Step 3b: Tauri apps in a tab.**
+- Files: `shell/tauri/` (host, `internals.js`, plugins), `shell/test/tauri.test.mjs`, `shell/test/tauri.browser.test.mjs`, and fixtures under `shell/test/tauri-apps/`:
+  - the `create-tauri-app` vanilla template, byte for byte, with its source commit and licence recorded;
+  - one app that uses fs, dialog and http.
+- Done means:
+  - both fixtures run unmodified in Chromium, Firefox and WebKit;
+  - every plugin call is decided by the words;
+  - each refusal in 6.5 is shown by a test that expects its name;
+  - two planted defects are caught (an fs deny ignored; an undeclared command allowed).
+
+  The `tauri-holo` rebuild path for custom commands is a spike inside this phase. It ships only if one real app's `src-tauri` rebuilds unchanged and runs; otherwise it is recorded as not done.
+
+**Step 3c: GPU surfaces.**
+- Files: `render/` (Rust crate, wasm32 and native), `shell/render-worker.mjs`, `ui/app/src/*Surface.lex.tex` (a `render` field on the surfaces step 1a named), the accessibility mirror in `shell/surface-render.mjs`.
+- Done means:
+  - on each surface moved to the GPU path, p95 frame time is at least two times better than the DOM's in all three engines, at the sizes step 1a used;
+  - the accessibility tree is equal to the DOM renderer's for the same surface (a test compares the two ARIA snapshots);
+  - IME and selection work, checked by a test in each engine.
+
+  A surface that does not meet this stays on the DOM, and the result is recorded.
+
 ## 9. Performance targets and how they are measured
 
-Each target is checked in CI or in a recorded local run. Where a number is a guess, Phase 0 replaces it with the baseline and the target becomes "this much better than the baseline".
+Each target is checked in CI or in a recorded local run. Where a number is a guess, step 1a replaces it with the baseline and the target becomes "this much better than the baseline".
 
 | What | Target | How measured |
 |---|---|---|
@@ -615,9 +677,9 @@ Each target is checked in CI or in a recorded local run. Where a number is a gue
 | Surface frame time, GPU path, 10,000-row list or 10,000-line terminal scroll | p95 under 8.3 ms | the same, on the render worker |
 | GPU renderer bundle (wasm32, brotli) | under 600 KB | file size in CI |
 | A certified wasm32 word module | under 64 KB each for `rust-core` words | file size in CI |
-| Desktop installer (Tauri) | under 15 MB on each OS, against Phase 0's Electron size | CI artifact size |
-| Desktop cold start to first painted frame | under 500 ms, and better than Electron's Phase 0 median | a process timestamp at spawn to the window's first `ready` event, 20 runs, a cold OS file cache where possible |
-| Desktop idle memory (window open, shell loaded) | under half of Electron's Phase 0 median | sum of the process tree's private working set (Windows), RSS (macOS, Linux) |
+| Desktop installer (Tauri) | under 15 MB on each OS, against step 1a's Electron size | CI artifact size |
+| Desktop cold start to first painted frame | under 500 ms, and better than Electron's step 1a median | a process timestamp at spawn to the window's first `ready` event, 20 runs, a cold OS file cache where possible |
+| Desktop idle memory (window open, shell loaded) | under half of Electron's step 1a median | sum of the process tree's private working set (Windows), RSS (macOS, Linux) |
 | Tauri app in a tab, launch to first paint | no slower than the Electron shim's numbers in `docs/ELECTRON.md`, each engine | the shim tests' timers |
 | `invoke` round trip in the tab | p50 under 0.5 ms | 10³ no-op commands |
 
@@ -628,7 +690,7 @@ How measurement is done:
 
 ## 10. Threat model, briefly
 
-- **A projected crate that differs from its model.** For certified projections, Lean's certificates and `verify` catch it. For live projections, `guestAgrees` and the vectors do. The differential gate in Phase 1 does for all three.
+- **A projected crate that differs from its model.** For certified projections, Lean's certificates and `verify` catch it. For live projections, `guestAgrees` and the vectors do. The differential gate in step 1b does for all three.
 - **A host that asks the wrong question.** This is the unproved step. It is held by exhaustive vectors where the space is finite, and by a planted defect per gate.
 - **A Tauri app reaching beyond its capabilities.** Every `invoke` is decided by the words before it runs. Remote origins may never invoke. A plugin with no web form is refused by name, never stubbed.
 - **The desktop core trusting the webview.** The core decides every command itself, with the projected words. The webview's word is a request, not a permission. The window navigates only within the bundled shell's origin.
@@ -651,8 +713,8 @@ How measurement is done:
 |---|---|---|
 | T1 | May a live (tested, not certified) projection decide effects outside the tab? | No. Live decides in the tab only; native effects need certified |
 | T2 | Electron or Tauri for the desktop | **Decided 2026-12-06: Tauri** (6.4). Still open: whether the macOS and Linux Browser hands are good enough, or a CDP-capable engine is added there later |
-| T3 | Depend on GPUI (`gpui_web` in the tab, GPUI windows natively) instead of Hologram's own `render/` crate | Not while unpublished (R6). When published, measure both on Phase 5's numbers and choose the faster and smaller |
-| T7 | Change the order of the ladder in Phase 7 | The order given, lowest risk first |
+| T3 | Depend on GPUI (`gpui_web` in the tab, GPUI windows natively) instead of Hologram's own `render/` crate | Not while unpublished (R6). When published, measure both on step 3c's numbers and choose the faster and smaller |
+| T7 | Change the order of the ladder in step 3a | The order given, lowest risk first |
 | T4 | Move holospace's LexLean projects from project/1 to project/2 (needed past 0.4.3) | When 0.5 is pinnable (issue 695), as its own PR |
 | T5 | Pin a WebAssembly SQLite for Tauri's sql plugin | Not now; refuse `sql` by name |
 | T6 | Code-sign the desktop installers | Needed before Tauri's updater is turned on; owner supplies the identities |
@@ -661,7 +723,7 @@ How measurement is done:
 
 - **LexLean coordinator** (session `local_7676b85d-90a3-4184-99e2-e0afed85962e`). Its answers of 2026-12-06 are folded into 4.3 and 6.3. Ask it before relying on: `production build` at 0.4.3, issue 694 limits for the app words' literals, 0.5 `serve` pinning, and whether a direct model-to-Wasm LexLean target is ever planned (a maintainer decision; none today).
 - **prism-code.** The live path depends on `encodeProgram` and `linkGuest` staying public. Ask PrismPM before relying on them from the shell. If they are internal, request them as a public API (`prism-code/browser`).
-- **The Electron shim** (`shell/electron/`). Phase 4 changes `decide.mjs` under it. Coordinate with whoever owns it at the time.
+- **The Electron shim** (`shell/electron/`). Step 2b changes `decide.mjs` under it. Coordinate with whoever owns it at the time.
 
 ## 14. Done
 
