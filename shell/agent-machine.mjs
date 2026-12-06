@@ -55,6 +55,8 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
   const timings = {};
   const set = (next, detail = {}) => { state = next; for (const f of watchers) f(next, detail); };
   const across = fetchAcross(places);
+  // A page put out of view lets the machine sleep when unused again; back in view with the terminal open, it stays up.
+  globalThis.document?.addEventListener?.("visibilitychange", () => touch());
 
   /** The person's machine as it last slept: { machine, manifest } by label, or null. */
   async function slept() {
@@ -69,7 +71,9 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
   function touch() {
     if (idle !== null) clearTimeout(idle);
     idle = null;
-    if (state === "awake" && busy === 0) idle = setTimeout(() => { sleep({ why: "idle" }).catch(() => {}); }, idleMs);
+    // While the person's terminal is open on a page in view, it is theirs to use: it does not sleep under them.
+    const watched = screen.wanted && globalThis.document?.visibilityState === "visible";
+    if (state === "awake" && busy === 0 && !watched) idle = setTimeout(() => { sleep({ why: "idle" }).catch(() => {}); }, idleMs);
   }
 
   async function wakeNow() {
@@ -214,9 +218,12 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
      */
     run: (command, options = {}) => using(async (m) => {
       const line = (text) => text.replace(/\r?\n/g, "\r\n");
-      await m.note(line(`\nQ# ${String(command).trim()}\n`)).catch(() => {});
+      // Q's line in a colour of its own, dimmed, and how it ended: dim when it succeeded, red when it did not. The text
+      // is plain under the colours (Q#, the command, "(exit n)"), so a search or a copy reads it as written.
+      await m.note(line(`\n\u001b[2;35mQ#\u001b[0m \u001b[1m${String(command).trim()}\u001b[0m\n`)).catch(() => {});
       const r = await m.task(command, options);
-      await m.note(line(`${r.stdout}${r.stderr}${r.stdout || r.stderr ? (/\n$/.test(r.stdout + r.stderr) ? "" : "\n") : ""}${Number.isInteger(r.exitCode) ? `(exit ${r.exitCode})` : "(no exit code)"}\n`)).catch(() => {});
+      const ended = Number.isInteger(r.exitCode) ? `(exit ${r.exitCode})` : "(no exit code)";
+      await m.note(line(`${r.stdout}${r.stderr}${r.stdout || r.stderr ? (/\n$/.test(r.stdout + r.stderr) ? "" : "\n") : ""}${r.exitCode === 0 ? `\u001b[2m${ended}\u001b[0m` : `\u001b[31m${ended}\u001b[0m`}\n`)).catch(() => {});
       return r;
     }),
     /** The console, for the person's view: `listener(text)` gets what was printed, then each new print. */
@@ -237,8 +244,8 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
      * The person's terminal (an xterm in the Computer tab) is open: while it is, it answers the shell's questions (where
      * the cursor is) and its size is the console's. `size(cols, rows)` is told the guest as a terminal tells its tty.
      */
-    openScreen: () => { screen.wanted = true; screen.attach(); },
-    closeScreen: () => { screen.wanted = false; screen.handle?.close(); screen.handle = null; },
+    openScreen: () => { screen.wanted = true; screen.attach(); touch(); },
+    closeScreen: () => { screen.wanted = false; screen.handle?.close(); screen.handle = null; touch(); },
     size: (cols, rows) => { screen.cols = cols; screen.rows = rows; screen.handle?.resize(cols, rows); },
     /** The display, when the machine has one, for the person's view. */
     display: () => (machine && record?.display ? machine.display : null),

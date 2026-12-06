@@ -42,6 +42,10 @@ const ICON = { computer: "M3 5h18v11H3z|M8 20h8|M12 16v4", file: "M14 3H7a1 1 0 
   pick: "M5 3l6 16 2.2-6.8L20 10z", draw: "M4 20c4-1 5-6 8-8s5 0 8-4", box: "M5 5h14v14H5z", note: "M5 5h14v10H9l-4 4z", changes: "M8 4v16M4 8h8M12 16h8", session: "M4 5h16v14H4z|M15 5v14", folder: "M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", laptop: "M5 6h14v9H5z|M3 18h18", spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6", key: "M7 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M10 11h10M17 11v3M20 11v2", spin: "M12 4a8 8 0 1 0 8 8", "tools-close": "M7 7l10 10M17 7L7 17", dot: "M12 11.5a.5.5 0 1 0 0 1" };
 const dec = new TextDecoder();
 // What a console shows: control sequences dropped, carriage returns and backspaces honoured (machine-app.mjs plain).
+// Windows Terminal's Campbell scheme, its default: background, foreground and the sixteen colours programs ask for.
+const CAMPBELL = Object.freeze({ background: "#0C0C0C", foreground: "#CCCCCC", cursor: "#FFFFFF", selectionBackground: "#FFFFFF40",
+  black: "#0C0C0C", red: "#C50F1F", green: "#13A10E", yellow: "#C19C00", blue: "#0037DA", magenta: "#881798", cyan: "#3A96DD", white: "#CCCCCC",
+  brightBlack: "#767676", brightRed: "#E74856", brightGreen: "#16C60C", brightYellow: "#F9F1A5", brightBlue: "#3B78FF", brightMagenta: "#B4009E", brightCyan: "#61D6D6", brightWhite: "#F2F2F2" });
 const plainText = (text) => {
   let out = "";
   for (const part of String(text).replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]|\u001b\][^\u0007]*\u0007|\u001b[@-_]/g, "").replace(/\r+\n/g, "\n").split(/(\n|\r|\u0008)/)) {
@@ -560,9 +564,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     // One quiet line under it: that it is shared by the person's agents, and Q's access with a small Revoke. Before the
     // person has given it, that line is the one question instead: "Let Q use this computer?" Allow.
     const status = el("div", { class: "aside-computer-state", role: "status" });
-    const actSlot = el("span", { class: "aside-computer-actslot" });
-    const head = el("div", { class: "aside-computer-head" }, el("span", { class: "aside-computer-dot", "aria-hidden": "true" }), status, actSlot, holdStrip("machine"));
     const meta = el("div", { class: "aside-computer-meta" });
+    // One row: the state, then what is shared and Q's access, then (only while the person holds it) Hand back. Typing
+    // in the terminal wakes the machine and takes it; it sleeps by itself when nobody uses it. Nothing else to press.
+    const head = el("div", { class: "aside-computer-head" }, el("span", { class: "aside-computer-dot", "aria-hidden": "true" }), status, meta, holdStrip("machine"));
     // The console, in a real terminal: xterm (terminal.mjs, the IDE's own, each file held to its pinned label), fed what
     // the machine prints and given what the person types, keys as they are. Until it has loaded, and where it cannot,
     // the console is plain text (`.aside-screen`), as it always was.
@@ -584,16 +589,21 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     };
     tab.releaseTerm?.();
     import(/* @vite-ignore */ new URL("./terminal.mjs", import.meta.url).href)
-      .then((t) => t.openTerminal(termBox, { convertEol: false }))
+      // Windows Terminal's own look (its default profile, Campbell): the console a person on Windows knows.
+      .then((t) => t.openTerminal(termBox, { convertEol: false, fontSize: 14, lineHeight: 1.2, cursorStyle: "bar", fontFamily: '"Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace', theme: CAMPBELL }))
       .then((opened) => {
         if (!termBox.isConnected && !document.body.contains(termBox)) { opened.release(); return; }
         term = opened;
+        // Like a terminal window opening: who it is, then the prompt (or, asleep, what wakes it).
+        term.write(`${word("computer.banner")}\r\n${word("computer.banner.shared")}\r\n\r\n`);
         term.write(MACHINE.join(""));
         term.onData((data) => { typed(data); });
         term.onResize(({ cols, rows }) => computer.size?.(cols, rows));
         computer.size?.(term.cols, term.rows);
         computer.openScreen?.();
         termBox.dataset.xterm = "ready";
+        // Ready to type into at once, as a terminal window is when it opens.
+        term.focus();
         out.hidden = true;
         tab.releaseTerm = () => { computer.closeScreen?.(); term?.release(); term = null; };
       })
@@ -606,9 +616,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       // A failure is one plain sentence; its technical reason only on hover.
       const why = computer.why?.() ?? "";
       status.replaceChildren(...[el("span", { class: "says", text: word(`computer.${now}`), title: now === "sleeping" ? word("computer.sleeping.note") : null }),
-        now === "asleep" && why ? el("span", { class: "aside-computer-failed", title: why, text: word("computer.failed") }) : null].filter(Boolean));
-      actSlot.replaceChildren(...[now === "awake" ? el("button", { type: "button", class: "aside-computer-act", "data-act": "sleep", text: word("computer.sleep"), on: { click: () => computer.sleep().catch(() => {}) } })
-        : now === "asleep" ? el("button", { type: "button", class: "aside-computer-act", "data-act": "wake", text: word("computer.wake"), on: { click: () => computer.wake().catch(() => {}) } }) : null].filter(Boolean));
+        now === "asleep" ? el("span", { class: why ? "aside-computer-failed" : "aside-computer-hint", title: why || null, text: word(why ? "computer.failed" : "computer.asleep.hint") }) : null].filter(Boolean));
       // The person's yes, or taking it back: the tool word's machine class reads it at Q's next step.
       const give = given === null ? null : el("button", { type: "button", class: given ? "aside-computer-give quiet" : "aside-computer-give", "data-given": String(given), text: word(given ? "computer.revoke" : "computer.give"), on: { click: async () => { await computer.give?.(!given); paintState(); } } });
       meta.dataset.given = String(given);
@@ -624,7 +632,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     paint();
     paintState();
     out.hidden = true;
-    return el("div", { class: "aside-term aside-computer" }, head, meta, screen, termBox, out);
+    return el("div", { class: "aside-term aside-computer" }, head, screen, termBox, out);
   }
 
   // ---- following the agent ------------------------------------------------------------------------------------------

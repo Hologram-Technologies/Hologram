@@ -53,13 +53,15 @@ export function loadXterm({ labelOf = null, base = new URL("./terminal/xterm/", 
  * An xterm in `element`. `convertEol`: a lone line feed starts a new line, as a terminal's own line discipline
  * would (a WASI program writes "\n"); a machine with a tty of its own (the Linux machine) turns it off.
  */
-export async function openTerminal(element, { labelOf = null, convertEol = true, fontSize = 13, scrollback = 5000 } = {}) {
+export async function openTerminal(element, { labelOf = null, convertEol = true, fontSize = 13, scrollback = 5000, lineHeight = 1, cursorStyle = "block", fontFamily = null, theme = null } = {}) {
   const { Terminal, FitAddon } = await loadXterm({ labelOf });
   const style = getComputedStyle(element);
   const term = new Terminal({
-    convertEol, fontSize, scrollback, cursorBlink: true, allowProposedApi: false,
-    fontFamily: style.getPropertyValue("--font-mono").trim() || "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-    theme: { background: style.getPropertyValue("--term-background").trim() || "#111", foreground: style.getPropertyValue("--term-foreground").trim() || "#eee" },
+    convertEol, fontSize, scrollback, lineHeight, cursorStyle, cursorBlink: true, allowProposedApi: false,
+    fontFamily: fontFamily ?? (style.getPropertyValue("--font-mono").trim() || "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"),
+    theme: { background: style.getPropertyValue("--term-background").trim() || "#111", foreground: style.getPropertyValue("--term-foreground").trim() || "#eee",
+      ...(style.getPropertyValue("--term-cursor").trim() ? { cursor: style.getPropertyValue("--term-cursor").trim() } : {}),
+      ...(style.getPropertyValue("--term-selection").trim() ? { selectionBackground: style.getPropertyValue("--term-selection").trim() } : {}), ...(theme ?? {}) },
   });
   const fit = new FitAddon();
   term.loadAddon(fit);

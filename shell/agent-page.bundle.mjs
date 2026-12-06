@@ -15626,14 +15626,17 @@ var DESK = Object.freeze({
   "computer.revoke": "Revoke",
   "computer.notgiven": "Let Q use this computer?",
   "computer.line": "a line for the computer: apt install, python3, make \u2026",
-  "computer.failed": "Couldn't wake. Check your connection and try again.",
+  "computer.failed": "Couldn't wake. Type to try again.",
   "computer.nostore": "This browser cannot keep it asleep: it stays awake until you leave.",
   "step.machine.run": "Running {what} on the computer",
   "step.machine.look": "Looking at the computer's screen",
   "step.machine.input": "Typing on the computer",
   "source.outside": "Linux files stay in Q's computer; move one into the project from the IDE.",
   "computer.folder": "Q's computer: the machine's own folder, /workspace. Files in a project here are not copied in.",
-  "computer.sleeping.note": "Closing the tab now keeps the last save."
+  "computer.sleeping.note": "Closing the tab now keeps the last save.",
+  "computer.asleep.hint": "type to wake",
+  "computer.banner": "Debian GNU/Linux 13 (trixie) x86-64, in this browser tab",
+  "computer.banner.shared": "Shared with your agents. Type to start."
 });
 
 // agent-helpers.mjs

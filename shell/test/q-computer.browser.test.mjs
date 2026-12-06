@@ -258,7 +258,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(JSON.parse(resultOf(prompts[5], "m4").content).stdout, "after-back\n");
       if (shared) {
         // A line Q runs is on the IDE's terminal too, marked as Q's, with what came back.
-        await until("Q's line in the IDE's terminal", () => ide.evaluate(() => window.seen.replace(/\r/g, "").includes("Q# echo after-back\nafter-back\n(exit 0)\n")), 60_000);
+        await until("Q's line in the IDE's terminal", () => ide.evaluate(() => window.seen.replace(/\r/g, "").replace(/\u001b\[[0-9;]*m/g, "").includes("Q# echo after-back\nafter-back\n(exit 0)\n")), 60_000);
         await ide.close();
       }
       await chat.locator(".msg.assistant p", { hasText: "Done on the computer." }).waitFor({ timeout: 120_000 });
@@ -268,7 +268,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // in IndexedDB (machine-store.mjs), and the machine sleeps and wakes all the same.
       measured.backing = await home(async () => (await globalThis.holospaceHome.computer.status()).lazy?.store?.backing ?? null);
       const s0 = Date.now();
-      await page.click('.aside-computer-act[data-act="sleep"]');
+      // It sleeps by itself once nobody uses it (here, asked at once rather than after the idle time).
+      home(() => globalThis.holospaceHome.computer.sleep()).catch(() => {});
       await until("the machine asleep", async () => { const c = await computer(); if (c.state === "awake" && c.timings?.sleepError) assert.fail(`the sleep was refused: ${c.timings.sleepError}`); return c.state === "asleep"; }, 1_200_000);
       measured.sleepMs = Date.now() - s0;
       measured.slept = (await computer()).timings.slept;
