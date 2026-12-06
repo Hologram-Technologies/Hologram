@@ -4,6 +4,7 @@
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
 \importmodule{Foundation.View.Text.V1.Model}
+\importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: appexternalExternalYes, parameters: [], result: Nat, body: 0}
@@ -90,7 +91,7 @@ definition{
   name: appexternalEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (if (code =? (appexternalAnswerAllow)) then 0x616c6c6f77 else (if (code =? (appexternalAnswerExternalNotDeclared)) then 0x65787465726e616c4e6f744465636c61726564 else 0x696e76616c6964))
+  body: (HolospaceAppReasons::appReasonEncode code)
 }
 
 definition{

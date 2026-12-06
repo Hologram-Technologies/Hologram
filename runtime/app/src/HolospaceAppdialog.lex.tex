@@ -4,6 +4,7 @@
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
 \importmodule{Foundation.View.Text.V1.Model}
+\importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: appdialogOpOpen, parameters: [], result: Nat, body: 0}
@@ -112,7 +113,7 @@ definition{
   name: appdialogEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (if (code =? (appdialogAnswerAllow)) then 0x616c6c6f77 else (if (code =? (appdialogAnswerDialogsNotDeclared)) then 0x6469616c6f67734e6f744465636c61726564 else 0x696e76616c6964))
+  body: (HolospaceAppReasons::appReasonEncode code)
 }
 
 definition{

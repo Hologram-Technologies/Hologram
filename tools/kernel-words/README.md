@@ -73,3 +73,11 @@ They began as one wide word, but its proofs did not finish within 20 minutes. `l
 Their answers come from one closed list, `HolospaceAppReasons.lex.tex`, written by hand. A spec that names it under `reasons` has `kgen.py` code each answer as that list does. `kgen.py` also proves, for each answer, a theorem (`<word>Agrees<Reason>Holds`) that the answer is the list's own code, so a word and the list cannot drift apart. `add_word.py` registers those theorems with the word's ID.
 
 Planted defect, 2026-12-06: `appfile`'s first rule, "when path is escape then pathEscapesRoot", was made to answer `allow` in the rendered model, with the proofs untouched. `npx prism-code@0.11.14 check` in `runtime/` refused it with exit 1, 113 of 114 proved. It named `appfileInv003Holds` ("never when path is escape then allow") as `proof.rejected`, and HK-986 as `contract.theorem-unproved`. Restored, all 114 are proved, and `build` and `verify` replay 965 of 965 vectors.
+
+The LexLean review of 2026-12-06 led to the following, as ruled by the coordinator:
+
+- **Labels are the host's.** Each word's statement says which label the host gives it, and that the label is computed by `shell/electron/decide.mjs` in JavaScript, unproved. For files, that means `normalisePath` with the grant's roots and the person's picks.
+- **Every request is carried.** Each word's spec asks for `"vectors": "all"` (read by `cover_word.py`), so the kernel carries every request of each word's finite domain as an acceptance vector, malformed ones too. `verify` therefore replays dispatch, decoding, judging and encoding on the whole domain.
+- **One encoder.** Every word answers through `HolospaceAppReasons::appReasonEncode`, so the wire names are written once.
+- **What the minimal grant reaches.** It is listed under each ID as the theorems whose conditions lie within the minimal facts.
+- **Exact axioms.** The agreement theorems declare `axioms: []`, which is what Lean's kernel observes for them. prism-code 0.11.14 accepts fewer axioms than declared ("proved, on fewer axioms than declared"), but SPEC 0.4.3's policy is exact.

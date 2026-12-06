@@ -4,6 +4,7 @@
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
 \importmodule{Foundation.View.Text.V1.Model}
+\importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: appapiApiSendSync, parameters: [], result: Nat, body: 0}
@@ -149,7 +150,7 @@ definition{
   name: appapiEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (if (code =? (appapiAnswerNotSupported)) then 0x6e6f74537570706f72746564 else 0x696e76616c6964)
+  body: (HolospaceAppReasons::appReasonEncode code)
 }
 
 definition{

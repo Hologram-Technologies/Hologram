@@ -29,7 +29,8 @@ class K:
 
     def model(self):
         p, R, L = self.p, self.req, "(Foundation.Bytes::byteLength s)"
-        out = [HEAD.format(m=self.mod, imports="\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n")]
+        shared = self.s.get("reasons")
+        out = [HEAD.format(m=self.mod, imports="\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n" + (f"\\importmodule{{{shared['module']}}}\n" if shared else ""))]
         defs = []
         for f in self.fields:
             for i, v in enumerate(f["values"]):
@@ -70,6 +71,8 @@ class K:
         body = "0x696e76616c6964"
         for o in reversed(self.s["outcomes"]):
             body = f"(if (code =? ({self.a(o)})) then {hexb(o)} else {body})"
+        # A word of a shared list answers in that list's one encoding: its wire names are written once, there.
+        if shared: body = f"({shared['module']}::{shared['prefix']}Encode code)"
         defs.append(f"definition{{\n  name: {p}EncodeAnswer,\n  parameters: [code : Nat],\n  result: Bytes,\n  body: {body}\n}}")
         lim = self.s.get("limits", {}).get("request", 112)
         defs.append(f"definition{{\n  name: {p}Dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ({lim} <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match ({p}DecodeField1 value 0)\n    | Option.none => 0x696e76616c6964\n    | Option.some request => ({p}EncodeAnswer ({p}Judge request)))),\n  axioms: [Quot.sound, propext]\n}}")
@@ -98,7 +101,7 @@ class K:
             for o in self.s["outcomes"]:
                 own, theirs, breaks = f"{q}{self.a(o)}", f"{shared['module']}::{shared['prefix']}{cap(o)}", f"{p}BreaksAgrees{cap(o)}"
                 first, second = sorted([own, theirs])  # LexLean holds a definitions list to sorted order
-                parts.append(f"definition{{\n  name: {breaks},\n  parameters: [],\n  result: Bool,\n  body: (not (({own}) =? ({theirs})))\n}}\n\ntheorem{{\n  name: {p}Agrees{cap(o)}Holds,\n  parameters: [],\n  statement: (({breaks}) = false),\n  proof: linear_arithmetic{{\n    definitions: [\n      {first},\n      {second},\n      {breaks}\n    ]\n  }},\n  axioms: [Quot.sound, propext]\n}}\n\n")
+                parts.append(f"definition{{\n  name: {breaks},\n  parameters: [],\n  result: Bool,\n  body: (not (({own}) =? ({theirs})))\n}}\n\ntheorem{{\n  name: {p}Agrees{cap(o)}Holds,\n  parameters: [],\n  statement: (({breaks}) = false),\n  proof: linear_arithmetic{{\n    definitions: [\n      {first},\n      {second},\n      {breaks}\n    ]\n  }},\n  axioms: []\n}}\n\n")  # Lean's kernel observes none: declared exactly
         return out + "".join(parts) + TAIL
 
     def judge(self, values):

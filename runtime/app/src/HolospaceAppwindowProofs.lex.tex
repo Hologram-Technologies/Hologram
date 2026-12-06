@@ -135,6 +135,38 @@ theorem{
 }
 
 definition{
+  name: appwindowBreaksInv005,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  result: Bool,
+  body: ((((((project request origin) <? 4) && ((project request room) <? 2)) && ((project request origin) =? (HolospaceAppwindow::appwindowOriginDeclared))) && ((project request room) =? (HolospaceAppwindow::appwindowRoomYes))) && (not ((HolospaceAppwindow::appwindowJudge request) =? (HolospaceAppwindow::appwindowAnswerAllow))))
+}
+
+theorem{
+  name: appwindowInv005Holds,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  statement: ((appwindowBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppwindow::appwindowAnswerAllow,
+      HolospaceAppwindow::appwindowAnswerTooManyWindows,
+      HolospaceAppwindow::appwindowAnswerUndeclaredOrigin,
+      HolospaceAppwindow::appwindowJudge,
+      HolospaceAppwindow::appwindowOriginDeclared,
+      HolospaceAppwindow::appwindowOriginNone,
+      HolospaceAppwindow::appwindowOriginSelf,
+      HolospaceAppwindow::appwindowOriginUndeclared,
+      HolospaceAppwindow::appwindowRoomNo,
+      HolospaceAppwindow::appwindowRoomYes,
+      HolospaceAppwindow::appwindowRule1,
+      HolospaceAppwindow::appwindowRule2,
+      HolospaceAppwindow::appwindowRule3,
+      appwindowBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: appwindowBreaksAgreesAllow,
   parameters: [],
   result: Bool,
@@ -152,7 +184,7 @@ theorem{
       appwindowBreaksAgreesAllow
     ]
   },
-  axioms: [Quot.sound, propext]
+  axioms: []
 }
 
 definition{
@@ -173,7 +205,7 @@ theorem{
       appwindowBreaksAgreesUndeclaredOrigin
     ]
   },
-  axioms: [Quot.sound, propext]
+  axioms: []
 }
 
 definition{
@@ -194,7 +226,7 @@ theorem{
       appwindowBreaksAgreesTooManyWindows
     ]
   },
-  axioms: [Quot.sound, propext]
+  axioms: []
 }
 
 \end{semanticmodule}

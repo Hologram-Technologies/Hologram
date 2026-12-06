@@ -21,5 +21,12 @@ definition{name: appReasonExternalNotDeclared, parameters: [], result: Nat, body
 definition{name: appReasonTooManyWindows, parameters: [], result: Nat, body: 7}
 
 definition{name: appReasonNotSupported, parameters: [], result: Nat, body: 8}
+
+definition{
+  name: appReasonEncode,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (appReasonAllow)) then 0x616c6c6f77 else (if (code =? (appReasonUndeclaredRoot)) then 0x756e6465636c61726564526f6f74 else (if (code =? (appReasonPathEscapesRoot)) then 0x7061746845736361706573526f6f74 else (if (code =? (appReasonUndeclaredOrigin)) then 0x756e6465636c617265644f726967696e else (if (code =? (appReasonUndeclaredChannel)) then 0x756e6465636c617265644368616e6e656c else (if (code =? (appReasonDialogsNotDeclared)) then 0x6469616c6f67734e6f744465636c61726564 else (if (code =? (appReasonExternalNotDeclared)) then 0x65787465726e616c4e6f744465636c61726564 else (if (code =? (appReasonTooManyWindows)) then 0x746f6f4d616e7957696e646f7773 else (if (code =? (appReasonNotSupported)) then 0x6e6f74537570706f72746564 else 0x696e76616c6964)))))))))
+}
 \end{semanticmodule}
 \end{lexlean}

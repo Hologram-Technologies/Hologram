@@ -64,7 +64,7 @@ definition{
   name: appfetchBreaksInv003,
   parameters: [request : HolospaceAppfetch::AppfetchRequest],
   result: Bool,
-  body: ((((project request origin) <? 4) && ((project request origin) =? (HolospaceAppfetch::appfetchOriginDeclared))) && (not ((HolospaceAppfetch::appfetchJudge request) =? (HolospaceAppfetch::appfetchAnswerAllow))))
+  body: ((((project request origin) <? 4) && ((project request origin) =? (HolospaceAppfetch::appfetchOriginNone))) && ((HolospaceAppfetch::appfetchJudge request) =? (HolospaceAppfetch::appfetchAnswerAllow)))
 }
 
 theorem{
@@ -88,6 +88,33 @@ theorem{
 }
 
 definition{
+  name: appfetchBreaksInv004,
+  parameters: [request : HolospaceAppfetch::AppfetchRequest],
+  result: Bool,
+  body: ((((project request origin) <? 4) && ((project request origin) =? (HolospaceAppfetch::appfetchOriginDeclared))) && (not ((HolospaceAppfetch::appfetchJudge request) =? (HolospaceAppfetch::appfetchAnswerAllow))))
+}
+
+theorem{
+  name: appfetchInv004Holds,
+  parameters: [request : HolospaceAppfetch::AppfetchRequest],
+  statement: ((appfetchBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfetch::appfetchAnswerAllow,
+      HolospaceAppfetch::appfetchAnswerUndeclaredOrigin,
+      HolospaceAppfetch::appfetchJudge,
+      HolospaceAppfetch::appfetchOriginDeclared,
+      HolospaceAppfetch::appfetchOriginNone,
+      HolospaceAppfetch::appfetchOriginSelf,
+      HolospaceAppfetch::appfetchOriginUndeclared,
+      HolospaceAppfetch::appfetchRule1,
+      appfetchBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: appfetchBreaksAgreesAllow,
   parameters: [],
   result: Bool,
@@ -105,7 +132,7 @@ theorem{
       appfetchBreaksAgreesAllow
     ]
   },
-  axioms: [Quot.sound, propext]
+  axioms: []
 }
 
 definition{
@@ -126,7 +153,7 @@ theorem{
       appfetchBreaksAgreesUndeclaredOrigin
     ]
   },
-  axioms: [Quot.sound, propext]
+  axioms: []
 }
 
 \end{semanticmodule}

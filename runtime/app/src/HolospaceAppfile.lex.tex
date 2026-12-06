@@ -4,6 +4,7 @@
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
 \importmodule{Foundation.View.Text.V1.Model}
+\importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: appfileOpRead, parameters: [], result: Nat, body: 0}
@@ -134,7 +135,7 @@ definition{
   name: appfileEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (if (code =? (appfileAnswerAllow)) then 0x616c6c6f77 else (if (code =? (appfileAnswerUndeclaredRoot)) then 0x756e6465636c61726564526f6f74 else (if (code =? (appfileAnswerPathEscapesRoot)) then 0x7061746845736361706573526f6f74 else 0x696e76616c6964)))
+  body: (HolospaceAppReasons::appReasonEncode code)
 }
 
 definition{

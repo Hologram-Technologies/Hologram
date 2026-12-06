@@ -85,47 +85,47 @@ theorems = ["HolospaceSubstituteProofs.substituteInv001Holds", "HolospaceSubstit
 id = "HK-984"
 level = "build"
 suite = "holospace"
-statement = "Decide whether an Electron app in a tab may open a window: only on its own files or an origin its grant declares, and only with room under its grant"
-theorems = ["HolospaceAppwindowProofs.appwindowInv001Holds", "HolospaceAppwindowProofs.appwindowInv002Holds", "HolospaceAppwindowProofs.appwindowInv003Holds", "HolospaceAppwindowProofs.appwindowInv004Holds", "HolospaceAppwindowProofs.appwindowAgreesAllowHolds", "HolospaceAppwindowProofs.appwindowAgreesUndeclaredOriginHolds", "HolospaceAppwindowProofs.appwindowAgreesTooManyWindowsHolds"]
+statement = "Given the host's labels for the window's origin (self, declared, undeclared or none, from the grant's origins) and its room (from the count of open windows against the grant's windows), both computed by shell/electron/decide.mjs, decide whether an Electron app in a tab may open the window: only on its own files or a declared origin, and only with room Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appwindowInv001Holds, appwindowInv002Holds, appwindowInv003Holds, appwindowInv004Holds."
+theorems = ["HolospaceAppwindowProofs.appwindowInv001Holds", "HolospaceAppwindowProofs.appwindowInv002Holds", "HolospaceAppwindowProofs.appwindowInv003Holds", "HolospaceAppwindowProofs.appwindowInv004Holds", "HolospaceAppwindowProofs.appwindowInv005Holds", "HolospaceAppwindowProofs.appwindowAgreesAllowHolds", "HolospaceAppwindowProofs.appwindowAgreesUndeclaredOriginHolds", "HolospaceAppwindowProofs.appwindowAgreesTooManyWindowsHolds"]
 
 [[id]]
 id = "HK-985"
 level = "build"
 suite = "holospace"
-statement = "Decide whether an Electron app in a tab may show an open or save dialog: only when its grant declares dialogs"
+statement = "Given the host's label for whether the grant declares dialogs (from the grant, by shell/electron/decide.mjs), decide whether an Electron app in a tab may show an open or save dialog: only when it does Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appdialogInv001Holds."
 theorems = ["HolospaceAppdialogProofs.appdialogInv001Holds", "HolospaceAppdialogProofs.appdialogInv002Holds", "HolospaceAppdialogProofs.appdialogInv003Holds", "HolospaceAppdialogProofs.appdialogAgreesAllowHolds", "HolospaceAppdialogProofs.appdialogAgreesDialogsNotDeclaredHolds"]
 
 [[id]]
 id = "HK-986"
 level = "build"
 suite = "holospace"
-statement = "Decide whether an Electron app in a tab may read or write a file of the person's: only under a declared root or a path the person picked, never where the path climbs out of its root"
+statement = "Given the host's label for a path (root, pick, escape, outside or none), computed by shell/electron/decide.mjs's normalisePath and the grant's roots and the person's picks in JavaScript, not proved here, decide whether an Electron app in a tab may read or write a file of the person's: only for a path labelled root or pick, never one labelled escape Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appfileInv001Holds, appfileInv002Holds, appfileInv003Holds."
 theorems = ["HolospaceAppfileProofs.appfileInv001Holds", "HolospaceAppfileProofs.appfileInv002Holds", "HolospaceAppfileProofs.appfileInv003Holds", "HolospaceAppfileProofs.appfileInv004Holds", "HolospaceAppfileProofs.appfileInv005Holds", "HolospaceAppfileProofs.appfileAgreesAllowHolds", "HolospaceAppfileProofs.appfileAgreesUndeclaredRootHolds", "HolospaceAppfileProofs.appfileAgreesPathEscapesRootHolds"]
 
 [[id]]
 id = "HK-987"
 level = "build"
 suite = "holospace"
-statement = "Decide whether an Electron app's main process in a tab may fetch from an origin: only one its grant declares"
-theorems = ["HolospaceAppfetchProofs.appfetchInv001Holds", "HolospaceAppfetchProofs.appfetchInv002Holds", "HolospaceAppfetchProofs.appfetchInv003Holds", "HolospaceAppfetchProofs.appfetchAgreesAllowHolds", "HolospaceAppfetchProofs.appfetchAgreesUndeclaredOriginHolds"]
+statement = "Given the host's label for an origin (self, declared, undeclared or none, from the grant's origins, by shell/electron/decide.mjs), decide whether an Electron app's main process in a tab may fetch from it: only one labelled declared Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appfetchInv001Holds, appfetchInv002Holds, appfetchInv003Holds."
+theorems = ["HolospaceAppfetchProofs.appfetchInv001Holds", "HolospaceAppfetchProofs.appfetchInv002Holds", "HolospaceAppfetchProofs.appfetchInv003Holds", "HolospaceAppfetchProofs.appfetchInv004Holds", "HolospaceAppfetchProofs.appfetchAgreesAllowHolds", "HolospaceAppfetchProofs.appfetchAgreesUndeclaredOriginHolds"]
 
 [[id]]
 id = "HK-988"
 level = "build"
 suite = "holospace"
-statement = "Decide whether an Electron app in a tab may open a link outside it: only when its grant declares links out"
+statement = "Given the host's label for whether the grant declares links out (by shell/electron/decide.mjs), decide whether an Electron app in a tab may open a link outside it: only when it does Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appexternalInv001Holds."
 theorems = ["HolospaceAppexternalProofs.appexternalInv001Holds", "HolospaceAppexternalProofs.appexternalInv002Holds", "HolospaceAppexternalProofs.appexternalAgreesAllowHolds", "HolospaceAppexternalProofs.appexternalAgreesExternalNotDeclaredHolds"]
 
 [[id]]
 id = "HK-989"
 level = "build"
 suite = "holospace"
-statement = "Decide whether an ipc message between an Electron app's windows and its main process in a tab may pass: only on a channel its grant declares"
+statement = "Given the host's label for an ipc channel (declared, undeclared or none, from the grant's channels, by shell/electron/decide.mjs), decide whether a message between an Electron app's windows and its main process in a tab may pass: only on one labelled declared Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appipcInv001Holds, appipcInv002Holds."
 theorems = ["HolospaceAppipcProofs.appipcInv001Holds", "HolospaceAppipcProofs.appipcInv002Holds", "HolospaceAppipcProofs.appipcInv003Holds", "HolospaceAppipcProofs.appipcAgreesAllowHolds", "HolospaceAppipcProofs.appipcAgreesUndeclaredChannelHolds"]
 
 [[id]]
 id = "HK-990"
 level = "build"
 suite = "holospace"
-statement = "Refuse by name each Electron feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock and native addons"
+statement = "Refuse by name each Electron feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock and native addons Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appapiInv001Holds, appapiInv002Holds, appapiInv003Holds, appapiInv004Holds, appapiInv005Holds, appapiInv006Holds, appapiInv007Holds, appapiInv008Holds."
 theorems = ["HolospaceAppapiProofs.appapiInv001Holds", "HolospaceAppapiProofs.appapiInv002Holds", "HolospaceAppapiProofs.appapiInv003Holds", "HolospaceAppapiProofs.appapiInv004Holds", "HolospaceAppapiProofs.appapiInv005Holds", "HolospaceAppapiProofs.appapiInv006Holds", "HolospaceAppapiProofs.appapiInv007Holds", "HolospaceAppapiProofs.appapiInv008Holds", "HolospaceAppapiProofs.appapiAgreesNotSupportedHolds"]
