@@ -14,7 +14,10 @@ import { blake3Hex } from "./hash.mjs";
 
 const port = await (async () => {
   if (typeof self === "object" && typeof self.postMessage === "function" && typeof WorkerGlobalScope !== "undefined") {
-    return { on: (take) => { self.onmessage = (event) => take(event.data); }, post: (message, transfer = []) => self.postMessage(message, transfer) };
+    // The worker's messages are the runtime's own. A package that finds itself in a worker (prismjs: WorkerGlobalScope is
+    // there, so it listens for messages to highlight, and JSON.parses them) must not be handed them: in Node it is never
+    // in a worker. This listener is added first, before any program runs, and stops each message here.
+    return { on: (take) => { self.addEventListener("message", (event) => { event.stopImmediatePropagation(); take(event.data); }); }, post: (message, transfer = []) => self.postMessage(message, transfer) };
   }
   const { parentPort } = await import(/* @vite-ignore */ "node:worker_threads");
   // In a Node worker, a rejection no one handles and an exception no one catches are the host process's to hear:

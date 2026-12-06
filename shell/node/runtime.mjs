@@ -278,7 +278,18 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   // read from the stack (every module carries its path as its sourceURL); a body with no import() is left as it is.
   if (!scope.Function.__holospaceImports) {
     const NativeFunction = scope.Function;
-    const caller = () => { for (const line of String(new Error().stack).split("\n").slice(2)) { const m = /(?:^|[\s(@])(\/[^\s():@]+\.[cm]?[jt]sx?)(?::\d+)+\)?\s*$/.exec(line); if (m) return m[1]; } return null; };
+    // A frame names its module by path (a CommonJS module's sourceURL), or, for an ES module run from a blob: URL, by
+    // that URL, which the loader maps back to its path. A path may hold "@" (a scoped package: node_modules/@preact/...).
+    const caller = () => {
+      for (const line of String(new Error().stack).split("\n").slice(2)) {
+        const m = /(?:^|[\s(@])(\/[^\s():]+\.[cm]?[jt]sx?)(?::\d+)+\)?\s*$/.exec(line);
+        if (m) return m[1];
+        const b = /(blob:[^\s()]+?)(?::\d+)+\)?\s*$/.exec(line);
+        const path = b && globalThis.__holospacePathOf?.(b[1]);
+        if (path) return path;
+      }
+      return null;
+    };
     const rewrite = (args) => {
       const body = args.length ? String(args[args.length - 1]) : "";
       if (!/\bimport\s*\(/.test(body)) return args;
