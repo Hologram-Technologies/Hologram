@@ -48,6 +48,13 @@ export function drawSideChrome(nav) {
   nav.querySelector('[data-surface-id="side-icons"]').id = "side-icons";
   nav.querySelector('[data-surface-id="side-spacer"]').className = "spacer";
   nav.querySelector('[data-surface-id="projects"]').id = "projects";
+  // The person's agents (agents-roster.mjs draws them): Q first, then each one named, above the projects.
+  const title = nav.querySelector('[data-surface-id="agents-title"]');
+  title.id = "agents-title";
+  const agents = nav.querySelector('[data-surface-id="agents"]');
+  agents.id = "agents";
+  agents.setAttribute("role", "group");
+  agents.setAttribute("aria-labelledby", "agents-title");
 }
 
 const LAYOUT = "holospace-home-sections";
@@ -149,6 +156,8 @@ export function sideProjects({ root, choose, forget = () => {}, ageOf = () => ""
 
   function draw(next) {
     view = { ...view, ...next };
+    // Nothing yet, and no section of the person's: the region says nothing, as Claude's does before a first chat.
+    if (!view.list.length && layout.sections.length === 1) { root.replaceChildren(); return; }
     const pinned = view.list.filter((p) => layout.pinned.includes(p.id));
     const blocks = [];
     if (pinned.length) blocks.push(sectionBlock({ id: "pinned", name: "Pinned" }, pinned));
