@@ -10,7 +10,7 @@
 // the tree (EROFS, as a read-only file system answers). What leaves the tree is decided: a write under /files is
 // fsWrite of the person's path, allowed under the app's declared roots or for a path the person picked in a dialog
 // this run (the picks, an input of the decision). Identical bytes (the same κ) are no change and ask nothing.
-import { APIS, decide, grantOf, lineOf, MINIMAL_GRANT, originOf, REASONS, refusalError, SELF } from "./decide.mjs";
+import { APIS, appAnswers, decisionOf, grantOf, MINIMAL_GRANT, originOf, REASONS, refusalError, SELF } from "./decide.mjs";
 import { createVfs, normalize } from "../vfs.mjs";
 import { kappa } from "../hash.mjs";
 
@@ -171,12 +171,14 @@ function engine() {
  * sandboxed frame (window.html) that is sent the app's files.
  * Gives { exit, grant, refusals, windows(), vfs, kill() }.
  */
-export async function launchElectron({ store = null, label = null, files = null, windows = null, container = null, userFiles = createVfs().fs, picker = null, openExternal = (url) => globalThis.open?.(url, "_blank", "noopener"), fetch: doFetch = (url, init) => globalThis.fetch(url, init), table = null, preview = null, onOutput = () => {}, onRefusal = () => {}, windowPage = new URL("./window.html", import.meta.url) }) {
+export async function launchElectron({ store = null, label = null, files = null, windows = null, container = null, userFiles = createVfs().fs, picker = null, openExternal = (url) => globalThis.open?.(url, "_blank", "noopener"), fetch: doFetch = (url, init) => globalThis.fetch(url, init), table = null, answers = null, preview = null, onOutput = () => {}, onRefusal = () => {}, windowPage = new URL("./window.html", import.meta.url) }) {
   const appFiles = files ? new Map([...(files instanceof Map ? files : Object.entries(files))].map(([p, b]) => [normalize(p), typeof b === "string" ? enc.encode(b) : b])) : await mountApp(store, label);
   const pkgBytes = appFiles.get("/package.json");
   if (!pkgBytes) throw failure("electron.app", "the app has no package.json");
   const pkg = JSON.parse(dec.decode(pkgBytes));
   const grant = grantOf(pkg);
+  // The decision: the runtime kernel's proved words, their answers gathered once (decide.mjs's decisionOf).
+  const decide = decisionOf(answers ?? (await pinnedAnswers()));
   // The paths the person picked in a dialog this run: an input of the decision, as the `app` word takes them.
   const picks = [];
   const minimal = grant === MINIMAL_GRANT;
@@ -185,7 +187,7 @@ export async function launchElectron({ store = null, label = null, files = null,
   const open = new Map(); // win -> { id, frame, port, queue, ready, options, el, loadedWaiters }
   const ask = (request, what = request.kind, windowsOpen = open.size) => {
     const answer = decide(grant, picks, windowsOpen, request);
-    if (!answer.allow) note({ kind: request.kind, refusal: answer.reason, what, line: lineOf(request) });
+    if (!answer.allow) note({ kind: request.kind, refusal: answer.reason, what, line: answer.line });
     return answer;
   };
   const demand = (request, what, windowsOpen) => { const answer = ask(request, what, windowsOpen); if (!answer.allow) throw refusalError(answer.reason, what); };
@@ -330,7 +332,7 @@ export async function launchElectron({ store = null, label = null, files = null,
       for (const done of w.loadedWaiters.splice(0)) done();
     } else if (message.focus) toMain({ window: { win, event: "focus" } });
     else if (message.driven) { const d = w.drives.get(message.driven.id); w.drives.delete(message.driven.id); if (message.driven.error) d?.reject(Object.assign(new Error(message.driven.error), { code: "electron.drive" })); else d?.resolve(message.driven); }
-    else if (message.refused) note({ kind: "notSupported", refusal: message.refused.refusal, what: message.refused.what, line: lineOf({ kind: "notSupported", api: message.refused.api }) });
+    else if (message.refused) note({ kind: "notSupported", refusal: message.refused.refusal, what: message.refused.what, line: `appapi ${message.refused.api}` });
   }
   // Every file of the app, sent once per window; the same bytes are the same κ, made a blob once in the window.
   const filesUnder = () => Object.fromEntries([...appFiles].map(([p, b]) => [`${APP}${p}`, b]));
@@ -406,7 +408,7 @@ export async function launchElectron({ store = null, label = null, files = null,
   };
   hostPort.onmessage = async (event) => {
     const message = event.data;
-    if (message.refused) { note({ kind: "notSupported", refusal: message.refused.refusal, what: message.refused.what, line: lineOf({ kind: "notSupported", api: message.refused.api }) }); return; }
+    if (message.refused) { note({ kind: "notSupported", refusal: message.refused.refusal, what: message.refused.what, line: `appapi ${message.refused.api}` }); return; }
     const c = message.call;
     if (!c) return;
     try {
@@ -503,8 +505,16 @@ async function previewWindows({ zones, serve }) {
 
 /** The runtime kernel's resolve answers, from the kernels the shell pins (api.mjs opens them). */
 async function pinnedTable() {
-  const { openPinnedKernels } = await import("../api.mjs");
-  const kernels = await openPinnedKernels();
+  const kernels = await pinnedKernels();
   const { decisionTable } = await import("../resolve.mjs");
   return decisionTable((line) => kernels.resolve.decide(line));
 }
+
+/** The app words' answers to every request (decide.mjs's appAnswers), from the kernels the shell pins. */
+async function pinnedAnswers() {
+  const kernels = await pinnedKernels();
+  return appAnswers((word, line) => kernels[word].decide(line));
+}
+
+let KERNELS = null;
+const pinnedKernels = () => (KERNELS ??= import("../api.mjs").then(({ openPinnedKernels }) => openPinnedKernels()).catch((error) => { KERNELS = null; throw error; }));

@@ -55,7 +55,19 @@ An app without the block gets the minimal grant (`Grant.minimal`): up to 4 windo
 
 fsRead and fsWrite are about the person's files, the only files that leave the container. The paths the person picks in a dialog this run are the decision's `picks` input, the exact path and nothing under it; a folder counts only when it came from a folder picker. Their pick is the grant. The app's own files are a read-only mount, so a write to them is refused as a read-only file system refuses it (`EROFS`), not by a decision.
 
-The table is a stand-in for the proved LexLean word, which will be pinned in `shell/kernels/kernel.json` like the others. Each request is one kernel line (`lineOf`), so swapping the word in changes the body of `decide` and nothing that calls it. `shell/test/electron.test.mjs` already states the contract's theorems as executable checks: an empty grant refuses everything; fs requests are allowed only under a root or for a pick; the minimal grant allows no fs, network, links out, dialogs or ipc; and nothing is allowed without its capability. The LexLean coordinator's rulings of 2026-12-06 are followed. The model ID and scenario (AGENTS.md R3) arrive with the word. Until then this is an open item, not a proved claim.
+The decision is proved. The runtime kernel's seven words, HK-984 to HK-990, are pinned in `shell/kernels/kernel.json` with the runtime kernel (blake3 `10c4ee3a…`, 977 vectors). Each ID's row lists its theorems and the ones that cover the minimal grant:
+
+| Word | Decides |
+|---|---|
+| `appwindow` | windows |
+| `appdialog` | dialogs |
+| `appfile` | the person's files |
+| `appfetch` | fetches |
+| `appexternal` | links out |
+| `appipc` | ipc channels |
+| `appapi` | the features a browser cannot give |
+
+`decide.mjs` gathers their answers to every request once per launch (`appAnswers`, 39 lines) and answers from those and nothing else (`decisionOf`). What the words decide on are labels. Turning the grant, the person's picks, the windows open and the request into labels (`factsOf`), and choosing the word (`DISPATCH`), is the host's JavaScript and the one step not proved. `tools/kernel-words/app_specs.py` holds that step: the dispatch plus the seven words equal the one wide table on all 7,680 requests, and under the minimal grant's labels only the app's own window opens. `shell/test/electron.test.mjs` holds `DISPATCH` to `app-dispatch.json`. How the words were written, split and reviewed is in `tools/kernel-words/README.md`.
 
 ## Agents drive an app as a person does
 

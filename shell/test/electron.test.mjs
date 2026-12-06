@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
-import { APIS, decide, grantOf, lineOf, MINIMAL_GRANT, REASONS, REQUESTS, SELF } from "../electron/decide.mjs";
+import { APIS, appAnswers, decisionOf, DISPATCH, factsOf, grantOf, MINIMAL_FACTS, MINIMAL_GRANT, REASONS, REQUESTS, SELF, WORD_LINES, wordLineOf } from "../electron/decide.mjs";
 import { launchElectron, mountApp, readAsar, storeApp, writeAsar } from "../electron/host.mjs";
 import { decisionTable } from "../resolve.mjs";
 import { createVfs } from "../vfs.mjs";
@@ -14,6 +14,11 @@ import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 
 const table = await decisionTable((line) => kernels.resolve.decide(line));
+// The decision is the pinned runtime kernel's seven words (HK-984 to HK-990), asked once for every request they have.
+const answers = await appAnswers((word, line) => kernels[word].decide(line));
+const decideFull = decisionOf(answers);
+// What a decision answers, without the word's line it was asked on.
+const decide = (...args) => { const { line: _line, ...answer } = decideFull(...args); return answer; };
 const at = (path) => new URL(`../${path}`, import.meta.url);
 
 // LexLean's contract for the `app` word, as executable statements the proved word will carry as theorems.
@@ -93,11 +98,16 @@ test("theorem: decide never allows a request whose capability the grant lacks", 
   assert.equal(decide({ ...FULL, windows: 0 }, [], 0, { kind: "windowOpen", origin: SELF }).allow, false);
 });
 
-test("each request is one kernel line: its kind and its argument", () => {
-  assert.equal(lineOf({ kind: "windowOpen", origin: SELF }), 'windowOpen "app://self"');
-  assert.equal(lineOf({ kind: "dialogOpen" }), "dialogOpen");
-  assert.equal(lineOf({ kind: "notSupported", api: "tray" }), 'notSupported "tray"');
-  assert.equal(lineOf({ kind: "exec" }), "?");
+test("the host's dispatch is the one table app_specs.py checks, and every word's request is answered by the kernel", async () => {
+  const spec = JSON.parse(await readFile(new URL("./specs/app-dispatch.json", import.meta.url), "utf8"));
+  assert.deepEqual(DISPATCH, spec.dispatch, "DISPATCH is app-dispatch.json's");
+  assert.deepEqual(MINIMAL_FACTS, spec.minimal, "and so are the minimal grant's labels");
+  assert.equal(WORD_LINES.length, 39, "every request of the seven words' domains");
+  assert.equal(answers.size, 39);
+  for (const [line, answer] of answers) assert.ok(answer === "allow" || answer === "notSupported" || Object.hasOwn(REASONS, answer), `${line} -> ${answer}`);
+  assert.deepEqual(wordLineOf(factsOf(MINIMAL_GRANT, [], 0, { kind: "windowOpen", origin: SELF })), ["appwindow", "self yes"]);
+  assert.deepEqual(wordLineOf(factsOf(MINIMAL_GRANT, ["/a.md"], 0, { kind: "fsWrite", path: "/a.md" })), ["appfile", "write pick"]);
+  assert.equal(factsOf(MINIMAL_GRANT, [], 0, { kind: "exec" }), null, "a request outside the list has no word");
   assert.deepEqual(Object.keys(REQUESTS).sort(), ["dialogOpen", "dialogSave", "fsRead", "fsWrite", "ipc", "netFetch", "notSupported", "shellOpenExternal", "windowOpen"]);
 });
 
@@ -137,7 +147,7 @@ test("an app is mounted from the store by one κ label, as a folder or as an .as
 
 const run = async (main, { hologram, userFiles = createVfs().fs, extra = {} } = {}) => {
   let out = "";
-  const app = await launchElectron({ files: { "package.json": JSON.stringify({ name: "t", main: "main.js", ...(hologram ? { hologram } : {}) }), "main.js": main, ...extra }, table, userFiles, onOutput: (_fd, text) => { out += text; } });
+  const app = await launchElectron({ files: { "package.json": JSON.stringify({ name: "t", main: "main.js", ...(hologram ? { hologram } : {}) }), "main.js": main, ...extra }, table, answers, userFiles, onOutput: (_fd, text) => { out += text; } });
   const code = await app.exit;
   return { code, out, refusals: app.refusals.map((r) => r.refusal), app };
 };
