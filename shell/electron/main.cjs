@@ -20,10 +20,10 @@ const REFUSALS = given.refusals ?? {};
 const APP_PATH = given.appPath ?? "/app";
 
 const refusedError = (refusal, what) => Object.assign(new Error(`${what}: refused (${refusal}): ${REFUSALS[refusal] ?? "refused"}`), { code: "ERR_HOLOSPACE_REFUSED", refusal });
-/** Throws the refusal decide.mjs gave for an unsupported `kind`, and tells the host it was asked. */
-const unsupported = (kind, what) => {
-  const refusal = given.unsupported?.[kind] ?? "request.unknown";
-  port.postMessage({ refused: { kind, what, refusal } });
+/** Throws the refusal decide.mjs gave for an unsupported `api` (notSupported(api)), and tells the host it was asked. */
+const unsupported = (api, what) => {
+  const refusal = given.unsupported?.[api] ?? `notSupported(${api})`;
+  port.postMessage({ refused: { api, what, refusal } });
   throw refusedError(refusal, what);
 };
 
@@ -61,7 +61,8 @@ Object.assign(app, {
   },
   getLocale: () => (typeof navigator === "object" && navigator.language) || "en-US",
   isPackaged: false,
-  requestSingleInstanceLock: () => true,
+  requestSingleInstanceLock: () => unsupported("singleInstance", "app.requestSingleInstanceLock"),
+  hasSingleInstanceLock: () => unsupported("singleInstance", "app.hasSingleInstanceLock"),
   quit: () => quit(0),
   exit: (code = 0) => { teardown(); port.postMessage({ call: { id: 0, op: "app.quit", args: { code } } }); process.exit(code); },
   focus: () => {},
@@ -208,8 +209,8 @@ const dialog = {
     const answer = await call("dialog.save", { win: win?.id ?? null, options: { title: options.title ?? null, defaultPath: options.defaultPath ?? null, filters: options.filters ?? [] } });
     return { canceled: answer.canceled, filePath: answer.filePath };
   },
-  showOpenDialogSync() { return unsupported("ipc.sync", "dialog.showOpenDialogSync"); },
-  showSaveDialogSync() { return unsupported("ipc.sync", "dialog.showSaveDialogSync"); },
+  showOpenDialogSync() { return unsupported("sendSync", "dialog.showOpenDialogSync"); },
+  showSaveDialogSync() { return unsupported("sendSync", "dialog.showSaveDialogSync"); },
   showErrorBox(title, content) { process.stderr.write(`${title}\n${content}\n`); },
 };
 
@@ -231,23 +232,23 @@ const net = {
 // ---- What a browser cannot give: each a named refusal from decide.mjs ----
 class Tray { constructor() { unsupported("tray", "new Tray"); } }
 const globalShortcut = {
-  register: () => unsupported("shortcut.global", "globalShortcut.register"),
-  registerAll: () => unsupported("shortcut.global", "globalShortcut.registerAll"),
+  register: () => unsupported("globalShortcut", "globalShortcut.register"),
+  registerAll: () => unsupported("globalShortcut", "globalShortcut.registerAll"),
   isRegistered: () => false,
   unregister: () => {},
   unregisterAll: () => {},
 };
 class Menu {
-  static buildFromTemplate() { return unsupported("menu.native", "Menu.buildFromTemplate"); }
+  static buildFromTemplate() { return unsupported("menu", "Menu.buildFromTemplate"); }
   // No menu is what a window here has: asking for none is granted, asking for one is refused.
-  static setApplicationMenu(menu) { if (menu !== null) unsupported("menu.native", "Menu.setApplicationMenu"); }
+  static setApplicationMenu(menu) { if (menu !== null) unsupported("menu", "Menu.setApplicationMenu"); }
   static getApplicationMenu() { return null; }
-  constructor() { unsupported("menu.native", "new Menu"); }
+  constructor() { unsupported("menu", "new Menu"); }
 }
-class MenuItem { constructor() { unsupported("menu.native", "new MenuItem"); } }
-const protocol = Object.fromEntries(["registerSchemesAsPrivileged", "handle", "registerFileProtocol", "registerBufferProtocol", "registerStringProtocol", "registerHttpProtocol", "registerStreamProtocol", "interceptFileProtocol"].map((name) => [name, () => unsupported("protocol.custom", `protocol.${name}`)]));
+class MenuItem { constructor() { unsupported("menu", "new MenuItem"); } }
+const protocol = Object.fromEntries(["registerSchemesAsPrivileged", "handle", "registerFileProtocol", "registerBufferProtocol", "registerStringProtocol", "registerHttpProtocol", "registerStreamProtocol", "interceptFileProtocol"].map((name) => [name, () => unsupported("protocol", `protocol.${name}`)]));
 const autoUpdater = new EventEmitter();
-for (const name of ["setFeedURL", "checkForUpdates", "quitAndInstall", "getFeedURL"]) autoUpdater[name] = () => unsupported("updater.auto", `autoUpdater.${name}`);
+for (const name of ["setFeedURL", "checkForUpdates", "quitAndInstall", "getFeedURL"]) autoUpdater[name] = () => unsupported("autoUpdater", `autoUpdater.${name}`);
 
 // ---- What the host tells ----
 port.addEventListener("message", (event) => {

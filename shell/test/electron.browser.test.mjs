@@ -2,13 +2,13 @@
 // Each app is put in a store by κ and launched from its label; its main process runs on holonode in a worker; each
 // BrowserWindow is a sandboxed frame in Hologram's window manager (wm.mjs). Under the strictest page policy the site
 // has (console.html's), with no cross-origin isolation.
-//   1. electron/electron-quick-start (fixtures/electron/quick-start, upstream's files byte for byte) shows its window
+//   1. electron/electron-quick-start (test/electron-apps/quick-start, upstream's files byte for byte) shows its window
 //      with the Node, Chrome and Electron versions, through its preload.
-//   2. A Markdown editor (fixtures/electron/markdown-editor), packed as an .asar, opens a file the person picks in
+//   2. A Markdown editor (test/electron-apps/markdown-editor), packed as an .asar, opens a file the person picks in
 //      Hologram's file picker, edits it, saves it and saves it again under another name: dialog, ipc, preload and
 //      contextBridge, each write to the person's files decided.
 //   3. Each feature a browser cannot give shows its named refusal in the app's own window
-//      (fixtures/electron/refusals).
+//      (test/electron-apps/refusals).
 // Playwright is taken from the global install (PLAYWRIGHT_MODULE overrides where). Run `node bundle.mjs` first.
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
@@ -46,9 +46,9 @@ const filesOf = async (dir) => {
   return out.sort();
 };
 const APPS = {
-  "quick-start": await filesOf(join(root, "fixtures/electron/quick-start")),
-  "markdown-editor": await filesOf(join(root, "fixtures/electron/markdown-editor")),
-  refusals: await filesOf(join(root, "fixtures/electron/refusals")),
+  "quick-start": await filesOf(join(root, "test/electron-apps/quick-start")),
+  "markdown-editor": await filesOf(join(root, "test/electron-apps/markdown-editor")),
+  refusals: await filesOf(join(root, "test/electron-apps/refusals")),
 };
 
 // In the page: the app's files put in a store (each file by κ, then its folder's manifest, or one .asar blob), and
@@ -60,7 +60,7 @@ const launch = async ({ name, names, asar, user }) => {
   const { openPinnedKernels } = await import("./api.mjs");
   const { createVfs } = await import("./vfs.mjs");
   const files = new Map();
-  for (const file of names) files.set(file, new Uint8Array(await (await fetch(`./fixtures/electron/${name}/${file}`)).arrayBuffer()));
+  for (const file of names) files.set(file, new Uint8Array(await (await fetch(`./test/electron-apps/${name}/${file}`)).arrayBuffer()));
   const store = openStore(memoryBacking(), await openPinnedKernels());
   const label = asar ? (await store.putBlob(host.writeAsar(files))).label : await host.storeApp(store, files);
   const userFiles = createVfs().fs;
@@ -152,16 +152,17 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const shown = Object.fromEntries((await frame.locator("#results li").allInnerTexts()).map((line) => line.split(": ")));
       t.diagnostic(`${name}: ${JSON.stringify(shown)}`);
       assert.deepEqual(shown, {
-        sendSync: "unsupported.sync-ipc",
-        tray: "unsupported.tray",
-        globalShortcut: "unsupported.global-shortcut",
-        menu: "unsupported.native-menu",
-        protocol: "unsupported.protocol",
-        autoUpdater: "unsupported.auto-updater",
-        nativeAddon: "unsupported.native-addon",
+        sendSync: "notSupported(sendSync)",
+        tray: "notSupported(tray)",
+        globalShortcut: "notSupported(globalShortcut)",
+        menu: "notSupported(menu)",
+        protocol: "notSupported(protocol)",
+        autoUpdater: "notSupported(autoUpdater)",
+        nativeAddon: "notSupported(nativeAddon)",
+        singleInstance: "notSupported(singleInstance)",
       });
       const kinds = await page.evaluate(() => window.__electron.run.refusals.map((r) => r.refusal).sort());
-      for (const refusal of ["unsupported.auto-updater", "unsupported.global-shortcut", "unsupported.native-menu", "unsupported.protocol", "unsupported.sync-ipc", "unsupported.tray"]) assert.ok(kinds.includes(refusal), `${refusal} was decided on the host: ${kinds}`);
+      for (const api of ["autoUpdater", "globalShortcut", "menu", "protocol", "sendSync", "singleInstance", "tray"]) assert.ok(kinds.includes(`notSupported(${api})`), `notSupported(${api}) was decided on the host: ${kinds}`);
     });
   });
 }

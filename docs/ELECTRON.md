@@ -14,29 +14,46 @@ Each `BrowserWindow` is a frame sandboxed to scripts only, inside Hologram's win
 
 ## The one decision
 
-`shell/electron/decide.mjs` holds the only decision: `decide(request, capabilities)` answers allow or a named refusal. The app's `hologram` block in package.json is its whole authority:
+`shell/electron/decide.mjs` holds the only decision: `decide(grant, windowsOpen, request)` answers `allow` or `refuse(reason)`. It is shaped to LexLean's contract for the word `app` (module `Kernel.App`). The app's `hologram` block in package.json, parsed into a Grant, is its whole authority. A malformed block is refused before launch:
 
 ```json
-"hologram": { "windows": 1, "files": ["open", "save"], "network": ["https://api.example.org"], "external": ["https://example.org"] }
+"hologram": { "roots": ["/Documents"], "origins": ["https://api.example.org"], "channels": ["file:open"], "dialogs": true, "external": true, "windows": 1 }
 ```
 
-An app without the block may open up to 8 windows on its own files, and nothing more.
+An app without the block gets the minimal grant: up to 4 windows on its own files (origin `app://self`), and nothing more. That is how electron-quick-start runs unchanged.
 
-| Request | Facts | Refusals |
+| Request | Allowed when | Otherwise |
 |---|---|---|
-| `window.open` | windows open | `window.limit` |
-| `window.load` | app, outside, remote | `window.outside`, `window.remote` |
-| `file.open`, `file.save` | | `file.not-granted` |
-| `file.write` (leaving the container) | picked | `file.not-granted`, `file.not-picked` |
-| `file.app` (a write to the app's own files) | | `file.read-only` |
-| `network.fetch`, `external.open` | origin listed | `network.not-granted`, `external.not-granted` |
-| `ipc.sync`, `protocol.custom`, `updater.auto`, `tray`, `shortcut.global`, `menu.native`, `addon.native` | | `unsupported.*`, always |
+| `windowOpen(origin)` | origin declared (`app://self` always is), fewer windows open than `windows` | `undeclaredOrigin`, `tooManyWindows` |
+| `dialogOpen`, `dialogSave` | `dialogs` | `dialogsNotDeclared` |
+| `fsRead(path)`, `fsWrite(path)` | the path, normalised as HK-21 does, lies under a root | `undeclaredRoot`, `pathEscapesRoot` |
+| `netFetch(origin)` | origin declared | `undeclaredOrigin` |
+| `shellOpenExternal(url)` | `external` | `externalNotDeclared` |
+| `ipc(channel)` | channel declared (renderer send and invoke, `webContents.send`) | `undeclaredChannel` |
+| `notSupported(api)` | never | `notSupported(api)` |
 
-The table is a stand-in for a proved LexLean kernel word, `electron`, which the LexLean session is writing along with the capability schema and refusal names. That word will be pinned in `shell/kernels/kernel.json` like the others. Each request is one kernel line (`lineOf`), field for field, so swapping the word in changes the body of `decide` and nothing that calls it. The word's model ID and scenario (AGENTS.md R3) arrive with the word. Until then this is an open item, not a proved claim.
+fsRead and fsWrite are about the person's files, the only files that leave the container. A file the person picks in a dialog joins that run's roots: their pick is the grant. The app's own files are a read-only mount, so a write to them is refused as a read-only file system refuses it (`EROFS`), not by a decision.
+
+The table is a stand-in for the proved LexLean word, which will be pinned in `shell/kernels/kernel.json` like the others. Each request is one kernel line (`lineOf`), so swapping the word in changes the body of `decide` and nothing that calls it. `shell/test/electron.test.mjs` already states the contract's theorems as executable checks: an empty grant refuses everything, fs requests are allowed only under a root, and nothing is allowed without its capability. The model ID and scenario (AGENTS.md R3) arrive with the word. Until then this is an open item, not a proved claim.
 
 ## What is refused, by name
 
-These are never stubbed: `ipcRenderer.sendSync` and the `*Sync` dialogs (`unsupported.sync-ipc`), custom protocols (`unsupported.protocol`), `autoUpdater` (`unsupported.auto-updater`), `Tray` (`unsupported.tray`), `globalShortcut` (`unsupported.global-shortcut`), native menus (`unsupported.native-menu`; `Menu.setApplicationMenu(null)` is granted, since no menu is what a window here has) and native addons (`unsupported.native-addon`: holonode now refuses any `.node` file with `ERR_DLOPEN_FAILED`, never reading it as JavaScript).
+These are never stubbed, and each refusal message is the reason's name:
+
+| Feature | Refusal |
+|---|---|
+| `ipcRenderer.sendSync` and the `*Sync` dialogs | `notSupported(sendSync)` |
+| custom protocols | `notSupported(protocol)` |
+| `autoUpdater` | `notSupported(autoUpdater)` |
+| `Tray` | `notSupported(tray)` |
+| `globalShortcut` | `notSupported(globalShortcut)` |
+| native menus | `notSupported(menu)` |
+| `app.requestSingleInstanceLock` | `notSupported(singleInstance)` |
+| native addons | `notSupported(nativeAddon)` |
+
+`Menu.setApplicationMenu(null)` is granted, since no menu is what a window here has.
+
+`nativeAddon` is added to LexLean's Api list. holonode now refuses any `.node` file with `ERR_DLOPEN_FAILED` and never reads it as JavaScript.
 
 ## Known limits
 
@@ -44,7 +61,7 @@ The window's policy replaces the page's own, which makes it stricter. A renderer
 
 Preload and page share one JavaScript world, so `contextBridge` hands the page the preload's own object. The isolation that matters, from the shell and from the tab's storage, is the sandbox.
 
-`nodeIntegration: true` renderers and module scripts with relative imports are not supported yet. A `loadURL` to a remote page is refused (`window.remote`).
+`nodeIntegration: true` renderers and module scripts with relative imports are not supported yet. A `loadURL` to a remote page is decided as `windowOpen(origin)` and, even when allowed, fails (`ERR_HOLOSPACE_REMOTE_WINDOW`), because a tab cannot frame another site's page.
 
 `process.versions.chrome` reports the engine's own name and version outside Chromium (for example `Firefox 142.0`). `process.versions.electron` is `45.5.0`, the version electron-quick-start declares. The shim follows that version's API for the parts listed above.
 
@@ -52,16 +69,37 @@ Each window gets the app's files once. A large `.asar` is read whole. hologram-c
 
 ## Measured
 
-Local run, 2026-12-06, Windows. This is the time from launch to the quick-start's versions showing on screen, including mounting from the store and starting the worker:
+Local run, 2026-12-06, Windows. This is the time from launch to the quick-start's versions showing on screen, including mounting from the store and starting the worker. The second run came after the contract reshape, on a busier machine:
 
-| Engine | Time |
-|---|---|
-| Chromium 141 | 229 ms |
-| Firefox 142 | 412 ms |
-| WebKit 26 | 569 ms |
+| Engine | First run | Second run |
+|---|---|---|
+| Chromium 141 | 229 ms | 309 ms |
+| Firefox 142 | 412 ms | 392 ms |
+| WebKit 26 | 569 ms | 458 ms |
 
 ## Gates and a planted defect
 
-`shell/test/electron.test.mjs` (Node) checks several things. Every request kind is decided and every refusal is reachable. Request lines are one-to-one. The window policy admits exactly its one script by hash. The quick-start fixture matches upstream byte for byte (`fixtures/electron/quick-start.source.json`, commit `93b3134`, CC0-1.0). Mounting works from a κ folder and from an asar. The main-process refusals hold, and so do the read-only and picked-only writes.
+`shell/test/electron.test.mjs` (Node) checks the following:
 
-Planted defect: the `tray` row was removed from the unsupported table in `decide.mjs`. Two tests then failed ("decide answers every request kind…", "in the main process, each feature…"). The row was restored and all 8 pass.
+| What | Check |
+|---|---|
+| The grant | parsed from the block; a malformed one refused |
+| decide | every answer of the contract, and every reason reachable |
+| The theorems | stated as executable checks |
+| Request lines | one per request |
+| Window policy | admits exactly its one script, by hash |
+| quick-start fixture | upstream's files byte for byte (`shell/test/electron-apps/quick-start.source.json`, commit `93b3134`, CC0-1.0) |
+| Mounting | from a κ folder and from an asar |
+| Main process | each refusal holds |
+| Writes | the read-only mount and root-only writes hold |
+
+The app fixtures sit under `shell/test/`, so the site does not publish them. `shell/electron/` is published with the shell.
+
+Two planted defects were each caught, then restored:
+
+| Defect | Caught by |
+|---|---|
+| the first table, `tray` removed from the unsupported list | decide test and main-process test |
+| the contract's table, `windowOpen` ignoring the window limit | 3 tests ("decide gives each answer", the capability theorem, the main-process refusals) |
+
+All 12 pass with the defects restored.

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
-import { capabilitiesOf, decide, DEFAULT_CAPABILITIES, lineOf, REFUSALS, REQUESTS } from "../electron/decide.mjs";
+import { APIS, decide, grantOf, lineOf, MINIMAL_GRANT, REASONS, REQUESTS, SELF } from "../electron/decide.mjs";
 import { launchElectron, mountApp, readAsar, storeApp, writeAsar } from "../electron/host.mjs";
 import { decisionTable } from "../resolve.mjs";
 import { createVfs } from "../vfs.mjs";
@@ -16,44 +16,73 @@ import { kernels } from "./helpers.mjs";
 const table = await decisionTable((line) => kernels.resolve.decide(line));
 const at = (path) => new URL(`../${path}`, import.meta.url);
 
-test("decide answers every request kind, and every refusal it names is one it can give", () => {
-  const caps = capabilitiesOf({ hologram: { windows: 1, files: ["open", "save"], network: ["https://api.example.org/x"], external: ["https://example.org"] } });
-  assert.deepEqual(caps, { windows: 1, files: ["open", "save"], network: ["https://api.example.org"], external: ["https://example.org"] });
-  assert.deepEqual(capabilitiesOf({}), DEFAULT_CAPABILITIES);
-  const given = new Set();
-  const cases = [
-    [{ kind: "window.open", open: 0 }, caps, null], [{ kind: "window.open", open: 1 }, caps, "window.limit"],
-    [{ kind: "window.load", target: "app" }, caps, null], [{ kind: "window.load", target: "outside" }, caps, "window.outside"], [{ kind: "window.load", target: "remote" }, caps, "window.remote"],
-    [{ kind: "file.open" }, caps, null], [{ kind: "file.open" }, DEFAULT_CAPABILITIES, "file.not-granted"],
-    [{ kind: "file.save" }, caps, null], [{ kind: "file.save" }, DEFAULT_CAPABILITIES, "file.not-granted"],
-    [{ kind: "file.write", granted: true }, caps, null], [{ kind: "file.write", granted: false }, caps, "file.not-picked"], [{ kind: "file.write", granted: true }, DEFAULT_CAPABILITIES, "file.not-granted"],
-    [{ kind: "file.app" }, caps, "file.read-only"],
-    [{ kind: "network.fetch", listed: true }, caps, null], [{ kind: "network.fetch", listed: false }, caps, "network.not-granted"],
-    [{ kind: "external.open", listed: true }, caps, null], [{ kind: "external.open", listed: false }, caps, "external.not-granted"],
-    [{ kind: "ipc.sync" }, caps, "unsupported.sync-ipc"], [{ kind: "protocol.custom" }, caps, "unsupported.protocol"], [{ kind: "updater.auto" }, caps, "unsupported.auto-updater"],
-    [{ kind: "tray" }, caps, "unsupported.tray"], [{ kind: "shortcut.global" }, caps, "unsupported.global-shortcut"], [{ kind: "menu.native" }, caps, "unsupported.native-menu"], [{ kind: "addon.native" }, caps, "unsupported.native-addon"],
-    [{ kind: "exec" }, caps, "request.unknown"], [null, caps, "request.unknown"],
-  ];
-  for (const [request, c, refusal] of cases) {
-    const answer = decide(request, c);
-    assert.deepEqual(answer, refusal ? { allow: false, refusal } : { allow: true }, JSON.stringify(request));
-    if (refusal) given.add(refusal);
-    if (request?.kind in REQUESTS) given.add(`kind:${request.kind}`);
-  }
-  assert.deepEqual([...given].filter((g) => !g.startsWith("kind:")).sort(), Object.keys(REFUSALS).sort(), "every refusal is reachable, and none is given that is not named");
-  for (const kind of Object.keys(REQUESTS)) assert.ok(given.has(`kind:${kind}`), `${kind} is decided above`);
+// LexLean's contract for the `app` word, as executable statements the proved word will carry as theorems.
+const FULL = grantOf({ hologram: { roots: ["/Documents"], origins: ["https://api.example.org"], channels: ["save"], dialogs: true, external: true, windows: 2 } });
+const EMPTY = Object.freeze({ roots: [], origins: [], channels: [], dialogs: false, external: false, windows: 0 });
+const SAMPLE = [
+  { kind: "windowOpen", origin: SELF }, { kind: "windowOpen", origin: "https://api.example.org" }, { kind: "dialogOpen" }, { kind: "dialogSave" },
+  { kind: "fsRead", path: "/Documents/a.md" }, { kind: "fsWrite", path: "/Documents/sub/b.md" }, { kind: "fsWrite", path: "/Documents/../etc/x" }, { kind: "fsRead", path: "/elsewhere" },
+  { kind: "netFetch", origin: "https://api.example.org" }, { kind: "netFetch", origin: "https://other.example" }, { kind: "shellOpenExternal", url: "https://example.org/" },
+  { kind: "ipc", channel: "save" }, { kind: "ipc", channel: "other" }, ...Object.keys(APIS).map((api) => ({ kind: "notSupported", api })),
+];
+
+test("the grant: a package.json block parsed, a missing one minimal, a malformed one refused before launch", () => {
+  assert.deepEqual(FULL, { roots: ["/Documents"], origins: ["app://self", "https://api.example.org"], channels: ["save"], dialogs: true, external: true, windows: 2 });
+  assert.equal(grantOf({}), MINIMAL_GRANT);
+  assert.deepEqual(MINIMAL_GRANT.origins, [SELF]);
+  for (const bad of [[], "x", { windows: -1 }, { roots: ["relative"] }, { origins: ["not a url"] }, { dialogs: "yes" }, { files: ["open"] }]) assert.throws(() => grantOf({ hologram: bad }), { code: "ERR_HOLOSPACE_GRANT" }, JSON.stringify(bad));
 });
 
-test("each request is one kernel line, field for field, so the kernel word can take decide's place", () => {
-  assert.equal(lineOf({ kind: "window.open", open: 3 }), "window.open 3");
-  assert.equal(lineOf({ kind: "window.load", target: "remote" }), "window.load remote");
-  assert.equal(lineOf({ kind: "file.write", granted: false }), "file.write no");
-  assert.equal(lineOf({ kind: "network.fetch" }), "network.fetch ?");
-  assert.equal(lineOf({ kind: "tray" }), "tray");
+test("decide gives each answer of the contract", () => {
+  const cases = [
+    [FULL, 0, { kind: "windowOpen", origin: SELF }, null], [FULL, 2, { kind: "windowOpen", origin: SELF }, "tooManyWindows"], [FULL, 0, { kind: "windowOpen", origin: "https://x.example" }, "undeclaredOrigin"],
+    [FULL, 0, { kind: "dialogOpen" }, null], [MINIMAL_GRANT, 0, { kind: "dialogSave" }, "dialogsNotDeclared"],
+    [FULL, 0, { kind: "fsRead", path: "/Documents/a.md" }, null], [FULL, 0, { kind: "fsWrite", path: "/Documents" }, null], [FULL, 0, { kind: "fsWrite", path: "/Documentsx/a" }, "undeclaredRoot"],
+    [FULL, 0, { kind: "fsWrite", path: "/Documents/../etc/passwd" }, "pathEscapesRoot"], [FULL, 0, { kind: "fsRead", path: "/../x" }, "pathEscapesRoot"], [FULL, 0, { kind: "fsRead", path: "/Documents/./sub/../a" }, null],
+    [FULL, 0, { kind: "netFetch", origin: "https://api.example.org" }, null], [FULL, 0, { kind: "netFetch", origin: SELF }, "undeclaredOrigin"], [MINIMAL_GRANT, 0, { kind: "netFetch", origin: "https://api.example.org" }, "undeclaredOrigin"],
+    [FULL, 0, { kind: "shellOpenExternal", url: "https://example.org/" }, null], [MINIMAL_GRANT, 0, { kind: "shellOpenExternal", url: "https://example.org/" }, "externalNotDeclared"],
+    [FULL, 0, { kind: "ipc", channel: "save" }, null], [FULL, 0, { kind: "ipc", channel: "other" }, "undeclaredChannel"],
+    [FULL, 0, { kind: "exec" }, "notSupported(exec)"], [FULL, 0, null, "notSupported(unknown)"],
+  ];
+  const reached = new Set();
+  for (const [grant, open, request, reason] of cases) {
+    assert.deepEqual(decide(grant, open, request), reason ? { allow: false, reason } : { allow: true }, JSON.stringify(request));
+    if (reason) reached.add(reason);
+  }
+  for (const api of Object.keys(APIS)) { assert.deepEqual(decide(FULL, 0, { kind: "notSupported", api }), { allow: false, reason: `notSupported(${api})` }); reached.add(`notSupported(${api})`); }
+  assert.deepEqual([...reached].filter((r) => r in REASONS).sort(), Object.keys(REASONS).sort(), "every reason is reachable");
+});
+
+test("theorem: an empty grant refuses every request", () => {
+  for (const request of SAMPLE) assert.equal(decide(EMPTY, 0, request).allow, false, JSON.stringify(request));
+});
+
+test("theorem: fsRead and fsWrite are allowed only for a path that lies under a granted root once normalised", () => {
+  for (const path of ["/Documents/a", "/Documents/x/../b", "/Documents", "/Docs", "/Documents/../../x", "/a/../Documents/c", "/", "/Documentsy"]) {
+    const answer = decide(FULL, 0, { kind: "fsWrite", path });
+    const parts = []; let escaped = false;
+    for (const p of path.split("/")) { if (!p || p === ".") continue; if (p === "..") { if (!parts.length) escaped = true; parts.pop(); } else parts.push(p); }
+    const n = `/${parts.join("/")}`;
+    assert.equal(answer.allow, !escaped && (n === "/Documents" || n.startsWith("/Documents/")), path);
+  }
+});
+
+test("theorem: decide never allows a request whose capability the grant lacks", () => {
+  const without = (key, value) => ({ ...FULL, [key]: value });
+  const needs = { windowOpen: ["origins", []], dialogOpen: ["dialogs", false], dialogSave: ["dialogs", false], fsRead: ["roots", []], fsWrite: ["roots", []], netFetch: ["origins", [SELF]], shellOpenExternal: ["external", false], ipc: ["channels", []] };
+  for (const request of SAMPLE) {
+    const need = needs[request.kind];
+    if (need) assert.equal(decide(without(...need), 0, request).allow, false, JSON.stringify(request));
+  }
+  assert.equal(decide({ ...FULL, windows: 0 }, 0, { kind: "windowOpen", origin: SELF }).allow, false);
+});
+
+test("each request is one kernel line: its kind and its argument", () => {
+  assert.equal(lineOf({ kind: "windowOpen", origin: SELF }), 'windowOpen "app://self"');
+  assert.equal(lineOf({ kind: "dialogOpen" }), "dialogOpen");
+  assert.equal(lineOf({ kind: "notSupported", api: "tray" }), 'notSupported "tray"');
   assert.equal(lineOf({ kind: "exec" }), "?");
-  // Distinct requests are distinct lines.
-  const lines = new Set(Object.entries(REQUESTS).map(([kind, facts]) => lineOf({ kind, ...Object.fromEntries(facts.map((f) => [f, true])) })));
-  assert.equal(lines.size, Object.keys(REQUESTS).length);
+  assert.deepEqual(Object.keys(REQUESTS).sort(), ["dialogOpen", "dialogSave", "fsRead", "fsWrite", "ipc", "netFetch", "notSupported", "shellOpenExternal", "windowOpen"]);
 });
 
 test("the window page's policy admits its one script by hash, and nothing from the shell's origin", async () => {
@@ -68,10 +97,10 @@ test("the window page's policy admits its one script by hash, and nothing from t
 });
 
 test("the quick-start fixture is electron/electron-quick-start's files, byte for byte", async () => {
-  const source = JSON.parse(await readFile(at("fixtures/electron/quick-start.source.json"), "utf8"));
-  const names = (await readdir(at("fixtures/electron/quick-start"))).sort();
+  const source = JSON.parse(await readFile(at("test/electron-apps/quick-start.source.json"), "utf8"));
+  const names = (await readdir(at("test/electron-apps/quick-start"))).sort();
   assert.deepEqual(names, Object.keys(source.files).sort());
-  for (const name of names) assert.equal(`sha256:${createHash("sha256").update(await readFile(at(`fixtures/electron/quick-start/${name}`))).digest("hex")}`, source.files[name], name);
+  for (const name of names) assert.equal(`sha256:${createHash("sha256").update(await readFile(at(`test/electron-apps/quick-start/${name}`))).digest("hex")}`, source.files[name], name);
 });
 
 test("an app is mounted from the store by one κ label, as a folder or as an .asar", async () => {
@@ -109,16 +138,17 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   tryIt('protocol', () => protocol.registerSchemesAsPrivileged([]));
   tryIt('updater', () => autoUpdater.setFeedURL({ url: 'x' }));
+  tryIt('single', () => app.requestSingleInstanceLock());
   tryIt('addon', () => require('./addon.node'));
   app.quit();
 });`, { extra: { "addon.node": "\x7fELF" } });
   assert.equal(code, 0, out);
   assert.match(out, /^ready 45\.5\.0$/m);
-  for (const line of ["tray unsupported.tray ERR_HOLOSPACE_REFUSED", "shortcut unsupported.global-shortcut ERR_HOLOSPACE_REFUSED", "menu unsupported.native-menu ERR_HOLOSPACE_REFUSED", "protocol unsupported.protocol ERR_HOLOSPACE_REFUSED", "updater unsupported.auto-updater ERR_HOLOSPACE_REFUSED", "addon unsupported.native-addon ERR_DLOPEN_FAILED"]) assert.ok(out.includes(line), `${line}\n${out}`);
-  assert.deepEqual(refusals, ["unsupported.tray", "unsupported.global-shortcut", "unsupported.native-menu", "unsupported.protocol", "unsupported.auto-updater"]);
+  for (const line of ["tray notSupported(tray) ERR_HOLOSPACE_REFUSED", "shortcut notSupported(globalShortcut) ERR_HOLOSPACE_REFUSED", "menu notSupported(menu) ERR_HOLOSPACE_REFUSED", "protocol notSupported(protocol) ERR_HOLOSPACE_REFUSED", "updater notSupported(autoUpdater) ERR_HOLOSPACE_REFUSED", "single notSupported(singleInstance) ERR_HOLOSPACE_REFUSED", "addon notSupported(nativeAddon) ERR_DLOPEN_FAILED"]) assert.ok(out.includes(line), `${line}\n${out}`);
+  assert.deepEqual(refusals, ["notSupported(tray)", "notSupported(globalShortcut)", "notSupported(menu)", "notSupported(protocol)", "notSupported(autoUpdater)", "notSupported(singleInstance)"]);
 });
 
-test("the app's own files are read-only, and the person's files are written only where they picked", async () => {
+test("the app's own files are read-only, and the person's files are written only under a granted root", async () => {
   const userFiles = createVfs().fs;
   userFiles.writeFile("/kept.md", "the person's");
   const { code, out, refusals, app } = await run(`
@@ -126,16 +156,19 @@ const fs = require('fs');
 fs.writeFileSync('/app/main.js', 'changed');
 fs.mkdirSync('/files', { recursive: true });
 fs.writeFileSync('/files/kept.md', 'overwritten without a dialog');
+fs.mkdirSync('/files/notes', { recursive: true });
+fs.writeFileSync('/files/notes/new.md', 'under a declared root');
 fs.writeFileSync('/tmp/scratch.txt', 'the container is the app\\'s own');
-setTimeout(() => require('electron').app.quit(), 20);`, { userFiles, hologram: { files: ["open", "save"] } });
+setTimeout(() => require('electron').app.quit(), 20);`, { userFiles, hologram: { roots: ["/notes"] } });
   assert.equal(code, 0, out);
-  assert.deepEqual(refusals, ["file.read-only", "file.not-picked"]);
+  assert.deepEqual(refusals, ["EROFS", "undeclaredRoot"]);
+  assert.equal(userFiles.readFile("/notes/new.md", "utf8"), "under a declared root");
   assert.equal(userFiles.readFile("/kept.md", "utf8"), "the person's");
   assert.equal(app.vfs.fs.readFile("/app/main.js", "utf8").includes("writeFileSync"), true, "the live tree keeps the app's own main.js");
   assert.equal(app.vfs.fs.readFile("/tmp/scratch.txt", "utf8"), "the container is the app's own");
 });
 
-test("a window, a dialog, the network and openExternal are refused by name to an app whose capabilities lack them", async () => {
+test("a window, a dialog, the network and openExternal are refused by name to an app whose grant lacks them", async () => {
   const { code, out, refusals } = await run(`
 const { app, BrowserWindow, dialog, shell, net } = require('electron');
 const named = (p) => p.then(() => 'allowed', (e) => e.refusal);
@@ -149,6 +182,6 @@ app.whenReady().then(async () => {
   app.exit(0);
 });`, { hologram: { windows: 0 } });
   assert.equal(code, 0, out);
-  for (const line of ["open file.not-granted", "save file.not-granted", "fetch network.not-granted", "external external.not-granted", "window window.limit"]) assert.ok(out.includes(line), `${line}\n${out}`);
-  assert.deepEqual(refusals, ["file.not-granted", "file.not-granted", "network.not-granted", "external.not-granted", "window.limit"]);
+  for (const line of ["open dialogsNotDeclared", "save dialogsNotDeclared", "fetch undeclaredOrigin", "external externalNotDeclared", "window tooManyWindows"]) assert.ok(out.includes(line), `${line}\n${out}`);
+  assert.deepEqual(refusals, ["dialogsNotDeclared", "dialogsNotDeclared", "undeclaredOrigin", "externalNotDeclared", "tooManyWindows"]);
 });

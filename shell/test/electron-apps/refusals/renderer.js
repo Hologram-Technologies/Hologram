@@ -7,6 +7,6 @@ const show = ({ name, refusal }) => {
 }
 ;(async () => {
   show(window.features.sendSync())
-  for (const name of ['tray', 'globalShortcut', 'menu', 'protocol', 'autoUpdater', 'nativeAddon']) show(await window.features.try(name))
+  for (const name of ['tray', 'globalShortcut', 'menu', 'protocol', 'autoUpdater', 'nativeAddon', 'singleInstance']) show(await window.features.try(name))
   document.body.dataset.done = 'yes'
 })()

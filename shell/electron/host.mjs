@@ -3,14 +3,14 @@
 // container of its own, Electron's `electron` module (main.cjs) is put at /node_modules/electron, and the app's
 // package.json `main` runs on holonode (node-host.mjs) in a worker. Each BrowserWindow is a sandboxed frame
 // (window.html) in Hologram's window manager (wm.mjs's openView), and every request the app makes, from its main
-// process or a window, is answered here after decide.mjs's decide(request, capabilities): the app's `hologram` block
+// process or a window, is answered here after decide.mjs's decide(grant, windows open, request): the app's `hologram` block
 // is its whole authority. Nothing native runs and nothing leaves the browser.
 //
-// The container's tree is the app's world. What leaves it is decided: a write to the app's own files never reaches
-// the tree (file.app), a file the person picked is copied into /files at the dialog's answer, and a write under
-// /files reaches the person's files only for a path they picked in a save dialog (file.write). Identical bytes (the
-// same κ) are no change and ask nothing.
-import { capabilitiesOf, decide, lineOf, listed, REFUSALS, REQUESTS, refusalError } from "./decide.mjs";
+// The container's tree is the app's world. The app's own files are a read-only mount: a write to them never reaches
+// the tree (EROFS, as a read-only file system answers). What leaves the tree is decided: a write under /files is
+// fsWrite of the person's path, allowed under the app's declared roots or a path the person picked in a dialog (a
+// pick adds that path to this run's roots). Identical bytes (the same κ) are no change and ask nothing.
+import { APIS, decide, grantOf, lineOf, originOf, REASONS, refusalError, SELF } from "./decide.mjs";
 import { createVfs, normalize } from "../vfs.mjs";
 import { kappa } from "../hash.mjs";
 
@@ -167,21 +167,26 @@ function engine() {
  * `openExternal(url)` and `fetch(url, init)` the network once decided. `table` is the runtime kernel's resolve answers
  * (resolve.mjs's decisionTable); without it the shell's pinned kernels are opened. `onOutput(fd, text)` hears the main
  * process, `onRefusal({ kind, refusal, what, line })` each refusal.
- * Gives { exit, capabilities, refusals, windows(), vfs, kill() }.
+ * Gives { exit, grant, refusals, windows(), vfs, kill() }.
  */
 export async function launchElectron({ store = null, label = null, files = null, windows = null, container = null, userFiles = createVfs().fs, picker = null, openExternal = (url) => globalThis.open?.(url, "_blank", "noopener"), fetch: doFetch = (url, init) => globalThis.fetch(url, init), table = null, onOutput = () => {}, onRefusal = () => {}, windowPage = new URL("./window.html", import.meta.url) }) {
   const appFiles = files ? new Map([...(files instanceof Map ? files : Object.entries(files))].map(([p, b]) => [normalize(p), typeof b === "string" ? enc.encode(b) : b])) : await mountApp(store, label);
   const pkgBytes = appFiles.get("/package.json");
   if (!pkgBytes) throw failure("electron.app", "the app has no package.json");
   const pkg = JSON.parse(dec.decode(pkgBytes));
-  const capabilities = capabilitiesOf(pkg);
+  const grant = grantOf(pkg);
+  // This run's roots: the declared ones, and each path the person picked in a dialog.
+  const picked = [];
+  const effective = () => (picked.length ? { ...grant, roots: [...grant.roots, ...picked] } : grant);
   const refusals = [];
-  const ask = (request, what = request.kind) => {
-    const answer = decide(request, capabilities);
-    if (!answer.allow) { const r = { kind: request.kind, refusal: answer.refusal, what, line: lineOf(request) }; refusals.push(r); onRefusal(r); }
+  const note = (r) => { refusals.push(r); onRefusal(r); };
+  const open = new Map(); // win -> { id, frame, port, queue, ready, options, el, loadedWaiters }
+  const ask = (request, what = request.kind, windowsOpen = open.size) => {
+    const answer = decide(effective(), windowsOpen, request);
+    if (!answer.allow) note({ kind: request.kind, refusal: answer.reason, what, line: lineOf(request) });
     return answer;
   };
-  const demand = (request, what) => { const answer = ask(request, what); if (!answer.allow) throw refusalError(answer.refusal, what); };
+  const demand = (request, what, windowsOpen) => { const answer = ask(request, what, windowsOpen); if (!answer.allow) throw refusalError(answer.reason, what); };
 
   // The container: the app read-only at /app, Electron's module beside it, the person's picked files under /files.
   const vfs = createVfs();
@@ -194,44 +199,40 @@ export async function launchElectron({ store = null, label = null, files = null,
   vfs.fs.mkdir("/tmp", { recursive: true });
   vfs.fs.mkdir("/home/user", { recursive: true });
 
-  // What the person picked: container path -> { user path, κ of what was given, writable }.
-  const granted = new Map();
+  // The κ of each file under /files as the person's files last had it: the app writing back those bytes is no change.
+  const given = new Map();
   const userPathOf = (path) => (path.startsWith(`${FILES}/`) ? path.slice(FILES.length) : null);
   const guard = (path, state) => {
-    if (path === APP || path.startsWith(`${APP}/`) || path.startsWith("/node_modules/electron")) {
-      const answer = ask({ kind: "file.app" }, `write ${path}`);
-      return answer.allow ? null : answer.refusal;
+    if (path === APP || path.startsWith(`${APP}/`) || path === "/node_modules/electron" || path.startsWith("/node_modules/electron/")) {
+      note({ kind: "mount", refusal: "EROFS", what: `write ${path}`, line: "" });
+      return "EROFS";
     }
     const user = userPathOf(path);
     if (user === null || state?.type !== "file") return null;
-    const grant = granted.get(path);
-    // The bytes the dialog gave, written back by the app's own copy of them: no change, nothing leaves.
-    if (grant && kappa(state.data) === grant.kappa) return null;
-    const answer = ask({ kind: "file.write", granted: Boolean(grant?.writable) }, `write ${user}`);
-    if (!answer.allow) return answer.refusal;
-    granted.set(path, { ...grant, kappa: kappa(state.data) });
-    const parent = user.replace(/\/[^/]*$/, "") || "/";
-    userFiles.mkdir(parent, { recursive: true });
+    if (given.get(path) === kappa(state.data)) return null;
+    const answer = ask({ kind: "fsWrite", path: user }, `write ${user}`);
+    if (!answer.allow) return answer.reason;
+    given.set(path, kappa(state.data));
+    userFiles.mkdir(user.replace(/\/[^/]*$/, "") || "/", { recursive: true });
     userFiles.writeFile(user, state.data);
     return null;
   };
 
   const versions = { electron: ELECTRON_VERSION, chrome: engine(), node: "22.21.0" };
-  const unsupported = Object.fromEntries(Object.keys(REQUESTS).map((kind) => [kind, decide({ kind }, capabilities)]).filter(([, a]) => !a.allow && a.refusal.startsWith("unsupported.")).map(([kind, a]) => [kind, a.refusal]));
+  // decide's answer for each feature a browser cannot give, handed to the process and the windows before they run.
+  const unsupported = Object.fromEntries(Object.keys(APIS).map((api) => [api, decide(grant, 0, { kind: "notSupported", api }).reason]));
   const { port1: hostPort, port2: processPort } = new MessageChannel();
   const { spawnNode } = await import("../node-host.mjs");
   table ??= await pinnedTable();
   const main = normalize(pkg.main ?? "index.js", APP);
   const proc = await spawnNode({
-    vfs, argv: [main], env: { HOME: "/home/user", ELECTRON_RUN_AS_NODE: "", NODE_ENV: "production" }, cwd: APP, root: "/", table,
-    channel: { port: processPort, data: { appPath: APP, versions, refusals: REFUSALS, unsupported } },
-    guard, nativeAddon: decide({ kind: "addon.native" }, capabilities).refusal,
-    onOutput: (fd, text) => { onOutput(fd, text); const m = /refused \((unsupported\.[a-z-]+)\)/.exec(text); if (m && fd === 2 && !refusals.some((r) => r.refusal === m[1])) { const r = { kind: Object.keys(unsupported).find((k) => unsupported[k] === m[1]), refusal: m[1], what: "main process", line: "" }; refusals.push(r); onRefusal(r); } },
+    vfs, argv: [main], env: { HOME: "/home/user", NODE_ENV: "production" }, cwd: APP, root: "/", table,
+    channel: { port: processPort, data: { appPath: APP, versions, refusals: REASONS, unsupported } },
+    guard, nativeAddon: unsupported.nativeAddon, onOutput,
   });
   proc.output.pipeTo(new WritableStream()).catch(() => {});
 
   // ---- Windows ----
-  const open = new Map(); // win -> { id, frame, port, queue, loaded, el }
   let launched = (launchElectron.count = (launchElectron.count ?? 0) + 1);
   const toMain = (message) => { try { hostPort.postMessage(message); } catch { /* ended */ } };
   const toWindow = (w, message) => { if (w.port && w.ready) w.port.postMessage(message); else w.queue.push(message); };
@@ -243,8 +244,8 @@ export async function launchElectron({ store = null, label = null, files = null,
     if (!fromMain) toMain({ window: { win, event: "closed" } });
   };
   const createWindow = (win, options) => new Promise((resolve, reject) => {
-    const answer = ask({ kind: "window.open", open: open.size }, "new BrowserWindow");
-    if (!answer.allow) { reject(refusalError(answer.refusal, "new BrowserWindow")); return; }
+    const answer = ask({ kind: "windowOpen", origin: SELF }, "new BrowserWindow");
+    if (!answer.allow) { reject(refusalError(answer.reason, "new BrowserWindow")); return; }
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts");
     frame.setAttribute("title", options.title);
@@ -271,14 +272,19 @@ export async function launchElectron({ store = null, label = null, files = null,
   function fromWindow(win, message) {
     const w = open.get(win);
     if (!w) return;
-    if (message.send) toMain({ ipc: { win, channel: message.send.channel, args: message.send.args } });
-    else if (message.invoke) toMain({ invoke: { win, id: message.invoke.id, channel: message.invoke.channel, args: message.invoke.args } });
+    if (message.send) { if (ask({ kind: "ipc", channel: message.send.channel }, `ipcRenderer.send('${message.send.channel}')`).allow) toMain({ ipc: { win, channel: message.send.channel, args: message.send.args } }); }
+    else if (message.invoke) {
+      const { id, channel, args } = message.invoke;
+      const answer = ask({ kind: "ipc", channel }, `ipcRenderer.invoke('${channel}')`);
+      if (answer.allow) toMain({ invoke: { win, id, channel, args } });
+      else { const e = refusalError(answer.reason, `ipcRenderer.invoke('${channel}')`); toWindow(w, { answer: { id, error: { message: e.message, code: e.code, refusal: e.refusal } } }); }
+    }
     else if (message.loaded) {
       if (!w.options.titleGiven && message.loaded.title) { windows?.retitle(w.id, message.loaded.title); toMain({ window: { win, event: "page-title-updated", value: message.loaded.title } }); }
       toMain({ window: { win, event: "did-finish-load" } });
       for (const done of w.loadedWaiters.splice(0)) done();
     } else if (message.focus) toMain({ window: { win, event: "focus" } });
-    else if (message.refused) { const r = { ...message.refused, line: lineOf({ kind: message.refused.kind }) }; refusals.push(r); onRefusal(r); }
+    else if (message.refused) note({ kind: "notSupported", refusal: message.refused.refusal, what: message.refused.what, line: lineOf({ kind: "notSupported", api: message.refused.api }) });
   }
   // Every file of the app, sent once per window; the same bytes are the same κ, made a blob once in the window.
   const filesUnder = () => Object.fromEntries([...appFiles].map(([p, b]) => [`${APP}${p}`, b]));
@@ -288,12 +294,16 @@ export async function launchElectron({ store = null, label = null, files = null,
     "window.load": async ({ win, file, url }) => {
       const w = open.get(win);
       if (!w) throw failure("electron.window", "the window is closed");
-      if (url !== undefined) demand({ kind: "window.load", target: "remote" }, `loadURL ${url}`);
+      // This window is already counted among those open: what it loads is asked with the others.
+      if (url !== undefined) {
+        demand({ kind: "windowOpen", origin: originOf(url) ?? String(url) }, `loadURL ${url}`, open.size - 1);
+        throw Object.assign(new Error(`loadURL ${url}: a window here frames only the app's own files; a remote page cannot be framed in a tab`), { code: "ERR_HOLOSPACE_REMOTE_WINDOW" });
+      }
       const at = normalize(file);
-      demand({ kind: "window.load", target: at.startsWith(`${APP}/`) && appFiles.has(at.slice(APP.length)) ? "app" : "outside" }, `loadFile ${at}`);
+      demand({ kind: "windowOpen", origin: at.startsWith(`${APP}/`) && appFiles.has(at.slice(APP.length)) ? SELF : `file://${at}` }, `loadFile ${at}`, open.size - 1);
       const preload = w.options.preload && vfs.fs.existsSync?.(w.options.preload) !== false ? (() => { try { return { path: w.options.preload, source: vfs.fs.readFile(w.options.preload, "utf8") }; } catch { return null; } })() : null;
       const loaded = new Promise((done) => w.loadedWaiters.push(done));
-      toWindow(w, { load: { file: at, html: dec.decode(appFiles.get(at.slice(APP.length))), files: filesUnder(), preload, versions, platform: "linux", refusals: REFUSALS, unsupported } });
+      toWindow(w, { load: { file: at, html: dec.decode(appFiles.get(at.slice(APP.length))), files: filesUnder(), preload, versions, platform: "linux", refusals: REASONS, unsupported } });
       await loaded;
       return true;
     },
@@ -309,32 +319,33 @@ export async function launchElectron({ store = null, label = null, files = null,
       else if (act === "minimize") windows?.minimise(w.id);
       return true;
     },
-    "window.send": ({ win, channel, args }) => { const w = open.get(win); if (w) toWindow(w, { ipc: { channel, args } }); },
+    "window.send": ({ win, channel, args }) => { const w = open.get(win); if (w && ask({ kind: "ipc", channel }, `webContents.send('${channel}')`).allow) toWindow(w, { ipc: { channel, args } }); },
     "ipc.answer": ({ win, id, value, error }) => { const w = open.get(win); if (w) toWindow(w, { answer: { id, value, error } }); },
     "dialog.open": async ({ options }) => {
-      demand({ kind: "file.open" }, "dialog.showOpenDialog");
-      const picked = await (picker ?? (picker = filePicker(userFiles))).open(options);
-      if (!picked?.length) return { canceled: true, filePaths: [], files: [] };
-      const writable = decide({ kind: "file.save" }, capabilities).allow;
-      const out = picked.map((user) => {
+      demand({ kind: "dialogOpen" }, "dialog.showOpenDialog");
+      const chosen = await (picker ?? (picker = filePicker(userFiles))).open(options);
+      if (!chosen?.length) return { canceled: true, filePaths: [], files: [] };
+      const out = chosen.map((user) => {
+        // The person's pick is the grant: the path joins this run's roots, then is read as any root's file is.
+        picked.push(normalize(user));
+        demand({ kind: "fsRead", path: normalize(user) }, `read ${user}`);
         const bytes = userFiles.readFile(user);
         const path = `${FILES}${normalize(user)}`;
-        granted.set(path, { writable, kappa: kappa(bytes) });
+        given.set(path, kappa(bytes));
         return { path, bytes };
       });
       return { canceled: false, filePaths: out.map((f) => f.path), files: out };
     },
     "dialog.save": async ({ options }) => {
-      demand({ kind: "file.save" }, "dialog.showSaveDialog");
+      demand({ kind: "dialogSave" }, "dialog.showSaveDialog");
       const user = await (picker ?? (picker = filePicker(userFiles))).save(options);
       if (!user) return { canceled: true, filePath: undefined };
-      const path = `${FILES}${normalize(user)}`;
-      granted.set(path, { ...granted.get(path), writable: true });
-      return { canceled: false, filePath: path };
+      picked.push(normalize(user));
+      return { canceled: false, filePath: `${FILES}${normalize(user)}` };
     },
-    "external.open": ({ url }) => { demand({ kind: "external.open", listed: listed(url, capabilities.external) }, `shell.openExternal ${url}`); openExternal(url); },
+    "external.open": ({ url }) => { demand({ kind: "shellOpenExternal", url }, `shell.openExternal ${url}`); openExternal(url); },
     "net.fetch": async ({ url, init }) => {
-      demand({ kind: "network.fetch", listed: listed(url, capabilities.network) }, `net.fetch ${url}`);
+      demand({ kind: "netFetch", origin: originOf(url) ?? String(url) }, `net.fetch ${url}`);
       const response = await doFetch(url, init);
       return { status: response.status, statusText: response.statusText, headers: Object.fromEntries(response.headers), body: new Uint8Array(await response.arrayBuffer()) };
     },
@@ -342,7 +353,7 @@ export async function launchElectron({ store = null, label = null, files = null,
   };
   hostPort.onmessage = async (event) => {
     const message = event.data;
-    if (message.refused) { const r = { ...message.refused, line: lineOf({ kind: message.refused.kind }) }; refusals.push(r); onRefusal(r); return; }
+    if (message.refused) { note({ kind: "notSupported", refusal: message.refused.refusal, what: message.refused.what, line: lineOf({ kind: "notSupported", api: message.refused.api }) }); return; }
     const c = message.call;
     if (!c) return;
     try {
@@ -357,7 +368,7 @@ export async function launchElectron({ store = null, label = null, files = null,
   let quitSeen;
   const quitHeard = new Promise((done) => { quitSeen = done; });
   const exit = proc.exit.then((code) => Promise.race([quitHeard, new Promise((done) => setTimeout(done, 100))]).then(() => code)).then((code) => { for (const win of [...open.keys()]) closeWindow(win, true); hostPort.close(); return code; });
-  return { exit, capabilities, refusals, vfs, windows: () => [...open.values()].map((w) => ({ id: w.id, frame: w.frame })), kill: () => proc.kill() };
+  return { exit, grant, refusals, vfs, windows: () => [...open.values()].map((w) => ({ id: w.id, frame: w.frame })), kill: () => proc.kill() };
 }
 
 let SHIM = null;

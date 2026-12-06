@@ -9,6 +9,7 @@ const features = {
   protocol: () => protocol.handle('app', () => new Response('')),
   autoUpdater: () => autoUpdater.checkForUpdates(),
   nativeAddon: () => require('./native/addon.node'),
+  singleInstance: () => app.requestSingleInstanceLock(),
 }
 
 ipcMain.handle('try', (_event, name) => {
