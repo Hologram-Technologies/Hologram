@@ -554,6 +554,7 @@ Edit a model, see Hologram change in place. Its decisions are certified Rust. St
   - the cost of making κ_live for the runtime kernel in the tab;
   - the time `prism-code check` takes in the tab for a one-line edit to a surface model, split into parsing and elaboration versus proving theorems. This decides rule 3 in 6.0: if proving takes longer than the edit budget, the live projection runs as soon as the model elaborates, marked `unproved`, and becomes `proved` when the theorems pass;
   - the Electron app launch.
+  - Hologram's Linux machine on each OS: time to wake, the tab's reference workload, and memory, in the tab emulator and under the native hypervisor (the Q bot Phase 2 session measured Debian 13 booting to a shell in 4.35 s under QEMU+KVM in WSL2, against 39 s in the tab, with the workload 217 to 289 times faster; `docs/NATIVE-MACHINE.md` on branch `claude/q-bot-phase2-178576`);
 - Done means: a table of medians and p95s from at least 20 runs per cell, the raw runs committed as JSON, and the machine named.
 
 **Step 1b: Words as certified projections.**
@@ -580,7 +581,7 @@ Edit a model, see Hologram change in place. Its decisions are certified Rust. St
 
 ### Phase 2: Tauri, one Hologram on every device
 
-The desktop app becomes Tauri and links the certified crates natively. One grant governs every app, and Hologram runs on desktop, mobile and the web with the same core and the same models. Steps 2a, 2b and 2c.
+The desktop app becomes Tauri and links the certified crates natively. One grant governs every app, and Hologram runs on desktop, mobile and the web with the same core and the same models. Steps 2a to 2d.
 
 **Step 2a: Tauri desktop, replacing Electron.**
 - Files:
@@ -622,6 +623,18 @@ The desktop app becomes Tauri and links the certified crates natively. One grant
   - the mobile builds run the shell and answer the same vectors as desktop and tab, shown in CI;
   - a window moves from a desktop to a phone and back with its state equal by κ, shown by a test over two browser contexts and recorded once on real devices;
   - every plugin the core uses on mobile is listed with its mobile support, from Tauri's plugin pages.
+
+**Step 2d: The native machine, a Tauri plugin.** This step is owned by a separate session, briefed from `docs/NATIVE-MACHINE.md`'s "With Tauri" section (Q bot Phase 2 session, PR #108). It lands after step 2a creates the core.
+- The machine is a plugin in the Rust core:
+  - `machine_*` commands (wake, sleep, run, type, console, files), the same API as the tab's machine, so callers cannot tell which engine runs;
+  - the console streamed over a Tauri channel;
+  - the hypervisor driven in process, with no QEMU sidecar, so the installer target holds: rust-vmm/KVM on Linux and WSL2, Virtualization.framework through objc2 on macOS, and OpenVMM or WHPX on Windows.
+- Its capability is a Grant decided by the `app` words (step 2b). Only Hologram's own window holds it.
+- `shell/host.mjs` chooses the native machine when `isTauri()` and the plugin answers, and the tab emulator otherwise.
+- Done means:
+  - the tab machine's tests pass against the plugin on each OS where a hypervisor is available;
+  - section 9's machine row is filled for both engines;
+  - the plugin's commands are refused by name for any window without the grant.
 
 ### Phase 3: Everything a projection
 
