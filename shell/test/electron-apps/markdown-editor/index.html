@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+    <link href="./styles.css" rel="stylesheet">
+    <title>Markdown Editor</title>
+  </head>
+  <body>
+    <header>
+      <button id="open">Open</button>
+      <button id="save">Save</button>
+      <button id="save-as">Save As</button>
+      <span id="status"></span>
+    </header>
+    <main>
+      <textarea id="source" aria-label="Markdown source" spellcheck="false"></textarea>
+      <article id="preview"></article>
+    </main>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

@@ -34,7 +34,7 @@ class Exit extends Error { constructor(code) { super(`process.exit(${code})`); t
  * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
  * process's output. Gives { exit: Promise<number>, kill() }.
  */
-export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null, worker = null }) {
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null, worker = null, nativeAddon = null }) {
   if (!/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Object.assign(new Error(`${version} is not a Node version (vMAJOR.MINOR.PATCH)`), { code: "ERR_INVALID_ARG_VALUE" });
   let current = normalize(cwd);
   let finished = false;
@@ -207,6 +207,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     const found = resolver.resolveSync(specifier, { from: parent.filename, mode: "require" });
     if (found.kind === "builtin") return core(found.name.replace(/^node:/, ""));
     if (cache[found.path]) return cache[found.path].exports;
+    // A native addon is machine code for a native Node: refused by name, never read as JavaScript.
+    if (found.path.endsWith(".node")) throw Object.assign(new Error(`${found.path} is a native addon (.node); nothing native runs in a tab${nativeAddon ? `: refused (${nativeAddon})` : ""}`), { code: "ERR_DLOPEN_FAILED", ...(nativeAddon ? { refusal: nativeAddon } : {}) });
     if (found.format === "module") throw Object.assign(new Error(`require() of ES Module ${found.path} from ${parent.filename} is not supported here yet.`), { code: "ERR_REQUIRE_ESM" });
     const module = new Module(found.path, parent);
     cache[found.path] = module;
