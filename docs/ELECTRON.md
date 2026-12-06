@@ -17,6 +17,22 @@ On gethologram.ai the first kind waits on owner decision D2: naming the preview 
 
 `ipcMain`, `ipcRenderer`, `contextBridge` and `webContents.send` are messages on those two ports, routed by the host. `dialog.showOpenDialog` and `dialog.showSaveDialog` open Hologram's file picker over the person's files. A picked file is copied into `/files`, so the app reads it with `fs` as it would on a desktop. `shell.openExternal` and `net.fetch` go out only after the decision.
 
+## Opening an app by its κ
+
+`gethologram.ai/run.html#blake3:<hex>` opens the app that label names (`shell/electron/open-app.mjs`, `shell/run.html`). The κ is in the hash, so no server sees which app was opened. The page is static because the site may be served under a path and its root also holds the kernel's files; a `/app/<κ>` path would need a server.
+
+If this browser's store holds the app, it opens from there with no network. Otherwise the app is pulled from the Prism registry (`registry.uor.foundation`, a kappa-registry that any origin may read; namespace `hologram/apps`) by `kappa-remote.mjs`'s `pullObject`. That fetches the manifest and each blob it names, and hashes every byte again on arrival, so a registry serving wrong bytes is refused (`kappa.mismatch`). Blobs already held are skipped, so a second visit, or a new version that shares files, costs only what changed.
+
+Measured locally on quick-start (`shell/test/electron-run.browser.test.mjs`):
+
+| Engine | First visit (9 objects pulled and verified) | Second visit (nothing fetched) |
+|---|---|---|
+| Chromium | 204 ms | 101 ms |
+| Firefox | 622 ms | 189 ms |
+| WebKit | 802 ms | 329 ms |
+
+Open: nothing is published under `hologram/apps` on the Prism registry yet. Publishing needs the registry's write credentials, so it is the owner's step; reading needs nothing.
+
 ## The one decision
 
 `shell/electron/decide.mjs` holds the only decision: `decide(grant, picks, windowsOpen, request)` answers `allow` or `refuse(reason)`. It is shaped to LexLean's contract for the word `app` (module `Kernel.App`). The app's `hologram` block in package.json, parsed into a Grant, is its whole authority. A malformed block is refused before launch:

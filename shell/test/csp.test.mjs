@@ -15,7 +15,7 @@ import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const text = (path) => readFile(join(root, path), "utf8");
-const SHELL_PAGES = ["agent.html", "console.html", "space.html", "project.html", "agents.html"];
+const SHELL_PAGES = ["agent.html", "console.html", "space.html", "project.html", "agents.html", "run.html"];
 
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
@@ -54,7 +54,7 @@ function policyOf(html) {
 
 test("every page the site publishes opens its head with its policy", async () => {
   const pages = await publishedPages();
-  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agent.html", "agents-panel.html", "agents.html", "console.html", "index.html", "project.html", "space.html", "view.html"]);
+  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agent.html", "agents-panel.html", "agents.html", "console.html", "index.html", "project.html", "run.html", "space.html", "view.html"]);
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);
