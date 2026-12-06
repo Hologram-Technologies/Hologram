@@ -55,10 +55,30 @@ What this means:
 - **What is not yet delta is LexLean's snapshot.** It re-reads all 15 modules on each edit, 0.3 s here and 1.2 to 1.5 s for the runtime kernel's 32. Making it delta (only the changed module and what imports it) is LexLean's kept `serve` process on 0.5, measured by the LexLean sessions at about 15 ms for an edit to a small model. It is not yet pinnable (issue 695).
 - So the brief's section 6.0 rule 3 needs no two-step form for surfaces whose edits reach no theorem. Their verdicts are remembered, and the live projection waits only for the snapshot.
 
+### The DOM surface renderer
+
+`bench/native/render.mjs` (raw results: `bench/native/render.json`). `shell/surface-render.mjs` draws a surface once, then 50 times changes one element's text and draws again, each timed with the layout that follows. Times are in milliseconds; Firefox and WebKit round to the millisecond.
+
+| Engine | Surface | First draw | One change, median / p95 |
+|---|---|---|---|
+| Chromium 141 | AiSettingsSurface, 120 elements | 35.5 | 0.2 / 0.5 |
+| Chromium 141 | list of 1,000 rows | 13.6 | 0.7 / 1.7 |
+| Chromium 141 | list of 10,000 rows | 104.9 | 9.8 / 14.9 |
+| Firefox 142 | AiSettingsSurface | 11 | 0 / 1 |
+| Firefox 142 | 1,000 rows | 9 | 1 / 1 |
+| Firefox 142 | 10,000 rows | 97 | 6 / 13 |
+| WebKit 26 | AiSettingsSurface | 30 | 0 / 1 |
+| WebKit 26 | 1,000 rows | 19 | 1 / 1 |
+| WebKit 26 | 10,000 rows | 461 | 7 / 11 |
+
+What this means:
+- **Every surface Hologram has today keeps to the 120 Hz budget (8.3 ms) with room to spare,** in all three engines. So does a 1,000-row list.
+- **A 10,000-row list misses it** (p95 11 to 15 ms), because a one-text change still walks every element.
+- **The cheaper remedies come before a GPU renderer (step 3c):** draw only the rows in view, and find what changed by the κ of each element rather than by walking all of them. The GPU path is for what those leave over budget.
+
 ## Still missing from step 1a
 
 - The Electron desktop app's installer size, cold start and memory on each OS.
-- The DOM surface renderer's frame times on the dense surfaces.
 - The Electron app launch.
 - Hologram's Linux machine on each OS, in the tab and native.
 - Making κ_live itself in the tab (`encodeProgram` and `linkGuest`). The build log says only "nothing is compiled".
