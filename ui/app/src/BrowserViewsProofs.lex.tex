@@ -1,0 +1,76 @@
+\begin{lexlean}{BrowserViewsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{BrowserViews}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: viewsLoadsANonWebPage,
+  parameters: [request : BrowserViews::ViewsRequest],
+  result: Bool,
+  body: (((project request scheme) =? (BrowserViews::viewsSchemeOther)) && ((BrowserViews::viewsJudge request) =? (BrowserViews::viewsAnswerAllow)))
+}
+
+theorem{
+  name: viewsNeverLoadsANonWebPage,
+  parameters: [request : BrowserViews::ViewsRequest],
+  statement: ((viewsLoadsANonWebPage request) = false),
+  proof: linear_arithmetic{
+    definitions: [BrowserViews::viewsAnswerAllow, BrowserViews::viewsAnswerAsk, BrowserViews::viewsAnswerRefuse, BrowserViews::viewsAnswerTab, BrowserViews::viewsHostGranted, BrowserViews::viewsHostOther, BrowserViews::viewsJudge, BrowserViews::viewsKindNavigate, BrowserViews::viewsKindPermission, BrowserViews::viewsKindPopup, BrowserViews::viewsRule1, BrowserViews::viewsRule2, BrowserViews::viewsRule3, BrowserViews::viewsRule4, BrowserViews::viewsRule5, BrowserViews::viewsSchemeOther, BrowserViews::viewsSchemeWeb, BrowserViews::viewsTaintedNo, BrowserViews::viewsTaintedYes, BrowserViews::viewsWhoPage, BrowserViews::viewsWhoPerson, BrowserViews::viewsWhoQ, viewsLoadsANonWebPage]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: viewsGivesAPermission,
+  parameters: [request : BrowserViews::ViewsRequest],
+  result: Bool,
+  body: (((project request kind) =? (BrowserViews::viewsKindPermission)) && ((BrowserViews::viewsJudge request) =? (BrowserViews::viewsAnswerAllow)))
+}
+
+theorem{
+  name: viewsNeverGivesADevicePermission,
+  parameters: [request : BrowserViews::ViewsRequest],
+  statement: ((viewsGivesAPermission request) = false),
+  proof: linear_arithmetic{
+    definitions: [BrowserViews::viewsAnswerAllow, BrowserViews::viewsAnswerAsk, BrowserViews::viewsAnswerRefuse, BrowserViews::viewsAnswerTab, BrowserViews::viewsHostGranted, BrowserViews::viewsHostOther, BrowserViews::viewsJudge, BrowserViews::viewsKindNavigate, BrowserViews::viewsKindPermission, BrowserViews::viewsKindPopup, BrowserViews::viewsRule1, BrowserViews::viewsRule2, BrowserViews::viewsRule3, BrowserViews::viewsRule4, BrowserViews::viewsRule5, BrowserViews::viewsSchemeOther, BrowserViews::viewsSchemeWeb, BrowserViews::viewsTaintedNo, BrowserViews::viewsTaintedYes, BrowserViews::viewsWhoPage, BrowserViews::viewsWhoPerson, BrowserViews::viewsWhoQ, viewsGivesAPermission]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: viewsFreesAPopup,
+  parameters: [request : BrowserViews::ViewsRequest],
+  result: Bool,
+  body: (((project request kind) =? (BrowserViews::viewsKindPopup)) && ((BrowserViews::viewsJudge request) =? (BrowserViews::viewsAnswerAllow)))
+}
+
+theorem{
+  name: viewsAPopupIsATabOrNothing,
+  parameters: [request : BrowserViews::ViewsRequest],
+  statement: ((viewsFreesAPopup request) = false),
+  proof: linear_arithmetic{
+    definitions: [BrowserViews::viewsAnswerAllow, BrowserViews::viewsAnswerAsk, BrowserViews::viewsAnswerRefuse, BrowserViews::viewsAnswerTab, BrowserViews::viewsHostGranted, BrowserViews::viewsHostOther, BrowserViews::viewsJudge, BrowserViews::viewsKindNavigate, BrowserViews::viewsKindPermission, BrowserViews::viewsKindPopup, BrowserViews::viewsRule1, BrowserViews::viewsRule2, BrowserViews::viewsRule3, BrowserViews::viewsRule4, BrowserViews::viewsRule5, BrowserViews::viewsSchemeOther, BrowserViews::viewsSchemeWeb, BrowserViews::viewsTaintedNo, BrowserViews::viewsTaintedYes, BrowserViews::viewsWhoPage, BrowserViews::viewsWhoPerson, BrowserViews::viewsWhoQ, viewsFreesAPopup]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: viewsQGoesUngranted,
+  parameters: [request : BrowserViews::ViewsRequest],
+  result: Bool,
+  body: ((((project request who) =? (BrowserViews::viewsWhoQ)) && ((project request host) =? (BrowserViews::viewsHostOther))) && ((BrowserViews::viewsJudge request) =? (BrowserViews::viewsAnswerAllow)))
+}
+
+theorem{
+  name: viewsQNeverGoesWhereNotGranted,
+  parameters: [request : BrowserViews::ViewsRequest],
+  statement: ((viewsQGoesUngranted request) = false),
+  proof: linear_arithmetic{
+    definitions: [BrowserViews::viewsAnswerAllow, BrowserViews::viewsAnswerAsk, BrowserViews::viewsAnswerRefuse, BrowserViews::viewsAnswerTab, BrowserViews::viewsHostGranted, BrowserViews::viewsHostOther, BrowserViews::viewsJudge, BrowserViews::viewsKindNavigate, BrowserViews::viewsKindPermission, BrowserViews::viewsKindPopup, BrowserViews::viewsRule1, BrowserViews::viewsRule2, BrowserViews::viewsRule3, BrowserViews::viewsRule4, BrowserViews::viewsRule5, BrowserViews::viewsSchemeOther, BrowserViews::viewsSchemeWeb, BrowserViews::viewsTaintedNo, BrowserViews::viewsTaintedYes, BrowserViews::viewsWhoPage, BrowserViews::viewsWhoPerson, BrowserViews::viewsWhoQ, viewsQGoesUngranted]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
