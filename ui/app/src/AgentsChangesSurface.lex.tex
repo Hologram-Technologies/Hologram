@@ -1,0 +1,28 @@
+\begin{lexlean}{AgentsChangesSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "changes", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "changes-bar", parent := "changes", slot := "toolbar", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "changes-summary", parent := "changes-bar", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "changes-undo", parent := "changes-bar", slot := "button", text := "Undo all", variant := "outline", action := "changes undo"}) (cons (record SurfaceElement {id := "changes-keep", parent := "changes-bar", slot := "button", text := "Keep all", variant := "default", action := "changes keep"}) (cons (record SurfaceElement {id := "changes-list", parent := "changes", slot := "region", text := "", variant := "", action := ""}) (nil SurfaceElement)))))))
+}
+\end{semanticmodule}
+\end{lexlean}

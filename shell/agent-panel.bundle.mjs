@@ -586,6 +586,8 @@ var init_agent_kernel = __esm({
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
       improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      roster: ["action", "principal", "target", "name", "reach", "consent"],
+      hold: ["holder", "event", "principal"],
       voice: ["principal", "action", "engine", "privacy", "consent"],
       turn: ["state", "event"],
       relay: ["step", "mark", "waiting", "text"],
@@ -595,7 +597,7 @@ var init_agent_kernel = __esm({
       end: ["quiet", "sounds"],
       manner: ["cue", "loaded"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
     WORD = /^[a-z]+$/;
     refuse = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -670,6 +672,7 @@ __export(agent_providers_exports, {
   openaiMessages: () => openaiMessages,
   requestBytes: () => requestBytes,
   sse: () => sse,
+  systemParts: () => systemParts,
   wireName: () => wireName
 });
 async function* sse(body) {
@@ -710,13 +713,13 @@ function openaiMessages(system, messages) {
   }
   return out;
 }
-function openaiCompatible({ base = "https://api.openai.com", host = new URL(base).host } = {}) {
+function openaiCompatible({ base = "https://api.openai.com", host = new URL(base).host, cacheKey = host === "api.openai.com" } = {}) {
   return Object.freeze({
     name: "openai-compatible",
     host,
     header: "authorization",
     prefix: "Bearer ",
-    request({ model, system = "", messages, tools = [], maxTokens = 16e3 }) {
+    request({ model, system = "", messages, tools = [], maxTokens = 16e3, prefix }) {
       return {
         url: `${base.replace(/\/$/, "")}/v1/chat/completions`,
         headers: { "content-type": "application/json" },
@@ -725,7 +728,8 @@ function openaiCompatible({ base = "https://api.openai.com", host = new URL(base
           stream: true,
           max_completion_tokens: maxTokens,
           stream_options: { include_usage: true },
-          messages: openaiMessages(system, messages),
+          ...cacheKey && /^blake3:[0-9a-f]{64}$/.test(prefix ?? "") ? { prompt_cache_key: prefix.slice(7) } : {},
+          messages: openaiMessages(systemText(system), messages),
           ...tools.length ? { tools: tools.map((t) => ({ type: "function", function: { name: wireName(t.name), description: t.description, parameters: t.schema } })) } : {}
         }
       };
@@ -736,7 +740,7 @@ function openaiCompatible({ base = "https://api.openai.com", host = new URL(base
         if (data === "[DONE]") break;
         const m = parse(data);
         if (!m) continue;
-        if (m.usage) yield { type: "usage", input: m.usage.prompt_tokens ?? 0, output: m.usage.completion_tokens ?? 0 };
+        if (m.usage) yield { type: "usage", input: m.usage.prompt_tokens ?? 0, output: m.usage.completion_tokens ?? 0, cached: m.usage.prompt_tokens_details?.cached_tokens ?? 0 };
         const choice = m.choices?.[0];
         if (!choice) continue;
         if (choice.delta?.content) yield { type: "text", text: choice.delta.content };
@@ -771,7 +775,7 @@ function geminiContents(messages) {
   }
   return out;
 }
-var enc3, dec3, refuse2, wireName, holoName, parse, blocksOf, textOfBlocks, resultText, IMAGE_TYPES, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
+var enc3, dec3, refuse2, wireName, holoName, parse, blocksOf, textOfBlocks, resultText, IMAGE_TYPES, systemParts, systemText, isImage, anthropic, geminiCall, gemini, featherless, requestBytes;
 var init_agent_providers = __esm({
   "agent-providers.mjs"() {
     enc3 = new TextEncoder();
@@ -792,6 +796,8 @@ var init_agent_providers = __esm({
     textOfBlocks = (blocks) => blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
     resultText = (content) => typeof content === "string" ? content : JSON.stringify(content);
     IMAGE_TYPES = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+    systemParts = (system) => (Array.isArray(system) ? system : [system]).map((t) => String(t ?? "")).filter(Boolean);
+    systemText = (system) => systemParts(system).join("\n\n");
     isImage = (b) => b.type === "image" && IMAGE_TYPES.has(b.media) && typeof b.data === "string";
     anthropic = Object.freeze({
       name: "anthropic",
@@ -807,7 +813,7 @@ var init_agent_providers = __esm({
         return {
           url: "https://api.anthropic.com/v1/messages",
           headers: { "content-type": "application/json", "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
-          body: { model, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList } : {}, ...system ? { system: [{ type: "text", text: system, cache_control: cache }] } : {}, messages: wire }
+          body: { model, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList } : {}, ...systemParts(system).length ? { system: systemParts(system).map((text) => ({ type: "text", text, cache_control: cache })) } : {}, messages: wire }
         };
       },
       async *events(body) {
@@ -815,7 +821,7 @@ var init_agent_providers = __esm({
         for await (const { data } of sse(body)) {
           const m = parse(data);
           if (!m) continue;
-          if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0) };
+          if (m.type === "message_start" && m.message?.usage) yield { type: "usage", input: m.message.usage.input_tokens ?? 0, output: m.message.usage.output_tokens ?? 0, held: (m.message.usage.input_tokens ?? 0) + (m.message.usage.cache_creation_input_tokens ?? 0) + (m.message.usage.cache_read_input_tokens ?? 0), cached: m.message.usage.cache_read_input_tokens ?? 0 };
           else if (m.type === "content_block_start") blocks.set(m.index, { ...m.content_block, json: "" });
           else if (m.type === "content_block_delta") {
             if (m.delta?.type === "text_delta") yield { type: "text", text: m.delta.text };
@@ -841,7 +847,7 @@ var init_agent_providers = __esm({
           url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
           headers: { "content-type": "application/json" },
           body: {
-            ...system ? { systemInstruction: { parts: [{ text: system }] } } : {},
+            ...systemText(system) ? { systemInstruction: { parts: [{ text: systemText(system) }] } } : {},
             generationConfig: { maxOutputTokens: maxTokens },
             contents: geminiContents(messages),
             ...tools.length ? { tools: [{ functionDeclarations: tools.map((t) => ({ name: wireName(t.name), description: t.description, parameters: t.schema })) }] } : {}
@@ -856,7 +862,7 @@ var init_agent_providers = __esm({
             if (typeof part.text === "string") yield { type: "text", text: part.text };
             if (part.functionCall) yield { type: "tool", id: `g${++geminiCall}`, name: holoName(part.functionCall.name), input: part.functionCall.args ?? {} };
           }
-          if (m.usageMetadata) yield { type: "usage", input: m.usageMetadata.promptTokenCount ?? 0, output: m.usageMetadata.candidatesTokenCount ?? 0 };
+          if (m.usageMetadata) yield { type: "usage", input: m.usageMetadata.promptTokenCount ?? 0, output: m.usageMetadata.candidatesTokenCount ?? 0, cached: m.usageMetadata.cachedContentTokenCount ?? 0 };
           if (m.candidates?.[0]?.finishReason) yield { type: "stop", reason: m.candidates[0].finishReason };
         }
       }
@@ -897,10 +903,10 @@ var init_prism_github = __esm({
 });
 
 // vfs.mjs
-var enc8;
+var enc9;
 var init_vfs = __esm({
   "vfs.mjs"() {
-    enc8 = new TextEncoder();
+    enc9 = new TextEncoder();
   }
 });
 
@@ -931,7 +937,7 @@ var init_source_kind = __esm({
 });
 
 // agent-branch.mjs
-var enc9, dec6;
+var enc10, dec6;
 var init_agent_branch = __esm({
   "agent-branch.mjs"() {
     init_vfs();
@@ -941,18 +947,18 @@ var init_agent_branch = __esm({
     init_door();
     init_source_kind();
     init_source_kind();
-    enc9 = new TextEncoder();
+    enc10 = new TextEncoder();
     dec6 = new TextDecoder();
   }
 });
 
 // agent-embed.mjs
-var enc11;
+var enc12;
 var init_agent_embed = __esm({
   "agent-embed.mjs"() {
     init_agent_context();
     init_store();
-    enc11 = new TextEncoder();
+    enc12 = new TextEncoder();
   }
 });
 
@@ -6569,7 +6575,7 @@ var init_verify = __esm({
       function inspectionOfV5(bytes, facts, checks) {
         const status = (id) => checks.find((c) => c.id === id)?.status === "pass";
         const v6 = facts.holoVersion === 6;
-        const kappaOf = (payload) => v6 ? digestsOf2(payload) : { sha256: sha256Hex2(payload) };
+        const kappaOf2 = (payload) => v6 ? digestsOf2(payload) : { sha256: sha256Hex2(payload) };
         const labelFor = (payload) => v6 ? `blake3:${blake3Hex2(payload)}` : `sha256:${sha256Hex2(payload)}`;
         const objectOf = (role) => facts.sections.find((s) => s.role === role);
         const sections = facts.sections.map((s) => ({
@@ -6579,7 +6585,7 @@ var init_verify = __esm({
           role: s.role,
           offset: s.offset,
           length: s.length,
-          digest: kappaOf(s.payload),
+          digest: kappaOf2(s.payload),
           label: labelFor(s.payload)
         }));
         const { manifest, provenance, modelDocument } = facts.documents;
@@ -6597,7 +6603,7 @@ var init_verify = __esm({
           physical_version: facts.holoVersion,
           flags: 0,
           size: bytes.length,
-          digest: kappaOf(bytes),
+          digest: kappaOf2(bytes),
           footer: facts.footer.stored,
           sections,
           manifest: manifest ? { uri: manifest.schema, labels: { capability_set: labelOf3("capabilities"), guest: labelOf3("guest"), view: labelOf3("view") }, ...MANIFEST_SUFFIX_FIELDS2 } : null,
@@ -6615,7 +6621,7 @@ var init_verify = __esm({
               response: orNull(application.response_maximum),
               guest_allocation: orNull(application.guest_allocation_maximum)
             },
-            digest: kappaOf(model.payload)
+            digest: kappaOf2(model.payload)
           } : null,
           provenance: provenance ? {
             schema: orNull(provenance.schema),
@@ -9802,6 +9808,13 @@ init_agent_providers();
 init_agent_kernel();
 init_agent_context();
 init_agent_pieces();
+
+// agent-prefix.mjs
+init_agent_context();
+init_store();
+var enc5 = new TextEncoder();
+
+// agent-local.mjs
 init_store();
 init_trusted_types();
 var HF = "https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-GGUF/resolve/01c1b8072277dfbfd0d051ec95b7a43bb23d2f6a/";
@@ -9822,7 +9835,7 @@ var LOCAL_TAB_COMPAT = Object.freeze({
   files: { compat: { label: "blake3:6f46471d3c7ac07a35019751d7aa29877033632710836f8895dece6e39c728bf", sources: ["https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm", "https://unpkg.com/@wllama/wllama-compat@4.0.0/wasm/wllama.wasm"] } }
 });
 var RELAXED = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]);
-var enc5 = new TextEncoder();
+var enc6 = new TextEncoder();
 var dec4 = new TextDecoder();
 var CANARY = Object.freeze({ prefix: 'def is_legal(board, square):\n    """A move is legal only to an empty square."""\n    return ', suffix: "\n", maxTokens: 24, answer: "board[square] == 0" });
 
@@ -10017,7 +10030,7 @@ function ipfsApi(text = "http://127.0.0.1:5001") {
 // agent-grants.mjs
 init_prism_github();
 var SETTINGS_SCHEMA = "holospace/agent-settings/1";
-var enc6 = new TextEncoder();
+var enc7 = new TextEncoder();
 var dec5 = new TextDecoder();
 var refuse5 = (code, message) => {
   throw Object.assign(new Error(message), { code });
@@ -10066,7 +10079,7 @@ var repositoryOf = (space) => {
 };
 var tagOf = (space) => space.slice("blake3:".length);
 async function writeSettings(store, space, settings) {
-  const { label } = await store.putBlob(enc6.encode(canonical(checkSettings(settings))));
+  const { label } = await store.putBlob(enc7.encode(canonical(checkSettings(settings))));
   await store.setTag(repositoryOf(space), tagOf(space), label);
   return label;
 }
@@ -10153,7 +10166,7 @@ init_agent_context();
 var PROTOCOL = "holospace/mcp-bridge/1";
 var WINDOW_MS = 6e4;
 var NONCE = /^[0-9a-f]{32}$/;
-var enc7 = new TextEncoder();
+var enc8 = new TextEncoder();
 var ALG = { name: "ECDSA", namedCurve: "P-256" };
 var SIGN = { name: "ECDSA", hash: "SHA-256" };
 var b64 = (bytes) => {
@@ -10172,7 +10185,7 @@ async function fingerprint(raw, crypto2 = globalThis.crypto) {
 }
 var importPublic = (raw, crypto2 = globalThis.crypto) => crypto2.subtle.importKey("raw", raw, ALG, true, ["verify"]);
 var nonce = (crypto2 = globalThis.crypto) => hex(crypto2.getRandomValues(new Uint8Array(16)));
-var signed = (kind, body) => enc7.encode(`${PROTOCOL}
+var signed = (kind, body) => enc8.encode(`${PROTOCOL}
 ${kind}
 ${canonical(body)}`);
 async function sign(privateKey, kind, body, crypto2 = globalThis.crypto) {
@@ -10217,7 +10230,7 @@ var dec7 = new TextDecoder();
 
 // agent-rules.mjs
 var dec8 = new TextDecoder();
-var enc10 = new TextEncoder();
+var enc11 = new TextEncoder();
 
 // agent-index.mjs
 init_agent_kernel();
@@ -10225,7 +10238,7 @@ init_agent_context();
 init_agent_branch();
 init_store();
 init_agent_embed();
-var enc12 = new TextEncoder();
+var enc13 = new TextEncoder();
 var dec9 = new TextDecoder();
 var FILE_MOST = 1 << 20;
 
@@ -10301,7 +10314,7 @@ var RECORD = new RegExp(String.raw`\(record SurfaceElement \{` + FIELDS2.map((f)
 init_src();
 init_agent_kernel();
 init_store();
-var enc13 = new TextEncoder();
+var enc14 = new TextEncoder();
 var dec10 = new TextDecoder();
 var PLUGIN_TOOL_SCHEMA = Object.freeze({
   type: "object",
@@ -10320,7 +10333,7 @@ var STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
 
 // agent-tools.mjs
 var COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
-var enc14 = new TextEncoder();
+var enc15 = new TextEncoder();
 var dec11 = new TextDecoder();
 var CLASS = Object.freeze(["read", "write", "network", "other"]);
 var SELECTION = {
@@ -10685,6 +10698,68 @@ function renderSurface(container, elements, { onAction = () => {
 
 // ui-surfaces.mjs
 var SURFACES = Object.freeze({
+  AgentsChangesSurface: Object.freeze([
+    Object.freeze({ "id": "changes", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-bar", "parent": "changes", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-summary", "parent": "changes-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-undo", "parent": "changes-bar", "slot": "button", "text": "Undo all", "variant": "outline", "action": "changes undo" }),
+    Object.freeze({ "id": "changes-keep", "parent": "changes-bar", "slot": "button", "text": "Keep all", "variant": "default", "action": "changes keep" }),
+    Object.freeze({ "id": "changes-list", "parent": "changes", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
+  AgentsPanelMenuSurface: Object.freeze([
+    Object.freeze({ "id": "menu", "parent": "", "slot": "list", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-session", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-session-open", "parent": "menu-session", "slot": "button", "text": "Session", "variant": "ghost", "action": "panel open session" }),
+    Object.freeze({ "id": "menu-session-keys", "parent": "menu-session", "slot": "badge", "text": "", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-changes", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-changes-open", "parent": "menu-changes", "slot": "button", "text": "Changes", "variant": "ghost", "action": "panel open changes" }),
+    Object.freeze({ "id": "menu-changes-keys", "parent": "menu-changes", "slot": "badge", "text": "Ctrl+Shift+D", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-preview", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-preview-open", "parent": "menu-preview", "slot": "button", "text": "Preview", "variant": "ghost", "action": "panel open preview" }),
+    Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-file", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-file-open", "parent": "menu-file", "slot": "button", "text": "Files", "variant": "ghost", "action": "panel open file" }),
+    Object.freeze({ "id": "menu-file-keys", "parent": "menu-file", "slot": "badge", "text": "Ctrl+Shift+F", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-terminal", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-terminal-open", "parent": "menu-terminal", "slot": "button", "text": "Terminal", "variant": "ghost", "action": "panel open terminal" }),
+    Object.freeze({ "id": "menu-terminal-keys", "parent": "menu-terminal", "slot": "badge", "text": "Ctrl+`", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-app", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-app-open", "parent": "menu-app", "slot": "button", "text": "App", "variant": "ghost", "action": "panel open app" }),
+    Object.freeze({ "id": "menu-app-keys", "parent": "menu-app", "slot": "badge", "text": "", "variant": "ghost", "action": "" })
+  ]),
+  AgentsPanelSurface: Object.freeze([
+    Object.freeze({ "id": "panel", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tabs-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tabs", "parent": "panel-tabs-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-new-tab", "parent": "panel-tabs-bar", "slot": "button", "text": "New tab", "variant": "ghost", "action": "panel new" }),
+    Object.freeze({ "id": "panel-controls", "parent": "panel-tabs-bar", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-expand", "parent": "panel-controls", "slot": "button", "text": "Expand the panel", "variant": "ghost", "action": "panel expand" }),
+    Object.freeze({ "id": "panel-close", "parent": "panel-controls", "slot": "button", "text": "Close the panel", "variant": "ghost", "action": "panel close" }),
+    Object.freeze({ "id": "panel-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-back", "parent": "panel-bar", "slot": "button", "text": "Back", "variant": "ghost", "action": "panel back" }),
+    Object.freeze({ "id": "panel-forward", "parent": "panel-bar", "slot": "button", "text": "Forward", "variant": "ghost", "action": "panel forward" }),
+    Object.freeze({ "id": "panel-reload", "parent": "panel-bar", "slot": "button", "text": "Reload", "variant": "ghost", "action": "panel reload" }),
+    Object.freeze({ "id": "panel-address", "parent": "panel-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-open", "parent": "panel-bar", "slot": "button", "text": "Open in the editor", "variant": "ghost", "action": "panel open" }),
+    Object.freeze({ "id": "panel-body", "parent": "panel", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tools", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-pick", "parent": "panel-tools", "slot": "button", "text": "Point Q at a part of the screen", "variant": "ghost", "action": "panel pick" }),
+    Object.freeze({ "id": "panel-draw", "parent": "panel-tools", "slot": "button", "text": "Draw over the screen", "variant": "ghost", "action": "panel draw" }),
+    Object.freeze({ "id": "panel-box", "parent": "panel-tools", "slot": "button", "text": "Box a part of the screen", "variant": "ghost", "action": "panel box" }),
+    Object.freeze({ "id": "panel-note", "parent": "panel-tools", "slot": "button", "text": "Add a note", "variant": "ghost", "action": "panel note" }),
+    Object.freeze({ "id": "panel-tools-close", "parent": "panel-tools", "slot": "button", "text": "Stop and clear the marks", "variant": "ghost", "action": "panel unpick" })
+  ]),
+  AgentsSessionSurface: Object.freeze([
+    Object.freeze({ "id": "session", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-env-head", "parent": "session", "slot": "subheading", "text": "Environment", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-env", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-changes-head", "parent": "session", "slot": "subheading", "text": "Changes", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-changes", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-outputs-head", "parent": "session", "slot": "subheading", "text": "Outputs", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-outputs", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-tasks-head", "parent": "session", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-tasks", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
   AiSettingsSurface: Object.freeze([
     Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "intro", "parent": "settings", "slot": "text", "text": "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again.", "variant": "", "action": "" }),
@@ -10814,6 +10889,75 @@ var ROLES = Object.freeze([
   Object.freeze({ "name": "reviewer", "effect": "write", "model": "strong", "tools": ["read_file", "list_files", "search", "diff", "lexlean_check", "prism.check"], "about": "Runs the checks and reads the diff, and reports what fails and why. Changes nothing of the model." }),
   Object.freeze({ "name": "designer", "effect": "write", "model": "fast", "tools": ["surface.read", "surface.patch", "read_file", "list_files"], "about": "Changes interfaces only by surface patches: words, order, components." })
 ]);
+var DESK = Object.freeze({
+  "agents.title": "Agents",
+  "agents.new": "New agent",
+  "agents.name": "Name",
+  "agents.hint": "Say what it is for in your first message.",
+  "agents.create": "Create agent",
+  "agents.cancel": "Cancel",
+  "agents.rename": "Rename",
+  "agents.save": "Save",
+  "agents.pin": "Pin",
+  "agents.unpin": "Unpin",
+  "agents.delete": "Delete",
+  "agents.delete.ask": "Delete {name}? Its conversation and its files are removed from this browser. This cannot be undone.",
+  "agents.primary": "Primary",
+  "agents.more": "More for {name}",
+  "agents.making": "Making {name}\u2026",
+  "agents.unchecked": "{name} was not kept: LexLean refused its module.",
+  "agents.details": "Details",
+  "agents.holds": "It may",
+  "agents.holds.read": "Read the project",
+  "agents.holds.write": "Change the project",
+  "agents.model": "Model",
+  "agents.model.q": "Q's model",
+  "agents.details.hint": "Never more than Q holds. Saving is your yes.",
+  "restore.stopped": "Stopped before it answered. What it wrote is on its branch.",
+  "hold.take": "Take over",
+  "hold.back": "Hand back",
+  "hold.agent.terminal": "Q may type here. Type or press Take over and it stops.",
+  "hold.agent.view": "Q may use the app. Click it or press Take over and it stops.",
+  "hold.person.terminal": "You hold the terminal. Q waits until you hand it back.",
+  "hold.person.view": "You hold the app. Q waits until you hand it back.",
+  "library.title": "Library",
+  "library.none": "Nothing made yet. What the agent writes is listed here.",
+  "library.kept": "kept",
+  "library.branch": "not kept yet",
+  "app.none": "No app is built yet. Ask Q to build it, or run build in the terminal.",
+  "app.building": "Opening the built app\u2026",
+  "app.blocked": "The built app did not verify, so it is not shown.",
+  "restore.note": "Earlier conversation, kept in this browser.",
+  "step.read_file": "Reading {what}",
+  "step.write_file": "Editing {what}",
+  "step.delete_file": "Deleting {what}",
+  "step.list_files": "Looking through the files",
+  "step.search": "Searching the project",
+  "step.run_command": "Running {what} in the terminal",
+  "step.lexlean_check": "Checking the model with LexLean",
+  "step.prism.check": "Proving the model",
+  "step.prism.build": "Building the app",
+  "step.prism.verify": "Verifying the built app",
+  "step.surface.patch": "Changing the interface {what}",
+  "step.view_read": "Reading the app's screen",
+  "step.view_press": "Pressing a control in the app",
+  "step.view_type": "Typing into the app",
+  "step.agents.start": "Starting a helper",
+  "step.other": "Working: {what}",
+  "step.held": "Waiting: you hold the {what}",
+  "roster.ask": "Q proposes this. It goes ahead on your yes.",
+  "roster.primary": "Q is the primary agent: it is not renamed or deleted, and what it may hold is set in Customize.",
+  "roster.missing": "No agent has that name. Choose one from the list, or create it first.",
+  "roster.taken": "An agent already has that name. Choose another.",
+  "roster.malformed": "A name is 1 to 30 letters, digits, spaces or hyphens, and starts with a letter.",
+  "roster.wider": "An agent holds no more than Q does. Give it less, or grant Q more in Customize first.",
+  "roster.owner": "Only you delete an agent or change what it may hold.",
+  "hold.held": "Not sent: you hold the {what}. Hand it back and Q carries on.",
+  "hold.owner": "Only you hand the input back.",
+  "budget.over": "Today's budget is spent. Raise it in Customize, or carry on tomorrow.",
+  "budget.full": "Every helper slot is busy. Q waits for one to finish.",
+  "budget.idle": "No helper is running."
+});
 
 // agent-panel.mjs
 init_store();

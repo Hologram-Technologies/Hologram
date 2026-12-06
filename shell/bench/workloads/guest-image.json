@@ -1,0 +1,23 @@
+{
+  "comment": "Q bot Phase 0, typed into the debian machine: the workloads the image can run (perl, tar, gzip), the same files as the native runs (image.sh). One workload per step, timed by the page on the wall clock: the guest's own clock counts emulated instructions, not real time (a step of 177 s of wall time read about 950 s on it). An empty step measures what typing a command and reading its marker costs.",
+  "files": {
+    "/root/qb/loop.pl": "bench/workloads/loop.pl",
+    "/root/qb/archive.tar.gz": "bench/workloads/archive.tar.gz"
+  },
+  "steps": [
+    { "name": "check", "run": "cd /root/qb && sha256sum archive.tar.gz loop.pl | cut -c1-16 && gzip -dc archive.tar.gz > archive.tar && wc -c < archive.tar" },
+    { "name": "empty", "run": "true" },
+    { "name": "empty", "run": "true" },
+    { "name": "empty", "run": "true" },
+    { "name": "perl-loop", "run": "perl loop.pl", "timeoutMs": 600000 },
+    { "name": "perl-loop", "run": "perl loop.pl", "timeoutMs": 600000 },
+    { "name": "perl-loop", "run": "perl loop.pl", "timeoutMs": 600000 },
+    { "name": "unpack", "run": "rm -rf unpacked; tar xzf archive.tar.gz", "timeoutMs": 600000 },
+    { "name": "unpack", "run": "rm -rf unpacked; tar xzf archive.tar.gz", "timeoutMs": 600000 },
+    { "name": "unpack", "run": "rm -rf unpacked; tar xzf archive.tar.gz", "timeoutMs": 600000 },
+    { "name": "gzip-9", "run": "gzip -9 -c archive.tar > a9.gz", "timeoutMs": 900000 },
+    { "name": "gzip-9", "run": "gzip -9 -c archive.tar > a9.gz", "timeoutMs": 900000 },
+    { "name": "gzip-9", "run": "gzip -9 -c archive.tar > a9.gz", "timeoutMs": 900000 },
+    { "name": "result", "run": "find unpacked -type f | wc -l; wc -c < a9.gz; perl loop.pl" }
+  ]
+}
