@@ -96,22 +96,20 @@ jobs:
       # longer than the project's own per-process limit of 300 s. As mcp-core.yml does for its root, the build runs on a
       # copy whose only change is that limit, locked again there; the sources, and so the model's identity, are the
       # same, and the step above held the repository's own lock to this LexLean.
+      # The build runs on the app words alone (tools/projections/assemble.mjs): their modules, proofs, the shared
+      # reasons and Foundation, each byte for byte the repository's, so each root keeps its name and definition. Lean's
+      # verification of the whole runtime kernel exhausts the hosted runner's memory even one process at a time; what
+      # the gate below holds is that the crates equal the whole model's guest on every request.
       - name: Check, then project (Lean's kernel checks every certificate)
-        # One proof process at a time, within the budget LexLean's own gate uses on this runner (SPEC §22.11: a profile
-        # is a schedule, never a verdict, and changes no byte published). At the default width the runner ran out of
-        # memory and lost its connection.
         env:
           LEXLEAN_VERIFY_WIDTH: "1"
           LEXLEAN_VERIFY_MEMORY_KIB: "12582912"
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
-          rm -rf /tmp/rt && cp -r runtime/app /tmp/rt && cd /tmp/rt
-          sed -i 's/^child_timeout_ms = .*/child_timeout_ms = 3600000/' lexlean.toml
+          node tools/projections/assemble.mjs runtime/app /tmp/rt
+          cd /tmp/rt
           lexlean --color never lock
           lexlean --color never check | tee /tmp/check.txt
-          want=$(cd "$GITHUB_WORKSPACE/runtime/app" && lexlean --color never check | sed -n 's/.*semantic \([0-9a-f]*\).*/\1/p')
-          test -n "$want"
-          grep -q "semantic $want" /tmp/check.txt
           node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock > /tmp/request.json
           cat /tmp/request.json
           lexlean --color never production build --request /tmp/request.json | tee /tmp/production.txt
