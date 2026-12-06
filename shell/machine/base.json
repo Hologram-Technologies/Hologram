@@ -1059,7 +1059,7 @@
         "sha256": "0505be55428c42de2d37a6191be0154b153a82bc0ecf276010cb13a00ed24075"
       },
       "disk.img": {
-        "sha256": "049d326d7b3e0a813c2c4627f9c005af5f99f51f3983b16561dfec2fb24e0a4a"
+        "sha256": "721971681df0b06b863e991ea4397269ccf30dd18d509bf22255657ab9f3d31c"
       }
     },
     "ram": 1073741824,
@@ -1074,11 +1074,11 @@
       "uname -sr; echo to-stderr >&2; exit 7",
       "printf 'echo script-ran-$((6*7))\\n' > hello.sh && bash hello.sh && date +%s%N > kept.txt && rm -f hello.sh kept.txt"
     ],
-    "aptMirror": null,
+    "aptMirror": "blake3:e140cf6e4d4c6688f2735de47968362d83b63e18584f26162be734be0c050f91",
     "snapshot": {
-      "sha256": "feea1dc0131fc978ef17036783b3ed9ad8e18dbde0f58b4d64de84827010058d",
-      "bytes": 479537533,
-      "instructions": 11938000000
+      "sha256": "6f574367a59ab76503d697b6899a032fa94d43f7d4d3a394deaa3427ed5e3928",
+      "bytes": 1022963828,
+      "instructions": 12086000000
     }
   },
   "debianDesktop": {
