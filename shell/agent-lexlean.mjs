@@ -84,3 +84,24 @@ export function editorCheck({ lexlean, explain, projectOf }) {
     return { checked: true, ok: result.success === true, modules: Array.isArray(result.modules) ? result.modules : [], diagnostics };
   };
 }
+
+/**
+ * LexLean's semantic snapshot of the project that holds `path`, with `text` laid over that file when given: the
+ * model as LexLean checked it, which the live projection draws from (projection.mjs; docs/prompts/TAURI-GPUI-PROMPT.md
+ * step 1c). One LexLean run gives both its word and the model, since `snapshot` is `check`'s own pipeline. Resolves
+ * the snapshot, null when LexLean refuses the model (the page keeps its last good drawing), or undefined when no
+ * project holds the path.
+ */
+export function editorSnapshot({ lexlean, projectOf }) {
+  return async function snapshot({ path, text = null }) {
+    const rel = String(path ?? "").replace(/^\/+/, "");
+    if (!rel.endsWith(".lex.tex") || rel.split("/").some((part) => part === ".." || part === ".")) return undefined;
+    const dir = await projectOf(rel);
+    if (dir === null || dir === undefined) return undefined;
+    const inProject = dir === "" ? rel : rel.slice(dir.length + 1);
+    const ran = await lexlean({ dir, args: ["snapshot", "--all"], overlay: typeof text === "string" ? [[inProject, enc.encode(text)]] : [] });
+    if (!ran) return undefined;
+    if (ran.code !== 0) return null;
+    try { return JSON.parse(typeof ran.stdout === "string" ? ran.stdout : new TextDecoder().decode(ran.stdout)); } catch { return null; }
+  };
+}
