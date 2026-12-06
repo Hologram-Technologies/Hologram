@@ -22,6 +22,8 @@ const labels = (value, out = []) => {
 take.add(manifest.catalog);
 for (const m of JSON.parse(read(manifest.catalog)).machines) {
   take.add(m.machine);
+  // A machine not built here (only its label in the catalog) is published already, by an earlier release.
+  if (!read(m.machine)) { console.log(`${m.id}: not built here, left to the release that has it`); continue; }
   const record = JSON.parse(read(m.machine));
   if (record.snapshot?.packed) skip.add(record.snapshot.packed);
   for (const l of labels(record)) {
