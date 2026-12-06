@@ -788,7 +788,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
 // decide every act (each pinned by its BLAKE3 label, with the acceptance vectors it passed), Q's branch and what runs.
 // `facts()` gives them (agents.mjs); `onOpen(kind)` opens a panel tab; nothing here decides anything.
 const DETAIL_ICON = { shield: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z|M9 12l2 2 4-4", plug: "M9 3v5M15 3v5|M7 8h10v3a5 5 0 0 1-10 0z|M12 16v5", gauge: "M4 15a8 8 0 1 1 16 0|M12 15l4-5", lock: "M6 11h12v9H6z|M8 11V8a4 4 0 0 1 8 0v3", branch: "M7 4v12|M7 16a3 3 0 1 0 0 .01|M17 8a3 3 0 1 0 0-.01|M17 8c0 5-10 3-10 8", people: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M3 20c0-3 3-5 6-5s6 2 6 5|M16 5a3 3 0 0 1 0 6|M17 15c2 .5 4 2 4 5" };
-const KERNEL_NAMES = Object.freeze({ holospace: "Holospace kernel", runtime: "Runtime", agent: "Agent", work: "Work", voice: "Voice", net: "Network" });
+// Each kernel by what it keeps safe, in a person's words.
+const KERNEL_NAMES = Object.freeze({ holospace: "Apps", runtime: "Programs", agent: "Agent", work: "Projects", voice: "Voice", net: "Network" });
 const agesOf = (ms) => (ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))}s` : ms < 3_600_000 ? `${Math.round(ms / 60_000)}m` : `${Math.round(ms / 3_600_000)}h`);
 const tokens = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
 const shortLabel = (label) => String(label ?? "").replace(/^blake3:/, "").slice(0, 10);
@@ -797,10 +798,14 @@ const engineOf = (nav = globalThis.navigator) => {
   return /Firefox\//.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chromium" : /Safari\//.test(ua) ? "Safari" : "this browser";
 };
 export function details({ root, facts, onOpen = () => {} }) {
-  const row = (icon, name, value, props = {}) => el(props.on ? "button" : "div", { class: "aside-row", ...(props.on ? { type: "button" } : {}), ...props }, glyph(icon), el("span", { class: "name", text: name }), value == null ? null : el("span", { class: "value", text: value }));
-  const note = (text) => el("p", { class: "details-note", text });
-  const bar = (share, tone) => el("span", { class: "details-bar", "data-tone": tone, role: "presentation" }, el("span", { style: `width:${Math.max(0, Math.min(100, Math.round(share * 100)))}%` }));
+  // One row: an icon, a name, and on the right a quiet value (or a chevron to what it opens).
+  const row = (icon, name, value = null, props = {}) => el(props.on ? "button" : "div", { class: "aside-row", ...(props.on ? { type: "button" } : {}), ...props },
+    icon ? glyph(icon) : null, el("span", { class: "name", text: name }), value == null ? null : typeof value === "string" ? el("span", { class: "value", text: value }) : value);
+  const meter = (share, tone) => el("span", { class: "details-meter", "data-tone": tone }, el("span", { style: `width:${Math.max(2, Math.min(100, Math.round(share * 100)))}%` }));
   let drawing = null;
+  // What the person opened stays open across redraws (every few seconds while shown).
+  let proofsOpen = false;
+  let shown = "";
   async function draw() {
     if (root.hidden) return;
     if (drawing) return drawing;
@@ -808,54 +813,50 @@ export function details({ root, facts, onOpen = () => {} }) {
       const f = await facts();
       const view = el("div", { class: "details" });
       renderSurface(view, SURFACES.AgentsDetailsSurface);
-      const fill = (id, ...rows) => view.querySelector(`[data-surface-id="${id}"]`).replaceChildren(...rows.flat().filter(Boolean));
-      // Environment: where Q runs and on what.
+      // A section with nothing to say is not shown, its heading with it.
+      const fill = (id, ...rows) => {
+        const kept = rows.flat().filter(Boolean);
+        view.querySelector(`[data-surface-id="${id}"]`).replaceChildren(...kept);
+        const head = view.querySelector(`[data-surface-id="${id}-head"]`);
+        if (head) head.hidden = kept.length === 0;
+        view.querySelector(`[data-surface-id="${id}"]`).hidden = kept.length === 0;
+      };
+      const changes = f.changes ?? [];
       const computer = f.computer ?? null;
       fill("details-env",
-        row(ICON.laptop, "Runs on", `${f.runOn ?? "This tab"} · ${engineOf()}`),
-        f.project ? row(ICON.folder, f.project.name, f.project.where ?? (f.project.label ? `κ ${shortLabel(f.project.label)}` : null), { title: f.project.label ?? f.project.name }) : row(ICON.folder, "No project", "Start from scratch"),
-        f.project ? row(DETAIL_ICON.branch, "Q's branch", `${(f.changes ?? []).length} file${(f.changes ?? []).length === 1 ? "" : "s"} changed`, { title: "What Q changes is kept on its own branch until you keep it" }) : null,
-        row(ICON.spark, "Model", f.model ?? "Auto"),
-        row(ICON.computer, "Computer", computer ? `Debian 13 · ${computer.word}` : "Debian 13", { title: "Linux in this tab, yours and your agents'", on: { click: () => onOpen("computer") } }),
-        f.privacy ? row(DETAIL_ICON.lock, "Privacy", f.privacy === "local" ? "On this device only" : f.privacy === "private" ? "Private" : "Open", { title: "Where Q's context may go: the privacy class of every pack it sends" }) : null,
-        f.allowed ? row(DETAIL_ICON.people, "Q may", f.allowed === "network" ? "Read, write, use the web" : f.allowed === "write" ? "Read and write" : "Read", { title: "The class of tools Q may use without asking (the tool word, HK-27)" }) : null);
-      // Budget: the day's tokens and the helpers, as the budget word keeps them.
+        row(ICON.laptop, "This tab", engineOf()),
+        f.project ? row(ICON.folder, f.project.name, f.project.where ?? null) : null,
+        row(ICON.spark, f.model ?? "Auto", "Model"),
+        row(ICON.computer, "Linux", computer?.word ?? null, { title: "Debian 13, running in this tab", on: { click: () => onOpen("computer") } }),
+        f.privacy ? row(DETAIL_ICON.lock, f.privacy === "local" ? "On this device" : f.privacy === "private" ? "Private" : "Shared", f.allowed === "network" ? "Can edit, browse" : f.allowed === "write" ? "Can edit" : f.allowed === "read" ? "Read only" : null, { title: "Who sees your chats, and what Q can do without asking" }) : null);
+      // Rows with no heading: today's usage (the budget word, HK-98), the MCP servers, the kernels' checks.
       const b = f.budget ?? null;
-      fill("details-budget", b
-        ? [el("div", { class: "aside-row details-meter", title: "Kept by the budget word (HK-98): a call that does not fit what is left is refused" },
-            glyph(DETAIL_ICON.gauge), el("span", { class: "name", text: "Today" }), el("span", { class: "value", text: b.limit ? `${tokens(b.spent)} of ${tokens(b.limit)}` : `${tokens(b.spent)} · no limit` })),
-          b.limit ? bar(b.spent / b.limit, b.spent >= b.limit ? "over" : b.spent / b.limit > 0.8 ? "high" : "ok") : null,
-          row(DETAIL_ICON.people, "Helpers", `${b.running} of ${b.cap} running`)]
-        : [note("No budget yet: set one in Customize.")]);
-      // Connectors: the person's MCP servers, each with its grant.
       const servers = f.connectors ?? [];
-      fill("details-connectors", servers.length
-        ? servers.map((s) => row(DETAIL_ICON.plug, s.name, s.grant === "none" ? "Not granted" : `Granted · ${s.grant}`, { title: s.url }))
-        : [note("No MCP server. Add one in Customize.")]);
-      // Proofs: the kernels that decide every act here, each pinned by its label.
       const kernels = f.kernels ?? [];
-      fill("details-proofs",
-        note(`Every act of Q is a kernel's decision, proved by Lean's kernel. ${kernels.reduce((n, k) => n + (k.vectors ?? 0), 0).toLocaleString()} acceptance vectors replayed.`),
-        kernels.map((k) => row(DETAIL_ICON.shield, KERNEL_NAMES[k.name] ?? k.name, `${k.vectors} checks · κ ${shortLabel(k.blake3).slice(0, 6)}`, { title: `${k.blake3}\n${k.words?.length ? `Words: ${k.words.join(", ")}` : ""}`.trim() })));
-      // Outputs: interfaces Q drew and files it made, on its branch.
-      const changes = f.changes ?? [];
+      const checks = kernels.reduce((n, k) => n + (k.vectors ?? 0), 0);
+      const proofs = el("details", { class: "details-proofs", open: proofsOpen, on: { toggle: (event) => { proofsOpen = event.currentTarget.open; } } },
+        el("summary", { class: "aside-row", title: "Every action Q takes is checked against rules proved correct" }, el("span", { class: "name", text: "Safety checks" }), el("span", { class: "chev", "aria-hidden": "true", text: "›" }), el("span", { class: "value", text: `${checks.toLocaleString()} passed` })),
+        kernels.map((k) => row(null, KERNEL_NAMES[k.name] ?? k.name, `${(k.vectors ?? 0).toLocaleString()} passed`, { class: "aside-row sub" })));
+      fill("details-meters",
+        b ? el("div", { class: "aside-row", title: b.limit ? `${tokens(b.spent)} of ${tokens(b.limit)} tokens today` : `${tokens(b.spent)} tokens today` },
+          el("span", { class: "name", text: "Usage" }), el("span", { class: "value", text: b.limit ? `${Math.round((b.spent / b.limit) * 100)}%` : tokens(b.spent) }), b.limit ? meter(b.spent / b.limit, b.spent >= b.limit ? "over" : b.spent / b.limit > 0.8 ? "high" : "ok") : null) : null,
+        row(null, "Connectors", servers.length ? (servers.some((s) => s.grant === "none") ? `${servers.filter((s) => s.grant === "none").length} off` : `${servers.length} on`) : "None", { title: servers.map((s) => `${s.name}: ${s.grant}`).join("\n") || "Add one in Customize" }),
+        proofs);
+      // What Q made, what it changed, what runs.
       const outputs = changes.filter((c) => c.created || /Surface\.lex\.tex$/.test(c.path));
-      fill("details-outputs", outputs.length
-        ? outputs.map((c) => row(/Surface\.lex\.tex$/.test(c.path) ? ICON.preview : ICON.file, c.path.split("/").pop(), /Surface\.lex\.tex$/.test(c.path) ? "Interface" : "New", { title: c.path, on: { click: () => onOpen("changes") } }))
-        : [note("What Q makes shows here.")]);
-      // Changes: Q's branch against the person's files.
+      fill("details-outputs", outputs.map((c) => row(/Surface\.lex\.tex$/.test(c.path) ? ICON.preview : ICON.file, c.path.split("/").pop(), null, { title: c.path, on: { click: () => onOpen("changes") } })));
       const added = changes.reduce((n, c) => n + (c.added ?? 0), 0), removed = changes.reduce((n, c) => n + (c.removed ?? 0), 0);
-      if (changes.length) {
-        const line = row(ICON.changes, `${changes.length} file${changes.length === 1 ? "" : "s"}`, null, { title: "Review Q's changes, hunk by hunk", on: { click: () => onOpen("changes") } });
-        line.append(el("span", { class: "delta" }, el("span", { class: "add", text: `+${added}` }), el("span", { class: "del", text: ` −${removed}` })));
-        fill("details-changes", line);
-      } else fill("details-changes", note("Q's branch holds no change."));
-      // Background tasks: Q's turn, its helpers, and the computer.
+      fill("details-changes", changes.length
+        ? el("div", { class: "aside-row" }, glyph(ICON.changes), el("span", { class: "delta name" }, el("span", { class: "add", text: `+${added.toLocaleString()}` }), el("span", { class: "del", text: ` −${removed.toLocaleString()}` })),
+          el("button", { type: "button", class: "details-action", text: "Review", on: { click: () => onOpen("changes") } }))
+        : null);
       fill("details-tasks",
         f.working ? row(ICON.spin, f.task ?? "Q is working", f.since ? agesOf(Date.now() - f.since) : null, { class: "aside-row working" }) : null,
-        b && b.running > 0 ? row(DETAIL_ICON.people, `${b.running} helper${b.running === 1 ? "" : "s"}`, "running") : null,
-        computer && computer.state !== "asleep" ? row(ICON.computer, "Computer", computer.word, { on: { click: () => onOpen("computer") } }) : null,
-        !f.working && !(b?.running > 0) && !(computer && computer.state !== "asleep") ? note(f.task ? `Last: ${f.task}` : "Nothing runs.") : null);
+        b && b.running > 0 ? row(DETAIL_ICON.people, `${b.running} helper${b.running === 1 ? "" : "s"}`, null) : null,
+        computer && computer.state !== "asleep" ? row(ICON.computer, "Computer", computer.word, { on: { click: () => onOpen("computer") } }) : null);
+      // Only what changed is drawn again: a row is never swapped out from under the person's pointer for nothing.
+      if (view.innerHTML === shown && root.firstChild) return;
+      shown = view.innerHTML;
       root.replaceChildren(view);
     })().finally(() => { drawing = null; });
     return drawing;
