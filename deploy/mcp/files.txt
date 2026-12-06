@@ -11,3 +11,5 @@ hash.mjs
 hash/wasm.mjs
 vendor/prism-code/src/blake3.mjs
 vendor/prism-code/src/sha256.mjs
+backing.mjs
+trusted-types.mjs

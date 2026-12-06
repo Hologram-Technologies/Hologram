@@ -46,7 +46,7 @@ test("the disk store keeps bytes under its folder and refuses a key that would l
     for (const bad of ["../x", "a/../../x", "/etc/x", "a\\b", "C:/x", "a//b", ""]) await assert.rejects(b.put(bad, new Uint8Array(1)), (e) => e.code === "store.path", bad);
     await b.delete("objects/ab/cd");
     assert.equal(await b.has("objects/ab/cd"), false);
-  } finally { await rm(root, { recursive: true, force: true }); }
+  } finally { await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 // HTTP: answers are read whole; `host` and `origin` are sent as given.
@@ -128,7 +128,7 @@ test("the runtime over a folder: Q's tools under Q's rules, on a branch; the fol
     await writeFile(join(other, "app", "src", "App.lex.tex"), "theirs\n");
     assert.equal((await (await hologramRuntime({ dir: other, home })).call("read_file", { path: "app/src/App.lex.tex" })).result, "theirs\n");
     await assert.rejects(hologramRuntime({ dir, home, allow: "everything" }), (e) => e.code === "usage");
-  } finally { for (const d of [dir, other, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, other, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 test("an outside agent, given only the command, makes a Prism app, edits its model, and Lean's kernel proves it", { skip: skipParity, timeout: 900_000 }, async () => {
@@ -154,5 +154,5 @@ test("an outside agent, given only the command, makes a Prism app, edits its mod
     const refused = await call("prism.check", { dir: "app1" });
     assert.equal(refused.report.ok, false);
     assert.ok(refused.report.diagnostics.some((d) => d.code === "LLL1002"));
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });

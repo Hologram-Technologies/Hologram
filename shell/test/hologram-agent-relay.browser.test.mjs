@@ -32,8 +32,22 @@ function start(home, engine) {
   const waiting = new Map();
   child.stdout.on("data", (d) => { out += d; let i; while ((i = out.indexOf("\n")) >= 0) { const m = JSON.parse(out.slice(0, i)); out = out.slice(i + 1); waiting.get(m.id)?.(m); waiting.delete(m.id); } });
   child.stderr.on("data", (d) => { err += d; });
-  const rpc = (method, params) => new Promise((ok) => { const n = ++id; waiting.set(n, ok); child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: n, method, params })}\n`); });
-  return { child, rpc, stderr: () => err, stop: () => new Promise((ok) => { child.once("exit", ok); child.kill(); }) };
+  // Defect: a command that dies or stalls, leaving its client waiting. Each answer comes within a minute, or the case
+  // fails with what the command said.
+  let exited = null;
+  child.once("exit", (code, signal) => { exited = `exited ${code ?? signal}`; for (const no of failing.values()) no(new Error(`${exited}: ${err}`)); });
+  const failing = new Map();
+  const rpc = (method, params) => new Promise((ok, no) => {
+    if (exited) return no(new Error(`${exited}: ${err}`));
+    const n = ++id;
+    const t = setTimeout(() => no(new Error(`${method} had no answer in 60 s: ${err}`)), 60_000);
+    waiting.set(n, (m) => { clearTimeout(t); failing.delete(n); ok(m); });
+    failing.set(n, (e) => { clearTimeout(t); no(e); });
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: n, method, params })}\n`);
+  });
+  // Stopped as a client stops a server: SIGTERM. The command closes its browser, so the next start has the profile.
+  const stop = () => (exited ? Promise.resolve() : new Promise((ok) => { child.once("exit", ok); child.kill("SIGTERM"); }));
+  return { child, rpc, stderr: () => err, stop };
 }
 const text = (r) => JSON.parse(r.result.content[0].text);
 

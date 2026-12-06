@@ -277,18 +277,23 @@ export async function openHologramCore({ dir = new URL("./", import.meta.url) } 
 /** JSON-RPC over stdio, one message per line. */
 export function serveStdio({ handle, input = process.stdin, output = process.stdout }) {
   let pending = "";
+  // Messages are answered one after another, in the order they came; `drained()` is when every one read so far is.
+  let last = Promise.resolve();
+  const answer = async (line) => {
+    let message; try { message = JSON.parse(line); } catch { output.write(`${JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } })}\n`); return; }
+    const out = await handle(message);
+    if (out) output.write(`${JSON.stringify(out)}\n`);
+  };
   input.setEncoding("utf8");
-  input.on("data", async (chunk) => {
+  input.on("data", (chunk) => {
     pending += chunk;
     let cut;
     while ((cut = pending.indexOf("\n")) >= 0) {
       const line = pending.slice(0, cut); pending = pending.slice(cut + 1);
-      if (!line.trim()) continue;
-      let message; try { message = JSON.parse(line); } catch { output.write(`${JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } })}\n`); continue; }
-      const out = await handle(message);
-      if (out) output.write(`${JSON.stringify(out)}\n`);
+      if (line.trim()) last = last.then(() => answer(line)).catch(() => {});
     }
   });
+  return { drained: () => last };
 }
 
 /**
@@ -303,13 +308,14 @@ export async function browserRelay({ site = "https://gethologram.ai", home, engi
   catch { throw Object.assign(new Error("a headless browser is needed: npm i -g playwright && npx playwright install chromium (or run with --node)"), { code: "usage" }); }
   const browser = playwright[engine] ?? playwright.default?.[engine];
   if (!browser) throw Object.assign(new Error(`--engine is chromium, firefox or webkit, not ${engine}`), { code: "usage" });
-  const context = await browser.launchPersistentContext(join(home, "browser", engine), { headless: true });
+  // The command owns its signals (main): Playwright's own handlers close the browser but leave this process running.
+  const context = await browser.launchPersistentContext(join(home, "browser", engine), { headless: true, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
   const page = context.pages()[0] ?? await context.newPage();
   page.on("pageerror", (e) => log(`hologram-agent: the tab: ${e}`));
   const t0 = Date.now();
   await page.goto(new URL("agent.html", site.endsWith("/") ? site : `${site}/`).href);
   await page.waitForFunction(() => globalThis.hologram?.ready !== undefined, null, { timeout: 60_000 });
-  await page.evaluate(() => hologram.ready);
+  await page.waitForFunction(() => hologram.ready.then(() => true), null, { timeout: 60_000 });
   log(`hologram-agent: Hologram is open in a ${engine} tab at ${site} (${Date.now() - t0} ms)`);
   return { mcp: (message) => page.evaluate((m) => hologram.mcp(m), message), close: () => context.close() };
 }
@@ -328,8 +334,14 @@ async function main() {
     let tab;
     try { tab = await browserRelay({ site: option("--site", "https://gethologram.ai"), home, engine: option("--engine", "chromium"), log }); }
     catch (e) { log(`hologram-agent: ${e.message}`); process.exit(e.code === "usage" ? 2 : 1); }
-    serveStdio({ handle: tab.mcp });
+    const stdio = serveStdio({ handle: tab.mcp });
     const port = option("--http", null);
+    // Stopped as MCP's stdio transport stops a server: stdin closed (unless it also serves HTTP), then SIGTERM. The
+    // browser is closed first, so its profile, and the Prism ID in it, is free for the next start.
+    let closing = null;
+    const stop = () => (closing ??= tab.close().catch(() => {}).finally(() => process.exit(0)));
+    for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(signal, stop);
+    if (port === null) process.stdin.on("end", () => stdio.drained().then(stop));
     if (port !== null) {
       const relay = async (req, res) => {
         const chunks = []; for await (const c of req) chunks.push(c);
