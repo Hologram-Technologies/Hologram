@@ -104,6 +104,19 @@ fn show(out: &holo_machine::Output) {
 fn main() {
     let mut argv = std::env::args().skip(1);
     let verb = argv.next().unwrap_or_else(|| usage());
+    if verb == "probe" {
+        let hv = holo_machine::hypervisor_available();
+        println!("hypervisor: {hv}");
+        println!("engine (app present, person allowed): {:?}", policy::engine_for(true, hv, true));
+        #[cfg(windows)]
+        if hv {
+            match holo_machine::windows::probe(4) {
+                Ok(()) => println!("WHP: a 4-processor partition was created and set up"),
+                Err(e) => println!("WHP: {e}"),
+            }
+        }
+        return;
+    }
     if verb == "capability" {
         println!("{}", policy::tauri_capability(&argv.next().unwrap_or_else(|| "main".into())));
         return;

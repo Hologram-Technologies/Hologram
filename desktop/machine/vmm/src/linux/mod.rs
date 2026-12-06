@@ -565,6 +565,7 @@ impl Kvm {
         self.bus.save(&mut w)?;
 
         let label = self.store.put(&w.buf)?;
+        self.store.commit()?;
         let state = self.state_dir.join("state");
         let tmp = self.state_dir.join("state.part");
         let mut f = File::create(&tmp)?;
@@ -586,7 +587,8 @@ impl Kvm {
             let first = line.split_whitespace().next().unwrap_or("");
             if let Some((a, b)) = first.split_once('-') {
                 if let (Ok(a), Ok(_)) = (u64::from_str_radix(a, 16), u64::from_str_radix(b, 16)) {
-                    in_guest = a == start;
+                    // The guest's memory is one range, split into many mappings once pieces are mapped in it.
+                    in_guest = a >= start && a < start + self.mem.len() as u64;
                     continue;
                 }
             }
