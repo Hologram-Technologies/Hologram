@@ -25,23 +25,28 @@ apt() {
 apt update -qq
 : > "$out/paths.txt"
 n=0
-take() { # <url> [sha256]
+take() { # <url> [sha256] [fetched from, when not the url]
   n=$((n + 1))
-  curl --silent --show-error --fail --retry 5 --retry-delay 5 -o "$out/files/$n" "$1"
-  if [ -n "${2:-}" ]; then echo "$2  $out/files/$n" | sha256sum -c --quiet - || { echo "$1 is not its SHA-256"; exit 1; }; fi
+  curl --silent --show-error --fail --location --retry 5 --retry-delay 5 -o "$out/files/$n" "${3:-$1}"
+  if [ -n "${2:-}" ]; then echo "$2  $out/files/$n" | sha256sum -c --quiet - || { echo "${3:-$1} is not its SHA-256"; exit 1; }; fi
   echo "$n ${1#http://snapshot.debian.org/}" >> "$out/paths.txt"
 }
 # Each suite's InRelease, and each index apt fetches from it, by name and by hash.
 apt indextargets --format '$(BASE_URI) $(METAKEY)' | sort -u > "$root/targets"
 cut -d' ' -f1 "$root/targets" | sort -u > "$root/bases"
-while read -r base; do take "${base}InRelease"; done < "$root/bases"
+# The InRelease apt verified here, not fetched again: the indexes below are the ones it names.
+while read -r base; do
+  n=$((n + 1)); cp "$root/var/lib/apt/lists/$(echo "${base#http://}" | tr / _)InRelease" "$out/files/$n"
+  echo "$n ${base#http://snapshot.debian.org/}InRelease" >> "$out/paths.txt"
+done < "$root/bases"
 while read -r base key; do
   release="$root/var/lib/apt/lists/$(echo "${base#http://}" | tr / _)InRelease"
   # The compressed form apt asks for first (.xz), else .gz, else the file itself.
   for ext in .xz .gz .bz2 ""; do
     sha=$(awk -v k="$key$ext" '/^SHA256:/{s=1;next} /^[A-Za-z]/{s=0} s && $3==k {print $1; exit}' "$release")
     [ -n "$sha" ] || continue
-    take "$base$key$ext" "$sha"
+    # Fetched by its hash (the archive may serve a newer file under the plain name), kept under both names.
+    take "$base$key$ext" "$sha" "$base$(dirname "$key")/by-hash/SHA256/$sha"
     n=$((n + 1)); cp "$out/files/$((n - 1))" "$out/files/$n"
     echo "$n ${base#http://snapshot.debian.org/}$(dirname "$key")/by-hash/SHA256/$sha" >> "$out/paths.txt"
     break
