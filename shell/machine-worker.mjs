@@ -72,6 +72,13 @@ let runnerWritten = false;
 let streamed = Promise.resolve();
 // The running machine's pieces (machine-pieces.mjs), for a sleep to fetch what the store lacks first.
 let currentPieces = null;
+// The 64-hex names of every piece the published machine has (its manifest's names()): what a later wake can fetch.
+let publishedNames = null;
+const nameSet = (names) => {
+  const set = new Set();
+  for (let o = 0; o + 37 <= names.length; o += 37) set.add(Array.from(names.subarray(o + 5, o + 37), (b) => b.toString(16).padStart(2, "0")).join(""));
+  return set;
+};
 // Whether the page ends the guest's HTTPS (an authority came with the machine and the TLS module loaded): then, at
 // resume, the guest is told to trust that authority as its clock is set.
 let https = false;
@@ -418,12 +425,15 @@ const handlers = {
       const published = emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), () => undefined, () => undefined);
       const names = published.names();
       published.free();
+      publishedNames = nameSet(names);
       machine = guard(inside(() => emulator.X64Workspace.resumeLazy(new Uint8Array(own), ask, (_index, label) => ask(label))));
       pieces.learn(machine.names());
       pieces.placeBy(names);
     } else {
       machine = guard(inside(() => emulator.X64Workspace.resumeLazy(new Uint8Array(manifest), ask, (_index, label) => ask(label))));
-      pieces.learn(machine.names());
+      const names = machine.names();
+      pieces.learn(names);
+      publishedNames = nameSet(names);
     }
     // The agent's task runner (machine-tasks.mjs), into the shared folder before the clock's line starts it.
     runnerWritten = false;
@@ -583,8 +593,12 @@ const handlers = {
     if (!store) refuse("machine.store", "this browser gives the machine no store for its pieces, so it cannot sleep by name");
     // All of RAM first, streamed as it was going to be: fetching what is left page by page would take far longer.
     await streamed;
+    // An emulator that takes `has` (hologram-compute #186) names a piece the store holds, or the published release
+    // names, without reading it: a disk block the guest never read is fetched at a later wake, if ever, not now. An
+    // older one reads every block it names, so the disk's packs are fetched first.
+    const named = (emulator.X64Workspace?.prototype?.suspendNamedTo?.length ?? 0) >= 2;
     const fetchedAt = performance.now();
-    const prefetched = currentPieces ? await currentPieces.prefetchDisk() : { packs: 0 };
+    const prefetched = currentPieces && !named ? await currentPieces.prefetchDisk() : { packs: 0 };
     const prefetchMs = Math.round(performance.now() - fetchedAt);
     stop();
     const started = performance.now();
@@ -592,7 +606,17 @@ const handlers = {
     let fresh = 0;
     let manifest;
     if (typeof machine.suspendNamedTo === "function") {
-      manifest = inside(() => machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; }));
+      // has: a piece the store holds, or the published release names (fetchable at the next wake, machine-pieces.mjs
+      // placeBy), is named, not read or written again (hologram-compute #186; older emulators ignore it). `total` still
+      // counts every piece named: those held once each, beside those emitted.
+      const held = new Set();
+      const has = (label) => {
+        const l = String(label);
+        if (!store.has(l) && !publishedNames?.has(l.slice(-64))) return false;
+        if (!held.has(l)) { held.add(l); total++; }
+        return true;
+      };
+      manifest = inside(() => machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; }, has));
     } else {
       const [m, labels, pieces] = inside(() => machine.suspendNamed());
       manifest = m;
