@@ -18,6 +18,7 @@ use windows_sys::Win32::System::Hypervisor::{
 
 /// Whether WHP reports a hypervisor (Windows features "Windows Hypervisor Platform" on).
 pub fn available() -> bool {
+    // SAFETY: WHV_CAPABILITY is a C union of integers and BOOLs, for which all zeros is a valid value.
     let mut cap: WHV_CAPABILITY = unsafe { std::mem::zeroed() };
     let mut written = 0u32;
     // SAFETY: a capability query into a zeroed buffer of exactly its size; the result is checked.
