@@ -321,6 +321,22 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   // The globals a CommonJS program sees, beside the engine's own.
   const scope = globalThis;
   installStackTraceApi(scope.Error);
+  // Chromium reads "file:/home/x" (one slash, as esbuild's import.meta.url shim writes it) and "file:////home/x"
+  // ("file:///" + an absolute path, as packages write for Windows) as host "home", path "/x"; the URL standard, Firefox
+  // and Node read the path /home/x (Node's "//home/x" is the same file). Each is given to the engine as "file:///home/x",
+  // as an input and as a base.
+  if (!scope.URL.__holospaceFile) {
+    const Native = scope.URL;
+    const fix = (input) => (typeof input === "string" && /^file:(\/(?!\/)|\/{4,})/i.test(input) ? `file:///${input.slice(5).replace(/^\/+/, "")}` : input);
+    class URL extends Native {
+      constructor(input, base) { super(fix(input), fix(base)); }
+      static canParse(input, base) { return Native.canParse(fix(input), fix(base)); }
+      static parse(input, base) { try { return new URL(input, base); } catch { return null; } }
+    }
+    Object.defineProperty(URL, "name", { value: "URL" });
+    Object.defineProperty(URL, "__holospaceFile", { value: true });
+    scope.URL = URL;
+  }
   Object.assign(scope, { process, console: console_, Buffer: core("buffer").Buffer, global: scope, setTimeout: setTimeoutT, setInterval: setIntervalT, setImmediate: setImmediateT, clearTimeout: untrack, clearInterval: untrack, clearImmediate: untrack, queueMicrotask: (fn) => { const f = bindContext(fn); native.queueMicrotask(() => guard(f)); } });
   bindPromises();
   // fetch() to this container's own loopback goes over its network, as http does; any other URL is the engine's fetch.

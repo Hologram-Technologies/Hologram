@@ -408,6 +408,7 @@ const vm = require("vm");
 const ctx = {};
 vm.runInNewContext("globalThis.M = globalThis.M || {}; globalThis.M.a = 1; this.t = typeof JSON; this.g = this === globalThis;", ctx);
 console.log("vm", JSON.stringify(ctx.M), ctx.t, ctx.g, typeof globalThis.M);
+setTimeout(() => import("file:///" + path.join(__dirname, "b.js")).then((m) => console.log("file:/// and an absolute path", m.default)), 50);
 `,
     "b.js": "module.exports = 41;\n",
     "note.txt": "quiet\n",
