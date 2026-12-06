@@ -83,9 +83,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
       const page = await context.newPage();
       const errors = [];
+      // What the page asked that failed, and what it logged as an error: kept for a diagnosis, never a failure itself
+      // (a test server lacks files a site has, such as home/app.holo).
+      const noise = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      page.on("response", (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.request().method()} ${r.url().slice(0, 200)}`); });
-      page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 300)} at ${m.location()?.url ?? "?"}`); });
+      page.on("response", (r) => { if (r.status() >= 400) noise.push(`${r.status()} ${r.request().method()} ${r.url().slice(0, 200)}`); });
+      page.on("console", (m) => { if (m.type() === "error") noise.push(`console: ${m.text().slice(0, 300)} at ${m.location()?.url ?? "?"}`); });
       await context.route(`${SOURCE}*`, async (route) => {
         const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
         try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
@@ -256,13 +259,18 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         }).catch((e) => String(e));
         const agent = await home(() => ({ working: [...(globalThis.holospaceHome.working ?? [])], task: globalThis.holospaceHome.task ?? null, since: globalThis.holospaceHome.since ?? null })).catch((e) => String(e));
         const chatLast = await chat.locator(".msg").allTextContents().then((all) => all.slice(-4).map((t) => t.slice(0, 200))).catch((e) => String(e));
-        console.log(`DIAGNOSIS ${JSON.stringify({ prompts: prompts.length, said, errors: errors.slice(-10), agent, chatLast })}`);
+        console.log(`DIAGNOSIS ${JSON.stringify({ prompts: prompts.length, said, errors: errors.slice(-10), noise: noise.slice(-12), agent, chatLast })}`);
         throw error;
       });
       assert.deepEqual(JSON.parse(resultOf(prompts[5], "m4").content).stdout, "after-back\n");
       if (shared) {
         // A line Q runs is on the IDE's terminal too, marked as Q's, with what came back.
-        await until("Q's line in the IDE's terminal", () => ide.evaluate(() => window.seen.replace(/\r/g, "").replace(/\u001b\[[0-9;]*m/g, "").includes("Q# echo after-back\nafter-back\n(exit 0)\n")), 60_000);
+        await until("Q's line in the IDE's terminal", () => ide.evaluate(() => {
+          // Q's line, then what came back; the guest's own prompt may be drawn between the two, as in any terminal.
+          const seen = window.seen.replace(/\r/g, "").replace(/\u001b\[[0-9;]*m/g, "");
+          const at = seen.indexOf("Q# echo after-back\n");
+          return at >= 0 && /after-back\n\(exit 0\)\n/.test(seen.slice(at + "Q# echo after-back\n".length));
+        }), 60_000);
         await ide.close();
       }
       await chat.locator(".msg.assistant p", { hasText: "Done on the computer." }).waitFor({ timeout: 120_000 });
