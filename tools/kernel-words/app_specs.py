@@ -96,6 +96,10 @@ DISPATCH = {
     "fsRead": ["appfile", "=read", "path"], "fsWrite": ["appfile", "=write", "path"], "netFetch": ["appfetch", "origin"],
     "shellOpenExternal": ["appexternal", "external"], "ipc": ["appipc", "channel"], **{a: ["appapi", f"={a}"] for a in APIS},
 }
+# What the minimal grant (an app with no `hologram` block) is, as facts: the host's other unproved step. No roots and
+# no picks (picks need dialogs), no dialogs, no links out, no channels, and only the app's own origin declared.
+MINIMAL = {"origin": ["self", "undeclared", "none"], "path": ["escape", "outside", "none"], "dialogs": ["no"], "external": ["no"], "channel": ["undeclared", "none"]}
+
 def line(v):
     name, *facts = DISPATCH[v["act"]]
     return name, [f[1:] if f.startswith("=") else v[f] for f in facts]
@@ -117,6 +121,9 @@ if __name__ == "__main__":
         v = dict(zip([f for f, _ in WIDE_FIELDS], combo)); name, facts = line(v); k = ks[name]
         got = k.judge(dict(zip([f["name"] for f in k.fields], facts)))
         assert got == wide(v), (combo, name, facts, got, wide(v)); n += 1
+        # Under the minimal grant the words allow one thing only: the app's own window, with room.
+        if all(v[f] in vals for f, vals in MINIMAL.items()):
+            assert (got == "allow") == (v["act"] == "windowOpen" and v["origin"] == "self" and v["room"] == "yes"), ("minimal", combo, got)
     for s in WORDS: open(f"{repo}/shell/test/specs/{s['word']}.json", "w", encoding="utf-8", newline="\n").write(json.dumps(s, separators=(",", ":"), ensure_ascii=False))
-    open(f"{repo}/shell/test/specs/app-dispatch.json", "w", encoding="utf-8", newline="\n").write(json.dumps({"schema": "holospace/app-dispatch/1", "reasons": REASONS, "dispatch": DISPATCH}, indent=1) + "\n")
+    open(f"{repo}/shell/test/specs/app-dispatch.json", "w", encoding="utf-8", newline="\n").write(json.dumps({"schema": "holospace/app-dispatch/1", "reasons": REASONS, "dispatch": DISPATCH, "minimal": MINIMAL}, indent=1) + "\n")
     print(f"7 words; every guarantee holds on every request of its word; dispatch plus the words equal the wide table on all {n} requests")

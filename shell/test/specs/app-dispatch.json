@@ -81,5 +81,27 @@
    "appapi",
    "=nativeAddon"
   ]
+ },
+ "minimal": {
+  "origin": [
+   "self",
+   "undeclared",
+   "none"
+  ],
+  "path": [
+   "escape",
+   "outside",
+   "none"
+  ],
+  "dialogs": [
+   "no"
+  ],
+  "external": [
+   "no"
+  ],
+  "channel": [
+   "undeclared",
+   "none"
+  ]
  }
 }
