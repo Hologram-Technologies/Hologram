@@ -1,0 +1,15 @@
+{
+ "repository": "https://github.com/electron/electron-quick-start",
+ "commit": "93b313434f0a81b492b8fe66d5a4883237366458",
+ "license": "CC0-1.0",
+ "note": "upstream files byte for byte; .gitignore, README.md, package-lock.json and .github are not copied",
+ "files": {
+  "LICENSE.md": "sha256:33c4de6d76721945c9346b3b1024fe56f2fbb6bebbb0e761656232520a6defa6",
+  "index.html": "sha256:495c7b286cf2b05d445a44f530be33502863fac7d1bb482820d14b984f38a11f",
+  "main.js": "sha256:05a37afbb83676611094abfcc0a48c8e98a812faa6045bb4a955a593925d82cf",
+  "package.json": "sha256:0f518eefb02e4fc344a99841ff509b206579f2f30a64bc02f5818d63a442fc13",
+  "preload.js": "sha256:f499af606bafd3d83d5388e6f40c6e6f4dc748380cd910c529218898fee1bc3a",
+  "renderer.js": "sha256:89d6d5c8ee10464e0165064d698ff30e736ed8ee4081f5fcc81f8b7185f68a91",
+  "styles.css": "sha256:72121c5221dd148f06ddc6c445707e74ad6cf4146261a69ae50d822993543ea2"
+ }
+}

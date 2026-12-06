@@ -80,6 +80,8 @@ port.on((message) => {
   if (!run) return;
   vfs = createVfs();
   vfs.restore(run.snapshot);
+  // The host's channel, for the one module of the program that speaks to its host (spawnNode's `channel`).
+  if (run.channel) Object.defineProperty(globalThis, Symbol.for("holospace.channel"), { value: Object.freeze({ port: run.channel.port, data: run.channel.data ?? null }), configurable: false, enumerable: false });
   // WebAssembly compiled once per tab, by BLAKE3: what the page knows is used, what is compiled here is told to it.
   memoizeWasm({ known: run.wasm ?? [], label: (bytes) => blake3Hex(bytes), share: (key, module) => port.post({ compiled: { key, module } }) });
   // Changes, gathered for one turn and sent in order of first change; a folder's own entries follow it.
@@ -109,7 +111,8 @@ port.on((message) => {
     port.post({ spawn: { id, ...spec } }, spec.worker?.port ? [spec.worker.port] : []);
     return { input: (data) => port.post({ childInput: { id, data } }), end: () => port.post({ childEnd: { id } }), kill: () => port.post({ childKill: { id } }) };
   };
-  const process = runNode({ ...run, vfs, spawnChild, transport, write: (fd, data) => (typeof data === "string" ? port.post({ output: fd, text: data }) : port.post({ output: fd, data }, [data.buffer])) });
+  const { channel: _channel, ...given } = run;
+  const process = runNode({ ...given, vfs, spawnChild, transport, write: (fd, data) => (typeof data === "string" ? port.post({ output: fd, text: data }) : port.post({ output: fd, data }, [data.buffer])) });
   running = process;
   process.exit.then((code) => { flush(); port.post({ exit: code }); });
 });

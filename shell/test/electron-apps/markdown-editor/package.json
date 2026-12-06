@@ -1,0 +1,7 @@
+{
+  "name": "markdown-editor",
+  "productName": "Markdown Editor",
+  "version": "1.0.0",
+  "main": "main.js",
+  "hologram": { "windows": 1, "dialogs": true, "channels": ["file:open", "file:save", "file:saved"] }
+}
