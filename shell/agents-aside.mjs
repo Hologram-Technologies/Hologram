@@ -279,6 +279,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       status.dataset.state = now;
       status.replaceChildren(el("span", { class: "says", text: word(`computer.${now}`, computer.why?.() ?? "") }), act,
         el("p", { class: "aside-computer-shared", text: word("computer.shared") }),
+        computer.alone?.() ? el("p", { class: "aside-computer-alone", text: word("computer.alone") }) : null,
         given === null ? null : el("p", { class: "aside-computer-grant", "data-given": String(given), text: word(given ? "computer.given" : "computer.notgiven") }, give));
       const display = computer.display?.();
       if (display && attachDisplay && shownDisplay !== display) { shownDisplay = display; screen.hidden = false; tab.stopDisplay?.(); tab.stopDisplay = attachDisplay(screen, display).stop; }

@@ -208,6 +208,8 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     async type(text) { return using(async (m) => { const handle = m.terminal(() => {}); try { await handle.write(String(text)); } finally { handle.close(); } }); },
     /** The display, when the machine has one, for the person's view. */
     display: () => (machine && record?.display ? machine.display : null),
+    /** Whether this page's machine is its own (no shared worker here), not the one the IDE's terminal shows. */
+    alone: () => Boolean(machine && !machine.sharedHost),
     hasDisplay: () => Boolean(record?.display),
     watch: (f) => { watchers.add(f); return () => watchers.delete(f); },
     /** `f()` is told each time the person types at the machine, here or in another page (the IDE's terminal). */

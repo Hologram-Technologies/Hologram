@@ -317,6 +317,8 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     agentType: (text) => call("input", { text: String(text), who: "agent" }),
     /** What its console printed lately, as this page has it. */
     recent: () => printed,
+    /** Whether this machine is one every page of the origin shares (a shared worker), not this page's alone. */
+    sharedHost: Boolean(port),
     /** Whether this page joined a machine another page of this origin started (`shared`). */
     joined: Boolean(started.joined),
     /** A line for every page's view of this machine's console, shown and not typed (what Q ran there). */

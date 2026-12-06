@@ -35,6 +35,9 @@ import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel, stunOf } from "./relay
 import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
 import { keptSleep, sharedName } from "./agent-machine.mjs";
+import { ask as askWord } from "./agent-kernel.mjs";
+import { sourceKind } from "./source-kind.mjs";
+import { DESK } from "./ui-surfaces.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { linkWorkspace } from "./machine-workspace.mjs";
 import { routerFetch } from "./router-extension.mjs";
@@ -638,6 +641,8 @@ async function begin() {
       addEventListener("pagehide", () => clearInterval(streaming));
     }
     window.holospace.machineStatus = () => machine.lazyStatus();
+    // A browser with no shared worker for it runs a machine per page: this one is not Q's computer, and it says so.
+    if (!machine.sharedHost) say("container", DESK["computer.alone"]);
     // The machine's console, for a page or a test that types at it: `listener(text)` is given what it prints.
     window.holospace.terminal = (listener) => machine.terminal(listener);
     linux.console = (listener) => machine.terminal(listener);
@@ -649,7 +654,23 @@ async function begin() {
     // A Linux machine's /workspace is this holospace's workspace (machine-workspace.mjs): what it writes there is
     // kept, and what the IDE saves is there for it. #workspace=0 leaves the machine's folder its own.
     if (parts.record.prompt && asked.get("workspace") !== "0") {
-      const shared = linkWorkspace({ guest: machine.shared, host: space.workspace, onError: (error) => tell("workspace-error", { message: String(error?.message ?? error) }) });
+      // A file the machine writes into a Prism project of this workspace is the source word's to admit (HK-71, principal
+      // machine): it never is, so Linux files stay in the machine and a project changes only by the person's own hand
+      // or the agent's branch (decision B16). Anything outside a project is the machine's folder, copied both ways.
+      const admit = async (path) => {
+        const project = await projectFolderOf(space.workspace, path);
+        if (project === null) return true;
+        const said = String(await askWord(h.kernels, "source", { path: sourceKind(path, new Set([project])), principal: "machine", mode: "modelfirst" }));
+        return said === "write" ? true : said;
+      };
+      // What the machine kept out is said once per file, in the desk's own words (ui/app/src/AgentDesk.lex.tex).
+      const saidOutside = new Set();
+      const admitted = async (path) => {
+        const said = await admit(path);
+        if (said !== true && !saidOutside.has(path)) { saidOutside.add(path); tell("workspace-outside", { path, said, text: DESK["source.outside"] }); say("container", `${path}: ${DESK["source.outside"]}`); }
+        return said;
+      };
+      const shared = linkWorkspace({ guest: machine.shared, host: space.workspace, admit: admitted, onError: (error) => tell("workspace-error", { message: String(error?.message ?? error) }) });
       addEventListener("pagehide", () => { shared.stop(); shared.pass(); });
       window.holospace.workspaceLink = Object.freeze({ status: () => shared.status(), pass: () => shared.pass(), read: (path) => space.workspace.readFile(path), write: (path, bytes) => space.workspace.writeFiles(new Map([[path, bytes]])) });
     }

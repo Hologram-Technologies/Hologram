@@ -75,3 +75,19 @@ test("a file past the limit is left where it is, and said so", async () => {
   assert.deepEqual(link.status().skipped, ["big.bin"]);
   assert.equal(g.held.has("big.bin"), true);
 });
+
+test("a file the machine writes into a Prism project stays in the machine, refused by the word, and the task channel never syncs", async () => {
+  const { g, h, guest, host } = sides({ "notes.txt": "mine", "app/model/ids.toml": "from linux", ".hs-tasks/t1.out": "q's output" }, { "app/prism.toml": "[application]" });
+  const asked = [];
+  // The page asks the source word (principal machine) for a path inside a project; here its answer is given as the word gives it.
+  const admit = async (path) => { asked.push(path); return path.startsWith("app/") ? "outside" : true; };
+  const link = linkWorkspace({ guest, host, admit, every: 1e9 });
+  await link.pass();
+  link.stop();
+  assert.equal(h.text()["notes.txt"], "mine", "outside a project, the machine's folder is copied out");
+  assert.equal(h.text()["app/model/ids.toml"], undefined, "inside a project, nothing the machine wrote lands");
+  assert.equal(h.text()[".hs-tasks/t1.out"], undefined, "Q's task channel is the machine's own");
+  assert.deepEqual(link.status().outside, [{ path: "app/model/ids.toml", said: "outside" }]);
+  assert.ok(!asked.includes(".hs-tasks/t1.out"));
+  assert.equal(dec.decode(g.held.get("app/prism.toml")), "[application]", "the project's own files still reach the machine");
+});

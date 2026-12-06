@@ -225,8 +225,17 @@ theorems = ["HolospaceCurateProofs.curateInv001Holds", "HolospaceCurateProofs.cu
 id = "HK-71"
 level = "build"
 suite = "holospace"
-statement = "An agent writes a project's LexLean modules and nothing else, and only where the model is the source: never a register or manifest, the app's page, a file of a project whose files are code, or anything else; what is derived from the model is written only by the pinned toolchain, never by hand or by an agent"
-theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds", "HolospaceSourceProofs.sourceInv006Holds", "HolospaceSourceProofs.sourceInv007Holds", "HolospaceSourceProofs.sourceInv008Holds"]
+statement = "An agent writes a project's LexLean modules and nothing else, and only where the model is the source: never a register or manifest, the app's page, a file of a project whose files are code, or anything else; what is derived from the model is written only by the pinned toolchain, never by hand or by an agent; and a write from the person's Linux machine never lands in a project's tree"
+theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds", "HolospaceSourceProofs.sourceInv006Holds", "HolospaceSourceProofs.sourceInv007Holds", "HolospaceSourceProofs.sourceInv008Holds", "HolospaceSourceProofs.sourceInv009Holds", "HolospaceSourceProofs.sourceInv010Holds"]
+
+[[id]]
+id = "HK-711"
+level = "build"
+suite = "holospace"
+statement = "A write from the person's Linux machine into a project's tree is refused: Linux files stay in Q's computer, and a project changes only through the agent's branch or the person's own hand"
+theorems = ["HolospaceSourceProofs.sourceInv001Holds", "HolospaceSourceProofs.sourceInv002Holds", "HolospaceSourceProofs.sourceInv003Holds", "HolospaceSourceProofs.sourceInv004Holds", "HolospaceSourceProofs.sourceInv005Holds", "HolospaceSourceProofs.sourceInv006Holds", "HolospaceSourceProofs.sourceInv007Holds", "HolospaceSourceProofs.sourceInv008Holds", "HolospaceSourceProofs.sourceInv009Holds", "HolospaceSourceProofs.sourceInv010Holds"]
+failure = "outside"
+negative = "HK-71"
 
 [[id]]
 id = "HK-92"

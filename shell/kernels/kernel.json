@@ -81,9 +81,9 @@
     "hold",
     "budget"
    ],
-   "blake3": "blake3:691f414453852e6d9c77de4808712e99b48571729e7d21f6a48c4e0ae0f92c6a",
-   "sha256": "sha256:4256926ea9aa4c63f78d17183e4d5769bf344941a8ff1470473fa53e75f178ca",
-   "vectors": 516,
+   "blake3": "blake3:2869f93d5c31729f2117e11668af745ea7f086fdffc9395d67bfe740899c7ae6",
+   "sha256": "sha256:c125bf393c65975758756ed03da1fba0f598807b4ada1c57f58a504fbd4afdb4",
+   "vectors": 518,
    "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
   },
   {

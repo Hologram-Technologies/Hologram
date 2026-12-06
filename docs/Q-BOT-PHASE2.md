@@ -44,9 +44,24 @@ shared by their agents (B5), woken by name on first use (B6). In the home (`agen
   `agent-grants.mjs`), read at each turn. Named agents and helpers inherit Q's, never more.
 - **Words** on screen are Hologram's model's: 21 new records in `ui/app/src/AgentDesk.lex.tex` (`prism-code build` in
   `ui/`: 3 of 3 theorems, 1 of 1 vector), projected by `ui-sync.mjs`.
-- **`/workspace`**: the machine's own folder, kept by its sleep; each agent works in its own folder under it, Q in
-  `/workspace` itself. It is not linked to the person's project: that would let a command write the project's
-  registers and app around the `source` word (HK-71), which this work must not loosen.
+- **`/workspace` is Q's computer's own folder (decision B16)**: kept by its sleep, and the IDE shows it as its own
+  workspace (`machine-workspace.mjs`, both ways, on its two-second timer). Each agent works in a folder of its own under
+  it, Q in `/workspace` itself. A file the machine writes into a Prism project there is put to the `source` word
+  (HK-71) with a new principal, `machine`, which it always answers `outside`: the file stays in the machine and the IDE
+  says, in the desk's words, "Linux files stay in Q's computer; move one into the project from the IDE." A project
+  changes only through Q's branch (LexLean, kept after `lexlean_check`) or the person's own hand. Two more theorems
+  (`sourceInv009Holds`, `sourceInv010Holds`), a refusal row `HK-711` with its `@rejects` scenario and vector, and a
+  planted defect (rule 1 answers `write`). The agent kernel then: 279 of 279 theorems, 518 of 518 vectors. B16 was
+  chosen by an agent at the owner's direction ("proceed with optimal answer making sure it aligns with prism and lexlean
+  spec"); the owner did not name the option. It is recorded in `docs/qortara/governance-actions/q-bot-decisions.json`
+  and section 13 of the brief, not verified by the Qortara runtime.
+- **One machine for the origin's pages**: the machine's worker is a module `SharedWorker` named by the published
+  machine's label (`holospace-machine blake3:…`), so Q's tools and the Computer tab in the home, and the IDE's terminal
+  in `space.html` (Holo Linux's app, `os=debian`), drive one Debian. A page that opens it while it runs joins it and is
+  given what its console printed lately. Each command Q runs is shown on every view of the console as `Q# <command>`,
+  then what came back and `(exit n)`. The person typing in any view tells every page, and the home's hold word gives
+  them the machine. The IDE wakes the person's own sleep of it, as the home does. Where the browser gives no module
+  shared worker (WebKit here), each page runs a machine of its own, and the IDE's is not Q's.
 
 ## 3. How it is built
 

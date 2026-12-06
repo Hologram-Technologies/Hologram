@@ -195,11 +195,18 @@ Feature: holospace
     And requests that begin with curate are answered by the agent kernel, by HolospaceCurate
 
   @HK-71 @build
-  Scenario: An agent writes a project's LexLean modules and nothing else, and only where the model is the source: never a register or manifest, the app's page, a file of a project whose files are code, or anything else; what is derived from the model is written only by the pinned toolchain, never by hand or by an agent
+  Scenario: An agent writes a project's LexLean modules and nothing else, and only where the model is the source: never a register or manifest, the app's page, a file of a project whose files are code, or anything else; what is derived from the model is written only by the pinned toolchain, never by hand or by an agent; and a write from the person's Linux machine never lands in a project's tree
     Given the model in app/src/HolospaceSourceProofs.lex.tex
-    When prism-code check proves its 8 theorems with Lean's kernel
+    When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with source are answered by the agent kernel, by HolospaceSource
+
+  @HK-711 @build @rejects
+  Scenario: A write from the person's Linux machine into a project's tree is refused: Linux files stay in Q's computer, and a project changes only through the agent's branch or the person's own hand
+    Given the model in app/src/HolospaceSource.lex.tex
+    When a source request meets the rule that answers outside
+    Then the answer is exactly: outside
+    And prism-code build replays an acceptance vector answered with that text
 
   @HK-92 @build
   Scenario: A change that can be undone goes ahead at once; one that cannot waits for the person's fresh yes, with the host's own checks passed and a way that can be undone offered first; an agent never changes the frozen core
