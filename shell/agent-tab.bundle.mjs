@@ -31126,7 +31126,7 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
   let account = keep2 ? await keep2.get("account").catch(() => null) : null;
   let model2 = null;
   const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "network", consent: /* @__PURE__ */ new Set() };
-  const decided = async (effect) => (await askAll2(kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: "network", offline: "no", tainted: "no", consent: "none" }]]))[0];
+  const decided = async (effect) => (await askAll2(kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: "network", offline: "no", tainted: "no", consent: "none", machine: "no" }]]))[0];
   const fail4 = (error, message) => ({ answer: "ok", result: { error, message } });
   async function openSpace(name) {
     const live2 = createVfs2();
