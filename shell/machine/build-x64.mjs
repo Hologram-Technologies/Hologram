@@ -50,6 +50,7 @@ const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const CHUNK = 2_000_000;
 import { buildMirror } from "./mirror-x64.mjs";
 import { machineNet } from "../machine-net.mjs";
+import { RUNNER, RUNNER_SCRIPT, RUNNER_START, TASKS } from "../machine-tasks.mjs";
 
 // An object published by the build, under the 64 hex of its BLAKE3 label.
 async function putObject(content) {
@@ -312,11 +313,20 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   const shown = screened ?? (own.splash ? x64 : null);
   const mode = shown ? machine.displayMode() : null;
   const screen = mode ? { from: shown.ram - 8 * 1024 * 1024 + mode[4] * mode[3] * 4, bytes: mode[1] * mode[3] * 4 } : null;
-  const named = await namedForm(emulator, machine, dec, enc, mirror, screen, x64.warm, own.splash ? { hot: own.splash.hot / CHUNK, until: /login: $/, limit: LIMIT } : null);
+  const named = await namedForm(emulator, machine, dec, enc, mirror, screen, x64.warm, own.splash ? { hot: own.splash.hot / CHUNK, until: /login: $/, limit: LIMIT } : null, own.tasks ?? null);
   if (namedOnly) found = pin({ sha256: sha256(named.manifest), bytes: named.manifest.length, instructions: chunks * CHUNK, named: true });
   if (own.splash) await splashBooted(machine, { until, enc, mark: () => out.length, out: () => out, variant });
   const display = screened ? { width: screened.width, height: screened.height } : own.splash ? { width: mode[0], height: mode[1] } : null;
-  const record = await writeMachineRecord({ arch: x64.arch, module: files["emulator.mjs"], wasm: files["emulator.wasm"], packed, sha256: found.sha256, bytes: found.bytes, prompt, named, mirror: mirror?.label ?? null, display, boot });
+  // A rooted Debian's apt mirror (debian/apt-mirror.sh and .mjs, run before this build): its list's label, pinned in
+  // base.json as `aptMirror`; the build refuses one whose list is not in machine/dist/kappa.
+  let aptMirror = null;
+  if (rooted && "aptMirror" in own) {
+    const made = JSON.parse(await readFile(at("./dist/apt-mirror.json"), "utf8").catch(() => "null"));
+    if (pinning && made) own.aptMirror = made.label;
+    aptMirror = own.aptMirror ?? null;
+    if (aptMirror && !(await readFile(at(`./dist/kappa/${aptMirror.slice(7)}`)).catch(() => null))) throw new Error(`the apt mirror ${aptMirror} is not in machine/dist/kappa: run machine/debian/apt-mirror.sh and .mjs first`);
+  }
+  const record = await writeMachineRecord({ arch: x64.arch, module: files["emulator.mjs"], wasm: files["emulator.wasm"], packed, sha256: found.sha256, bytes: found.bytes, prompt, named, mirror: mirror?.label ?? aptMirror, display, boot });
   console.log(`machine/dist/kappa: the machine is ${record}`);
   return {
     arch: x64.arch,
@@ -438,6 +448,23 @@ async function startDesktop(desktop, machine, { until, pumpNet, enc, mark, count
  * place, each in a scope of its own, so the module needs no file beside it: a page loads it from a blob URL.
  */
 export async function inlineSnippets(js, pkg) {
+  // A snippet also imported whole (`import * as importN from "..."`, which newer wasm-bindgen writes for the wasm's own
+  // imports of it): its body runs once, as one object, and each import of it is taken from that object.
+  const whole = [...js.matchAll(/^import \* as (\w+) from "(\.\/snippets\/[^"]+)"\n/gm)];
+  if (whole.length) {
+    let n = 0;
+    for (const at of new Set(whole.map((m) => m[2]))) {
+      const body = (await readFile(join(pkg, at), "utf8")).replace(/^export (function|const|let|class) /gm, "$1 ");
+      const names = [...(await readFile(join(pkg, at), "utf8")).matchAll(/^export (?:function|const|let|class) (\w+)/gm)].map((m) => m[1]);
+      const object = `__snippet${n++}`;
+      let defined = false;
+      const define = () => (defined ? "" : ((defined = true), `const ${object} = (() => {\n${body}\nreturn { ${names.join(", ")} };\n})();\n`));
+      for (const [line, list, from] of js.matchAll(/^import \{([^}]*)\} from '(\.\/snippets\/[^']+)';\n/gm)) {
+        if (from === at) js = js.replace(line, `${define()}const { ${list.split(",").map((s) => s.trim()).filter(Boolean).join(", ")} } = ${object};\n`);
+      }
+      for (const [line, name, from] of whole) if (from === at) js = js.replace(line, `${define()}const ${name} = ${object};\n`);
+    }
+  }
   const imports = [...js.matchAll(/^import \{([^}]*)\} from '(\.\/snippets\/[^']+)';\n/gm)];
   for (const [line, names, at] of imports) {
     const body = (await readFile(join(pkg, at), "utf8")).replace(/^export (function|const|let|class) /gm, "$1 ");
@@ -521,7 +548,12 @@ const TRAIN_HEAT = Number(process.env.TRAIN_HEAT ?? 64);
  * piece, in the order the emulator lists names, PACK_PIECES to a pack). The page derives which pack holds
  * a piece from that same order, so no index is published.
  */
-async function namedForm(emulator, machine, dec, enc, mirror, screen = null, warmLines = null, boot = null) {
+// A machine whose page starts the agent's task runner (base.json's `tasks`: the agent's first commands) is woken here as
+// the page wakes it: the runner written into the shared folder, its first warm line the page's clock line with the
+// runner started in it ({tasks}), run to its prompt before the hot pack ends; then each task through the runner, as
+// machine-tasks.mjs runTask gives it, before the other warm lines. The packs are cut in the order that wake reaches.
+const CLOCK_SET = /hs-clock-set\r?\n[^\n]*?[#$] /;
+async function namedForm(emulator, machine, dec, enc, mirror, screen = null, warmLines = null, boot = null, tasks = null) {
   const [manifest, labels, pieces] = machine.suspendNamed();
   const byLabel = new Map(labels.map((l, i) => [l, pieces[i]]));
   const order = [];
@@ -566,14 +598,33 @@ async function namedForm(emulator, machine, dec, enc, mirror, screen = null, war
       if (names[o] === 0 && index >= first && index < last) take(`blake3:${hex(names.subarray(o + 5, o + 37))}`);
     }
   }
+  // The page's clock line, with the runner started in it: what a wake runs before the machine is ready.
+  if (tasks) {
+    probe.ws_mkdir_path(TASKS);
+    probe.ws_write_path(RUNNER, enc.encode(RUNNER_SCRIPT));
+    const from = out.length;
+    probe.feed_input(enc.encode(warmLines[0].replace("{tasks}", RUNNER_START) + "\n"));
+    await run(3000, (o) => CLOCK_SET.test(o.slice(from)));
+    if (!CLOCK_SET.test(out.slice(from))) throw new Error("the clock's line did not come back to the prompt:\n" + out.slice(from - 200));
+  }
   const idle = order.length;
+  // The agent's first commands, through the runner.
+  for (const [n, command] of (tasks ?? []).entries()) {
+    const at = (ext) => `${TASKS}/build${n}.${ext}`;
+    probe.ws_write_path(at("cmd"), enc.encode(command + "\n"));
+    let exit;
+    for (let i = 0; i < 6000 && exit === undefined; i++) { await run(1); exit = probe.ws_read_path(at("exit")) ?? undefined; }
+    if (exit === undefined) throw new Error(`the task runner did not finish ${JSON.stringify(command)}:\n${out.slice(-600)}`);
+    console.log(`x86-64 task ${n}: exit ${dec.decode(exit).trim()}, ${JSON.stringify(dec.decode(probe.ws_read_path(at("out")) ?? new Uint8Array()).slice(0, 80))}`);
+    for (const ext of ["out", "err", "exit"]) probe.ws_delete_path(at(ext));
+  }
   // The first commands a visitor types, the system's own (base.json's `warm`), else Alpine's. A machine
   // snapshotted mid-boot has none: its warm pack is the rest of its boot, to the login prompt.
   if (boot) {
     const begun = performance.now();
     await run(Infinity, (o) => boot.until.test(o) || performance.now() - begun > boot.limit);
     if (!boot.until.test(out)) throw new Error("the machine resumed by name did not finish booting:\n" + out.slice(-600));
-  } else for (const line of warmLines ?? ["ls", "cat /etc/alpine-release; uname -m", "apk --version"]) {
+  } else for (const line of (tasks ? warmLines.slice(1) : warmLines) ?? ["ls", "cat /etc/alpine-release; uname -m", "apk --version"]) {
     probe.feed_input(enc.encode(line + "\n"));
     await run(150);
   }

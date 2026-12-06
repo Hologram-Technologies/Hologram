@@ -57,7 +57,8 @@ jobs:
             ${{ runner.temp }}/a/manifest.txt
             ${{ runner.temp }}/a/SHA256SUMS
   probe:
-    if: ${{ !inputs.desktop_build }}
+    # A machine build (build) needs neither probe: it boots the same root itself.
+    if: ${{ !inputs.desktop_build && !inputs.build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -89,7 +90,7 @@ jobs:
   # root's shell on the machine's display with 1.5 GiB of RAM. Kept: the console, and the screen once the desktop is
   # drawn and once Firefox has run, as PNGs.
   desktop:
-    if: ${{ !inputs.desktop_build }}
+    if: ${{ !inputs.desktop_build && !inputs.build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
@@ -134,6 +135,13 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap debian-archive-keyring e2fsprogs zstd xz-utils
       - name: Debian 13's root, kernel and initrd
         run: sudo sh machine/debian/root.sh "$RUNNER_TEMP/debian" && sudo chown -R "$USER" "$RUNNER_TEMP/debian"
+      # What apt in the guest fetches for a set of common packages, from Debian's snapshot (no CORS there), named by
+      # BLAKE3 for the page to serve (machine-net.mjs); the build pins its list as base.json's debian.aptMirror.
+      - name: Debian's apt mirror for the machine
+        run: |
+          sh machine/debian/apt-mirror.sh "$RUNNER_TEMP/debian" "$RUNNER_TEMP/apt"
+          node machine/debian/apt-mirror.mjs "$RUNNER_TEMP/apt"
+          rm -rf "$RUNNER_TEMP/apt"
       - name: The machine, booted once and published by name
         env:
           DEBIAN_ROOT: ${{ runner.temp }}/debian
@@ -146,6 +154,7 @@ jobs:
           path: |
             shell/machine/dist/kappa
             shell/machine/dist/machine.json
+            shell/machine/dist/apt-mirror.json
             shell/machine/base.json
             ${{ runner.temp }}/debian/SHA256SUMS
             ${{ runner.temp }}/debian/packages.txt
