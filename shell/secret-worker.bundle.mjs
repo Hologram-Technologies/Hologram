@@ -9404,6 +9404,7 @@ var refuse2 = (code, message) => {
 };
 var KEPT_ANSWERS = 512;
 var ANSWER_MEMO = "holospace/kernel-answer/1";
+var UNKEPT = /* @__PURE__ */ new Set(["admission"]);
 var WORDS = Object.freeze({
   launchVerdict: "verdict",
   admission: "admission",
@@ -9518,7 +9519,7 @@ async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) 
       return known;
     }
     const asking = (async () => {
-      const m = memo?.current ?? null;
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
       const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
       if (m) {
         const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);

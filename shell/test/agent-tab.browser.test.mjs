@@ -35,6 +35,46 @@ const mcp = (page, method, params = {}, { core = false } = {}) => page.evaluate(
 const tool = async (page, name, args, options) => { const r = await mcp(page, "tools/call", { name, arguments: args }, options); const text = r.result?.content?.[0]?.text ?? JSON.stringify(r.error); let json = null; try { json = JSON.parse(text); } catch { /* words */ } return { r, text, json }; };
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: Q is an agent's point of contact: greets it, makes its Prism ID with no human, guides each step, and says what a wrong call takes`, { timeout: 240_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await (await browser.newContext()).newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.goto(`${origin}/agent.html`);
+      await page.waitForFunction(() => document.getElementById("state").textContent.startsWith("Ready"), null, { timeout: 120_000 });
+      const init = await mcp(page, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "q" } });
+      assert.match(init.result.instructions, /I'm Q/);
+      const welcome = (await mcp(page, "resources/read", { uri: "hologram://welcome" })).result.contents[0].text;
+      assert.match(welcome, /prism_check/);
+      assert.doesNotMatch(welcome, /\bprism\.check\b/, "the welcome names tools as they are called");
+      const listed = (await mcp(page, "tools/list")).result.tools;
+      assert.equal(listed[0].name, "q", "Q is the first tool an agent sees");
+      // Defect: a dotted name in what an agent reads, where it must call the underscored one.
+      assert.ok(!listed.some((t) => /\bprism\.(init|check|build|register)\b/.test(t.description)), "descriptions name tools as they are called");
+      // The first call: Q makes the Prism ID, with no person and no passkey, and greets.
+      const hello = (await tool(page, "q", {})).json;
+      assert.match(hello.prism, /^sha256:[0-9a-f]{64}$/);
+      assert.match(hello.q, /^Hello, I'm Q/);
+      assert.match(hello.q, /made your Prism ID/);
+      assert.equal((await tool(page, "account", { action: "status" })).json.prism, hello.prism);
+      assert.match((await tool(page, "q", {})).json.q, /^Hello again, I'm Q/);
+      assert.match((await tool(page, "q", { ask: "how do I register a theorem?" })).json.q, /prism_register/);
+      // Defect: a wrong argument passed on to fail as something else (cd: undefined). Q names what the tool takes.
+      const wrong = (await tool(page, "lexlean_check", { dir: "app1" })).json;
+      assert.equal(wrong.error, "tool.arguments");
+      assert.match(wrong.message, /lexlean_check takes \{project: string/);
+      assert.match(wrong.message, /does not take dir; it needs project/);
+      // Q's next step, after each step.
+      const made = (await tool(page, "prism_init", { dir: "app1", name: "app1" })).json;
+      assert.match(made.q, /write your model in app1\/app\/src\/App\.lex\.tex/);
+      assert.match((await tool(page, "q", {})).json.q, /Your Prism projects here: app1/);
+      const check = (await tool(page, "lexlean_check", { project: "app1" })).json;
+      assert.match(check.q ?? "", /prism_check/, JSON.stringify(check).slice(0, 400));
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
   test(`${name}: an agent opens its Hologram in a tab, makes its Prism ID and a holospace, and finds both after a reload`, { timeout: 240_000 }, async () => {
     const browser = await playwright[name].launch();
     try {

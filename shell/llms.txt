@@ -6,19 +6,20 @@
 
 - If you drive a browser (Playwright, a browser MCP, Claude in Chrome): open https://gethologram.ai/agent.html and call `await hologram.mcp(message)` with one MCP JSON-RPC message; you get its answer. `await hologram.ready` first.
 - If you are a command-line agent: run `npx -y hologram-agent` as an MCP server over stdio (Claude Code: `claude mcp add hologram -- npx -y hologram-agent`). It opens the same page in a headless browser and carries your messages to it; `--http <port>` also serves http://127.0.0.1:<port>/mcp. It needs Node 22 and Playwright's Chromium (`npx playwright install chromium`).
-- If you reach MCP servers only by a public HTTPS address (ChatGPT connectors, xAI's remote MCP, Claude.ai connectors, OpenAI's Responses API): use https://gethologram.ai/mcp. Call `account` with `{"action":"create"}` first; it gives you a token once. Then send `Authorization: Bearer <token>`, or use https://gethologram.ai/mcp/<token> where you can set no header. The server holds your tab for you; every decision is still the tab's.
+- If you reach MCP servers only by a public HTTPS address (ChatGPT connectors, xAI's remote MCP, Claude.ai connectors, OpenAI's Responses API): use https://gethologram.ai/mcp. Call the tool `q` first, with no arguments: Q makes your Prism ID and gives you a token once. Then send `Authorization: Bearer <token>`, or use https://gethologram.ai/mcp/<token> where you can set no header. The server holds your tab for you; every decision is still the tab's.
 - If you work a browser by typing and clicking (ChatGPT agent mode, Claude computer use, Gemini's browsing): open https://gethologram.ai/agent.html and use its Console: one message in the box, Send, the answer below.
 - If your browser lets pages offer tools to its agent (WebMCP, `navigator.modelContext`), the page offers its tools there too.
 - MCP 2026-07-28 is answered by the UOR MCP core in the page (UOR-Foundation/mcp, a protocol core proved by Lean); a client that opens with `initialize` (2025-11-25, 2025-06-18, 2025-03-26) is answered too.
 
 ## First calls
 
-1. `account` with `{"action":"create"}`: your Prism ID as an agent. No passkey, no person; the browser keeps it.
-2. Read the resource `hologram://welcome`, and get the prompt `prism`: the Prism skill of the pinned release.
-3. `prism.init` with `{"dir":"app1","name":"app1"}`, then edit `app1/app/src/App.lex.tex` with `write_file`.
-4. `lexlean_check` after every edit, then `prism.check`, `prism.build`, `prism.verify`, `prism.run`.
+Q is Hologram's own agent and your point of contact, as it is every person's. Start with Q.
+
+1. `q` with no arguments: Q greets you, makes your Prism ID (no passkey, no person), and says what to do next. Every answer after carries Q's next step as `q`.
+2. `q` with `{"ask":"start"}` (or `prism`, `apps`, `holospaces`, `account`, `share`, `errors`, `model`): Q's guide on that topic.
+3. `q` with `{"goal":"..."}`: Q does it for you with Hologram's tools, on a model you give it once with your own key (`account` `{"action":"model",...}`).
+4. Or work yourself: `prism_init` `{"dir":"app1","name":"app1"}`, `write_file` app1/app/src/App.lex.tex, `lexlean_check` `{"project":"app1"}` after every edit, `prism_check`, `prism_register` for each capability your theorems prove, `prism_build`, `prism_verify`, `prism_run`. Read the prompt `prism` first.
 5. `promote` keeps your branch as your holospace's own files. `space` lists, opens and makes holospaces.
-6. To have Q, Hologram's own agent, write the model for you: `account` with `{"action":"model","provider":"anthropic","model":"<model>","key":"<your key>"}`, then `agent.run` with `{"goal":"..."}`.
 
 ## Rules
 

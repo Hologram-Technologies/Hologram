@@ -10,6 +10,8 @@
 export const wireName = (name) => String(name).replace(/\./g, "_");
 /** The tool a wire name calls: the one of `names` whose wire name it is, else the name as given. */
 export const ownName = (name, names) => names.find((n) => wireName(n) === name) ?? name;
+/** Text an agent reads (a description, a guide) with each dotted tool name it names written as the agent calls it. */
+export const wireText = (text) => String(text).replace(/\b(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)\b/g, "$1_$2");
 
 export const PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch\'s changes as your holospace\'s own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
 
@@ -31,7 +33,9 @@ export function coreEffects({ call, skill, list = null }) {
       let asked; try { asked = JSON.parse(dec.decode(payload)); } catch { return outcome(true, "the call could not be read"); }
       let out; try { out = await call(await own(String(asked.name)), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
       const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
-      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}`);
+      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
+
+Q: ${out.q}` : ""}`);
     },
     2: async (payload) => {
       const name = dec.decode(payload);
