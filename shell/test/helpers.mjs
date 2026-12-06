@@ -52,6 +52,8 @@ export const SPECS = {
   curate: "./specs/curate.json",
   source: "./specs/source.json",
   door: "./specs/door.json",
+  account: "./specs/account.json",
+  arrive: "./specs/arrive.json",
   extend: "./specs/extend.json",
   improve: "./specs/improve.json",
   roster: "./specs/roster.json",
