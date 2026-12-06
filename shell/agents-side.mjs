@@ -101,9 +101,11 @@ export function sideProjects({ root, choose, forget = () => {}, ageOf = () => ""
     where.replaceWith(input);
     input.focus(); input.select();
     let over = false;
-    const end = (ok) => { if (over) return; over = true; naming = false; const name = input.value.trim(); drawn = ""; if (ok && name) done(name); else draw(view); };
+    const end = (ok) => { if (over) return; over = true; naming = false; document.removeEventListener("pointerdown", outside, true); const name = input.value.trim(); drawn = ""; if (ok && name) done(name); else draw(view); };
     input.addEventListener("keydown", (event) => { if (event.key === "Enter") end(true); else if (event.key === "Escape") end(false); });
-    input.addEventListener("blur", () => end(true));
+    // Ended by Enter, Escape or a press elsewhere; not by losing focus, which the chat beside it may take while Q works.
+    const outside = (event) => { if (event.target !== input) { document.removeEventListener("pointerdown", outside, true); end(true); } };
+    document.addEventListener("pointerdown", outside, true);
   }
   function newSection(project = null) {
     const id = `s${Date.now().toString(36)}`;
