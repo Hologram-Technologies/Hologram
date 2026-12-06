@@ -76,5 +76,6 @@ test("the runner is bash that starts with builtins alone, and the line that star
   // Started with nothing the machine must fetch first: no mkfifo, cat or setsid before its loop begins.
   const before = RUNNER_SCRIPT.slice(0, RUNNER_SCRIPT.indexOf("while :; do"));
   for (const program of ["mkfifo", "cat ", "setsid", "sleep "]) assert.ok(!before.split("\n").filter((l) => !l.startsWith("#")).join("\n").includes(program), program);
-  assert.match(RUNNER_START, /bash \/workspace\/\.hs-tasks\/\.runner .*& disown; \}; $/);
+  // Only where bash is (Alpine has busybox alone), in a subshell, so the console's shell has no job to report or disown.
+  assert.match(RUNNER_START, /command -v bash >\/dev\/null 2>&1 && \( bash \/workspace\/\.hs-tasks\/\.runner .*& \); $/);
 });

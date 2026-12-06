@@ -23958,7 +23958,7 @@ while :; do
   read -t ${RUNNER_POLL} -u 3 _
 done
 `;
-    RUNNER_START = `[ -f /workspace/${RUNNER} ] && { bash /workspace/${RUNNER} </dev/null >/dev/null 2>&1 & disown; }; `;
+    RUNNER_START = `[ -f /workspace/${RUNNER} ] && command -v bash >/dev/null 2>&1 && ( bash /workspace/${RUNNER} </dev/null >/dev/null 2>&1 & ); `;
     enc31 = new TextEncoder();
     dec24 = new TextDecoder();
   }

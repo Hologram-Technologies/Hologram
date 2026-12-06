@@ -14379,7 +14379,7 @@ while :; do
   read -t ${RUNNER_POLL} -u 3 _
 done
 `;
-var RUNNER_START = `[ -f /workspace/${RUNNER} ] && { bash /workspace/${RUNNER} </dev/null >/dev/null 2>&1 & disown; }; `;
+var RUNNER_START = `[ -f /workspace/${RUNNER} ] && command -v bash >/dev/null 2>&1 && ( bash /workspace/${RUNNER} </dev/null >/dev/null 2>&1 & ); `;
 var enc14 = new TextEncoder();
 var dec11 = new TextDecoder();
 

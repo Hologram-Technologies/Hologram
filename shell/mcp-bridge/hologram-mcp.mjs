@@ -116,6 +116,8 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
     if (internal && parts[0] === "_hologram" && parts[1] === "profile" && /^[0-9a-f]{64}$/.test(parts[2] ?? "") && parts.length === 3) {
       const hash = parts[2];
       try {
+        // Whether this server holds the profile: the Worker asks before each request it forwards, and restores on 404.
+        if (req.method === "HEAD") return send((await pool.exists(hash)) ? 200 : 404, null);
         if (req.method === "GET") {
           if (!(await pool.exists(hash))) return send(404, null);
           await pool.release(hash);
@@ -124,7 +126,7 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
         }
         if (req.method === "PUT") { await pool.release(hash); await tarIn(pool.dir(hash), req); return send(204, null); }
       } catch (e) { log(`hologram-mcp: profile ${hash.slice(0, 12)}: ${e.message}`); if (!res.headersSent) return send(500, null); return res.destroy(); }
-      return send(405, null, { allow: "GET, PUT" });
+      return send(405, null, { allow: "GET, HEAD, PUT" });
     }
     if (parts[0] !== "mcp" || parts.length > 2) return send(404, rpcError(null, -32601, "MCP is at /mcp"));
     if (req.headers.origin && !origins.includes(req.headers.origin)) return send(403, rpcError(null, -32600, "this origin may not call Hologram's MCP from a page"));

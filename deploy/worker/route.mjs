@@ -53,3 +53,18 @@ export async function route(request, env, container) {
   }
   return container("lobby").fetch(new Request(request.url, { method: "POST", headers, body: text }));
 }
+
+/**
+ * An agent's profile put back into its container when the container does not hold it. `ask(request)` reaches the
+ * container; `profiles` is the R2 bucket. Asked of the container each time, never remembered beside it, since a
+ * container can end and start again unseen. Gives "held", "restored" or "new" (no copy kept yet: an account being made).
+ */
+export async function restoreIfMissing(hash, ask, profiles) {
+  const at = `http://container/_hologram/profile/${hash}`;
+  if ((await ask(new Request(at, { method: "HEAD" }))).status === 200) return "held";
+  const saved = await profiles.get(PROFILE(hash));
+  if (!saved) return "new";
+  const put = await ask(new Request(at, { method: "PUT", body: saved.body, duplex: "half" }));
+  if (!put.ok) throw new Error(`the profile could not be restored (${put.status})`);
+  return "restored";
+}
