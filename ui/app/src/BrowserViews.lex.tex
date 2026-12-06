@@ -1,0 +1,94 @@
+\begin{lexlean}{BrowserViews}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: viewsSchemeWeb, parameters: [], result: Nat, body: 0}
+
+definition{name: viewsSchemeOther, parameters: [], result: Nat, body: 1}
+
+definition{name: viewsWhoPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: viewsWhoQ, parameters: [], result: Nat, body: 1}
+
+definition{name: viewsWhoPage, parameters: [], result: Nat, body: 2}
+
+definition{name: viewsHostGranted, parameters: [], result: Nat, body: 0}
+
+definition{name: viewsHostOther, parameters: [], result: Nat, body: 1}
+
+definition{name: viewsTaintedNo, parameters: [], result: Nat, body: 0}
+
+definition{name: viewsTaintedYes, parameters: [], result: Nat, body: 1}
+
+definition{name: viewsKindNavigate, parameters: [], result: Nat, body: 0}
+
+definition{name: viewsKindPopup, parameters: [], result: Nat, body: 1}
+
+definition{name: viewsKindPermission, parameters: [], result: Nat, body: 2}
+
+definition{name: viewsAnswerAllow, parameters: [], result: Nat, body: 0}
+
+definition{name: viewsAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: viewsAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+definition{name: viewsAnswerTab, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: ViewsRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: scheme, type: Nat},
+    {name: who, type: Nat},
+    {name: host, type: Nat},
+    {name: tainted, type: Nat},
+    {name: kind, type: Nat}
+  ]
+}
+
+definition{
+  name: viewsRule1,
+  parameters: [request : ViewsRequest],
+  result: Bool,
+  body: ((project request scheme) =? (viewsSchemeOther))
+}
+
+definition{
+  name: viewsRule2,
+  parameters: [request : ViewsRequest],
+  result: Bool,
+  body: ((project request kind) =? (viewsKindPermission))
+}
+
+definition{
+  name: viewsRule3,
+  parameters: [request : ViewsRequest],
+  result: Bool,
+  body: ((project request kind) =? (viewsKindPopup))
+}
+
+definition{
+  name: viewsRule4,
+  parameters: [request : ViewsRequest],
+  result: Bool,
+  body: (((project request who) =? (viewsWhoQ)) && ((project request host) =? (viewsHostOther)))
+}
+
+definition{
+  name: viewsRule5,
+  parameters: [request : ViewsRequest],
+  result: Bool,
+  body: (((project request who) =? (viewsWhoQ)) && ((project request tainted) =? (viewsTaintedYes)))
+}
+
+definition{
+  name: viewsJudge,
+  parameters: [request : ViewsRequest],
+  result: Nat,
+  body: (if (viewsRule1 request) then (viewsAnswerRefuse) else (if (viewsRule2 request) then (viewsAnswerRefuse) else (if (viewsRule3 request) then (viewsAnswerTab) else (if (viewsRule4 request) then (viewsAnswerRefuse) else (if (viewsRule5 request) then (viewsAnswerAsk) else (viewsAnswerAllow))))))
+}
+\end{semanticmodule}
+\end{lexlean}

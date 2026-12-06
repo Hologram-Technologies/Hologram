@@ -155,6 +155,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   };
   function travel(by) {
     const tab = tabs[active];
+    if (native && tab?.kind === "web" && tab.url && liveOK(tab)) { (by < 0 ? native.back : native.forward)({ id: tab.id }).catch(() => {}); return; }
     const to = (tab?.at ?? -1) + by;
     if (!tab || to < 0 || to >= tab.history.length) return;
     tab.at = to;
@@ -191,6 +192,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   });
   function menuOpen(on) {
     menu.hidden = !on;
+    if (native) placeNative();
     part("panel-new-tab").setAttribute("aria-expanded", String(on));
     if (!on) return;
     const at = part("panel-new-tab").getBoundingClientRect(), box = root.getBoundingClientRect();
@@ -457,8 +459,39 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // hands.js) tells the page's address and title, and answers Q's snapshot, click and type.
   const frames = el("div", { class: "aside-frames" });
   const FRAMES = new Map(); // tab id -> iframe
-  const liveOK = (tab) => tab.mode !== "reader" && Boolean(extension());
+  // In Hologram's Electron app the page is real Chromium (desktop/browser-views.cjs), a view of its own placed over
+  // this area; in a browser with the router extension it is a frame here; else the reader view.
+  const native = globalThis.hologramBrowser ?? null;
+  const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension());
+  const placeNative = () => {
+    const tab = tabs[active];
+    const live = native && tab?.kind === "web" && tab.url && liveOK(tab) && !root.hidden && menu.hidden;
+    if (!live) { native?.hide({}).catch(() => {}); return; }
+    const r = frames.getBoundingClientRect();
+    native.show({ id: tab.id, bounds: { x: r.left, y: r.top, width: r.width, height: r.height } }).catch(() => {});
+  };
+  if (native) {
+    new ResizeObserver(placeNative).observe(frames);
+    globalThis.addEventListener("resize", placeNative);
+    native.onEvent((m) => {
+      const tab = tabs.find((t) => t.id === m.id);
+      if (m.type === "popup") { openKind("web", { fresh: true }); const t = tabs[active]; t.url = m.url; t.path = m.url; draw(); return; }
+      if (!tab) return;
+      if (m.type === "failed") { if (tabs[active] === tab) { const said = body.querySelector(".aside-path.live > span"); if (said) said.textContent = `not shown: ${m.description}`; } return; }
+      if (m.type !== "page" || !m.url) return;
+      const first = !tab.live || tab.url !== m.url;
+      tab.url = m.url; tab.path = m.url; tab.nativeUrl = m.url; tab.nav = { back: m.back, forward: m.forward };
+      tab.title = String(m.title || new URL(m.url).host).slice(0, 80);
+      if (!m.loading && (first || !tab.live)) tab.live = { ms: m.ms ?? Math.round(performance.now() - (tab.loading ?? performance.now())) };
+      if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said) said.textContent = m.loading ? "loading…" : `live · ${tab.live?.ms ?? 0} ms`; }
+      paintStrip();
+    });
+  }
   function frameOf(tab) {
+    if (native) {
+      if (tab.nativeUrl !== tab.url) { tab.nativeUrl = tab.url; tab.loading = performance.now(); native.open({ id: tab.id, url: tab.url }).catch((error) => { const said = body.querySelector(".aside-path.live > span"); if (said) said.textContent = `not shown: ${error?.message ?? error}`; }); }
+      return null;
+    }
     let frame = FRAMES.get(tab.id);
     if (!frame) {
       frame = el("iframe", { class: "aside-live", title: "Web page", referrerpolicy: "strict-origin-when-cross-origin", allow: "fullscreen; clipboard-write; autoplay; encrypted-media; picture-in-picture",
@@ -471,6 +504,13 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     return frame;
   }
   function showFrame(tab) {
+    if (native) {
+      frames.hidden = !(tab?.kind === "web" && tab.url && liveOK(tab));
+      for (const id of [...(showFrame.opened ??= new Set())]) if (!tabs.some((t) => t.id === id)) { native.close({ id }).catch(() => {}); showFrame.opened.delete(id); }
+      if (tab?.kind === "web" && tab.url) showFrame.opened.add(tab.id);
+      requestAnimationFrame(placeNative);
+      return;
+    }
     const live = tab?.kind === "web" && tab.url && liveOK(tab);
     for (const [id, frame] of FRAMES) frame.hidden = !(live && id === tab.id);
     frames.hidden = !live;
@@ -479,12 +519,12 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   }
   function liveTab(tab) {
     const frame = frameOf(tab);
-    if (tab.fresh) { tab.fresh = false; tab.live = null; frame.src = tab.url; tab.loading = performance.now(); }
+    if (tab.fresh) { tab.fresh = false; tab.live = null; tab.loading = performance.now(); if (native) native.reload({ id: tab.id }).catch(() => {}); else frame.src = tab.url; }
     showFrame(tab);
     const said = el("div", { class: "aside-path live", role: "status" },
       el("span", { text: tab.live ? `live · ${tab.live.ms} ms` : "loading…" }), el("span", { class: "spacer" }),
       el("button", { type: "button", class: "aside-mode", title: "Read this page as Hologram draws it: Q can rewrite it for you", text: "Reader view", on: { click: () => { tab.mode = "reader"; draw(); } } }));
-    frame.title = tab.title ?? "Web page";
+    if (frame) frame.title = tab.title ?? "Web page";
     return el("div", { class: "aside-preview aside-live-tab" }, said);
   }
   // What a page's in-frame script says: its address and title as it is shown, and the answers to Q's asks.
@@ -541,7 +581,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   }
   const liveNow = () => { const tab = tabs[active]; return tab && !root.hidden && tab.kind === "web" && tab.url && liveOK(tab) ? tab : null; };
   async function liveSnapshot(tab) {
-    const a = await askFrame(tab, { op: "snapshot" });
+    const a = native ? await native.snapshot({ id: tab.id }) : await askFrame(tab, { op: "snapshot" });
     const refs = {};
     for (const line of a.yaml.split("\n")) { const m = /^- (\w+).*\[ref=(e\d+)\]/.exec(line.trim()); if (m) refs[m[2]] = { role: m[1], acts: m[1] === "link" || m[1] === "button" || m[1] === "checkbox" || m[1] === "radio" || m[1] === "tab" || m[1] === "menuitem" || m[1] === "option" ? ["click"] : m[1] === "textbox" || m[1] === "searchbox" || m[1] === "combobox" ? ["type", "click"] : [] }; }
     return { yaml: a.yaml, label: labelOf(new TextEncoder().encode(a.yaml)), refs, url: a.url, title: a.title };
@@ -562,7 +602,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         const now = await liveSnapshot(live);
         const said = checkAct(now, Object.keys(now.refs).map((id) => ({ id, action: "" })), { snapshot, ref, act, value });
         if (!said.ok) throw Object.assign(new Error(said.message), { code: said.code });
-        const done = await askFrame(live, { op: act, ref, value });
+        const done = native ? await native.act({ id: live.id, ref, act, value }).catch((error) => ({ ok: false, code: error?.code ?? "hands.error", message: String(error?.message ?? error) })) : await askFrame(live, { op: act, ref, value });
         if (!done.ok) throw Object.assign(new Error(done.message), { code: done.code });
         await settle();
         const after = await liveSnapshot(live).catch(() => null);
@@ -967,8 +1007,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const to = addressOf(event.currentTarget.value); if (to) navigate(tab, to); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
-      part("panel-back").disabled = !(tab.at > 0);
-      part("panel-forward").disabled = tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
+      part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);
+      part("panel-forward").disabled = native && tab.nav ? !tab.nav.forward : tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
       part("panel-open").disabled = !tab.url;
       return;
     }
@@ -986,7 +1026,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     paintStrip();
     const tab = tabs[active];
     if (picking) pickMode(false);
-    tools.hidden = tab?.kind !== "preview" && tab?.kind !== "web";
+    // A real Chromium view is drawn above this page, so nothing can float over it: its marks are Q's snapshot instead.
+    tools.hidden = (tab?.kind !== "preview" && tab?.kind !== "web") || Boolean(native && tab?.kind === "web" && tab.url && liveOK(tab));
     paintBar();
     showFrame(tab);
     if (!tab) { for (const c of [...body.children]) if (c !== frames) c.remove(); return; }
@@ -1018,6 +1059,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   }
   function show(on) {
     root.hidden = !on;
+    if (native) requestAnimationFrame(placeNative);
     document.body.classList.toggle("aside-open", on);
     if (!on && document.body.classList.contains("aside-wide")) widen(false);
     if (on && !tabs.length) { tabs.push({ id: (seq += 1), kind: "new", title: TITLES.new }); active = 0; }
