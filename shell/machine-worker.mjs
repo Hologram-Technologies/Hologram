@@ -592,8 +592,11 @@ const handlers = {
     let fresh = 0;
     let manifest;
     if (typeof machine.suspendNamedTo === "function") {
-      // has: a piece the store holds is named, not read or written again (hologram-compute #186; older emulators ignore it).
-      manifest = inside(() => machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; }, (label) => store.has(String(label))));
+      // has: a piece the store holds is named, not read or written again (hologram-compute #186; older emulators ignore
+      // it). `total` still counts every piece named: those held once each, beside those emitted.
+      const held = new Set();
+      const has = (label) => { const l = String(label); if (!store.has(l)) return false; if (!held.has(l)) { held.add(l); total++; } return true; };
+      manifest = inside(() => machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; }, has));
     } else {
       const [m, labels, pieces] = inside(() => machine.suspendNamed());
       manifest = m;
