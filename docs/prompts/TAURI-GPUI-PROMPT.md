@@ -535,6 +535,71 @@ What is hidden is still exact. Every detail is available to the person, Q and ag
 
 **Fast, lean, secure, as numbers.** Section 9's targets apply on every device. Mobile is added as a column for cold start, memory and install size, measured on one current iPhone and one current Android phone and named.
 
+### 6.8 Proof-based computation: compute once, prove once, look up forever (the owner's additions)
+
+The owner's words: "proof based computation", "with model centric runtime", and "in the future we will make this automated and compounding, so that every novel proof or lexlean model or module is automatically saved by its κ address, making it seamlessly available for future reuse as look up, avoiding expensive compute and reproving; the more hologram is used the better it gets, 100% automatically". Also: compatible with UOR-Foundation/prism-registry and UOR-Foundation/kappa-registry, making the most of hologram-compute.
+
+**The rule.** Every result in the runtime is a function of the κ of exactly what it depends on, so it is computed and proved once and looked up after. A model edit is the only input. Everything downstream is first a lookup by κ, and is computed and proved only for what the edit changed:
+- the semantic snapshot of each module;
+- each theorem's verdict and proof;
+- the live guest;
+- the certified crate and its wasm32 module;
+- each kernel answer;
+- each rendered surface.
+
+**What exists, measured** (`docs/TAURI-GPUI.md`):
+- prism-code keys each theorem's verdict by a Merkle key over its statement and every declaration it reaches (`vendor/kernel-path/lower.mjs:381`).
+- The tab keeps those verdicts in the holospace's store (`shell/toolchain.mjs` `knownKey`), and whole results by the κ of every file read.
+- Lean's kernel and LexLean stay open between jobs.
+- An edit to a surface judged 0 of 9 theorems and took 19 to 22 ms of proof.
+- prism-code's `proof-store.mjs` already reads a public κ store (`derived/<key>` → label, `bytes/<label>`), trusting nothing: bytes re-hash to their label, and Lean's kernel judges every reused proof term.
+- The shell's `kappa-remote.mjs` pushes to and pulls from a kappa-registry.
+
+**What is not delta yet, and its owner:**
+- **LexLean's snapshot re-reads the whole project per edit** (0.3 s for `ui/`, 1.2 to 1.5 s for `runtime/`). This is LexLean 0.5's kept `serve`, not yet pinnable (issue 695).
+- **Each kernel request runs on a fresh guest instance inside prism-code's `dispatch`,** about 16 ms in WebKit. The fix is a prism-code change: a pool of instances made ahead. Ask PrismPM.
+- **Kernel answers are kept for the session only** (`shell/kernel.mjs`, 512). Persist them under `derive("holospace/kernel-answer/1", [κ of the guest, request])` in the holospace's store. An answer is a pure function of those two, so a reload re-asks nothing.
+
+**hologram-compute, used to the full:**
+- `derive_label` and `GraphMemo` (an LRU keyed by the κ of inputs) for every projection step;
+- `PieceTree` and `StreamVerifier` to verify large objects as they stream and to read ranges (a runtime kernel holo is 3.5 MB, 2.8 MB of it the proof snapshot);
+- the OPFS κ store so a reload starts warm;
+- snapshot-as-κ for machine state (step 2d).
+
+**The shared, compounding store**, compatible with both registries (read on 2026-12-06):
+- **kappa-registry** is the storage node (`registry.uor.foundation`, OCI-shaped). Reads by κ need no credentials, allow ranges, are cached `immutable`, and allow any origin. Writes need a bearer token and are refused from a browser origin. It recomputes every digest on write and has no notion of a derived key or a verdict.
+- **prism-registry** is a GitHub Actions indexer that builds, verifies and mirrors Prism apps into kappa nodes, ghcr.io and a static Pages mirror.
+
+**Content is always safe to share and look up by κ.** Publish:
+- modules and snapshots;
+- live guests, certified crates and their modules, holos;
+- proof bundles;
+- kernel answers as bytes.
+
+Every byte is re-hashed on arrival, as `pullObject` does.
+
+**A claim is not content.** "Theorem key K is proved, its proof is bundle L" is published as a small content record: `{spec: "hologram/derivation/1", domain, key, label, builder, signature}`, stored by its own κ and found by a tag `derived-<key>` in a namespace such as `hologram/derived`. A reader takes it in one of two ways:
+- **Signed.** The record's signature verifies against a builder key set pinned in this repository (CI's key). Then it skips the work.
+- **Unsigned.** It fetches the bundle and has Lean's kernel judge it locally, which is cheap: checking a found proof, not finding one. Then it keeps the verdict in its own store.
+
+An unsigned claim never marks a theorem proved.
+
+**Who writes, with no server of Hologram's own:**
+- **Now, CI.** A GitHub Actions job (the prism-registry pattern, and the owner's "certify in GitHub Actions"): every push to `main` builds and proves the models, publishes all content by κ, signs the derivation records with a repository secret, and pushes to `registry.uor.foundation` with a kappa token and to a Pages mirror. The token and the signing key are the owner's to provide (decision T8).
+- **Next, people's novelty.** A tab never writes to kappa (kappa refuses it). A signed-in tab offers what it made and proved that the registry lacks, as a pull request or `repository_dispatch` to an intake repository, through the person's own GitHub sign-in and with their yes. CI re-verifies and republishes. That is the compounding loop: each person's new proof becomes everyone's lookup.
+- **Later, per person.** Derivation records signed with the person's Prism ID passkey, readers trusting per person. kappa does not yet accept passkey-signed `/v2/` writes.
+
+**Privacy.** A lookup is one GET of a κ or a derived key. The registry learns that key, the IP and the time, nothing of the model. Immutable caching keeps repeats in the browser. A person may turn lookups off, or read only the static mirror by whole namespaces.
+
+**Step 1d (Phase 1): the compounding store, read side.**
+- Persist kernel answers by κ.
+- Read derivation records and content from `registry.uor.foundation` through `kappa-remote.mjs`: signed claims skip work, unsigned ones are re-judged.
+- Measure the reload with and without the store.
+
+**Step 2e (Phase 2): the write side** in CI, then the intake repository. Done means:
+- a second, fresh browser opening a model another person proved judges none of its theorems, and finds none of its proofs;
+- the time saved is in `docs/TAURI-GPUI.md`.
+
 ## 7. Architecture
 
 ```
@@ -753,6 +818,7 @@ How measurement is done:
 | T2 | Electron or Tauri for the desktop | **Decided 2026-12-06: Tauri** (6.4). Still open: whether the macOS and Linux Browser hands are good enough, or a CDP-capable engine is added there later |
 | T3 | Depend on GPUI (`gpui_web` in the tab, GPUI windows natively) instead of Hologram's own `render/` crate | Not while unpublished (R6). When published, measure both on step 3c's numbers and choose the faster and smaller |
 | T7 | Change the order of the ladder in step 3a | The order given, lowest risk first |
+| T8 | Registry write credentials (a kappa token for `registry.uor.foundation`) and the CI signing key for derivation records; whether user novelty flows through an intake repository | Provide both as repository secrets; intake through pull requests with the person's yes |
 | T4 | Move holospace's LexLean projects from project/1 to project/2 (needed past 0.4.3) | When 0.5 is pinnable (issue 695), as its own PR |
 | T5 | Pin a WebAssembly SQLite for Tauri's sql plugin | Not now; refuse `sql` by name |
 | T6 | Code-sign the desktop installers | Needed before Tauri's updater is turned on; owner supplies the identities |
