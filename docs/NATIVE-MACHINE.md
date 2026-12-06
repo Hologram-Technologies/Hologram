@@ -143,4 +143,6 @@ grant and its theorems that no window but Hologram's own is allowed a call.
 commands named as the tab machine's face (wake, run, type, console, files, sleep), so a caller cannot tell which engine
 runs. `startMachine` uses the plugin when the app is there and the proved engine word says native, and the tab's
 emulator otherwise. A contract test holds the plugin's face to the emulator's, call by call and refusal by refusal.
+A call to a sleeping machine is answered, never refused, as the tab's face does (`using()` in `shell/agent-machine.mjs`
+wakes it first). Files may be answered without waking, from the shared folder on the host, which is faster.
 Only Hologram's own window holds the capability.
