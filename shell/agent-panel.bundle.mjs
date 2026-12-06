@@ -10687,6 +10687,68 @@ function renderSurface(container, elements, { onAction = () => {
 
 // ui-surfaces.mjs
 var SURFACES = Object.freeze({
+  AgentsChangesSurface: Object.freeze([
+    Object.freeze({ "id": "changes", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-bar", "parent": "changes", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-summary", "parent": "changes-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "changes-undo", "parent": "changes-bar", "slot": "button", "text": "Undo all", "variant": "outline", "action": "changes undo" }),
+    Object.freeze({ "id": "changes-keep", "parent": "changes-bar", "slot": "button", "text": "Keep all", "variant": "default", "action": "changes keep" }),
+    Object.freeze({ "id": "changes-list", "parent": "changes", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
+  AgentsPanelMenuSurface: Object.freeze([
+    Object.freeze({ "id": "menu", "parent": "", "slot": "list", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-session", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-session-open", "parent": "menu-session", "slot": "button", "text": "Session", "variant": "ghost", "action": "panel open session" }),
+    Object.freeze({ "id": "menu-session-keys", "parent": "menu-session", "slot": "badge", "text": "", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-changes", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-changes-open", "parent": "menu-changes", "slot": "button", "text": "Changes", "variant": "ghost", "action": "panel open changes" }),
+    Object.freeze({ "id": "menu-changes-keys", "parent": "menu-changes", "slot": "badge", "text": "Ctrl+Shift+D", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-preview", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-preview-open", "parent": "menu-preview", "slot": "button", "text": "Preview", "variant": "ghost", "action": "panel open preview" }),
+    Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-file", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-file-open", "parent": "menu-file", "slot": "button", "text": "Files", "variant": "ghost", "action": "panel open file" }),
+    Object.freeze({ "id": "menu-file-keys", "parent": "menu-file", "slot": "badge", "text": "Ctrl+Shift+F", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-terminal", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-terminal-open", "parent": "menu-terminal", "slot": "button", "text": "Terminal", "variant": "ghost", "action": "panel open terminal" }),
+    Object.freeze({ "id": "menu-terminal-keys", "parent": "menu-terminal", "slot": "badge", "text": "Ctrl+`", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-app", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-app-open", "parent": "menu-app", "slot": "button", "text": "App", "variant": "ghost", "action": "panel open app" }),
+    Object.freeze({ "id": "menu-app-keys", "parent": "menu-app", "slot": "badge", "text": "", "variant": "ghost", "action": "" })
+  ]),
+  AgentsPanelSurface: Object.freeze([
+    Object.freeze({ "id": "panel", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tabs-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tabs", "parent": "panel-tabs-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-new-tab", "parent": "panel-tabs-bar", "slot": "button", "text": "New tab", "variant": "ghost", "action": "panel new" }),
+    Object.freeze({ "id": "panel-controls", "parent": "panel-tabs-bar", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-expand", "parent": "panel-controls", "slot": "button", "text": "Expand the panel", "variant": "ghost", "action": "panel expand" }),
+    Object.freeze({ "id": "panel-close", "parent": "panel-controls", "slot": "button", "text": "Close the panel", "variant": "ghost", "action": "panel close" }),
+    Object.freeze({ "id": "panel-bar", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-back", "parent": "panel-bar", "slot": "button", "text": "Back", "variant": "ghost", "action": "panel back" }),
+    Object.freeze({ "id": "panel-forward", "parent": "panel-bar", "slot": "button", "text": "Forward", "variant": "ghost", "action": "panel forward" }),
+    Object.freeze({ "id": "panel-reload", "parent": "panel-bar", "slot": "button", "text": "Reload", "variant": "ghost", "action": "panel reload" }),
+    Object.freeze({ "id": "panel-address", "parent": "panel-bar", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-open", "parent": "panel-bar", "slot": "button", "text": "Open in the editor", "variant": "ghost", "action": "panel open" }),
+    Object.freeze({ "id": "panel-body", "parent": "panel", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-tools", "parent": "panel", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "panel-pick", "parent": "panel-tools", "slot": "button", "text": "Point Q at a part of the screen", "variant": "ghost", "action": "panel pick" }),
+    Object.freeze({ "id": "panel-draw", "parent": "panel-tools", "slot": "button", "text": "Draw over the screen", "variant": "ghost", "action": "panel draw" }),
+    Object.freeze({ "id": "panel-box", "parent": "panel-tools", "slot": "button", "text": "Box a part of the screen", "variant": "ghost", "action": "panel box" }),
+    Object.freeze({ "id": "panel-note", "parent": "panel-tools", "slot": "button", "text": "Add a note", "variant": "ghost", "action": "panel note" }),
+    Object.freeze({ "id": "panel-tools-close", "parent": "panel-tools", "slot": "button", "text": "Stop and clear the marks", "variant": "ghost", "action": "panel unpick" })
+  ]),
+  AgentsSessionSurface: Object.freeze([
+    Object.freeze({ "id": "session", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-env-head", "parent": "session", "slot": "subheading", "text": "Environment", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-env", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-changes-head", "parent": "session", "slot": "subheading", "text": "Changes", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-changes", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-outputs-head", "parent": "session", "slot": "subheading", "text": "Outputs", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-outputs", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-tasks-head", "parent": "session", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
+    Object.freeze({ "id": "session-tasks", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
   AiSettingsSurface: Object.freeze([
     Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "intro", "parent": "settings", "slot": "text", "text": "Nothing is sent to any model until you grant one here. Keys are sealed in this browser and sent only to their provider; this page never shows them again.", "variant": "", "action": "" }),
