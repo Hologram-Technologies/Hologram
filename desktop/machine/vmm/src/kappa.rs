@@ -49,15 +49,17 @@ pub fn zero_label() -> Label {
 }
 
 /// A folder of pieces, each a file named by its label's hex.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Store {
     dir: PathBuf,
+    /// Pieces written under temporary names, made durable and named together by `commit`.
+    pending: std::sync::Mutex<Vec<(PathBuf, PathBuf)>>,
 }
 
 impl Store {
     pub fn open(dir: &Path) -> io::Result<Store> {
         fs::create_dir_all(dir)?;
-        Ok(Store { dir: dir.to_path_buf() })
+        Ok(Store { dir: dir.to_path_buf(), pending: Default::default() })
     }
 
     pub fn dir(&self) -> &Path {
@@ -72,17 +74,20 @@ impl Store {
         self.path(l).exists()
     }
 
-    /// Keeps `bytes` under `l` (their label, computed by the caller) unless the store has it. Gives whether it wrote.
+    /// Keeps `bytes` under `l` (their label, computed by the caller) unless the store has it, or will at the next
+    /// `commit`. Gives whether it wrote.
     pub fn put_labelled(&self, l: &Label, bytes: &[u8]) -> io::Result<bool> {
         let p = self.path(l);
         if p.exists() {
             return Ok(false);
         }
         let tmp = self.dir.join(format!(".{}.{}", hex(l), std::process::id()));
-        let mut f = File::create(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_data()?;
-        fs::rename(&tmp, &p)?;
+        let mut pending = self.pending.lock().map_err(|_| io::Error::other("store lock"))?;
+        if pending.iter().any(|(_, f)| *f == p) {
+            return Ok(false);
+        }
+        File::create(&tmp)?.write_all(bytes)?;
+        pending.push((tmp, p));
         Ok(true)
     }
 
@@ -90,6 +95,39 @@ impl Store {
         let l = label(bytes);
         self.put_labelled(&l, bytes)?;
         Ok(l)
+    }
+
+    /// Makes every piece written since the last commit durable, then gives each its name: one flush of the store's
+    /// file system for them all, never a name for bytes that might not be there after a crash.
+    pub fn commit(&self) -> io::Result<()> {
+        let pending: Vec<_> = std::mem::take(&mut *self.pending.lock().map_err(|_| io::Error::other("store lock"))?);
+        if pending.is_empty() {
+            return Ok(());
+        }
+        self.sync()?;
+        for (tmp, name) in &pending {
+            fs::rename(tmp, name)?;
+        }
+        self.sync()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn sync(&self) -> io::Result<()> {
+        use std::os::fd::AsRawFd;
+        let d = File::open(&self.dir)?;
+        // SAFETY: syncfs on a directory fd this function owns.
+        if unsafe { libc::syncfs(d.as_raw_fd()) } != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn sync(&self) -> io::Result<()> {
+        for (tmp, _) in self.pending.lock().map_err(|_| io::Error::other("store lock"))?.iter() {
+            File::open(tmp)?.sync_all()?;
+        }
+        Ok(())
     }
 
     /// Reads a piece and holds it to its label: a store whose bytes changed is refused, not used.
@@ -137,6 +175,9 @@ mod tests {
         let s = Store::open(&dir).unwrap();
         let l = s.put(b"piece").unwrap();
         assert!(!s.put_labelled(&l, b"piece").unwrap());
+        assert!(!s.has(&l));
+        s.commit().unwrap();
+        assert!(s.has(&l));
         assert_eq!(s.get(&l).unwrap(), b"piece");
         fs::write(s.path(&l), b"other").unwrap();
         assert!(s.get(&l).is_err());

@@ -21,20 +21,31 @@ mkdir -p "$w"/{bin,dev,proc,sys,newroot,mod}
 cp "$bb" "$w/bin/busybox"
 install -m 0755 "$agent" "$w/holo-agent"
 order=""
-for m in lib/crc16 crypto/crc32c_generic fs/mbcache fs/jbd2/jbd2 fs/ext4/ext4 drivers/block/virtio_blk \
-         net/vmw_vsock/vsock net/vmw_vsock/vmw_vsock_virtio_transport_common net/vmw_vsock/vmw_vsock_virtio_transport \
-         fs/netfs/netfs net/9p/9pnet net/9p/9pnet_virtio fs/9p/9p; do
-  f="$src/$m.ko.xz"
-  if [ -f "$f" ]; then xz -dc "$f" > "$w/mod/$(basename "$m").ko"; order="$order $(basename "$m")"; fi
-done
+# Three chains, each in dependency order, loaded side by side (a module's load is CPU work in the guest, and the
+# machine has more than one CPU): the root's disk, the agent's vsock, the shared folder's 9p.
+chain() {
+  local out=""
+  for m in "$@"; do
+    f="$src/$m.ko.xz"
+    if [ -f "$f" ]; then xz -dc "$f" > "$w/mod/$(basename "$m").ko"; out="$out $(basename "$m")"; fi
+  done
+  echo "$out"
+}
+root_chain=$(chain lib/crc16 crypto/crc32c_generic fs/mbcache fs/jbd2/jbd2 fs/ext4/ext4 drivers/block/virtio_blk)
+vsock_chain=$(chain net/vmw_vsock/vsock net/vmw_vsock/vmw_vsock_virtio_transport_common net/vmw_vsock/vmw_vsock_virtio_transport)
+p9_chain=$(chain fs/netfs/netfs net/9p/9pnet net/9p/9pnet_virtio fs/9p/9p)
+order="$root_chain |$vsock_chain |$p9_chain"
 cat > "$w/init" <<EOF
 #!/bin/busybox sh
 /bin/busybox --install -s /bin
 mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
-for m in$order; do insmod /mod/\$m.ko 2>/dev/null; done
+(for m in$vsock_chain; do insmod /mod/\$m.ko 2>/dev/null; done) &
+(for m in$p9_chain; do insmod /mod/\$m.ko 2>/dev/null; done) &
+for m in$root_chain; do insmod /mod/\$m.ko 2>/dev/null; done
 for i in \$(seq 1 200); do [ -b /dev/vda ] && break; sleep 0.01; done
 mount -t ext4 -o rw /dev/vda /newroot || { echo "holo-init: no root"; exec sh; }
 mkdir -p /newroot/workspace
+wait
 mount -t 9p -o trans=virtio,version=9p2000.L,msize=262144 workspace /newroot/workspace || echo "holo-init: no /workspace"
 /holo-agent --root-fd 3 3</newroot </dev/null >/dev/null 2>&1 &
 echo -1000 > /proc/\$!/oom_score_adj
