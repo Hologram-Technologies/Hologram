@@ -377,13 +377,16 @@ s.listen(0, () => {
 const { fork } = require("child_process");
 const fs = require("fs");
 const kid = fork("kid.js", ["a"]);
+// The send's callback and the 'disconnect' event come in either order in Node (Linux and Windows differ), so both
+// are kept and said, sorted, at the child's exit.
+const late = [];
 console.log("connected", kid.connected);
 kid.on("message", (m) => {
   console.log("parent got", JSON.stringify(m));
-  if (m.step === 2) { kid.send({ step: 3, last: true }, (error) => console.log("sent", error)); kid.disconnect(); console.log("after disconnect", kid.connected); }
+  if (m.step === 2) { kid.send({ step: 3, last: true }, (error) => late.push("sent " + error)); kid.disconnect(); console.log("after disconnect", kid.connected); }
 });
-kid.on("disconnect", () => console.log("parent: disconnect"));
-kid.on("exit", (code) => console.log("kid exit", code, fs.readFileSync("kid.log", "utf8")));
+kid.on("disconnect", () => late.push("parent: disconnect"));
+kid.on("exit", (code) => console.log("kid exit", code, late.sort().join(", "), fs.readFileSync("kid.log", "utf8")));
 kid.send({ step: 1, when: new Date(0), gone: undefined, list: [1, "two"] });
 `,
     // The child writes what it saw to a file the parent prints at its exit: two processes writing to one stdout
