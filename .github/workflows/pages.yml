@@ -405,11 +405,19 @@ jobs:
               --notes "The Holospace library as published from commit ${GITHUB_SHA}: library.json names each file by its BLAKE3 label and size. Asset names are flat; library.json gives each file's path (kernel.json and the kernel holos belong in kernels/). These addresses do not change." \
               library.json holospace.bundle.mjs store-worker.bundle.mjs session-worker.bundle.mjs kernels/kernel.json kernels/*.holo
           fi
+      # The upload drops every dotfile unless told otherwise, and .well-known/mcp.json (the agents' entry, docs/
+      # AGENTS-MCP.md 8f) is one. Every other dotfile is removed first, so the site is otherwise what it was.
+      - name: Only .well-known among the dotfiles
+        if: github.event_name != 'pull_request'
+        run: |
+          find site -mindepth 1 -name '.*' ! -path site/.well-known -prune -exec rm -rf {} +
+          test -f site/.well-known/mcp.json
       - name: Upload the page
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: site
+          include-hidden-files: true
 
   deploy:
     name: publish the page
