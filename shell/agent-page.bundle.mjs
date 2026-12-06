@@ -14587,10 +14587,11 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       if (refused2) return { error: "notsupported", message: refused2 };
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(input).map(quote).join(" ");
-      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
+      const { status, out, err } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {
       });
       const text = typeof out === "string" ? out : dec15.decode(out ?? new Uint8Array());
+      const said = typeof err === "string" ? err : dec15.decode(err ?? new Uint8Array());
       let report = null;
       try {
         report = JSON.parse(text);
@@ -14599,9 +14600,9 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       const codes2 = [...new Set((report?.diagnostics ?? []).map((d) => d?.code).filter((code) => LEXLEAN_CODE.test(code ?? "")))];
       let explanations = null;
       if (codes2.length && name !== "lexlean_explain") {
-        const said = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
+        const said2 = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
         try {
-          explanations = JSON.parse(typeof said?.out === "string" ? said.out : dec15.decode(said?.out ?? new Uint8Array())).explanations ?? null;
+          explanations = JSON.parse(typeof said2?.out === "string" ? said2.out : dec15.decode(said2?.out ?? new Uint8Array())).explanations ?? null;
         } catch {
         }
       }
@@ -14618,7 +14619,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
           }
         }
       }
-      return { status, ...report ? { report } : { output: text.slice(0, 65536) }, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
+      return { status, ...report ? { report } : { output: (text + said).slice(0, 65536) }, ...report && said.trim() ? { stderr: said.slice(0, 8e3) } : {}, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
     }
     return { error: "no such tool" };
   }
