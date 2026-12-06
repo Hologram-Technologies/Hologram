@@ -35,12 +35,25 @@ What this means:
 | `runtime/` (this branch's model) | 32, 116 | 1,203 to 1,549 ms | 9,342 to 12,232 ms | not taken |
 | `runtime/` build (977 vectors replayed) | 32, 116 | 1,203 ms | 470,722 ms | 7 min 55 s |
 
+That table is the CLI's path: every `npx prism-code check` is a new process, which opens Lean's kernel (about 2.5 to 3 s, even resumed from its kept image) and LexLean before it reads the model. The live loop does not take that path.
+
+### Edit to checked model, in a kept process
+
+The same model and edit, with prism-code's own steps called in one Node process (`lexlean-wasm.mjs` `wasmSnapshot`, then `model-prove.mjs` `modelProve` on a kernel opened once), which is what the tab's kept toolchain worker does (`shell/toolchain.mjs` `keep`, `shell/toolchain-job.mjs` `warm`):
+
+| Run | Semantic snapshot | Proof | Theorems judged / remembered |
+|---|---|---|---|
+| Lean's kernel opened, once | | 3,030 ms | |
+| cold | 624 ms | 38 ms | 0 / 9 |
+| unchanged | 268 ms | 32 ms | 0 / 9 |
+| one edit | 302 ms | 22 ms | 0 / 9 |
+| the next edit | 290 ms | 19 ms | 0 / 9 |
+
 What this means:
-- **The proofs dominate an edit, not WebAssembly.** The model's semantic snapshot, which is all the live tier needs to make its guest, takes 0.3 s for the UI models. Proving takes the remaining 4.7 s, and the edit re-proves all 9 theorems, including those it cannot have touched.
-- **So rule 3 of the brief's section 6.0 takes its two-step form now.** The live projection runs as soon as the model elaborates, marked `unproved`, and becomes `proved` when its theorems pass.
-- **Edit to running UI under a second, and then near the 15 ms the LexLean sessions measured for a small model, needs two things not yet pinnable:**
-  - LexLean 0.5's kept `serve` process (issue 695);
-  - per-declaration proof (PR 692).
+- **Proof already costs only the delta.** Each theorem's verdict is kept under a Merkle key: the label of its statement and of every declaration it reaches (prism-code `vendor/kernel-path/lower.mjs:381`). The tab keeps these keys in the holospace's store (`toolchain.mjs` `knownKey`), so an edit judges only the theorems whose closure it changed. A text edit to a surface reaches no theorem, and it cost 19 to 22 ms of proof.
+- **The tab already keeps Lean's kernel and LexLean open** between jobs, so it does not pay the 3 s again.
+- **What is not yet delta is LexLean's snapshot.** It re-reads all 15 modules on each edit, 0.3 s here and 1.2 to 1.5 s for the runtime kernel's 32. Making it delta (only the changed module and what imports it) is LexLean's kept `serve` process on 0.5, measured by the LexLean sessions at about 15 ms for an edit to a small model. It is not yet pinnable (issue 695).
+- So the brief's section 6.0 rule 3 needs no two-step form for surfaces whose edits reach no theorem. Their verdicts are remembered, and the live projection waits only for the snapshot.
 
 ## Still missing from step 1a
 
