@@ -1,0 +1,167 @@
+\begin{lexlean}{Machine}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{machine.titles@1.0.0}
+\title{Native machine}
+\begin{semanticmodule}
+definition{name: engineEmulator, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: engineNative, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{
+  name: engineFor,
+  parameters: [app : Nat, hypervisor : Nat, allowed : Nat],
+  result: Nat,
+  body: (if (((app =? 1) && (hypervisor =? 1)) && (allowed =? 1)) then (engineNative) else (engineEmulator)),
+  executable: true
+}
+
+definition{name: stateAsleep, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: stateWaking, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: stateAwake, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: stateSleeping, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: eventWake, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: eventWoke, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: eventSleep, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: eventSlept, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: eventFailed, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{
+  name: lifecycleNext,
+  parameters: [state : Nat, event : Nat],
+  result: Nat,
+  body: (if ((state =? 0) && (event =? 0)) then (stateWaking) else (if ((state =? 1) && (event =? 1)) then (stateAwake) else (if ((state =? 1) && (event =? 4)) then (stateAsleep) else (if ((state =? 2) && (event =? 2)) then (stateSleeping) else (if ((state =? 3) && (event =? 3)) then (stateAsleep) else (if ((state =? 3) && (event =? 4)) then (stateAwake) else state)))))),
+  executable: true
+}
+
+definition{name: callWake, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: callSleep, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: callRun, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: callType, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: callConsole, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: callFiles, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: windowOwn, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: answerAllow, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: answerNoGrant, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: answerNotAwake, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: answerNotAsleep, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: answerBusy, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: answerUnknownCall, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{
+  name: callGranted,
+  parameters: [window : Nat, call : Nat],
+  result: Bool,
+  body: ((window =? 0) && (call <? 6)),
+  executable: true
+}
+
+definition{
+  name: callAnswer,
+  parameters: [window : Nat, state : Nat, call : Nat],
+  result: Nat,
+  body: (if (5 <? call) then (answerUnknownCall) else (if (not (window =? 0)) then (answerNoGrant) else (if (call =? 4) then (answerAllow) else (if (call =? 0) then (if (state =? 0) then (answerAllow) else (answerNotAsleep)) else (if (call =? 5) then (if ((state =? 0) || (state =? 2)) then (answerAllow) else (answerBusy)) else (if (state =? 2) then (answerAllow) else (answerNotAwake))))))),
+  executable: true
+}
+
+definition{name: egressAllow, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: egressNotNamed, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: egressPrivate, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: egressPort, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: egressInvalid, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{
+  name: privateV4,
+  parameters: [a : Nat, b : Nat, c : Nat],
+  result: Bool,
+  body: ((((((((((a =? 0) || (a =? 10)) || (a =? 127)) || ((a =? 100) && ((63 <? b) && (b <? 128)))) || ((a =? 169) && (b =? 254))) || ((a =? 172) && ((15 <? b) && (b <? 32)))) || ((a =? 192) && (b =? 168))) || ((a =? 192) && ((b =? 0) && ((c =? 0) || (c =? 2))))) || ((a =? 198) && ((b =? 18) || (b =? 19)))) || (223 <? a)),
+  executable: true
+}
+
+definition{
+  name: portAllowed,
+  parameters: [port : Nat],
+  result: Bool,
+  body: ((port =? 80) || (port =? 443)),
+  executable: true
+}
+
+definition{
+  name: egressV4,
+  parameters: [named : Nat, port : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  result: Nat,
+  body: (if ((((255 <? a) || (255 <? b)) || (255 <? c)) || (255 <? d)) then (egressInvalid) else (if (not (named =? 1)) then (egressNotNamed) else (if (privateV4 a b c) then (egressPrivate) else (if (portAllowed port) then (egressAllow) else (egressPort))))),
+  executable: true
+}
+
+definition{
+  name: globalV6,
+  parameters: [h0 : Nat, h1 : Nat],
+  result: Bool,
+  body: (((8191 <? h0) && (h0 <? 16384)) && ((not (h0 =? 8194)) && (not ((h0 =? 8193) && (h1 =? 3512))))),
+  executable: true
+}
+
+definition{
+  name: egressV6,
+  parameters: [named : Nat, port : Nat, h0 : Nat, h1 : Nat],
+  result: Nat,
+  body: (if ((65535 <? h0) || (65535 <? h1)) then (egressInvalid) else (if (not (named =? 1)) then (egressNotNamed) else (if (not (globalV6 h0 h1)) then (egressPrivate) else (if (portAllowed port) then (egressAllow) else (egressPort))))),
+  executable: true
+}
+
+definition{name: wordEngine, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: wordNext, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: wordCall, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: wordGrant, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: wordEgress4, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: wordEgress6, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: wordUnknown, parameters: [], result: Nat, body: 99, executable: true}
+
+definition{
+  name: boolNat,
+  parameters: [value : Bool],
+  result: Nat,
+  body: (if value then 1 else 0),
+  executable: true
+}
+
+definition{
+  name: machineDecide,
+  parameters: [word : Nat, p0 : Nat, p1 : Nat, p2 : Nat, p3 : Nat, p4 : Nat, p5 : Nat],
+  result: Nat,
+  body: (if (word =? 0) then (engineFor p0 p1 p2) else (if (word =? 1) then (lifecycleNext p0 p1) else (if (word =? 2) then (callAnswer p0 p1 p2) else (if (word =? 3) then (boolNat (callGranted p0 p1)) else (if (word =? 4) then (egressV4 p0 p1 p2 p3 p4 p5) else (if (word =? 5) then (egressV6 p0 p1 p2 p3) else (wordUnknown))))))),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
