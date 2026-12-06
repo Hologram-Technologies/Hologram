@@ -61,3 +61,19 @@ test("over the IDE channel: an ask is sent as an event and the run waits for ai.
   waiting = await answer(ctx, "ai.consent", [{ stream: 7, ids: [] }]);
   assert.equal(waiting, false, "nothing waits any more");
 });
+
+test("a toolchain verb that refuses on its error stream is answered with those words, not a bare status", async () => {
+  const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true });
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "verb-err" });
+  const exec = async (line) => (line.includes("vectors")
+    ? { status: 2, out: "", err: "prism-code: app1/app/.prism/build/app1.holo: no such file\n" }
+    : { status: 1, out: '{"schema":"prism/report/1","ok":false,"diagnostics":[]}', err: "warning: the lock was re-read\n" });
+  const t = agentTools({ kernels, branch, store, exec });
+  const [vectors] = await t.call([{ id: "v", name: "prism.vectors", input: { holo: "app1/app/.prism/build/app1.holo" } }], caller());
+  assert.equal(vectors.result.status, 2);
+  assert.match(vectors.result.output, /app1\.holo: no such file/, "the refusal says why");
+  const [check] = await t.call([{ id: "c", name: "prism.check", input: { dir: "app1" } }], caller());
+  assert.equal(check.result.report.ok, false);
+  assert.match(check.result.stderr, /the lock was re-read/, "beside a report, the error stream is given too");
+});

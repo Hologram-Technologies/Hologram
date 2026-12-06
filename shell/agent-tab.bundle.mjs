@@ -17477,7 +17477,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:1047f0dfbdfd5586ae94ebf6a10a10a23b793c2df8632356aaad7c1a6f14b0dc") ? "blake3:1047f0dfbdfd5586ae94ebf6a10a10a23b793c2df8632356aaad7c1a6f14b0dc" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528") ? "blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -26288,10 +26288,11 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       if (refused2) return { error: "notsupported", message: refused2 };
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(input).map(quote).join(" ");
-      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
+      const { status, out, err } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {
       });
       const text = typeof out === "string" ? out : dec28.decode(out ?? new Uint8Array());
+      const said2 = typeof err === "string" ? err : dec28.decode(err ?? new Uint8Array());
       let report = null;
       try {
         report = JSON.parse(text);
@@ -26300,9 +26301,9 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       const codes2 = [...new Set((report?.diagnostics ?? []).map((d) => d?.code).filter((code) => LEXLEAN_CODE.test(code ?? "")))];
       let explanations = null;
       if (codes2.length && name !== "lexlean_explain") {
-        const said2 = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
+        const said3 = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
         try {
-          explanations = JSON.parse(typeof said2?.out === "string" ? said2.out : dec28.decode(said2?.out ?? new Uint8Array())).explanations ?? null;
+          explanations = JSON.parse(typeof said3?.out === "string" ? said3.out : dec28.decode(said3?.out ?? new Uint8Array())).explanations ?? null;
         } catch {
         }
       }
@@ -26319,7 +26320,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
           }
         }
       }
-      return { status, ...report ? { report } : { output: text.slice(0, 65536) }, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
+      return { status, ...report ? { report } : { output: (text + said2).slice(0, 65536) }, ...report && said2.trim() ? { stderr: said2.slice(0, 8e3) } : {}, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
     }
     return { error: "no such tool" };
   }
