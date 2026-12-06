@@ -90,7 +90,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // What the page asked that failed, and what it logged as an error: kept for a diagnosis, never a failure itself
       // (a test server lacks files a site has, such as home/app.holo).
       const noise = [];
-      page.on("pageerror", (error) => errors.push(String(error)));
+      page.on("pageerror", (error) => { if (!(name === "webkit" && /Service Worker is disabled/.test(String(error)))) errors.push(String(error)); });
       page.on("response", (r) => { if (r.status() >= 400) noise.push(`${r.status()} ${r.request().method()} ${r.url().slice(0, 200)}`); });
       page.on("console", (m) => { if (m.type() === "error") noise.push(`console: ${m.text().slice(0, 300)} at ${m.location()?.url ?? "?"}`); });
       await context.route(`${SOURCE}*`, async (route) => {
@@ -229,7 +229,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const ideSaw = [];
       if (shared) {
         ide = await context.newPage();
-        ide.on("pageerror", (error) => errors.push(`ide: ${error}`));
+        // With the service worker blocked (WebKit, above), the page's own register() is refused as a SecurityError: that is the
+        // block, said, not a fault of the page.
+        const blocked = (error) => name === "webkit" && /Service Worker is disabled/.test(String(error));
+        ide.on("pageerror", (error) => { if (!blocked(error)) errors.push(`ide: ${error}`); });
         const i0 = Date.now();
         await ide.goto(`${url}space.html#app=${HOLO}&holo=./fixtures/holo-linux.holo&os=debian${OVERRIDE ? `&kappa=${encodeURIComponent(OVERRIDE)}` : ""}`);
         await ide.waitForFunction(() => window.holospace?.error || (window.holospace?.events ?? []).some((e) => e.type === "machine:ready"), null, { timeout: 300_000, polling: 100 });
