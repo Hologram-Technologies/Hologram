@@ -80,7 +80,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   test(`${name}: Q runs commands in Debian with their exit codes, is refused while the person holds the computer, and finds it as it was after a sleep and a reload`, { timeout: 1_800_000 }, async () => {
     const browser = await playwright[name].launch();
     try {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      // WebKit: once the page's service worker controls it, Playwright no longer routes the page's requests, even those
+      // the worker passes straight through (sw.js answers only its own origin's GETs). Q's model calls then went to the
+      // real API (401) instead of this test's stand-in, and Q stopped. The worker is kept out of WebKit's run; the
+      // journey does not rest on it.
+      const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, ...(name === "webkit" ? { serviceWorkers: "block" } : {}) });
       const page = await context.newPage();
       const errors = [];
       // What the page asked that failed, and what it logged as an error: kept for a diagnosis, never a failure itself
