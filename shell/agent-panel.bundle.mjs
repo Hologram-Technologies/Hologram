@@ -10815,9 +10815,12 @@ var SURFACES = Object.freeze({
     Object.freeze({ "id": "menu-changes", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "menu-changes-open", "parent": "menu-changes", "slot": "button", "text": "Changes", "variant": "ghost", "action": "panel open changes" }),
     Object.freeze({ "id": "menu-changes-keys", "parent": "menu-changes", "slot": "badge", "text": "Ctrl+Shift+D", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-web", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "menu-web-open", "parent": "menu-web", "slot": "button", "text": "Browser", "variant": "ghost", "action": "panel open web" }),
+    Object.freeze({ "id": "menu-web-keys", "parent": "menu-web", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
     Object.freeze({ "id": "menu-preview", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "menu-preview-open", "parent": "menu-preview", "slot": "button", "text": "Preview", "variant": "ghost", "action": "panel open preview" }),
-    Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+E", "variant": "ghost", "action": "" }),
     Object.freeze({ "id": "menu-file", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "menu-file-open", "parent": "menu-file", "slot": "button", "text": "Files", "variant": "ghost", "action": "panel open file" }),
     Object.freeze({ "id": "menu-file-keys", "parent": "menu-file", "slot": "badge", "text": "Ctrl+Shift+F", "variant": "ghost", "action": "" }),
@@ -10860,6 +10863,23 @@ var SURFACES = Object.freeze({
     Object.freeze({ "id": "session-outputs", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" }),
     Object.freeze({ "id": "session-tasks-head", "parent": "session", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
     Object.freeze({ "id": "session-tasks", "parent": "session", "slot": "region", "text": "", "variant": "", "action": "" })
+  ]),
+  AgentsSideSurface: Object.freeze([
+    Object.freeze({ "id": "side-body", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-icons", "parent": "side-body", "slot": "toolbar", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-hide", "parent": "side-icons", "slot": "button", "text": "Hide the sidebar", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-find", "parent": "side-icons", "slot": "button", "text": "Search chats, files and actions", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-spacer", "parent": "side-icons", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "side-back", "parent": "side-icons", "slot": "button", "text": "Back", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-forward", "parent": "side-icons", "slot": "button", "text": "Forward", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-rows", "parent": "side-body", "slot": "group", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "new-chat", "parent": "side-rows", "slot": "button", "text": "New chat", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-search", "parent": "side-rows", "slot": "button", "text": "Search", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "customize", "parent": "side-rows", "slot": "button", "text": "Customize", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "side-new-section", "parent": "side-rows", "slot": "button", "text": "New section", "variant": "ghost", "action": "" }),
+    Object.freeze({ "id": "agents-title", "parent": "side-body", "slot": "subheading", "text": "Agents", "variant": "", "action": "" }),
+    Object.freeze({ "id": "agents", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" }),
+    Object.freeze({ "id": "projects", "parent": "side-body", "slot": "region", "text": "", "variant": "", "action": "" })
   ]),
   AiSettingsSurface: Object.freeze([
     Object.freeze({ "id": "settings", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
@@ -11182,13 +11202,14 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
   const tell = (text) => {
     status.textContent = text;
   };
-  const save = async (next2, said) => {
+  let keeping = Promise.resolve();
+  const save = async (next2, said, { repaint = true } = {}) => {
     if (plugins) next2 = { ...next2, plugins: plugins.records().map((r) => ({ label: r.label, name: r.name, consent: true })) };
     try {
       await writeSettings(store, space, next2);
       settings = next2;
       tell(said);
-      paint();
+      if (repaint) paint();
     } catch (error) {
       tell(`Not saved: ${error?.message ?? error}`);
     }
@@ -11397,11 +11418,18 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     const answer = submit[event.target?.id];
     if (!answer) return;
     event.preventDefault();
-    answer();
+    keeping = keeping.then(() => answer()).catch(() => {
+    });
   });
   root.addEventListener("change", (event) => {
     if (event.target?.id === "agent-key-provider") $("agent-key-name")?.setAttribute("placeholder", event.target.value);
     if (event.target?.id === "agent-model-provider") offer();
+    const field2 = { "agent-privacy": "privacy", "agent-allowed": "allowed", "agent-run-mode": "runMode", "agent-self-improve": "selfImprove" }[event.target?.id];
+    if (field2) {
+      const chosen2 = field2 === "selfImprove" ? event.target.value === "on" : event.target.value;
+      keeping = keeping.then(() => save({ ...settings, [field2]: chosen2 }, "Saved.", { repaint: false })).catch(() => {
+      });
+    }
   });
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };

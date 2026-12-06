@@ -210,7 +210,26 @@ The broken-name rows were questioned by the LexLean session and checked again in
 
 Kept equals fresh, back to the original, and the same κ across engines all pass again, and every κ equals the first build's: the two builds give the same answers for the same files. The answer is still the whole 3.0 MB. Firefox is still about four times slower than the others on an edit with projection and is the one engine over the 1 s budget.
 
-What it shows. A kept LexLean answers an unchanged save in milliseconds in every engine, WebKit included: a worker did hold it there. The projection is uncertified Rust, 3.0 MB an answer, sent whole even when nothing changed (440 ms in Chromium), and Firefox is three times slower than the others. What it does not show: Lean's kernel proving anything, a certified projection, TypeScript or Python, or any of it inside Hologram's toolchain.
+A third build, with TypeScript and Python: `lexlean-multilang-ce03a00550.wasm` (SHA-256 `2171e8a9...ddbd3452`, checked here; commit `ce03a00550`; it has the kept check and prefix reuse, not kept answers). Its project is LexLean's own six-root production example (two modules, small), not MNIST, so its times are not comparable with the tables above. Ten edits of `src/Main.lex.tex`, medians.
+
+| | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Edit to checked | 23 ms | 66 ms | 27 ms |
+| Edit to projected TypeScript | 24 ms | 97 ms | 31 ms |
+| Edit to projected Python | 38 ms | 164 ms | 49 ms |
+| Edit to projected Rust | 32 ms | 141 ms | 45 ms |
+| Edit to all three at once (budget 1 s) | 51 ms, pass | 235 ms, pass | 67 ms, pass |
+| Edit that breaks a name, all three asked | 54 ms | 167 ms | 59 ms |
+| First save, all three | 0.6 s | 0.7 s | 3.6 s |
+| Memory, all three, after 10 edits | 118 MiB | 118 MiB | 118 MiB |
+
+Kept equals fresh, back to the original, and the same κ across the three engines pass for the check and for each of the four requests (TypeScript `blake3:eedabfd7...`, Python `blake3:5c108ff6...`).
+
+What is projected is the logic itself, not a wrapper. The model's `halvings` (a countdown in `Kernel`) comes out as a TypeScript function over `bigint` with a loop, a checked addition and an overflow result, and as the same function in Python; each root is a package of its language (`package.json` and `src/index.ts`; `pyproject.toml` and a module). Every answer says `"certified": false`. Not done here: running the projected TypeScript or Python against the model's own answers; the LexLean session reports that comparison from its side.
+
+This is the first evidence in a browser of gap 1's road: code in three languages, made again from the model in well under a second in every engine, the same bytes everywhere. It is uncertified, on an unmerged branch, on a small example, and outside Hologram.
+
+What the three builds show together. A kept LexLean answers an unchanged save in milliseconds in every engine, WebKit included: a worker did hold it there. The projection is uncertified, and on the large model its answer is 3.0 MB sent whole. Firefox is three to five times slower than the others throughout. What they do not show: Lean's kernel proving anything, a certified projection, or any of it inside Hologram's toolchain.
 
 ## 4. Fixed here
 

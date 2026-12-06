@@ -292,9 +292,12 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(input).map(quote).join(" ");
       // A verb run in its project folder leaves the shell where it was: the next call's paths are the workspace's.
-      const { status, out } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
+      const { status, out, err } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {});
       const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
+      // What the verb said on its error stream is part of its answer: a refusal that printed nothing on its output
+      // (a holo it could not read, a path that is not there) was a status with no words, and an agent had no next call.
+      const said = typeof err === "string" ? err : dec.decode(err ?? new Uint8Array());
       let report = null; try { report = JSON.parse(text); } catch { /* not --json */ }
       // A refusal that teaches: what LexLean's own `explain` says of each of its codes in the report, in this one
       // result, so an agent that has never seen LexLean does not need a second call to learn what a code means.
@@ -320,7 +323,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
           }
         }
       }
-      return { status, ...(report ? { report } : { output: text.slice(0, 65536) }), ...(places.length ? { places } : {}), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
+      return { status, ...(report ? { report } : { output: (text + said).slice(0, 65536) }), ...(report && said.trim() ? { stderr: said.slice(0, 8000) } : {}), ...(places.length ? { places } : {}), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
     }
     return { error: "no such tool" };
   }

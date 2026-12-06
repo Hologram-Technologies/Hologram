@@ -306,6 +306,25 @@
         el("button", { class: "btn primary", on: { click: () => vscode.postMessage({ type: "adopt", consent: true }) } }, "Keep skill")));
   }
 
+  // A finished answer's steps in one line, as Claude's desktop says them: "Read 2 files, edited 1 file, ran 3 commands".
+  // The window decides whether the steps fold under it (the home's chat does; the editor's panel shows them as cards).
+  const STEP_KIND = (name = "") => /^(read_file|list_files|search|codebase_search|knowledge_search|surface\.read|read_rule|diff|view_read)$/.test(name) ? "read"
+    : /^(write_file|edit_file|delete_file|surface\.patch|apply_patch)$/.test(name) ? "edit"
+    : /^(run_command|prism\.)/.test(name) ? "run" : "use";
+  function stepsLine(calls = []) {
+    const n = { read: new Set(), edit: new Set(), run: 0, use: 0, failed: 0 };
+    for (const c of calls) {
+      const k = STEP_KIND(c.name);
+      const what = c.input?.path ?? c.input?.name ?? c.id;
+      if (k === "read") n.read.add(what); else if (k === "edit") n.edit.add(what); else n[k] += 1;
+      if (c.answer !== "ok" || (c.result && typeof c.result.error === "string")) n.failed += 1;
+    }
+    const count = (x, one, many) => `${x === 1 ? "a" : x} ${x === 1 ? one : many}`;
+    const parts = [n.read.size && `read ${count(n.read.size, "file", "files")}`, n.edit.size && `edited ${count(n.edit.size, "file", "files")}`, n.run && `ran ${count(n.run, "command", "commands")}`, n.use && `used ${count(n.use, "tool", "tools")}`].filter(Boolean);
+    const line = parts.join(", ");
+    return `${line.charAt(0).toUpperCase()}${line.slice(1)}${n.failed ? `, ${n.failed} refused` : ""}`;
+  }
+  const stepsToggle = (m) => (m.calls?.length ? el("button", { class: "steps-toggle", "aria-expanded": String(m.open === true), on: { click: (event) => { m.open = m.open !== true; const msg = event.currentTarget.closest(".msg"); msg.dataset.steps = m.open ? "open" : "closed"; event.currentTarget.setAttribute("aria-expanded", String(m.open)); } } }, el("span", { text: stepsLine(m.calls) }), icon("chev")) : null);
   // The plain lines a host said of a run's steps: each one line, the last one moving while the run is under way.
   const saysOf = (m, moving = true) => (m.says?.length ? [el("div", { class: "says", role: "status" }, m.says.map((line, i) => el("div", { class: `say${moving && i === m.says.length - 1 ? " shimmer" : ""}`, text: line })))] : []);
   // A conversation the holospace kept (agent-session.mjs restore) comes back as it was: each chat a tab under its own
@@ -337,7 +356,7 @@
           !m.waits ? el("button", { class: "restore fork", title: "Continue from before this message in a chat of its own", on: { click: () => forkAt(state.thread.indexOf(m)) } }, icon("branch"), "Fork from here") : null,
           m.checkpoint != null ? el("button", { class: "restore", title: "Put the files back as they were before this message", on: { click: () => vscode.postMessage({ type: "restore", n: m.checkpoint }) } }, icon("restore"), "Restore checkpoint") : null));
       } else if (m.role === "assistant") {
-        thread.append(el("div", { class: "msg assistant" }, ...saysOf(m, false), ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding),
+        thread.append(el("div", { class: "msg assistant", "data-steps": m.open ? "open" : "closed" }, stepsToggle(m), ...saysOf(m, false), ...(m.calls ?? []).flatMap(toolCard), ...renderMarkdown(m.text), ...grounded(m.grounding),
           m === state.thread.filter((x) => x.role === "assistant").at(-1) && learnable(m.calls) && !state.skill ? el("button", { class: "restore", title: `Make what ${AGENT} just did a skill it can run again`, on: { click: () => vscode.postMessage({ type: "learn", model: state.model }) } }, icon("branch"), "Save as skill") : null));
       } else if (m.role === "thinking") {
         // Live progress: tool cards as they happen and the answer as it streams, until the final answer replaces it.
