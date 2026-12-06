@@ -385,23 +385,25 @@ The request-line codec stays host code, as the LexLean coordinator noted: "the 1
 
 ### 6.4 Hologram's desktop app: from Electron to Tauri
 
-**Recommendation: move to Tauri v2, in phases, behind the measurements in section 9 and decision T2.** The reasons, in order:
+**Decided by the owner, 2026-12-06: Hologram's desktop moves to Tauri v2.** The owner's words in the conversation that commissioned this brief: "lets proceed with Tauri, given its leaner than electron and Rust based." The executing session records the decision through Qortara's governance actions (`docs/qortara/governance-actions/`). This brief quotes the words and is not itself the approval.
+
+The reasons, in order:
 
 1. **It is the native host the vision needs.** A Tauri core is Rust. It links the certified `rust-std` crates directly, with no WebAssembly between the proof and the machine, and runs the live guests on wasmtime from the same bytes. Electron would put the same crates behind Node and a native addon, or run them as WebAssembly only.
 2. **It removes a hand-written judge.** `desktop/browser-views.cjs` re-types the BrowserViews judge in JavaScript and is held to it by regular expressions. In Tauri, the judge is the projected crate.
 3. **Size and memory.** Electron bundles Chromium and Node. Tauri uses the OS webview. Section 4.1 gives Tauri's published figures. Phase 0 measures Hologram's own installers.
 4. **Security posture.** Tauri's core enforces its access control list in Rust, before a command runs. That is where Hologram's decision should sit too.
 
-**The cost**, decision T2: the Browser pane's real Chromium with CDP.
+**The known cost: the Browser pane's real Chromium with CDP.**
 - On Windows, WebView2 exposes CDP. Keep the same hands: the ARIA snapshot through `Accessibility.getFullAXTree`, real input through `Input.dispatch*`.
 - On macOS and Linux, the system webview has no CDP. Q's hands come from a page agent injected into an isolated script world (WKWebView `WKContentWorld`; WebKitGTK script worlds), which reads the accessibility tree from the DOM and acts by dispatching events. Real OS-level input is not available there. `VERIFY` each API.
 - Tauri's multi-webview, needed for a view per Browser tab, is behind an unstable feature (section 4.1).
 
-**Decision gate T2.** Tauri replaces Electron only when one of these holds:
-- `shell/test/browser-views.test.mjs` and the hands tests pass on all three OSes; or
-- the owner accepts the reduced hands on macOS and Linux, shown side by side.
+**Cut-over.** Tauri becomes the desktop app when Phase 2's done-means pass. In the same or the next PR, `desktop/` and `.github/workflows/desktop.yml` are removed, and `desktop-tauri/` takes the name `desktop/`.
 
-Until then both desktop builds ship from CI, and Electron stays the default.
+Wherever Q's Browser hands are weaker (macOS and Linux, until a CDP-equivalent exists), the Browser pane says so on screen, and `docs/TAURI-GPUI.md` lists exactly what differs. Section 9's desktop numbers are recorded for both apps before Electron is removed, so the gain is measured, not assumed.
+
+Removing Electron from Hologram's own desktop does not touch `shell/electron/`. That shim runs other people's Electron apps in a tab, with no Electron binary, and stays.
 
 **One codebase with the browser build:**
 - The desktop window loads the same κ-pinned shell release, bundled as Tauri's `frontendDist`, served by Tauri's asset protocol and checked against the release root κ. The live site stays a fallback.
@@ -507,6 +509,7 @@ Each phase is one PR, or a few, merged only when every check is green. Each list
   - the DOM surface renderer's frame times on the five candidate dense surfaces, in Chromium, Firefox and WebKit;
   - kernel answer latency, cached and uncached;
   - the cost of making κ_live for the runtime kernel in the tab;
+  - the time `prism-code check` takes in the tab for a one-line edit to a surface model, split into parsing and elaboration versus proving theorems. This decides rule 3 in 6.0: if proving takes longer than the edit budget, the live projection runs as soon as the model elaborates, marked `unproved`, and becomes `proved` when the theorems pass;
   - the Electron app launch.
 - Done means: a table of medians and p95s from at least 20 runs per cell, the raw runs committed as JSON, and the machine named.
 
@@ -524,7 +527,30 @@ Each phase is one PR, or a few, merged only when every check is green. Each list
   - a differential gate shows the certified wasm, the certified native build (`cargo test` on the CI runner) and the current kernel guest equal on every vector, and on all 7,680 app requests and all 72 BrowserViews cases;
   - a planted defect is caught: a wrong answer in one projected crate, simulated by swapping the pin, is refused by the gate.
 
-**Phase 2: One grant.**
+**Phase 2: Tauri desktop, replacing Electron.**
+- Files:
+  - `desktop-tauri/` (new: `src-tauri/` with the core, commands, capabilities; frontend is the bundled shell release);
+  - `shell/host.mjs` (the one host interface; its Tauri implementation replaces `desktop/preload.cjs`'s `hologramBrowser` bridge);
+  - `.github/workflows/desktop-tauri.yml` (pinned actions, as `desktop.yml`).
+- The core links the certified crates from Phase 1 natively (as `mcp/shim` links its generated crate today; confirm with `prism-code check` that this link meets R6 before relying on it) and runs live guests on wasmtime. It has no hand-written judge.
+- Done means:
+  - installers for Windows, macOS and Linux built unsigned in CI;
+  - the same origin lock and permission set as `desktop/main.cjs`, shown by tests;
+  - the Browser pane on Windows through WebView2 and CDP, passing `browser-views` and the hands tests;
+  - macOS and Linux with the page-agent hands, their test results stated;
+  - section 9's desktop table filled for both apps.
+
+  Then the cut-over in 6.4: Electron's `desktop/` is removed.
+
+**Phase 3: Live projection in the tab.**
+- Files: `shell/projection.mjs` (new: make κ_live from a model edit, open, swap by κ, mark the tier), `shell/projection-worker.mjs`, tests in three engines.
+- Done means:
+  - editing a surface model in Hologram's editor shows the change in the running app within the frame budget in section 9, in all three engines;
+  - every answer carries its tier;
+  - a stale certified projection is refused with `projection.stale`;
+  - state survives a swap, checked by a test that edits a model mid-interaction.
+
+**Phase 4: One grant.**
 - Files:
   - `runtime/app/src/HolospaceAppfile.lex.tex` (deny roots), `HolospaceAppipc.lex.tex` (per-window channels), `HolospaceAppapi.lex.tex` (new Api names), `HolospaceAppReasons.lex.tex`;
   - `runtime/model/ids.toml`, `ledger.toml`;
@@ -538,29 +564,6 @@ Each phase is one PR, or a few, merged only when every check is green. Each list
   - `app_specs.py` holds dispatch plus words equal to the wide table on the enlarged request space;
   - the projections from Phase 1 are rebuilt and the differential gate passes;
   - two planted defects are caught: deny not taking precedence, and a window granted a channel its capability does not name.
-
-**Phase 3: Live projection in the tab.**
-- Files: `shell/projection.mjs` (new: make κ_live from a model edit, open, swap by κ, mark the tier), `shell/projection-worker.mjs`, tests in three engines.
-- Done means:
-  - editing a surface model in Hologram's editor shows the change in the running app within the frame budget in section 9, in all three engines;
-  - every answer carries its tier;
-  - a stale certified projection is refused with `projection.stale`;
-  - state survives a swap, checked by a test that edits a model mid-interaction.
-
-**Phase 4: Tauri desktop beside Electron.**
-- Files:
-  - `desktop-tauri/` (new: `src-tauri/` with the core, commands, capabilities; frontend is the bundled shell release);
-  - `shell/host.mjs` (the one host interface; `desktop/preload.cjs`'s bridge becomes its Electron implementation);
-  - `.github/workflows/desktop-tauri.yml` (pinned actions, as `desktop.yml`).
-- The core links the certified crates from Phase 1 natively and runs live guests on wasmtime. It has no hand-written judge.
-- Done means:
-  - installers for Windows, macOS and Linux built unsigned in CI;
-  - the same origin lock and permission set as `desktop/main.cjs`, shown by tests;
-  - the Browser pane on Windows through WebView2 and CDP, passing `browser-views` and the hands tests;
-  - macOS and Linux with the page-agent hands, their test results stated;
-  - section 9's desktop table filled for both apps.
-
-  The owner then decides T2.
 
 **Phase 5: GPU surfaces.**
 - Files: `render/` (Rust crate, wasm32 and native), `shell/render-worker.mjs`, `ui/app/src/*Surface.lex.tex` (a `render` field on the surfaces Phase 0 named), the accessibility mirror in `shell/surface-render.mjs`.
@@ -647,7 +650,7 @@ How measurement is done:
 | ID | Decision | Proposed |
 |---|---|---|
 | T1 | May a live (tested, not certified) projection decide effects outside the tab? | No. Live decides in the tab only; native effects need certified |
-| T2 | Replace Electron with Tauri when the Browser pane's hands are weaker on macOS and Linux | Replace when Phase 4's numbers are better and either hands parity is shown or the owner accepts the side-by-side |
+| T2 | Electron or Tauri for the desktop | **Decided 2026-12-06: Tauri** (6.4). Still open: whether the macOS and Linux Browser hands are good enough, or a CDP-capable engine is added there later |
 | T3 | Depend on GPUI (`gpui_web` in the tab, GPUI windows natively) instead of Hologram's own `render/` crate | Not while unpublished (R6). When published, measure both on Phase 5's numbers and choose the faster and smaller |
 | T7 | Change the order of the ladder in Phase 7 | The order given, lowest risk first |
 | T4 | Move holospace's LexLean projects from project/1 to project/2 (needed past 0.4.3) | When 0.5 is pinnable (issue 695), as its own PR |
@@ -658,7 +661,7 @@ How measurement is done:
 
 - **LexLean coordinator** (session `local_7676b85d-90a3-4184-99e2-e0afed85962e`). Its answers of 2026-12-06 are folded into 4.3 and 6.3. Ask it before relying on: `production build` at 0.4.3, issue 694 limits for the app words' literals, 0.5 `serve` pinning, and whether a direct model-to-Wasm LexLean target is ever planned (a maintainer decision; none today).
 - **prism-code.** The live path depends on `encodeProgram` and `linkGuest` staying public. Ask PrismPM before relying on them from the shell. If they are internal, request them as a public API (`prism-code/browser`).
-- **The Electron shim** (`shell/electron/`). Phase 2 changes `decide.mjs` under it. Coordinate with whoever owns it at the time.
+- **The Electron shim** (`shell/electron/`). Phase 4 changes `decide.mjs` under it. Coordinate with whoever owns it at the time.
 
 ## 14. Done
 
