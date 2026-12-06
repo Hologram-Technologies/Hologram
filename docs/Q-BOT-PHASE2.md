@@ -5,8 +5,8 @@ Written 2026-12-05 and 06. Executes Phase 2 of `docs/prompts/Q-BOT-PROMPT.md`, b
 
 ## 0. Read this first: what does not meet the bar
 
-- **Sleeping is slow: 392 to 456 s** (Chromium, two fresh runs). 151 s fetches the disk blocks the guest never read
-  (76 packs, about 300 MB, once per browser) and 210 to 277 s is the emulator's own suspend. The person never waits on
+- **Sleeping is slow: 177 s in Firefox, 387 s in Chromium, 866 s in WebKit.** About 152 s fetches the disk blocks the guest never read
+  (76 packs, about 300 MB, once per browser) and 20 s (Firefox) to 705 s (WebKit) is the emulator's own suspend. The person never waits on
   it (it runs in the background after two idle minutes, and the screen says that closing the tab then keeps the machine
   as it was at its last sleep), but against "fast" it is a miss. The cause is in hologram-compute; the issue text is in
   section 6.
@@ -83,42 +83,45 @@ came from the network or the store.
 Machine: AMD Ryzen AI Max 390, 28 GB, Windows 11 Home; Chromium 141.0.7390.37, Firefox 142.0.1, WebKit 26.0
 (Playwright 1.56.1). Debian from the owner's Storj folder over the owner's network. One run each unless said.
 
-The acceptance journey, `test/q-computer.browser.test.mjs`, one run per engine (`MEASURED` lines):
+The acceptance journey, `test/q-computer.browser.test.mjs`, on the branch after merging main (`e7526e8`), one run per
+engine (`MEASURED` lines), the IPFS gateways unreachable throughout:
 
 | Measure | Chromium | Firefox | WebKit |
 | --- | --- | --- | --- |
-| Journey passes (grant refused then given, exit code, script, take-over refused, hand back, sleep, reload, wake as it was) | yes | yes | WEBKIT_PASS |
-| Wake from the published machine to a shell Q can use | 37.8 s | 41.2 s | WEBKIT_WAKE |
-| First command, including that wake | 60.0 s | 66.1 s | |
-| First command alone (it starts the runner) | 22.0 s | 24.5 s | |
-| A later command (a script) | 3.1 s | 7.9 s | |
-| Take-over to Q refused (press to the hold word's answer) | 23 ms (kernel 0.4 ms) | 29 ms (kernel 1 ms) | |
-| Store backing | OPFS | OPFS | IndexedDB |
-| Sleep, all of it | 462 s | 175 s | |
-| of which fetching unread disk blocks (76 packs, once per browser) | 155 s | 151 s | |
-| of which the emulator's suspend | 286 s | 21 s | |
-| Pieces named by the sleep / new ones stored | 108,796 / 1,186 | 108,796 / 1,181 | |
-| Wake from the person's sleep after a reload, to a shell | 11.5 s | 9.3 s | |
-| Pieces fetched again on that wake | 0 | 0 | |
-| Bytes fetched on that wake (records, manifests, indexes; no piece) | 11.7 MB | 11.7 MB | |
-| Stored in the browser for the machine | 110,000 pieces, 450 MB, and a 4.3 MB manifest | the same | |
-| Requests to the IPFS gateways (unreachable in the test) | 0 | 0 | |
-| Requests from Q's home to anything but the site, the machine's labelled objects and the model | 0 | 0 | |
+| Journey passes (grant refused then given, exit code, script, take-over refused, hand back, sleep, reload, wake as it was) | yes | yes | yes |
+| Wake from the published machine to a shell Q can use | 39.6 s | 38.6 s | 39.6 s |
+| First command, including that wake | 63.3 s | 65.4 s | 65.4 s |
+| First command alone (it starts the runner) | 23.5 s | 26.4 s | 25.2 s |
+| A later command (a script) | 3.2 s | 7.3 s | 6.5 s |
+| Take-over to Q refused (press to the hold word's answer) | 12 ms (kernel 0.2 ms) | 25 ms (kernel 1 ms) | 26 ms (kernel under 1 ms) |
+| Store backing | OPFS | OPFS | IndexedDB (no OPFS for a worker here) |
+| Sleep, all of it | 387 s | 177 s | 866 s |
+| of which fetching unread disk blocks (76 packs, once per browser) | 151 s | 153 s | 152 s |
+| of which the emulator's suspend | 218 s | 20 s | 705 s |
+| Pieces named by the sleep / new ones stored | 108,796 / 1,184 | 108,795 / 1,182 | 108,796 / 1,176 |
+| Wake from the person's sleep after a reload, to a shell | 10.2 s | 9.1 s | 9.0 s |
+| Pieces fetched again on that wake | 0 | 0 | 0 |
+| Bytes fetched on that wake (records, manifests, indexes; no piece) | 11.7 MB | 11.7 MB | 11.7 MB |
+| Stored in the browser for the machine | 110,000 pieces, 450 MB, and a 4.3 MB manifest | the same | the same |
+| Requests to the IPFS gateways | 0 | 0 | 0 |
+| Requests from Q's home to anything but the site, the machine's labelled objects and the model | 0 | 0 | 0 |
 
-Chromium's suspend is 14 times Firefox's: it reads the store back one 4 KiB synchronous OPFS read per disk block (about
-77,000). A read-ahead of 256 pieces was tried and crashed the page; it was taken out.
+The emulator's suspend reads every disk block back through the store, one synchronous ask each (about 77,000): Firefox
+answers from OPFS in 20 s, Chromium in 218 s, and WebKit, whose IndexedDB store has read the machine into memory first,
+in 705 s. A read-ahead of 256 pieces in Chromium crashed the page and was taken out. The fix that removes all of it is
+the emulator's (section 6).
 
 Against section 7.5 (provisional budgets, B7):
 
 | Budget | Target (Chromium / Firefox / WebKit) | Measured | Met |
 | --- | --- | --- | --- |
-| Wake a suspended machine to a prompt Q can use | 5 / 15 / 15 s | 11.5 / 9.3 / WEBKIT_WAKE2 s from the person's sleep | Firefox yes; Chromium no |
+| Wake a suspended machine to a prompt Q can use | 5 / 15 / 15 s | 10.2 / 9.1 / 9.0 s from the person's sleep | Firefox and WebKit yes; Chromium no |
 | First visit, bytes before a prompt | 60 MB | not measured by this test (Phase 0: 55 MB on `space.html`'s path) | not verified |
 | Key press to echo | 30 / 60 / 60 ms | not measured by this test (Phase 0: 6.5 / 23 / 16 ms) | not verified |
 | Tab memory at peak | 1.5 / 1.5 / 1.2 GB | not measured by this test (Phase 0: 2.3 GB Chromium, 4.7 GB WebKit) | not verified |
 | Stored per machine after a second sleep | under 1 GB | 450 MB plus 4.3 MB | yes |
 
-The cold wake (37.8 and 41.2 s) is far from Phase 0's 9.0 s for `space.html`'s path; the runner's first start is part
+The cold wake (38.6 to 39.6 s) is far from Phase 0's 9.0 s for `space.html`'s path; the runner's first start is part
 of it (section 5).
 
 ## 5. Not done, and why
@@ -144,8 +147,10 @@ of it (section 5).
   from the person's sleep took 6.0 s with no piece fetched, against 30 to 100 demand fetches of 0.3 to 1.6 s each.
   Moving to kappa-registry is then an export (packs as κ blobs and an OCI manifest at push time), not built; the
   registry refuses a browser's push today. The owner has not decided.
-- **WebKit**: Playwright's WebKit 26.0 on Windows has no private file system for a worker; the pieces go to IndexedDB
-  there. What real Safari has is probed by `test/safari.mac.test.mjs` on the macOS CI job (`SAFARI-STORAGE` line).
+- **WebKit** (Playwright's WebKit 26.0 on Windows) has no private file system for a worker, so its pieces go to
+  IndexedDB, which answers only asynchronously: before a wake or a sleep it reads the machine's pieces into memory
+  (about 450 MB), so the emulator's synchronous asks never go to the network. It passes the journey; the memory it costs
+  was not measured. What real Safari has is probed by `test/safari.mac.test.mjs` on the macOS CI job (`SAFARI-STORAGE` line).
 - **The desktop** (`debian-desktop`) is not wired as Q's computer, and its first minutes are not recorded into its
   packs: both need the image rebuilt. `machine.look` and `machine.input` are tested only on the console.
 - **Guest RAM by `Kernel.Profile`**: not wired; the machine's RAM is its published 1 GiB.
