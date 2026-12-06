@@ -370,6 +370,51 @@ console.log(r, als.getStore());
 setTimeout(() => { console.log(seen.sort().join(" ")); }, 30);
 `,
   },
+  // esbuild's wasm_exec_node.js replaces performance and crypto with ones made of process.hrtime and node:crypto:
+  // those must not call the globals back.
+  "process.hrtime and node:crypto never call back a program's own performance and crypto": {
+    "main.js": `
+const nodeCrypto = require("crypto");
+globalThis.performance = { now() { const [s, ns] = process.hrtime(); return s * 1000 + ns / 1e6; } };
+globalThis.crypto = { getRandomValues(b) { nodeCrypto.randomFillSync(b); return b; } };
+console.log("wasm_exec globals", typeof performance.now(), crypto.getRandomValues(new Uint8Array(4)).length, nodeCrypto.randomBytes(3).length, typeof process.uptime(), typeof nodeCrypto.randomUUID());
+`,
+  },
+  // undici (Node 22.21's, under Vite 7 and Qwik) marks its web objects with markAsUncloneable when it loads.
+  "worker_threads: markAsUncloneable refused by postMessage wherever it sits; once; closing one end closes both": {
+    "main.js": `
+const { markAsUncloneable, MessageChannel } = require("worker_threads");
+const marked = { a: 1 };
+markAsUncloneable(marked);
+const { port1, port2 } = new MessageChannel();
+for (const value of [marked, { inside: [marked] }]) { try { port1.postMessage(value); console.log("sent"); } catch (e) { console.log("refused", e.name, e instanceof DOMException); } }
+port2.once("message", (m) => {
+  console.log("got", JSON.stringify(m));
+  port1.close();
+  const other = new MessageChannel();
+  other.port2.on("message", () => {});
+  other.port2.on("close", () => console.log("closing one end closes the other"));
+  other.port1.close();
+});
+port1.postMessage({ plain: true });
+`,
+  },
+  // Qwik's dev server builds its address policy with net.BlockList.
+  "net.BlockList and SocketAddress, as Node's": {
+    "main.js": `
+const { BlockList, SocketAddress } = require("net");
+const b = new BlockList();
+b.addAddress("123.123.123.123");
+b.addRange("10.0.0.1", "10.0.0.10");
+b.addSubnet("8592:757c:efae:4e45::", 64, "ipv6");
+b.addSubnet("192.168.0.0", 16);
+for (const [a, t] of [["123.123.123.123"], ["10.0.0.3"], ["10.0.0.11"], ["222.111.111.222"], ["8592:757c:efae:4e45:f::", "ipv6"], ["8592:757c:efae:4f45::f", "ipv6"], ["::ffff:7b7b:7b7b", "ipv6"], ["::ffff:123.123.123.123", "ipv6"], ["192.168.5.5"]]) console.log(a, b.check(a, t));
+console.log(b.rules);
+const s = new SocketAddress({ address: "::1", port: 8080, family: "ipv6" });
+console.log(s.address, s.port, s.family, b.check(new SocketAddress({ address: "10.0.0.2" })), BlockList.isBlockList(b));
+try { b.addAddress("1.2.3.4", "ipv5"); } catch (e) { console.log(e.code); }
+`,
+  },
   // What Next.js's dev server met: Node's CommonJS hooks (a wrapped require.extensions handler, a new extension, an
   // alias in Module._resolveFilename, a module made from a string with _compile), the deprecated constants module,
   // and fs.writev (tar falls back to process.binding without it).

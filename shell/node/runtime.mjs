@@ -26,7 +26,10 @@ const enc = new TextEncoder();
 
 // The engine's own timers and microtask queue, taken before the program's globals replace them: the runtime's
 // internals use these, and the program's tracked versions are built on them.
-const native = { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis), setInterval: globalThis.setInterval.bind(globalThis), clearInterval: globalThis.clearInterval.bind(globalThis), queueMicrotask: globalThis.queueMicrotask.bind(globalThis) };
+const native = { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis), setInterval: globalThis.setInterval.bind(globalThis), clearInterval: globalThis.clearInterval.bind(globalThis), queueMicrotask: globalThis.queueMicrotask.bind(globalThis),
+  // The engine's clock, taken before any program runs: a package that defines performance.now by process.hrtime (Go's
+  // wasm_exec.js, under esbuild-wasm, does when it finds none it likes) must not be asked back by it, or each calls the other.
+  now: globalThis.performance.now.bind(globalThis.performance) };
 
 class Exit extends Error { constructor(code) { super(`process.exit(${code})`); this.exitCode = code; } }
 
@@ -134,8 +137,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     exit(code) { if (code !== undefined) process.exitCode = Number(code); throw new Exit(process.exitCode ?? 0); },
     abort() { throw new Exit(134); },
     nextTick: (fn, ...args) => { const f = bindContext(fn); native.queueMicrotask(() => guard(() => f(...args))); },
-    hrtime: Object.assign((prev) => { const t = performance.now(); const s = Math.floor(t / 1000), ns = Math.floor((t % 1000) * 1e6); if (!prev) return [s, ns]; let ds = s - prev[0], dn = ns - prev[1]; if (dn < 0) { ds -= 1; dn += 1e9; } return [ds, dn]; }, { bigint: () => BigInt(Math.floor(performance.now() * 1e6)) }),
-    uptime: () => performance.now() / 1000,
+    hrtime: Object.assign((prev) => { const t = native.now(); const s = Math.floor(t / 1000), ns = Math.floor((t % 1000) * 1e6); if (!prev) return [s, ns]; let ds = s - prev[0], dn = ns - prev[1]; if (dn < 0) { ds -= 1; dn += 1e9; } return [ds, dn]; }, { bigint: () => BigInt(Math.floor(native.now() * 1e6)) }),
+    uptime: () => native.now() / 1000,
     memoryUsage: Object.assign(() => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 }), { rss: () => 0 }),
     cpuUsage: () => ({ user: 0, system: 0 }),
     umask: () => 0o22, getuid: () => 1000, getgid: () => 1000, geteuid: () => 1000, getegid: () => 1000,
@@ -220,9 +223,9 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     assert: (ok, ...args) => { if (!ok) line(2)(`Assertion failed${args.length ? `: ${util().format(...args)}` : ""}`); },
     count: (label = "default") => { counts.set(label, (counts.get(label) ?? 0) + 1); line(1)(`${label}: ${counts.get(label)}`); },
     countReset: (label = "default") => counts.delete(label),
-    time: (label = "default") => clocks.set(label, performance.now()),
-    timeEnd: (label = "default") => { const t = clocks.get(label); clocks.delete(label); if (t !== undefined) line(1)(`${label}: ${(performance.now() - t).toFixed(3)}ms`); },
-    timeLog: (label = "default", ...args) => { const t = clocks.get(label); if (t !== undefined) line(1)(`${label}: ${(performance.now() - t).toFixed(3)}ms`, ...args); },
+    time: (label = "default") => clocks.set(label, native.now()),
+    timeEnd: (label = "default") => { const t = clocks.get(label); clocks.delete(label); if (t !== undefined) line(1)(`${label}: ${(native.now() - t).toFixed(3)}ms`); },
+    timeLog: (label = "default", ...args) => { const t = clocks.get(label); if (t !== undefined) line(1)(`${label}: ${(native.now() - t).toFixed(3)}ms`, ...args); },
     group: (...args) => { if (args.length) line(1)(...args); indent += "  "; },
     groupEnd: () => { indent = indent.slice(2); },
     table: (data) => line(1)(util().inspect(data)),

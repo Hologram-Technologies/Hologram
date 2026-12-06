@@ -208,6 +208,40 @@ export function netModule({ EventEmitter, stream, Buffer, transport, keepAlive, 
     [Symbol.asyncDispose]() { return new Promise((resolve) => (this._listening ? this.close(() => resolve()) : resolve())); }
   }
 
+  // BlockList and SocketAddress, as Node's: rules over IPv4 and IPv6 addresses, ranges and subnets, checked by address.
+  // An IPv4 address checked as IPv6 (::ffff:a.b.c.d) matches IPv4 rules, as Node's does.
+  const familyOf = (type) => { const t = String(type ?? "ipv4").toLowerCase(); if (t !== "ipv4" && t !== "ipv6") throw Object.assign(new TypeError(`The argument 'type' must be one of: 'ipv4', 'ipv6'. Received '${type}'`), { code: "ERR_INVALID_ARG_VALUE" }); return t; };
+  const v4 = (s) => String(s).split(".").reduce((n, part) => (n << 8n) | BigInt(Number(part)), 0n);
+  const v6 = (s) => {
+    s = String(s).replace(/^\[|\]$/g, "");
+    const tail = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+    if (tail) { const n = v4(tail[1]); s = `${s.slice(0, tail.index)}${(n >> 16n).toString(16)}:${(n & 0xffffn).toString(16)}`; }
+    const [head, rest] = s.includes("::") ? s.split("::") : [s, null];
+    const a = head ? head.split(":") : [], b = rest === null ? [] : rest ? rest.split(":") : [];
+    const words = rest === null ? a : [...a, ...Array(8 - a.length - b.length).fill("0"), ...b];
+    return words.reduce((n, w) => (n << 16n) | BigInt(parseInt(w || "0", 16)), 0n);
+  };
+  const valueOf = (address, family) => (family === "ipv4" ? v4(address) : v6(address));
+  const mapped = (n) => (n >> 32n === 0xffffn ? n & 0xffffffffn : null);
+  class BlockList {
+    #rules = [];
+    addAddress(address, type) { const family = address instanceof SocketAddress ? address.family : familyOf(type); const a = address instanceof SocketAddress ? address.address : address; const n = valueOf(a, family); this.#rules.push({ family, from: n, to: n, text: `Address: ${family === "ipv4" ? "IPv4" : "IPv6"} ${a}` }); }
+    addRange(start, end, type) { const family = familyOf(type); const from = valueOf(start, family), to = valueOf(end, family); if (from > to) throw Object.assign(new RangeError('The value of "start" is out of range. It must be <= "end" (here: ' + end + "). Received " + start), { code: "ERR_OUT_OF_RANGE" }); this.#rules.push({ family, from, to, text: `Range: ${family === "ipv4" ? "IPv4" : "IPv6"} ${start}-${end}` }); }
+    addSubnet(net, prefix, type) { const family = familyOf(type); const bits = family === "ipv4" ? 32n : 128n; const p = BigInt(prefix); const base = valueOf(net, family); const mask = ((1n << bits) - 1n) ^ ((1n << (bits - p)) - 1n); this.#rules.push({ family, from: base & mask, to: (base & mask) | ((1n << (bits - p)) - 1n), text: `Subnet: ${family === "ipv4" ? "IPv4" : "IPv6"} ${net}/${prefix}` }); }
+    check(address, type) {
+      const family = address instanceof SocketAddress ? address.family : familyOf(type);
+      const n = valueOf(address instanceof SocketAddress ? address.address : address, family);
+      const as4 = family === "ipv6" ? mapped(n) : null;
+      return this.#rules.some((r) => (r.family === family && n >= r.from && n <= r.to) || (as4 !== null && r.family === "ipv4" && as4 >= r.from && as4 <= r.to));
+    }
+    get rules() { return this.#rules.map((r) => r.text).reverse(); }
+    static isBlockList(value) { return value instanceof BlockList; }
+  }
+  class SocketAddress {
+    constructor({ address, port = 0, family = "ipv4", flowlabel = 0 } = {}) { this.family = familyOf(family); this.address = address ?? (this.family === "ipv4" ? "127.0.0.1" : "::"); this.port = Number(port); this.flowlabel = Number(flowlabel); }
+    static parse(input) { try { const u = new URL(`http://${input}`); const host = u.hostname.replace(/^\[|\]$/g, ""); return new SocketAddress({ address: host, port: u.port ? Number(u.port) : 0, family: host.includes(":") ? "ipv6" : "ipv4" }); } catch { return undefined; } }
+  }
+
   const createServer = (options, listener) => new Server(options, listener);
   const connect = (...args) => {
     const [options] = connectArgs(args);
@@ -216,7 +250,7 @@ export function netModule({ EventEmitter, stream, Buffer, transport, keepAlive, 
     return socket.connect(...args);
   };
   return {
-    Socket, Stream: Socket, Server, createServer, connect, createConnection: connect, isIP, isIPv4, isIPv6,
+    Socket, Stream: Socket, Server, BlockList, SocketAddress, createServer, connect, createConnection: connect, isIP, isIPv4, isIPv6,
     getDefaultAutoSelectFamily: () => true, setDefaultAutoSelectFamily() {}, getDefaultAutoSelectFamilyAttemptTimeout: () => 250, setDefaultAutoSelectFamilyAttemptTimeout() {},
   };
 }

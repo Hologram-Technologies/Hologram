@@ -20,6 +20,9 @@ import { workerThreadsModule } from "./worker-threads.mjs";
 import { md5Hex, sha512Hex } from "./digests.mjs";
 import { cpSync, cryptoExtras, parseArgs } from "./extras.mjs";
 import { bind as bindContext, current as currentContext, enter as enterContext, leave as leaveContext, whenSettled } from "./async-context.mjs";
+// The engine's crypto, taken when this module loads, before any program runs: a package that replaces globalThis.crypto
+// with one made of node:crypto (esbuild's wasm_exec_node.js: getRandomValues by randomFillSync) must not be asked back.
+const engineCrypto = globalThis.crypto;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -516,19 +519,19 @@ function cryptoModule(buffer) {
   const hashes = { sha256: (b) => sha256HexSync(b), sha512: (b) => sha512Hex(b), blake3: (b) => blake3Hex(b), sha1: (b) => sha1Hex(b), md5: (b) => md5Hex(b) };
   const cryptoApi = {
     // getRandomValues fills at most 65536 bytes a call.
-    randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) crypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
+    randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) engineCrypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
     // Fill a buffer (or a part of it) with random bytes, as Node's; getRandomValues takes at most 65536 a call.
     randomFillSync(view, offset = 0, size) {
       const bytes = new Uint8Array(view.buffer ?? view, view.byteOffset ?? 0, view.byteLength);
       const end = size === undefined ? bytes.length : offset + size;
       if (offset < 0 || end > bytes.length) throw Object.assign(new RangeError(`The value of "offset + size" is out of range. It must be <= ${bytes.length}. Received ${end}`), { code: "ERR_OUT_OF_RANGE" });
-      for (let at = offset; at < end; at += 65536) crypto.getRandomValues(bytes.subarray(at, Math.min(end, at + 65536)));
+      for (let at = offset; at < end; at += 65536) engineCrypto.getRandomValues(bytes.subarray(at, Math.min(end, at + 65536)));
       return view;
     },
     randomFill(view, offset, size, cb) { if (typeof offset === "function") [cb, offset, size] = [offset, 0, undefined]; else if (typeof size === "function") [cb, size] = [size, undefined]; try { cryptoApi.randomFillSync(view, offset, size); queueMicrotask(() => cb(null, view)); } catch (e) { queueMicrotask(() => cb(e)); } },
-    randomUUID: () => crypto.randomUUID(),
-    getRandomValues: (a) => crypto.getRandomValues(a),
-    randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
+    randomUUID: () => engineCrypto.randomUUID(),
+    getRandomValues: (a) => engineCrypto.getRandomValues(a),
+    randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((engineCrypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
     createHash(name) {
       const algorithm = String(name).toLowerCase();
       if (!hashes[algorithm]) throw Object.assign(new Error(`Digest method not supported here: ${name} (sha256, sha512, sha1, md5 and blake3 are)`), { code: "ERR_CRYPTO_INVALID_DIGEST" });
@@ -544,7 +547,7 @@ function cryptoModule(buffer) {
     getHashes: () => Object.keys(hashes),
     // HMAC over these hashes (block 64 bytes each), timingSafeEqual, and key objects named but refused (extras.mjs).
     ...cryptoExtras({ Buffer: buffer.Buffer, createHash: (name) => cryptoApi.createHash(name), blockSizes: { sha256: 64, sha512: 128, sha1: 64, md5: 64, blake3: 64 } }),
-    webcrypto: globalThis.crypto, subtle: globalThis.crypto?.subtle,
+    webcrypto: engineCrypto, subtle: engineCrypto?.subtle,
   };
   return cryptoApi;
 }
