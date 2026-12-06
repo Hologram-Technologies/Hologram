@@ -196,7 +196,7 @@
   {
    "name": "runtime",
    "holo": "kernels/holospace-runtime-kernel.holo",
-   "blake3": "blake3:f667663056ccfd4cf220b48a4896bbe503b8fc1fc15237a434678f41996c220e",
+   "blake3": "blake3:10c4ee3a87c1450d69ff10d6814988d320d794315067f476607325cace909223",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -208,6 +208,81 @@
      "name": "Foundation.View.Text.V1.Model",
      "kappa": "blake3:a870f56453e1f7c8d8906586bc5ab41e8a571f837ec1c3ebf05827e42c19b23b",
      "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
+    },
+    {
+     "name": "HolospaceAppReasons",
+     "kappa": "blake3:253bed564b95127c6aafd3adf3ad6b27a224643ef7280998783122c92c7366dd",
+     "linked": "blake3:e9ef04d777ef4892b845966e3e69cbc1f975d730d329001a133343ba3eb73848"
+    },
+    {
+     "name": "HolospaceAppapi",
+     "kappa": "blake3:5bc1d9bd908137fd016b1b6d5b5461e7e2255f40d024b88408cf5b822fe5c679",
+     "linked": "blake3:68f9c899399b159fc6ca9863d7dd5edd407d05f3275ae531b7212089924ae7f2"
+    },
+    {
+     "name": "HolospaceAppapiProofs",
+     "kappa": "blake3:e82f5e570bd5abd47526d31e85156a8484c7908b58538ba9414d518058117005",
+     "linked": "blake3:263ea4c983243667b6fc22fa70dd20c08e5ae91706d55266d3a0c630099b0cf0"
+    },
+    {
+     "name": "HolospaceAppdialog",
+     "kappa": "blake3:0f90918395a2371598137810e09531fe6b630431241662e6c432028abb5be386",
+     "linked": "blake3:8ee43b654b4daf28e543e5823d163a7c58aecf966669c861dad17c7e90f66238"
+    },
+    {
+     "name": "HolospaceAppdialogProofs",
+     "kappa": "blake3:ba74d47979e40ab1a8a1ed9a2b3455a54a284291af38e7d65c186c3af9137b56",
+     "linked": "blake3:b5fbce84d8e76679f7f0e0dc4892d3ba446dbe13b3b430f494954e364b4e2942"
+    },
+    {
+     "name": "HolospaceAppexternal",
+     "kappa": "blake3:6626299b4ed45b94a2320fa15092d46f46c5ea69bf628d957a9481d58822a4f7",
+     "linked": "blake3:eb8051c565946fe0bc99282f70dcf87a21e007093746309f4ffe0565ff18ce29"
+    },
+    {
+     "name": "HolospaceAppexternalProofs",
+     "kappa": "blake3:a0e771041592b8b550ccf473e9951269b50b7c397c24863e16b186ba1c0456b4",
+     "linked": "blake3:d855543196aca4314d898a768d61e7732a5f5068c65e15aead727db36186e263"
+    },
+    {
+     "name": "HolospaceAppfetch",
+     "kappa": "blake3:3e8ed809853b63955ce64b1f36bf7019a48e94c8754e13407a322a637881831b",
+     "linked": "blake3:c1a69af66edbcceb281aef72a0c74893eea4036725faa8547703033efdb28352"
+    },
+    {
+     "name": "HolospaceAppfetchProofs",
+     "kappa": "blake3:9b18814cf4e98bac48aeafa1d3f7d86e8089137862a5f9ccc3893824d3c5af30",
+     "linked": "blake3:7166ca99944abc2e2c26dfc63229402ad695f1e20c129f7a1ba7e9c0a9444451"
+    },
+    {
+     "name": "HolospaceAppfile",
+     "kappa": "blake3:b430f756dcc069f8f1f764b83bb95c22291de73152dbdd0643093c43447f6565",
+     "linked": "blake3:9da8cb60361a455a4ec9b3d8df3bdac27e7a9a9e3a9b768807330b69e4da35a2"
+    },
+    {
+     "name": "HolospaceAppfileProofs",
+     "kappa": "blake3:2f47ff9f17879133f34d8435bec826d960ca0a44ac62c95b72b13b03a5e9fa31",
+     "linked": "blake3:660fdd370d59a09b2029768bbae3644ebeb0d32bbd079380b1dd9a466b27af12"
+    },
+    {
+     "name": "HolospaceAppipc",
+     "kappa": "blake3:2339afbe32c08b5472bd5b7247bc25465f53ed0cf4bae9a7da85fbbd921fd423",
+     "linked": "blake3:4c1440adfe6f6e091e715b277bd50567b1fd9bf2e3ccb5067a7c5d8bdb5a6993"
+    },
+    {
+     "name": "HolospaceAppipcProofs",
+     "kappa": "blake3:63eaf2c0ca686efcbc54eac01064f8cc67002fd0b4b474940b7ba91436d9c2d7",
+     "linked": "blake3:ec5e6d21d3cd135a4bfe6f1c5ac0993f0bfbbb351aa65296ed2b17e28a43d618"
+    },
+    {
+     "name": "HolospaceAppwindow",
+     "kappa": "blake3:0e09e87b3f8c67b06362ecbb5069aee26e58d5e3cc981ab3e9913f2e230fa051",
+     "linked": "blake3:9cc10dd1310b2ffccff37e054821a9fa6eed718289b092c61f0b6738e793bd95"
+    },
+    {
+     "name": "HolospaceAppwindowProofs",
+     "kappa": "blake3:c748a362b4378faeeecdfd163b694af9b65bdabb11427d5578bdffb68ffaca4e",
+     "linked": "blake3:c8329fa1cad3b8efcfc82f2d42806657160c083409507285dfa34dfa6eca69ac"
     },
     {
      "name": "HolospaceBlocking",
@@ -251,8 +326,8 @@
     },
     {
      "name": "HolospaceRuntime",
-     "kappa": "blake3:8c3135356a0c9f62eea866ce563d166ae1ff1f68a7bcd3e368fb120fb0ee9583",
-     "linked": "blake3:8bec89af1c26d708898935e79bd3f6c8a24ad29a88aea80511f1e243ce5b890c"
+     "kappa": "blake3:74745088d10540ba4e21561a8aad8513c0404a50d9d6cfe2305408dc34ed1e3b",
+     "linked": "blake3:919db1c27a3f30eb71861b3dbebebe1253907cf6100947a967ff007b233c325a"
     },
     {
      "name": "HolospaceSemver",

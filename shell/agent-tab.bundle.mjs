@@ -11114,7 +11114,14 @@ var init_kernel = __esm({
       hear: "hear",
       speak: "speak",
       end: "end",
-      manner: "manner"
+      manner: "manner",
+      appwindow: "appwindow",
+      appdialog: "appdialog",
+      appfile: "appfile",
+      appfetch: "appfetch",
+      appexternal: "appexternal",
+      appipc: "appipc",
+      appapi: "appapi"
     });
     kappa3 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
     pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
@@ -17587,7 +17594,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528") ? "blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:d2fd7f6f0c051a88b295c90c1dd2fbbb96694d2daccf01494c21873a3444d784") ? "blake3:d2fd7f6f0c051a88b295c90c1dd2fbbb96694d2daccf01494c21873a3444d784" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
