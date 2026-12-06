@@ -217,7 +217,13 @@
   .aside-xterm[hidden] { display: none; }
   /* The padding is xterm's own element's, which its fit addon subtracts: the last row, the prompt, is always in view. */
   .aside-xterm .xterm { height: 100%; padding: 8px 4px 4px 8px; box-sizing: border-box; }
-  .aside-xterm .xterm-viewport { scrollbar-width: thin; }
+  /* One scrollbar, xterm's own overlay, slim and quiet; the browser's own under it is hidden, and everything is the terminal's colour. */
+  .aside-xterm .xterm, .aside-xterm .xterm-viewport, .aside-xterm .xterm-scrollable-element { background-color: #0C0C0C !important; }
+  .aside-xterm .xterm-viewport { scrollbar-width: none; }
+  .aside-xterm .xterm-viewport::-webkit-scrollbar { display: none; }
+  .aside-xterm .scrollbar.vertical { width: 10px !important; }
+  .aside-xterm .scrollbar.vertical .slider { width: 4px !important; left: 3px !important; border-radius: 2px; background: rgba(204, 204, 204, 0.18) !important; }
+  .aside-xterm .scrollbar.vertical .slider:hover, .aside-xterm .scrollbar.vertical .slider.active { background: rgba(204, 204, 204, 0.35) !important; }
   .aside-screen { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; padding: 0.6rem 0.75rem; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
   .aside-prompt { display: flex; align-items: center; gap: 0.25rem; padding: 0 0.75rem; border-top: 1px solid var(--line); color: var(--muted); font: 12px/1.5 ui-monospace, Consolas, monospace; }
   .aside-line { flex: 1; font: inherit; padding: 0.5rem 0.25rem; }
