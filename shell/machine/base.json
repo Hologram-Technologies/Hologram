@@ -1038,17 +1038,17 @@
     ]
   },
   "debian": {
-    "comment": "Debian 13 (trixie) for x86-64 on Hologram's own x86-64 core, as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools initrd and systemd as PID 1, from Debian's snapshot archive of 2026-12-01 (machine/debian/root.sh, which makes the same bytes every time). machine/build-x64.mjs --debian boots it once with DEBIAN_ROOT naming root.sh's folder, each of its three files used only with its SHA-256 here, logs in as root, mounts the shared workspace, and snapshots the shell prompt. Its kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every Debian flavour), so the machine describes its virtio-mmio devices in ACPI before it runs (the emulator's describeDevicesInAcpi) and PCI is scanned without ACPI (pci=noacpi). The arch is x64's; it has no apk mirror. RAM is 1 GiB; init_on_free=1 zeroes freed pages so they are never published. Its emulator is pinned apart from x64's: Hologram's main (Hologram-Technologies/hologram a06b0f9), with describeDevicesInAcpi and the compiler tier; until it is published, HOLOGRAM_PKG names a folder holding it, used only with the SHA-256 here. The root has systemd-networkd, which takes the NAT's lease (10.0.2.15) as it boots, so the snapshot resumes with its address; the first warm line is the page's own at resume, holospace-trust included.",
+    "comment": "Debian 13 (trixie) for x86-64 on Hologram's own x86-64 core, as Debian ships it: its own linux-image-amd64 (6.12), its own initramfs-tools initrd and systemd as PID 1, from Debian's snapshot archive of 2026-12-01 (machine/debian/root.sh, which makes the same bytes every time). machine/build-x64.mjs --debian boots it once with DEBIAN_ROOT naming root.sh's folder, each of its three files used only with its SHA-256 here, logs in as root, mounts the shared workspace, and snapshots the shell prompt. Its kernel ignores virtio_mmio.device= (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is off in every Debian flavour), so the machine describes its virtio-mmio devices in ACPI before it runs (the emulator's describeDevicesInAcpi) and PCI is scanned without ACPI (pci=noacpi). The arch is x64's; it has no apk mirror. RAM is 1 GiB; init_on_free=1 zeroes freed pages so they are never published. Its emulator is pinned apart from x64's: hologram-compute's release/holo-linux-2026-12 (c7260a7: main with #186, a named suspend that names held pieces without reading them; #189, lazy flags and TLB-checked dispatch, tail calls off; #190, 9p bulk copies; #191, written disk blocks hashed once), built with wasm-pack, published in the owner's Storj folder by BLAKE3 and used only with the SHA-256 here. The root has systemd-networkd, which takes the NAT's lease (10.0.2.15) as it boots, so the snapshot resumes with its address; the first warm line is the page's own at resume, holospace-trust included. Its root adds build-essential, Python 3 with pip and venv, git, curl, wget, vim, htop, jq, sqlite3, unzip, zip, file and man-db; its disk is 4 GiB, sparse. Its apt mirror (aptMirror: debian/apt-mirror.sh) holds the snapshot's signed InRelease and indexes and the packages apt fetches for a common set, so apt-get install works in the tab for those. Its packs are cut by a wake as the page makes it: the clock's line with the agent's task runner started in it ({tasks}), then the agent's first tasks (tasks).",
     "files": {
       "emulator.mjs": {
         "path": "pkg/holospaces_web.js",
-        "sha256": "c66b5a086220f9665052fceeaf65e9d8c42af4ebe240b46a2bc1a1c5501e64bb",
-        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/efd0d6dcffe79c2ddb9309f2f5952bd6c43b2ccb4a42a8cfe3249516ce658bbe"
+        "sha256": "91f2715626062160a52227e7ab76a93cbb646258e6f7d4fd52afc292bc22caef",
+        "url": "https://link.storjshare.io/raw/jwzzna5hwljfanr7jjkokbsxelsq/holo-linux/893f3d0810fc3a4e0ccf31b2fe09b542cedaf075a4b5f3c913fe42282fa34045"
       },
       "emulator.wasm": {
         "path": "pkg/holospaces_web_bg.wasm",
-        "sha256": "cff6fc80ad6b432cd44b9bdac9c54ad695e8b21529892847229789bcbe5c6c16",
-        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/f55b2b008a69230284bcf8e2870f2023195d8808021784cd6db86503904205e6"
+        "sha256": "692ebdb43ae4a32e0ccf2b01a75d07b31747517688f705b171e6b2540ba5f29c",
+        "url": "https://link.storjshare.io/raw/jwzzna5hwljfanr7jjkokbsxelsq/holo-linux/e6c388eb2b1632038081a23609fd1b9492c4adfcd9a1c348d9b55511c1c2f76c"
       }
     },
     "root": {
@@ -1065,11 +1065,16 @@
     "ram": 1073741824,
     "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600",
     "warm": [
-      "date -s @1796083200 >/dev/null; command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; echo hs-clock-\"\"set",
+      "export LANG=C.UTF-8; stty sane 2>/dev/null; date -s @1796083200 >/dev/null; command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; {tasks}echo hs-clock-\"\"set",
       "ls",
       ". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m",
       "systemctl is-system-running"
     ],
+    "tasks": [
+      "uname -sr; echo to-stderr >&2; exit 7",
+      "printf 'echo script-ran-$((6*7))\\n' > hello.sh && bash hello.sh && date +%s%N > kept.txt && rm -f hello.sh kept.txt"
+    ],
+    "aptMirror": null,
     "snapshot": {
       "sha256": "feea1dc0131fc978ef17036783b3ed9ad8e18dbde0f58b4d64de84827010058d",
       "bytes": 479537533,
@@ -1124,8 +1129,19 @@
     }
   },
   "debianSplash": {
-    "comment": "Debian 13 as the debian machine is, with Debian's plymouth and Hologram's own theme (shell/plymouth/hologram, the files the website's splash plays) as its default: machine/debian/root.sh with SPLASH=1 adds plymouth, installs the theme at /usr/share/plymouth/themes/hologram and puts the bochs DRM driver in the initrd. It boots with splash (and plymouth.ignore-serial-consoles, so plymouthd draws on the display although the kernel's console is the serial port), and machine/build-x64.mjs --debian-splash snapshots it once plymouthd has drawn the theme in the middle of the screen (splash.drawn of it differs from the corner) and run splash.settle more instructions: a page that resumes it shows plymouthd's splash at once and runs the rest of the boot, systemd's, to the login prompt on tty1. Its hot pack is the first splash.hot instructions after the snapshot, its warm pack the rest of the boot. The emulator is debian's (emulatorOf).",
-    "emulatorOf": "debian",
+    "comment": "Debian 13 as the debian machine is, with Debian's plymouth and Hologram's own theme (shell/plymouth/hologram, the files the website's splash plays) as its default: machine/debian/root.sh with SPLASH=1 adds plymouth, installs the theme at /usr/share/plymouth/themes/hologram and puts the bochs DRM driver in the initrd. It boots with splash (and plymouth.ignore-serial-consoles, so plymouthd draws on the display although the kernel's console is the serial port), and machine/build-x64.mjs --debian-splash snapshots it once plymouthd has drawn the theme in the middle of the screen (splash.drawn of it differs from the corner) and run splash.settle more instructions: a page that resumes it shows plymouthd's splash at once and runs the rest of the boot, systemd's, to the login prompt on tty1. Its hot pack is the first splash.hot instructions after the snapshot, its warm pack the rest of the boot. Its emulator is the one debian had when it was built (Hologram a06b0f9), pinned here so it builds the same.",
+    "files": {
+      "emulator.mjs": {
+        "path": "pkg/holospaces_web.js",
+        "sha256": "c66b5a086220f9665052fceeaf65e9d8c42af4ebe240b46a2bc1a1c5501e64bb",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/efd0d6dcffe79c2ddb9309f2f5952bd6c43b2ccb4a42a8cfe3249516ce658bbe"
+      },
+      "emulator.wasm": {
+        "path": "pkg/holospaces_web_bg.wasm",
+        "sha256": "cff6fc80ad6b432cd44b9bdac9c54ad695e8b21529892847229789bcbe5c6c16",
+        "url": "https://ipfs.filebase.io/ipfs/bafybeihqnpytu6daigcokhh74xi4teajigjz3vj6rcjbaocwcpwcszw2ni/f55b2b008a69230284bcf8e2870f2023195d8808021784cd6db86503904205e6"
+      }
+    },
     "root": {
       "vmlinuz": {
         "sha256": ""

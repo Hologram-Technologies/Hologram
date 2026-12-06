@@ -592,7 +592,8 @@ const handlers = {
     let fresh = 0;
     let manifest;
     if (typeof machine.suspendNamedTo === "function") {
-      manifest = inside(() => machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; }));
+      // has: a piece the store holds is named, not read or written again (hologram-compute #186; older emulators ignore it).
+      manifest = inside(() => machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; }, (label) => store.has(String(label))));
     } else {
       const [m, labels, pieces] = inside(() => machine.suspendNamed());
       manifest = m;
