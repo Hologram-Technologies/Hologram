@@ -17477,7 +17477,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528") ? "blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:1047f0dfbdfd5586ae94ebf6a10a10a23b793c2df8632356aaad7c1a6f14b0dc") ? "blake3:1047f0dfbdfd5586ae94ebf6a10a10a23b793c2df8632356aaad7c1a6f14b0dc" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -29955,9 +29955,12 @@ var init_ui_surfaces = __esm({
         Object.freeze({ "id": "menu-changes", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
         Object.freeze({ "id": "menu-changes-open", "parent": "menu-changes", "slot": "button", "text": "Changes", "variant": "ghost", "action": "panel open changes" }),
         Object.freeze({ "id": "menu-changes-keys", "parent": "menu-changes", "slot": "badge", "text": "Ctrl+Shift+D", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "menu-web", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "menu-web-open", "parent": "menu-web", "slot": "button", "text": "Browser", "variant": "ghost", "action": "panel open web" }),
+        Object.freeze({ "id": "menu-web-keys", "parent": "menu-web", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
         Object.freeze({ "id": "menu-preview", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
         Object.freeze({ "id": "menu-preview-open", "parent": "menu-preview", "slot": "button", "text": "Preview", "variant": "ghost", "action": "panel open preview" }),
-        Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+B", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "menu-preview-keys", "parent": "menu-preview", "slot": "badge", "text": "Ctrl+Shift+E", "variant": "ghost", "action": "" }),
         Object.freeze({ "id": "menu-file", "parent": "menu", "slot": "list-item", "text": "", "variant": "", "action": "" }),
         Object.freeze({ "id": "menu-file-open", "parent": "menu-file", "slot": "button", "text": "Files", "variant": "ghost", "action": "panel open file" }),
         Object.freeze({ "id": "menu-file-keys", "parent": "menu-file", "slot": "badge", "text": "Ctrl+Shift+F", "variant": "ghost", "action": "" }),
