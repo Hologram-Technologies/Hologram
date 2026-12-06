@@ -220,7 +220,9 @@ function setDate() {
   const trust = https ? "command -v holospace-trust >/dev/null && holospace-trust >/dev/null 2>&1; " : "";
   // The agent's task runner, written into the shared folder at this wake, starts in the same hidden line.
   const tasks = runnerWritten ? RUNNER_START : "";
-  machine.feed_input(enc.encode(`date -s @${Math.round(Date.now() / 1000)} >/dev/null; ${trust}${tasks}echo hs-clock-""set\n`));
+  // UTF-8 for the console's shell and the runner it starts: in the C locale readline reads each byte of a
+  // character as a Meta key, so a typed 日本語 or ✓ became commands and octal escapes. echoctl: ^C and ^Z show.
+  machine.feed_input(enc.encode(`export LANG=C.UTF-8; stty echoctl 2>/dev/null; date -s @${Math.round(Date.now() / 1000)} >/dev/null; ${trust}${tasks}echo hs-clock-""set\n`));
 }
 const SLICE_MS = 8;
 const QUIET_MS = 400;

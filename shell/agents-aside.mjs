@@ -579,7 +579,13 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const paint = (text) => {
       out.textContent = plainText(MACHINE.join("")).split("\n").slice(-400).join("\n");
       out.scrollTop = out.scrollHeight;
-      if (term && typeof text === "string") term.write(text);
+      if (term && typeof text === "string") term.write(firstOut(text));
+    };
+    const firstOut = (text) => {
+      if (!term?.fresh) return text;
+      const kept = text.replace(/^(?:\r?\n)+/, "");
+      if (kept) term.fresh = false;
+      return kept;
     };
     machinePainters.clear(); machinePainters.add(paint);
     // The person's keys take the machine (the hold word decides), then go to its console as typed.
@@ -590,13 +596,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     tab.releaseTerm?.();
     import(/* @vite-ignore */ new URL("./terminal.mjs", import.meta.url).href)
       // Windows Terminal's own look (its default profile, Campbell): the console a person on Windows knows.
-      .then((t) => t.openTerminal(termBox, { convertEol: false, fontSize: 14, lineHeight: 1.2, cursorStyle: "bar", fontFamily: '"Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace', theme: CAMPBELL }))
+      // Bold is the bright colour at the normal weight, as Windows Terminal draws it.
+      .then((t) => t.openTerminal(termBox, { convertEol: false, fontSize: 14, lineHeight: 1.2, cursorStyle: "bar", fontFamily: '"Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace', theme: CAMPBELL, fontWeightBold: "normal" })
+        .then((opened) => { opened.releaseKeys = t.windowsKeys(opened, termBox); return opened; }))
       .then((opened) => {
         if (!termBox.isConnected && !document.body.contains(termBox)) { opened.release(); return; }
         term = opened;
-        // Like a terminal window opening: who it is, then the prompt (or, asleep, what wakes it).
+        // Like a terminal window opening: who it is, one blank line, then the prompt (or, asleep, what wakes it). The
+        // console's own first line feeds are dropped, so there is one blank line, not two.
         term.write(`${word("computer.banner")}\r\n${word("computer.banner.shared")}\r\n\r\n`);
-        term.write(MACHINE.join(""));
+        term.fresh = true;
+        term.write(firstOut(MACHINE.join("")));
         term.onData((data) => { typed(data); });
         term.onResize(({ cols, rows }) => computer.size?.(cols, rows));
         computer.size?.(term.cols, term.rows);
@@ -605,7 +615,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         // Ready to type into at once, as a terminal window is when it opens.
         term.focus();
         out.hidden = true;
-        tab.releaseTerm = () => { computer.closeScreen?.(); term?.release(); term = null; };
+        tab.releaseTerm = () => { computer.closeScreen?.(); term?.releaseKeys?.(); term?.release(); term = null; };
       })
       .catch(() => { termBox.hidden = true; out.hidden = false; });
     const paintState = async () => {
