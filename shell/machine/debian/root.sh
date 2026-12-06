@@ -39,8 +39,8 @@ variant=${VARIANT:-base}
 case "$variant" in
   # The base machine has what a person or an agent reaches for first: compilers and make, Python with pip and venv,
   # git, curl and wget, an editor, and the everyday tools. Its disk is published by name, so a piece is fetched only
-  # when a program first reads it: what is here costs a visitor nothing until it runs. The disk is 4 GiB, sparse.
-  base) size=${DISK_SIZE:-4096M}
+  # when a program first reads it: what is here costs a visitor nothing until it runs. The disk stays 1.5 GiB: the build boots it from one buffer in the emulator's 4 GiB memory, beside its RAM.
+  base) size=${DISK_SIZE:-1536M}
     extra=,build-essential,python3,python3-pip,python3-venv,git,curl,wget,vim,htop,jq,sqlite3,unzip,zip,file,man-db ;;
   # The desktop leaves out documentation, manual and info pages and every translation but English (dpkg's
   # path-exclude, as Debian's own slim images do): its disk, its RAM and their named copies must fit the emulator's
