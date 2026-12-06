@@ -64,4 +64,7 @@ jobs:
           path: out
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" out/* --repo "${GITHUB_REPOSITORY}" --title "Hologram desktop ${GITHUB_REF_NAME#desktop-v}" --notes "Installers for Windows, macOS and Linux. Not code-signed: Windows SmartScreen and macOS Gatekeeper ask before the first open." || gh release upload "${GITHUB_REF_NAME}" out/* --repo "${GITHUB_REPOSITORY}" --clobber
+        run: |
+          notes="Installers for Windows, macOS and Linux. Not code-signed, so Windows SmartScreen and macOS Gatekeeper ask before the first open."
+          gh release create "${GITHUB_REF_NAME}" out/* --repo "${GITHUB_REPOSITORY}" --title "Hologram desktop ${GITHUB_REF_NAME#desktop-v}" --notes "$notes" \
+            || gh release upload "${GITHUB_REF_NAME}" out/* --repo "${GITHUB_REPOSITORY}" --clobber
