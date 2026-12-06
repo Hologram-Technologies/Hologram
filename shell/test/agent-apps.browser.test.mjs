@@ -10,6 +10,9 @@ import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { noting } from "./page-errors.mjs";
+import { storeApp } from "../electron/host.mjs";
+import { memoryBacking, openStore } from "../store.mjs";
+import { kernels } from "./helpers.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -18,9 +21,31 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 // The page agent.html is: its policy, its #apps.
 const agentPage = await readFile(join(root, "agent.html"), "utf8");
 const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(agentPage)[0];
+// The Prism registry's read API (kappa-registry), as test/electron-run.browser.test.mjs serves it: the markdown editor's
+// folder manifest and file blobs by κ, under hologram/apps, and one blob served wrong for a second app.
+const APP_DIR = join(root, "test/electron-apps/markdown-editor");
+const appFiles = new Map();
+for (const entry of await readdir(APP_DIR, { recursive: true, withFileTypes: true })) if (entry.isFile()) appFiles.set(relative(APP_DIR, join(entry.parentPath ?? entry.path, entry.name)).split(sep).join("/"), new Uint8Array(await readFile(join(entry.parentPath ?? entry.path, entry.name))));
+const nodeStore = openStore(memoryBacking(), kernels);
+const editorLabel = await storeApp(nodeStore, appFiles);
+const spoiledLabel = await storeApp(nodeStore, { "package.json": '{"main":"main.js"}', "main.js": "require('electron').app.quit()" });
+const registryBlobs = new Map();
+for (const each of await nodeStore.labels()) registryBlobs.set(each, await nodeStore.getBlob(each));
+const spoiledMain = JSON.parse(new TextDecoder().decode(registryBlobs.get(spoiledLabel))).layers.find((l) => l.annotations["org.opencontainers.image.title"] === "/main.js").digest;
+registryBlobs.set(spoiledMain, new TextEncoder().encode("process.exit(7)"));
+const asked = [];
+
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
+    const v2 = /^\/v2\/hologram\/apps\/(manifests|blobs)\/(blake3:[0-9a-f]{64})$/.exec(pathname);
+    if (v2) {
+      asked.push(v2[2]);
+      const bytes = registryBlobs.get(v2[2]);
+      if (!bytes) return response.writeHead(404).end();
+      response.setHeader("content-type", v2[1] === "manifests" ? "application/vnd.oci.image.manifest.v1+json" : "application/octet-stream");
+      return response.end(bytes);
+    }
     if (pathname === "/agent-apps-test.html") { response.setHeader("content-type", types[".html"]); return response.end(`<!doctype html>${policy}<meta charset="utf-8"><title>Apps</title><body><section id="apps"></section></body>`); }
     const path = resolve(root, "." + decodeURIComponent(pathname));
     assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
@@ -113,6 +138,51 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       assert.deepEqual(out.word, { answer: "refused" });
       assert.equal(out.killed.killed, "a1");
       assert.deepEqual(out.after.windows, []);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
+  test(`${name}: an agent launches an app by its κ label, pulled from the Prism registry and held to its label`, { timeout: 240_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await (await browser.newContext()).newPage();
+      const errors = [];
+      page.on("pageerror", noting(errors));
+      await page.goto(`${site}/agent-apps-test.html`);
+      asked.length = 0;
+      const out = await page.evaluate(async ({ editor, spoiled }) => {
+        const { appTools } = await import("./agent-apps.mjs");
+        const { openByLabel } = await import("./electron/open-app.mjs");
+        const host = await import("./electron/host.mjs");
+        const { openStore, memoryBacking } = await import("./store.mjs");
+        const { openPinnedKernels } = await import("./api.mjs");
+        // The agent's store holds nothing: the app comes from the registry, here this page's own origin.
+        const store = openStore(memoryBacking(), await openPinnedKernels());
+        const apps = appTools({ store, launch: (o) => openByLabel({ ...o, registry: location.origin }), storeApp: host.storeApp, filesOf: async () => null, container: document.getElementById("apps"), decided: async () => "ok" });
+        const call = async (tool, args) => (await apps.call(tool, args)).result;
+        const r = {};
+        r.launched = await call("app_launch", { label: editor });
+        for (let i = 0; i < 200; i += 1) {
+          const s = await call("app_snapshot", { app: r.launched.app, window: 1 });
+          if (/textbox "Markdown source"/.test(s.text ?? "")) { r.seen = true; break; }
+          await new Promise((ok) => setTimeout(ok, 100));
+        }
+        await call("app_kill", { app: r.launched.app });
+        r.again = await call("app_launch", { label: editor });
+        await call("app_kill", { app: r.again.app });
+        r.spoiled = await call("app_launch", { label: spoiled });
+        r.absent = await call("app_launch", { label: `blake3:${"1".repeat(64)}` });
+        return r;
+      }, { editor: editorLabel, spoiled: spoiledLabel });
+      assert.equal(out.launched.label, editorLabel, JSON.stringify(out.launched));
+      assert.equal(out.launched.pulled, true);
+      assert.equal(out.seen, true, "the pulled editor's window was read");
+      // Defect: asking the registry again for what the agent already holds.
+      assert.equal(out.again.pulled, false);
+      // Defects: bytes that are not the blob the manifest names; a label the registry does not have.
+      assert.ok(out.spoiled.error, JSON.stringify(out.spoiled));
+      assert.match(`${out.spoiled.error} ${out.spoiled.message}`, /mismatch/i);
+      assert.ok(out.absent.error, JSON.stringify(out.absent));
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

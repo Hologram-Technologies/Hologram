@@ -124,12 +124,14 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
 
   // Hologram apps, driven as a person drives them (agent-apps.mjs). The Electron host is loaded on first use, from its
   // own folder and not bundled, since it finds its shim files beside itself. Its windows go in the page's #apps.
-  let electronHost = null;
+  let electronHost = null, electronOpen = null;
   const electron = async () => (electronHost ??= await import(/* @vite-ignore */ new URL("./electron/host.mjs", open.base ?? import.meta.url).href));
+  const opener = async () => (electronOpen ??= await import(/* @vite-ignore */ new URL("./electron/open-app.mjs", open.base ?? import.meta.url).href));
   const apps = appTools({
     store,
     decided,
-    launch: async (options) => (await electron()).launchElectron(options),
+    // From the store, else pulled from the Prism registry (open.registry for a test's own; the registry by default).
+    launch: async (options) => (await opener()).openByLabel({ ...options, ...(open.registry ? { registry: open.registry } : {}) }),
     storeApp: async (into, files) => (await electron()).storeApp(into, files),
     filesOf: async (dir) => (/(^|\/)\.\.(\/|$)/.test(dir) ? null : folderFiles(space.live.fs, `/workspace/${String(dir).replace(/^\/+|\/+$/g, "")}`)),
     get container() { return globalThis.document?.getElementById("apps") ?? globalThis.document?.body ?? null; },
