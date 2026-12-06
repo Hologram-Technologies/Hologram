@@ -52,3 +52,45 @@ and Hypervisor.framework should do no worse. The script is `desktop/native/bench
 6. **Proved.** A LexLean word decides which engine runs a machine (native where the app is and the person allowed it,
    the emulator otherwise) and what the page may ask of the bridge; a test holds the app's code to it, as
    `ui/app/src/BrowserViews.lex.tex` holds `desktop/browser-views.cjs`.
+
+## With Tauri (decision T2, 2026-12-06): the machine moves into the Rust core
+
+The owner chose Tauri for the desktop (`docs/prompts/TAURI-GPUI-PROMPT.md`, PR #131). That changes where the native
+machine lives, and it removes QEMU.
+
+**What Tauri does not change.** The guest's speed. The numbers above come from the hardware hypervisor, and any host,
+Electron or Tauri, hands the guest the same CPU. The shell is not on the guest's path.
+
+**What it changes.**
+
+1. **No QEMU.** A Tauri core is Rust, so it can drive the hypervisor itself, in process, instead of starting QEMU (a
+   C program of about two million lines with hundreds of devices). The machine needs five devices: a block disk, a
+   console, a network, a vsock channel for the guest agent, and a shared folder. Rust machine monitors built that way
+   exist on each OS:
+   - Linux (and WSL2): KVM through rust-vmm's crates, as Firecracker and Cloud Hypervisor are built. Firecracker's own
+     specification: at most 5 MiB of monitor memory and at most 125 ms to the guest's init.
+   - macOS: Apple's Virtualization framework through `objc2-virtualization` (the app is signed with
+     `com.apple.security.virtualization`), with virtio-fs and vsock built in.
+   - Windows: the Windows Hypervisor Platform through Microsoft's OpenVMM (Rust, x64 and Arm64), or the smaller `whpx`
+     bindings. This replaces the QEMU-on-WHPX path that failed here (the development QEMU 11.0.50 crashed on q35).
+2. **Leaner.** The installer target in the Tauri brief is under 15 MB. Bundling QEMU would break it (QEMU for Windows
+   is hundreds of megabytes installed); an in-process monitor adds a few megabytes. The machine's pieces still come by
+   κ label, as the tab's do, so nothing is downloaded twice.
+3. **Faster to wake.** Booting the kernel directly (its PVH entry, which the pinned Debian kernel has) with no
+   firmware, the initrd not needed (the root's modules loaded by the host-built image), and a restored memory snapshot
+   rather than a boot: tens of milliseconds to the guest's own code, against 4.35 s through QEMU's q35 and its BIOS.
+   The `microvm` initrd damage found above was QEMU's loader; an own loader does not have it.
+4. **More secure.** One memory-safe process, five devices instead of QEMU's surface. Tauri's capabilities name which
+   window may call the `machine_*` commands, and the Tauri brief already decides those capabilities by the proved
+   `app` words, so the machine's bridge falls under the same proof as every other grant. The guest's network leaves
+   only through the host's proxy, which refuses the person's own network.
+5. **One engine more.** Where no hypervisor is allowed (a locked-down PC), the core can run hologram-compute's
+   emulator natively instead of in a tab: the same Rust, compiled for the CPU rather than WebAssembly, with no
+   browser's limits (Firefox's refused executable memory, which crashed the tab's emulator, does not apply).
+
+**What stays the same.** One face: the page asks for a machine, and the host answers natively or the tab emulates it.
+The bridge is a Tauri command set instead of Electron's preload; its API (wake, sleep, run, type, console, files) is
+unchanged, so Q, its agents, the Computer tab and the IDE do not know which engine runs.
+
+**Open.** OpenVMM and the Virtualization framework are not yet measured here; step one is the same table as above,
+per OS, against QEMU's numbers. The Windows choice (in-process WHP, or KVM inside WSL2) is decided by that table.
