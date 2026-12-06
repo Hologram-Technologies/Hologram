@@ -18,6 +18,7 @@ import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { noting } from "./page-errors.mjs";
+import { servePreview } from "../preview/serve.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -28,6 +29,7 @@ const headers = [];
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
+    if (pathname === "/electron-preview.html") { response.setHeader("content-type", types[".html"]); return response.end(`<!doctype html><meta charset="utf-8"><title>Electron</title><body style="margin:0"><div id="layer" style="position:fixed;inset:0"></div><nav id="dock"></nav></body>`); }
     if (pathname === "/electron-test.html") { response.setHeader("content-type", types[".html"]); return response.end(`<!doctype html>${policy}<meta charset="utf-8"><title>Electron</title><body style="margin:0"><div id="layer" style="position:fixed;inset:0"></div><nav id="dock"></nav></body>`); }
     const path = resolve(root, "." + decodeURIComponent(pathname));
     assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
@@ -37,8 +39,15 @@ const server = createServer(async (request, response) => {
   headers.push(Object.keys(response.getHeaders()));
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
-const url = `http://127.0.0.1:${server.address().port}/electron-test.html`;
-test.after(() => server.close());
+const zoneHost = await servePreview({ port: 0 });
+test.after(() => { server.close(); zoneHost.server.close(); });
+// Two kinds of window, each held to the same three gates: a sandboxed frame sent the app's files (no preview zone named,
+// under console.html's policy), and a preview origin of the app's own whose files are served by κ (a zone on this
+// machine's loopback, preview/serve.mjs, as test/preview.browser.test.mjs runs it).
+const MODES = {
+  sandboxed: { url: `http://127.0.0.1:${server.address().port}/electron-test.html`, zones: null },
+  "preview origin": { url: `http://127.0.0.1:${server.address().port}/electron-preview.html`, zones: [zoneHost.zone] },
+};
 
 const filesOf = async (dir) => {
   const out = [];
@@ -53,7 +62,7 @@ const APPS = {
 
 // In the page: the app's files put in a store (each file by κ, then its folder's manifest, or one .asar blob), and
 // the app launched from that one label.
-const launch = async ({ name, names, asar, user }) => {
+const launch = async ({ name, names, asar, user, zones }) => {
   const host = await import("./electron/host.mjs");
   const { startWindows } = await import("./wm.mjs");
   const { openStore, memoryBacking } = await import("./store.mjs");
@@ -68,18 +77,18 @@ const launch = async ({ name, names, asar, user }) => {
   const windows = startWindows({ layer: document.getElementById("layer"), dock: document.getElementById("dock") });
   const output = [];
   const started = performance.now();
-  const run = await host.launchElectron({ store, label, windows, userFiles, onOutput: (fd, text) => output.push([fd, text]) });
+  const run = await host.launchElectron({ store, label, windows, userFiles, preview: zones ? { zones } : null, onOutput: (fd, text) => output.push([fd, text]) });
   window.__electron = { run, userFiles, output, windows, started };
   return label;
 };
 
-async function withPage(name, t, body) {
+async function withPage(name, mode, t, body) {
   const browser = await playwright[name].launch();
   try {
     const page = await (await browser.newContext()).newPage();
     const errors = [];
     page.on("pageerror", noting(errors));
-    await page.goto(url);
+    await page.goto(MODES[mode].url);
     await body(page);
     const output = await page.evaluate(() => window.__electron?.output.map(([fd, text]) => `${fd}: ${text}`).join("") ?? "");
     if (output) t.diagnostic(output.trim());
@@ -90,16 +99,17 @@ async function withPage(name, t, body) {
 
 const appFrame = (page) => page.frameLocator("iframe.electron-window").first();
 
-for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
-  test(`${name}: electron-quick-start runs unchanged and shows its versions`, async (t) => {
-    await withPage(name, t, async (page) => {
-      const label = await page.evaluate(launch, { name: "quick-start", names: APPS["quick-start"] });
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) for (const mode of Object.keys(MODES)) {
+  const zones = MODES[mode].zones;
+  test(`${name}, ${mode}: electron-quick-start runs unchanged and shows its versions`, async (t) => {
+    await withPage(name, mode, t, async (page) => {
+      const label = await page.evaluate(launch, { name: "quick-start", names: APPS["quick-start"], zones });
       assert.match(label, /^blake3:[0-9a-f]{64}$/);
       const frame = appFrame(page);
       await frame.locator("#electron-version").filter({ hasText: /\d/ }).waitFor({ timeout: 60000 });
       const shown = { node: await frame.locator("#node-version").innerText(), chrome: await frame.locator("#chrome-version").innerText(), electron: await frame.locator("#electron-version").innerText() };
       const ms = await page.evaluate(() => performance.now() - window.__electron.started);
-      t.diagnostic(`${name}: ${JSON.stringify(shown)}; launch to versions shown ${Math.round(ms)} ms`);
+      t.diagnostic(`${name}, ${mode}: ${JSON.stringify(shown)}; launch to versions shown ${Math.round(ms)} ms`);
       assert.equal(shown.node, "22.21.0");
       assert.equal(shown.electron, "45.5.0");
       assert.ok(shown.chrome.length > 0);
@@ -107,6 +117,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await frame.locator("h1").innerText(), "Hello World!");
       // The page's title is the window's, in Hologram's window manager.
       await page.locator(".win-title", { hasText: "Hello World!" }).waitFor();
+      // No `hologram` block: the minimal grant, shown on the window, and the window known by its app's κ.
+      assert.match(await page.locator(".electron-grant").innerText(), /^Minimal grant/);
+      assert.deepEqual(await page.evaluate(() => window.__electron.run.windows().map(({ win, title, app }) => ({ win, title, app }))), [{ win: 1, title: "Hello World!", app: label }]);
       // Closing the last window quits the app, as its 'window-all-closed' handler asks.
       await page.locator(".win-close").first().click();
       assert.equal(await page.evaluate(() => window.__electron.run.exit), 0);
@@ -114,8 +127,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     });
   });
 
-  test(`${name}: a Markdown editor opens, edits and saves a file through dialog, ipc, preload and contextBridge`, async (t) => {
-    await withPage(name, t, async (page) => {
+  test(`${name}, ${mode}: a Markdown editor opens, edits and saves a file through dialog, ipc, preload and contextBridge`, async (t) => {
+    await withPage(name, mode, t, async (page) => {
       await page.evaluate(launch, { name: "markdown-editor", names: APPS["markdown-editor"], asar: true, user: { "/notes.md": "# Notes\n\n- *one*\n" } });
       const frame = appFrame(page);
       await frame.locator("#open").click({ timeout: 60000 });
@@ -140,17 +153,45 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(kept.notes, "# Notes\n\nedited in a tab\n");
       assert.equal(kept.copy, "# Notes\n\nedited in a tab\n");
       assert.deepEqual(kept.refusals, []);
-      t.diagnostic(`${name}: opened, edited, saved and saved as`);
+      t.diagnostic(`${name}, ${mode}: opened, edited, saved and saved as`);
     });
   });
 
-  test(`${name}: each feature a browser cannot give shows its named refusal`, async (t) => {
-    await withPage(name, t, async (page) => {
-      await page.evaluate(launch, { name: "refusals", names: APPS.refusals });
+  test(`${name}, ${mode}: an agent drives the editor as a person does, under the same grant`, async (t) => {
+    await withPage(name, mode, t, async (page) => {
+      await page.evaluate(launch, { name: "markdown-editor", names: APPS["markdown-editor"], zones });
+      const frame = appFrame(page);
+      await frame.locator("#source").waitFor({ timeout: 60000 });
+      const out = await page.evaluate(async () => {
+        const { run } = window.__electron;
+        const first = await run.snapshot(1);
+        const ref = /- textbox "Markdown source" \[ref=(e\d+)\]/.exec(first.text)?.[1];
+        const typed = await run.type(1, first.label, ref, "# From an agent\n");
+        const stale = await run.click(1, first.label, ref).then(() => "acted", (e) => e.code);
+        const undeclared = await run.ipc({ win: 1, channel: "file:delete", args: [], invoke: true }).then(() => "allowed", (e) => e.refusal);
+        return { first: first.text, label: first.label, ref, typed: typed.text, changed: typed.label !== first.label, stale, undeclared, refusals: run.refusals.map((r) => r.refusal) };
+      });
+      t.diagnostic(`${name}, ${mode}: ${JSON.stringify(out.first)}`);
+      assert.match(out.label, /^blake3:[0-9a-f]{64}$/);
+      assert.ok(out.ref, out.first);
+      assert.match(out.first, /- button "Open" \[ref=e\d+\]/);
+      assert.match(out.typed, /- textbox "Markdown source" \[ref=e\d+\]: "# From an agent"/);
+      assert.match(out.typed, /- heading "From an agent" \[level=1\]/);
+      assert.equal(out.changed, true);
+      assert.equal(out.stale, "snapshot.stale", "an act on a snapshot the window has changed since is refused");
+      assert.equal(out.undeclared, "undeclaredChannel", "an agent has no more authority than the app's grant");
+      assert.deepEqual(out.refusals, ["undeclaredChannel"]);
+      assert.equal(await frame.locator("#preview h1").innerText(), "From an agent");
+    });
+  });
+
+  test(`${name}, ${mode}: each feature a browser cannot give shows its named refusal`, async (t) => {
+    await withPage(name, mode, t, async (page) => {
+      await page.evaluate(launch, { name: "refusals", names: APPS.refusals, zones });
       const frame = appFrame(page);
       await frame.locator("body[data-done=yes]").waitFor({ timeout: 60000 });
       const shown = Object.fromEntries((await frame.locator("#results li").allInnerTexts()).map((line) => line.split(": ")));
-      t.diagnostic(`${name}: ${JSON.stringify(shown)}`);
+      t.diagnostic(`${name}, ${mode}: ${JSON.stringify(shown)}`);
       assert.deepEqual(shown, {
         sendSync: "notSupported(sendSync)",
         tray: "notSupported(tray)",

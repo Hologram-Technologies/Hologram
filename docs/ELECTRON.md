@@ -8,33 +8,51 @@ An app is content in the store under one κ (BLAKE3) label. That label names eit
 
 The main process is the app's `main` script on holonode (`node-host.mjs`, `node/runtime.mjs`), in a worker of its own. It talks to the tab over a MessagePort that `spawnNode` now takes (`channel`).
 
-Each `BrowserWindow` is a frame sandboxed to scripts only, inside Hologram's window manager (`wm.mjs` `openView`). The frame's page (`shell/electron/window.html`) runs the preload first, then writes the app's HTML with its files as `blob:` URLs. Its one way out is its own MessagePort.
+Each `BrowserWindow` sits inside Hologram's window manager (`wm.mjs` `openView`), as one of two kinds. Both run the same renderer (`shell/electron/renderer.js`):
+
+- **On a preview origin of the app's own.** This is used when a preview zone is given (`launchElectron({ preview: { zones } })`). Every path of that origin is answered by `preview-host.mjs`'s relay from the app's κ-mounted files, so nothing is copied into the window. The page loads as it would in Electron: relative imports and module scripts work, and the app's own Content-Security-Policy stays in force. The host adds `/__electron/renderer.js` first in the head; it is same-origin, so `script-src 'self'` admits it. The renderer then runs the preload before any of the page's scripts. Each answer carries a policy (`connect-src 'self'`, and so on) that the browser applies together with the app's own, so a renderer's network still goes through its main process and `decide()`. Storage and cookies belong to that origin, never to the shell's.
+- **In a frame sandboxed to scripts only.** This is used while no zone is named. `shell/electron/window.html` is a loader that its own policy admits by hash. It takes its port, runs the renderer from a `blob:` URL, and the renderer builds the page from the files the host sends. The page is built with the DOM, scripts recreated in order with the preload first, then `DOMContentLoaded` and `load` fired. An earlier version used `document.write`, and Firefox did not always continue past a parser-blocking `blob:` script.
+
+On gethologram.ai the first kind waits on owner decision D2: naming the preview zone (`shell/preview/zones.mjs` `DEFAULT_ZONES` is empty). That is recorded as an open owner action, and until it is decided windows are the second kind.
 
 `ipcMain`, `ipcRenderer`, `contextBridge` and `webContents.send` are messages on those two ports, routed by the host. `dialog.showOpenDialog` and `dialog.showSaveDialog` open Hologram's file picker over the person's files. A picked file is copied into `/files`, so the app reads it with `fs` as it would on a desktop. `shell.openExternal` and `net.fetch` go out only after the decision.
 
 ## The one decision
 
-`shell/electron/decide.mjs` holds the only decision: `decide(grant, windowsOpen, request)` answers `allow` or `refuse(reason)`. It is shaped to LexLean's contract for the word `app` (module `Kernel.App`). The app's `hologram` block in package.json, parsed into a Grant, is its whole authority. A malformed block is refused before launch:
+`shell/electron/decide.mjs` holds the only decision: `decide(grant, picks, windowsOpen, request)` answers `allow` or `refuse(reason)`. It is shaped to LexLean's contract for the word `app` (module `Kernel.App`). The app's `hologram` block in package.json, parsed into a Grant, is its whole authority. A malformed block is refused before launch:
 
 ```json
 "hologram": { "roots": ["/Documents"], "origins": ["https://api.example.org"], "channels": ["file:open"], "dialogs": true, "external": true, "windows": 1 }
 ```
 
-An app without the block gets the minimal grant: up to 4 windows on its own files (origin `app://self`), and nothing more. That is how electron-quick-start runs unchanged.
+An app without the block gets the minimal grant (`Grant.minimal`): up to 4 windows on its own files (origin `app://self`), and nothing more. That is how electron-quick-start runs unchanged. Each window of such an app shows a line saying it runs on the minimal grant, so a person sees the authority it has.
 
 | Request | Allowed when | Otherwise |
 |---|---|---|
 | `windowOpen(origin)` | origin declared (`app://self` always is), fewer windows open than `windows` | `undeclaredOrigin`, `tooManyWindows` |
 | `dialogOpen`, `dialogSave` | `dialogs` | `dialogsNotDeclared` |
-| `fsRead(path)`, `fsWrite(path)` | the path, normalised as HK-21 does, lies under a root | `undeclaredRoot`, `pathEscapesRoot` |
+| `fsRead(path)`, `fsWrite(path)` | the path, normalised as HK-21 does, lies under a root or is a pick | `undeclaredRoot`, `pathEscapesRoot` |
 | `netFetch(origin)` | origin declared | `undeclaredOrigin` |
 | `shellOpenExternal(url)` | `external` | `externalNotDeclared` |
 | `ipc(channel)` | channel declared (renderer send and invoke, `webContents.send`) | `undeclaredChannel` |
 | `notSupported(api)` | never | `notSupported(api)` |
 
-fsRead and fsWrite are about the person's files, the only files that leave the container. A file the person picks in a dialog joins that run's roots: their pick is the grant. The app's own files are a read-only mount, so a write to them is refused as a read-only file system refuses it (`EROFS`), not by a decision.
+fsRead and fsWrite are about the person's files, the only files that leave the container. The paths the person picks in a dialog this run are the decision's `picks` input, the exact path and nothing under it; a folder counts only when it came from a folder picker. Their pick is the grant. The app's own files are a read-only mount, so a write to them is refused as a read-only file system refuses it (`EROFS`), not by a decision.
 
-The table is a stand-in for the proved LexLean word, which will be pinned in `shell/kernels/kernel.json` like the others. Each request is one kernel line (`lineOf`), so swapping the word in changes the body of `decide` and nothing that calls it. `shell/test/electron.test.mjs` already states the contract's theorems as executable checks: an empty grant refuses everything, fs requests are allowed only under a root, and nothing is allowed without its capability. The model ID and scenario (AGENTS.md R3) arrive with the word. Until then this is an open item, not a proved claim.
+The table is a stand-in for the proved LexLean word, which will be pinned in `shell/kernels/kernel.json` like the others. Each request is one kernel line (`lineOf`), so swapping the word in changes the body of `decide` and nothing that calls it. `shell/test/electron.test.mjs` already states the contract's theorems as executable checks: an empty grant refuses everything; fs requests are allowed only under a root or for a pick; the minimal grant allows no fs, network, links out, dialogs or ipc; and nothing is allowed without its capability. The LexLean coordinator's rulings of 2026-12-06 are followed. The model ID and scenario (AGENTS.md R3) arrive with the word. Until then this is an open item, not a proved claim.
+
+## Agents drive an app as a person does
+
+`launchElectron` returns, beside `exit`, `grant`, `minimal` and `refusals`:
+
+| Call | What it does |
+|---|---|
+| `windows()` | each window's number, title and the app's κ label |
+| `snapshot(win)` | the window's accessibility tree in the ARIA snapshot form Q reads every screen in (`- role "name" [ref=eN]`), named by the κ of its text |
+| `click(win, label, ref)`, `type(win, label, ref, text)` | act on that snapshot; one the window has changed since is refused (`snapshot.stale`) |
+| `ipc({ win, channel, args, invoke })` | sent as a renderer sends it, decided as `ipc(channel)` |
+
+The MCP session builds the `app_*` tools on these, so an agent has exactly the app's grant and no more.
 
 ## What is refused, by name
 
@@ -57,17 +75,21 @@ These are never stubbed, and each refusal message is the reason's name:
 
 ## Known limits
 
-The window's policy replaces the page's own, which makes it stricter. A renderer has no network (`connect-src 'none'`) and no inline event-handler attributes.
+In a sandboxed frame, the frame's policy replaces the page's own, which makes it stricter: no network (`connect-src 'none'`) and no inline event-handler attributes. On a preview origin the page's own policy holds, with the host's added.
 
-Preload and page share one JavaScript world, so `contextBridge` hands the page the preload's own object. The isolation that matters, from the shell and from the tab's storage, is the sandbox.
+Preload and page share one JavaScript world, so `contextBridge` hands the page the preload's own object. The isolation that matters, from the shell and from the tab's storage, is the window's origin: a preview origin of its own, or the sandbox's opaque one.
 
-`nodeIntegration: true` renderers and module scripts with relative imports are not supported yet. A `loadURL` to a remote page is decided as `windowOpen(origin)` and, even when allowed, fails (`ERR_HOLOSPACE_REMOTE_WINDOW`), because a tab cannot frame another site's page.
+`nodeIntegration: true` renderers are not supported. Module scripts with relative imports work on a preview origin, not in a sandboxed frame. A `loadURL` to a remote page is decided as `windowOpen(origin)` and, even when allowed, fails (`ERR_HOLOSPACE_REMOTE_WINDOW`), because a tab cannot frame another site's page.
 
 `process.versions.chrome` reports the engine's own name and version outside Chromium (for example `Firefox 142.0`). `process.versions.electron` is `45.5.0`, the version electron-quick-start declares. The shim follows that version's API for the parts listed above.
 
-Each window gets the app's files once. A large `.asar` is read whole. hologram-compute's piece tree (`crates/hologram-space/src/piece.rs`: 1 MiB pieces, each verified against the same `blake3:` label) would allow verified range reads instead. It has no JS build yet.
+In a sandboxed frame each window is sent the app's files; on a preview origin each file is served when the page asks for it. A large `.asar` is still read whole when mounted. hologram-compute's piece tree (`crates/hologram-space/src/piece.rs`: 1 MiB pieces, each verified against the same `blake3:` label) would allow verified range reads instead. It has no JS build yet.
 
 ## Measured
+
+Preview-origin windows, first launch in a fresh browser, including checking the zone's pinned files and starting its service worker: Chromium 890–925 ms, Firefox 353–433 ms, WebKit 1031 ms. Sandboxed frames: Chromium 183 ms. Both kinds pass the same three gates in all three engines (18 of 18).
+
+Earlier measurements, sandboxed frames:
 
 Local run, 2026-12-06, Windows. This is the time from launch to the quick-start's versions showing on screen, including mounting from the store and starting the worker. The second run came after the contract reshape, on a busier machine:
 
