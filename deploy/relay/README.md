@@ -13,8 +13,9 @@ signalling for direct paths. It replaces two third parties that were the default
 4. Check: `curl https://relay.gethologram.ai/v1/health` answers `{"healthy":true}`, and a STUN client
    (`stunclient relay.gethologram.ai 3478`) reports the caller's public address.
 
-Only after step 4 passes should the shell's defaults (`shell/relay.mjs` `RELAY_DEFAULT` and `STUN_DEFAULT`,
-`shell/frame/source/frame/frame.mjs` `PRISM_RELAY`) ship: until then device linking and recovery would have no relay.
+Today `relay.gethologram.ai` is the Cloudflare Worker in `deploy/relay-worker`. Moving to this host means pointing
+that DNS record here (DNS only, not proxied) and, for STUN, setting `STUN_DEFAULT` in `shell/relay.mjs` to
+`stun:relay.gethologram.ai:3478`.
 
 ## What changes for people
 

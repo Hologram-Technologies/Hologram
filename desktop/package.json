@@ -1,7 +1,7 @@
 {
   "name": "hologram-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Hologram as a desktop app: the site in a window, its Browser as real Chromium.",
   "author": "Hologram Technologies",
   "homepage": "https://gethologram.ai",
@@ -21,6 +21,7 @@
       "main.cjs",
       "browser-views.cjs",
       "preload.cjs",
+      "links.cjs",
       "package.json"
     ],
     "directories": {
@@ -52,6 +53,12 @@
           "arch": [
             "universal"
           ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
         }
       ],
       "category": "public.app-category.developer-tools",
@@ -72,6 +79,23 @@
     "electronLanguages": [
       "en-US"
     ],
-    "compression": "maximum"
+    "compression": "maximum",
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/Hologram-Technologies/holospace/releases/download/desktop-latest"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Hologram",
+        "schemes": [
+          "hologram"
+        ]
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }
