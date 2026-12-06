@@ -32,7 +32,7 @@ s = s.replace(m.group(0), "entrypoints = [" + ", ".join(items) + "]")
 open(p, "w", encoding="utf-8", newline="\n").write(s)
 
 n = len(k.s["properties"])
-names = ", ".join(f'"{k.mod}Proofs.{k.p}Inv{i:03d}Holds"' for i in range(1, n + 1))
+names = ", ".join([f'"{k.mod}Proofs.{k.p}Inv{i:03d}Holds"' for i in range(1, n + 1)] + ([f'"{k.mod}Proofs.{k.p}Agrees{o[0].upper() + o[1:]}Holds"' for o in k.s["outcomes"]] if k.s.get("reasons") else []))
 hk = k.s["title"].split("(")[-1].rstrip(")")
 p = f"{repo}/runtime/model/ids.toml"
 s = open(p, encoding="utf-8").read().rstrip("\n")
