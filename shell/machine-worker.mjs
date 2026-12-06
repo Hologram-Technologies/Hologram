@@ -144,7 +144,7 @@ async function installCompiled(compiled, from, heat) {
   // What it does not hold (the build trained on one run; a visitor's differs in where it starts
   // pieces) is compiled here, once hot: published and local together ran apk add in half the time.
   if (!heat) machine.enableCompiledBlocks(LOCAL_HEAT);
-  if (!machine.installCompiled(module, index)) throw new Error("the compiled code could not be installed");
+  if (!(await whenFree(() => machine && machine.installCompiled(module, index)))) throw new Error("the compiled code could not be installed");
   compiledStats.compiledAt = Math.round(performance.now() - started);
   compiledStats.compiledBytes = packed.length + packedIndex.length;
 }
@@ -168,7 +168,7 @@ async function installOwn(emulatorLabel, heat, plan) {
     if (admitted !== "accept") { compiledStats.ownRefused = (compiledStats.ownRefused ?? 0) + 1; continue; }
     const compiledModule = await WebAssembly.compile(module);
     if (!machine) return;
-    if (machine.installCompiled(compiledModule, index)) installed += 1;
+    if (await whenFree(() => machine && machine.installCompiled(compiledModule, index))) installed += 1;
     bytes += module.length + index.length;
   }
   compiledStats.ownInstalled = installed;
@@ -272,6 +272,15 @@ function soon() {
   queued = true;
   beat.port2.postMessage(0);
 }
+// The emulator is not re-entrant. A piece it asks for mid-run is fetched synchronously (machine-pieces.mjs), and
+// Firefox runs other tasks of this worker inside a synchronous request: a page's message, a timer, a promise. Any of
+// them that touched the machine then would call into it while it is busy ("recursive use of an object ... unsafe
+// aliasing in rust"), and the machine was lost. So while the emulator runs, whatever else would touch it waits here,
+// and runs, in order, as soon as the emulator returns.
+let inEmulator = 0;
+const waiting = [];
+const whenFree = (f) => (inEmulator ? new Promise((done, fail) => waiting.push(() => { try { done(f()); } catch (error) { fail(error); } })) : f());
+const inside = (f) => { inEmulator++; try { return f(); } finally { inEmulator--; if (!inEmulator && waiting.length) for (const next of waiting.splice(0)) next(); } };
 function pump() {
   timer = null;
   if (!machine) return;
@@ -283,7 +292,7 @@ function pump() {
   const started = performance.now();
   // 0: the budget was spent, the guest has work; 1: it went idle; 2: it halted.
   const idleAware = typeof machine.runUntilIdle === "function";
-  const state = idleAware ? machine.runUntilIdle(budget) : machine.run(budget) ? 2 : 0;
+  const state = inside(() => (idleAware ? machine.runUntilIdle(budget) : machine.run(budget) ? 2 : 0));
   const halted = state === 2;
   wasIdle = state === 1;
   pumpNet();
@@ -426,7 +435,7 @@ const handlers = {
     soon();
     // The rest of RAM, in the background, a pack at a time, the machine running between.
     lazyStats = pieces.stats;
-    streamed = pieces.stream((index, bytes) => machine && machine.providePage(index, bytes), () => new Promise((done) => setTimeout(done, 0)))
+    streamed = pieces.stream((index, bytes) => whenFree(() => machine && machine.providePage(index, bytes)), () => new Promise((done) => setTimeout(done, 0)))
       .then(() => { lazyStats.streamedAt = Math.round(performance.now() - started); })
       .catch((error) => { lazyStats.streamError = String(error?.message ?? error); });
     return { loadMs: Math.round(loaded - started), resumeMs: Math.round(ready - loaded), hotBytes: pieces.stats.hotBytes, hotPages: hotPages.length, stored: store ? store.count : null, runner: runnerWritten };
@@ -563,9 +572,9 @@ const handlers = {
     let fresh = 0;
     let manifest;
     if (typeof machine.suspendNamedTo === "function") {
-      manifest = machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; });
+      manifest = inside(() => machine.suspendNamedTo((label, bytes) => { total++; if (store.put(String(label), bytes)) fresh++; }));
     } else {
-      const [m, labels, pieces] = machine.suspendNamed();
+      const [m, labels, pieces] = inside(() => machine.suspendNamed());
       manifest = m;
       for (let i = 0; i < labels.length; i++) { total++; if (store.put(String(labels[i]), pieces[i])) fresh++; }
     }
@@ -657,7 +666,9 @@ const handlers = {
 // shell's worker (start, suspend, resume, terminate). Snapshots travel on that port, worker to worker,
 // so the page's own thread never holds one.
 function serve(target) {
-  return async ({ data }) => {
+  const handle = async ({ data }) => {
+    // A request that arrives while the emulator runs (Firefox, inside a synchronous fetch) waits for it to return.
+    if (inEmulator) { waiting.push(() => handle({ data })); return; }
     const { id, kind } = data;
     try {
       if (kind === "connect") {
@@ -674,6 +685,7 @@ function serve(target) {
       target.postMessage({ id, ok: false, error: error?.message ?? String(error), code: error?.code });
     }
   };
+  return handle;
 }
 /** A note from one page for every page's view of the console (what Q ran, marked as Q's): shown, never typed. */
 handlers.note = ({ text }) => { tell({ kind: "note", text: String(text) }); return true; };
