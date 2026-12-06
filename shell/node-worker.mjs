@@ -79,6 +79,11 @@ port.on((message) => {
   if (message.child) { children.get(message.child.id)?.output(message.child.fd, message.child.data ?? message.child.text); return; }
   if (message.childExit) { const c = children.get(message.childExit.id); children.delete(message.childExit.id); c?.exit(message.childExit.code); return; }
   if (message.childError) { const c = children.get(message.childError.id); children.delete(message.childError.id); c?.error(Object.assign(new Error(message.childError.message), { code: message.childError.code ?? "ENOENT" })); return; }
+  // A forked child's IPC channel: a message from the child, its end closing; and, in the child, one from the parent.
+  if (message.childMessage) { children.get(message.childMessage.id)?.message?.(message.childMessage.message); return; }
+  if (message.childDisconnected) { children.get(message.childDisconnected.id)?.disconnected?.(); return; }
+  if (message.ipc !== undefined) { running?.message(message.ipc); return; }
+  if (message.ipcDisconnect) { running?.disconnected(); return; }
   const run = message.run;
   if (!run) return;
   vfs = createVfs();
@@ -110,9 +115,11 @@ port.on((message) => {
     flush();
     // A worker's end of its channel goes with it (worker_threads).
     port.post({ spawn: { id, ...spec } }, spec.worker?.port ? [spec.worker.port] : []);
-    return { input: (data) => port.post({ childInput: { id, data } }), end: () => port.post({ childEnd: { id } }), kill: () => port.post({ childKill: { id } }) };
+    return { input: (data) => port.post({ childInput: { id, data } }), end: () => port.post({ childEnd: { id } }), kill: () => port.post({ childKill: { id } }),
+      send: (message) => port.post({ childSend: { id, message } }), disconnect: () => port.post({ childDisconnect: { id } }) };
   };
-  const process = runNode({ ...run, vfs, spawnChild, transport, write: (fd, data) => (typeof data === "string" ? port.post({ output: fd, text: data }) : port.post({ output: fd, data }, [data.buffer])) });
+  const ipc = run.ipc ? { send: (message) => port.post({ ipcOut: message }), disconnect: () => port.post({ ipcDisconnect: true }) } : null;
+  const process = runNode({ ...run, vfs, spawnChild, transport, ipc, write: (fd, data) => (typeof data === "string" ? port.post({ output: fd, text: data }) : port.post({ output: fd, data }, [data.buffer])) });
   running = process;
   process.exit.then((code) => { flush(); port.post({ exit: code }); });
 });

@@ -29,10 +29,11 @@ async function ours(files, argv, env = {}) {
   // A child process (child_process) is `node` in a worker of its own, as @holospace/api starts it.
   const child = async (spec, sink) => {
     if (spec.command !== "node") { sink.error(Object.assign(new Error(`spawn ${spec.command} ENOENT`), { code: "ENOENT" })); return null; }
-    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, network, worker: spec.worker ?? null, onData: (fd, data) => sink.output(fd, data), onSpawn: child });
+    const p = await spawnNode({ vfs, argv: spec.args, env: spec.env, cwd: spec.cwd, root: "/w", table, network, worker: spec.worker ?? null, onData: (fd, data) => sink.output(fd, data), onSpawn: child,
+      ipc: Boolean(spec.ipc), onMessage: (m) => sink.message?.(m), onDisconnect: () => sink.disconnected?.() });
     p.exit.then((code) => sink.exit(code));
     const writer = p.input.getWriter();
-    return { input: (data) => writer.write(data).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill() };
+    return { input: (data) => writer.write(data).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill(), send: (m) => p.send(m), disconnect: () => p.disconnect() };
   };
   const process = await spawnNode({ vfs, argv, env, cwd: "/w", root: "/w", table, network, onSpawn: child, onOutput: (fd, chunk) => { if (fd === 1) out += chunk; else err += chunk; } });
   const [all, code] = await Promise.all([text(process.output), process.exit]);
@@ -338,6 +339,61 @@ const arg = process.argv[2];
 if (arg === "fail") { console.error("failing"); process.exit(3); }
 require("fs").writeFileSync("child-" + arg + ".txt", "written by " + arg);
 console.log("child says", arg);
+`,
+  },
+  // What Nuxt's CLI met, each once a fault here: stream.addAbortSignal (not there); process.exit() in an async function
+  // told to an unhandledRejection listener (Node has ended by then); a server unref'd before listen() ended the process
+  // while its bind was being answered (get-port-please does this); fs.watch not keeping the process alive.
+  "what Nuxt's CLI needs: addAbortSignal, exit in an async function, an unref'd listen, a watcher that holds": {
+    "main.js": `
+const { addAbortSignal, Readable } = require("stream");
+const fs = require("fs");
+const net = require("net");
+const { executionAsyncResource } = require("async_hooks");
+console.log("resource", typeof executionAsyncResource(), executionAsyncResource() === executionAsyncResource());
+const ac = new AbortController();
+const r = addAbortSignal(ac.signal, new Readable({ read() {} }));
+r.on("error", (e) => console.log("stream error", e.name, e.code));
+r.on("close", () => console.log("stream closed", r.destroyed));
+ac.abort();
+process.on("unhandledRejection", (reason) => console.log("told of", String(reason)));
+process.on("exit", (code) => console.log("exit", code));
+const w = fs.watch(".", () => {});
+const s = net.createServer();
+s.unref();
+s.listen(0, () => {
+  console.log("listening", typeof s.address().port);
+  s.close(() => {
+    console.log("closed");
+    setTimeout(() => { w.close(); (async () => { await null; process.exit(3); })(); }, 20);
+  });
+});
+`,
+  },
+  // fork()'s channel, as Nuxt's CLI uses it for its dev server: messages both ways, JSON's serialisation (undefined
+  // dropped, a Date as its string), a child kept alive while it listens and released when its parent disconnects.
+  "child_process: fork's IPC channel, both ways, then disconnect": {
+    "main.js": `
+const { fork } = require("child_process");
+const fs = require("fs");
+const kid = fork("kid.js", ["a"]);
+console.log("connected", kid.connected);
+kid.on("message", (m) => {
+  console.log("parent got", JSON.stringify(m));
+  if (m.step === 2) { kid.send({ step: 3, last: true }, (error) => console.log("sent", error)); kid.disconnect(); console.log("after disconnect", kid.connected); }
+});
+kid.on("disconnect", () => console.log("parent: disconnect"));
+kid.on("exit", (code) => console.log("kid exit", code, fs.readFileSync("kid.log", "utf8")));
+kid.send({ step: 1, when: new Date(0), gone: undefined, list: [1, "two"] });
+`,
+    // The child writes what it saw to a file the parent prints at its exit: two processes writing to one stdout
+    // interleave as they run, in Node as here.
+    "kid.js": `
+const fs = require("fs");
+const log = (line) => fs.appendFileSync("kid.log", line + "; ");
+log("kid " + process.argv[2] + " " + typeof process.send + " " + process.connected);
+process.on("message", (m) => { log("got " + JSON.stringify(m)); if (m.step === 1) process.send({ step: 2, echo: m.list }); });
+process.on("disconnect", () => log("disconnect " + process.connected));
 `,
   },
   "http: a server and its clients, the bytes on the wire, keep-alive, HTTP/1.0, fetch": { "main.js": `

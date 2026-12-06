@@ -27,7 +27,7 @@ const flagsOf = (flags) => {
  * stdout, stderr and stdin), `Buffer` its Buffer, `statOf` makes a Stats. Gives the sync, callback and promise forms
  * and the streams and watchers, to be merged into the fs module.
  */
-export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, stream }) {
+export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, stream, keepAlive = () => () => {} }) {
   const open = new Map(); // fd -> { path, flags, position }
   let next = 3;
   const badf = (fd, syscall) => Object.assign(new Error(`EBADF: bad file descriptor, ${syscall}`), { code: "EBADF", errno: -9, syscall });
@@ -182,8 +182,11 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
   }
 
   // fs.watch: an FSWatcher (change and rename events, close); watchFile: (current, previous) Stats on each change.
+  // Each keeps the process alive while it is open, as in Node, unless it is `persistent: false` or unref'd: a dev
+  // server that unrefs its own servers (Nuxt's) stays up by its watcher.
   class FSWatcher extends EventEmitter {
     #handle;
+    #held = null;
     constructor(path, options, listener) {
       super();
       if (typeof options === "function") [listener, options] = [options, {}];
@@ -192,9 +195,11 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
       const full = at(path);
       const name = (n) => (options?.encoding === "buffer" ? Buffer.from(n) : n);
       this.#handle = vfs.fs.watch(full, { recursive: Boolean(options?.recursive) }, (event, filename) => this.emit("change", event, filename === null || filename === undefined ? filename : name(filename)));
+      if (options?.persistent !== false) this.#held = keepAlive();
     }
-    close() { if (!this.#handle) return; this.#handle.close(); this.#handle = null; queueMicrotask(() => this.emit("close")); }
-    ref() { return this; } unref() { return this; }
+    close() { if (!this.#handle) return; this.#handle.close(); this.#handle = null; this.#held?.(); this.#held = null; queueMicrotask(() => this.emit("close")); }
+    ref() { if (this.#handle && !this.#held) this.#held = keepAlive(); return this; }
+    unref() { this.#held?.(); this.#held = null; return this; }
   }
   const polled = new Map(); // path -> { handle, listeners, last }
   const missing = () => statOf({ dev: 0, ino: 0, mode: 0, nlink: 0, uid: 0, gid: 0, rdev: 0, size: 0, blksize: 0, blocks: 0, atimeMs: 0, mtimeMs: 0, ctimeMs: 0, birthtimeMs: 0, isFile: () => false, isDirectory: () => false, isSymbolicLink: () => false, isBlockDevice: () => false, isCharacterDevice: () => false, isFIFO: () => false, isSocket: () => false });
@@ -205,14 +210,17 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
     let entry = polled.get(full);
     if (!entry) {
       const parent = full.slice(0, full.lastIndexOf("/")) || "/";
-      entry = { listeners: new Set(), last: statNow(full), handle: null };
+      entry = { listeners: new Set(), last: statNow(full), handle: null, held: null };
       const check = () => { const now = statNow(full); if (now.mtimeMs !== entry.last.mtimeMs || now.size !== entry.last.size || now.ino !== entry.last.ino) { const before = entry.last; entry.last = now; for (const l of entry.listeners) l(now, before); } };
       try { entry.handle = vfs.fs.watch(vfs.fs.exists(full) ? full : parent, { recursive: false }, check); } catch { entry.handle = { close() {} }; }
       polled.set(full, entry);
     }
     entry.listeners.add(listener);
+    // Polling a file keeps the process alive, as in Node, unless `persistent: false` or unref'd.
+    if (options?.persistent !== false) entry.held ??= keepAlive();
     const watcher = new EventEmitter();
-    watcher.ref = () => watcher; watcher.unref = () => watcher;
+    watcher.ref = () => { if (polled.get(full) === entry) entry.held ??= keepAlive(); return watcher; };
+    watcher.unref = () => { entry.held?.(); entry.held = null; return watcher; };
     return watcher;
   }
   function unwatchFile(path, listener) {
@@ -220,7 +228,7 @@ export function descriptors({ vfs, at, process, Buffer, statOf, EventEmitter, st
     const entry = polled.get(full);
     if (!entry) return;
     if (listener) entry.listeners.delete(listener); else entry.listeners.clear();
-    if (entry.listeners.size === 0) { entry.handle.close(); polled.delete(full); }
+    if (entry.listeners.size === 0) { entry.handle.close(); entry.held?.(); entry.held = null; polled.delete(full); }
   }
   const watch = (path, options, listener) => new FSWatcher(path, options, listener);
 

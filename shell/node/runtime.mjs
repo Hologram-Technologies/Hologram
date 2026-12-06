@@ -34,7 +34,7 @@ class Exit extends Error { constructor(code) { super(`process.exit(${code})`); t
  * the workspace at `root`. `table` is the kernel's resolve answers (decisionTable). `write(fd, text)` takes the
  * process's output. Gives { exit: Promise<number>, kill() }.
  */
-export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null, worker = null }) {
+export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, write, version = NODE_VERSION, spawnChild = null, transport = null, worker = null, ipc = null }) {
   if (!/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Object.assign(new Error(`${version} is not a Node version (vMAJOR.MINOR.PATCH)`), { code: "ERR_INVALID_ARG_VALUE" });
   let current = normalize(cwd);
   let finished = false;
@@ -163,6 +163,50 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   const input = (data) => { if (!stdinEnded && !finished) stdin.push(core("buffer").Buffer.from(typeof data === "string" ? data : data)); };
   const endInput = () => { if (stdinEnded) return; stdinEnded = true; stdin.push(null); if (stdin.listenerCount("data") === 0 && stdin.listenerCount("readable") === 0) releaseStdin(); };
 
+  // ---- The IPC channel of a child started by fork(): process.send, 'message', disconnect. `ipc.send(message)` gives a
+  // message to the parent. Messages go as Node's default serialisation does, by JSON. As in Node, an open channel keeps
+  // the process alive while something listens for 'message' (or 'disconnect'), and process.channel.unref() lets it go.
+  let channelHeld = null, channelRef = true;
+  const channelListened = () => process.listenerCount("message") + process.listenerCount("disconnect") > 0;
+  const holdChannel = () => {
+    const want = Boolean(ipc) && process.connected && channelRef && channelListened();
+    if (want && !channelHeld) { handles += 1; channelHeld = true; }
+    else if (!want && channelHeld) { channelHeld = null; handles -= 1; settle(); }
+  };
+  const disconnect = () => {
+    if (!process.connected) return;
+    process.connected = false;
+    ipc?.disconnect?.();
+    native.queueMicrotask(() => { process.emit("disconnect"); holdChannel(); });
+  };
+  // A message that comes before the program listens (the parent sends as soon as fork() returns, before the child's
+  // main module has run) waits for its first 'message' listener, as Node reads the channel only once its loop runs.
+  const early = [];
+  const receive = (message) => {
+    if (!ipc || !process.connected || finished) return;
+    if (process.listenerCount("message") === 0) { early.push(message); return; }
+    process.emit("message", message, undefined);
+  };
+  const deliverEarly = () => { while (early.length && process.listenerCount("message") > 0 && process.connected && !finished) process.emit("message", early.shift(), undefined); };
+  if (ipc) {
+    process.connected = true;
+    process.send = (message, handle, options, cb) => {
+      cb = [handle, options, cb].find((x) => typeof x === "function");
+      if (!process.connected) { const error = Object.assign(new Error("Channel closed"), { code: "ERR_IPC_CHANNEL_CLOSED" }); if (cb) native.queueMicrotask(() => cb(error)); else native.queueMicrotask(() => process.emit("error", error)); return false; }
+      if (message === undefined) throw Object.assign(new TypeError('The "message" argument must be specified'), { code: "ERR_MISSING_ARGS" });
+      ipc.send(JSON.parse(JSON.stringify(message)));
+      if (cb) native.setTimeout(() => cb(null), 0);
+      return true;
+    };
+    process.disconnect = disconnect;
+    process.channel = { ref: () => { channelRef = true; holdChannel(); }, unref: () => { channelRef = false; holdChannel(); } };
+    process.on("newListener", (name) => {
+      if (name === "message" || name === "disconnect") native.queueMicrotask(holdChannel);
+      if (name === "message" && early.length) native.setTimeout(deliverEarly, 0);
+    });
+    process.on("removeListener", (name) => { if (name === "message" || name === "disconnect") native.queueMicrotask(holdChannel); });
+  }
+
   // ---- console ----
   let indent = "";
   const counts = new Map(), clocks = new Map();
@@ -259,7 +303,20 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   scope.fetch = async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    if (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || !transport) return held(engineFetch(request));
+    if (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || !transport) {
+      // Held until the body has arrived, not only the headers: in Node the connection keeps the process alive while the
+      // body comes, and a program awaiting res.json() (Nuxt's CLI checking its version) still has work to do. The body
+      // is read to its end on a copy, chunk by chunk and dropped, so the program's own Response is the engine's.
+      const release = keepAlive();
+      try {
+        const response = await engineFetch(request);
+        if (!response.body) { release(); return response; }
+        const reader = response.clone().body.getReader();
+        const drain = () => reader.read().then(({ done }) => (done ? release() : drain()), release);
+        drain();
+        return response;
+      } catch (error) { release(); throw error; }
+    }
     // The process is kept alive until the connection is done, as Node keeps it for a socket.
     const release = keepAlive();
     const done = (f) => (...args) => { release(); return f(...args); };
@@ -267,7 +324,13 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   };
   // A promise rejected with no handler, as Node treats it: the program's unhandledRejection listeners, or the end (1).
   // A page's worker hears it as an event; a Node worker (node-worker.mjs) on its own process, which it hands to unhandled().
-  const unhandled = (reason, promise) => { if (process.listenerCount("unhandledRejection") > 0) { process.emit("unhandledRejection", reason, promise); return; } fatal(reason); };
+  // process.exit() inside an async function rejects its promise with the exit itself: in Node the process has already
+  // ended there, so no unhandledRejection listener is told of it (Nuxt's printed "[unhandledRejection] process.exit(1)").
+  const unhandled = (reason, promise) => {
+    if (reason instanceof Exit) { fatal(reason); return; }
+    if (process.listenerCount("unhandledRejection") > 0) { process.emit("unhandledRejection", reason, promise); return; }
+    fatal(reason);
+  };
   scope.addEventListener?.("unhandledrejection", (event) => { event.preventDefault?.(); unhandled(event.reason, event.promise); });
   scope.addEventListener?.("error", (event) => { event.preventDefault?.(); fatal(event.error ?? event.message); });
 
@@ -339,5 +402,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     settle();
   }));
 
-  return { exit, kill: () => { if (!finished) { write(2, ""); end(143); } }, process, input, endInput, unhandled, uncaught: (error) => fatal(error) };
+  return { exit, kill: () => { if (!finished) { write(2, ""); end(143); } }, process, input, endInput, unhandled, uncaught: (error) => fatal(error),
+    // The parent's side of the channel: a message it sent, and its end of the channel closing.
+    message: receive, disconnected: () => { if (process.connected) { process.connected = false; native.queueMicrotask(() => { process.emit("disconnect"); holdChannel(); }); } } };
 }

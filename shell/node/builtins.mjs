@@ -484,7 +484,7 @@ function cryptoModule(buffer) {
 }
 
 // ---- fs ----
-function fsModule({ vfs, buffer, cwd, process: processOf, events, stream }) {
+function fsModule({ vfs, buffer, cwd, process: processOf, events, stream, keepAlive = () => () => {} }) {
   const at = (path) => {
     if (path instanceof URL) path = decodeURIComponent(path.pathname);
     if (ArrayBuffer.isView(path)) path = dec.decode(path);
@@ -543,7 +543,7 @@ function fsModule({ vfs, buffer, cwd, process: processOf, events, stream }) {
   promises.cp = async (src, dest, options) => sync.cpSync(src, dest, options);
   const constants = { F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1, ...O, S_IFMT: 0o170000, S_IFREG: 0o100000, S_IFDIR: 0o40000, S_IFLNK: 0o120000, COPYFILE_EXCL: 1 };
   // File descriptors, streams and watchers (fs-fd.mjs).
-  const d = descriptors({ vfs, at, process: processOf, Buffer: buffer.Buffer, statOf, EventEmitter: events, stream });
+  const d = descriptors({ vfs, at, process: processOf, Buffer: buffer.Buffer, statOf, EventEmitter: events, stream, keepAlive });
   return {
     ...sync, ...d.sync, ...callbacks, ...d.callbacks,
     promises: { ...promises, ...d.promises, constants }, constants, Stats,
@@ -625,7 +625,12 @@ function asyncHooksModule() {
     disable() { this.#active = false; }
   }
   class AsyncResource { constructor(type) { this.type = type; } runInAsyncScope(fn, self, ...args) { return fn.apply(self, args); } emitDestroy() { return this; } bind(fn) { return fn; } static bind(fn) { return fn; } }
-  return { AsyncLocalStorage, AsyncResource, executionAsyncId: () => 1, triggerAsyncId: () => 0, createHook: () => ({ enable() { return this; }, disable() { return this; } }) };
+  // No async context is tracked here, so the store above is one per run, and the resource of every execution is one
+  // object (executionAsyncResource): a package that keeps its context on it (Nuxt's unctx) keeps it for the run.
+  AsyncLocalStorage.bind = (fn) => fn;
+  AsyncLocalStorage.snapshot = () => (fn, ...args) => fn(...args);
+  const resource = {};
+  return { AsyncLocalStorage, AsyncResource, executionAsyncId: () => 1, triggerAsyncId: () => 0, executionAsyncResource: () => resource, asyncWrapProviders: Object.freeze({}), createHook: () => ({ enable() { return this; }, disable() { return this; } }) };
 }
 
 /** The core modules this runtime provides, by name (without `node:`). */
