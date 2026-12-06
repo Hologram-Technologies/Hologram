@@ -22,6 +22,7 @@ import { SURFACES } from "./ui-surfaces.mjs";
 import { addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { labelOf } from "./store.mjs";
+import { checkAct, snapshotOf, step } from "./aria-snapshot.mjs";
 
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
@@ -430,6 +431,44 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // Q's hands on the Browser tab (agent-tools.mjs web.open, web.read, web.patch): the page as the person sees it.
   const outline = (els) => els.slice(1).map((e) => `${e.id} ${e.slot}${e.text ? `: ${e.text.replace(/\n/g, " ").slice(0, 300)}` : ""}${e.action.startsWith("web open ") ? ` -> ${e.action.slice(9)}` : ""}`).join("\n").slice(0, 60000);
   const webTabNow = () => { const at = tabs.findIndex((t) => t.kind === "web"); return at >= 0 ? tabs[at] : null; };
+  // ---- Q's eyes and hands on the screen in front (aria-snapshot.mjs): the Preview or the Browser tab, as a snapshot
+  // in Playwright's words, computed from the surface; an action names the snapshot it read, and is refused when the
+  // screen has changed since (QHands.lex.tex, proved by Lean's kernel). Each step is kept as a chain of labels.
+  let TRACE = [];
+  function screen() {
+    const tab = tabs[active];
+    const stage = stageOf();
+    if (!tab || root.hidden || !stage || (tab.kind !== "web" && tab.kind !== "preview")) return null;
+    const elements = tab.kind === "web" ? (tab.page ? drawnOf(tab.page) : null) : tab.elements ?? null;
+    if (!elements) return null;
+    const values = {};
+    for (const input of stage.querySelectorAll("input[data-surface-id]")) if (input.value) values[input.dataset.surfaceId] = input.value;
+    return { tab, stage, elements, values, where: tab.kind === "web" ? tab.url : tab.path, ...snapshotOf(elements, { values }) };
+  }
+  const hands = {
+    snapshot() {
+      const now = screen();
+      if (!now) throw Object.assign(new Error("nothing is in front to read: open the Preview or the Browser tab"), { code: "snapshot.none" });
+      return { snapshot: now.label, kind: now.tab.kind === "web" ? "web page" : "Hologram screen", where: now.where, title: now.tab.title, yaml: now.yaml, trace: TRACE.at(-1)?.label ?? null };
+    },
+    /** `act` is click or type. Gives the new snapshot; a link followed or a form sent is drawn before it is taken. */
+    async act({ snapshot, ref, act, value }) {
+      const now = screen();
+      if (!now) throw Object.assign(new Error("nothing is in front to act on"), { code: "snapshot.none" });
+      const said = checkAct(now, now.elements, { snapshot, ref, act, value });
+      if (!said.ok) throw Object.assign(new Error(said.message), { code: said.code });
+      const node = now.stage.querySelector(`[data-surface-id="${ref}"]`);
+      let answered = null;
+      if (act === "type") { node.value = value; node.dispatchEvent(new Event("input", { bubbles: true })); }
+      else if (said.element.action.startsWith("web open ") && now.tab.kind === "web") { navigate(now.tab, said.element.action.slice("web open ".length)); await draw(); }
+      else if (node?.closest("form") && !said.element.action && now.tab.kind === "web") { node.closest("form").requestSubmit(); await new Promise((r) => setTimeout(r, 0)); await draw(); }
+      else answered = said.element.action || null; // a Hologram screen's button is a request line its app's model answers
+      const after = screen();
+      TRACE = step(TRACE, now.label, { ref, act, ...(act === "type" ? { value } : {}) }, after?.label ?? null);
+      return { done: true, ...(answered ? { request: answered } : {}), step: TRACE.at(-1).label, ...(after ? { snapshot: after.label, yaml: after.yaml } : {}) };
+    },
+    trace: () => TRACE.slice(),
+  };
   const web = {
     hosts: () => [...OPENED],
     async open(url) {
@@ -540,7 +579,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       tab.title = `Preview ${found.path.split("/").pop().replace(/\.lex\.tex$/, "")}`;
       const from = performance.now();
       try {
-        const did = renderSurface(stage, readSurface(found.text).elements);
+        tab.elements = readSurface(found.text).elements;
+        const did = renderSurface(stage, tab.elements);
         tab.drawn = (tab.drawn ?? 0) + 1;
         stage.dataset.drawn = String(tab.drawn);
         stage.dataset.source = found.source;
@@ -766,6 +806,6 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (["file", "session", "changes"].includes(tabs[active]?.kind)) draw();
     else if (tabs[active]?.kind === "preview" && tabs[active].paint) tabs[active].paint();
   };
-  return { toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden, web,
+  return { toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden, web, hands,
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }

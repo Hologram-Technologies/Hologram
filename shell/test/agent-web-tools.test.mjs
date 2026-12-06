@@ -54,3 +54,26 @@ test("the person's limits come first: read-only cannot rewrite, write cannot rea
   const [patched] = await setup().tools.call([{ id: "d", name: "web.patch", input: { patches: [{ remove: "w9" }] } }], caller("write"));
   assert.deepEqual(patched.result, { rewrites: 1 });
 });
+
+test("browser_snapshot, browser_click and browser_type: Playwright's names, the screen in front, a link followed only where granted", async () => {
+  const acted = [];
+  const hands = {
+    snapshot: async () => ({ snapshot: "blake3:s1", kind: "web page", yaml: '- link "Docs" [url=https://example.org/docs] [ref=w3]\n- link "Away" [url=https://evil.example.com/] [ref=w4]\n- textbox "Search" [ref=w5]' }),
+    act: async (a) => { acted.push(a); return { done: true, snapshot: "blake3:s2" }; },
+  };
+  const session = { tainted: false };
+  const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
+  const tools = withWebTools(base, { web: {}, hands, granted: () => ["example.org"], mode: () => "everything" });
+  const caller = { allowed: "network", scope: "all", consent: new Set() };
+  const [seen] = await tools.call([{ id: "a", name: "browser_snapshot", input: {} }], caller);
+  assert.equal(seen.result.untrusted, true, "a web page's text is untrusted");
+  assert.equal(session.tainted, true);
+  session.tainted = false;
+  const [docs] = await tools.call([{ id: "b", name: "browser_click", input: { snapshot: "blake3:s1", ref: "w3" } }], caller);
+  assert.equal(docs.answer, "ok");
+  const [away] = await tools.call([{ id: "c", name: "browser_click", input: { snapshot: "blake3:s1", ref: "w4" } }], caller);
+  assert.equal(away.answer, "refuse", "a link to a host nobody granted is not followed");
+  const [typed] = await tools.call([{ id: "d", name: "browser_type", input: { snapshot: "blake3:s1", ref: "w5", text: "lean" } }], caller);
+  assert.equal(typed.result.snapshot, "blake3:s2");
+  assert.deepEqual(acted, [{ snapshot: "blake3:s1", ref: "w3", act: "click", value: undefined }, { snapshot: "blake3:s1", ref: "w5", act: "type", value: "lean" }]);
+});
