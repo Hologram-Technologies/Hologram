@@ -22,6 +22,7 @@ import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 import { aside } from "./agents-aside.mjs";
+import { drawSideChrome, sideProjects } from "./agents-side.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
 import { filesOf } from "./agent-branch.mjs";
@@ -44,6 +45,15 @@ import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
 
 const $ = (id) => document.getElementById(id);
+// The sidebar's chrome is drawn from its model before anything here binds its buttons by id.
+drawSideChrome($("side"));
+// The person's sections of projects, each project with its chats nested beneath it (agents-side.mjs).
+const side = sideProjects({
+  root: $("projects"),
+  choose: (id) => choose(id),
+  ageOf: (at) => ageOf(at),
+  forget: (id) => forgetProject(id),
+});
 const enc = new TextEncoder();
 /** The settings a person gives on this page, before any project: a new project begins with them, on the person's own start. */
 export const HOME = labelOf(enc.encode("holospace/home/1"));
@@ -61,7 +71,7 @@ function remembered() {
 }
 const remember = (list) => { try { localStorage.setItem(PROJECTS, JSON.stringify(list.slice(0, 50))); } catch { /* not remembered */ } };
 
-const state = { HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, plugins: null, catalogue: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
+const state = { unread: new Set(), changed: new Map(), HOME, h: null, opening: null, toolchain: null, vault: null, open: null, voice: null, plugins: null, catalogue: null, sent: 0, ready: false, working: new Set(), visited: [""], at: 0 };
 // The page's state is not offered as a global: the chat's frame is a page of this same origin, and a global would
 // put the vault and the store one property away from any script that ever ran there. A test on a loopback address
 // is given it, to read what the page did.
@@ -417,6 +427,7 @@ async function review() {
   panel.refresh(); // what the agent's kept changes left in the project
   const files = await door("ai.review", {}).catch(() => []);
   state.changes = files.map((f) => ({ path: f.path, added: f.added, removed: f.removed }));
+  if (state.open) state.changed.set(state.open.id, files.length);
   post({ type: "review", files: files.map((f) => ({ path: f.path, added: f.added, removed: f.removed, hunks: f.hunks.length })) });
   panel.refresh();
   return files;
@@ -434,20 +445,7 @@ function shown() {
   $("start-name").textContent = project ? (list.find((p) => p.id === project.id)?.name ?? "This project") : "Start from scratch";
   // The person's named agents have their own list above (agents-roster.mjs); a project here is one that is not an agent's.
   agentsList.draw();
-  $("projects").replaceChildren(...list.filter((p) => !p.agent).flatMap((p) => {
-    const row = Object.assign(document.createElement("button"), { type: "button", className: "row" });
-    row.dataset.project = p.id;
-    // A dot while the agent is working in that project.
-    row.append(Object.assign(document.createElement("span"), { className: "dot", hidden: !state.working.has(p.id), title: "The agent is working" }));
-    if (project?.id === p.id) row.setAttribute("aria-current", "true");
-    row.append(Object.assign(document.createElement("span"), { className: "name", textContent: p.name }), Object.assign(document.createElement("span"), { className: "age", textContent: ageOf(p.at) }));
-    row.addEventListener("click", () => choose(p.id));
-    return [row, ...(p.chats ?? []).slice(0, 5).map((c) => {
-      const chat = Object.assign(document.createElement("div"), { className: "row chat" });
-      chat.append(Object.assign(document.createElement("span"), { className: "name", textContent: c.title }), Object.assign(document.createElement("span"), { className: "age", textContent: ageOf(c.at) }));
-      return chat;
-    })];
-  }));
+  side.draw({ list: list.filter((p) => !p.agent), current: project?.id ?? null, working: state.working, unread: state.unread, changes: state.changed });
   commands();
   panel.refresh();
   $("side-back").disabled = state.at <= 0;
@@ -460,6 +458,7 @@ async function choose(id, { visit = true } = {}) {
   if (visit) { state.visited = [...state.visited.slice(0, state.at + 1), id].slice(-50); state.at = state.visited.length - 1; }
   state.open = null;
   state.changes = []; state.task = null; state.since = null;
+  state.unread.delete(id);
   if (id !== "") {
     say("Opening the project…");
     state.choosing = projectFor(id, "");
@@ -592,7 +591,7 @@ async function fromPanel(m) {
       state.streaming = m.id;
       const result = await (m.mode === "ask"
         ? door("ai.chat", { question: m.text, files, context: mentions, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })
-        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })).finally(() => { state.working.delete(project.id); if (state.streaming === m.id) state.streaming = null; shown(); panel.refresh(); });
+        : door("ai.run", { goal: m.text, files, context: mentions, mode: m.mode, stream: m.id, voice: m.voice === true, ...(m.steer === "queue" || m.steer === "now" ? { steer: m.steer } : {}), ...(typeof m.chat === "string" ? { chat: m.chat } : {}), ...(Array.isArray(m.use) ? { use: m.use } : {}), ...picked(m) })).finally(() => { state.working.delete(project.id); if (state.streaming === m.id) state.streaming = null; if (state.open?.id !== project.id) state.unread.add(project.id); shown(); panel.refresh(); });
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
@@ -749,6 +748,8 @@ const find = finder({
   }),
 });
 $("side-find").addEventListener("click", () => find.open());
+$("side-search").addEventListener("click", () => find.open());
+$("side-new-section").addEventListener("click", () => side.newSection());
 $("start").addEventListener("change", () => choose($("start").value));
 
 // The pickers (docs/GROK-BUILD-OBSERVED.md): each opens a small panel under itself, with a search over what it lists.
