@@ -378,6 +378,11 @@ const nodeCrypto = require("crypto");
 globalThis.performance = { now() { const [s, ns] = process.hrtime(); return s * 1000 + ns / 1e6; } };
 globalThis.crypto = { getRandomValues(b) { nodeCrypto.randomFillSync(b); return b; } };
 console.log("wasm_exec globals", typeof performance.now(), crypto.getRandomValues(new Uint8Array(4)).length, nodeCrypto.randomBytes(3).length, typeof process.uptime(), typeof nodeCrypto.randomUUID());
+const { EventEmitterAsyncResource } = require("events");
+class Pool extends EventEmitterAsyncResource {}
+const pool = new Pool({ name: "Pool" });
+pool.on("x", (v) => console.log("EventEmitterAsyncResource", v, typeof pool.asyncId, pool.asyncResource instanceof require("async_hooks").AsyncResource, typeof pool.asyncResource.asyncId(), pool.asyncResource.asyncId() !== new (require("async_hooks").AsyncResource)("y").asyncId()));
+pool.emit("x", 1);
 `,
   },
   // undici (Node 22.21's, under Vite 7 and Qwik) marks its web objects with markAsUncloneable when it loads.
@@ -415,6 +420,49 @@ console.log(s.address, s.port, s.family, b.check(new SocketAddress({ address: "1
 try { b.addAddress("1.2.3.4", "ipv5"); } catch (e) { console.log(e.code); }
 `,
   },
+  // require() of an ES module (Node 22.12 and on): Angular's CLI requires yargs 18, which is ESM only.
+  "require() of an ES module: its namespace, live exports, re-exports, import.meta, a CommonJS import, top-level await refused": {
+    "main.js": `
+const ns = require("./lib.mjs");
+console.log(Object.keys(ns).sort().join(","), ns.default.name, ns.count, ns[Symbol.toStringTag]);
+ns.bump(); ns.bump();
+console.log("live", ns.count, ns.twice(4), ns.renamed, ns.fromCjs, ns.answer, ns.all.answer, ns.base);
+console.log("same", require("./lib.mjs") === ns, process.features.require_module);
+try { require("./tla.mjs"); } catch (e) { console.log(e.code); }
+`,
+    "lib.mjs": `import cjs, { answer as a } from "./cjs.cjs";
+import * as other from "./other.mjs";
+import { basename } from "node:path";
+export let count = 0;
+export function bump() { count += 1; }
+export const twice = (x) => x * 2, unused = 0;
+const hidden = "r";
+export { hidden as renamed };
+export const fromCjs = cjs.answer + a;
+export * from "./other.mjs";
+export * as all from "./other.mjs";
+export const base = basename(new URL(import.meta.url).pathname);
+export default class Widget {}
+`,
+    "other.mjs": "export const answer = 42;\nexport default 'not re-exported by *';\n",
+    "cjs.cjs": "exports.answer = 1;\n",
+    "tla.mjs": "export const x = await Promise.resolve(1);\n",
+  },
+  // Angular's index.html rewriting: stream/promises pipeline into an async function, which gives the pipeline's value.
+  "stream pipeline: an iterable source, an async generator in the middle, an async function last giving the value": {
+    "main.js": `
+const { pipeline } = require("stream/promises");
+const { Readable, Transform } = require("stream");
+const upper = new Transform({ transform(chunk, _e, cb) { cb(null, String(chunk).toUpperCase()); } });
+pipeline(Readable.from(["a", "b", "c"]), upper, async function* (source) { for await (const c of source) for (const ch of String(c)) yield ch + "!"; }, async function (source) { let all = ""; for await (const c of source) all += c; return all; })
+  .then((value) => console.log("value", value), (e) => console.log("err", e.message));
+class Sax extends Transform { _transform(chunk, _e, cb) { cb(null, String(chunk)); } _final(cb) { this.push("[final]"); cb(); } }
+const sax = new Sax(); let saxOut = "";
+sax.on("data", (d) => (saxOut += d)); sax.on("end", () => console.log("subclass _final, then end", saxOut));
+sax.end("doc");
+require("stream").pipeline(["x", "y"], async function (source) { let n = 0; for await (const _ of source) n += 1; return n; }, (err, value) => console.log("callback", err, value));
+`,
+  },
   // What Next.js's dev server met: Node's CommonJS hooks (a wrapped require.extensions handler, a new extension, an
   // alias in Module._resolveFilename, a module made from a string with _compile), the deprecated constants module,
   // and fs.writev (tar falls back to process.binding without it).
@@ -433,6 +481,12 @@ m.filename = m.id; m.paths = Module._nodeModulePaths(__dirname);
 m._compile("module.exports = require('./b') + 1", m.filename);
 console.log("compiled", m.exports, Array.isArray(m.paths), Module._extensions === require.extensions);
 console.log("resolve", path.basename(require.resolve("alias")), require.resolve("fs"));
+require("fs").mkdirSync("sub/node_modules/pkg", { recursive: true });
+require("fs").writeFileSync("sub/node_modules/pkg/index.js", "module.exports = 7;");
+console.log("paths", path.relative(__dirname, require.resolve("pkg", { paths: [path.join(__dirname, "sub")] })).split(path.sep).join("/"));
+try { require.resolve("pkg"); } catch (e) { console.log(e.code); }
+console.log("createRequire of a folder", Module.createRequire(path.join(__dirname, "sub") + "/")("pkg"));
+
 const c = require("constants");
 console.log("constants", c.ENOENT, c.EEXIST, c.SIGTERM, c.SIGKILL, c.F_OK, c.R_OK);
 const fs = require("fs");

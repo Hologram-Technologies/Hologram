@@ -363,7 +363,7 @@ function utilModule() {
     callbackify: (fn) => (...args) => { const cb = args.pop(); fn(...args).then((v) => cb(null, v), (e) => cb(e)); },
     debuglog: () => Object.assign(() => {}, { enabled: false }),
     isArray: Array.isArray, isError: (e) => e instanceof Error, isFunction: (f) => typeof f === "function", isString: (s) => typeof s === "string", isObject: (o) => o !== null && typeof o === "object",
-    types: { isPromise: (p) => p instanceof Promise, isDate: (d) => d instanceof Date, isRegExp: (r) => r instanceof RegExp, isUint8Array: (u) => u instanceof Uint8Array, isAnyArrayBuffer: (b) => b instanceof ArrayBuffer, isTypedArray: (t) => ArrayBuffer.isView(t) && !(t instanceof DataView), isNativeError: (e) => e instanceof Error, isAsyncFunction: (f) => typeof f === "function" && f.constructor?.name === "AsyncFunction", isGeneratorFunction: (f) => typeof f === "function" && /GeneratorFunction/.test(f.constructor?.name ?? "") },
+    types: utilTypes,
     TextEncoder, TextDecoder, parseArgs,
     stripVTControlCharacters: (s) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, ""),
     // As Node 22's: styled only for a stream that is a terminal (validateStream, the default, against process.stdout).
@@ -426,6 +426,32 @@ function osModule() {
   };
 }
 function ttyModule() { return { isatty: () => false, ReadStream: class ReadStream {}, WriteStream: class WriteStream {} }; }
+
+// ---- util.types, as Node's: each asked of the value's own brand (Object.prototype.toString, or a prototype method
+// that refuses any other kind), so a value from another realm (a vm context) answers as one from this one.
+const tagOf = (v) => Object.prototype.toString.call(v).slice(8, -1);
+const brand = (method) => (v) => { if (v === null || typeof v !== "object") return false; try { method.call(v); return true; } catch { return false; } };
+const typedTag = (v) => (ArrayBuffer.isView(v) && !(tagOf(v) === "DataView") ? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag).get.call(v) : undefined);
+const isNumberObject = brand(Number.prototype.valueOf), isStringObject = brand(String.prototype.valueOf), isBooleanObject = brand(Boolean.prototype.valueOf);
+const isBigIntObject = brand(BigInt.prototype.valueOf), isSymbolObject = brand(Symbol.prototype.valueOf);
+const utilTypes = {
+  isPromise: (v) => tagOf(v) === "Promise", isDate: (v) => tagOf(v) === "Date", isRegExp: (v) => tagOf(v) === "RegExp",
+  isMap: (v) => tagOf(v) === "Map", isSet: (v) => tagOf(v) === "Set", isWeakMap: (v) => tagOf(v) === "WeakMap", isWeakSet: (v) => tagOf(v) === "WeakSet",
+  isMapIterator: (v) => tagOf(v) === "Map Iterator", isSetIterator: (v) => tagOf(v) === "Set Iterator",
+  isArgumentsObject: (v) => tagOf(v) === "Arguments", isGeneratorObject: (v) => tagOf(v) === "Generator",
+  isArrayBuffer: (v) => tagOf(v) === "ArrayBuffer", isSharedArrayBuffer: (v) => tagOf(v) === "SharedArrayBuffer",
+  isAnyArrayBuffer: (v) => tagOf(v) === "ArrayBuffer" || tagOf(v) === "SharedArrayBuffer",
+  isArrayBufferView: (v) => ArrayBuffer.isView(v), isDataView: (v) => tagOf(v) === "DataView", isTypedArray: (v) => typedTag(v) !== undefined,
+  ...Object.fromEntries(["Uint8Array", "Uint8ClampedArray", "Uint16Array", "Uint32Array", "Int8Array", "Int16Array", "Int32Array", "Float16Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array"].map((name) => [`is${name}`, (v) => typedTag(v) === name])),
+  isNativeError: (v) => tagOf(v) === "Error" || v instanceof Error,
+  isAsyncFunction: (v) => typeof v === "function" && /^Async/.test(tagOf(v)), isGeneratorFunction: (v) => typeof v === "function" && /GeneratorFunction$/.test(tagOf(v)),
+  isNumberObject, isStringObject, isBooleanObject, isBigIntObject, isSymbolObject,
+  isBoxedPrimitive: (v) => isNumberObject(v) || isStringObject(v) || isBooleanObject(v) || isBigIntObject(v) || isSymbolObject(v),
+  isModuleNamespaceObject: (v) => v !== null && typeof v === "object" && v[Symbol.toStringTag] === "Module" && Object.getPrototypeOf(v) === null,
+  // Not knowable from JavaScript, and never true here: a proxy is not told apart, no external is made, no KeyObject or
+  // CryptoKey comes from node:crypto (its keys are refused by name).
+  isProxy: () => false, isExternal: () => false, isKeyObject: () => false, isCryptoKey: (v) => tagOf(v) === "CryptoKey",
+};
 
 // ---- url ----
 // The legacy url.parse, as Node's: no validation, every part kept as written but the protocol and host lowercased;
@@ -726,9 +752,13 @@ function asyncHooksModule() {
     static bind(fn) { return bindContext(fn); }
     static snapshot() { const frame = currentContext(); return (fn, ...args) => inside(frame, fn, undefined, args); }
   }
+  let nextAsyncId = 1;
   class AsyncResource {
     #frame = currentContext();
+    #id = ++nextAsyncId;
     constructor(type) { this.type = type; }
+    asyncId() { return this.#id; }
+    triggerAsyncId() { return 1; }
     runInAsyncScope(fn, self, ...args) { return inside(this.#frame, fn, self, args); }
     emitDestroy() { return this; }
     bind(fn, self) { const resource = this; return function (...args) { return resource.runInAsyncScope(fn, self ?? this, ...args); }; }
@@ -751,7 +781,27 @@ export function coreModules(context) {
     let value;
     switch (name) {
       case "path": case "path/posix": value = pathModule(); break;
-      case "events": value = eventsModule(); break;
+      case "events": {
+        value = eventsModule();
+        // An EventEmitter whose listeners run in the async context it was made in, as Node's (Piscina extends it).
+        const EventEmitter = value;
+        let made = null;
+        Object.defineProperty(value, "EventEmitterAsyncResource", { enumerable: true, configurable: true, get() {
+          if (made) return made;
+          const { AsyncResource } = get("async_hooks");
+          made = class EventEmitterAsyncResource extends EventEmitter {
+            #resource;
+            constructor(options = {}) { super(options); this.#resource = new AsyncResource(options.name ?? new.target.name, options); }
+            emit(name, ...args) { return this.#resource.runInAsyncScope(super.emit, this, name, ...args); }
+            emitDestroy() { this.#resource.emitDestroy(); }
+            get asyncResource() { return this.#resource; }
+            get asyncId() { return 1; }
+            get triggerAsyncId() { return 0; }
+          };
+          return made;
+        } });
+        break;
+      }
       case "stream": value = streamModule(get("events")); break;
       case "stream/promises": value = get("stream").promises; break;
       // The engine's own WHATWG streams, as Node's stream/web are the same classes as its globals.

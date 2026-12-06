@@ -12,6 +12,7 @@
 // refused, never answered by a stand-in.
 import { installStackTraceApi } from "./stack-trace.mjs";
 import { bindTask as bindContext, bindPromises } from "./async-context.mjs";
+import { esmToCommonJS, isTopLevelAwait } from "./esm-require.mjs";
 import { normalize } from "../vfs.mjs";
 import { BUILTINS, moduleResolver } from "../resolve.mjs";
 import { coreModules, PROVIDED } from "./builtins.mjs";
@@ -131,7 +132,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   Object.assign(process, {
     title: "node", version, versions: { node: version.slice(1), v8: "12.4.254.21-node.33", uv: "1.51.0", modules: "127", holospace: "1", webcontainer: "1.6.4" },
     arch: "x64", platform: "linux", release: { name: "node", lts: "Jod" }, pid: 1, ppid: 0, execPath: EXEC_PATH, execArgv: [], argv0: "node",
-    env: Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v)])), exitCode: undefined, config: { variables: {} }, features: {},
+    env: Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v)])), exitCode: undefined, config: { variables: {} }, features: { require_module: true },
     cwd: () => current,
     chdir(dir) { const target = normalize(dir, current); if (!vfs.fs.stat(target).isDirectory()) throw Object.assign(new Error(`ENOTDIR: not a directory, chdir '${dir}'`), { code: "ENOTDIR" }); current = target; },
     exit(code) { if (code !== undefined) process.exitCode = Number(code); throw new Exit(process.exitCode ?? 0); },
@@ -280,8 +281,15 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   extensions[".js"] = (module, filename) => {
     let format = "commonjs";
     try { format = formatOf(filename); } catch { /* a name the resolver does not type: read as CommonJS */ }
-    if (format === "module") throw Object.assign(new Error(`require() of ES Module ${filename} from ${module.parent?.filename ?? "the program"} is not supported here yet.`), { code: "ERR_REQUIRE_ESM" });
-    module._compile(readSource(filename), filename);
+    if (format !== "module") { module._compile(readSource(filename), filename); return; }
+    // An ES module required: run synchronously as CommonJS that gives its namespace (esm-require.mjs), as Node 22 does.
+    const body = esmToCommonJS(readSource(filename), filename);
+    try { module._compile(body, filename); } catch (error) {
+      if (error instanceof SyntaxError && isTopLevelAwait(body)) throw Object.assign(new Error(`require() cannot be used on an ESM graph with top-level await. Use import() instead. To see where the top-level await comes from, use --experimental-print-required-tla.
+  From ${module.parent?.filename ?? "the program"}
+  Requiring ${filename}`), { code: "ERR_REQUIRE_ASYNC_MODULE" });
+      throw error;
+    }
   };
   extensions[".json"] = (module, filename) => {
     try { module.exports = JSON.parse(readSource(filename)); } catch (error) { error.message = `${filename}: ${error.message}`; throw error; }
@@ -292,9 +300,17 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     _cache: cache, _extensions: extensions, _nodeModulePaths: nodeModulePaths, globalPaths: [],
     builtinModules: [...BUILTINS],
     // Builtins come back by name (no "node:" unless only reached that way, as Node does); files by their path.
-    _resolveFilename(request, parent) {
-      const found = resolver.resolveSync(request, { from: parent?.filename?.startsWith("/") ? parent.filename : `${current === "/" ? "" : current}/[eval]`, mode: "require" });
-      return found.kind === "builtin" ? found.name.replace(/^node:/, "") : found.path;
+    // options.paths (require.resolve's): each a folder to look from in turn, as if a module there asked; the first found.
+    _resolveFilename(request, parent, isMain, options) {
+      const at = (from) => { const found = resolver.resolveSync(request, { from, mode: "require" }); return found.kind === "builtin" ? found.name.replace(/^node:/, "") : found.path; };
+      if (Array.isArray(options?.paths) && !/^node:/.test(String(request))) {
+        let last = null;
+        for (const dir of options.paths) {
+          try { return at(`${normalize(String(dir), current).replace(/\/$/, "")}/[eval]`); } catch (error) { last = error; }
+        }
+        if (last) throw last;
+      }
+      return at(parent?.filename?.startsWith("/") ? parent.filename : `${current === "/" ? "" : current}/[eval]`);
     },
     _load(request, parent) {
       const resolved = Module._resolveFilename(request, parent, false);
@@ -309,7 +325,12 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     wrapper: ["(function (exports, require, module, __filename, __dirname) { ", "\n});"],
     wrap: (script) => `(function (exports, require, module, __filename, __dirname) { ${script}\n});`,
     // A path, a URL, or a file: URL as text (import.meta.url), as Node takes it.
-    createRequire: (filename) => requireFrom(new Module(filename instanceof URL || String(filename).startsWith("file:") ? decodeURIComponent(new URL(String(filename)).pathname) : normalize(String(filename), current))),
+    // A path that ends in a separator is a folder, as Node takes it: the require is that of a module inside it.
+    createRequire: (filename) => {
+      const given = filename instanceof URL || String(filename).startsWith("file:") ? decodeURIComponent(new URL(String(filename)).pathname) : String(filename);
+      const path = normalize(given, current);
+      return requireFrom(new Module(/\/$/.test(given) ? `${path === "/" ? "" : path}/noop.js` : path));
+    },
     isBuiltin: (name) => BUILTINS.includes(String(name).replace(/^node:/, "")),
     syncBuiltinESMExports() {},
     // No source maps are kept: a caller asking for one is told there is none, as Node tells it without --enable-source-maps.
