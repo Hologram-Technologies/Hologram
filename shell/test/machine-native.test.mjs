@@ -163,7 +163,8 @@ test("the console's bytes arrive in order, to every listener and to what it prin
 });
 
 test("a native machine fetches its record only, none of the emulator's parts", async () => {
-  const record = enc.encode(JSON.stringify({ schema: "holospace/machine/2", arch: "x86_64", emulator: { module: `blake3:${"b".repeat(64)}`, wasm: `blake3:${"c".repeat(64)}` }, named: { manifest: `blake3:${"d".repeat(64)}` } }));
+  const fields = { schema: "holospace/machine/2", arch: "x86_64", emulator: { module: `blake3:${"b".repeat(64)}`, wasm: `blake3:${"c".repeat(64)}` }, named: { manifest: `blake3:${"d".repeat(64)}` } };
+  const record = enc.encode(JSON.stringify({ ...fields, native: { base: `blake3:${"e".repeat(64)}`, arch: "x86_64" } }));
   const name = labelOf(record);
   const asked = [];
   const fetchBytes = async (url) => { asked.push(url); if (url.endsWith(name.slice(7))) return record; throw new Error(`not served: ${url}`); };
@@ -173,4 +174,9 @@ test("a native machine fetches its record only, none of the emulator's parts", a
   assert.equal(parts.record.arch, "x86_64");
   assert.equal(asked.length, 1);
   await assert.rejects(fetchMachine(name, { from: "https://example.test/", fetchBytes }), /not served/);
+  // A record that names no native base runs in the emulator: its parts are fetched, native or not.
+  const plain = enc.encode(JSON.stringify(fields));
+  const plainName = labelOf(plain);
+  const fetchPlain = async (url) => { if (url.endsWith(plainName.slice(7))) return plain; throw new Error(`not served: ${url}`); };
+  await assert.rejects(fetchMachine(plainName, { from: "https://example.test/", fetchBytes: fetchPlain, native: true }), /not served/);
 });

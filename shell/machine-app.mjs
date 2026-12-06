@@ -83,9 +83,10 @@ export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byNa
   if (record?.schema !== "holospace/machine/1" && record?.schema !== "holospace/machine/2") refuse("machine.record", "the machine's record is not a holospace/machine record");
   // One emulator runs both: an x86-64 machine, and a PC that starts in real mode (i686: DOS, early Linux).
   if (record.arch !== "x86_64" && record.arch !== "i686") refuse("machine.arch", `this holospace runs no ${record.arch} machine`);
-  // Run natively (machine-native.mjs): the desktop app fetches the machine's pieces by label itself, so the page takes
-  // the record only, and none of the emulator's parts.
-  if (native && record.arch === "x86_64") return { record, name, from, native: true, fetchMs: Math.round(performance.now() - started), checkMs: 0 };
+  // Run natively (machine-native.mjs) when the record names a native base (`native: { base, arch, snapshot? }`,
+  // hologram-hv's base record by label): the desktop app fetches its pieces by label itself, so the page takes the
+  // record only, and none of the emulator's parts. A record with no native base runs in the emulator, as before.
+  if (native && LABEL.test(record.native?.base ?? "") && record.native.arch === record.arch) return { record, name, from, native: true, fetchMs: Math.round(performance.now() - started), checkMs: 0 };
   // By name (holospace/machine/2): the emulator, the manifest and the hot pack now, all at once; the
   // machine fetches the rest as it reaches it (machine-pieces.mjs).
   if (byName && record.named) {
