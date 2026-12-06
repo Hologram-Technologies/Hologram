@@ -83,7 +83,43 @@ came from the network or the store.
 Machine: AMD Ryzen AI Max 390, 28 GB, Windows 11 Home; Chromium 141.0.7390.37, Firefox 142.0.1, WebKit 26.0
 (Playwright 1.56.1). Debian from the owner's Storj folder over the owner's network. One run each unless said.
 
-RESULTS
+The acceptance journey, `test/q-computer.browser.test.mjs`, one run per engine (`MEASURED` lines):
+
+| Measure | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Journey passes (grant refused then given, exit code, script, take-over refused, hand back, sleep, reload, wake as it was) | yes | yes | WEBKIT_PASS |
+| Wake from the published machine to a shell Q can use | 37.8 s | 41.2 s | WEBKIT_WAKE |
+| First command, including that wake | 60.0 s | 66.1 s | |
+| First command alone (it starts the runner) | 22.0 s | 24.5 s | |
+| A later command (a script) | 3.1 s | 7.9 s | |
+| Take-over to Q refused (press to the hold word's answer) | 23 ms (kernel 0.4 ms) | 29 ms (kernel 1 ms) | |
+| Store backing | OPFS | OPFS | IndexedDB |
+| Sleep, all of it | 462 s | 175 s | |
+| of which fetching unread disk blocks (76 packs, once per browser) | 155 s | 151 s | |
+| of which the emulator's suspend | 286 s | 21 s | |
+| Pieces named by the sleep / new ones stored | 108,796 / 1,186 | 108,796 / 1,181 | |
+| Wake from the person's sleep after a reload, to a shell | 11.5 s | 9.3 s | |
+| Pieces fetched again on that wake | 0 | 0 | |
+| Bytes fetched on that wake (records, manifests, indexes; no piece) | 11.7 MB | 11.7 MB | |
+| Stored in the browser for the machine | 110,000 pieces, 450 MB, and a 4.3 MB manifest | the same | |
+| Requests to the IPFS gateways (unreachable in the test) | 0 | 0 | |
+| Requests from Q's home to anything but the site, the machine's labelled objects and the model | 0 | 0 | |
+
+Chromium's suspend is 14 times Firefox's: it reads the store back one 4 KiB synchronous OPFS read per disk block (about
+77,000). A read-ahead of 256 pieces was tried and crashed the page; it was taken out.
+
+Against section 7.5 (provisional budgets, B7):
+
+| Budget | Target (Chromium / Firefox / WebKit) | Measured | Met |
+| --- | --- | --- | --- |
+| Wake a suspended machine to a prompt Q can use | 5 / 15 / 15 s | 11.5 / 9.3 / WEBKIT_WAKE2 s from the person's sleep | Firefox yes; Chromium no |
+| First visit, bytes before a prompt | 60 MB | not measured by this test (Phase 0: 55 MB on `space.html`'s path) | not verified |
+| Key press to echo | 30 / 60 / 60 ms | not measured by this test (Phase 0: 6.5 / 23 / 16 ms) | not verified |
+| Tab memory at peak | 1.5 / 1.5 / 1.2 GB | not measured by this test (Phase 0: 2.3 GB Chromium, 4.7 GB WebKit) | not verified |
+| Stored per machine after a second sleep | under 1 GB | 450 MB plus 4.3 MB | yes |
+
+The cold wake (37.8 and 41.2 s) is far from Phase 0's 9.0 s for `space.html`'s path; the runner's first start is part
+of it (section 5).
 
 ## 5. Not done, and why
 
