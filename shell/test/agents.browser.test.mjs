@@ -180,6 +180,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const tools = await chat.locator(".tool .name").allTextContents();
       // (A card names its file while the answer streams and may not once it is final: the verb is what is held.)
       assert.deepEqual(tools.map((t) => t.replace(" " + MODEL, "").replace(/ [.]$/, "").trim()), ["lexlean_check", "Read", "Edited", "Ran prism.check"], tools.join(" | "));
+      // As Claude's desktop app says them: the finished answer's steps folded into one line, opened by a press.
+      const steps = chat.locator(".msg.assistant .steps-toggle").last();
+      assert.equal(await steps.textContent(), "Read a file, edited a file, ran a command, used a tool");
+      assert.equal(await chat.locator(".msg.assistant").last().locator("> .tool").first().isVisible(), false, "folded");
+      await steps.click();
+      assert.equal(await chat.locator(".msg.assistant").last().locator("> .tool").first().isVisible(), true, "opened");
       assert.ok(prompts[0].tools.some((t) => t.name === "lexlean_check"));
       assert.ok(JSON.stringify(prompts[2]).includes("theoremsVerified"), "Lean's kernel's verdict reached the model");
       assert.match(JSON.stringify(prompts[2]), /\\"theoremsVerified\\":\s*2/);
