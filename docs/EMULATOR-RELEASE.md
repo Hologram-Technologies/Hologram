@@ -28,27 +28,24 @@ new object is in the owner's Storj folder and answers 200 there.
 
 ## The journey in three engines
 
-`shell/test/q-computer.browser.test.mjs`, one run per engine, on the branch rebased onto Phase 2's tip. Before: the
+`shell/test/q-computer.browser.test.mjs`, one run per engine, on the branch with Phase 2's tip merged (WebKit's run after 1ec3770b, which stops counting its refused service worker as a page error). Before: the
 same test with the old catalog (`4c897b82`, emulator a06b0f9, 109k pieces) on this branch in Chromium, in the same
 conditions (the machine shared with other sessions); and docs/Q-BOT-PHASE2.md section 4 for all three.
 
 | Measure | Before, Q-BOT-PHASE2 §4 (C / F / W) | Before, same conditions (C) | After (C / F / W) |
 | --- | --- | --- | --- |
-| Journey | pass / pass / pass | pass | pass / pass / machine steps pass, one IDE error* |
-| Cold wake to a shell Q can use | 39.6 / 38.6 / 39.6 s | 76.2 s | 55.5 / 77.1 / 70.5 s |
-| First command, including that wake | 63.3 / 65.4 / 65.4 s | 87.7 s | 60.6 / 92.1 / 79.2 s |
-| First command alone | 23.5 / 26.4 / 25.2 s | 11.3 s | 4.9 / 14.7 / 8.2 s |
-| Sleep, all of it | 387 / 177 / 866 s | 483 s | 32.6 / 8.6 / 51.1 s |
+| Journey | pass / pass / pass | pass | pass / pass / pass |
+| Cold wake to a shell Q can use | 39.6 / 38.6 / 39.6 s | 76.2 s | 55.5 / 77.1 / 68.1 s |
+| First command, including that wake | 63.3 / 65.4 / 65.4 s | 87.7 s | 60.6 / 92.1 / 76.1 s |
+| First command alone | 23.5 / 26.4 / 25.2 s | 11.3 s | 4.9 / 14.7 / 7.6 s |
+| Sleep, all of it | 387 / 177 / 866 s | 483 s | 32.6 / 8.6 / 34.3 s |
 | of which fetching unread disk blocks | 151 / 153 / 152 s | 154 s | 0 / 0 / 0 s |
-| of which the emulator's suspend | 218 / 20 / 705 s | 329 s | 26.8 / 8.3 / 50.8 s |
+| of which the emulator's suspend | 218 / 20 / 705 s | 329 s | 26.8 / 8.3 / 34.1 s |
 | Pieces named by the sleep / stored new | 108,796 / 1,184 | 108,900 / 1,462 | 238,898 / 1,399 (C) |
-| Wake from the person's sleep | 10.2 / 9.1 / 9.0 s | 24.2 s | 23.4 / 33.2 / 42.7 s |
+| Wake from the person's sleep | 10.2 / 9.1 / 9.0 s | 24.2 s | 23.4 / 33.2 / 19.8 s |
 | Pieces held before and fetched again on it | 0 | 0 | 0 / 0 / 0 (1 to 65 never held were fetched) |
 | Stored in the browser | 110,000 pieces | 110,233 | 37,284 / 37,308 / 37,296 |
 | IPFS gateways asked | 0 | 0 | 0 |
-
-\* WebKit: `ide: SecurityError: Service Worker is disabled because the context is sandboxed and lacks the
-'allow-same-origin' flag`, from the IDE frame; the Phase 2 session owns it.
 
 Reading it. In the same conditions Chromium's cold wake is 27% shorter (76 → 55 s), the first command alone 57%
 shorter (11 → 5 s: the runner starts in the clock's line and its pieces are in the hot pack), and the sleep 15 times
@@ -102,6 +99,5 @@ clang (and their dependencies). Anything else fails as cowsay did.
 - The upstream PRs are not merged; that is the owner's call. The release is built from their branch.
 - The IPFS folder in `sources.json` is the 2026-12-04 release and lacks this one's objects. The CAR is packed but not
   pinned: `~/.filebase.env` names no bucket. Storj, first in the list, holds everything.
-- WebKit's IDE service-worker error (Phase 2 session).
 - `debianSplash` (not in the catalog) keeps the emulator it was built with.
 - The Storj access key and secret passed through this session's tool output once; rotating them is advisable.
