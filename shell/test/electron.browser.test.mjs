@@ -117,6 +117,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await frame.locator("h1").innerText(), "Hello World!");
       // The page's title is the window's, in Hologram's window manager.
       await page.locator(".win-title", { hasText: "Hello World!" }).waitFor();
+      // No `hologram` block: the minimal grant, shown on the window, and the window known by its app's κ.
+      assert.match(await page.locator(".electron-grant").innerText(), /^Minimal grant/);
+      assert.deepEqual(await page.evaluate(() => window.__electron.run.windows().map(({ win, title, app }) => ({ win, title, app }))), [{ win: 1, title: "Hello World!", app: label }]);
       // Closing the last window quits the app, as its 'window-all-closed' handler asks.
       await page.locator(".win-close").first().click();
       assert.equal(await page.evaluate(() => window.__electron.run.exit), 0);
@@ -151,6 +154,34 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(kept.copy, "# Notes\n\nedited in a tab\n");
       assert.deepEqual(kept.refusals, []);
       t.diagnostic(`${name}, ${mode}: opened, edited, saved and saved as`);
+    });
+  });
+
+  test(`${name}, ${mode}: an agent drives the editor as a person does, under the same grant`, async (t) => {
+    await withPage(name, mode, t, async (page) => {
+      await page.evaluate(launch, { name: "markdown-editor", names: APPS["markdown-editor"], zones });
+      const frame = appFrame(page);
+      await frame.locator("#source").waitFor({ timeout: 60000 });
+      const out = await page.evaluate(async () => {
+        const { run } = window.__electron;
+        const first = await run.snapshot(1);
+        const ref = /- textbox "Markdown source" \[ref=(e\d+)\]/.exec(first.text)?.[1];
+        const typed = await run.type(1, first.label, ref, "# From an agent\n");
+        const stale = await run.click(1, first.label, ref).then(() => "acted", (e) => e.code);
+        const undeclared = await run.ipc({ win: 1, channel: "file:delete", args: [], invoke: true }).then(() => "allowed", (e) => e.refusal);
+        return { first: first.text, label: first.label, ref, typed: typed.text, changed: typed.label !== first.label, stale, undeclared, refusals: run.refusals.map((r) => r.refusal) };
+      });
+      t.diagnostic(`${name}, ${mode}: ${JSON.stringify(out.first)}`);
+      assert.match(out.label, /^blake3:[0-9a-f]{64}$/);
+      assert.ok(out.ref, out.first);
+      assert.match(out.first, /- button "Open" \[ref=e\d+\]/);
+      assert.match(out.typed, /- textbox "Markdown source" \[ref=e\d+\]: "# From an agent"/);
+      assert.match(out.typed, /- heading "From an agent" \[level=1\]/);
+      assert.equal(out.changed, true);
+      assert.equal(out.stale, "snapshot.stale", "an act on a snapshot the window has changed since is refused");
+      assert.equal(out.undeclared, "undeclaredChannel", "an agent has no more authority than the app's grant");
+      assert.deepEqual(out.refusals, ["undeclaredChannel"]);
+      assert.equal(await frame.locator("#preview h1").innerText(), "From an agent");
     });
   });
 

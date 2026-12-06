@@ -151,7 +151,69 @@
     window.addEventListener("focus", () => post({ focus: true }));
   }
 
+  // ---- An agent's view of this window, in the form Q reads every screen (aria-snapshot.mjs): Playwright's ARIA
+  // snapshot, "- role "name" [ref=eN]", one line per element that means something, indented by depth. The host names
+  // each snapshot by the κ of its text and refuses an act on one that is stale; this side only reads and acts.
+  const refOf = new WeakMap();
+  const byRef = new Map();
+  let nextRef = 0;
+  const ROLES = { a: "link", button: "button", h1: "heading", h2: "heading", h3: "heading", h4: "heading", h5: "heading", h6: "heading", textarea: "textbox", select: "combobox", ul: "list", ol: "list", li: "listitem", img: "img", p: "paragraph", nav: "navigation", main: "main", header: "banner", footer: "contentinfo", article: "article", form: "form", table: "table", dialog: "dialog" };
+  const roleOf = (el) => {
+    const given = el.getAttribute("role");
+    if (given) return given;
+    const tag = el.localName;
+    if (tag === "a") return el.hasAttribute("href") ? "link" : null;
+    if (tag === "input") return ({ checkbox: "checkbox", radio: "radio", button: "button", submit: "button", reset: "button", range: "slider", search: "searchbox", hidden: null })[el.type] ?? "textbox";
+    return ROLES[tag] ?? null;
+  };
+  const nameOf = (el, role) => {
+    const label = el.getAttribute("aria-label") ?? (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent) ?? el.getAttribute("alt") ?? el.getAttribute("title") ?? el.getAttribute("placeholder");
+    if (label) return label;
+    return ["textbox", "combobox", "searchbox", "list", "table", "form", "main", "navigation", "banner", "contentinfo", "article", "dialog"].includes(role) ? "" : el.textContent ?? "";
+  };
+  const quote = (s) => JSON.stringify(String(s).replace(/\s+/g, " ").trim().slice(0, 200));
+  const visible = (el) => { const style = getComputedStyle(el); return style.display !== "none" && style.visibility !== "hidden" && !el.hidden; };
+  function ariaSnapshot() {
+    const lines = [];
+    const walk = (el, depth) => {
+      for (const child of el.children) {
+        if (["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT"].includes(child.tagName) || !visible(child)) continue;
+        const role = roleOf(child);
+        if (!role) { walk(child, depth); continue; }
+        if (!refOf.has(child)) { const ref = `e${(nextRef += 1)}`; refOf.set(child, ref); byRef.set(ref, child); }
+        const name = nameOf(child, role);
+        const attrs = [`ref=${refOf.get(child)}`];
+        if (role === "heading") attrs.unshift(`level=${child.localName.slice(1) || child.getAttribute("aria-level") || 2}`);
+        if (role === "checkbox" || role === "radio") attrs.unshift(child.checked ? "checked" : "unchecked");
+        const value = ["textbox", "searchbox"].includes(role) ? `: ${quote(child.value ?? "")}` : "";
+        lines.push(`${"  ".repeat(depth)}- ${role}${name ? ` ${quote(name)}` : ""} [${attrs.join("] [")}]${value}`);
+        // A leaf's text is its name; containers go on into their children.
+        if (!["link", "button", "heading", "paragraph", "textbox", "searchbox", "img", "checkbox", "radio", "slider"].includes(role)) walk(child, depth + 1);
+      }
+    };
+    if (document.body) walk(document.body, 0);
+    return lines.join("\n");
+  }
+  function drive({ id, op, ref, text }) {
+    try {
+      if (op === "snapshot") { post({ driven: { id, yaml: ariaSnapshot() } }); return; }
+      const el = byRef.get(ref);
+      if (!el || !el.isConnected) throw new Error(`no element ${ref} in this window`);
+      if (op === "click") el.click();
+      else if (op === "type") {
+        el.focus();
+        // Set as a person's typing sets it, through the element's own value setter, so frameworks hear it.
+        const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")?.set;
+        if (setter) setter.call(el, text); else el.textContent = text;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      } else throw new Error(`${op} is not something an agent does in a window`);
+      post({ driven: { id } });
+    } catch (error) { post({ driven: { id, error: String(error?.message ?? error) } }); }
+  }
+
   function fromHost(message) {
+    if (message.drive) { drive(message.drive); return; }
     if (message.load) { given ??= message.load; render(message.load); return; }
     if (message.ipc) {
       const event = { sender: ipcRenderer, senderId: 0, ports: [] };

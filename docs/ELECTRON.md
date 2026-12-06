@@ -19,27 +19,40 @@ On gethologram.ai the first kind waits on owner decision D2: naming the preview 
 
 ## The one decision
 
-`shell/electron/decide.mjs` holds the only decision: `decide(grant, windowsOpen, request)` answers `allow` or `refuse(reason)`. It is shaped to LexLean's contract for the word `app` (module `Kernel.App`). The app's `hologram` block in package.json, parsed into a Grant, is its whole authority. A malformed block is refused before launch:
+`shell/electron/decide.mjs` holds the only decision: `decide(grant, picks, windowsOpen, request)` answers `allow` or `refuse(reason)`. It is shaped to LexLean's contract for the word `app` (module `Kernel.App`). The app's `hologram` block in package.json, parsed into a Grant, is its whole authority. A malformed block is refused before launch:
 
 ```json
 "hologram": { "roots": ["/Documents"], "origins": ["https://api.example.org"], "channels": ["file:open"], "dialogs": true, "external": true, "windows": 1 }
 ```
 
-An app without the block gets the minimal grant: up to 4 windows on its own files (origin `app://self`), and nothing more. That is how electron-quick-start runs unchanged.
+An app without the block gets the minimal grant (`Grant.minimal`): up to 4 windows on its own files (origin `app://self`), and nothing more. That is how electron-quick-start runs unchanged. Each window of such an app shows a line saying it runs on the minimal grant, so a person sees the authority it has.
 
 | Request | Allowed when | Otherwise |
 |---|---|---|
 | `windowOpen(origin)` | origin declared (`app://self` always is), fewer windows open than `windows` | `undeclaredOrigin`, `tooManyWindows` |
 | `dialogOpen`, `dialogSave` | `dialogs` | `dialogsNotDeclared` |
-| `fsRead(path)`, `fsWrite(path)` | the path, normalised as HK-21 does, lies under a root | `undeclaredRoot`, `pathEscapesRoot` |
+| `fsRead(path)`, `fsWrite(path)` | the path, normalised as HK-21 does, lies under a root or is a pick | `undeclaredRoot`, `pathEscapesRoot` |
 | `netFetch(origin)` | origin declared | `undeclaredOrigin` |
 | `shellOpenExternal(url)` | `external` | `externalNotDeclared` |
 | `ipc(channel)` | channel declared (renderer send and invoke, `webContents.send`) | `undeclaredChannel` |
 | `notSupported(api)` | never | `notSupported(api)` |
 
-fsRead and fsWrite are about the person's files, the only files that leave the container. A file the person picks in a dialog joins that run's roots: their pick is the grant. The app's own files are a read-only mount, so a write to them is refused as a read-only file system refuses it (`EROFS`), not by a decision.
+fsRead and fsWrite are about the person's files, the only files that leave the container. The paths the person picks in a dialog this run are the decision's `picks` input, the exact path and nothing under it; a folder counts only when it came from a folder picker. Their pick is the grant. The app's own files are a read-only mount, so a write to them is refused as a read-only file system refuses it (`EROFS`), not by a decision.
 
-The table is a stand-in for the proved LexLean word, which will be pinned in `shell/kernels/kernel.json` like the others. Each request is one kernel line (`lineOf`), so swapping the word in changes the body of `decide` and nothing that calls it. `shell/test/electron.test.mjs` already states the contract's theorems as executable checks: an empty grant refuses everything, fs requests are allowed only under a root, and nothing is allowed without its capability. The model ID and scenario (AGENTS.md R3) arrive with the word. Until then this is an open item, not a proved claim.
+The table is a stand-in for the proved LexLean word, which will be pinned in `shell/kernels/kernel.json` like the others. Each request is one kernel line (`lineOf`), so swapping the word in changes the body of `decide` and nothing that calls it. `shell/test/electron.test.mjs` already states the contract's theorems as executable checks: an empty grant refuses everything; fs requests are allowed only under a root or for a pick; the minimal grant allows no fs, network, links out, dialogs or ipc; and nothing is allowed without its capability. The LexLean coordinator's rulings of 2026-12-06 are followed. The model ID and scenario (AGENTS.md R3) arrive with the word. Until then this is an open item, not a proved claim.
+
+## Agents drive an app as a person does
+
+`launchElectron` returns, beside `exit`, `grant`, `minimal` and `refusals`:
+
+| Call | What it does |
+|---|---|
+| `windows()` | each window's number, title and the app's κ label |
+| `snapshot(win)` | the window's accessibility tree in the ARIA snapshot form Q reads every screen in (`- role "name" [ref=eN]`), named by the κ of its text |
+| `click(win, label, ref)`, `type(win, label, ref, text)` | act on that snapshot; one the window has changed since is refused (`snapshot.stale`) |
+| `ipc({ win, channel, args, invoke })` | sent as a renderer sends it, decided as `ipc(channel)` |
+
+The MCP session builds the `app_*` tools on these, so an agent has exactly the app's grant and no more.
 
 ## What is refused, by name
 

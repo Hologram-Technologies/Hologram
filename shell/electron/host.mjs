@@ -3,14 +3,14 @@
 // container of its own, Electron's `electron` module (main.cjs) is put at /node_modules/electron, and the app's
 // package.json `main` runs on holonode (node-host.mjs) in a worker. Each BrowserWindow is a sandboxed frame
 // (window.html) in Hologram's window manager (wm.mjs's openView), and every request the app makes, from its main
-// process or a window, is answered here after decide.mjs's decide(grant, windows open, request): the app's `hologram` block
+// process or a window, is answered here after decide.mjs's decide(grant, picks, windows open, request): the app's `hologram` block
 // is its whole authority. Nothing native runs and nothing leaves the browser.
 //
 // The container's tree is the app's world. The app's own files are a read-only mount: a write to them never reaches
 // the tree (EROFS, as a read-only file system answers). What leaves the tree is decided: a write under /files is
-// fsWrite of the person's path, allowed under the app's declared roots or a path the person picked in a dialog (a
-// pick adds that path to this run's roots). Identical bytes (the same κ) are no change and ask nothing.
-import { APIS, decide, grantOf, lineOf, originOf, REASONS, refusalError, SELF } from "./decide.mjs";
+// fsWrite of the person's path, allowed under the app's declared roots or for a path the person picked in a dialog
+// this run (the picks, an input of the decision). Identical bytes (the same κ) are no change and ask nothing.
+import { APIS, decide, grantOf, lineOf, MINIMAL_GRANT, originOf, REASONS, refusalError, SELF } from "./decide.mjs";
 import { createVfs, normalize } from "../vfs.mjs";
 import { kappa } from "../hash.mjs";
 
@@ -177,14 +177,14 @@ export async function launchElectron({ store = null, label = null, files = null,
   if (!pkgBytes) throw failure("electron.app", "the app has no package.json");
   const pkg = JSON.parse(dec.decode(pkgBytes));
   const grant = grantOf(pkg);
-  // This run's roots: the declared ones, and each path the person picked in a dialog.
-  const picked = [];
-  const effective = () => (picked.length ? { ...grant, roots: [...grant.roots, ...picked] } : grant);
+  // The paths the person picked in a dialog this run: an input of the decision, as the `app` word takes them.
+  const picks = [];
+  const minimal = grant === MINIMAL_GRANT;
   const refusals = [];
   const note = (r) => { refusals.push(r); onRefusal(r); };
   const open = new Map(); // win -> { id, frame, port, queue, ready, options, el, loadedWaiters }
   const ask = (request, what = request.kind, windowsOpen = open.size) => {
-    const answer = decide(effective(), windowsOpen, request);
+    const answer = decide(grant, picks, windowsOpen, request);
     if (!answer.allow) note({ kind: request.kind, refusal: answer.reason, what, line: lineOf(request) });
     return answer;
   };
@@ -222,7 +222,7 @@ export async function launchElectron({ store = null, label = null, files = null,
 
   const versions = { electron: ELECTRON_VERSION, chrome: engine(), node: "22.21.0" };
   // decide's answer for each feature a browser cannot give, handed to the process and the windows before they run.
-  const unsupported = Object.fromEntries(Object.keys(APIS).map((api) => [api, decide(grant, 0, { kind: "notSupported", api }).reason]));
+  const unsupported = Object.fromEntries(Object.keys(APIS).map((api) => [api, decide(grant, [], 0, { kind: "notSupported", api }).reason]));
   const { port1: hostPort, port2: processPort } = new MessageChannel();
   const { spawnNode } = await import("../node-host.mjs");
   table ??= await pinnedTable();
@@ -284,7 +284,17 @@ export async function launchElectron({ store = null, label = null, files = null,
     frame.name = `electron-window-${win}`;
     frame.className = "electron-window";
     Object.assign(frame.style, { border: "0", width: "100%", height: "100%", display: "block", background: options.backgroundColor ?? "#fff" });
-    const w = { id: `electron:${launched}:${win}`, frame, port: null, queue: [], ready: false, options, el: frame, loadedWaiters: [] };
+    // An app on the minimal grant says so on each window, so a person sees the authority it runs with.
+    let body = frame;
+    if (minimal) {
+      body = document.createElement("div");
+      Object.assign(body.style, { display: "flex", flexDirection: "column", width: "100%", height: "100%" });
+      const note = Object.assign(document.createElement("div"), { className: "electron-grant", textContent: "Minimal grant: its own windows; no files, network, dialogs or links out" });
+      Object.assign(note.style, { font: "12px system-ui, sans-serif", padding: "3px 8px", background: "#f3f3f3", color: "#444", borderBottom: "1px solid #ddd" });
+      Object.assign(frame.style, { flex: "1", height: "auto", minHeight: "0" });
+      body.append(note, frame);
+    }
+    const w = { id: `electron:${launched}:${win}`, frame, port: null, queue: [], ready: false, options, el: body, loadedWaiters: [], title: options.title, drives: new Map() };
     open.set(win, w);
     // Each page the frame loads says hello, and is given a port of its own: a page reloaded starts afresh, as in Electron.
     w.hello = (event) => {
@@ -300,8 +310,8 @@ export async function launchElectron({ store = null, label = null, files = null,
     };
     addEventListener("message", w.hello);
     if (!served) frame.src = String(windowPage);
-    if (windows) windows.openView({ id: w.id, title: options.title, body: frame, size: { w: options.width, h: options.height + 34 }, onClose: () => { if (open.has(win)) { removeEventListener("message", w.hello); open.delete(win); toMain({ window: { win, event: "closed" } }); } } });
-    else { const holder = container ?? document.body; Object.assign(frame.style, { width: `${options.width}px`, height: `${options.height}px` }); holder.append(frame); }
+    if (windows) windows.openView({ id: w.id, title: options.title, body, size: { w: options.width, h: options.height + 34 }, onClose: () => { if (open.has(win)) { removeEventListener("message", w.hello); open.delete(win); toMain({ window: { win, event: "closed" } }); } } });
+    else { const holder = container ?? document.body; Object.assign(frame.style, { width: `${options.width}px`, height: `${options.height}px` }); holder.append(body); }
     if (options.show === false) frame.style.visibility = "hidden";
   };
   function fromWindow(win, message) {
@@ -315,10 +325,11 @@ export async function launchElectron({ store = null, label = null, files = null,
       else { const e = refusalError(answer.reason, `ipcRenderer.invoke('${channel}')`); toWindow(w, { answer: { id, error: { message: e.message, code: e.code, refusal: e.refusal } } }); }
     }
     else if (message.loaded) {
-      if (!w.options.titleGiven && message.loaded.title) { windows?.retitle(w.id, message.loaded.title); toMain({ window: { win, event: "page-title-updated", value: message.loaded.title } }); }
+      if (!w.options.titleGiven && message.loaded.title) { w.title = message.loaded.title; windows?.retitle(w.id, message.loaded.title); toMain({ window: { win, event: "page-title-updated", value: message.loaded.title } }); }
       toMain({ window: { win, event: "did-finish-load" } });
       for (const done of w.loadedWaiters.splice(0)) done();
     } else if (message.focus) toMain({ window: { win, event: "focus" } });
+    else if (message.driven) { const d = w.drives.get(message.driven.id); w.drives.delete(message.driven.id); if (message.driven.error) d?.reject(Object.assign(new Error(message.driven.error), { code: "electron.drive" })); else d?.resolve(message.driven); }
     else if (message.refused) note({ kind: "notSupported", refusal: message.refused.refusal, what: message.refused.what, line: lineOf({ kind: "notSupported", api: message.refused.api }) });
   }
   // Every file of the app, sent once per window; the same bytes are the same κ, made a blob once in the window.
@@ -349,7 +360,7 @@ export async function launchElectron({ store = null, label = null, files = null,
       const w = open.get(win);
       if (!w) return false;
       if (act === "close") closeWindow(win, true);
-      else if (act === "title") windows?.retitle(w.id, value);
+      else if (act === "title") { w.title = value; windows?.retitle(w.id, value); }
       else if (act === "show") { w.frame.style.visibility = ""; windows?.openView({ id: w.id }); }
       else if (act === "hide") w.frame.style.visibility = "hidden";
       else if (act === "focus") windows?.openView({ id: w.id });
@@ -358,14 +369,18 @@ export async function launchElectron({ store = null, label = null, files = null,
       return true;
     },
     "window.send": ({ win, channel, args }) => { const w = open.get(win); if (w && ask({ kind: "ipc", channel }, `webContents.send('${channel}')`).allow) toWindow(w, { ipc: { channel, args } }); },
-    "ipc.answer": ({ win, id, value, error }) => { const w = open.get(win); if (w) toWindow(w, { answer: { id, value, error } }); },
+    "ipc.answer": ({ win, id, value, error }) => {
+      const agent = agentInvokes.get(id);
+      if (agent) { agentInvokes.delete(id); if (error) agent.reject(Object.assign(new Error(error.message), { code: error.code, refusal: error.refusal })); else agent.resolve(value); return; }
+      const w = open.get(win); if (w) toWindow(w, { answer: { id, value, error } });
+    },
     "dialog.open": async ({ options }) => {
       demand({ kind: "dialogOpen" }, "dialog.showOpenDialog");
       const chosen = await (picker ?? (picker = filePicker(userFiles))).open(options);
       if (!chosen?.length) return { canceled: true, filePaths: [], files: [] };
       const out = chosen.map((user) => {
         // The person's pick is the grant: the path joins this run's roots, then is read as any root's file is.
-        picked.push(normalize(user));
+        picks.push(normalize(user));
         demand({ kind: "fsRead", path: normalize(user) }, `read ${user}`);
         const bytes = userFiles.readFile(user);
         const path = `${FILES}${normalize(user)}`;
@@ -378,7 +393,7 @@ export async function launchElectron({ store = null, label = null, files = null,
       demand({ kind: "dialogSave" }, "dialog.showSaveDialog");
       const user = await (picker ?? (picker = filePicker(userFiles))).save(options);
       if (!user) return { canceled: true, filePath: undefined };
-      picked.push(normalize(user));
+      picks.push(normalize(user));
       return { canceled: false, filePath: `${FILES}${normalize(user)}` };
     },
     "external.open": ({ url }) => { demand({ kind: "shellOpenExternal", url }, `shell.openExternal ${url}`); openExternal(url); },
@@ -406,7 +421,46 @@ export async function launchElectron({ store = null, label = null, files = null,
   let quitSeen;
   const quitHeard = new Promise((done) => { quitSeen = done; });
   const exit = proc.exit.then((code) => Promise.race([quitHeard, new Promise((done) => setTimeout(done, 100))]).then(() => code)).then((code) => { for (const win of [...open.keys()]) closeWindow(win, true); hostPort.close(); served?.close(); return code; });
-  return { exit, grant, refusals, vfs, windows: () => [...open.values()].map((w) => ({ id: w.id, frame: w.frame })), kill: () => proc.kill() };
+  // ---- The same app, driven by an agent (agent-apps.mjs): every act goes where a person's or a renderer's would, and
+  // through the same decide(). A snapshot is named by the κ of its text; an act names the snapshot it was read from,
+  // and one read from a window that has changed since is refused (snapshot.stale).
+  const agentInvokes = new Map();
+  let agentCalls = 0;
+  const windowOf = (win) => open.get(win) ?? (() => { throw failure("electron.window", `window ${win} is not open`); })();
+  const drive = (win, op, args = {}) => {
+    const w = windowOf(win);
+    const id = (agentCalls += 1);
+    const answer = new Promise((resolve, reject) => w.drives.set(id, { resolve, reject }));
+    toWindow(w, { drive: { id, op, ...args } });
+    return answer;
+  };
+  const snapshot = async (win) => { const { yaml } = await drive(win, "snapshot"); return { label: kappa(enc.encode(yaml)), text: yaml }; };
+  const act = async (win, label, ref, op, args) => {
+    const now = await snapshot(win);
+    if (now.label !== label) throw Object.assign(new Error(`the window changed since snapshot ${label}; it is ${now.label} now`), { code: "snapshot.stale", current: now.label });
+    await drive(win, op, { ref, ...args });
+    return snapshot(win);
+  };
+  const agent = {
+    /** As a renderer sends: decided as ipc(channel); an invoke gives the handler's answer. */
+    async ipc({ win, channel, args = [], invoke = false }) {
+      windowOf(win);
+      demand({ kind: "ipc", channel: String(channel) }, `agent ipc '${channel}'`);
+      if (!invoke) { toMain({ ipc: { win, channel: String(channel), args } }); return undefined; }
+      const id = `agent-${(agentCalls += 1)}`;
+      const answer = new Promise((resolve, reject) => agentInvokes.set(id, { resolve, reject }));
+      toMain({ invoke: { win, id, channel: String(channel), args } });
+      return answer;
+    },
+    snapshot,
+    click: (win, label, ref) => act(win, label, ref, "click"),
+    type: (win, label, ref, text) => act(win, label, ref, "type", { text: String(text) }),
+  };
+  return {
+    exit, grant, minimal, refusals, vfs, label, ...agent,
+    windows: () => [...open.entries()].map(([win, w]) => ({ win, id: w.id, title: w.title, app: label, frame: w.frame })),
+    kill: () => proc.kill(),
+  };
 }
 
 const TEXTS = new Map();

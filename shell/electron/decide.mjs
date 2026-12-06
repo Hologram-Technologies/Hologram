@@ -11,9 +11,11 @@
 //   Reason   undeclaredRoot | pathEscapesRoot | undeclaredOrigin | undeclaredChannel | dialogsNotDeclared
 //            | externalNotDeclared | tooManyWindows | notSupported(Api)
 //   Api      sendSync | protocol | autoUpdater | tray | globalShortcut | menu | singleInstance | nativeAddon
-//   decide : Grant -> Nat (windows open) -> Request -> Answer
+//   Picks    the exact paths the person chose in a dialog this run (a folder only from a folder picker)
+//   decide : Grant -> Picks -> Nat (windows open) -> Request -> Answer
 // The package.json `hologram` block is parsed into a Grant (grantOf); a malformed block is refused before launch. An
-// app with no block has the minimal grant: windows on its own files (SELF) and nothing else.
+// app with no block has the minimal grant (Grant.minimal): windows on its own files (SELF) and nothing else, which the
+// launcher shows. The app's own files are a read-only mount, outside this decision.
 
 /** The origin of an app's own files: what a window that loads them opens on. */
 export const SELF = "app://self";
@@ -96,10 +98,10 @@ const allow = Object.freeze({ allow: true });
 const refuse = (reason) => Object.freeze({ allow: false, reason });
 
 /**
- * The decision: `grant` (grantOf), `open` the number of the app's windows open now, `request` { kind, [argument] }.
- * Pure: the same three always give the same answer.
+ * The decision: `grant` (grantOf), `picks` the paths the person chose in a dialog this run, `open` the number of the
+ * app's windows open now, `request` { kind, [argument] }. Pure: the same four always give the same answer.
  */
-export function decide(grant, open, request) {
+export function decide(grant, picks, open, request) {
   const kind = request?.kind;
   if (typeof kind !== "string" || !Object.hasOwn(REQUESTS, kind)) return refuse(`notSupported(${typeof kind === "string" ? kind : "unknown"})`);
   const g = grant ?? MINIMAL_GRANT;
@@ -113,6 +115,8 @@ export function decide(grant, open, request) {
       const path = normalisePath(request.path);
       if (path === null) return refuse("pathEscapesRoot");
       if (g.roots.some((root) => under(path, root))) return allow;
+      // A pick is that path and nothing under it; a folder is picked only by a folder picker, which gives the folder.
+      if ((picks ?? []).some((p) => normalisePath(p) === path || (String(p).endsWith("/") && under(path, p)))) return allow;
       // Written under a root, but its ".." leaves it: an escape, not a path never declared.
       return g.roots.some((root) => String(request.path).startsWith(`${normalisePath(root)}/`)) ? refuse("pathEscapesRoot") : refuse("undeclaredRoot");
     }
