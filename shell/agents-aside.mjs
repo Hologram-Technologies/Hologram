@@ -571,10 +571,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       status.dataset.state = now;
       // One word for the machine's state; a failure in one plain sentence, its technical reason only on hover.
       const why = computer.why?.() ?? "";
-      status.replaceChildren(el("span", { class: "says", text: word(`computer.${now}`) }),
+      // (replaceChildren writes a null as the text "null": the parts that are not there are left out first.)
+      status.replaceChildren(...[el("span", { class: "says", text: word(`computer.${now}`) }),
         now === "asleep" && why ? el("span", { class: "aside-computer-failed", title: why, text: word("computer.failed") }) : null, act,
         el("p", { class: "aside-computer-shared", text: word("computer.shared") }),
-        given === null ? null : el("p", { class: "aside-computer-grant", "data-given": String(given), text: word(given ? "computer.given" : "computer.notgiven") }, give));
+        given === null ? null : el("p", { class: "aside-computer-grant", "data-given": String(given), text: word(given ? "computer.given" : "computer.notgiven") }, give)].filter(Boolean));
       const display = computer.display?.();
       if (display && attachDisplay && shownDisplay !== display) { shownDisplay = display; screen.hidden = false; tab.stopDisplay?.(); tab.stopDisplay = attachDisplay(screen, display).stop; }
     };

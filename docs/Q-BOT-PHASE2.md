@@ -124,6 +124,38 @@ Against section 7.5 (provisional budgets, B7):
 The cold wake (38.6 to 39.6 s) is far from Phase 0's 9.0 s for `space.html`'s path; the runner's first start is part
 of it (section 5).
 
+## 4a. A live stress test in the browser pane (Chromium inside the Claude desktop app, 2026-12-06)
+
+Run by hand through the same `computer.run` Q's `machine.run` calls (no model, so no turns), on `localhost`, the
+machine from the owner's Storj folder with nothing configured. The pane was hidden for most of it, so the page ran as
+a background page: these times may be slower than the headless runs in section 4.
+
+| What | Result |
+| --- | --- |
+| The image | Debian 13, 141 packages, 1 CPU, 959 MB RAM, 1.5 GB disk (354 MB used), 4 GB `/workspace`. Has perl, openssl, mawk, sed, grep, tar, gzip, nano, less, top, systemd, ip, ping. Has no gcc, make, python3, git, curl, vim, sqlite3 or jq. |
+| First wake, nothing configured | 38.1 s to Ready; first command answered 54.6 s after the call |
+| A command's output and exit code | `uname` stdout, a line on stderr, `exit 7` came back as 7 |
+| systemd | `systemctl is-system-running`: running; 7 services; 483 journal lines this boot |
+| A program | a perl prime sieve: 5,133 primes below 50,000 |
+| Cryptography | openssl: an RSA-2048 key made, a message encrypted and decrypted |
+| A service | a perl HTTP server on 127.0.0.1:8080 in the guest, a client over TCP: `HTTP/1.0 200 OK` |
+| Four processes at once | four perl jobs in parallel, each summed 1 to 1,000,000: 68 s on the one core |
+| An archive | 73 files packed, unpacked and checked identical by sha256 on the guest's disk: 21 s |
+| Heavy CPU | 64 MB from `/dev/urandom` hashed with sha256: 5 min 22 s. The emulator ran about 76 million guest instructions a second |
+| The 9p folder | a 64 KiB file into `/workspace` in 1.0 s; 64 MB into `/workspace` did not finish in 2 min (stopped) |
+| Limits | a command past its time stopped with exit 143 in 4.6 s; 300,000 lines clipped to the last 64 KiB (1.9 MB counted as dropped) |
+| An agent's folder | `cwd` scout ran in `/workspace/scout` |
+| Take-over | the person's line ran on the console and the hold line said so; Hand back returned it |
+| The IDE | Holo Linux's app in `space.html` attached to the home's machine and printed the file Q had written |
+| Sleep, reload, wake | asleep in 184 s of suspend (1,223 new pieces); after a reload, Ready in 13.5 s with Q's files there and `uptime` continuing (13 min) |
+| `apt-get update` | 502 Bad Gateway from Debian's mirrors: the guest has no way out (section 5) |
+
+What the run found: the `/workspace` link the IDE runs (`machine-workspace.mjs`) reads every file of the folder every
+2 s, so thousands of files written there slow the machine for every page attached to it; writing large files through
+9p is slow. Work belongs on the guest's own disk, with `/workspace` for what the person should see. The default image
+lacks the tools most tasks need (a compiler, Python, git), and without a way out it cannot install them: fully
+functional needs either a richer image or apt through a source that answers browsers.
+
 ## 5. Not done, and why
 
 - **`apt install` (item 5, the `reach` word, B3)**: not built. Checked on 2026-12-06: `deb.debian.org` and
