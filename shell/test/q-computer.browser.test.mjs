@@ -84,7 +84,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 400)}`); });
+      page.on("response", (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.request().method()} ${r.url().slice(0, 200)}`); });
+      page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 300)} at ${m.location()?.url ?? "?"}`); });
       await context.route(`${SOURCE}*`, async (route) => {
         const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
         try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }

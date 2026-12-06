@@ -191,7 +191,9 @@ try {
     const r = await home(([c, t]) => globalThis.holospaceHome.computer.run(c, { timeoutMs: t }), [command, timeoutMs]).catch((e) => ({ error: String(e) }));
     const out = `${r.stdout ?? ""}${r.stderr ? `\n[stderr] ${r.stderr}` : ""}`;
     const ok = !r.error && r.exitCode === exit && (expect === null || (expect instanceof RegExp ? expect.test(out) : out.includes(expect)));
-    const row = { name, ok, ms: now() - t1, exit: r.exitCode ?? null, ...(r.timedOut ? { timedOut: true } : {}), out: out.slice(-600) };
+    const row = { name, ok, ms: now() - t1, exit: r.exitCode ?? null, ...(r.timedOut ? { timedOut: true } : {}), out: out.slice(-600), ...(r.error ? { error: String(r.error).slice(0, 600) } : {}) };
+    // A command that did not end well: whether the emulator itself failed meanwhile, and how (the worker's own stack).
+    if (!ok) row.crash = await home(() => globalThis.holospaceHome.computer.status().then((s) => s.lazy?.crashed ?? null).catch((e) => `no status: ${e?.message ?? e}`)).catch(() => null);
     result.functional.push(row);
     console.error(`[${engine}] run      ${ok ? "ok  " : "FAIL"} ${row.ms} ms  ${name}`);
     return row;
