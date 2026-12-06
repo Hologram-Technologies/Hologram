@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https:; frame-src 'none'; worker-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https:; frame-src 'self'; worker-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
@@ -25,6 +25,9 @@
 </form>
 <h3>Answer</h3>
 <pre id="answer" aria-live="polite" tabindex="0">(nothing sent yet)</pre>
+<h2>Apps</h2>
+<p>The windows of the apps this agent runs (app_launch), each under its own grant. An agent reads and acts on them with app_snapshot, app_click and app_type.</p>
+<section id="apps" aria-label="Running apps"></section>
 </main>
 <script type="module" src="./agent-tab.bundle.mjs"></script>
 </body>

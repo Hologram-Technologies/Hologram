@@ -261,6 +261,17 @@ The owner, 2026-12-06: "proceed with gethologram.ai/mcp". ChatGPT connectors, xA
 
 What the owner does to put it live: gethologram.ai's DNS records are proxied by Cloudflare (done 2026-12-06, after the hub's stale `gethologram.ai/*` route on the Worker `gethologram-edge` was removed; the hub moved to holohub.io). The Cloudflare account needs the Workers Paid plan (containers) and an R2 subscription, and the repository the secret `CLOUDFLARE_API_TOKEN` (Workers, Containers and R2 edit); the next push to main then deploys. Costs are Cloudflare's usage pricing, bounded by `max_instances` (50) and sleep after ten idle minutes.
 
+## 8g. Apps, driven by an agent as a person drives them (2026-12-06)
+
+At the Electron session's request (shell/electron, PRs #116 and #118): every Hologram app is an Electron-shaped package named by one κ label, run in the tab by `launchElectron`, every request decided by one `decide(grant, ...)`. An agent drives an app exactly as a person does, under the same grant and the same decide(), through the MCP it already has: no new server, the same tools in agent.html, hologram-agent and gethologram.ai/mcp.
+
+- `shell/agent-apps.mjs`: `app_launch` (by κ label from the agent's store, or from a folder of its holospace, stored first by `storeApp`), `app_windows`, `app_snapshot` (an ARIA snapshot read inside the window, named by the κ of its text), `app_click` and `app_type` (by ref, on a named snapshot; refused as `snapshot.stale`, with the current label, when the window changed), `app_ipc` (sent as the window's renderer would, decided as `ipc(channel)`: a channel the app does not declare is `undeclaredChannel`), `app_refusals`, `app_kill`. Whether a call is made at all is the tool word's (HK-27), by effect: read for windows, snapshot and refusals, write for the rest.
+- In agent.html the windows are sandboxed frames (`electron/window.html`) in `#apps`, so the page's policy allows `frame-src 'self'`. The Electron host is loaded unbundled from `electron/`, since it finds its shim files beside itself.
+- Snapshots are the same form as Q's `browser_snapshot` (`- role "name" [ref=eN]`, nested, labelled), not byte-identical: the window walks its own DOM, since a window on its own origin cannot import the shell's `aria-snapshot.mjs`.
+- A label the agent's store does not hold is pulled from the Prism registry (registry.uor.foundation, namespace hologram/apps) by `openByLabel` (shell/electron/open-app.mjs, #120): the folder manifest and each file blob, every byte hashed again against its label (`kappa.mismatch` on wrong bytes), blobs already held skipped. Publishing apps there needs the registry's credentials, the owner's.
+- The UOR core's catalogue lists the app tools (tools/mcp-core/render.mjs); the pinned core is rebuilt in Actions to carry them.
+- Tests: `shell/test/agent-apps.browser.test.mjs`, in Chromium, Firefox and WebKit: the markdown editor pulled from a local registry by its label into an empty store (and not asked for again), a blob served wrong and an absent label refused; launched from a holospace folder, read, typed into, a stale snapshot and an undeclared channel refused, a tool word's refusal stopping a call, the app killed; and agent.html listing the tools over MCP and framing a window under its policy.
+
 ## 9. Not verified
 
 1. The UOR core's speed in WebAssembly. (Settled 2026-12-05: its generated Rust, `mcp_step` at `2f307e2`, builds for `wasm32-unknown-unknown` unchanged, in 33 s, a 3.3 MB library; not yet linked into a module or run.)
