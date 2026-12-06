@@ -10,6 +10,9 @@ use holo_machine::{policy, Config, Machine, Window};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+/// Until systemd says the system is up (its bus may not be there yet when the agent first answers).
+const SETTLE: &str = "until s=$(systemctl is-system-running 2>/dev/null) && case $s in running|degraded) true;; *) false;; esac; do sleep 0.05; done; echo $s; cat /proc/uptime";
+
 const WORKLOAD: &str = "perl -e 'my @p; N: for my $n (2..30000) { for my $q (@p) { last if $q*$q > $n; next N if $n % $q == 0 } push @p, $n }'; gzip -c /usr/bin/perl >/dev/null; find /usr/share -xdev | wc -l >/dev/null";
 
 struct Args {
@@ -19,12 +22,13 @@ struct Args {
 }
 
 fn usage() -> ! {
-    eprintln!("usage: holo-machine run|sleep|bench --kernel K [--initrd I] --disk D --state S --workspace W [--cpus N] [--mem MiB] [--egress hosts] [--cmdline extra] [--console] [--sandbox off] [-- COMMAND]\n       holo-machine capability [LABEL]");
+    eprintln!("usage: holo-machine run|sleep|bench --kernel K [--initrd I] --disk D --state S --workspace W [--cpus N] [--mem MiB] [--egress hosts] [--cmdline extra] [--console] [--sandbox off] [--store DIR] [--from LABEL] [-- COMMAND]\n       holo-machine capability [LABEL]");
     std::process::exit(64)
 }
 
 fn parse(mut it: impl Iterator<Item = String>) -> Args {
     let (mut kernel, mut initrd, mut disk, mut state, mut workspace) = (None, None, None, None, None);
+    let (mut store, mut from): (Option<PathBuf>, Option<String>) = (None, None);
     let (mut cpus, mut mem, mut egress, mut cmdline, mut console, mut sandbox, mut command) = (4u8, 2048u32, Vec::new(), String::new(), false, true, None);
     while let Some(a) = it.next() {
         let mut val = || it.next().unwrap_or_else(|| usage());
@@ -40,6 +44,8 @@ fn parse(mut it: impl Iterator<Item = String>) -> Args {
             "--cmdline" => cmdline = val(),
             "--sandbox" => sandbox = val() != "off",
             "--console" => console = true,
+            "--store" => store = Some(PathBuf::from(val())),
+            "--from" => from = Some(val()),
             "--" => {
                 command = Some(it.collect::<Vec<_>>().join(" "));
                 break;
@@ -54,6 +60,10 @@ fn parse(mut it: impl Iterator<Item = String>) -> Args {
     cfg.egress = egress;
     cfg.cmdline = cmdline;
     cfg.sandbox = sandbox;
+    if let Some(s) = store {
+        cfg.store = s;
+    }
+    cfg.from = from;
     Args { cfg, console, command }
 }
 
@@ -130,7 +140,10 @@ fn main() {
                 }
             }
             match m.sleep(Window::Own) {
-                Ok(s) => eprintln!("asleep in {:.1} ms, {} pages written", ms(s.took), s.pages_written),
+                Ok(s) => {
+                    eprintln!("asleep in {:.1} ms: {} pieces labelled, {} new", ms(s.took), s.pieces_labelled, s.pieces_new);
+                    println!("{}", s.label);
+                }
                 Err(e) => eprintln!("sleep: {e}"),
             }
         }
@@ -161,7 +174,7 @@ fn bench(m: &Machine, console: bool) {
     let (echo, _) = run("echo ready");
     line("first_command_ms", format!("{:.1}", ms(echo)));
     // Wait for the guest's own boot to settle before timing work (systemd starts its services meanwhile).
-    let (settled, out) = run("systemctl is-system-running --wait >/dev/null 2>&1; systemctl is-system-running; cat /proc/uptime");
+    let (settled, out) = run(SETTLE);
     line("systemd_settled_ms", format!("{:.1}", ms(ready + settled)));
     eprintln!("guest: {}", String::from_utf8_lossy(&out.stdout).trim());
     let (cold, _) = run(WORKLOAD);
@@ -183,7 +196,8 @@ fn bench(m: &Machine, console: bool) {
         std::process::exit(1)
     });
     line("sleep_ms", format!("{:.1}", ms(s.took)));
-    line("sleep_pages", s.pages_written.to_string());
+    line("sleep_pieces_labelled", s.pieces_labelled.to_string());
+    line("sleep_pieces_new", s.pieces_new.to_string());
     let (started, ready, restored) = wake(m, false);
     assert!(restored, "the wake after a sleep must restore");
     line("restore_vcpus_running_ms", format!("{:.1}", ms(started)));

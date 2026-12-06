@@ -36,7 +36,7 @@ pub fn landlock(cfg: &Config) -> io::Result<RulesetStatus> {
         .map_err(other)?
         .add_rules(path_beneath_rules(&system, AccessFs::from_read(abi)))
         .map_err(other)?
-        .add_rules(path_beneath_rules([&cfg.state, &cfg.workspace], AccessFs::from_all(abi)))
+        .add_rules(path_beneath_rules([&cfg.state, &cfg.workspace, &cfg.store], AccessFs::from_all(abi)))
         .map_err(other)?
         .restrict_self()
         .map_err(other)?;

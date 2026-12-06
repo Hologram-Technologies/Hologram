@@ -47,17 +47,23 @@ impl GuestMem {
         Ok(GuestMem { ptr: ptr as *mut u8, len })
     }
 
-    /// The memory of a snapshot, mapped copy-on-write from its file: a wake reads only the pages the guest touches,
-    /// as it touches them, and never writes the file.
-    pub fn from_snapshot(file: &File, len: usize) -> io::Result<GuestMem> {
-        // SAFETY: a new private file mapping; the result is checked. The file is not truncated while mapped
-        // (the snapshot is rewritten in place only, and only with pages this mapping no longer shares).
+    /// Maps a stored piece (a file of exactly `PIECE` bytes) copy-on-write over piece `index` of this memory: a wake
+    /// reads only the pages the guest touches, as it touches them, and never writes the piece.
+    pub fn map_piece(&self, index: usize, file: &File) -> io::Result<()> {
+        let piece = crate::kappa::PIECE;
+        let a = self.check((index * piece) as u64, piece)?;
+        if file.metadata()?.len() != piece as u64 {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "a memory piece is not 1 MiB"));
+        }
+        // SAFETY: MAP_FIXED replaces exactly [a, a + PIECE) of this mapping (checked inside it) with a private
+        // mapping of the piece; nothing else lives there and no Rust reference into guest memory exists. Pieces are
+        // immutable files (named by their bytes), never truncated while mapped.
         let ptr = unsafe {
             libc::mmap(
-                std::ptr::null_mut(),
-                len,
+                self.ptr.add(a) as *mut libc::c_void,
+                piece,
                 libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_PRIVATE | libc::MAP_NORESERVE,
+                libc::MAP_PRIVATE | libc::MAP_FIXED | libc::MAP_NORESERVE,
                 file.as_raw_fd(),
                 0,
             )
@@ -65,7 +71,15 @@ impl GuestMem {
         if ptr == libc::MAP_FAILED {
             return Err(io::Error::last_os_error());
         }
-        Ok(GuestMem { ptr: ptr as *mut u8, len })
+        Ok(())
+    }
+
+    /// A copy of piece `index`.
+    pub fn piece(&self, index: usize) -> Result<Vec<u8>, OutOfRange> {
+        let n = crate::kappa::PIECE;
+        let mut b = vec![0u8; n];
+        self.read((index * n) as u64, &mut b)?;
+        Ok(b)
     }
 
     pub fn len(&self) -> usize {
@@ -172,31 +186,6 @@ impl GuestMem {
             done += n;
         }
         Ok(out)
-    }
-
-    /// Writes the given pages to `file` at the same offsets (a sparse image of guest memory).
-    pub fn write_pages(&self, file: &File, pages: &[u64]) -> io::Result<()> {
-        const PAGE: u64 = 4096;
-        // Runs of adjacent pages go in one write.
-        let mut i = 0;
-        while i < pages.len() {
-            let mut j = i + 1;
-            while j < pages.len() && pages[j] == pages[j - 1] + 1 && j - i < 4096 {
-                j += 1;
-            }
-            let addr = pages[i] * PAGE;
-            let n = ((j - i) as u64 * PAGE) as usize;
-            let mut off = 0;
-            while off < n {
-                let w = self.pwrite_from(file, addr + off as u64, n - off, addr + off as u64)?;
-                if w == 0 {
-                    return Err(io::Error::new(io::ErrorKind::WriteZero, "snapshot write"));
-                }
-                off += w;
-            }
-            i = j;
-        }
-        Ok(())
     }
 }
 
