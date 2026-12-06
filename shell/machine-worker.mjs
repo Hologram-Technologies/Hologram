@@ -221,8 +221,9 @@ function setDate() {
   // The agent's task runner, written into the shared folder at this wake, starts in the same hidden line.
   const tasks = runnerWritten ? RUNNER_START : "";
   // UTF-8 for the console's shell and the runner it starts: in the C locale readline reads each byte of a
-  // character as a Meta key, so a typed 日本語 or ✓ became commands and octal escapes. echoctl: ^C and ^Z show.
-  machine.feed_input(enc.encode(`export LANG=C.UTF-8; stty echoctl 2>/dev/null; date -s @${Math.round(Date.now() / 1000)} >/dev/null; ${trust}${tasks}echo hs-clock-""set\n`));
+  // character as a Meta key, so a typed 日本語 or ✓ became commands and octal escapes. `stty sane`: the serial line
+  // came up -icrnl, so Enter (CR) never ended a line a program read itself (read, head, a Y/n prompt), and ^C did not show.
+  machine.feed_input(enc.encode(`export LANG=C.UTF-8; stty sane 2>/dev/null; date -s @${Math.round(Date.now() / 1000)} >/dev/null; ${trust}${tasks}echo hs-clock-""set\n`));
 }
 const SLICE_MS = 8;
 const QUIET_MS = 400;
