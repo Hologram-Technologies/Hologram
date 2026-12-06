@@ -28,6 +28,8 @@ const SIZE = 4096;
 const AHEAD_WARM = 128;
 // 64 pieces (256 KiB) a time from a cold pack: a public gateway limits requests, not bytes.
 const AHEAD_COLD = 64;
+// The most Range requests one pack is asked in (`piecesOf`): beyond it, runs are joined across their smallest gaps.
+const RANGES_PER_PACK = 4;
 // What of a pack is fetched is the agent kernel's word (HK-99 `pack`, <lacking> <store>): the page asks it every
 // request when the machine starts and hands its answers here (`plan.pack`). A page with no kernel uses this table,
 // which test/machine-plan.test.mjs holds to the built kernel's answers, request by request.
@@ -56,7 +58,17 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
   let hotList = [];
   let warmList = [];
   const places = [].concat(from);
-  const url = (label, at = 0) => new URL(label.slice(7), places[at % places.length]).href;
+  // The places that said an object is not there (404), by its label: not asked for it again, so a machine the first
+  // place does not hold costs one miss per object, not one per piece (decision B17 serves some machines from the IPFS
+  // gateways after the owner's Storj folder). Every place has said so: all are asked again, in order.
+  const absent = new Map();
+  const placeOf = (label, at = 0) => {
+    const gone = absent.get(label);
+    const left = gone ? places.map((_, i) => i).filter((i) => !gone.has(i)) : null;
+    return left?.length ? left[at % left.length] : at % places.length;
+  };
+  const missedAt = (label, at, status) => { if (status === 404) { const gone = absent.get(label) ?? new Set(); gone.add(placeOf(label, at)); absent.set(label, gone); } };
+  const url = (label, at = 0) => new URL(label.slice(7), places[placeOf(label, at)]).href;
   // An answer worth waiting out or taking elsewhere: refused for load (429, 5xx), absent there (404), or no
   // answer the page may read (status 0: a refusal without a CORS header, or the network).
   const retry = (status) => status === 0 || status === 404 || status === 429 || status >= 500;
@@ -78,7 +90,9 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
     let failed = null;
     for (let attempt = 0; attempt < 6 * places.length; attempt++) {
       failed = null;
-      response = await fetch(url(label, attempt), range ? { headers: { Range: `bytes=${range}` } } : {}).catch((error) => { failed = error; return null; });
+      const asked = url(label, attempt);
+      response = await fetch(asked, range ? { headers: { Range: `bytes=${range}` } } : {}).catch((error) => { failed = error; return null; });
+      if (response) missedAt(label, attempt, response.status);
       if (response?.ok || (response && !retry(response.status))) break;
       if ((attempt + 1) % places.length !== 0) continue;
       const after = Number(response?.headers.get("retry-after"));
@@ -227,6 +241,7 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
       x.responseType = "arraybuffer";
       x.setRequestHeader("Range", `bytes=${w.offset}-${w.offset + ahead.length * SIZE - 1}`);
       try { x.send(); } catch { /* a network error: status 0, tried again */ }
+      missedAt(w.pack, attempt, x.status);
       if (!retry(x.status)) break;
       stats.retries = (stats.retries ?? 0) + 1;
       if ((attempt + 1) % places.length !== 0) continue;
@@ -277,10 +292,16 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
       packs.delete(label);
       return out;
     }
-    // Runs of consecutive pieces the store lacks, each one Range request.
+    // Runs of pieces the store lacks, each one Range request: at most RANGES_PER_PACK of them. Runs are joined across
+    // the smallest gaps until that many are left (the held pieces in a gap come again, and are kept once): a pack the
+    // store holds in scattered pieces cost dozens of small requests, and the gateways answered the burst with 429.
+    const gap = (k) => missing[k + 1] - missing[k] - 1;
+    const joined = new Set();
+    const gaps = missing.slice(0, -1).map((_, k) => k).filter((k) => gap(k) > 0).sort((a, b) => gap(a) - gap(b));
+    for (let runs = gaps.length + 1, g = 0; runs > RANGES_PER_PACK && g < gaps.length; runs--, g++) joined.add(gaps[g]);
     for (let k = 0; k < missing.length;) {
       let end = k;
-      while (end + 1 < missing.length && missing[end + 1] === missing[end] + 1 && end - k < 255) end++;
+      while (end + 1 < missing.length && (missing[end + 1] === missing[end] + 1 || joined.has(end))) end++;
       const from = missing[k] * SIZE;
       const { status, bytes } = await fetchFrom(label, `${from}-${(missing[end] + 1) * SIZE - 1}`);
       stats.rangeBytes += bytes.length;
