@@ -66,7 +66,13 @@ async function safari() {
     try { if ((await call("GET", "/status")).ready !== false) break; } catch (error) { if (i > 100) { driver.kill(); throw error; } }
     await sleep(100);
   }
-  const { sessionId } = await call("POST", "/session", { capabilities: { alwaysMatch: { browserName: "safari" } } });
+  // Safari runs one automation session at a time: just after another test's session closes, safaridriver may drop the
+  // connection or refuse the new one. Asked again, a second apart, for up to 30 s.
+  let sessionId;
+  for (let i = 0; ; i++) {
+    try { ({ sessionId } = await call("POST", "/session", { capabilities: { alwaysMatch: { browserName: "safari" } } })); break; } catch (error) { if (i >= 30) { driver.kill(); throw error; } }
+    await sleep(1000);
+  }
   const s = (path) => `/session/${sessionId}${path}`;
   const run = (script, ...args) => call("POST", s("/execute/sync"), { script, args });
   return {
