@@ -335,6 +335,9 @@ function pump() {
     recent = (recent + text).slice(-65_536);
     tell({ kind: "output", text });
     busyUntil = performance.now() + QUIET_MS;
+    lastOutAt = performance.now();
+    atLineEnd = text.endsWith("\n");
+    if (notes.length) flushNotes();
   }
   if (halted) return tell({ kind: "halted", missing: machine.missingPage?.() });
   // Behind the page's clock and catching up: the next idle slice at once.
@@ -687,8 +690,25 @@ function serve(target) {
   };
   return handle;
 }
-/** A note from one page for every page's view of the console (what Q ran, marked as Q's): shown, never typed. */
-handlers.note = ({ text }) => { tell({ kind: "note", text: String(text) }); return true; };
+/**
+ * A note from one page for every page's view of the console (what Q ran, marked as Q's): shown, never typed. It waits
+ * for the console to be at a line's end, or quiet for NOTE_QUIET_MS: shown mid-line, it would split what the guest was
+ * printing (its prompt, half drawn) around Q's line.
+ */
+const NOTE_QUIET_MS = 150;
+const notes = [];
+let lastOutAt = 0;
+let atLineEnd = true;
+let noteTimer = null;
+function flushNotes() {
+  if (noteTimer !== null) { clearTimeout(noteTimer); noteTimer = null; }
+  if (!notes.length) return;
+  const quiet = performance.now() - lastOutAt;
+  if (!atLineEnd && quiet < NOTE_QUIET_MS) { noteTimer = setTimeout(flushNotes, NOTE_QUIET_MS - quiet + 1); return; }
+  for (const text of notes.splice(0)) tell({ kind: "note", text });
+  atLineEnd = true;
+}
+handlers.note = ({ text }) => { notes.push(String(text)); flushNotes(); return true; };
 
 pages.add(self);
 self.onmessage = serve(self);
