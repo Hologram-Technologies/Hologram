@@ -21,9 +21,9 @@ __export(agent_surface_exports, {
 });
 function coreEffects({ call, skill, list: list2 = null }) {
   const own2 = async (wire) => list2 ? ownName(wire, (await list2()).map((t) => t.name)) : wire;
-  const dec39 = new TextDecoder(), enc43 = new TextEncoder();
+  const dec40 = new TextDecoder(), enc44 = new TextEncoder();
   const outcome = (failed, text) => {
-    const b = enc43.encode(text);
+    const b = enc44.encode(text);
     const out = new Uint8Array(b.length + 1);
     out[0] = failed ? 1 : 0;
     out.set(b, 1);
@@ -33,7 +33,7 @@ function coreEffects({ call, skill, list: list2 = null }) {
     1: async (payload) => {
       let asked;
       try {
-        asked = JSON.parse(dec39.decode(payload));
+        asked = JSON.parse(dec40.decode(payload));
       } catch {
         return outcome(true, "the call could not be read");
       }
@@ -49,7 +49,7 @@ function coreEffects({ call, skill, list: list2 = null }) {
 Q: ${out.q}` : ""}`);
     },
     2: async (payload) => {
-      const name = dec39.decode(payload);
+      const name = dec40.decode(payload);
       const { promptName: promptName2 } = await Promise.resolve().then(() => (init_mcp_serve(), mcp_serve_exports));
       const s = await skill().catch(() => null);
       const found = Object.entries(s?.files ?? {}).find(([path]) => promptName2(path) === name);
@@ -24021,8 +24021,17 @@ var init_skill = __esm({
   }
 });
 
+// machine-native.mjs
+var enc31, dec24;
+var init_machine_native = __esm({
+  "machine-native.mjs"() {
+    enc31 = new TextEncoder();
+    dec24 = new TextDecoder();
+  }
+});
+
 // machine-tasks.mjs
-var TASKS, RUNNER, RUNNER_POLL, RUNNER_SCRIPT, RUNNER_START, enc31, dec24;
+var TASKS, RUNNER, RUNNER_POLL, RUNNER_SCRIPT, RUNNER_START, enc32, dec25;
 var init_machine_tasks = __esm({
   "machine-tasks.mjs"() {
     TASKS = ".hs-tasks";
@@ -24067,8 +24076,8 @@ while :; do
 done
 `;
     RUNNER_START = `[ -f /workspace/${RUNNER} ] && command -v bash >/dev/null 2>&1 && ( bash /workspace/${RUNNER} </dev/null >/dev/null 2>&1 & ); `;
-    enc31 = new TextEncoder();
-    dec24 = new TextDecoder();
+    enc32 = new TextEncoder();
+    dec25 = new TextDecoder();
   }
 });
 
@@ -24088,26 +24097,27 @@ var init_machine_pieces = __esm({
 });
 
 // machine-app.mjs
-var ADMISSION_REQUESTS, enc32;
+var ADMISSION_REQUESTS, enc33;
 var init_machine_app = __esm({
   "machine-app.mjs"() {
+    init_machine_native();
     init_store();
     init_trusted_types();
     init_machine_tasks();
     init_machine_share();
     init_machine_pieces();
     ADMISSION_REQUESTS = Object.freeze(["matches blake3 runtime none", "differs blake3 runtime none"]);
-    enc32 = new TextEncoder();
+    enc33 = new TextEncoder();
   }
 });
 
 // agent-machine.mjs
-var enc33, dec25, MACHINE_NETWORK, CONSOLE_KEYS, KEYS, LETTERS, PLAIN, SHIFTED;
+var enc34, dec26, MACHINE_NETWORK, CONSOLE_KEYS, KEYS, LETTERS, PLAIN, SHIFTED;
 var init_agent_machine = __esm({
   "agent-machine.mjs"() {
     init_machine_app();
-    enc33 = new TextEncoder();
-    dec25 = new TextDecoder();
+    enc34 = new TextEncoder();
+    dec26 = new TextDecoder();
     MACHINE_NETWORK = /(?:^|[\s;&|(])(?:apt|apt-get|curl|wget|pip3?|npm|npx|pnpm|yarn|cargo|go\s+(?:get|install)|ssh|scp|rsync|git\s+(?:clone|fetch|pull|push))(?:\s|$)/;
     CONSOLE_KEYS = Object.freeze({ Enter: "\r", Tab: "	", Backspace: "\x7F", Escape: "\x1B", ArrowUp: "\x1B[A", ArrowDown: "\x1B[B", ArrowRight: "\x1B[C", ArrowLeft: "\x1B[D", "Ctrl+C": "", "Ctrl+D": "", "Ctrl+Z": "", "Ctrl+L": "\f" });
     KEYS = Object.freeze({ Enter: 28, Tab: 15, Backspace: 14, Escape: 1, ArrowUp: 103, ArrowDown: 108, ArrowLeft: 105, ArrowRight: 106, Space: 57 });
@@ -24446,7 +24456,7 @@ var init_agent_graph = __esm({
 function formatOf2(path, bytes2) {
   const ext = (/\.([A-Za-z0-9]+)$/.exec(path)?.[1] ?? "").toLowerCase();
   const zip = bytes2.length > 4 && bytes2[0] === 80 && bytes2[1] === 75 && bytes2[2] === 3 && bytes2[3] === 4;
-  const pdf = bytes2.length > 4 && dec26.decode(bytes2.subarray(0, 5)) === "%PDF-";
+  const pdf = bytes2.length > 4 && dec27.decode(bytes2.subarray(0, 5)) === "%PDF-";
   if (pdf) return "pdf";
   if (zip) return { docx: "docx", pptx: "pptx", xlsx: "xlsx", odt: "odf", odp: "odf", ods: "odf", epub: "epub" }[ext] ?? "unknown";
   if (["md", "markdown", "mdx"].includes(ext)) return "markdown";
@@ -24489,7 +24499,7 @@ async function openZip(bytes2) {
     const method = view.getUint16(at + 10, true), size = view.getUint32(at + 20, true), usize = view.getUint32(at + 24, true);
     const nameLen = view.getUint16(at + 28, true), extra = view.getUint16(at + 30, true), comment = view.getUint16(at + 32, true);
     const local = view.getUint32(at + 42, true);
-    const name = dec26.decode(bytes2.subarray(at + 46, at + 46 + nameLen));
+    const name = dec27.decode(bytes2.subarray(at + 46, at + 46 + nameLen));
     entries.set(name, { method, size, usize, local });
     at += 46 + nameLen + extra + comment;
   }
@@ -24530,7 +24540,7 @@ async function openZip(bytes2) {
   }
   return { names: [...entries.keys()], has: (n) => entries.has(n), bytes: read, text: async (n) => {
     const b = await read(n);
-    return b === null ? null : dec26.decode(b);
+    return b === null ? null : dec27.decode(b);
   } };
 }
 async function relsOf(zip, part) {
@@ -25093,12 +25103,12 @@ async function epub(zip) {
 async function parse3(path, bytes2, { figureOf = null, pdf = null } = {}) {
   const format = formatOf2(path, bytes2);
   let b;
-  if (format === "markdown") b = markdownItems(dec26.decode(bytes2));
-  else if (format === "text") b = textItems(dec26.decode(bytes2));
-  else if (format === "code") b = codeItems(dec26.decode(bytes2));
-  else if (format === "subtitles") b = subtitleItems(dec26.decode(bytes2));
-  else if (format === "csv" || format === "tsv") b = delimitedItems(dec26.decode(bytes2), format === "csv" ? "," : "	");
-  else if (format === "html") b = await htmlItems(dec26.decode(bytes2), { figureOf });
+  if (format === "markdown") b = markdownItems(dec27.decode(bytes2));
+  else if (format === "text") b = textItems(dec27.decode(bytes2));
+  else if (format === "code") b = codeItems(dec27.decode(bytes2));
+  else if (format === "subtitles") b = subtitleItems(dec27.decode(bytes2));
+  else if (format === "csv" || format === "tsv") b = delimitedItems(dec27.decode(bytes2), format === "csv" ? "," : "	");
+  else if (format === "html") b = await htmlItems(dec27.decode(bytes2), { figureOf });
   else if (format === "pdf") {
     if (!pdf) throw Object.assign(new Error("no PDF reader is open"), { code: "parse.pdf" });
     b = builder();
@@ -25122,11 +25132,11 @@ async function parse3(path, bytes2, { figureOf = null, pdf = null } = {}) {
   const pages = b.items.reduce((m, i) => Math.max(m, i.page ?? 0), 0);
   return { format, items: b.items, figures: b.figures, coverage: { bytes: bytes2.length, items: b.items.length, ...pages ? { pages } : {}, ...b.pagesTotal ? { pagesTotal: b.pagesTotal } : {} } };
 }
-var dec26, INFLATE_MOST, ENTRIES_MOST, ENTITIES, unescape, attr, squash, MEDIA, mediaOf, join5, BLOCK, SKIP;
+var dec27, INFLATE_MOST, ENTRIES_MOST, ENTITIES, unescape, attr, squash, MEDIA, mediaOf, join5, BLOCK, SKIP;
 var init_knowledge_parse = __esm({
   "knowledge-parse.mjs"() {
     init_store();
-    dec26 = new TextDecoder();
+    dec27 = new TextDecoder();
     INFLATE_MOST = 64 * 1024 * 1024;
     ENTRIES_MOST = 2e4;
     ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -25352,7 +25362,7 @@ var init_vectors = __esm({
 async function pushObject(store, remote, manifestLabel, tag) {
   const manifestBytes = await store.getBlob(manifestLabel);
   if (manifestBytes === null) refuse27("store.missing", `${manifestLabel} is not in the store`);
-  const manifest = JSON.parse(dec27.decode(manifestBytes));
+  const manifest = JSON.parse(dec28.decode(manifestBytes));
   let pushed = 0;
   const blobs2 = [...new Set(labelsOf(manifest))];
   for (const value of blobs2) {
@@ -25371,7 +25381,7 @@ async function pullObject(remote, store, reference, { tag } = {}) {
   if (got === null) refuse27("store.missing", `${reference} is not in ${remote.namespace}`);
   let manifest;
   try {
-    manifest = JSON.parse(dec27.decode(got.bytes));
+    manifest = JSON.parse(dec28.decode(got.bytes));
   } catch {
     refuse27("kappa.manifest", `${reference} is not a manifest`);
   }
@@ -25388,7 +25398,7 @@ async function pullObject(remote, store, reference, { tag } = {}) {
   if (tag) await store.setTag(tag[0], tag[1], got.label);
   return got.label;
 }
-var LABEL9, refuse27, dec27, labelsOf;
+var LABEL9, refuse27, dec28, labelsOf;
 var init_kappa_remote = __esm({
   "kappa-remote.mjs"() {
     init_store();
@@ -25396,7 +25406,7 @@ var init_kappa_remote = __esm({
     refuse27 = (code, message, more = {}) => {
       throw Object.assign(new Error(message), { code, ...more });
     };
-    dec27 = new TextDecoder();
+    dec28 = new TextDecoder();
     labelsOf = (manifest) => [manifest.config.digest, ...manifest.layers.map((layer) => layer.digest)];
   }
 });
@@ -25612,7 +25622,7 @@ __export(agent_capsule_exports, {
 });
 async function signObject(identity, value) {
   const text = canonical(value);
-  const { signature, delegation } = await identity.sign(enc34.encode(text));
+  const { signature, delegation } = await identity.sign(enc35.encode(text));
   return { kind: SIGNED, text, signature, delegation };
 }
 async function signerOf(envelope, { verify: verify3, origin }) {
@@ -25627,7 +25637,7 @@ async function signerOf(envelope, { verify: verify3, origin }) {
   try {
     const who = await verify3(envelope.delegation, { fresh: 0 });
     const key = await crypto.subtle.importKey("raw", fromB64u(who.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-    const ok2 = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u(envelope.signature), enc34.encode(envelope.text));
+    const ok2 = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64u(envelope.signature), enc35.encode(envelope.text));
     return ok2 ? { value, who: { account: who.account, key: who.key }, signature: "valid" } : { value, who: null, signature: "invalid" };
   } catch {
     return { value, who: null, signature: "invalid" };
@@ -25660,12 +25670,12 @@ async function sendCapsule({ kernels, identity, store, live: live2, root = "/wor
   if (said2 !== "send") refuse28("capsule.refused", `the delegate word answered ${said2}`, { answer: said2 });
   const me = identity.account();
   const capsule = { schema: CAPSULE_SCHEMA, task: String(task), base: tree.label, files: tree.listing, grants, expires: now + ttl, from: { account: me.id, device: me.key }, to, nonce: crypto.randomUUID() };
-  const { label: label3 } = await store.putBlob(enc34.encode(canonical(await signObject(identity, capsule))));
+  const { label: label3 } = await store.putBlob(enc35.encode(canonical(await signObject(identity, capsule))));
   await store.setTag(CAPSULE_TAG, label3.slice(7), label3);
   return { label: label3, capsule, blobs: [...new Set(Object.values(tree.listing))] };
 }
 async function runCapsule({ kernels, identity, verify: verify3, origin, me, peers, held, store, label: label3, session, root = "/workspace", now = Date.now() }) {
-  const envelope = JSON.parse(dec28.decode(await store.getBlob(label3) ?? refuse28("store.missing", `${label3} is not in the store`)));
+  const envelope = JSON.parse(dec29.decode(await store.getBlob(label3) ?? refuse28("store.missing", `${label3} is not in the store`)));
   const { value: capsule, who, signature } = await signerOf(envelope, { verify: verify3, origin });
   if (capsule.schema !== CAPSULE_SCHEMA) refuse28("capsule.shape", "not a capsule");
   const said2 = await ask(kernels, "delegate", { stage: "run", to: relation(who, { me, peers }), grant: wider(capsule.grants, held) ? "wider" : "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
@@ -25678,15 +25688,15 @@ async function runCapsule({ kernels, identity, verify: verify3, origin, me, peer
   const agent = await session(branch, capsule.grants);
   const out = await agent.run(capsule.task, { mode: capsule.grants.allowed === "read" ? "ask" : "agent" });
   const point = await branch.checkpoint(`capsule ${label3}`);
-  const record = JSON.parse(dec28.decode(await store.getBlob(point.label)));
+  const record = JSON.parse(dec29.decode(await store.getBlob(point.label)));
   const result = { schema: RESULT_SCHEMA, capsule: label3, base: capsule.base, tree: point.tree, checkpoint: point.label, files: record.files, head: await agent.transcript?.head?.() ?? null, answer: String(out?.answer ?? "").slice(0, 4e3) };
-  const kept = await store.putBlob(enc34.encode(canonical(await signObject(identity, result))));
+  const kept = await store.putBlob(enc35.encode(canonical(await signObject(identity, result))));
   await store.setTag(RESULT_TAG, label3.slice(7), kept.label);
   return { label: kept.label, result, blobs: [.../* @__PURE__ */ new Set([...Object.values(record.files), point.label])] };
 }
 async function keepResult({ kernels, verify: verify3, origin, me, peers, store, capsuleLabel, resultLabel, check = null, root = "/workspace", now = Date.now() }) {
-  const capsule = JSON.parse(JSON.parse(dec28.decode(await store.getBlob(capsuleLabel) ?? refuse28("store.missing", `${capsuleLabel} is not in the store`))).text);
-  const envelope = JSON.parse(dec28.decode(await store.getBlob(resultLabel) ?? refuse28("store.missing", `${resultLabel} is not in the store`)));
+  const capsule = JSON.parse(JSON.parse(dec29.decode(await store.getBlob(capsuleLabel) ?? refuse28("store.missing", `${capsuleLabel} is not in the store`))).text);
+  const envelope = JSON.parse(dec29.decode(await store.getBlob(resultLabel) ?? refuse28("store.missing", `${resultLabel} is not in the store`)));
   const { value: result, who, signature } = await signerOf(envelope, { verify: verify3, origin });
   const named = who && (capsule.to.kind === "device" ? who.account === me && (!capsule.to.device || who.key === capsule.to.device) : who.account === capsule.to.account);
   const to = named ? relation(who, { me, peers }) : "other";
@@ -25736,7 +25746,7 @@ function keepSending(sync, labels2) {
   });
   return send();
 }
-var CAPSULE_SCHEMA, RESULT_SCHEMA, SIGNED, CAPSULE_TAG, RESULT_TAG, RAN_TAG, CLASSES2, enc34, dec28, B64U, refuse28, fromB64u, relation;
+var CAPSULE_SCHEMA, RESULT_SCHEMA, SIGNED, CAPSULE_TAG, RESULT_TAG, RAN_TAG, CLASSES2, enc35, dec29, B64U, refuse28, fromB64u, relation;
 var init_agent_capsule = __esm({
   "agent-capsule.mjs"() {
     init_agent_kernel();
@@ -25750,8 +25760,8 @@ var init_agent_capsule = __esm({
     RESULT_TAG = "holospace/capsule-result";
     RAN_TAG = "holospace/capsule-ran";
     CLASSES2 = ["read", "write", "network"];
-    enc34 = new TextEncoder();
-    dec28 = new TextDecoder();
+    enc35 = new TextEncoder();
+    dec29 = new TextDecoder();
     B64U = /^[A-Za-z0-9_-]+$/;
     refuse28 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -25867,14 +25877,14 @@ function chunksOfItems(items) {
   return out.map((c) => ({ ...c, address: chunkAddress(c.text) }));
 }
 async function keep(store, value) {
-  const bytes2 = enc35.encode(canonical(value));
+  const bytes2 = enc36.encode(canonical(value));
   const { label: label3 } = await store.putBlob(bytes2);
   return label3;
 }
 async function fetchValue(store, label3) {
   const bytes2 = await store.getBlob(label3);
   if (bytes2 === null) return null;
-  const text = dec29.decode(bytes2);
+  const text = dec30.decode(bytes2);
   let value;
   try {
     value = JSON.parse(text);
@@ -25990,7 +26000,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   }
   const remove = (path) => unplace(path);
   async function addContentList({ path, list: list2, source = "dropped", imageOf = null }) {
-    const bytes2 = enc35.encode(canonical(list2));
+    const bytes2 = enc36.encode(canonical(list2));
     const answer2 = await ask(kernels, "ingest", { source, ignored: "no", kind: isSecretClass(path) ? "secret" : "plain", format: Array.isArray(list2) ? "known" : "unknown", parser: "pinned", size: bytes2.length > DOCUMENT_MOST ? "over" : "within" });
     if (answer2 !== "ingest") {
       remove(path);
@@ -26231,8 +26241,8 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       const b = await store.getBlob(vs.blob);
       layers.push({ mediaType: VECTORS_TYPE, digest: vs.blob, size: b.length });
     }
-    const configBytes = enc35.encode(canonical(config));
-    const manifest = enc35.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: KNOWLEDGE_TYPE, config: { mediaType: "application/vnd.holospace.knowledge.config.v1+json", digest: configLabel, size: configBytes.length }, layers, annotations: { "org.opencontainers.image.title": `knowledge/${name}`, "foundation.uor.graph": current().label } }));
+    const configBytes = enc36.encode(canonical(config));
+    const manifest = enc36.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: KNOWLEDGE_TYPE, config: { mediaType: "application/vnd.holospace.knowledge.config.v1+json", digest: configLabel, size: configBytes.length }, layers, annotations: { "org.opencontainers.image.title": `knowledge/${name}`, "foundation.uor.graph": current().label } }));
     const { label: label3 } = await store.putBlob(manifest);
     await store.setTag(repository, "head", label3);
     return { manifest: label3, documents: documents2.length, layers: layers.length, graph: current().label };
@@ -26249,7 +26259,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   }
   async function pull(remote, reference) {
     const label3 = await pullObject(remote, store, reference);
-    const m = JSON.parse(dec29.decode(await store.getBlob(label3)));
+    const m = JSON.parse(dec30.decode(await store.getBlob(label3)));
     if (m.artifactType !== KNOWLEDGE_TYPE) refuse29("knowledge.type", `${reference} is not a knowledge base`);
     const config = await fetchValue(store, m.config.digest);
     if (config?.kind !== "knowledge" || !Array.isArray(config.documents)) refuse29("knowledge.object", `${reference}'s config is not a knowledge base's`);
@@ -26273,7 +26283,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   async function reopen({ manifest = null, source = "own", signed = "no" } = {}) {
     const label3 = manifest ?? await store.getTag(repository, "head");
     if (!label3) return { manifest: null, documents: 0, vectors: 0 };
-    const m = JSON.parse(dec29.decode(await store.getBlob(label3)));
+    const m = JSON.parse(dec30.decode(await store.getBlob(label3)));
     if (m.artifactType !== KNOWLEDGE_TYPE) refuse29("knowledge.type", `${label3} is not a knowledge base`);
     const config = await fetchValue(store, m.config.digest);
     let documents2 = 0;
@@ -26323,13 +26333,13 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     const snap = await snapshot();
     const { signObject: signObject2 } = await Promise.resolve().then(() => (init_agent_capsule(), agent_capsule_exports));
     const root = { schema: SHARE_SCHEMA, manifest: snap.manifest, graph: snap.graph };
-    const { label: label3 } = await store.putBlob(enc35.encode(canonical(await signObject2(identity, root))));
-    const m = JSON.parse(dec29.decode(await store.getBlob(snap.manifest)));
+    const { label: label3 } = await store.putBlob(enc36.encode(canonical(await signObject2(identity, root))));
+    const m = JSON.parse(dec30.decode(await store.getBlob(snap.manifest)));
     return { answer: answer2, label: label3, blobs: [snap.manifest, m.config.digest, ...m.layers.map((l) => l.digest)] };
   }
   async function adopt({ label: label3, verify: verify3, origin, me }) {
     const { signerOf: signerOf2 } = await Promise.resolve().then(() => (init_agent_capsule(), agent_capsule_exports));
-    const { value, who, signature } = await signerOf2(JSON.parse(dec29.decode(await store.getBlob(label3))), { verify: verify3, origin });
+    const { value, who, signature } = await signerOf2(JSON.parse(dec30.decode(await store.getBlob(label3))), { verify: verify3, origin });
     if (value?.schema !== SHARE_SCHEMA) refuse29("knowledge.share", `${label3} is not a shared knowledge base`);
     const mine = signature === "valid" && who?.account === me;
     return reopen({ manifest: value.manifest, source: mine ? "device" : "peer", signed: signature === "valid" ? "yes" : "no" });
@@ -26386,7 +26396,7 @@ function rowsOf(reply) {
   }
   return rows;
 }
-var enc35, dec29, KNOWLEDGE_SCHEMA, KNOWLEDGE_TYPE, DIGEST_TYPE, VECTORS_TYPE, SHARE_SCHEMA, b64, unb64, PARSER, CONTENT_LIST_PARSER, MODES, DOCUMENT_MOST, CHUNK_CHARS, refuse29, hexOf5, EXTRACTION_TEMPLATE;
+var enc36, dec30, KNOWLEDGE_SCHEMA, KNOWLEDGE_TYPE, DIGEST_TYPE, VECTORS_TYPE, SHARE_SCHEMA, b64, unb64, PARSER, CONTENT_LIST_PARSER, MODES, DOCUMENT_MOST, CHUNK_CHARS, refuse29, hexOf5, EXTRACTION_TEMPLATE;
 var init_knowledge = __esm({
   "knowledge.mjs"() {
     init_agent_kernel();
@@ -26397,8 +26407,8 @@ var init_knowledge = __esm({
     init_store();
     init_vectors();
     init_kappa_remote();
-    enc35 = new TextEncoder();
-    dec29 = new TextDecoder();
+    enc36 = new TextEncoder();
+    dec30 = new TextDecoder();
     KNOWLEDGE_SCHEMA = "holospace/knowledge/1";
     KNOWLEDGE_TYPE = "application/vnd.holospace.knowledge.v1+json";
     DIGEST_TYPE = "application/vnd.holospace.knowledge.digest.v1+json";
@@ -26482,7 +26492,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
   async function patchSurface(path, patches, module2 = "") {
     if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
     const at = `${root}/${path}`;
-    const held = branch.vfs.fs.exists(at) ? readSurface(dec30.decode(branch.vfs.fs.readFile(at))) : null;
+    const held = branch.vfs.fs.exists(at) ? readSurface(dec31.decode(branch.vfs.fs.readFile(at))) : null;
     const name = held?.module ?? String(module2 ?? "");
     const elements = applyPatch(held?.elements ?? [], Array.isArray(patches) ? patches : []);
     await branch.write(path, writeSurface({ module: name, elements }));
@@ -26535,7 +26545,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     const t = TOOLS[name];
     if (name === "read_file") {
       const at = `${root}/${rel(input.path)}`;
-      return branch.vfs.fs.exists(at) ? dec30.decode(branch.vfs.fs.readFile(at)) : { error: "not found" };
+      return branch.vfs.fs.exists(at) ? dec31.decode(branch.vfs.fs.readFile(at)) : { error: "not found" };
     }
     if (name === "list_files") {
       const all2 = [...filesOf(branch.vfs, root).keys()];
@@ -26575,7 +26585,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
       if (name === "surface.patch") return patchSurface(path, input.patches, input.module);
       const at = `${root}/${path}`;
-      const held = branch.vfs.fs.exists(at) ? readSurface(dec30.decode(branch.vfs.fs.readFile(at))) : null;
+      const held = branch.vfs.fs.exists(at) ? readSurface(dec31.decode(branch.vfs.fs.readFile(at))) : null;
       return held ? { module: held.module, tree: treeOf2(held.elements), components: COMPONENTS } : { error: "not found" };
     }
     if (name === "delete_file") {
@@ -26601,7 +26611,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       return memories.propose({ text: input.text, principal: "agent", consent: true, tainted: session.tainted });
     }
     if (name === "prism.register") {
-      const files = new Map([...filesOf(branch.vfs, root)].map(([path, bytes2]) => [path, dec30.decode(bytes2)]));
+      const files = new Map([...filesOf(branch.vfs, root)].map(([path, bytes2]) => [path, dec31.decode(bytes2)]));
       const made = registered(files, { dir: rel(input.dir ?? ""), id: input.id, statement: input.statement, theorems: input.theorems, then: input.then });
       for (const [path, text] of made.writes) await branch.write(path, text, { principal: "toolchain" });
       return { registered: made.id, suite: made.suite, replaced: made.replaced, written: made.writes.map(([path]) => path) };
@@ -26618,8 +26628,8 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       const { status, out, err } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {
       });
-      const text = typeof out === "string" ? out : dec30.decode(out ?? new Uint8Array());
-      const said2 = typeof err === "string" ? err : dec30.decode(err ?? new Uint8Array());
+      const text = typeof out === "string" ? out : dec31.decode(out ?? new Uint8Array());
+      const said2 = typeof err === "string" ? err : dec31.decode(err ?? new Uint8Array());
       let report = null;
       try {
         report = JSON.parse(text);
@@ -26630,7 +26640,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       if (codes2.length && name !== "lexlean_explain") {
         const said3 = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
         try {
-          explanations = JSON.parse(typeof said3?.out === "string" ? said3.out : dec30.decode(said3?.out ?? new Uint8Array())).explanations ?? null;
+          explanations = JSON.parse(typeof said3?.out === "string" ? said3.out : dec31.decode(said3?.out ?? new Uint8Array())).explanations ?? null;
         } catch {
         }
       }
@@ -26640,7 +26650,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
         const dir = rel(input.dir ?? "").replace(/^\.$/, "").replace(/\/+$/, "");
         for (const [path, bytes2] of filesOf(branch.vfs, root)) {
           if (!path.endsWith(".lex.tex") || path.split("/").includes(".prism") || dir !== "" && !path.startsWith(`${dir}/`)) continue;
-          const lines = (typeof bytes2 === "string" ? bytes2 : dec30.decode(bytes2)).split("\n");
+          const lines = (typeof bytes2 === "string" ? bytes2 : dec31.decode(bytes2)).split("\n");
           for (const theorem of unproved) {
             const at = lines.findIndex((line, i) => line.trim() === `name: ${theorem},` && /^\s*theorem\{\s*$/.test(lines[i - 1] ?? ""));
             if (at >= 0) places.push({ theorem, file: path, line: at + 1, column: lines[at].indexOf("name:") + 1 });
@@ -26735,7 +26745,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       } catch (error) {
         result = { error: error?.code ?? "failed", message: String(error?.message ?? error) };
       }
-      const label3 = store ? (await store.putBlob(enc36.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
+      const label3 = store ? (await store.putBlob(enc37.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
       if (effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
       if (c.name === "machine.look" || c.name === "machine.run" && MACHINE_NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer: answer2, result, label: label3 });
@@ -26750,7 +26760,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
   const all = () => [...toolList().filter((t) => machine || !t.name.startsWith("machine.")), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
   return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
 }
-var COMPONENTS, enc36, dec30, CLASS, SELECTION, selected, UNSUPPORTED, LEXLEAN_CODE, str2, obj2, dirArg, TOOLS, toolList, mcpToolList, quote, NETWORK, outside;
+var COMPONENTS, enc37, dec31, CLASS, SELECTION, selected, UNSUPPORTED, LEXLEAN_CODE, str2, obj2, dirArg, TOOLS, toolList, mcpToolList, quote, NETWORK, outside;
 var init_agent_tools = __esm({
   "agent-tools.mjs"() {
     init_agent_kernel();
@@ -26764,8 +26774,8 @@ var init_agent_tools = __esm({
     init_skill();
     init_agent_machine();
     COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
-    enc36 = new TextEncoder();
-    dec30 = new TextDecoder();
+    enc37 = new TextEncoder();
+    dec31 = new TextDecoder();
     CLASS = Object.freeze(["read", "write", "network", "other"]);
     SELECTION = {
       project: { type: "string", description: "the project folder, the one that holds prism.toml" },
@@ -26880,7 +26890,7 @@ function prismExec({ project, shell, branch, root = "/workspace" }) {
       for (const [path, held] of theirs) if (derived2(path)) derivedBefore.set(path, held.bytes ?? await project.workspace.readFile(path));
     }
     const out = [], err = [];
-    const result = await shell.run(line, { out: (b) => out.push(dec31.decode(b)), err: (b) => err.push(dec31.decode(b)) });
+    const result = await shell.run(line, { out: (b) => out.push(dec32.decode(b)), err: (b) => err.push(dec32.decode(b)) });
     const after = await workspaceFiles(project.workspace);
     const order = [...after].sort(([a], [b]) => (b === "prism.toml" || b.endsWith("/prism.toml")) - (a === "prism.toml" || a.endsWith("/prism.toml")));
     let refused2 = null;
@@ -26916,13 +26926,13 @@ function prismExec({ project, shell, branch, root = "/workspace" }) {
     return { status: result.status, out: out.join(""), err: err.join("") };
   };
 }
-var dec31, labels, labelFor, sameBytes2, same2, derived2;
+var dec32, labels, labelFor, sameBytes2, same2, derived2;
 var init_agent_prism = __esm({
   "agent-prism.mjs"() {
     init_agent_branch();
     init_store();
     init_workspace();
-    dec31 = new TextDecoder();
+    dec32 = new TextDecoder();
     labels = /* @__PURE__ */ new WeakMap();
     labelFor = (bytes2) => {
       let label3 = labels.get(bytes2);
@@ -29777,7 +29787,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
       events2.push(event);
       onEvent(event);
     }
-    const reply2 = (await store.putBlob(enc37.encode(canonical(events2)))).label;
+    const reply2 = (await store.putBlob(enc38.encode(canonical(events2)))).label;
     return { events: events2, prompt, reply: reply2, usage: usage2, path: "tab" };
   }
   const sent = performance.now();
@@ -29795,7 +29805,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
     events.push(event);
     onEvent(event);
   }
-  const reply = (await store.putBlob(enc37.encode(canonical(events)))).label;
+  const reply = (await store.putBlob(enc38.encode(canonical(events)))).label;
   return { events, prompt, reply, usage, path, prefix };
 }
 function transcript(store, session) {
@@ -29830,7 +29840,7 @@ function transcript(store, session) {
       // is read back from the chain by these (agent-session.mjs restore). A turn without one is recorded as before.
       ...turn.said ? { said: turn.said } : {}
     };
-    const { label: label3 } = await store.putBlob(enc37.encode(canonical(record)));
+    const { label: label3 } = await store.putBlob(enc38.encode(canonical(record)));
     await store.setTag(repository, "head", label3, { expect: prev });
     return label3;
   }
@@ -29839,7 +29849,7 @@ function transcript(store, session) {
     let at = await store.getTag(repository, "head");
     while (at) {
       const bytes2 = await store.getBlob(at) ?? refuse32("store.missing", `${at} is not in the store`);
-      const turn = JSON.parse(dec32.decode(bytes2));
+      const turn = JSON.parse(dec33.decode(bytes2));
       if (turn.schema !== TURN_SCHEMA || turn.session !== session) refuse32("agent.transcript", `${at} is not a turn of ${session}`);
       turns.push({ label: at, ...turn });
       at = turn.prev;
@@ -29847,7 +29857,7 @@ function transcript(store, session) {
     return turns.reverse();
   }
 }
-var TURN_SCHEMA, enc37, dec32, refuse32, QUEUES;
+var TURN_SCHEMA, enc38, dec33, refuse32, QUEUES;
 var init_agent_model = __esm({
   "agent-model.mjs"() {
     init_agent_kernel();
@@ -29855,8 +29865,8 @@ var init_agent_model = __esm({
     init_agent_prefix();
     init_agent_providers();
     TURN_SCHEMA = "holospace/agent-turn/1";
-    enc37 = new TextEncoder();
-    dec32 = new TextDecoder();
+    enc38 = new TextEncoder();
+    dec33 = new TextDecoder();
     refuse32 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
     };
@@ -29912,7 +29922,7 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
     if (!base.has(path)) base.set(path, kappaOrNull(liveBytes(path)));
     const a = linesOf(liveBytes(path)), b = linesOf(branchBytes(path));
     return hunksOf(a, b).map((h) => {
-      const id = labelOf(enc38.encode(JSON.stringify([a.slice(...h.from), b.slice(...h.to)]))).slice(7, 19);
+      const id = labelOf(enc39.encode(JSON.stringify([a.slice(...h.from), b.slice(...h.to)]))).slice(7, 19);
       return { id, state: decided.get(`${path}#${id}`) ?? "pending", ...h, removed: a.slice(...h.from), added: b.slice(...h.to) };
     });
   }
@@ -29935,7 +29945,7 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
       else {
         const dir = full(path).slice(0, full(path).lastIndexOf("/"));
         if (!live2.fs.exists(dir)) live2.fs.mkdir(dir, { recursive: true });
-        live2.fs.writeFile(full(path), enc38.encode(next.join("\n")));
+        live2.fs.writeFile(full(path), enc39.encode(next.join("\n")));
       }
       base.set(path, kappaOrNull(liveBytes(path)));
     } else if (answer2 === "rejected") {
@@ -29963,18 +29973,18 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
   };
   return Object.freeze({ files, act, file, rebase });
 }
-var enc38, dec33, refuse33, linesOf;
+var enc39, dec34, refuse33, linesOf;
 var init_agent_review = __esm({
   "agent-review.mjs"() {
     init_agent_kernel();
     init_agent_branch();
     init_store();
-    enc38 = new TextEncoder();
-    dec33 = new TextDecoder();
+    enc39 = new TextEncoder();
+    dec34 = new TextDecoder();
     refuse33 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
     };
-    linesOf = (bytes2) => bytes2 === null ? [] : dec33.decode(bytes2).split("\n");
+    linesOf = (bytes2) => bytes2 === null ? [] : dec34.decode(bytes2).split("\n");
   }
 });
 
@@ -30007,7 +30017,7 @@ function findSymbol(vfs, name, { root = "/workspace" } = {}) {
     if (ignored(path) || isSecretClass(path)) continue;
     const re = kinds.find(([file]) => file.test(path))?.[1];
     if (!re) continue;
-    const lines = dec34.decode(bytes2).split("\n");
+    const lines = dec35.decode(bytes2).split("\n");
     for (let i = 0; i < lines.length && out.length < CODE_MOST; i += 1) if (re.test(lines[i])) out.push({ path, lines: blockAt(lines, i, path) });
   }
   return out;
@@ -30053,7 +30063,7 @@ ${points}` : ""}` });
   }
   return { items, files: [...new Set(items.filter((i) => typeof i.path === "string").map((i) => i.path))], unknown };
 }
-var FOLDER_MOST, CODE_MOST, BLOCK_MOST, dec34, escape, diagnosticText;
+var FOLDER_MOST, CODE_MOST, BLOCK_MOST, dec35, escape, diagnosticText;
 var init_agent_mentions = __esm({
   "agent-mentions.mjs"() {
     init_agent_branch();
@@ -30061,7 +30071,7 @@ var init_agent_mentions = __esm({
     FOLDER_MOST = 50;
     CODE_MOST = 5;
     BLOCK_MOST = 80;
-    dec34 = new TextDecoder();
+    dec35 = new TextDecoder();
     escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     diagnosticText = (list2) => list2.slice(0, 500).map((d) => `${String(d.path ?? "")}:${Number(d.line) || 0}: ${String(d.severity ?? "error")}: ${String(d.message ?? "").slice(0, 500)}`).join("\n");
   }
@@ -30185,12 +30195,12 @@ async function compact({ messages, fill, decide: decide2 = compactTable, store, 
   if (messages.length < 3 || messages[0].role !== "user" || steps < 1) return { messages: null, kept: "nothing old enough" };
   const span = messages.slice(1, 1 + 2 * steps);
   if (span.some((m, i) => m.role !== (i % 2 === 0 ? "assistant" : "user"))) return { messages: null, kept: "not whole steps" };
-  const bytes2 = enc39.encode(JSON.stringify(span));
+  const bytes2 = enc40.encode(JSON.stringify(span));
   let label3 = null, original = "missing";
   try {
     label3 = (await store.putBlob(bytes2)).label;
     const back = await store.getBlob(label3);
-    if (back && dec35.decode(back) === dec35.decode(bytes2)) original = "kept";
+    if (back && dec36.decode(back) === dec36.decode(bytes2)) original = "kept";
   } catch {
     original = "missing";
   }
@@ -30220,12 +30230,12 @@ ${FENCE[1]}` }] };
   const next = [first, ...messages.slice(1 + 2 * steps)];
   return { messages: next, label: label3, steps, before: estimate(messages), after: estimate(next) };
 }
-var enc39, dec35, estimate, compactTable, FENCE, SUMMARY, blocksOf2;
+var enc40, dec36, estimate, compactTable, FENCE, SUMMARY, blocksOf2;
 var init_agent_compact = __esm({
   "agent-compact.mjs"() {
-    enc39 = new TextEncoder();
-    dec35 = new TextDecoder();
-    estimate = (value) => Math.ceil(enc39.encode(typeof value === "string" ? value : JSON.stringify(value ?? "")).length / 4);
+    enc40 = new TextEncoder();
+    dec36 = new TextDecoder();
+    estimate = (value) => Math.ceil(enc40.encode(typeof value === "string" ? value : JSON.stringify(value ?? "")).length / 4);
     compactTable = async ({ item, fill, original, call }) => (item === "turn" || item === "result") && fill === "over" && original === "kept" && call === "allowed" ? "summarise" : "keep";
     FENCE = Object.freeze(["<earlier-steps-summary>", "</earlier-steps-summary>"]);
     SUMMARY = /^\[Summary of \d+ earlier steps? of this run, written by a model, not by the person\. /;
@@ -30263,12 +30273,12 @@ function verdictOf2(rows) {
   if (model2 >= 0 && tool2 >= 0 && (model2 > 0 || tool2 > 0)) return "worse";
   return "same";
 }
-var enc40, dec36, CHECKS;
+var enc41, dec37, CHECKS;
 var init_agent_scoreboard = __esm({
   "agent-scoreboard.mjs"() {
     init_agent_context();
-    enc40 = new TextEncoder();
-    dec36 = new TextDecoder();
+    enc41 = new TextEncoder();
+    dec37 = new TextDecoder();
     CHECKS = /* @__PURE__ */ new Set(["prism.check", "prism.build", "lexlean_check", "prism.verify"]);
   }
 });
@@ -31217,8 +31227,8 @@ function createVault({ kernels, storage, crypto: crypto2 = globalThis.crypto, fe
     if (typeof header !== "string" || !/^[A-Za-z0-9-]+$/.test(header)) refuse36("vault.header", "a secret goes in one named header");
     if (typeof value !== "string" || value === "") refuse36("vault.value", "a secret has a value");
     const iv = crypto2.getRandomValues(new Uint8Array(12));
-    const sealed = new Uint8Array(await crypto2.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc41.encode(`${name}
-${host}`) }, await sealKey(), enc41.encode(value)));
+    const sealed = new Uint8Array(await crypto2.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc42.encode(`${name}
+${host}`) }, await sealKey(), enc42.encode(value)));
     await storage.set(`vault/secret/${name}`, { name, host, route, header, prefix, iv, sealed, cors: Boolean(cors) });
     return { name, host, route, header };
   }
@@ -31240,7 +31250,7 @@ ${host}`) }, await sealKey(), enc41.encode(value)));
     return out;
   }
   async function open(record) {
-    return dec37.decode(await crypto2.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData: enc41.encode(`${record.name}
+    return dec38.decode(await crypto2.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData: enc42.encode(`${record.name}
 ${record.host}`) }, await sealKey(), record.sealed));
   }
   async function reveal(name, { principal, consent = false }) {
@@ -31287,12 +31297,12 @@ function memoryStorage(map2 = /* @__PURE__ */ new Map()) {
     map2.delete(k);
   }, map: map2 };
 }
-var enc41, dec37, refuse36, NAME4, HOST, LOOPBACK, PRINCIPALS;
+var enc42, dec38, refuse36, NAME4, HOST, LOOPBACK, PRINCIPALS;
 var init_agent_vault = __esm({
   "agent-vault.mjs"() {
     init_agent_kernel();
-    enc41 = new TextEncoder();
-    dec37 = new TextDecoder();
+    enc42 = new TextEncoder();
+    dec38 = new TextDecoder();
     refuse36 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
     };
@@ -31420,7 +31430,7 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
     live2.fs.mkdir("/workspace", { recursive: true });
     const kept = await store.getTag(SPACES, name);
     if (kept) {
-      const record = JSON.parse(dec38.decode(await store.getBlob(kept)));
+      const record = JSON.parse(dec39.decode(await store.getBlob(kept)));
       for (const [path, label3] of Object.entries(record.files)) {
         const at = `/workspace/${path}`;
         live2.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
@@ -31428,8 +31438,8 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
       }
     }
     const branch = await openBranch2({ kernels, store, live: live2, session: `tab-${name}` });
-    const id = labelOf3(enc42.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
-    const project = await h.project({ files: { "prism.project": enc42.encode(`id = "${id}"
+    const id = labelOf3(enc43.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
+    const project = await h.project({ files: { "prism.project": enc43.encode(`id = "${id}"
 `) } });
     const tools = agentTools2({ kernels, branch, store, exec: prismExec2({ project, shell: project.shell({ toolchain }), branch }), runMode: "auto" });
     const session = await qSession({ kernels, store, live: live2, branch, tools, model: model2, fetch: fetch2 });
@@ -31553,12 +31563,12 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
   const skill = async () => {
     const files = await toolchain.skill();
     if (!files) return null;
-    return { label: labelOf3(files.get("SKILL.md")), files: Object.fromEntries([...files].filter(([p]) => p.endsWith(".md")).map(([p, b]) => [p, dec38.decode(b)])) };
+    return { label: labelOf3(files.get("SKILL.md")), files: Object.fromEntries([...files].filter(([p]) => p.endsWith(".md")).map(([p, b]) => [p, dec39.decode(b)])) };
   };
   const older = mcpServe({ name: "hologram", instructions: TAB_INSTRUCTIONS, list: list2, call, skill, resources: [WELCOME] });
   let core = null;
   const coreOf = async () => core ??= (async () => {
-    const pin = JSON.parse(dec38.decode(await getBytes(new URL("mcp-bridge/hologram-core.json", open.base ?? import.meta.url).href)));
+    const pin = JSON.parse(dec39.decode(await getBytes(new URL("mcp-bridge/hologram-core.json", open.base ?? import.meta.url).href)));
     const bytes2 = coreBytes ?? await getBytes(new URL(`mcp-bridge/${pin.wasm}`, open.base ?? import.meta.url).href);
     if (labelOf3(bytes2) !== pin.blake3) throw Object.assign(new Error("the MCP core is not the one hologram-core.json pins"), { code: "core.pin" });
     return openCore(bytes2);
@@ -31586,7 +31596,7 @@ async function qSession({ kernels, store, live: live2, branch, tools, model: mod
   }
   return agentSession2({ kernels, vault, store, live: live2, branch, tools, memo: createMemo2({ kernels }), session: "q", model: { provider, grant }, settings: { allowed: "write" } });
 }
-var projectsOf, SPACES, NAME5, enc42, dec38, DB, PROVIDERS2, TAB_INSTRUCTIONS;
+var projectsOf, SPACES, NAME5, enc43, dec39, DB, PROVIDERS2, TAB_INSTRUCTIONS;
 var init_agent_tab = __esm({
   "agent-tab.mjs"() {
     init_mcp_serve();
@@ -31598,8 +31608,8 @@ var init_agent_tab = __esm({
     projectsOf = (branch) => [...new Set([...prismProjects(filesOf(branch.vfs, "/workspace"))].map((p) => p.split("/")[0]).filter(Boolean))].sort();
     SPACES = "agent-tab/space";
     NAME5 = /^[a-z0-9][a-z0-9-]{0,62}$/;
-    enc42 = new TextEncoder();
-    dec38 = new TextDecoder();
+    enc43 = new TextEncoder();
+    dec39 = new TextDecoder();
     DB = "hologram-agent";
     PROVIDERS2 = Object.freeze({
       anthropic: { host: "api.anthropic.com", route: "/v1/", header: "x-api-key" },

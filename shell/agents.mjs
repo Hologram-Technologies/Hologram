@@ -40,6 +40,7 @@ import { classWithin, pathOf, readAgent } from "./agent-roster.mjs";
 import { openHold, withHold } from "./agent-hold.mjs";
 import { folderOf, machinePlaces, machineTools, openComputer } from "./agent-machine.mjs";
 import { browserFetch } from "./machine-net.mjs";
+import { nativeMachine } from "./machine-native.mjs";
 import { storedAuthority } from "./machine-ca.mjs";
 import { attachDisplay } from "./machine-display.mjs";
 import { withDriveTools } from "./agent-drive.mjs";
@@ -160,7 +161,9 @@ const computerOf = () => (computerMade ??= (async () => {
   // Its way out is the page's own fetch (machine-net.mjs browserFetch): browser native, no credentials, CORS as the web
   // allows. Its HTTPS is ended here with certificates from the home's own authority, which only its guest trusts.
   const authority = await storedAuthority(HOME).catch(() => null);
-  return openComputer({ store: h.store, places, catalog, fetchOut: browserFetch, options: { kernels: h.kernels, authority } });
+  // In Hologram's desktop app, the computer's own hypervisor runs it (machine-native.mjs); in a tab, the emulator.
+  const native = await nativeMachine();
+  return openComputer({ store: h.store, places, catalog, fetchOut: browserFetch, native, options: { kernels: h.kernels, authority } });
 })().catch((error) => { computerMade = null; throw error; }));
 const computerWatchers = new Set();
 let computerWhy = "";

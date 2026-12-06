@@ -11,6 +11,7 @@
 // machine in a worker, and answers the app's View from it: a request is a command line, and the answer
 // is what the machine printed before it was back at its prompt. An app that answers the question with
 // anything else is an ordinary app, and nothing here runs.
+import { startNativeMachine } from "./machine-native.mjs";
 import { labelOf } from "./store.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { RUNNER_SCRIPT, runTask } from "./machine-tasks.mjs";
@@ -52,7 +53,7 @@ export async function machineOf(opened) {
  * Gives { record, module, wasm, snapshot, fetchMs, checkMs }, or { catalog: [{ id, name, line, machine }] } when
  * the label names a catalog of machines (holospace/machines/1): the caller picks one and fetches it the same way.
  */
-export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byName = true, hot = true } = {}) {
+export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byName = true, hot = true, native = false } = {}) {
   if (!LABEL.test(name ?? "")) refuse("machine.name", `${JSON.stringify(name)} is not the BLAKE3 label of a machine`);
   const started = performance.now();
   const byLabel = async (label, what) => {
@@ -82,6 +83,9 @@ export async function fetchMachine(name, { from, fetchBytes = defaultFetch, byNa
   if (record?.schema !== "holospace/machine/1" && record?.schema !== "holospace/machine/2") refuse("machine.record", "the machine's record is not a holospace/machine record");
   // One emulator runs both: an x86-64 machine, and a PC that starts in real mode (i686: DOS, early Linux).
   if (record.arch !== "x86_64" && record.arch !== "i686") refuse("machine.arch", `this holospace runs no ${record.arch} machine`);
+  // Run natively (machine-native.mjs): the desktop app fetches the machine's pieces by label itself, so the page takes
+  // the record only, and none of the emulator's parts.
+  if (native && record.arch === "x86_64") return { record, name, from, native: true, fetchMs: Math.round(performance.now() - started), checkMs: 0 };
   // By name (holospace/machine/2): the emulator, the manifest and the hot pack now, all at once; the
   // machine fetches the rest as it reaches it (machine-pieces.mjs).
   if (byName && record.named) {
@@ -191,7 +195,9 @@ export function echoEnd(seen, line) {
  * `own`: a manifest a sleep gave, to wake that machine instead of the published one (the record's pieces still serve
  * what it shares with it). `tasks`: write the task runner into the shared folder at this wake (default yes).
  */
-export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own: ownManifest = null, tasks = true, keep = true, share = null, kernels = null } = {}) {
+export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own: ownManifest = null, tasks = true, keep = true, share = null, kernels = null, native = null } = {}) {
+  // The desktop app runs it on the computer's own hypervisor (machine-native.mjs, nativeMachine), with this same face.
+  if (native && machine.native) return startNativeMachine(native, machine, { maximum, timeoutMs });
   // `share`: the name every page of this origin gives this machine (machine-share.mjs). A page that finds another page
   // running it attaches to that one, and gets the same face, answered there; the first to open it owns it.
   if (share) {

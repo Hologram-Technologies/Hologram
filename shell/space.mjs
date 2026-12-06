@@ -34,6 +34,7 @@ import { bestBacking, openStore } from "./store.mjs";
 import { RELAY_DEFAULT, keepRelay, readRelay, relayLabel, stunOf } from "./relay.mjs";
 import { deviceSync } from "./device-sync.mjs";
 import { fetchAcross, fetchMachine, machineOf, startMachine } from "./machine-app.mjs";
+import { nativeMachine } from "./machine-native.mjs";
 import { ask as askWord } from "./agent-kernel.mjs";
 import { keptSleep, sharedName } from "./agent-machine.mjs";
 import { sourceKind } from "./source-kind.mjs";
@@ -587,7 +588,10 @@ async function begin() {
       tell("machine:progress", { phase, fraction: at });
     };
     progress("record", 0.05);
-    let parts = await fetchMachine(machineName, { from, fetchBytes: across });
+    // Hologram's desktop app runs the machine on the computer's own hypervisor when it can (machine-native.mjs): then
+    // the page fetches only the machine's record. #native=0 keeps the tab's emulator.
+    const native = asked.get("native") === "0" ? null : await nativeMachine();
+    let parts = await fetchMachine(machineName, { from, fetchBytes: across, native: Boolean(native) });
     state.source = from;
     let named = machineName;
     // An app that offers several machines (a catalog): the one the link names (#os=<id>), else the one the
@@ -600,7 +604,7 @@ async function begin() {
       state.os = { id: chosen.id, name: chosen.name, machine: chosen.machine, offered: parts.catalog.map((m) => m.id) };
       named = chosen.machine;
       say("run-state", `It runs ${chosen.name}: fetching its parts by label.`);
-      parts = await fetchMachine(named, { from, fetchBytes: across });
+      parts = await fetchMachine(named, { from, fetchBytes: across, native: Boolean(native) });
       if (parts.catalog) throw Object.assign(new Error("a catalog names a catalog, not a machine"), { code: "machine.record" });
     }
     const started = performance.now();
@@ -622,8 +626,8 @@ async function begin() {
     // One machine for this origin's pages (machine-share.mjs): the IDE's terminal attaches to the one Q's home runs, or
     // runs it for both; a machine the person put to sleep wakes here as they left it.
     const own = parts.manifest ? await keptSleep(h.store, named).catch(() => null) : null;
-    machine = await startMachine(parts, { fetchOut: router ? (url, init) => routerFetch(router, url, init) : browserFetch, authority, blocks, compiled: asked.get("compiled") !== "0", share: sharedName(named), own, kernels: h.kernels });
-    state.machine = { name: named, arch: parts.record.arch, fetchMs: parts.fetchMs, checkMs: parts.checkMs, loadMs: machine.loadMs, resumeMs: machine.resumeMs, byName: Boolean(parts.manifest), hotBytes: machine.hotBytes, attached: machine.attached, totalMs: Math.round(performance.now() - started) };
+    machine = await startMachine(parts, { native, fetchOut: router ? (url, init) => routerFetch(router, url, init) : browserFetch, authority, blocks, compiled: asked.get("compiled") !== "0", share: sharedName(named), own, kernels: h.kernels });
+    state.machine = { name: named, engine: machine.engine ?? "emulator", arch: parts.record.arch, fetchMs: parts.fetchMs, checkMs: parts.checkMs, loadMs: machine.loadMs, resumeMs: machine.resumeMs, byName: Boolean(parts.manifest), hotBytes: machine.hotBytes, attached: machine.attached, totalMs: Math.round(performance.now() - started) };
     say("run-state", `It runs ${state.os ? `${state.os.name}, one of the machines its code names,` : `the ${parts.record.arch} machine its code names,`} resumed in ${state.machine.totalMs} ms; every part was the bytes its label names.`);
     addEventListener("pagehide", () => machine.stop());
     progress("resume", 0.7);

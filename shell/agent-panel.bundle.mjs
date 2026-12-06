@@ -10335,6 +10335,10 @@ var PLUGIN_TOOL_SCHEMA = Object.freeze({
 // skill.mjs
 var STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
 
+// machine-native.mjs
+var enc15 = new TextEncoder();
+var dec11 = new TextDecoder();
+
 // machine-app.mjs
 init_store();
 init_trusted_types();
@@ -10382,8 +10386,8 @@ while :; do
 done
 `;
 var RUNNER_START = `[ -f /workspace/${RUNNER} ] && command -v bash >/dev/null 2>&1 && ( bash /workspace/${RUNNER} </dev/null >/dev/null 2>&1 & ); `;
-var enc15 = new TextEncoder();
-var dec11 = new TextDecoder();
+var enc16 = new TextEncoder();
+var dec12 = new TextDecoder();
 
 // machine-pieces.mjs
 var PACK_WORD = Object.freeze({ "none kept": "held", "some kept": "ranges", "most kept": "whole", "none none": "held", "some none": "whole", "most none": "whole" });
@@ -10391,11 +10395,11 @@ var PACK_REQUESTS = Object.freeze(Object.keys(PACK_WORD));
 
 // machine-app.mjs
 var ADMISSION_REQUESTS = Object.freeze(["matches blake3 runtime none", "differs blake3 runtime none"]);
-var enc16 = new TextEncoder();
+var enc17 = new TextEncoder();
 
 // agent-machine.mjs
-var enc17 = new TextEncoder();
-var dec12 = new TextDecoder();
+var enc18 = new TextEncoder();
+var dec13 = new TextDecoder();
 var CONSOLE_KEYS = Object.freeze({ Enter: "\r", Tab: "	", Backspace: "\x7F", Escape: "\x1B", ArrowUp: "\x1B[A", ArrowDown: "\x1B[B", ArrowRight: "\x1B[C", ArrowLeft: "\x1B[D", "Ctrl+C": "", "Ctrl+D": "", "Ctrl+Z": "", "Ctrl+L": "\f" });
 var KEYS = Object.freeze({ Enter: 28, Tab: 15, Backspace: 14, Escape: 1, ArrowUp: 103, ArrowDown: 108, ArrowLeft: 105, ArrowRight: 106, Space: 57 });
 var LETTERS = "qwertyuiop".split("").map((c, i) => [c, 16 + i]).concat("asdfghjkl".split("").map((c, i) => [c, 30 + i]), "zxcvbnm".split("").map((c, i) => [c, 44 + i]));
@@ -10404,8 +10408,8 @@ var SHIFTED = new Map([..."!@#$%^&*()".split("").map((c, i) => [c, 2 + i]), ["_"
 
 // agent-tools.mjs
 var COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
-var enc18 = new TextEncoder();
-var dec13 = new TextDecoder();
+var enc19 = new TextEncoder();
+var dec14 = new TextDecoder();
 var CLASS = Object.freeze(["read", "write", "network", "other"]);
 var SELECTION = {
   project: { type: "string", description: "the project folder, the one that holds prism.toml" },
@@ -10492,7 +10496,7 @@ var mcpToolList = () => Object.entries(TOOLS).filter(([name]) => !name.startsWit
 
 // agent-mcp.mjs
 init_store();
-var dec14 = new TextDecoder();
+var dec15 = new TextDecoder();
 function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null }) {
   const ended = (record) => Number.isFinite(record?.expires) && now() > record.expires;
   const seen = /* @__PURE__ */ new Map();
@@ -10572,7 +10576,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
         if (msg.t === "skill") {
           const files = skill ? await skill() : null;
           const main = files?.get("SKILL.md") ?? null;
-          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec14.decode(bytes)])) } : null });
+          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec15.decode(bytes)])) } : null });
           return;
         }
         const [out] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {

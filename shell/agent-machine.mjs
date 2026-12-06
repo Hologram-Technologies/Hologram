@@ -28,10 +28,11 @@ export const MACHINE_NETWORK = /(?:^|[\s;&|(])(?:apt|apt-get|curl|wget|pip3?|npm
 /**
  * `store`: the holospace's store (where the sleeping machine's manifest is kept, by label and tag). `places`: the
  * folders serving the machines' objects, in order. `catalog`: the release's catalog label. `os`: which of its machines.
- * `idleMs`: how long unused before it sleeps. `fetchOut`: the guest's way out (machine-net.mjs), or null.
+ * `idleMs`: how long unused before it sleeps. `fetchOut`: the guest's way out (machine-net.mjs), or null. `native`: the
+ * desktop app's machine plugin (machine-native.mjs nativeMachine), to run it on the computer's own hypervisor.
  * Gives { state(), wake(), sleep(), run(), look(), input(), terminal(), watch(), status(), timings }.
  */
-export function openComputer({ store, places, catalog, os = "debian", idleMs = 120_000, fetchOut = null, start = startMachine, fetchParts = fetchMachine, now = () => performance.now(), options = {} }) {
+export function openComputer({ store, places, catalog, os = "debian", idleMs = 120_000, fetchOut = null, start = startMachine, fetchParts = fetchMachine, now = () => performance.now(), native = null, options = {} }) {
   let state = "asleep";
   let machine = null;
   let record = null;
@@ -83,7 +84,7 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     const entry = listed.catalog?.find((m) => m.id === os);
     if (!entry) refuse("machine.os", `the release offers no machine called ${os}`);
     // The hot pack is the worker's to fetch, and only for what the browser's store lacks of it.
-    const parts = await fetchParts(entry.machine, { from: places[0], fetchBytes: across, hot: false });    if (parts.catalog) refuse("machine.record", "the catalog names a catalog, not a machine");
+    const parts = await fetchParts(entry.machine, { from: places[0], fetchBytes: across, hot: false, native: Boolean(native) });    if (parts.catalog) refuse("machine.record", "the catalog names a catalog, not a machine");
     parts.places = places;
     record = parts.record;
     published = entry.machine;
@@ -91,11 +92,12 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
     // Its own sleep, when the person's last one was of this same published machine.
     const kept = await slept();
     let own = null;
-    if (kept?.machine === entry.machine) own = await store.getBlob(kept.manifest).catch(() => null);
+    // A native machine keeps its own sleep in the desktop app's store, by label: nothing to give it here.
+    if (kept?.machine === entry.machine && kept.manifest) own = await store.getBlob(kept.manifest).catch(() => null);
     set("waking", { phase: own ? "own" : "published" });
     const t1 = now();
     // One machine for this origin's pages (machine-share.mjs): the IDE's terminal attaches to it, or this page to the IDE's.
-    machine = await start(parts, { fetchOut, own, tasks: true, share: sharedName(entry.machine), ...options });
+    machine = await start(parts, { fetchOut, own, tasks: true, share: sharedName(entry.machine), native, ...options });
     timings.startMs = Math.round(now() - t1);
     timings.from = machine.attached ? "attached" : own ? "sleep" : "published";
     printed = machine.recent?.() ?? "";
@@ -145,12 +147,13 @@ export function openComputer({ store, places, catalog, os = "debian", idleMs = 1
         return { slept: false, why: error?.code ?? "failed" };
       }
       screen.handle = null;
-      const { label: manifest } = await store.putBlob(done.manifest);
-      const { label } = await store.putBlob(enc.encode(JSON.stringify({ schema: SCHEMA, machine: machineLabel, manifest, at: Date.now() })));
+      // The emulator gives its manifest to keep here; the native machine kept itself in the app and gives its label.
+      const manifest = done.manifest ? (await store.putBlob(done.manifest)).label : null;
+      const { label } = await store.putBlob(enc.encode(JSON.stringify({ schema: SCHEMA, machine: machineLabel, manifest, native: done.label ?? null, at: Date.now() })));
       await store.setTag(COMPUTER_TAG, os, label);
       machine = null;
       timings.sleepMs = Math.round(now() - t0);
-      timings.slept = { pieces: done.pieces, fresh: done.fresh, ms: done.ms, prefetchMs: done.prefetchMs, prefetchedPacks: done.prefetchedPacks, manifestBytes: done.manifest.length };
+      timings.slept = { pieces: done.pieces, fresh: done.fresh, ms: done.ms, prefetchMs: done.prefetchMs, prefetchedPacks: done.prefetchedPacks, manifestBytes: done.manifest?.length ?? 0, native: done.label ?? null };
       set("asleep", { why, ...timings.slept });
       return { slept: true, ...timings.slept };
     })().finally(() => { sleeping = null; });
