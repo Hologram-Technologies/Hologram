@@ -117,14 +117,20 @@ jobs:
         run: |
           bundle=$(find /tmp/rt/.lexlean/production -mindepth 1 -maxdepth 1 -type d | head -1)
           test -n "$bundle"
+          # Every output of the build is certified: LexLean 0.4.3 records each in the bundle's result.json with the
+          # certificates Lean's kernel checked; a package no certified output names is not taken.
+          node -e '
+            const r = require(process.argv[1] + "/result.json");
+            const outputs = r.roots.flatMap((root) => root.outputs);
+            const bad = outputs.filter((o) => !o.certification || !Array.isArray(o.certification.certificates) || o.certification.certificates.length === 0);
+            if (outputs.length !== 21 || bad.length) { console.error(`${outputs.length} outputs, ${bad.length} not certified`); process.exit(1); }
+            require("fs").writeFileSync("/tmp/certified.txt", outputs.map((o) => o.package.directory).join("\n") + "\n");
+            console.log(`${outputs.length} outputs, each certified`);' "$bundle"
           mkdir -p native/projections/generated
-          for target in rust-core rust-std; do
-            for crate in "$bundle"/packages/$target/*/; do
-              name=$(basename "$crate")
-              grep -rqE '"certified": *true' "$crate" || { echo "$target/$name does not state certified: true"; exit 1; }
-              cp -r "$crate" "native/projections/generated/${target}-${name}"
-            done
-          done
+          while read -r dir; do
+            target=$(basename "$(dirname "$dir")")
+            cp -r "$bundle/$dir" "native/projections/generated/${target}-$(basename "$dir")"
+          done < /tmp/certified.txt
           ls native/projections/generated
           test "$(ls native/projections/generated | wc -l)" -eq 21
       - name: The gate, natively (every request of every word)
