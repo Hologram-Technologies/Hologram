@@ -323,7 +323,9 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
     // A store that answers only asynchronously (IndexedDB) cannot answer the suspend's synchronous asks: the disk blocks
     // are read into memory first, for the suspend alone (about 300 MB for Debian), else each would be fetched again.
     if (store.backing === "indexeddb") {
-      const disk = [...where.keys()].filter((l) => wanted(l) && store.has(l));
+      // Every held label, RAM pages too: a page of the guest's page cache and the block it was read from are one piece,
+      // and the suspend asks for it as a block (skipping them left 9,422 asks to the network, 1,850 s in WebKit).
+      const disk = [...where.keys()].filter((l) => !have.has(l) && store.has(l));
       for (let i = 0; i < disk.length; i += 4096) for (const [l, b] of await store.getMany(disk.slice(i, i + 4096))) have.set(l, b);
     }
     return { packs: lacking.length };
