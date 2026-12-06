@@ -75,7 +75,7 @@ jobs:
             echo "| File | Bytes |"
             echo "|---|---|"
             find target/release/bundle -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) -print0 | while IFS= read -r -d '' f; do echo "| $(basename "$f") | $(wc -c < "$f" | tr -d ' ') |"; done
-            for bin in target/release/hologram-desktop target/release/hologram-desktop.exe; do [ -f "$bin" ] && echo "| $(basename "$bin") (the binary) | $(wc -c < "$bin" | tr -d ' ') |"; done
+            for bin in target/release/hologram-desktop target/release/hologram-desktop.exe; do if [ -f "$bin" ]; then echo "| $(basename "$bin") (the binary) | $(wc -c < "$bin" | tr -d ' ') |"; fi; done
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
