@@ -11,6 +11,7 @@
 // container, and fetch() to a loopback URL goes there too. Not yet: stdin, signals, worker_threads, https: each
 // refused, never answered by a stand-in.
 import { installStackTraceApi } from "./stack-trace.mjs";
+import { bindTask as bindContext, bindPromises } from "./async-context.mjs";
 import { normalize } from "../vfs.mjs";
 import { BUILTINS, moduleResolver } from "../resolve.mjs";
 import { coreModules, PROVIDED } from "./builtins.mjs";
@@ -66,6 +67,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     }, 0);
   };
   const track = (native, clear, repeat) => (fn, ms, ...args) => {
+    fn = bindContext(fn);
     const id = native(() => {
       if (!repeat) { const held = timers.get(id) !== null; timers.delete(id); if (held) handles -= 1; }
       guard(() => fn(...args));
@@ -131,7 +133,7 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
     chdir(dir) { const target = normalize(dir, current); if (!vfs.fs.stat(target).isDirectory()) throw Object.assign(new Error(`ENOTDIR: not a directory, chdir '${dir}'`), { code: "ENOTDIR" }); current = target; },
     exit(code) { if (code !== undefined) process.exitCode = Number(code); throw new Exit(process.exitCode ?? 0); },
     abort() { throw new Exit(134); },
-    nextTick: (fn, ...args) => native.queueMicrotask(() => guard(() => fn(...args))),
+    nextTick: (fn, ...args) => { const f = bindContext(fn); native.queueMicrotask(() => guard(() => f(...args))); },
     hrtime: Object.assign((prev) => { const t = performance.now(); const s = Math.floor(t / 1000), ns = Math.floor((t % 1000) * 1e6); if (!prev) return [s, ns]; let ds = s - prev[0], dn = ns - prev[1]; if (dn < 0) { ds -= 1; dn += 1e9; } return [ds, dn]; }, { bigint: () => BigInt(Math.floor(performance.now() * 1e6)) }),
     uptime: () => performance.now() / 1000,
     memoryUsage: Object.assign(() => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 }), { rss: () => 0 }),
@@ -318,7 +320,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   // The globals a CommonJS program sees, beside the engine's own.
   const scope = globalThis;
   installStackTraceApi(scope.Error);
-  Object.assign(scope, { process, console: console_, Buffer: core("buffer").Buffer, global: scope, setTimeout: setTimeoutT, setInterval: setIntervalT, setImmediate: setImmediateT, clearTimeout: untrack, clearInterval: untrack, clearImmediate: untrack, queueMicrotask: (fn) => native.queueMicrotask(() => guard(fn)) });
+  Object.assign(scope, { process, console: console_, Buffer: core("buffer").Buffer, global: scope, setTimeout: setTimeoutT, setInterval: setIntervalT, setImmediate: setImmediateT, clearTimeout: untrack, clearInterval: untrack, clearImmediate: untrack, queueMicrotask: (fn) => { const f = bindContext(fn); native.queueMicrotask(() => guard(f)); } });
+  bindPromises();
   // fetch() to this container's own loopback goes over its network, as http does; any other URL is the engine's fetch.
   // Work the engine does for the program, asynchronously, keeps the process alive until it settles, as it does in Node
   // (a compile on its thread pool, a request on its loop): a program that awaits only that still runs to its end.

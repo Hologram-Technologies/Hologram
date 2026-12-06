@@ -8,6 +8,7 @@
 // { childExit }, { childError }).
 import { createVfs } from "./vfs.mjs";
 import { runNode } from "./node/runtime.mjs";
+import { rootFrame } from "./node/async-context.mjs";
 import { applyState, stateOf } from "./node/tree-state.mjs";
 import { memoizeWasm } from "./node/wasm-memo.mjs";
 import { blake3Hex } from "./hash.mjs";
@@ -72,6 +73,8 @@ function network(message) {
 }
 
 port.on((message) => {
+  // What the page sends starts from the root async context (async-context.mjs), as an event does in Node.
+  rootFrame();
   if (network(message)) return;
   if (message.stdin !== undefined) { running?.input(message.stdin); return; }
   if (message.stdinEnd) { running?.endInput(); return; }

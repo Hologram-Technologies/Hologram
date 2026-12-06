@@ -341,6 +341,35 @@ require("fs").writeFileSync("child-" + arg + ".txt", "written by " + arg);
 console.log("child says", arg);
 `,
   },
+  // The legacy url.parse, as servers read a request's url with it: relative URLs, parseQueryString, auth, ports.
+  "url: the legacy parse, format and resolve": {
+    "main.js": "const url = require(\"url\");\nconst keys = [\"protocol\", \"slashes\", \"auth\", \"host\", \"port\", \"hostname\", \"hash\", \"search\", \"query\", \"pathname\", \"path\", \"href\"];\nconst show = (u) => JSON.stringify(keys.map((k) => [k, u[k] && typeof u[k] === \"object\" ? Object.entries(u[k]) : u[k]]));\nfor (const t of [\"/\", \"/?a=1&b=2&a=3\", \"/x/y?q=a+b#h\", \"http://User:pw@Example.COM:8080/p/a?x=1#f\", \"https://example.com\", \"//cdn.test/a.js\", \"mailto:a@b.c\", \"file:///home/p/x.js\", \"/_next/static/chunks/main.js?ts=1\"]) {\n  console.log(show(url.parse(t)));\n  console.log(show(url.parse(t, true)));\n}\nconsole.log(show(url.parse(\"//cdn.test/a.js\", false, true)));\nconsole.log(url.format(url.parse(\"http://a.test/b?c=1#d\")), url.format({ protocol: \"http\", host: \"x.test\", pathname: \"/p\", query: { a: \"1\" } }));\nconsole.log(url.resolve(\"/one/two/three\", \"four\"), url.resolve(\"http://example.com/\", \"/one\"), url.resolve(\"http://example.com/one\", \"/two\"), url.resolve(\"one/two\", \"three\"));\n",
+  },
+  // AsyncLocalStorage as React's server renderer leans on it: a store set by run() is the store of everything
+  // scheduled inside it (timers, setImmediate, nextTick, queueMicrotask, then), and of nothing scheduled outside it.
+  "async_hooks: a store follows what run() schedules": {
+    "main.js": `
+const { AsyncLocalStorage, AsyncResource } = require("async_hooks");
+const als = new AsyncLocalStorage(), other = new AsyncLocalStorage();
+const seen = [];
+const note = (where) => seen.push(where + "=" + als.getStore() + "/" + other.getStore());
+setTimeout(() => note("outside-timer"), 5);
+const r = als.run("A", () => {
+  setTimeout(() => note("timer"), 1);
+  setImmediate(() => note("immediate"));
+  process.nextTick(() => note("tick"));
+  queueMicrotask(() => note("microtask"));
+  Promise.resolve().then(() => note("then"));
+  other.run("B", () => setImmediate(() => note("nested")));
+  const resource = new AsyncResource("x");
+  setTimeout(() => als.run("C", () => resource.runInAsyncScope(() => note("resource"))), 2);
+  return "sync";
+});
+note("after");
+console.log(r, als.getStore());
+setTimeout(() => { console.log(seen.sort().join(" ")); }, 30);
+`,
+  },
   // What Next.js's dev server met: Node's CommonJS hooks (a wrapped require.extensions handler, a new extension, an
   // alias in Module._resolveFilename, a module made from a string with _compile), the deprecated constants module,
   // and fs.writev (tar falls back to process.binding without it).
@@ -368,6 +397,17 @@ fs.closeSync(fd);
 const parts = [Buffer.alloc(1), Buffer.alloc(2)], rd = fs.openSync("v.txt", "r");
 console.log("readv", fs.readvSync(rd, parts), parts.map(String), fs.readFileSync("v.txt", "utf8"));
 fs.closeSync(rd);
+(async () => {
+  const names = [];
+  for await (const e of await fs.promises.opendir(".")) names.push(e.name + (e.isFile() ? ":f" : ":d"));
+  const d = fs.opendirSync(".");
+  console.log("opendir", names.sort().join(","), typeof d.readSync().name, d.path);
+  d.closeSync();
+})();
+const vm = require("vm");
+const ctx = {};
+vm.runInNewContext("globalThis.M = globalThis.M || {}; globalThis.M.a = 1; this.t = typeof JSON; this.g = this === globalThis;", ctx);
+console.log("vm", JSON.stringify(ctx.M), ctx.t, ctx.g, typeof globalThis.M);
 `,
     "b.js": "module.exports = 41;\n",
     "note.txt": "quiet\n",
