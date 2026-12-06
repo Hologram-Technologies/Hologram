@@ -21,7 +21,7 @@ const WINDOW_MS = 60_000;
  * A host for `core`: answer(req, res) for Node's http. `effects` maps a tag to (payload) => outcome bytes, for the
  * effects a provider asks for beyond the task store; any other tag is answered 500 and nothing is carried out.
  */
-export function coreHost(core, { now = () => Date.now(), key = randomBytes(32), log = () => {}, effects = {} } = {}) {
+export function coreHost(core, { now = () => Date.now(), key = randomBytes(32), log = () => {}, effects = {}, allow = [] } = {}) {
   let table = new Uint8Array(0);
   let window = null, calls = 0, tasks = 0;
   const t0 = performance.now();
@@ -34,7 +34,7 @@ export function coreHost(core, { now = () => Date.now(), key = randomBytes(32), 
     const counted = (req.headers["mcp-method"] ?? "") === "tools/call";
     const at = now();
     if (window === null || at - window >= WINDOW_MS) { window = counted ? at : null; calls = 0; }
-    const frame = requestFrame({ method: req.method, target: req.url, headers, body, toolCalls: calls, nowMs: Math.floor(performance.now() - t0), nowIso: isoOf(at), taskId: `task-${String(++tasks).padStart(4, "0")}`, table, key });
+    const frame = requestFrame({ method: req.method, target: req.url, headers, body, toolCalls: calls, nowMs: Math.floor(performance.now() - t0), nowIso: isoOf(at), taskId: `task-${String(++tasks).padStart(4, "0")}`, table, key, allow });
     if (counted) calls += 1;
     try {
       const out = await serve(core, frame, async (tag, payload) => {

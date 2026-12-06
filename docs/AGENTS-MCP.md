@@ -244,6 +244,21 @@ The owner, 2026-12-05: "all 100% browser native", "agents can use it without hum
 
 Left: `npx hologram-agent` needs the package published; the site needs the stack merged and the pages workflow run; the core is pinned again from the run that carries the final catalogue.
 
+## 8f. gethologram.ai/mcp, for agents that take only a public address (2026-12-06)
+
+The owner, 2026-12-06: "proceed with gethologram.ai/mcp". ChatGPT connectors, xAI's remote MCP and Claude.ai connectors reach an MCP server only by a public HTTPS address; a browser tab and localhost are out of their reach. This is the one place Hologram runs on a server, and it says so: decision A2 is revised for these agents only.
+
+- Why not an edge function: a Cloudflare Worker has 128 MB of memory, and Lean's kernel image alone is about 77 MB. So the server is the browser itself.
+- `shell/mcp-bridge/hologram-mcp.mjs`: a headless Chromium holding one `agent.html` tab per agent, each on its own profile kept on disk, so every decision, key and proof is the tab's as in any browser. The tabs open idle agents on demand and close the least recently used past a cap (8 by default).
+- Identity: a token of 32 random bytes, given once when an agent calls `account` with `{"action":"create"}` and no token; then `Authorization: Bearer <token>`, or `https://gethologram.ai/mcp/<token>` for a client that sets no header. Only the token's SHA-256 is kept, as the name of the agent's profile folder. With no token an agent may discover, list, read and make its account, and nothing else. 120 messages a minute per agent.
+- The UOR core at the edge: a 2026-07-28 request with a token is checked by the core on the real HTTP request (headers, the Origin and Host allow-list, parameters, rate) before any tab is asked; each tool call it admits is one effect carried to the agent's tab. Older revisions go to the tab as messages.
+- Deployed as `deploy/mcp/Dockerfile` (Playwright's image at 1.56.1; about 1.0 GB; run with `--shm-size=2g`, or a proof aborts, and a volume at `/data`), built and smoke-tested by `.github/workflows/mcp-server.yml` and pushed to `ghcr.io/hologram-technologies/hologram-mcp` on main. `deploy/worker/` is the Cloudflare Worker on the route `gethologram.ai/mcp*`, which forwards to wherever the image runs (`HOLOGRAM_MCP_ORIGIN`); the rest of the site stays GitHub Pages. The workflow deploys the Worker when the repository has `CLOUDFLARE_API_TOKEN` and the variable `HOLOGRAM_MCP_ORIGIN`.
+- Measured, the image on this machine (Docker in WSL), as a cloud agent calls it: tools/list at first contact 0.28 s, an account 0.69 s, `prism_init` 6.1 s, `prism_check` 9.5 s, `prism_build` 3.0 s, `prism_run` 2.2 s; 856 MB with the lobby and one agent.
+- Tests: `shell/test/hologram-mcp.browser.test.mjs`: discovery with no token, a refusal of anything more, the account and its token, calls by header and by address, 2026-07-28 through the core at the server with a mismatched header refused, a bad or unknown token and a foreign origin refused, and the account found again after a restart.
+- κ: the core's build in Actions is named by the label of its inputs (the provider's sources, the shim, the assemble script, the core's commit and LexLean revision) and reused when they are unchanged.
+
+What the owner does to put it live: run the image somewhere with a public HTTPS address and a volume (any container host, Cloudflare Containers included), set the repository variable `HOLOGRAM_MCP_ORIGIN` to that address and the secret `CLOUDFLARE_API_TOKEN`, and switch gethologram.ai's DNS record to proxied in Cloudflare, so the route runs. Costs and abuse limits are the host's; the server keeps each agent's profile, Prism ID included, on that volume.
+
 ## 9. Not verified
 
 1. The UOR core's speed in WebAssembly. (Settled 2026-12-05: its generated Rust, `mcp_step` at `2f307e2`, builds for `wasm32-unknown-unknown` unchanged, in 33 s, a 3.3 MB library; not yet linked into a module or run.)

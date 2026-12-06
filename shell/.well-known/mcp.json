@@ -4,11 +4,50 @@
  "title": "Hologram for agents",
  "description": "An agent's own Hologram: runtime, holospaces and Prism ID in a browser tab, reached over MCP with no person in the loop.",
  "instructions": "https://gethologram.ai/llms.txt",
- "protocolVersions": ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"],
- "endpoints": [
-  { "kind": "browser", "url": "https://gethologram.ai/agent.html", "call": "await hologram.mcp(message)", "ready": "await hologram.ready" },
-  { "kind": "stdio", "command": "npx", "args": ["-y", "hologram-agent"], "requires": ["node>=22", "playwright chromium"] },
-  { "kind": "webmcp", "url": "https://gethologram.ai/agent.html", "where": "browsers that offer navigator.modelContext" }
+ "protocolVersions": [
+  "2026-07-28",
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26"
  ],
- "core": { "repository": "UOR-Foundation/mcp", "pin": "https://gethologram.ai/mcp-bridge/hologram-core.json" }
+ "endpoints": [
+  {
+   "kind": "https",
+   "url": "https://gethologram.ai/mcp",
+   "auth": "Authorization: Bearer <token>, or https://gethologram.ai/mcp/<token>; the token comes from the tool account with {\"action\":\"create\"}",
+   "note": "a headless browser on a server holds your tab"
+  },
+  {
+   "kind": "browser",
+   "url": "https://gethologram.ai/agent.html",
+   "call": "await hologram.mcp(message)",
+   "ready": "await hologram.ready"
+  },
+  {
+   "kind": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "hologram-agent"
+   ],
+   "requires": [
+    "node>=22",
+    "playwright chromium"
+   ]
+  },
+  {
+   "kind": "webmcp",
+   "url": "https://gethologram.ai/agent.html",
+   "where": "browsers that offer navigator.modelContext"
+  },
+  {
+   "kind": "console",
+   "url": "https://gethologram.ai/agent.html#console",
+   "for": "agents that type and click"
+  }
+ ],
+ "core": {
+  "repository": "UOR-Foundation/mcp",
+  "pin": "https://gethologram.ai/mcp-bridge/hologram-core.json"
+ }
 }

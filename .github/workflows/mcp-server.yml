@@ -1,0 +1,56 @@
+name: mcp server
+# gethologram.ai/mcp (docs/AGENTS-MCP.md 8f): builds hologram-mcp's image (deploy/mcp/Dockerfile) and, on main, pushes it
+# to ghcr.io/hologram-technologies/hologram-mcp. When the repository has CLOUDFLARE_API_TOKEN and the variable
+# HOLOGRAM_MCP_ORIGIN (where the image runs), it also deploys the Worker that routes gethologram.ai/mcp* there. Running
+# the image is the host's; this workflow names no host.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["deploy/**", "shell/mcp-bridge/**", "shell/mcp-serve.mjs", "shell/mcp-core.mjs", "shell/agent-surface.mjs", ".github/workflows/mcp-server.yml"]
+  pull_request:
+    paths: ["deploy/**", "shell/mcp-bridge/**", "shell/mcp-serve.mjs", "shell/mcp-core.mjs", "shell/agent-surface.mjs", ".github/workflows/mcp-server.yml"]
+concurrency:
+  group: mcp-server-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -f deploy/mcp/Dockerfile -t hologram-mcp:${{ github.sha }} .
+      - name: It starts and answers MCP
+        run: |
+          docker run -d --name mcp --shm-size=2g -p 8787:8787 hologram-mcp:${{ github.sha }}
+          for i in $(seq 1 60); do curl -sf -X POST localhost:8787/mcp -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' > tools.json && break; sleep 2; done
+          docker logs mcp | tail -20
+          node -e 'const t=require("./tools.json").result.tools.map(x=>x.name); if(!t.includes("account")) process.exit(1); console.log(t.length, "tools")'
+      - name: Push
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for tag in "${{ github.sha }}" latest; do docker tag hologram-mcp:${{ github.sha }} ghcr.io/hologram-technologies/hologram-mcp:$tag; docker push ghcr.io/hologram-technologies/hologram-mcp:$tag; done
+  route:
+    needs: image
+    if: github.event_name != 'pull_request' && vars.HOLOGRAM_MCP_ORIGIN != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Deploy the Worker on gethologram.ai/mcp*
+        working-directory: deploy/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx -y wrangler@4 deploy --var HOLOGRAM_MCP_ORIGIN:${{ vars.HOLOGRAM_MCP_ORIGIN }}
