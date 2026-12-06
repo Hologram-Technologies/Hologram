@@ -17,6 +17,10 @@ import { mcpServe, WELCOME } from "./mcp-serve.mjs";
 import { ACCOUNT, PROMOTE, SPACE, coreEffects } from "./agent-surface.mjs";
 import { answerMessage, openCore } from "./mcp-core.mjs";
 import { appTools, folderFiles } from "./agent-apps.mjs";
+import { GUIDE, Q, argumentsProblem, greeting, qNext, topicOf } from "./agent-q.mjs";
+import { filesOf, prismProjects } from "./agent-branch.mjs";
+/** The agent's Prism projects as its own tools see them, on its branch: each by its top folder. */
+const projectsOf = (branch) => [...new Set([...prismProjects(filesOf(branch.vfs, "/workspace"))].map((p) => p.split("/")[0]).filter(Boolean))].sort();
 
 const SPACES = "agent-tab/space";
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -137,9 +141,42 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
     get container() { return globalThis.document?.getElementById("apps") ?? globalThis.document?.body ?? null; },
   });
 
+  /** Q, the agent's point of contact (agent-q.mjs): greets, makes the Prism ID when there is none, guides, takes goals. */
+  async function qTool({ ask, goal } = {}) {
+    const said = await decided("read"); if (said !== "ok") return { answer: said };
+    let made = false;
+    if (!account) {
+      const out = await accountTool({ action: "create" });
+      if (out.answer !== "ok" || out.result?.error) return out;
+      made = true;
+    }
+    const here = { account, space: space.name, projects: projectsOf(space.branch), model: model ? `${model.provider} ${model.model}` : null, made };
+    if (typeof goal === "string" && goal.trim()) {
+      const out = await call(RUN.name, { goal });
+      return out.answer === "ok" && out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: made ? greeting(here) : "Done as far as I could; my steps are above." } } : out;
+    }
+    if (typeof ask === "string" && ask.trim()) {
+      const topic = topicOf(ask);
+      return { answer: "ok", result: { prism: account.prism, q: topic ? GUIDE[topic] : `I can tell you about: ${Object.keys(GUIDE).join(", ")}. Ask q {"ask":"<one of those>"}, or hand me a goal.`, topics: Object.keys(GUIDE) } };
+    }
+    return { answer: "ok", result: { prism: account.prism, space: space.name, projects: here.projects, q: greeting(here), topics: Object.keys(GUIDE) } };
+  }
+
   let n = 0;
-  const list = async () => [...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT, ...apps.list];
+  const list = async () => [Q, ...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT, ...apps.list];
+  // Every call is held to its tool's schema first, and Q adds what comes next to its answer.
   async function call(name, args = {}) {
+    const tool = (await list()).find((t) => t.name === name);
+    const problem = tool ? argumentsProblem(tool, args) : null;
+    if (problem) return { answer: "ok", result: { error: "tool.arguments", message: problem, q: problem } };
+    const out = await dispatch(name, args ?? {});
+    const said = name === Q.name ? null : qNext(name, args, out);
+    if (!said) return out;
+    if (out.answer !== "ok") return { ...out, q: said };
+    return out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: said } } : out;
+  }
+  async function dispatch(name, args) {
+    if (name === Q.name) return qTool(args);
     if (apps.has(name)) return apps.call(name, args);
     if (name === SPACE.name) return spaceTool(args);
     if (name === ACCOUNT.name) return accountTool(args);
@@ -177,9 +214,9 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
 }
 
 export const TAB_INSTRUCTIONS = [
-  "This is Hologram, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. Read the resource hologram://welcome first.",
-  "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. Get the prompt `prism`, the Prism skill of the pinned release, before you write a model; or ask Q with agent.run once you have given it a model with account (action model).",
-  "You write LexLean modules (.lex.tex) only, in a folder with a prism.toml, on your branch; promote keeps it. Check after every edit with lexlean_check, then prism.check.",
+  "This is Hologram, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. I'm Q, Hologram's own agent and your point of contact. Call the tool q first, with no arguments: I'll make your Prism ID and say what to do next. Every answer after carries my next step as q.",
+  "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. Get the prompt `prism`, the Prism skill of the pinned release, before you write a model; or hand me a goal with q and I'll write it.",
+  "You write LexLean modules (.lex.tex) only, in a folder with a prism.toml, on your branch; promote keeps it. Check after every edit with lexlean_check (project: your project's folder), then prism_check; register each capability with prism_register.",
   "You drive Hologram's apps as a person does: app_launch by an app's κ label (or a folder of your holospace), then app_snapshot, app_click and app_type on its windows, app_ipc on its channels. Each runs under its own grant; app_refusals says what it was refused.",
 ].join("\n\n");
 

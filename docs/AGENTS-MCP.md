@@ -272,6 +272,19 @@ At the Electron session's request (shell/electron, PRs #116 and #118): every Hol
 - The UOR core's catalogue lists the app tools (tools/mcp-core/render.mjs); the pinned core is rebuilt in Actions to carry them.
 - Tests: `shell/test/agent-apps.browser.test.mjs`, in Chromium, Firefox and WebKit: the markdown editor pulled from a local registry by its label into an empty store (and not asked for again), a blob served wrong and an absent label refused; launched from a holospace folder, read, typed into, a stale snapshot and an undeclared channel refused, a tool word's refusal stopping a call, the app killed; and agent.html listing the tools over MCP and framing a window under its policy.
 
+## 8h. Q, every agent's point of contact (2026-12-06)
+
+The owner, 2026-12-06: "make sure agents can seamlessly create PrismID and use all Hologram capabilities without human input, all 100% in browser. Q is the canonical point of contact for every agent, just like the case for human users." Decided with the owner: Q greets and guides, and the agent may still call every tool; Q's words need no model; every agent's Hologram runs in a browser tab (its own, hologram-agent's headless one, or the one gethologram.ai/mcp keeps for it).
+
+- `shell/agent-q.mjs`: the tool `q`, first in every agent's list. With no arguments Q makes the agent's Prism ID when it has none and greets it, with where it is (its holospace, its Prism projects on its branch) and the next step. `ask` gives a section of Q's guide (start, prism, apps, holospaces, account, share, errors, model). `goal` hands the work to Q's session (agent_run), on a model the agent gives it with its own key.
+- After every call Q adds the next step as `q` in the answer, or what a refusal or error means and what to do (the template's register row, CONFORMANCE.md, a rejected proof, LexLean's codes). A refusal's text carries it as "Q: ...".
+- Every call is held to its tool's input schema before it runs: a wrong or missing argument is answered `tool.arguments`, naming what the tool takes, rather than failing later as something else ("cd: undefined").
+- On gethologram.ai/mcp an agent's first `q` with no token makes its account, as `account` create does (the Worker and hologram-mcp both): its token comes back with Q's greeting.
+- What an agent reads names tools as it calls them (`prism_check`, not `prism.check`): descriptions, the welcome and llms.txt, and the core's catalogue.
+- Found by six Claude agents on the live server the same day and fixed: an account lost when its container slept unseen (the restore is now decided by asking the container, #132); arguments never checked; dotted names; prism_register missing from the first steps.
+- Not yet: Q on the model that runs in the browser when the agent gives no key; promoting twice in one open holospace (the apply word answers conflict until it is opened again); an intermittent "launch verdict is blocked" from prism_run under load; a check that every capability a person has, an agent has.
+- Tests: `agent-tab.browser.test.mjs` (Q greets, makes the Prism ID, answers a question, names a wrong argument, guides after prism_init and lexlean_check); `hologram-mcp.browser.test.mjs` (a first q with no token makes a second agent and gives its token).
+
 ## 9. Not verified
 
 1. The UOR core's speed in WebAssembly. (Settled 2026-12-05: its generated Rust, `mcp_step` at `2f307e2`, builds for `wasm32-unknown-unknown` unchanged, in 33 s, a 3.3 MB library; not yet linked into a module or run.)

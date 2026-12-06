@@ -59,7 +59,7 @@ test(`${ENGINE}: a cloud agent: discovers with no token, makes its account, work
     // Defect: anything beyond looking, without an account.
     const refused = await post(mcp, rpc("tools/call", { name: "read_file", arguments: { path: "x" } }));
     assert.equal(refused.status, 401);
-    assert.match(refused.body.error.message, /account/);
+    assert.match(refused.body.error.message, /call the tool q/);
     // The account: the token comes back once.
     // Defect: a caller choosing its own token, as only gethologram.ai's Worker may (HOLOGRAM_INTERNAL).
     const made = await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "create" } }), { "x-hologram-issue": "C".repeat(43) });
@@ -68,10 +68,21 @@ test(`${ENGINE}: a cloud agent: discovers with no token, makes its account, work
     assert.match(connect.token, /^[A-Za-z0-9_-]{43}$/);
     assert.notEqual(connect.token, "C".repeat(43));
     const prism = JSON.parse(made.body.result.content[0].text).prism;
+    // Q, an agent's point of contact: its first q, with no token, makes a second agent's Prism ID and gives its token,
+    // with Q's greeting; that agent is not the first.
+    const greeted = await post(mcp, rpc("tools/call", { name: "q", arguments: {} }));
+    assert.equal(greeted.status, 200, JSON.stringify(greeted.body).slice(0, 300));
+    const hello = JSON.parse(greeted.body.result.content[0].text);
+    assert.match(hello.q, /^Hello, I'm Q/);
+    assert.notEqual(hello.prism, prism);
+    const second = greeted.body.result.structuredContent.connect.token;
+    assert.match(second, /^[A-Za-z0-9_-]{43}$/);
+    const qAgain = await post(mcp, rpc("tools/call", { name: "q", arguments: {} }), { authorization: `Bearer ${second}` });
+    assert.equal(JSON.parse(qAgain.body.result.content[0].text).prism, hello.prism);
     // Defect: the token kept on disk. Only its hash names the agent's folder.
     const folders = await readdir(join(data, "agents"));
-    assert.equal(folders.length, 1);
-    assert.ok(!folders[0].includes(connect.token) && /^[0-9a-f]{64}$/.test(folders[0]));
+    assert.equal(folders.length, 2, "one folder per agent: the account's and Q's");
+    for (const f of folders) assert.ok(!f.includes(connect.token) && !f.includes(second) && /^[0-9a-f]{64}$/.test(f));
     // As xAI's API would: Authorization: Bearer. As a connector that sets no header: the token in the address.
     const byHeader = await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "status" } }), { authorization: `Bearer ${connect.token}` });
     assert.equal(JSON.parse(byHeader.body.result.content[0].text).prism, prism);

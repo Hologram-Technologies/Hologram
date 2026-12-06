@@ -146,7 +146,8 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
     let message; try { message = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return send(400, rpcError(null, -32700, "parse error")); }
     if (Array.isArray(message) || message?.jsonrpc !== "2.0" || typeof message.method !== "string") return send(400, rpcError(message?.id, -32600, "one JSON-RPC 2.0 message"));
     const toolName = message.method === "tools/call" ? String(message.params?.name ?? "") : null;
-    const creating = toolName === "account" && message.params?.arguments?.action === "create";
+    // A new account: account create, or q with no token (Q makes an agent's Prism ID at its first call).
+    const creating = (toolName === "account" && message.params?.arguments?.action === "create") || toolName === "q";
     try {
       if (token === null) {
         if (creating) {
@@ -165,7 +166,7 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
           log(`hologram-mcp: a new agent ${hash.slice(0, 12)}`);
           return send(200, out);
         }
-        if (!OPEN_TO_ANYONE.has(message.method)) return send(401, rpcError(message.id, -32001, `make your account first: call the tool account with {"action":"create"}, then send Authorization: Bearer <token>, or use ${base}/<token>`), { "www-authenticate": "Bearer" });
+        if (!OPEN_TO_ANYONE.has(message.method)) return send(401, rpcError(message.id, -32001, `start with Q: call the tool q with no arguments (or account with {"action":"create"}); Q makes your Prism ID and gives your token. Then send Authorization: Bearer <token>, or use ${base}/<token>`), { "www-authenticate": "Bearer" });
         const out = await (await pool.lobby()).mcp(message);
         return out === null ? send(202, null) : send(200, out);
       }

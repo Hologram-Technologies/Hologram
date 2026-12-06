@@ -40,7 +40,8 @@ export async function route(request, env, container) {
   if (text.length > BODY_MOST) return rpcError(413, -32600, "a message is at most 4 MiB");
   let message = null;
   try { message = JSON.parse(text); } catch { /* the lobby answers the parse error */ }
-  const creating = message?.method === "tools/call" && message.params?.name === "account" && message.params?.arguments?.action === "create";
+  // A new account: account create, or q (Q makes the Prism ID of an agent that has none, at its first call).
+  const creating = message?.method === "tools/call" && ((message.params?.name === "account" && message.params?.arguments?.action === "create") || message.params?.name === "q");
   if (creating) {
     // Defect: accounts, and so containers, made without end by one caller.
     const { success } = env.CREATES ? await env.CREATES.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" }) : { success: true };
