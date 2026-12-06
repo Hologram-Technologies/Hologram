@@ -25,8 +25,11 @@ await new Promise((done) => site.listen(0, "127.0.0.1", done));
 const siteUrl = `http://127.0.0.1:${site.address().port}`;
 test.after(() => site.close());
 
+// The server's tabs in the browser this run tests: a run installs only its own (shell-test.yml).
+const ENGINE = (process.env.BROWSERS ?? "chromium").split(",")[0];
+
 function serve(data, port) {
-  const child = spawn(process.execPath, [fileURLToPath(new URL("../mcp-bridge/hologram-mcp.mjs", import.meta.url)), "--site", siteUrl, "--data", data, "--port", String(port), "--host", "127.0.0.1", "--base", `http://127.0.0.1:${port}/mcp`], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PLAYWRIGHT_MODULE } });
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../mcp-bridge/hologram-mcp.mjs", import.meta.url)), "--site", siteUrl, "--data", data, "--port", String(port), "--host", "127.0.0.1", "--engine", ENGINE, "--base", `http://127.0.0.1:${port}/mcp`], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PLAYWRIGHT_MODULE } });
   let err = "";
   child.stderr.on("data", (d) => { err += d; });
   const up = new Promise((ok, no) => { const t = setTimeout(() => no(new Error(`did not start: ${err}`)), 30_000); child.stderr.on("data", () => { if (err.includes("listening")) { clearTimeout(t); ok(); } }); });
@@ -39,7 +42,7 @@ const post = async (url, message, headers = {}) => {
 };
 const rpc = (method, params = {}, id = 1) => ({ jsonrpc: "2.0", id, method, params });
 
-test("a cloud agent: discovers with no token, makes its account, works by header or address, and keeps it across a restart", { timeout: 300_000 }, async () => {
+test(`${ENGINE}: a cloud agent: discovers with no token, makes its account, works by header or address, and keeps it across a restart`, { timeout: 300_000 }, async () => {
   const data = await mkdtemp(join(tmpdir(), "hmcp-"));
   const port = 18700 + Math.floor(Math.random() * 500);
   const mcp = `http://127.0.0.1:${port}/mcp`;
