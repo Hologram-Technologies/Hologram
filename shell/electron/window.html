@@ -1,150 +1,24 @@
 <!doctype html>
 <html>
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8axb+JC4LScmFijpihMtZoKZgI+DcPyRaY8rkm2gdm0=' blob:; style-src blob: 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PM9m+VrFOPHoGrkcJKFvSllNBu+uPUVzdMiC3ip3UeI=' blob:; style-src blob: 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta charset="utf-8">
 <title>Electron window</title>
 </head>
 <script>
-// One BrowserWindow of an Electron app, framed by electron/host.mjs in a sandbox (scripts only: an origin of its own, no
-// way to the shell's page, storage or cookies). Its one way out is the MessagePort the host gives it; whatever goes
-// through that port is asked of decide.mjs on the host's side. This script is the only one the policy above admits
-// (by its hash, which test/electron.test.mjs holds to these bytes); the app's own scripts run from blob: URLs made
-// here from the files the host sent. The page's own Content-Security-Policy is replaced by this one, which is
-// stricter: no network from the page (a renderer's fetch goes nowhere; the app asks its main process, which asks the
-// host). Preload and page share one world here, so contextBridge gives the page the preload's object itself.
+// A BrowserWindow in a sandboxed frame (scripts only: no way to the shell's page, storage or cookies), the kind a window
+// is while no preview zone is named (electron/host.mjs). This loader is the one script the policy above admits, by its
+// hash (test/electron.test.mjs holds it to these bytes). It takes the port the host hands it, with renderer.js's text,
+// and runs that from a blob: URL; renderer.js then writes the app's page. No network from the page: connect-src 'none'.
 (() => {
   "use strict";
-  const PRELOAD = Symbol.for("holospace.preload");
-  let port = null;
-  let given = null;
-  let nextInvoke = 0;
-  const invokes = new Map();
-  const listeners = new Map();
-  const refused = (refusal, what) => Object.assign(new Error(`${what}: refused (${refusal}): ${given?.refusals?.[refusal] ?? "refused"}`), { code: "ERR_HOLOSPACE_REFUSED", refusal });
-
-  const ipcRenderer = {
-    on(channel, listener) { const list = listeners.get(channel) ?? []; list.push(listener); listeners.set(channel, list); return ipcRenderer; },
-    once(channel, listener) { const once = (...args) => { ipcRenderer.removeListener(channel, once); listener(...args); }; once.listener = listener; return ipcRenderer.on(channel, once); },
-    addListener(channel, listener) { return ipcRenderer.on(channel, listener); },
-    removeListener(channel, listener) { const list = (listeners.get(channel) ?? []).filter((f) => f !== listener && f.listener !== listener); listeners.set(channel, list); return ipcRenderer; },
-    off(channel, listener) { return ipcRenderer.removeListener(channel, listener); },
-    removeAllListeners(channel) { if (channel === undefined) listeners.clear(); else listeners.delete(channel); return ipcRenderer; },
-    listenerCount(channel) { return (listeners.get(channel) ?? []).length; },
-    send(channel, ...args) { port.postMessage({ send: { channel: String(channel), args } }); },
-    invoke(channel, ...args) {
-      return new Promise((resolve, reject) => { const id = (nextInvoke += 1); invokes.set(id, { resolve, reject }); port.postMessage({ invoke: { id, channel: String(channel), args } }); });
-    },
-    sendSync(channel) {
-      const refusal = given?.unsupported?.sendSync ?? "notSupported(sendSync)";
-      port.postMessage({ refused: { api: "sendSync", what: `ipcRenderer.sendSync('${channel}')`, refusal } });
-      throw refused(refusal, "ipcRenderer.sendSync");
-    },
-  };
-  const contextBridge = {
-    exposeInMainWorld(key, api) {
-      if (Object.hasOwn(window, key)) throw new Error(`Cannot bind an API on top of an existing property on the window object: ${key}`);
-      Object.defineProperty(window, key, { value: Object.isFrozen(api) || typeof api !== "object" || api === null ? api : Object.freeze(api), enumerable: true });
-    },
-  };
-  class EventEmitter {
-    constructor() { this._on = new Map(); }
-    on(name, fn) { (this._on.get(name) ?? this._on.set(name, []).get(name)).push(fn); return this; }
-    addListener(name, fn) { return this.on(name, fn); }
-    once(name, fn) { const once = (...a) => { this.off(name, once); fn(...a); }; return this.on(name, once); }
-    off(name, fn) { this._on.set(name, (this._on.get(name) ?? []).filter((f) => f !== fn)); return this; }
-    removeListener(name, fn) { return this.off(name, fn); }
-    emit(name, ...args) { const list = [...(this._on.get(name) ?? [])]; for (const fn of list) fn.apply(this, args); return list.length > 0; }
-  }
-  // A sandboxed preload's require, as Electron's: electron's renderer modules and a few of Node's; nothing else.
-  const preloadRequire = (name) => {
-    switch (String(name).replace(/^node:/, "")) {
-      case "electron": return { ipcRenderer, contextBridge };
-      case "events": return Object.assign(EventEmitter, { EventEmitter });
-      case "timers": return { setTimeout, clearTimeout, setInterval, clearInterval, setImmediate: (fn, ...a) => setTimeout(fn, 0, ...a), clearImmediate: clearTimeout };
-      case "url": return { URL, URLSearchParams };
-      default: throw new Error(`module not found: ${name}`);
-    }
-  };
-
-  const TYPES = { ".js": "text/javascript", ".mjs": "text/javascript", ".cjs": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".ico": "image/x-icon", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".mp4": "video/mp4" };
-  const typeOf = (path) => TYPES[(/\.[^./]+$/.exec(path) ?? [""])[0].toLowerCase()] ?? "application/octet-stream";
-
-  function render(load) {
-    const files = load.files;
-    const urls = new Map();
-    // A reference in the page, to a file of the app: its path, or null for one that is not (a URL with a scheme).
-    const pathOf = (ref, from) => {
-      if (!ref || ref.startsWith("#") || (/^[a-z][a-z0-9+.-]*:/i.test(ref) && !/^file:/i.test(ref))) return null;
-      try { return decodeURIComponent(new URL(ref, `file://${from}`).pathname); } catch { return null; }
-    };
-    const blobOf = (path) => {
-      if (!(path in files)) return null;
-      if (!urls.has(path)) {
-        let body = files[path];
-        // A stylesheet's own references (fonts, images, @import) are to the app's files too.
-        if (typeOf(path) === "text/css") body = new TextDecoder().decode(body).replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (whole, q, ref) => { const p = pathOf(ref, path); const u = p && blobOf(p); return u ? `url(${q}${u}${q})` : whole; }).replace(/@import\s+(['"])([^'"]+)\1/g, (whole, q, ref) => { const p = pathOf(ref, path); const u = p && blobOf(p); return u ? `@import ${q}${u}${q}` : whole; });
-        urls.set(path, URL.createObjectURL(new Blob([body], { type: typeOf(path) })));
-      }
-      return urls.get(path);
-    };
-    const doc = new DOMParser().parseFromString(load.html, "text/html");
-    for (const meta of doc.querySelectorAll("meta[http-equiv]")) if (/^content-security-policy$/i.test(meta.getAttribute("http-equiv"))) meta.remove();
-    for (const el of doc.querySelectorAll("[src], link[href]")) {
-      const attr = el.hasAttribute("src") ? "src" : "href";
-      const p = pathOf(el.getAttribute(attr), load.file);
-      const u = p && blobOf(p);
-      if (u) el.setAttribute(attr, u);
-    }
-    for (const script of doc.querySelectorAll("script:not([src])")) {
-      script.setAttribute("src", URL.createObjectURL(new Blob([script.textContent], { type: "text/javascript" })));
-      script.textContent = "";
-    }
-    if (load.preload) {
-      Object.defineProperty(window, PRELOAD, {
-        configurable: true,
-        value: (body) => {
-          delete window[PRELOAD];
-          const module = { exports: {} };
-          const process = { type: "renderer", platform: load.platform ?? "linux", versions: load.versions, env: {}, argv: [], contextIsolated: true, sandboxed: true, cwd: () => "/" };
-          body(preloadRequire, process, module, module.exports, load.preload.path, load.preload.path.slice(0, load.preload.path.lastIndexOf("/")) || "/", window);
-        },
-      });
-      const wrapped = `(function(){const run=window[Symbol.for("holospace.preload")];run(function(require,process,module,exports,__filename,__dirname,global){\n${load.preload.source}\n});})();\n//# sourceURL=${load.preload.path}`;
-      const script = doc.createElement("script");
-      script.setAttribute("src", URL.createObjectURL(new Blob([wrapped], { type: "text/javascript" })));
-      doc.head.prepend(script);
-    }
-    const html = `<!doctype html>\n${doc.documentElement.outerHTML}`;
-    document.open();
-    document.write(html);
-    document.close();
-    const loaded = () => port.postMessage({ loaded: { title: document.title } });
-    if (document.readyState === "complete") loaded(); else window.addEventListener("load", loaded, { once: true });
-    window.addEventListener("focus", () => port.postMessage({ focus: true }));
-  }
-
-  function fromHost(message) {
-    if (message.load) { given = message.load; render(message.load); return; }
-    if (message.ipc) {
-      const event = { sender: ipcRenderer, senderId: 0, ports: [] };
-      for (const listener of [...(listeners.get(message.ipc.channel) ?? [])]) listener(event, ...message.ipc.args);
-      return;
-    }
-    if (message.answer) {
-      const pending = invokes.get(message.answer.id);
-      invokes.delete(message.answer.id);
-      if (!pending) return;
-      if (message.answer.error) pending.reject(Object.assign(new Error(`Error invoking remote method: ${message.answer.error.message}`), { code: message.answer.error.code, refusal: message.answer.error.refusal }));
-      else pending.resolve(message.answer.value);
-    }
-  }
-
   const first = (event) => {
-    if (event.source !== parent || port || event.data?.holospaceElectron !== 1 || !event.ports[0]) return;
-    port = event.ports[0];
+    if (event.source !== parent || event.data?.holospaceElectron !== 1 || !event.ports[0] || typeof event.data.renderer !== "string") return;
     removeEventListener("message", first);
-    port.onmessage = (e) => fromHost(e.data);
+    Object.defineProperty(window, Symbol.for("holospace.window"), { configurable: true, value: { port: event.ports[0] } });
+    const script = document.createElement("script");
+    script.src = URL.createObjectURL(new Blob([event.data.renderer], { type: "text/javascript" }));
+    document.head.append(script);
   };
   addEventListener("message", first);
   parent.postMessage({ holospaceElectronWindow: 1 }, "*");

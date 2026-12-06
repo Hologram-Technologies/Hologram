@@ -8,7 +8,12 @@ An app is content in the store under one κ (BLAKE3) label. That label names eit
 
 The main process is the app's `main` script on holonode (`node-host.mjs`, `node/runtime.mjs`), in a worker of its own. It talks to the tab over a MessagePort that `spawnNode` now takes (`channel`).
 
-Each `BrowserWindow` is a frame sandboxed to scripts only, inside Hologram's window manager (`wm.mjs` `openView`). The frame's page (`shell/electron/window.html`) runs the preload first, then writes the app's HTML with its files as `blob:` URLs. Its one way out is its own MessagePort.
+Each `BrowserWindow` sits inside Hologram's window manager (`wm.mjs` `openView`), as one of two kinds. Both run the same renderer (`shell/electron/renderer.js`):
+
+- **On a preview origin of the app's own.** This is used when a preview zone is given (`launchElectron({ preview: { zones } })`). Every path of that origin is answered by `preview-host.mjs`'s relay from the app's κ-mounted files, so nothing is copied into the window. The page loads as it would in Electron: relative imports and module scripts work, and the app's own Content-Security-Policy stays in force. The host adds `/__electron/renderer.js` first in the head; it is same-origin, so `script-src 'self'` admits it. The renderer then runs the preload before any of the page's scripts. Each answer carries a policy (`connect-src 'self'`, and so on) that the browser applies together with the app's own, so a renderer's network still goes through its main process and `decide()`. Storage and cookies belong to that origin, never to the shell's.
+- **In a frame sandboxed to scripts only.** This is used while no zone is named. `shell/electron/window.html` is a loader that its own policy admits by hash. It takes its port, runs the renderer from a `blob:` URL, and the renderer builds the page from the files the host sends. The page is built with the DOM, scripts recreated in order with the preload first, then `DOMContentLoaded` and `load` fired. An earlier version used `document.write`, and Firefox did not always continue past a parser-blocking `blob:` script.
+
+On gethologram.ai the first kind waits on owner decision D2: naming the preview zone (`shell/preview/zones.mjs` `DEFAULT_ZONES` is empty). That is recorded as an open owner action, and until it is decided windows are the second kind.
 
 `ipcMain`, `ipcRenderer`, `contextBridge` and `webContents.send` are messages on those two ports, routed by the host. `dialog.showOpenDialog` and `dialog.showSaveDialog` open Hologram's file picker over the person's files. A picked file is copied into `/files`, so the app reads it with `fs` as it would on a desktop. `shell.openExternal` and `net.fetch` go out only after the decision.
 
@@ -57,17 +62,21 @@ These are never stubbed, and each refusal message is the reason's name:
 
 ## Known limits
 
-The window's policy replaces the page's own, which makes it stricter. A renderer has no network (`connect-src 'none'`) and no inline event-handler attributes.
+In a sandboxed frame, the frame's policy replaces the page's own, which makes it stricter: no network (`connect-src 'none'`) and no inline event-handler attributes. On a preview origin the page's own policy holds, with the host's added.
 
-Preload and page share one JavaScript world, so `contextBridge` hands the page the preload's own object. The isolation that matters, from the shell and from the tab's storage, is the sandbox.
+Preload and page share one JavaScript world, so `contextBridge` hands the page the preload's own object. The isolation that matters, from the shell and from the tab's storage, is the window's origin: a preview origin of its own, or the sandbox's opaque one.
 
-`nodeIntegration: true` renderers and module scripts with relative imports are not supported yet. A `loadURL` to a remote page is decided as `windowOpen(origin)` and, even when allowed, fails (`ERR_HOLOSPACE_REMOTE_WINDOW`), because a tab cannot frame another site's page.
+`nodeIntegration: true` renderers are not supported. Module scripts with relative imports work on a preview origin, not in a sandboxed frame. A `loadURL` to a remote page is decided as `windowOpen(origin)` and, even when allowed, fails (`ERR_HOLOSPACE_REMOTE_WINDOW`), because a tab cannot frame another site's page.
 
 `process.versions.chrome` reports the engine's own name and version outside Chromium (for example `Firefox 142.0`). `process.versions.electron` is `45.5.0`, the version electron-quick-start declares. The shim follows that version's API for the parts listed above.
 
-Each window gets the app's files once. A large `.asar` is read whole. hologram-compute's piece tree (`crates/hologram-space/src/piece.rs`: 1 MiB pieces, each verified against the same `blake3:` label) would allow verified range reads instead. It has no JS build yet.
+In a sandboxed frame each window is sent the app's files; on a preview origin each file is served when the page asks for it. A large `.asar` is still read whole when mounted. hologram-compute's piece tree (`crates/hologram-space/src/piece.rs`: 1 MiB pieces, each verified against the same `blake3:` label) would allow verified range reads instead. It has no JS build yet.
 
 ## Measured
+
+Preview-origin windows, first launch in a fresh browser, including checking the zone's pinned files and starting its service worker: Chromium 890–925 ms, Firefox 353–433 ms, WebKit 1031 ms. Sandboxed frames: Chromium 183 ms. Both kinds pass the same three gates in all three engines (18 of 18).
+
+Earlier measurements, sandboxed frames:
 
 Local run, 2026-12-06, Windows. This is the time from launch to the quick-start's versions showing on screen, including mounting from the store and starting the worker. The second run came after the contract reshape, on a busier machine:
 
