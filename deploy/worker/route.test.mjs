@@ -2,7 +2,7 @@
 // names the defect it would catch.   node --test deploy/worker/route.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PROFILE, hashOf, route } from "./route.mjs";
+import { PROFILE, hashOf, restoreIfMissing, route } from "./route.mjs";
 
 function world({ kept = [], limit = Infinity } = {}) {
   const calls = [];
@@ -66,4 +66,37 @@ test("new accounts are limited per address", async () => {
   const third = await route(post("/mcp", create), w.env, w.container);
   assert.equal(third.status, 429);
   assert.equal(w.calls.length, 2, "no container is started for a refused account");
+});
+
+// A container that holds an agent's profile on its disk, or not, as hologram-mcp answers /_hologram/profile/<hash>.
+function containerDisk() {
+  const disk = new Map();
+  const asked = [];
+  const ask = async (request) => {
+    const hash = new URL(request.url).pathname.split("/").pop();
+    asked.push(request.method);
+    if (request.method === "HEAD") return new Response(null, { status: disk.has(hash) ? 200 : 404 });
+    if (request.method === "PUT") { disk.set(hash, new Uint8Array(await request.arrayBuffer())); return new Response(null, { status: 204 }); }
+    return new Response(null, { status: 405 });
+  };
+  return { disk, asked, ask, restart: () => disk.clear() };
+}
+
+test("a container that restarted unseen gets the agent's profile back; one that holds it is left alone", async () => {
+  const hash = "a".repeat(64);
+  const kept = new Map([[PROFILE(hash), new Uint8Array([1, 2, 3])]]);
+  const profiles = { get: async (key) => (kept.has(key) ? { body: new Blob([kept.get(key)]).stream() } : null) };
+  const c = containerDisk();
+  assert.equal(await restoreIfMissing(hash, c.ask, profiles), "restored");
+  assert.deepEqual([...c.disk.get(hash)], [1, 2, 3]);
+  assert.equal(await restoreIfMissing(hash, c.ask, profiles), "held");
+  // Defect (found live, 2026-12-06): a flag said "restored" after the container had ended and started again empty,
+  // so the account was refused after its container slept. The container is asked each time.
+  c.restart();
+  assert.equal(await restoreIfMissing(hash, c.ask, profiles), "restored");
+  assert.ok(c.disk.has(hash));
+  // An account being made has no copy kept yet: nothing is put.
+  const fresh = containerDisk();
+  assert.equal(await restoreIfMissing("b".repeat(64), fresh.ask, profiles), "new");
+  assert.deepEqual(fresh.asked, ["HEAD"]);
 });

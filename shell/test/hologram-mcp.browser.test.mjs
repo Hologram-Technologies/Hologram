@@ -132,8 +132,11 @@ test(`${ENGINE}: behind the Worker, an account made with the Worker's token outl
     server = serve(second, port, { HOLOGRAM_INTERNAL: "1" });
     await server.up;
     assert.equal((await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "status" } }), { authorization: `Bearer ${token}` })).status, 401, "before the profile is back, no Hologram has the token");
+    // The Worker asks whether this container holds the profile before each request; an empty one says not.
+    assert.equal((await fetch(`http://127.0.0.1:${port}/_hologram/profile/${hash}`, { method: "HEAD" })).status, 404);
     const put = await fetch(`http://127.0.0.1:${port}/_hologram/profile/${hash}`, { method: "PUT", body: tar }).catch((e) => { throw new Error(`${e.cause?.message ?? e.message}: ${server.err()}`); });
     assert.equal(put.status, 204);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/_hologram/profile/${hash}`, { method: "HEAD" })).status, 200);
     const again = await post(mcp, rpc("tools/call", { name: "account", arguments: { action: "status" } }), { authorization: `Bearer ${token}` });
     assert.equal(JSON.parse(again.body.result.content[0].text).prism, prism, server.err());
   } finally {
