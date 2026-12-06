@@ -23,13 +23,15 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, permission, done) => done(isHologram(wc.getURL()) && HOLOGRAM_MAY.has(permission)));
   session.defaultSession.setPermissionCheckHandler((wc, permission) => Boolean(wc && isHologram(wc.getURL()) && HOLOGRAM_MAY.has(permission)));
   const win = new BrowserWindow({
-    width: 1480, height: 940, minWidth: 900, minHeight: 600, backgroundColor: "#141414", title: "Hologram", autoHideMenuBar: true,
+    width: 1480, height: 940, minWidth: 900, minHeight: 600, backgroundColor: "#141414", title: "Hologram", autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true },
   });
   attachBrowser({ win, ipcMain, hologramOrigin: isHologram });
   // A link out of Hologram opens in the person's own browser; the window stays Hologram's.
   win.webContents.on("will-navigate", (event, url) => { if (!isHologram(url)) { event.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  // Shown at its first painted frame, never as an empty white window.
+  win.once("ready-to-show", () => win.show());
   win.loadURL(`${ORIGIN}/agents.html`);
 });
 app.on("window-all-closed", () => app.quit());
