@@ -1,0 +1,238 @@
+\begin{lexlean}{HolospaceAppfileProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceAppfile}
+\importmodule{HolospaceAppReasons}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: appfileBreaksInv001,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  result: Bool,
+  body: (((((project request op) <? 2) && ((project request path) <? 5)) && ((project request path) =? (HolospaceAppfile::appfilePathOutside))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
+}
+
+theorem{
+  name: appfileInv001Holds,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  statement: ((appfileBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerPathEscapesRoot,
+      HolospaceAppfile::appfileAnswerUndeclaredRoot,
+      HolospaceAppfile::appfileJudge,
+      HolospaceAppfile::appfileOpRead,
+      HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathEscape,
+      HolospaceAppfile::appfilePathNone,
+      HolospaceAppfile::appfilePathOutside,
+      HolospaceAppfile::appfilePathPick,
+      HolospaceAppfile::appfilePathRoot,
+      HolospaceAppfile::appfileRule1,
+      HolospaceAppfile::appfileRule2,
+      HolospaceAppfile::appfileRule3,
+      appfileBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfileBreaksInv002,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  result: Bool,
+  body: (((((project request op) <? 2) && ((project request path) <? 5)) && ((project request path) =? (HolospaceAppfile::appfilePathNone))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
+}
+
+theorem{
+  name: appfileInv002Holds,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  statement: ((appfileBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerPathEscapesRoot,
+      HolospaceAppfile::appfileAnswerUndeclaredRoot,
+      HolospaceAppfile::appfileJudge,
+      HolospaceAppfile::appfileOpRead,
+      HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathEscape,
+      HolospaceAppfile::appfilePathNone,
+      HolospaceAppfile::appfilePathOutside,
+      HolospaceAppfile::appfilePathPick,
+      HolospaceAppfile::appfilePathRoot,
+      HolospaceAppfile::appfileRule1,
+      HolospaceAppfile::appfileRule2,
+      HolospaceAppfile::appfileRule3,
+      appfileBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfileBreaksInv003,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  result: Bool,
+  body: (((((project request op) <? 2) && ((project request path) <? 5)) && ((project request path) =? (HolospaceAppfile::appfilePathEscape))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
+}
+
+theorem{
+  name: appfileInv003Holds,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  statement: ((appfileBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerPathEscapesRoot,
+      HolospaceAppfile::appfileAnswerUndeclaredRoot,
+      HolospaceAppfile::appfileJudge,
+      HolospaceAppfile::appfileOpRead,
+      HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathEscape,
+      HolospaceAppfile::appfilePathNone,
+      HolospaceAppfile::appfilePathOutside,
+      HolospaceAppfile::appfilePathPick,
+      HolospaceAppfile::appfilePathRoot,
+      HolospaceAppfile::appfileRule1,
+      HolospaceAppfile::appfileRule2,
+      HolospaceAppfile::appfileRule3,
+      appfileBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfileBreaksInv004,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request path) <? 5)) && ((project request op) =? (HolospaceAppfile::appfileOpWrite))) && ((project request path) =? (HolospaceAppfile::appfilePathPick))) && (not ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow))))
+}
+
+theorem{
+  name: appfileInv004Holds,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  statement: ((appfileBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerPathEscapesRoot,
+      HolospaceAppfile::appfileAnswerUndeclaredRoot,
+      HolospaceAppfile::appfileJudge,
+      HolospaceAppfile::appfileOpRead,
+      HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathEscape,
+      HolospaceAppfile::appfilePathNone,
+      HolospaceAppfile::appfilePathOutside,
+      HolospaceAppfile::appfilePathPick,
+      HolospaceAppfile::appfilePathRoot,
+      HolospaceAppfile::appfileRule1,
+      HolospaceAppfile::appfileRule2,
+      HolospaceAppfile::appfileRule3,
+      appfileBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfileBreaksInv005,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request path) <? 5)) && ((project request op) =? (HolospaceAppfile::appfileOpRead))) && ((project request path) =? (HolospaceAppfile::appfilePathRoot))) && (not ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow))))
+}
+
+theorem{
+  name: appfileInv005Holds,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  statement: ((appfileBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerPathEscapesRoot,
+      HolospaceAppfile::appfileAnswerUndeclaredRoot,
+      HolospaceAppfile::appfileJudge,
+      HolospaceAppfile::appfileOpRead,
+      HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathEscape,
+      HolospaceAppfile::appfilePathNone,
+      HolospaceAppfile::appfilePathOutside,
+      HolospaceAppfile::appfilePathPick,
+      HolospaceAppfile::appfilePathRoot,
+      HolospaceAppfile::appfileRule1,
+      HolospaceAppfile::appfileRule2,
+      HolospaceAppfile::appfileRule3,
+      appfileBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfileBreaksAgreesAllow,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppfile::appfileAnswerAllow) =? (HolospaceAppReasons::appReasonAllow)))
+}
+
+theorem{
+  name: appfileAgreesAllowHolds,
+  parameters: [],
+  statement: ((appfileBreaksAgreesAllow) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonAllow,
+      HolospaceAppfile::appfileAnswerAllow,
+      appfileBreaksAgreesAllow
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfileBreaksAgreesUndeclaredRoot,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppfile::appfileAnswerUndeclaredRoot) =? (HolospaceAppReasons::appReasonUndeclaredRoot)))
+}
+
+theorem{
+  name: appfileAgreesUndeclaredRootHolds,
+  parameters: [],
+  statement: ((appfileBreaksAgreesUndeclaredRoot) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonUndeclaredRoot,
+      HolospaceAppfile::appfileAnswerUndeclaredRoot,
+      appfileBreaksAgreesUndeclaredRoot
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfileBreaksAgreesPathEscapesRoot,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppfile::appfileAnswerPathEscapesRoot) =? (HolospaceAppReasons::appReasonPathEscapesRoot)))
+}
+
+theorem{
+  name: appfileAgreesPathEscapesRootHolds,
+  parameters: [],
+  statement: ((appfileBreaksAgreesPathEscapesRoot) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonPathEscapesRoot,
+      HolospaceAppfile::appfileAnswerPathEscapesRoot,
+      appfileBreaksAgreesPathEscapesRoot
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

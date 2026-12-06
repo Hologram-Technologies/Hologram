@@ -1,0 +1,25 @@
+\begin{lexlean}{HolospaceAppReasons}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: appReasonAllow, parameters: [], result: Nat, body: 0}
+
+definition{name: appReasonUndeclaredRoot, parameters: [], result: Nat, body: 1}
+
+definition{name: appReasonPathEscapesRoot, parameters: [], result: Nat, body: 2}
+
+definition{name: appReasonUndeclaredOrigin, parameters: [], result: Nat, body: 3}
+
+definition{name: appReasonUndeclaredChannel, parameters: [], result: Nat, body: 4}
+
+definition{name: appReasonDialogsNotDeclared, parameters: [], result: Nat, body: 5}
+
+definition{name: appReasonExternalNotDeclared, parameters: [], result: Nat, body: 6}
+
+definition{name: appReasonTooManyWindows, parameters: [], result: Nat, body: 7}
+
+definition{name: appReasonNotSupported, parameters: [], result: Nat, body: 8}
+\end{semanticmodule}
+\end{lexlean}

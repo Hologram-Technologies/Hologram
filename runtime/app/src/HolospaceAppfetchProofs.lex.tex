@@ -1,0 +1,133 @@
+\begin{lexlean}{HolospaceAppfetchProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceAppfetch}
+\importmodule{HolospaceAppReasons}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: appfetchBreaksInv001,
+  parameters: [request : HolospaceAppfetch::AppfetchRequest],
+  result: Bool,
+  body: ((((project request origin) <? 4) && ((project request origin) =? (HolospaceAppfetch::appfetchOriginSelf))) && ((HolospaceAppfetch::appfetchJudge request) =? (HolospaceAppfetch::appfetchAnswerAllow)))
+}
+
+theorem{
+  name: appfetchInv001Holds,
+  parameters: [request : HolospaceAppfetch::AppfetchRequest],
+  statement: ((appfetchBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfetch::appfetchAnswerAllow,
+      HolospaceAppfetch::appfetchAnswerUndeclaredOrigin,
+      HolospaceAppfetch::appfetchJudge,
+      HolospaceAppfetch::appfetchOriginDeclared,
+      HolospaceAppfetch::appfetchOriginNone,
+      HolospaceAppfetch::appfetchOriginSelf,
+      HolospaceAppfetch::appfetchOriginUndeclared,
+      HolospaceAppfetch::appfetchRule1,
+      appfetchBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfetchBreaksInv002,
+  parameters: [request : HolospaceAppfetch::AppfetchRequest],
+  result: Bool,
+  body: ((((project request origin) <? 4) && ((project request origin) =? (HolospaceAppfetch::appfetchOriginUndeclared))) && ((HolospaceAppfetch::appfetchJudge request) =? (HolospaceAppfetch::appfetchAnswerAllow)))
+}
+
+theorem{
+  name: appfetchInv002Holds,
+  parameters: [request : HolospaceAppfetch::AppfetchRequest],
+  statement: ((appfetchBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfetch::appfetchAnswerAllow,
+      HolospaceAppfetch::appfetchAnswerUndeclaredOrigin,
+      HolospaceAppfetch::appfetchJudge,
+      HolospaceAppfetch::appfetchOriginDeclared,
+      HolospaceAppfetch::appfetchOriginNone,
+      HolospaceAppfetch::appfetchOriginSelf,
+      HolospaceAppfetch::appfetchOriginUndeclared,
+      HolospaceAppfetch::appfetchRule1,
+      appfetchBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfetchBreaksInv003,
+  parameters: [request : HolospaceAppfetch::AppfetchRequest],
+  result: Bool,
+  body: ((((project request origin) <? 4) && ((project request origin) =? (HolospaceAppfetch::appfetchOriginDeclared))) && (not ((HolospaceAppfetch::appfetchJudge request) =? (HolospaceAppfetch::appfetchAnswerAllow))))
+}
+
+theorem{
+  name: appfetchInv003Holds,
+  parameters: [request : HolospaceAppfetch::AppfetchRequest],
+  statement: ((appfetchBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfetch::appfetchAnswerAllow,
+      HolospaceAppfetch::appfetchAnswerUndeclaredOrigin,
+      HolospaceAppfetch::appfetchJudge,
+      HolospaceAppfetch::appfetchOriginDeclared,
+      HolospaceAppfetch::appfetchOriginNone,
+      HolospaceAppfetch::appfetchOriginSelf,
+      HolospaceAppfetch::appfetchOriginUndeclared,
+      HolospaceAppfetch::appfetchRule1,
+      appfetchBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfetchBreaksAgreesAllow,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppfetch::appfetchAnswerAllow) =? (HolospaceAppReasons::appReasonAllow)))
+}
+
+theorem{
+  name: appfetchAgreesAllowHolds,
+  parameters: [],
+  statement: ((appfetchBreaksAgreesAllow) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonAllow,
+      HolospaceAppfetch::appfetchAnswerAllow,
+      appfetchBreaksAgreesAllow
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfetchBreaksAgreesUndeclaredOrigin,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppfetch::appfetchAnswerUndeclaredOrigin) =? (HolospaceAppReasons::appReasonUndeclaredOrigin)))
+}
+
+theorem{
+  name: appfetchAgreesUndeclaredOriginHolds,
+  parameters: [],
+  statement: ((appfetchBreaksAgreesUndeclaredOrigin) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonUndeclaredOrigin,
+      HolospaceAppfetch::appfetchAnswerUndeclaredOrigin,
+      appfetchBreaksAgreesUndeclaredOrigin
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

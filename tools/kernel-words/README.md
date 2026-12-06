@@ -51,3 +51,25 @@ same file.
 
 These scripts decide nothing about a request: the kernel does. They are trusted only for reproducing, byte for byte,
 the modules Lean's kernel then proves.
+
+## The Electron app grant: seven words, one list of reasons
+
+An Electron app running in a tab (`shell/electron/`) is held to its `hologram` grant by seven narrow rule-table words, HK-984 to HK-990:
+
+| Word | What it decides |
+|---|---|
+| `appwindow` | windows |
+| `appdialog` | dialogs |
+| `appfile` | the person's files |
+| `appfetch` | fetches |
+| `appexternal` | links out |
+| `appipc` | ipc channels |
+| `appapi` | the features a browser cannot give |
+
+`app_specs.py` writes their specs. It first checks every guarantee on every request of its word. It then checks that the host's dispatch (`shell/test/specs/app-dispatch.json`) followed by the seven words equals the one wide table on all 7,680 requests.
+
+They began as one wide word, but its proofs did not finish within 20 minutes. `linear_arithmetic` splits every branch left in the goal, so its work grows with the product of the field sizes. The seven words proved in 6.5 minutes together with the rest of the runtime kernel.
+
+Their answers come from one closed list, `HolospaceAppReasons.lex.tex`, written by hand. A spec that names it under `reasons` has `kgen.py` code each answer as that list does. `kgen.py` also proves, for each answer, a theorem (`<word>Agrees<Reason>Holds`) that the answer is the list's own code, so a word and the list cannot drift apart. `add_word.py` registers those theorems with the word's ID.
+
+Planted defect, 2026-12-06: `appfile`'s first rule, "when path is escape then pathEscapesRoot", was made to answer `allow` in the rendered model, with the proofs untouched. `npx prism-code@0.11.14 check` in `runtime/` refused it with exit 1, 113 of 114 proved. It named `appfileInv003Holds` ("never when path is escape then allow") as `proof.rejected`, and HK-986 as `contract.theorem-unproved`. Restored, all 114 are proved, and `build` and `verify` replay 965 of 965 vectors.

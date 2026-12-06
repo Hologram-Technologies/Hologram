@@ -80,3 +80,52 @@ level = "build"
 suite = "holospace"
 statement = "An install replaces a package only by its WebAssembly build, only esbuild or rollup, and only when asked for by a version range"
 theorems = ["HolospaceSubstituteProofs.substituteInv001Holds", "HolospaceSubstituteProofs.substituteInv002Holds", "HolospaceSubstituteProofs.substituteInv003Holds", "HolospaceSubstituteProofs.substituteInv004Holds"]
+
+[[id]]
+id = "HK-984"
+level = "build"
+suite = "holospace"
+statement = "Decide whether an Electron app in a tab may open a window: only on its own files or an origin its grant declares, and only with room under its grant"
+theorems = ["HolospaceAppwindowProofs.appwindowInv001Holds", "HolospaceAppwindowProofs.appwindowInv002Holds", "HolospaceAppwindowProofs.appwindowInv003Holds", "HolospaceAppwindowProofs.appwindowInv004Holds", "HolospaceAppwindowProofs.appwindowAgreesAllowHolds", "HolospaceAppwindowProofs.appwindowAgreesUndeclaredOriginHolds", "HolospaceAppwindowProofs.appwindowAgreesTooManyWindowsHolds"]
+
+[[id]]
+id = "HK-985"
+level = "build"
+suite = "holospace"
+statement = "Decide whether an Electron app in a tab may show an open or save dialog: only when its grant declares dialogs"
+theorems = ["HolospaceAppdialogProofs.appdialogInv001Holds", "HolospaceAppdialogProofs.appdialogInv002Holds", "HolospaceAppdialogProofs.appdialogInv003Holds", "HolospaceAppdialogProofs.appdialogAgreesAllowHolds", "HolospaceAppdialogProofs.appdialogAgreesDialogsNotDeclaredHolds"]
+
+[[id]]
+id = "HK-986"
+level = "build"
+suite = "holospace"
+statement = "Decide whether an Electron app in a tab may read or write a file of the person's: only under a declared root or a path the person picked, never where the path climbs out of its root"
+theorems = ["HolospaceAppfileProofs.appfileInv001Holds", "HolospaceAppfileProofs.appfileInv002Holds", "HolospaceAppfileProofs.appfileInv003Holds", "HolospaceAppfileProofs.appfileInv004Holds", "HolospaceAppfileProofs.appfileInv005Holds", "HolospaceAppfileProofs.appfileAgreesAllowHolds", "HolospaceAppfileProofs.appfileAgreesUndeclaredRootHolds", "HolospaceAppfileProofs.appfileAgreesPathEscapesRootHolds"]
+
+[[id]]
+id = "HK-987"
+level = "build"
+suite = "holospace"
+statement = "Decide whether an Electron app's main process in a tab may fetch from an origin: only one its grant declares"
+theorems = ["HolospaceAppfetchProofs.appfetchInv001Holds", "HolospaceAppfetchProofs.appfetchInv002Holds", "HolospaceAppfetchProofs.appfetchInv003Holds", "HolospaceAppfetchProofs.appfetchAgreesAllowHolds", "HolospaceAppfetchProofs.appfetchAgreesUndeclaredOriginHolds"]
+
+[[id]]
+id = "HK-988"
+level = "build"
+suite = "holospace"
+statement = "Decide whether an Electron app in a tab may open a link outside it: only when its grant declares links out"
+theorems = ["HolospaceAppexternalProofs.appexternalInv001Holds", "HolospaceAppexternalProofs.appexternalInv002Holds", "HolospaceAppexternalProofs.appexternalAgreesAllowHolds", "HolospaceAppexternalProofs.appexternalAgreesExternalNotDeclaredHolds"]
+
+[[id]]
+id = "HK-989"
+level = "build"
+suite = "holospace"
+statement = "Decide whether an ipc message between an Electron app's windows and its main process in a tab may pass: only on a channel its grant declares"
+theorems = ["HolospaceAppipcProofs.appipcInv001Holds", "HolospaceAppipcProofs.appipcInv002Holds", "HolospaceAppipcProofs.appipcInv003Holds", "HolospaceAppipcProofs.appipcAgreesAllowHolds", "HolospaceAppipcProofs.appipcAgreesUndeclaredChannelHolds"]
+
+[[id]]
+id = "HK-990"
+level = "build"
+suite = "holospace"
+statement = "Refuse by name each Electron feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock and native addons"
+theorems = ["HolospaceAppapiProofs.appapiInv001Holds", "HolospaceAppapiProofs.appapiInv002Holds", "HolospaceAppapiProofs.appapiInv003Holds", "HolospaceAppapiProofs.appapiInv004Holds", "HolospaceAppapiProofs.appapiInv005Holds", "HolospaceAppapiProofs.appapiInv006Holds", "HolospaceAppapiProofs.appapiInv007Holds", "HolospaceAppapiProofs.appapiInv008Holds", "HolospaceAppapiProofs.appapiAgreesNotSupportedHolds"]

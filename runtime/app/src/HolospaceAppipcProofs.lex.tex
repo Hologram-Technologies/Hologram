@@ -1,0 +1,130 @@
+\begin{lexlean}{HolospaceAppipcProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceAppipc}
+\importmodule{HolospaceAppReasons}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: appipcBreaksInv001,
+  parameters: [request : HolospaceAppipc::AppipcRequest],
+  result: Bool,
+  body: ((((project request channel) <? 3) && ((project request channel) =? (HolospaceAppipc::appipcChannelUndeclared))) && ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow)))
+}
+
+theorem{
+  name: appipcInv001Holds,
+  parameters: [request : HolospaceAppipc::AppipcRequest],
+  statement: ((appipcBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppipc::appipcAnswerAllow,
+      HolospaceAppipc::appipcAnswerUndeclaredChannel,
+      HolospaceAppipc::appipcChannelDeclared,
+      HolospaceAppipc::appipcChannelNone,
+      HolospaceAppipc::appipcChannelUndeclared,
+      HolospaceAppipc::appipcJudge,
+      HolospaceAppipc::appipcRule1,
+      appipcBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appipcBreaksInv002,
+  parameters: [request : HolospaceAppipc::AppipcRequest],
+  result: Bool,
+  body: ((((project request channel) <? 3) && ((project request channel) =? (HolospaceAppipc::appipcChannelNone))) && ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow)))
+}
+
+theorem{
+  name: appipcInv002Holds,
+  parameters: [request : HolospaceAppipc::AppipcRequest],
+  statement: ((appipcBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppipc::appipcAnswerAllow,
+      HolospaceAppipc::appipcAnswerUndeclaredChannel,
+      HolospaceAppipc::appipcChannelDeclared,
+      HolospaceAppipc::appipcChannelNone,
+      HolospaceAppipc::appipcChannelUndeclared,
+      HolospaceAppipc::appipcJudge,
+      HolospaceAppipc::appipcRule1,
+      appipcBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appipcBreaksInv003,
+  parameters: [request : HolospaceAppipc::AppipcRequest],
+  result: Bool,
+  body: ((((project request channel) <? 3) && ((project request channel) =? (HolospaceAppipc::appipcChannelDeclared))) && (not ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow))))
+}
+
+theorem{
+  name: appipcInv003Holds,
+  parameters: [request : HolospaceAppipc::AppipcRequest],
+  statement: ((appipcBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppipc::appipcAnswerAllow,
+      HolospaceAppipc::appipcAnswerUndeclaredChannel,
+      HolospaceAppipc::appipcChannelDeclared,
+      HolospaceAppipc::appipcChannelNone,
+      HolospaceAppipc::appipcChannelUndeclared,
+      HolospaceAppipc::appipcJudge,
+      HolospaceAppipc::appipcRule1,
+      appipcBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appipcBreaksAgreesAllow,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppipc::appipcAnswerAllow) =? (HolospaceAppReasons::appReasonAllow)))
+}
+
+theorem{
+  name: appipcAgreesAllowHolds,
+  parameters: [],
+  statement: ((appipcBreaksAgreesAllow) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonAllow,
+      HolospaceAppipc::appipcAnswerAllow,
+      appipcBreaksAgreesAllow
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appipcBreaksAgreesUndeclaredChannel,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppipc::appipcAnswerUndeclaredChannel) =? (HolospaceAppReasons::appReasonUndeclaredChannel)))
+}
+
+theorem{
+  name: appipcAgreesUndeclaredChannelHolds,
+  parameters: [],
+  statement: ((appipcBreaksAgreesUndeclaredChannel) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonUndeclaredChannel,
+      HolospaceAppipc::appipcAnswerUndeclaredChannel,
+      appipcBreaksAgreesUndeclaredChannel
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

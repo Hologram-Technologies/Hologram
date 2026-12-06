@@ -1,0 +1,133 @@
+\begin{lexlean}{HolospaceAppdialogProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceAppdialog}
+\importmodule{HolospaceAppReasons}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: appdialogBreaksInv001,
+  parameters: [request : HolospaceAppdialog::AppdialogRequest],
+  result: Bool,
+  body: (((((project request op) <? 2) && ((project request dialogs) <? 2)) && ((project request dialogs) =? (HolospaceAppdialog::appdialogDialogsNo))) && ((HolospaceAppdialog::appdialogJudge request) =? (HolospaceAppdialog::appdialogAnswerAllow)))
+}
+
+theorem{
+  name: appdialogInv001Holds,
+  parameters: [request : HolospaceAppdialog::AppdialogRequest],
+  statement: ((appdialogBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppdialog::appdialogAnswerAllow,
+      HolospaceAppdialog::appdialogAnswerDialogsNotDeclared,
+      HolospaceAppdialog::appdialogDialogsNo,
+      HolospaceAppdialog::appdialogDialogsYes,
+      HolospaceAppdialog::appdialogJudge,
+      HolospaceAppdialog::appdialogOpOpen,
+      HolospaceAppdialog::appdialogOpSave,
+      HolospaceAppdialog::appdialogRule1,
+      appdialogBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appdialogBreaksInv002,
+  parameters: [request : HolospaceAppdialog::AppdialogRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request dialogs) <? 2)) && ((project request op) =? (HolospaceAppdialog::appdialogOpSave))) && ((project request dialogs) =? (HolospaceAppdialog::appdialogDialogsYes))) && (not ((HolospaceAppdialog::appdialogJudge request) =? (HolospaceAppdialog::appdialogAnswerAllow))))
+}
+
+theorem{
+  name: appdialogInv002Holds,
+  parameters: [request : HolospaceAppdialog::AppdialogRequest],
+  statement: ((appdialogBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppdialog::appdialogAnswerAllow,
+      HolospaceAppdialog::appdialogAnswerDialogsNotDeclared,
+      HolospaceAppdialog::appdialogDialogsNo,
+      HolospaceAppdialog::appdialogDialogsYes,
+      HolospaceAppdialog::appdialogJudge,
+      HolospaceAppdialog::appdialogOpOpen,
+      HolospaceAppdialog::appdialogOpSave,
+      HolospaceAppdialog::appdialogRule1,
+      appdialogBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appdialogBreaksInv003,
+  parameters: [request : HolospaceAppdialog::AppdialogRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request dialogs) <? 2)) && ((project request op) =? (HolospaceAppdialog::appdialogOpOpen))) && ((project request dialogs) =? (HolospaceAppdialog::appdialogDialogsYes))) && (not ((HolospaceAppdialog::appdialogJudge request) =? (HolospaceAppdialog::appdialogAnswerAllow))))
+}
+
+theorem{
+  name: appdialogInv003Holds,
+  parameters: [request : HolospaceAppdialog::AppdialogRequest],
+  statement: ((appdialogBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppdialog::appdialogAnswerAllow,
+      HolospaceAppdialog::appdialogAnswerDialogsNotDeclared,
+      HolospaceAppdialog::appdialogDialogsNo,
+      HolospaceAppdialog::appdialogDialogsYes,
+      HolospaceAppdialog::appdialogJudge,
+      HolospaceAppdialog::appdialogOpOpen,
+      HolospaceAppdialog::appdialogOpSave,
+      HolospaceAppdialog::appdialogRule1,
+      appdialogBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appdialogBreaksAgreesAllow,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppdialog::appdialogAnswerAllow) =? (HolospaceAppReasons::appReasonAllow)))
+}
+
+theorem{
+  name: appdialogAgreesAllowHolds,
+  parameters: [],
+  statement: ((appdialogBreaksAgreesAllow) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonAllow,
+      HolospaceAppdialog::appdialogAnswerAllow,
+      appdialogBreaksAgreesAllow
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appdialogBreaksAgreesDialogsNotDeclared,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppdialog::appdialogAnswerDialogsNotDeclared) =? (HolospaceAppReasons::appReasonDialogsNotDeclared)))
+}
+
+theorem{
+  name: appdialogAgreesDialogsNotDeclaredHolds,
+  parameters: [],
+  statement: ((appdialogBreaksAgreesDialogsNotDeclared) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonDialogsNotDeclared,
+      HolospaceAppdialog::appdialogAnswerDialogsNotDeclared,
+      appdialogBreaksAgreesDialogsNotDeclared
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

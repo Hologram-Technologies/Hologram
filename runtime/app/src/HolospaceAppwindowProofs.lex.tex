@@ -1,0 +1,201 @@
+\begin{lexlean}{HolospaceAppwindowProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceAppwindow}
+\importmodule{HolospaceAppReasons}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: appwindowBreaksInv001,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  result: Bool,
+  body: (((((project request origin) <? 4) && ((project request room) <? 2)) && ((project request room) =? (HolospaceAppwindow::appwindowRoomNo))) && ((HolospaceAppwindow::appwindowJudge request) =? (HolospaceAppwindow::appwindowAnswerAllow)))
+}
+
+theorem{
+  name: appwindowInv001Holds,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  statement: ((appwindowBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppwindow::appwindowAnswerAllow,
+      HolospaceAppwindow::appwindowAnswerTooManyWindows,
+      HolospaceAppwindow::appwindowAnswerUndeclaredOrigin,
+      HolospaceAppwindow::appwindowJudge,
+      HolospaceAppwindow::appwindowOriginDeclared,
+      HolospaceAppwindow::appwindowOriginNone,
+      HolospaceAppwindow::appwindowOriginSelf,
+      HolospaceAppwindow::appwindowOriginUndeclared,
+      HolospaceAppwindow::appwindowRoomNo,
+      HolospaceAppwindow::appwindowRoomYes,
+      HolospaceAppwindow::appwindowRule1,
+      HolospaceAppwindow::appwindowRule2,
+      HolospaceAppwindow::appwindowRule3,
+      appwindowBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appwindowBreaksInv002,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  result: Bool,
+  body: (((((project request origin) <? 4) && ((project request room) <? 2)) && ((project request origin) =? (HolospaceAppwindow::appwindowOriginUndeclared))) && ((HolospaceAppwindow::appwindowJudge request) =? (HolospaceAppwindow::appwindowAnswerAllow)))
+}
+
+theorem{
+  name: appwindowInv002Holds,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  statement: ((appwindowBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppwindow::appwindowAnswerAllow,
+      HolospaceAppwindow::appwindowAnswerTooManyWindows,
+      HolospaceAppwindow::appwindowAnswerUndeclaredOrigin,
+      HolospaceAppwindow::appwindowJudge,
+      HolospaceAppwindow::appwindowOriginDeclared,
+      HolospaceAppwindow::appwindowOriginNone,
+      HolospaceAppwindow::appwindowOriginSelf,
+      HolospaceAppwindow::appwindowOriginUndeclared,
+      HolospaceAppwindow::appwindowRoomNo,
+      HolospaceAppwindow::appwindowRoomYes,
+      HolospaceAppwindow::appwindowRule1,
+      HolospaceAppwindow::appwindowRule2,
+      HolospaceAppwindow::appwindowRule3,
+      appwindowBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appwindowBreaksInv003,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  result: Bool,
+  body: (((((project request origin) <? 4) && ((project request room) <? 2)) && ((project request origin) =? (HolospaceAppwindow::appwindowOriginNone))) && ((HolospaceAppwindow::appwindowJudge request) =? (HolospaceAppwindow::appwindowAnswerAllow)))
+}
+
+theorem{
+  name: appwindowInv003Holds,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  statement: ((appwindowBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppwindow::appwindowAnswerAllow,
+      HolospaceAppwindow::appwindowAnswerTooManyWindows,
+      HolospaceAppwindow::appwindowAnswerUndeclaredOrigin,
+      HolospaceAppwindow::appwindowJudge,
+      HolospaceAppwindow::appwindowOriginDeclared,
+      HolospaceAppwindow::appwindowOriginNone,
+      HolospaceAppwindow::appwindowOriginSelf,
+      HolospaceAppwindow::appwindowOriginUndeclared,
+      HolospaceAppwindow::appwindowRoomNo,
+      HolospaceAppwindow::appwindowRoomYes,
+      HolospaceAppwindow::appwindowRule1,
+      HolospaceAppwindow::appwindowRule2,
+      HolospaceAppwindow::appwindowRule3,
+      appwindowBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appwindowBreaksInv004,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  result: Bool,
+  body: ((((((project request origin) <? 4) && ((project request room) <? 2)) && ((project request origin) =? (HolospaceAppwindow::appwindowOriginSelf))) && ((project request room) =? (HolospaceAppwindow::appwindowRoomYes))) && (not ((HolospaceAppwindow::appwindowJudge request) =? (HolospaceAppwindow::appwindowAnswerAllow))))
+}
+
+theorem{
+  name: appwindowInv004Holds,
+  parameters: [request : HolospaceAppwindow::AppwindowRequest],
+  statement: ((appwindowBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppwindow::appwindowAnswerAllow,
+      HolospaceAppwindow::appwindowAnswerTooManyWindows,
+      HolospaceAppwindow::appwindowAnswerUndeclaredOrigin,
+      HolospaceAppwindow::appwindowJudge,
+      HolospaceAppwindow::appwindowOriginDeclared,
+      HolospaceAppwindow::appwindowOriginNone,
+      HolospaceAppwindow::appwindowOriginSelf,
+      HolospaceAppwindow::appwindowOriginUndeclared,
+      HolospaceAppwindow::appwindowRoomNo,
+      HolospaceAppwindow::appwindowRoomYes,
+      HolospaceAppwindow::appwindowRule1,
+      HolospaceAppwindow::appwindowRule2,
+      HolospaceAppwindow::appwindowRule3,
+      appwindowBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appwindowBreaksAgreesAllow,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppwindow::appwindowAnswerAllow) =? (HolospaceAppReasons::appReasonAllow)))
+}
+
+theorem{
+  name: appwindowAgreesAllowHolds,
+  parameters: [],
+  statement: ((appwindowBreaksAgreesAllow) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonAllow,
+      HolospaceAppwindow::appwindowAnswerAllow,
+      appwindowBreaksAgreesAllow
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appwindowBreaksAgreesUndeclaredOrigin,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppwindow::appwindowAnswerUndeclaredOrigin) =? (HolospaceAppReasons::appReasonUndeclaredOrigin)))
+}
+
+theorem{
+  name: appwindowAgreesUndeclaredOriginHolds,
+  parameters: [],
+  statement: ((appwindowBreaksAgreesUndeclaredOrigin) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonUndeclaredOrigin,
+      HolospaceAppwindow::appwindowAnswerUndeclaredOrigin,
+      appwindowBreaksAgreesUndeclaredOrigin
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appwindowBreaksAgreesTooManyWindows,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppwindow::appwindowAnswerTooManyWindows) =? (HolospaceAppReasons::appReasonTooManyWindows)))
+}
+
+theorem{
+  name: appwindowAgreesTooManyWindowsHolds,
+  parameters: [],
+  statement: ((appwindowBreaksAgreesTooManyWindows) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonTooManyWindows,
+      HolospaceAppwindow::appwindowAnswerTooManyWindows,
+      appwindowBreaksAgreesTooManyWindows
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

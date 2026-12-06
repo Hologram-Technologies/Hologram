@@ -1,0 +1,102 @@
+\begin{lexlean}{HolospaceAppexternalProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceAppexternal}
+\importmodule{HolospaceAppReasons}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: appexternalBreaksInv001,
+  parameters: [request : HolospaceAppexternal::AppexternalRequest],
+  result: Bool,
+  body: ((((project request external) <? 2) && ((project request external) =? (HolospaceAppexternal::appexternalExternalNo))) && ((HolospaceAppexternal::appexternalJudge request) =? (HolospaceAppexternal::appexternalAnswerAllow)))
+}
+
+theorem{
+  name: appexternalInv001Holds,
+  parameters: [request : HolospaceAppexternal::AppexternalRequest],
+  statement: ((appexternalBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppexternal::appexternalAnswerAllow,
+      HolospaceAppexternal::appexternalAnswerExternalNotDeclared,
+      HolospaceAppexternal::appexternalExternalNo,
+      HolospaceAppexternal::appexternalExternalYes,
+      HolospaceAppexternal::appexternalJudge,
+      HolospaceAppexternal::appexternalRule1,
+      appexternalBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appexternalBreaksInv002,
+  parameters: [request : HolospaceAppexternal::AppexternalRequest],
+  result: Bool,
+  body: ((((project request external) <? 2) && ((project request external) =? (HolospaceAppexternal::appexternalExternalYes))) && (not ((HolospaceAppexternal::appexternalJudge request) =? (HolospaceAppexternal::appexternalAnswerAllow))))
+}
+
+theorem{
+  name: appexternalInv002Holds,
+  parameters: [request : HolospaceAppexternal::AppexternalRequest],
+  statement: ((appexternalBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppexternal::appexternalAnswerAllow,
+      HolospaceAppexternal::appexternalAnswerExternalNotDeclared,
+      HolospaceAppexternal::appexternalExternalNo,
+      HolospaceAppexternal::appexternalExternalYes,
+      HolospaceAppexternal::appexternalJudge,
+      HolospaceAppexternal::appexternalRule1,
+      appexternalBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appexternalBreaksAgreesAllow,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppexternal::appexternalAnswerAllow) =? (HolospaceAppReasons::appReasonAllow)))
+}
+
+theorem{
+  name: appexternalAgreesAllowHolds,
+  parameters: [],
+  statement: ((appexternalBreaksAgreesAllow) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonAllow,
+      HolospaceAppexternal::appexternalAnswerAllow,
+      appexternalBreaksAgreesAllow
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appexternalBreaksAgreesExternalNotDeclared,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppexternal::appexternalAnswerExternalNotDeclared) =? (HolospaceAppReasons::appReasonExternalNotDeclared)))
+}
+
+theorem{
+  name: appexternalAgreesExternalNotDeclaredHolds,
+  parameters: [],
+  statement: ((appexternalBreaksAgreesExternalNotDeclared) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppReasons::appReasonExternalNotDeclared,
+      HolospaceAppexternal::appexternalAnswerExternalNotDeclared,
+      appexternalBreaksAgreesExternalNotDeclared
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

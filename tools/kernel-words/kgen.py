@@ -34,8 +34,11 @@ class K:
         for f in self.fields:
             for i, v in enumerate(f["values"]):
                 defs.append(f"definition{{name: {self.c(f['name'], v)}, parameters: [], result: Nat, body: {i}}}")
+        # A word whose answers come from a shared closed list (the spec's "reasons") codes each answer as that list does.
+        shared = self.s.get("reasons")
         for i, o in enumerate(self.s["outcomes"]):
-            defs.append(f"definition{{name: {self.a(o)}, parameters: [], result: Nat, body: {i}}}")
+            code = shared["codes"].index(o) if shared else i
+            defs.append(f"definition{{name: {self.a(o)}, parameters: [], result: Nat, body: {code}}}")
         fl = ",\n".join(f"    {{name: {f['name']}, type: Nat}}" for f in self.fields)
         defs.append(f"structure{{\n  name: {R},\n  type_parameters: [],\n  parameters: [],\n  fields: [\n{fl}\n  ]\n}}")
         defs.append(f"definition{{\n  name: {p}ByteAt,\n  parameters: [s : Bytes, i : Nat],\n  result: (Option Nat),\n  body: (match (prim index s i : (Option UInt8))\n    | Option.none => (ctor Option.none [Nat])\n    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),\n  axioms: [Quot.sound, propext]\n}}")
@@ -74,7 +77,9 @@ class K:
 
     def proofs(self):
         p, q = self.p, self.mod + "::"
-        out = HEAD.format(m=self.mod + "Proofs", imports=f"\\importmodule{{{self.mod}}}\n")
+        shared = self.s.get("reasons")
+        reasons = f"\\importmodule{{{shared['module']}}}\n" if shared else ""
+        out = HEAD.format(m=self.mod + "Proofs", imports=f"\\importmodule{{{self.mod}}}\n" + reasons)
         names = [self.a(o) for o in self.s["outcomes"]] + [self.c(f["name"], v) for f in self.fields for v in f["values"]]
         names += [f"{p}Judge"] + [f"{p}Rule{i}" for i in range(1, len(self.s["rules"]) + 1)]
         names = sorted(names)
@@ -88,6 +93,12 @@ class K:
             body = self.conj(bounds + conds + [last])
             dl = ",\n".join(f"      {q}{n}" for n in names) + f",\n      {p}BreaksInv{num}"
             parts.append(f"definition{{\n  name: {p}BreaksInv{num},\n  parameters: [request : {q}{self.req}],\n  result: Bool,\n  body: {body}\n}}\n\ntheorem{{\n  name: {p}Inv{num}Holds,\n  parameters: [request : {q}{self.req}],\n  statement: (({p}BreaksInv{num} request) = false),\n  proof: linear_arithmetic{{\n    definitions: [\n{dl}\n    ]\n  }},\n  axioms: [Quot.sound, propext]\n}}\n\n")
+        # Each answer is the shared list's own code, proved, so the word and the list cannot drift apart.
+        if shared:
+            for o in self.s["outcomes"]:
+                own, theirs, breaks = f"{q}{self.a(o)}", f"{shared['module']}::{shared['prefix']}{cap(o)}", f"{p}BreaksAgrees{cap(o)}"
+                first, second = sorted([own, theirs])  # LexLean holds a definitions list to sorted order
+                parts.append(f"definition{{\n  name: {breaks},\n  parameters: [],\n  result: Bool,\n  body: (not (({own}) =? ({theirs})))\n}}\n\ntheorem{{\n  name: {p}Agrees{cap(o)}Holds,\n  parameters: [],\n  statement: (({breaks}) = false),\n  proof: linear_arithmetic{{\n    definitions: [\n      {first},\n      {second},\n      {breaks}\n    ]\n  }},\n  axioms: [Quot.sound, propext]\n}}\n\n")
         return out + "".join(parts) + TAIL
 
     def judge(self, values):
