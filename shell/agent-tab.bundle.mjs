@@ -424,7 +424,7 @@ var init_agent_apps = __esm({
 function topicOf(ask2) {
   const words = String(ask2 ?? "").toLowerCase();
   for (const name of Object.keys(GUIDE)) if (words.includes(name)) return name;
-  const hints = { start: /begin|first|how do i|hello|help/, apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/ };
+  const hints = { apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/, start: /begin|first|how do i|hello|help/ };
   return Object.entries(hints).find(([, re]) => re.test(words))?.[0] ?? null;
 }
 function greeting({ account, space, projects = [], model: model2 = null, made = false }) {
