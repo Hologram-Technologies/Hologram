@@ -92,17 +92,24 @@ jobs:
             const got = Object.fromEntries(require("/tmp/targets.json").targets.map((t) => [t.id, t.digest]));
             const want = require("./tools/projections/targets.json").targets;
             for (const [id, digest] of Object.entries(want)) if (got[id] !== digest) { console.error(`${id}: ${got[id]}, pinned ${digest}`); process.exit(1); }'
+      # The build verifies the whole project with Lean itself, and its slowest module (the semver word's proofs) takes
+      # longer than the project's own per-process limit of 300 s. As mcp-core.yml does for its root, the build runs on a
+      # copy whose only change is that limit, locked again there; the sources, and so the model's identity, are the
+      # same, and the step above held the repository's own lock to this LexLean.
       - name: Check, then project (Lean's kernel checks every certificate)
-        working-directory: runtime/app
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
+          rm -rf /tmp/rt && cp -r runtime/app /tmp/rt && cd /tmp/rt
+          sed -i 's/^child_timeout_ms = .*/child_timeout_ms = 3600000/' lexlean.toml
+          lexlean --color never lock
           lexlean --color never check | tee /tmp/check.txt
-          node ../../tools/projections/request.mjs /tmp/check.txt lexlean.lock > /tmp/request.json
+          grep -q "semantic $(cd "$GITHUB_WORKSPACE/runtime/app" && lexlean --color never check | sed -n 's/.*semantic \([0-9a-f]*\).*//p')" /tmp/check.txt
+          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock > /tmp/request.json
           cat /tmp/request.json
           lexlean --color never production build --request /tmp/request.json | tee /tmp/production.txt
       - name: The crates, beside the gate
         run: |
-          bundle=$(find runtime/app/.lexlean/production -mindepth 1 -maxdepth 1 -type d | head -1)
+          bundle=$(find /tmp/rt/.lexlean/production -mindepth 1 -maxdepth 1 -type d | head -1)
           test -n "$bundle"
           mkdir -p native/projections/generated
           for target in rust-core rust-std; do
