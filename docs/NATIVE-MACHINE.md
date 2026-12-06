@@ -144,5 +144,11 @@ commands named as the tab machine's face (wake, run, type, console, files, sleep
 runs. `startMachine` uses the plugin when the app is there and the proved engine word says native, and the tab's
 emulator otherwise. A contract test holds the plugin's face to the emulator's, call by call and refusal by refusal.
 A call to a sleeping machine is answered, never refused, as the tab's face does (`using()` in `shell/agent-machine.mjs`
-wakes it first). Files may be answered without waking, from the shared folder on the host, which is faster.
+wakes it first):
+- files while asleep are served without waking, from the snapshot's 9P tree or overlay;
+- run and type while asleep answer "wake first", and the plugin wakes the machine and then makes the call.
+
+Only two refusals reach the page: a window other than Hologram's own, and a call made while the machine is waking or
+sleeping. The merged model proves both: `callGranted` and the window parameter of `callAnswer`, with
+`otherWindowRefused`, `grantOwnWindowOnly` and `grantAgreesWithAnswer`.
 Only Hologram's own window holds the capability.
