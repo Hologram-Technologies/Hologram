@@ -16,6 +16,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 import test from "node:test";
 import { TOOLCHAIN, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
@@ -102,7 +103,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const gatewaysAsked = [];
       for (const place of GATEWAYS) await context.route(`${new URL(place).origin}/**`, (route) => { gatewaysAsked.push(route.request().url()); return route.abort("connectionrefused"); });
       // What the machine's places were asked for, from the reload on: a pack's label is a piece fetched.
-      const asked = { on: false, packs: [], bytes: 0 };
+      // The pieces each pack answer carried (whole 4 KiB pieces, all of a pack or a range of it), by label: those the
+      // first visit fetched, which the browser then holds, and those fetched after the reload.
+      const asked = { on: false, packs: [], bytes: 0, held: new Set(), pieces: [] };
+      const piecesOf = (hex, body) => {
+        const bytes = hex === debian.named.hot.gz?.slice(7) ? gunzipSync(body) : body;
+        const out = [];
+        for (let o = 0; o + 4096 <= bytes.length; o += 4096) out.push(blake3Hex(new Uint8Array(bytes.subarray(o, o + 4096))));
+        return out;
+      };
       // 100% serverless: every request the page makes is to its own static site, to the folder serving the machine's
       // objects by their BLAKE3 labels, or to the model provider the person named. Nothing else, and no WebSocket.
       const elsewhere = [];
@@ -118,8 +127,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         elsewhere.push(at);
       });
       context.on("requestfinished", async (request) => {
-        if (!asked.on || !request.url().startsWith(KAPPA)) return;
+        if (!request.url().startsWith(KAPPA)) return;
         const hex = request.url().slice(KAPPA.length);
+        if (PACKS.has(hex)) {
+          const body = await (await request.response())?.body().catch(() => null);
+          const got = body ? piecesOf(hex, body) : [];
+          if (!asked.on) { for (const l of got) asked.held.add(l); return; }
+          asked.pieces.push(...got);
+        }
+        if (!asked.on) return;
         if (PACKS.has(hex)) asked.packs.push(hex);
         asked.bytes += (await request.sizes().catch(() => ({ responseBodySize: 0 }))).responseBodySize;
       });
@@ -304,12 +320,17 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const after = await home(async () => (await globalThis.holospaceHome.computer.status()).lazy ?? {});
       Object.assign(measured, { wakeFromSleepMs: t2.readyMs, wakeFrom: t2.from, secondWakePacks: asked.packs.length, secondWakeBytes: asked.bytes, secondWakeDemanded: after.demanded, storedPieces: after.store?.pieces });
       assert.equal(t2.from, "sleep");
-      // With the private file system every piece is read synchronously from the store: nothing is fetched again. With
-      // IndexedDB, what is read ahead (RAM, the hot pack) is not fetched; a disk block the guest reads before it is read
-      // ahead is fetched again, and the count is recorded.
+      // With the private file system every piece is read synchronously from the store: nothing it holds is fetched again.
+      // A disk block the first visit never read is not fetched before the sleep (it is named by its label, hologram-compute
+      // #186), so a second visit may fetch it when the guest reads it: allowed, and counted. With IndexedDB, what is read
+      // ahead (RAM, the hot pack) is not fetched; a disk block the guest reads before it is read ahead is fetched again,
+      // and the count is recorded.
       measured.gatewaysAsked = gatewaysAsked.length;
+      const again = asked.pieces.filter((l) => asked.held.has(l));
+      Object.assign(measured, { secondWakePieces: asked.pieces.length, secondWakePiecesHeldBefore: again.length });
       console.log(`MEASURED ${JSON.stringify(measured)}`);
-      if (measured.backing === "opfs") assert.deepEqual(asked.packs, [], "a second visit fetches no piece the browser already holds");
+      if (measured.backing === "opfs") assert.deepEqual(again, [], "a second visit fetches no piece the browser already holds");
+      assert.equal(measured.gatewaysAsked, 0, "the IPFS gateways are never asked");
       assert.deepEqual(errors, []);
       assert.deepEqual(elsewhere, [], "no request but to the static site, the machine's objects by label, and the person's model");
     } finally {
