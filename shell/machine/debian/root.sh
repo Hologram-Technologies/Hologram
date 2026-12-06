@@ -37,7 +37,11 @@ export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1796083200}
 export E2FSPROGS_FAKE_TIME=$SOURCE_DATE_EPOCH
 variant=${VARIANT:-base}
 case "$variant" in
-  base) size=${DISK_SIZE:-1536M}; extra= ;;
+  # The base machine has what a person or an agent reaches for first: compilers and make, Python with pip and venv,
+  # git, curl and wget, an editor, and the everyday tools. Its disk is published by name, so a piece is fetched only
+  # when a program first reads it: what is here costs a visitor nothing until it runs. The disk is 4 GiB, sparse.
+  base) size=${DISK_SIZE:-4096M}
+    extra=,build-essential,python3,python3-pip,python3-venv,git,curl,wget,vim,htop,jq,sqlite3,unzip,zip,file,man-db ;;
   # The desktop leaves out documentation, manual and info pages and every translation but English (dpkg's
   # path-exclude, as Debian's own slim images do): its disk, its RAM and their named copies must fit the emulator's
   # 4 GiB together when it is suspended by name, and these are a tenth of the root that nothing on the screen reads.
@@ -69,6 +73,7 @@ mmdebstrap --variant=minbase --architectures=amd64 ${slim:-} \
   --customize-hook='printf "virtio_mmio\nvirtio_blk\nvirtio_net\next4\n9p\n9pnet_virtio\n" >> "$1/etc/initramfs-tools/modules"' \
   --customize-hook='sed -i -e "s/^MODULES=.*/MODULES=list/" -e "s/^COMPRESS=.*/COMPRESS=lz4/" "$1/etc/initramfs-tools/initramfs.conf"' \
   --customize-hook='chroot "$1" systemctl mask apt-daily.timer apt-daily-upgrade.timer fstrim.timer e2scrub_all.timer dpkg-db-backup.timer' \
+  --customize-hook='[ "'"$variant"'" != base ] || chroot "$1" systemctl mask man-db.timer' \
   --customize-hook='install -m 644 "'"$here"'/net/resolv.conf" "$1/etc/resolv.conf" && install -D -m 644 "'"$here"'/net/10-holospace.network" "$1/etc/systemd/network/10-holospace.network" && chroot "$1" systemctl enable systemd-networkd.service' \
   --customize-hook='install -D -m 755 "'"$here"'/net/holospace-trust" "$1/usr/local/sbin/holospace-trust"' \
   --customize-hook='[ "'"$variant"'" != desktop ] || { install -D -m 644 "'"$here"'/desktop/10-holospace.conf" "$1/etc/X11/xorg.conf.d/10-holospace.conf" && install -m 644 "'"$here"'/desktop/xinitrc" "$1/root/.xinitrc" && install -D -m 644 "'"$here"'/desktop/policies.json" "$1/etc/firefox/policies/policies.json"; }' \
