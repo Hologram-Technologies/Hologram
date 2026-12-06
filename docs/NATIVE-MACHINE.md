@@ -95,103 +95,52 @@ unchanged, so Q, its agents, the Computer tab and the IDE do not know which engi
 **Open.** OpenVMM and the Virtualization framework are not yet measured here; step one is the same table as above,
 per OS, against QEMU's numbers. The Windows choice (in-process WHP, or KVM inside WSL2) is decided by that table.
 
-## Built: the machine in Rust, without QEMU (`desktop/machine`, 2026-12-06)
+## Built: the machine in hologram-compute (`hologram-hv`, 2026-12-06)
 
-The plan above, done for Linux KVM and measured. The crate `holo-machine` is the monitor the Tauri plugin (step 2d of
-`docs/prompts/TAURI-GPUI-PROMPT.md`) wraps; `desktop/machine/README.md` gives its API.
+The plan above is built, without QEMU, as a space beside hologram-compute's emulators: the crate `hologram-hv`,
+in hologram-compute PR #193. That crate owns the monitor and the machine's LexLean model. Holospace owns the page's
+side: choosing the engine, the face, and the tests that hold the native face to the tab's.
 
-**Decided by a proved model.** `desktop/machine/model/src/Machine.lex.tex` holds every decision as a LexLean word:
-which engine runs a machine (`engineFor`), which page call a window may make in which state (`callAnswer`, and
-`callGranted` for the Tauri capability), the lifecycle (asleep, waking, awake, sleeping: `lifecycleNext`) and the
-guest's egress (`egressV4`, `egressV6`: deny by default, a host must be named, private, loopback, link-local, shared,
-multicast and documentation ranges refused whatever the name, ports 80 and 443 only). Lean's kernel proves 33 theorems
-about them (`MachineProofs.lex.tex`), among them: native only where the app, a hypervisor and the person's permission
-all hold; no window but Hologram's own is ever allowed a call; run, type and sleep only when awake; no address in a
-private range is ever reached. `lexlean production build` (0.4.6) projects the root `machineDecide` to certified
-`rust-core`: `no_std`, `forbid(unsafe_code)`, with LexLean's certificates relating it to the model. The crate is
-committed as projected, and CI projects it again and fails if one byte differs. The monitor decides nothing itself:
-`vmm/src/policy.rs` only names the words' numbers. No projection gap was met.
+**Why there.** Its κ unit is the tab emulator's own: 4 KiB pages named by BLAKE3, the same manifest encoding, the
+same device layout and the same 9P server. So one snapshot label can move between the tab and the native machine
+(`docs/hv/snapshot-portability.md` there).
 
-The gate fails when it should. Planted defect: `10.0.0.0/8` dropped from `privateV4`. `lexlean production build`
-then stops with `error[LLV7002]: Lean rejected HoloMachine.MachineProofs: omega could not prove the goal`, at the
-theorem that refuses 10/8, and nothing is projected. Restored, `model/project.sh --check` says "the committed crate is
-the model's projection".
+**Measured there** (`docs/hv/MEASURED.md`, same computer, WSL2 with nested KVM, 4 vCPUs, 2 GiB, the pinned Debian):
 
-**The monitor.** In process, on rust-vmm's `kvm-ioctls`, `vm-superio`, `vmm-sys-util` and `seccompiler`. vm-memory and
-linux-loader were not taken: one 2 GiB mapping and a 150-line ELF loader are smaller, and the snapshot needs to own
-the mapping. The kernel boots through its PVH entry with no firmware (the pinned zstd bzImage is unpacked once to its
-ELF). The devices are COM1, virtio-blk over a copy-on-write overlay of the published disk (4 KiB blocks), virtio-vsock,
-and virtio-9p for `/workspace`, all on PCI with MSI-X. The guest has no network device. Its only way out is an HTTP
-proxy on vsock port 3128, decided per connection by the proved egress word, which the guest agent offers on the
-guest's 127.0.0.1:3128 (vsock instead of virtio-net: there is no device to bypass the proxy, and no TCP/IP stack in the
-monitor). The guest agent (`agent/`, a 550 KB static binary in the initrd) replaces the `/workspace/.hs-tasks` runner:
-commands go over vsock and return their stdout, stderr and exit code as they come. Hand-written Rust: 4,710 lines of
-code (monitor 4,439, agent 271), against QEMU's two million. The projected policy crate is 1,176 lines.
+| | QEMU 10.2.1, q35 | hologram-hv | Target |
+|---|---|---|---|
+| Cold boot to the first command | 4.42 s (to a console shell) | 0.78 s | under 1 s: met |
+| Cold boot to a console login shell | 4.42 s | 3.86 s | under 1 s: missed by 2.9 s (systemd and agetty in the guest) |
+| Wake from a κ snapshot to the first command | none | 0.11 s (warm host cache), 0.74 to 0.91 s (cold) | under 200 ms: met warm, missed cold |
+| Workload first run, and again | 0.47 s, 0.16 s | 0.35 s, 0.17 s | |
+| 256 MB write with fsync | 0.38 s | 1.19 s | missed: 3 times slower (the disk runs on the vCPU thread) |
+| Monitor memory (RSS outside guest RAM) | | 3.9 MB cold, 9 to 12 MB after a wake | under 10 MiB: met cold, over after some wakes |
+| Binary | tens of MB plus firmware | 1.2 MB | |
 
-**κ addressing.** A snapshot is a manifest named by its BLAKE3 label: the CPU and device state, then the label of each
-1 MiB piece of memory and of the disk overlay. Pieces are named as the tab's store names them (`labelOf`,
-shell/store.mjs) and kept once in a store any number of machines share. A sleep reads and labels only pieces holding
-pages written since the wake (from /proc/self/pagemap), and writes only those the store lacks. One `syncfs` makes them
-durable before they are named, so a crash never leaves a name without its bytes. A wake maps each held piece
-copy-on-write in place, and zero pieces cost nothing. hologram-compute's `PieceTree` was not used for naming: its chaining values depend on a piece's
-position, so equal bytes at two offsets get two names, and sharing needs names that depend on the bytes alone. The
-gain is the published machine: the pinned Debian booted once, settled and slept is one label, and every new machine's
-first wake is a restore of it rather than a boot.
+**A second implementation, as a check.** A separate prototype in Rust (holospace PR #136's history, branch
+`claude/native-machine-kvm`, `desktop/machine`) was built the same day from the same plan and measured with the same
+workload. Its figures, five rounds, medians:
 
-**Secure by construction.** Memory-safe Rust with 31 `unsafe` blocks, each commented with why it holds: guest-memory
-copies (all in `mem.rs`, bounds-checked), KVM ioctls, mmap, the plain-data copies of KVM structures in `snap.rs`, and
-the agent's fork-time calls. The vCPU threads run under a seccomp allowlist that ends the process on any other system
-call. They are started by a thread that first confines itself with Landlock, so neither they nor any thread they
-start can open a host file outside the published pieces (read only), the machine's state, the κ store and the shared
-folder. The 9p server, which does not itself stop `..`, is confined by that ruleset whatever the guest asks. The
-caller's own thread (the Tauri app's) is not confined. The Tauri capability for the `machine_*` commands is generated
-from `callGranted` (`holo-machine capability main`), and only Hologram's own window holds it.
+| | QEMU | Prototype |
+|---|---|---|
+| Cold boot to the first command | 4.87 s (to a console shell) | 1.00 s (0.87 s best) |
+| Wake to the first command | | 0.11 s (warm cache; cold not measured) |
+| New machine from a published snapshot, to the first command | | 0.075 s |
+| 256 MB write with fsync | 0.54 s | 1.35 s |
+| Monitor memory | 61.8 MiB | 3.7 MiB |
 
-### Measured (2026-12-06, same computer, WSL2 Ubuntu, nested KVM, 4 vCPUs and 2 GiB each, 5 rounds, medians)
+Two monitors written independently land within a few tenths of a second of each other, and both miss on fsync writes for
+the same reason. The prototype's code moves into hologram-hv where hologram-hv lacks it:
+- a new machine woken from a published snapshot's label, so a first wake is a restore and not a boot;
+- `/workspace` kept mounted across a sleep (9P fids replayed into a fresh server at wake);
+- Landlock confining the vCPU threads to the machine's own files;
+- the Tauri capability generated from the model's window grant.
 
-Load average 1.6 to 2.1 during the run (other sessions working). Same pinned kernel and disk. QEMU boots Debian's own
-initrd; the native machine boots its own 2.4 MB initrd (`initrd/mkinit.sh`). "Shell" is the serial login's shell for QEMU
-and the guest agent's first answer for the native machine: a command running in Debian's root. Script:
-`desktop/machine/bench/run.sh`.
+The two models become one: hologram-hv's (engine, calls per state, lifecycle, egress) with the prototype's window
+grant and its theorems that no window but Hologram's own is allowed a call.
 
-| | QEMU 10.2.1, q35 | Native, cold boot | Native, new machine from the published label | Target |
-|---|---|---|---|---|
-| Power on to a shell | 4.87 s (3.66 to 8.97) | 1.00 s (0.87 to 1.96) | 0.075 s (0.039 to 0.109) | cold boot under 1 s: at it, not under, at the median; 0.87 s best |
-| ... to systemd `running` | 4.91 s | 2.32 s | 0.23 s | |
-| Wake from its own sleep, to running vCPUs | none (QEMU's migration was not measured) | 25 ms (19 to 37) | 27 ms | |
-| Wake from its own sleep, to a shell | | 53 ms (46 to 144) | (in the column's 0.075 s) | under 200 ms: met |
-| Sleep (memory and disk to the κ store) | | 0.67 s (481 pieces labelled, 201 new) | 0.55 s (407 labelled, 146 new) | |
-| Workload, first run (perl sieve, gzip, find) | 0.440 s | 0.242 s | 0.641 s (pages fault in from pieces) | |
-| Workload, again | 0.236 s | 0.184 s | 0.173 s | |
-| SHA-256 of 16 MB | 0.046 s | 0.037 s | 0.047 s | |
-| Write 256 MB with fsync | 0.54 s | 1.35 s | 1.17 s | |
-| Monitor memory (RSS outside guest RAM) | 61.8 MiB | 3.7 MiB; 6.5 MiB after a wake | 4.7 MiB | under 10 MiB: met |
-| Binary | 31.3 MB (`qemu-system-x86_64`, before its shared libraries) | 1.02 MB (`holo-machine`, stripped, with the CLI) | | |
-
-What the table says:
-- A first wake from the published label is 65 times faster to a shell than QEMU's boot, and 13 times faster than the
-  native cold boot. This is what κ addressing buys.
-- The guest's own work runs at the hypervisor's speed under either monitor.
-- The monitor is a sixteenth of QEMU's memory and a thirtieth of its size.
-
-**Missed, and by how much.**
-- *Writes with fsync are 2.5 times slower than QEMU's* (1.35 s against 0.54 s for 256 MB). The disk's requests are
-  served on the vCPU thread that notified them, one at a time, through 4 KiB copy-on-write blocks, and each flush
-  rewrites the overlay's block map. The fixes are an I/O thread with ioeventfd, larger overlay blocks, and the map
-  flushed only when it changed since the last flush.
-- *Cold boot is at the 1 s target, not under it:* 1.00 s median, 0.87 s best, 1.96 s under load. The guest kernel
-  takes about 0.4 s before init (nested virtualisation makes each exit dear) and about 0.5 s loading 13 modules (the
-  pinned kernel builds ext4, virtio-blk, vsock and 9p as modules), now in three parallel chains. A kernel with those built
-  in would cut the second part. The published label makes the cold boot rare: only a machine with no snapshot anywhere
-  boots.
-
-**Not done, and open.**
-- The Windows engine is a skeleton. `holo-machine probe` on this computer creates and sets up a 4-processor WHP
-  partition (the platform answers), and the engine then refuses by name. The vCPU loop, the IRQ chip and the CPU-state
-  snapshot are KVM's and must be written for WHP; the boot, virtio, disk, vsock, 9p and κ code moves over unchanged.
-- The macOS engine is a skeleton (Virtualization.framework); CI compile-checks both.
-- The console is the serial port (an exit per character). For the terminal, a virtio-console would be faster.
-- The κ store is local. Fetching pieces from Hologram's places by label (as the tab does), verified with
-  `Store::get`, is the next step. The published label above exists only on this computer.
-- No measurement on bare-metal KVM or on another computer yet. These numbers are under nested virtualisation, which
-  should flatter neither monitor.
+**The page's side** (next, once #108's `shell/machine-app.mjs` is on main). The desktop app's machine plugin answers
+commands named as the tab machine's face (wake, run, type, console, files, sleep), so a caller cannot tell which engine
+runs. `startMachine` uses the plugin when the app is there and the proved engine word says native, and the tab's
+emulator otherwise. A contract test holds the plugin's face to the emulator's, call by call and refusal by refusal.
+Only Hologram's own window holds the capability.
