@@ -1,0 +1,5 @@
+body { margin: 0; font: 14px system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+header { display: flex; gap: 8px; padding: 8px; border-bottom: 1px solid #ddd; align-items: center; }
+main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+textarea { border: 0; border-right: 1px solid #ddd; padding: 12px; font: 13px ui-monospace, monospace; resize: none; }
+article { padding: 12px; overflow: auto; }

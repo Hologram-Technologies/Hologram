@@ -75,7 +75,7 @@ export async function reloadPreview(preview, hardRefreshTimeout = 200) {
  * worker opens them itself. Elsewhere (Node, a worker), here.
  */
 let pinnedKernels = null;
-async function openPinnedKernels() {
+export async function openPinnedKernels() {
   pinnedKernels ??= (async () => {
     if (typeof window === "object" && typeof Worker === "function") {
       try { return await kernelsInWorker(); } catch (error) { if (error?.code !== "kernel.worker") throw error; }
