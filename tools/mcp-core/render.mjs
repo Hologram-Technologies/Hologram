@@ -11,7 +11,7 @@
 // it the prompts are read from mcp/prompts.json. --check exits 1 when the module on disk differs.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { wireName } from "../../shell/agent-surface.mjs";
+import { wireName, wireText } from "../../shell/agent-surface.mjs";
 
 const ROOT = new URL("../../", import.meta.url);
 const OUT = new URL("mcp/src/HologramCatalogue.lex.tex", ROOT);
@@ -44,7 +44,7 @@ export const plain = (text) => String(text).replace(/\\/g, "/").replace(/"/g, "'
 
 /** The module's text from the tools ({ name, description, inputSchema }), the welcome and the prompts. */
 export function render({ tools, welcome, prompts }) {
-  const toolItems = tools.map((t) => `(Fixture::plainTool ${str(wireName(t.name))} ${str(plain(t.description))} ${object(JSON.parse(JSON.stringify(t.inputSchema).replace(/\\\\/g, "/").replace(/\\"/g, "'")))})`);
+  const toolItems = tools.map((t) => `(Fixture::plainTool ${str(wireName(t.name))} ${str(plain(wireText(t.description)))} ${object(JSON.parse(JSON.stringify(t.inputSchema).replace(/\\\\/g, "/").replace(/\\"/g, "'")))})`);
   const promptItems = prompts.map((p) => `(record Content::Prompt {name := ${str(p.name)}, title := (ctor Option.none [String]), icons := (ctor Option.none [(List Common::Icon)]), description := (ctor Option.some [String] ${str(plain(p.description))}), arguments := (ctor Option.none [(List Content::PromptArgument)]), meta := (ctor Option.none [Json::JsonObject])})`);
   const lines = welcome.text.split("\n").map((l) => str(plain(l)));
   return [
@@ -82,8 +82,9 @@ async function main() {
   const { PROMOTE, SPACE, ACCOUNT } = await import(new URL("shell/mcp-bridge/hologram-agent.mjs", ROOT));
   const { RUN } = await import(new URL("shell/agent-headless.mjs", ROOT));
   const { APP_TOOLS } = await import(new URL("shell/agent-apps.mjs", ROOT));
+  const { Q } = await import(new URL("shell/agent-q.mjs", ROOT));
   const prompts = JSON.parse(await readFile(at("--prompts") ?? fileURLToPath(new URL("mcp/prompts.json", ROOT)), "utf8"));
-  const text = render({ tools: [...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT, ...APP_TOOLS], welcome: WELCOME, prompts });
+  const text = render({ tools: [Q, ...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT, ...APP_TOOLS], welcome: WELCOME, prompts });
   if (argv.includes("--check")) {
     const disk = await readFile(OUT, "utf8").catch(() => null);
     if (disk !== text) { process.stderr.write("mcp/src/HologramCatalogue.lex.tex differs from the table: run node tools/mcp-core/render.mjs\n"); process.exit(1); }
