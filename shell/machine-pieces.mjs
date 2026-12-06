@@ -28,8 +28,11 @@ const SIZE = 4096;
 const AHEAD_WARM = 128;
 // 64 pieces (256 KiB) a time from a cold pack: a public gateway limits requests, not bytes.
 const AHEAD_COLD = 64;
-// A pack whose pieces the store lacks more than this share of is fetched whole: one request beats many ranges.
-const WHOLE_SHARE = 0.5;
+// What of a pack is fetched is the agent kernel's word (HK-99 `pack`, <lacking> <store>): the page asks it every
+// request when the machine starts and hands its answers here (`plan.pack`). A page with no kernel uses this table,
+// which test/machine-plan.test.mjs holds to the built kernel's answers, request by request.
+export const PACK_WORD = Object.freeze({ "none kept": "held", "some kept": "ranges", "most kept": "whole", "none none": "held", "some none": "whole", "most none": "whole" });
+export const PACK_REQUESTS = Object.freeze(Object.keys(PACK_WORD));
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 const CACHE = "holospace-machine-pieces";
 
@@ -41,7 +44,8 @@ const CACHE = "holospace-machine-pieces";
  * `unpack(bytes)`: gunzip, for a hot pack the store does not hold, published gzipped (`named.hot.gz`).
  * Gives { piece(label), learn(names), hot(), stream(provide), stats }.
  */
-export function machinePieces(named, from, fetched = {}, { store = null, unpack = null } = {}) {
+export function machinePieces(named, from, fetched = {}, { store = null, unpack = null, plan = null } = {}) {
+  const packWord = plan?.pack ?? PACK_WORD;
   const have = new Map(); // label → bytes, for pieces asked before or while streaming
   const pages = new Map(); // label → [page index]
   const where = new Map(); // label → { pack, offset, size }
@@ -261,9 +265,12 @@ export function machinePieces(named, from, fetched = {}, { store = null, unpack 
       const mine = held.get(l);
       if (mine) { out.set(l, mine); stats.fromStore++; } else missing.push(i);
     });
-    if (missing.length === 0) { stats.packsSkipped++; return out; }
+    // The word's facts: how much of the pack is lacking (none, at most half, more than half) and whether pieces are kept.
+    const lacking = missing.length === 0 ? "none" : missing.length * 2 > members.length ? "most" : "some";
+    const answer = packWord[`${lacking} ${store ? "kept" : "none"}`];
+    if (answer === "held" || answer === undefined) { if (missing.length === 0) stats.packsSkipped++; else stats.packsRefused = (stats.packsRefused ?? 0) + 1; return out; }
     const take = (bytes, i0) => { for (let i = 0; i * SIZE < bytes.length; i++) { const l = members[i0 + i]; if (l === undefined) break; const b = bytes.subarray(i * SIZE, (i + 1) * SIZE); keep(l, b); if (wanted(l)) out.set(l, b); } };
-    if (!store || missing.length > WHOLE_SHARE * members.length) {
+    if (answer === "whole") {
       const bytes = await fetchPack(label);
       stats.streamedBytes += bytes.length;
       take(bytes, 0);

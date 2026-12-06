@@ -781,3 +781,91 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   return { toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden,
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), machineScreen: () => plainText(MACHINE.join("")), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }
+
+// ---- the details frame: what this chat runs on and with, at the right of the chat (AgentsDetailsSurface.lex.tex) -------
+// Each row is a fact the page holds, said as it is: where Q runs, the project and its κ-label, the model, the person's
+// computer, the day's budget as the budget word keeps it (HK-98), the MCP servers and their grants, the kernels that
+// decide every act (each pinned by its BLAKE3 label, with the acceptance vectors it passed), Q's branch and what runs.
+// `facts()` gives them (agents.mjs); `onOpen(kind)` opens a panel tab; nothing here decides anything.
+const DETAIL_ICON = { shield: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z|M9 12l2 2 4-4", plug: "M9 3v5M15 3v5|M7 8h10v3a5 5 0 0 1-10 0z|M12 16v5", gauge: "M4 15a8 8 0 1 1 16 0|M12 15l4-5", lock: "M6 11h12v9H6z|M8 11V8a4 4 0 0 1 8 0v3", branch: "M7 4v12|M7 16a3 3 0 1 0 0 .01|M17 8a3 3 0 1 0 0-.01|M17 8c0 5-10 3-10 8", people: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M3 20c0-3 3-5 6-5s6 2 6 5|M16 5a3 3 0 0 1 0 6|M17 15c2 .5 4 2 4 5" };
+const KERNEL_NAMES = Object.freeze({ holospace: "Holospace kernel", runtime: "Runtime", agent: "Agent", work: "Work", voice: "Voice", net: "Network" });
+const agesOf = (ms) => (ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))}s` : ms < 3_600_000 ? `${Math.round(ms / 60_000)}m` : `${Math.round(ms / 3_600_000)}h`);
+const tokens = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
+const shortLabel = (label) => String(label ?? "").replace(/^blake3:/, "").slice(0, 10);
+const engineOf = (nav = globalThis.navigator) => {
+  const ua = nav?.userAgent ?? "";
+  return /Firefox\//.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chromium" : /Safari\//.test(ua) ? "Safari" : "this browser";
+};
+export function details({ root, facts, onOpen = () => {} }) {
+  const row = (icon, name, value, props = {}) => el(props.on ? "button" : "div", { class: "aside-row", ...(props.on ? { type: "button" } : {}), ...props }, glyph(icon), el("span", { class: "name", text: name }), value == null ? null : el("span", { class: "value", text: value }));
+  const note = (text) => el("p", { class: "details-note", text });
+  const bar = (share, tone) => el("span", { class: "details-bar", "data-tone": tone, role: "presentation" }, el("span", { style: `width:${Math.max(0, Math.min(100, Math.round(share * 100)))}%` }));
+  let drawing = null;
+  async function draw() {
+    if (root.hidden) return;
+    if (drawing) return drawing;
+    drawing = (async () => {
+      const f = await facts();
+      const view = el("div", { class: "details" });
+      renderSurface(view, SURFACES.AgentsDetailsSurface);
+      const fill = (id, ...rows) => view.querySelector(`[data-surface-id="${id}"]`).replaceChildren(...rows.flat().filter(Boolean));
+      // Environment: where Q runs and on what.
+      const computer = f.computer ?? null;
+      fill("details-env",
+        row(ICON.laptop, "Runs on", `${f.runOn ?? "This tab"} · ${engineOf()}`),
+        f.project ? row(ICON.folder, f.project.name, f.project.where ?? (f.project.label ? `κ ${shortLabel(f.project.label)}` : null), { title: f.project.label ?? f.project.name }) : row(ICON.folder, "No project", "Start from scratch"),
+        f.project ? row(DETAIL_ICON.branch, "Q's branch", `${(f.changes ?? []).length} file${(f.changes ?? []).length === 1 ? "" : "s"} changed`, { title: "What Q changes is kept on its own branch until you keep it" }) : null,
+        row(ICON.spark, "Model", f.model ?? "Auto"),
+        row(ICON.computer, "Computer", computer ? `Debian 13 · ${computer.word}` : "Debian 13", { title: "Linux in this tab, yours and your agents'", on: { click: () => onOpen("computer") } }),
+        f.privacy ? row(DETAIL_ICON.lock, "Privacy", f.privacy === "local" ? "On this device only" : f.privacy === "private" ? "Private" : "Open", { title: "Where Q's context may go: the privacy class of every pack it sends" }) : null,
+        f.allowed ? row(DETAIL_ICON.people, "Q may", f.allowed === "network" ? "Read, write, use the web" : f.allowed === "write" ? "Read and write" : "Read", { title: "The class of tools Q may use without asking (the tool word, HK-27)" }) : null);
+      // Budget: the day's tokens and the helpers, as the budget word keeps them.
+      const b = f.budget ?? null;
+      fill("details-budget", b
+        ? [el("div", { class: "aside-row details-meter", title: "Kept by the budget word (HK-98): a call that does not fit what is left is refused" },
+            glyph(DETAIL_ICON.gauge), el("span", { class: "name", text: "Today" }), el("span", { class: "value", text: b.limit ? `${tokens(b.spent)} of ${tokens(b.limit)}` : `${tokens(b.spent)} · no limit` })),
+          b.limit ? bar(b.spent / b.limit, b.spent >= b.limit ? "over" : b.spent / b.limit > 0.8 ? "high" : "ok") : null,
+          row(DETAIL_ICON.people, "Helpers", `${b.running} of ${b.cap} running`)]
+        : [note("No budget yet: set one in Customize.")]);
+      // Connectors: the person's MCP servers, each with its grant.
+      const servers = f.connectors ?? [];
+      fill("details-connectors", servers.length
+        ? servers.map((s) => row(DETAIL_ICON.plug, s.name, s.grant === "none" ? "Not granted" : `Granted · ${s.grant}`, { title: s.url }))
+        : [note("No MCP server. Add one in Customize.")]);
+      // Proofs: the kernels that decide every act here, each pinned by its label.
+      const kernels = f.kernels ?? [];
+      fill("details-proofs",
+        note(`Every act of Q is a kernel's decision, proved by Lean's kernel. ${kernels.reduce((n, k) => n + (k.vectors ?? 0), 0).toLocaleString()} acceptance vectors replayed.`),
+        kernels.map((k) => row(DETAIL_ICON.shield, KERNEL_NAMES[k.name] ?? k.name, `${k.vectors} checks · κ ${shortLabel(k.blake3).slice(0, 6)}`, { title: `${k.blake3}\n${k.words?.length ? `Words: ${k.words.join(", ")}` : ""}`.trim() })));
+      // Outputs: interfaces Q drew and files it made, on its branch.
+      const changes = f.changes ?? [];
+      const outputs = changes.filter((c) => c.created || /Surface\.lex\.tex$/.test(c.path));
+      fill("details-outputs", outputs.length
+        ? outputs.map((c) => row(/Surface\.lex\.tex$/.test(c.path) ? ICON.preview : ICON.file, c.path.split("/").pop(), /Surface\.lex\.tex$/.test(c.path) ? "Interface" : "New", { title: c.path, on: { click: () => onOpen("changes") } }))
+        : [note("What Q makes shows here.")]);
+      // Changes: Q's branch against the person's files.
+      const added = changes.reduce((n, c) => n + (c.added ?? 0), 0), removed = changes.reduce((n, c) => n + (c.removed ?? 0), 0);
+      if (changes.length) {
+        const line = row(ICON.changes, `${changes.length} file${changes.length === 1 ? "" : "s"}`, null, { title: "Review Q's changes, hunk by hunk", on: { click: () => onOpen("changes") } });
+        line.append(el("span", { class: "delta" }, el("span", { class: "add", text: `+${added}` }), el("span", { class: "del", text: ` −${removed}` })));
+        fill("details-changes", line);
+      } else fill("details-changes", note("Q's branch holds no change."));
+      // Background tasks: Q's turn, its helpers, and the computer.
+      fill("details-tasks",
+        f.working ? row(ICON.spin, f.task ?? "Q is working", f.since ? agesOf(Date.now() - f.since) : null, { class: "aside-row working" }) : null,
+        b && b.running > 0 ? row(DETAIL_ICON.people, `${b.running} helper${b.running === 1 ? "" : "s"}`, "running") : null,
+        computer && computer.state !== "asleep" ? row(ICON.computer, "Computer", computer.word, { on: { click: () => onOpen("computer") } }) : null,
+        !f.working && !(b?.running > 0) && !(computer && computer.state !== "asleep") ? note(f.task ? `Last: ${f.task}` : "Nothing runs.") : null);
+      root.replaceChildren(view);
+    })().finally(() => { drawing = null; });
+    return drawing;
+  }
+  let timer = null;
+  const show = (on) => {
+    root.hidden = !on;
+    clearInterval(timer);
+    timer = on ? setInterval(() => { if (document.visibilityState === "visible") draw().catch(() => {}); }, 3000) : null;
+    if (on) draw().catch(() => {});
+  };
+  return { draw, show, toggle: () => show(root.hidden), isOpen: () => !root.hidden };
+}

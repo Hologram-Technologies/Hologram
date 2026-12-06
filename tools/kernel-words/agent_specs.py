@@ -1070,5 +1070,25 @@ spec("arrive", "HK-95", "Whether a key that arrives is paired with a runtime",
  "A key is paired with a runtime only when it proved whose it is and was not removed: the runtime's own id at once, a delegate inside its delegation at once, another id's agent only on the person's fresh yes, and a stranger never")
 
 
+# The person's Linux machine (docs/LINUX-VM-SPEED.md step 6): what of a pack of its pieces is fetched. A pack is a run
+# of the machine's 4 KiB pieces, each named by its BLAKE3 label; the browser keeps the pieces it has by label.
+spec("pack", "HK-99", "What of a pack of the machine's pieces is fetched",
+ "decide whether a pack of the Linux machine's labelled pieces is fetched whole, only in the runs the browser lacks, or not at all",
+ [("lacking", ["none", "some", "most"], "how much of the pack the browser's piece store lacks: nothing, at most half of it, or more than half"),
+  ("store", ["kept", "none"], "whether the browser keeps the machine's pieces by label, so a pack can be fetched in part")],
+ ["held", "ranges", "whole"],
+ [([("lacking", "none")], "held", "what the browser holds is never fetched again"),
+  ([("store", "none")], "whole", "with nowhere to keep pieces by label, a pack is fetched whole"),
+  ([("lacking", "most")], "whole", "past half of it lacking, one request costs less than many")],
+ "ranges", "only the runs of pieces the browser lacks are asked for",
+ [("never", [("lacking", "none")], "ranges", "nothing held is fetched again, in part"),
+  ("never", [("lacking", "none")], "whole", "nor whole"),
+  ("never", [("store", "none")], "ranges", "a pack is never fetched in part where nothing keeps its parts"),
+  ("always", [("lacking", "some"), ("store", "kept")], "ranges", "a pack mostly held is always fetched only where it lacks"),
+  ("always", [("lacking", "most")], "whole", "a pack mostly lacking is always fetched whole")],
+ [("none kept", "held"), ("some kept", "ranges"), ("most kept", "whole"), ("some none", "whole"), ("none none", "held")],
+ "A pack of the machine's pieces is never fetched for what the browser already holds: only the runs it lacks are asked for, and the whole pack only when more than half of it is lacking or nothing keeps pieces by label")
+
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

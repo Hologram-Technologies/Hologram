@@ -12,6 +12,7 @@ import { machineNet } from "./machine-net.mjs";
 import { guestTls } from "./machine-tls.mjs";
 import { pemOf } from "./machine-ca.mjs";
 import { labelOf } from "./store.mjs";
+import { openCompiled } from "./machine-compiled.mjs";
 import { nextBand } from "./display-rows.mjs";
 
 const enc = new TextEncoder();
@@ -147,6 +148,37 @@ async function installCompiled(compiled, from, heat) {
   compiledStats.compiledAt = Math.round(performance.now() - started);
   compiledStats.compiledBytes = packed.length + packedIndex.length;
 }
+/**
+ * The guest code this browser's earlier sessions compiled (machine-compiled.mjs), kept by label under the emulator's
+ * label: installed after the published module, each function used only once its guest code is found in memory.
+ */
+async function installOwn(emulatorLabel, heat, plan) {
+  const started = performance.now();
+  const store = await openCompiled();
+  const kept = store ? await store.load(emulatorLabel) : [];
+  compiledStats.ownModules = kept.length;
+  if (!kept.length || !machine) return;
+  if (!heat) machine.enableCompiledBlocks(LOCAL_HEAT);
+  let installed = 0;
+  let bytes = 0;
+  for (const { module, index, matches } of kept) {
+    // Bytes read back are admitted as their label by the admission word (the store's own, asked by the page for each
+    // request when the machine started): bytes that are not what was kept are never installed.
+    const admitted = (plan?.admission ?? ADMIT)[`${matches ? "matches" : "differs"} blake3 runtime none`];
+    if (admitted !== "accept") { compiledStats.ownRefused = (compiledStats.ownRefused ?? 0) + 1; continue; }
+    const compiledModule = await WebAssembly.compile(module);
+    if (!machine) return;
+    if (machine.installCompiled(compiledModule, index)) installed += 1;
+    bytes += module.length + index.length;
+  }
+  compiledStats.ownInstalled = installed;
+  compiledStats.ownBytes = bytes;
+  compiledStats.ownAt = Math.round(performance.now() - started);
+}
+// The admission word's answers where the page asked none (a page with no kernel): what the word is proved to answer.
+const ADMIT = Object.freeze({ "matches blake3 runtime none": "accept", "differs blake3 runtime none": "reject" });
+// The emulator's label, which the compiled code this session keeps at sleep is filed under.
+let compiledKey = null;
 function pumpNet() {
   if (!net) return;
   for (let frame = machine.egress_outbound(); frame !== undefined; frame = machine.egress_outbound()) net.frame(frame);
@@ -331,8 +363,9 @@ const handlers = {
    * the hot pack before it runs; the rest of its RAM is pushed in as it arrives, and anything reached
    * before then is fetched on the spot. Every piece is checked against its name by the emulator.
    */
-  async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true, authority = null, own = null, runner = null, keep = true }) {
+  async startLazy({ module, wasm, manifest, packs, named, from, mirror = null, blocks = null, compiled = null, setClock = true, authority = null, own = null, runner = null, keep = true, emulator: emulatorLabel = null, plan = null }) {
     if (machine) refuse("machine.running", "the machine is already running");
+    compiledKey = keep ? emulatorLabel : null;
     const started = performance.now();
     const store = keep ? await storeOf() : null;
     // A hot pack published gzipped, fetched here only when the store lacks some of it: unpacked and held to its label.
@@ -341,7 +374,7 @@ const handlers = {
       if (labelOf(bytes) !== named.hot.pack) refuse("machine.altered", "the hot pack, unpacked, is not the one the record names");
       return bytes;
     };
-    const pieces = machinePieces(named, from, packs, { store, unpack });
+    const pieces = machinePieces(named, from, packs, { store, unpack, plan });
     currentPieces = pieces;
     // The hot pack's fetch overlaps the emulator's load; a failure is the hot() below's to report.
     pieces.begin().catch(() => {});
@@ -372,8 +405,12 @@ const handlers = {
     // Compiled code by page (#167), when asked: a page of guest code run `blocks` times becomes WebAssembly.
     if (blocks) machine.enableCompiledBlocks?.(blocks);
     // The machine's own compiled code, published with it: installed once it is here, the machine running meanwhile.
-    if (compiled && typeof machine.installCompiled === "function") {
-      installCompiled(compiled, from, blocks).catch((error) => { compiledStats.compiledError = String(error?.message ?? error); });
+    const published = compiled && typeof machine.installCompiled === "function"
+      ? installCompiled(compiled, from, blocks).catch((error) => { compiledStats.compiledError = String(error?.message ?? error); })
+      : Promise.resolve();
+    // Then what this browser compiled before, kept by label: the person's own hot code, WebAssembly at once.
+    if (compiledKey && typeof machine.installCompiled === "function") {
+      published.then(() => installOwn(compiledKey, blocks, plan)).catch((error) => { compiledStats.ownError = String(error?.message ?? error); });
     }
     const hotPages = await pieces.hot();
     await pieces.preload();
@@ -533,12 +570,21 @@ const handlers = {
       for (let i = 0; i < labels.length; i++) { total++; if (store.put(String(labels[i]), pieces[i])) fresh++; }
     }
     await store.flush();
+    // What this session compiled, kept by label for the next wake (machine-compiled.mjs).
+    let compiledKept = null;
+    if (compiledKey && typeof machine.compiledModule === "function") {
+      try {
+        const made = machine.compiledModule();
+        const kept = made ? await (await openCompiled())?.keep(compiledKey, made[0], made[1]) : null;
+        compiledKept = kept ? { modules: kept.length, bytes: made[0].length + made[1].length } : null;
+      } catch (error) { compiledKept = { error: String(error?.message ?? error) }; }
+    }
     machine.free();
     machine = null;
     net = null;
     const bytes = new Uint8Array(manifest).slice();
     currentPieces = null;
-    return { manifest: bytes.buffer, pieces: total, fresh, ms: Math.round(performance.now() - started), prefetchMs, prefetchedPacks: prefetched.packs, transfer: [bytes.buffer] };
+    return { manifest: bytes.buffer, pieces: total, fresh, ms: Math.round(performance.now() - started), prefetchMs, prefetchedPacks: prefetched.packs, compiledKept, transfer: [bytes.buffer] };
   },
   /** Take the machine's whole state, stop it, and hand the bytes to the shell to keep. */
   suspend() {

@@ -393,6 +393,13 @@ statement = "A key is paired with a runtime only when it proved whose it is and 
 theorems = ["HolospaceArriveProofs.arriveInv001Holds", "HolospaceArriveProofs.arriveInv002Holds", "HolospaceArriveProofs.arriveInv003Holds", "HolospaceArriveProofs.arriveInv004Holds", "HolospaceArriveProofs.arriveInv005Holds", "HolospaceArriveProofs.arriveInv006Holds", "HolospaceArriveProofs.arriveInv007Holds", "HolospaceArriveProofs.arriveInv008Holds", "HolospaceArriveProofs.arriveInv009Holds", "HolospaceArriveProofs.arriveInv010Holds", "HolospaceArriveProofs.arriveInv011Holds", "HolospaceArriveProofs.arriveInv012Holds"]
 
 [[id]]
+id = "HK-99"
+level = "build"
+suite = "holospace"
+statement = "A pack of the machine's pieces is never fetched for what the browser already holds: only the runs it lacks are asked for, and the whole pack only when more than half of it is lacking or nothing keeps pieces by label"
+theorems = ["HolospacePackProofs.packInv001Holds", "HolospacePackProofs.packInv002Holds", "HolospacePackProofs.packInv003Holds", "HolospacePackProofs.packInv004Holds", "HolospacePackProofs.packInv005Holds"]
+
+[[id]]
 id = "CP-C1"
 level = "open"
 suite = "holospace"

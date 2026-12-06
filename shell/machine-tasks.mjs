@@ -28,6 +28,9 @@ d=/workspace/${TASKS}
 pid=/run/hs-tasks.pid
 if [ -f "$pid" ]; then read -r old < "$pid"; [ -n "$old" ] && kill -0 "$old" 2>/dev/null && exit 0; fi
 echo $$ > "$pid"
+# The loop is the agent's only way in: the out-of-memory killer never takes it (a command that eats the machine's
+# memory is what it takes). Each command is put back to the ordinary score before it runs, so it stays killable.
+echo -1000 > /proc/$$/oom_score_adj 2>/dev/null
 export HOME=/root TERM=dumb DEBIAN_FRONTEND=noninteractive PAGER=cat
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 exec 3<> <(:)
@@ -39,7 +42,7 @@ while :; do
     (
       w=; [ -f "$b.cwd" ] && read -r w < "$b.cwd"; [ -n "$w" ] || w=/workspace
       mkdir -p "$w" && cd "$w" || cd /workspace
-      setsid bash "$b.run" > "$b.out" 2> "$b.err" < /dev/null &
+      setsid bash -c 'echo 0 > /proc/self/oom_score_adj 2>/dev/null; exec bash "$0"' "$b.run" > "$b.out" 2> "$b.err" < /dev/null &
       p=$!
       while kill -0 "$p" 2>/dev/null; do
         [ -e "$b.kill" ] && kill -TERM -- "-$p" 2>/dev/null

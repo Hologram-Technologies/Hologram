@@ -15,6 +15,22 @@ import { labelOf } from "./store.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { RUNNER_SCRIPT, runTask } from "./machine-tasks.mjs";
 import { attach, own } from "./machine-share.mjs";
+import { PACK_REQUESTS } from "./machine-pieces.mjs";
+
+/**
+ * The machine's plan, from the kernels: the agent kernel's pack word (HK-99) and the store's admission word, each asked
+ * every request it can be asked here, once, as the machine starts. The worker decides nothing: it looks its answers up
+ * (it must answer the emulator at once, and the kernels answer asynchronously). Null with no kernels.
+ */
+export const ADMISSION_REQUESTS = Object.freeze(["matches blake3 runtime none", "differs blake3 runtime none"]);
+export async function machinePlan(kernels) {
+  if (!kernels?.pack || !kernels?.admission) return null;
+  const [pack, admission] = await Promise.all([
+    Promise.all(PACK_REQUESTS.map(async (line) => [line, await kernels.pack.decide(line)])),
+    Promise.all(ADMISSION_REQUESTS.map(async (line) => [line, await kernels.admission.decide(line)])),
+  ]);
+  return { pack: Object.fromEntries(pack), admission: Object.fromEntries(admission) };
+}
 
 export const MACHINE_QUESTION = "holospace.machine";
 const ANSWER = /^machine (blake3:[0-9a-f]{64})$/;
@@ -175,7 +191,7 @@ export function echoEnd(seen, line) {
  * `own`: a manifest a sleep gave, to wake that machine instead of the published one (the record's pieces still serve
  * what it shares with it). `tasks`: write the task runner into the shared folder at this wake (default yes).
  */
-export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own: ownManifest = null, tasks = true, keep = true, share = null } = {}) {
+export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true, own: ownManifest = null, tasks = true, keep = true, share = null, kernels = null } = {}) {
   // `share`: the name every page of this origin gives this machine (machine-share.mjs). A page that finds another page
   // running it attaches to that one, and gets the same face, answered there; the first to open it owns it.
   if (share) {
@@ -245,7 +261,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     const manifest = machine.manifest.slice().buffer;
     const packs = Object.fromEntries(Object.entries(machine.packs ?? {}).map(([l, b]) => [l, b.slice().buffer]));
     const mine = ownManifest ? new Uint8Array(ownManifest).slice().buffer : null;
-    started = await call("startLazy", { module: moduleUrl, wasm, manifest, packs, named: machine.record.named, from: machine.places ?? machine.from, mirror: machine.record.mirror ?? null, blocks, compiled: compiled ? machine.record.compiled ?? null : null, setClock: Boolean(machine.record.prompt), authority, own: mine, runner: tasks && machine.record.prompt ? RUNNER_SCRIPT : null, keep }, [wasm, manifest, ...Object.values(packs), ...(mine ? [mine] : [])]);
+    started = await call("startLazy", { module: moduleUrl, wasm, manifest, packs, named: machine.record.named, from: machine.places ?? machine.from, mirror: machine.record.mirror ?? null, blocks, compiled: compiled ? machine.record.compiled ?? null : null, setClock: Boolean(machine.record.prompt), authority, own: mine, runner: tasks && machine.record.prompt ? RUNNER_SCRIPT : null, keep, emulator: machine.record.emulator?.wasm ?? null, plan: await machinePlan(kernels).catch(() => null) }, [wasm, manifest, ...Object.values(packs), ...(mine ? [mine] : [])]);
   } else {
     const snapshot = machine.snapshot.slice().buffer;
     started = await call("start", { module: moduleUrl, wasm, snapshot, arch: machine.record.arch }, [wasm, snapshot]);

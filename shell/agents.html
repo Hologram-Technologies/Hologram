@@ -86,7 +86,7 @@
   #top-right { display: inline-flex; align-items: center; gap: 0.25rem; }
   #aside-toggle, .aside-icon { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; color: var(--text-2); background: none; border: 0; border-radius: 6px; cursor: pointer; }
   #aside-toggle:hover, #aside-toggle[aria-pressed="true"], .aside-icon:hover, .aside-icon[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
-  #aside-toggle svg, #aside svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #aside-toggle svg, #aside svg, #details-toggle svg, #details svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   #aside { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; border-left: 1px solid var(--line); background: var(--bg); overflow: hidden; }
   #aside[hidden] { display: none; }
   /* The chrome is drawn from ui/app/src/AgentsPanelSurface.lex.tex: tabs over a bar, the page, tools floating on it. */
@@ -236,7 +236,22 @@
   #link button { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.3rem 0.7rem; margin-right: 0.4rem; cursor: pointer; }
   #link button#link-yes { background: var(--text); color: var(--bg); }
   #status { margin-left: auto; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #chat-row { flex: 1 1 0; min-height: 0; display: flex; }
   #chat { width: min(47.5rem, 100% - 2rem); flex: 1 1 0; min-height: 0; margin: 0 auto; border: 0; background: var(--bg); }
+  /* The details frame: a quiet column at the chat's right, as an editor's details pane is. */
+  #details { flex: none; width: 17.5rem; min-height: 0; overflow: auto; border-left: 1px solid var(--line, rgba(127, 127, 127, 0.18)); padding: 0.25rem 0.5rem 1.5rem; box-sizing: border-box; }
+  #details[hidden] { display: none; }
+  #details h3 { margin: 1.1rem 0.4rem 0.3rem; font-size: 0.75rem; font-weight: 500; color: var(--muted); letter-spacing: 0.01em; }
+  #details h3:first-child { margin-top: 0.6rem; }
+  #details .aside-row .value { max-width: 58%; }
+  #details button.aside-row { cursor: pointer; }
+  #details button.aside-row:hover { background: var(--surface-2); }
+  .details-note { margin: 0.15rem 0.4rem 0.35rem; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
+  .details-bar { display: block; height: 4px; margin: 0.1rem 0.4rem 0.4rem 2.15rem; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+  .details-bar > span { display: block; height: 100%; border-radius: 2px; background: #5fbf7f; }
+  .details-bar[data-tone="high"] > span { background: #d7a64a; }
+  .details-bar[data-tone="over"] > span { background: #e0655c; }
+  @media (max-width: 70rem) { #details { position: absolute; right: 0; top: 2.5rem; bottom: 0; z-index: 5; background: var(--bg); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.25); } }
   /* Above the chat's floating pickers (#where.floating, z-index 2), which drew over the Keys row and took its clicks. */
   #settings { position: fixed; inset: 0 0 0 17rem; z-index: 3; overflow: auto; padding: 1rem 1.5rem 3rem; background: var(--bg); }
   #settings[hidden] { display: none; }
@@ -328,7 +343,7 @@
   <div id="projects"></div>
 </nav>
 <main id="main">
-  <div id="top"><span id="top-left"><button class="side-icon" id="side-show" type="button" aria-label="Show the sidebar" title="Show the sidebar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M9 5v14"/></svg></button><span id="title">New chat</span></span><span id="top-right"><a id="ide" href="./space.html#new" target="_blank" rel="noopener">IDE ↗</a><button id="aside-toggle" type="button" aria-label="Show the panel" aria-pressed="false" title="Files, terminal and the app, beside the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM14 5v14"/></svg></button></span></div>
+  <div id="top"><span id="top-left"><button class="side-icon" id="side-show" type="button" aria-label="Show the sidebar" title="Show the sidebar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M9 5v14"/></svg></button><span id="title">New chat</span></span><span id="top-right"><a id="ide" href="./space.html#new" target="_blank" rel="noopener">IDE ↗</a><button id="details-toggle" class="aside-icon" type="button" aria-label="Show the details" aria-pressed="false" title="What this chat runs on: environment, budget, connectors, proofs, changes and what runs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button><button id="aside-toggle" type="button" aria-label="Show the panel" aria-pressed="false" title="Files, terminal and the app, beside the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM14 5v14"/></svg></button></span></div>
   <div id="where">
     <button class="picker" id="start-pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Where the chat starts"><span id="start-name">Start from scratch</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
     <button class="picker" id="run-pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Run on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span>This tab</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
@@ -349,7 +364,11 @@
     <button id="link-yes" type="button">Add</button><button id="link-no" type="button">Not now</button>
   </section>
   <section id="agent-card" role="dialog" aria-labelledby="agent-card-title" hidden></section>
-  <iframe id="chat" title="Q"></iframe>
+  <div id="chat-row">
+    <iframe id="chat" title="Q"></iframe>
+    <!-- What this chat runs on and with (agents-aside.mjs details, AgentsDetailsSurface.lex.tex), at the chat's right. -->
+    <aside id="details" aria-label="Details" hidden></aside>
+  </div>
 </main>
 <aside id="aside" aria-label="Files, terminal and the app" hidden></aside>
 <div id="find" hidden></div>

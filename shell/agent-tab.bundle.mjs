@@ -10987,6 +10987,7 @@ var init_kernel = __esm({
       door: "door",
       account: "account",
       arrive: "arrive",
+      pack: "pack",
       extend: "extend",
       improve: "improve",
       roster: "roster",
@@ -17477,7 +17478,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528") ? "blake3:62b8cadce10896fc265979e2d87613e338e43a95b283bddfc39e48225b520528" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:bf195b26df8e4b295ca1a0bd27090f61571acea738da2d7de61908a55136c62c") ? "blake3:bf195b26df8e4b295ca1a0bd27090f61571acea738da2d7de61908a55136c62c" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -21850,9 +21851,10 @@ var init_agent_kernel = __esm({
       hear: ["device", "opened"],
       speak: ["threads", "check"],
       end: ["quiet", "sounds"],
-      manner: ["cue", "loaded"]
+      manner: ["cue", "loaded"],
+      pack: ["lacking", "store"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"], pack: ["held", "ranges", "whole"] });
     WORD = /^[a-z]+$/;
     refuse19 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -23811,6 +23813,9 @@ d=/workspace/${TASKS}
 pid=/run/hs-tasks.pid
 if [ -f "$pid" ]; then read -r old < "$pid"; [ -n "$old" ] && kill -0 "$old" 2>/dev/null && exit 0; fi
 echo $$ > "$pid"
+# The loop is the agent's only way in: the out-of-memory killer never takes it (a command that eats the machine's
+# memory is what it takes). Each command is put back to the ordinary score before it runs, so it stays killable.
+echo -1000 > /proc/$$/oom_score_adj 2>/dev/null
 export HOME=/root TERM=dumb DEBIAN_FRONTEND=noninteractive PAGER=cat
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 exec 3<> <(:)
@@ -23822,7 +23827,7 @@ while :; do
     (
       w=; [ -f "$b.cwd" ] && read -r w < "$b.cwd"; [ -n "$w" ] || w=/workspace
       mkdir -p "$w" && cd "$w" || cd /workspace
-      setsid bash "$b.run" > "$b.out" 2> "$b.err" < /dev/null &
+      setsid bash -c 'echo 0 > /proc/self/oom_score_adj 2>/dev/null; exec bash "$0"' "$b.run" > "$b.out" 2> "$b.err" < /dev/null &
       p=$!
       while kill -0 "$p" 2>/dev/null; do
         [ -e "$b.kill" ] && kill -TERM -- "-$p" 2>/dev/null
@@ -23848,14 +23853,25 @@ var init_machine_share = __esm({
   }
 });
 
+// machine-pieces.mjs
+var PACK_WORD, PACK_REQUESTS;
+var init_machine_pieces = __esm({
+  "machine-pieces.mjs"() {
+    PACK_WORD = Object.freeze({ "none kept": "held", "some kept": "ranges", "most kept": "whole", "none none": "held", "some none": "whole", "most none": "whole" });
+    PACK_REQUESTS = Object.freeze(Object.keys(PACK_WORD));
+  }
+});
+
 // machine-app.mjs
-var enc32;
+var ADMISSION_REQUESTS, enc32;
 var init_machine_app = __esm({
   "machine-app.mjs"() {
     init_store();
     init_trusted_types();
     init_machine_tasks();
     init_machine_share();
+    init_machine_pieces();
+    ADMISSION_REQUESTS = Object.freeze(["matches blake3 runtime none", "differs blake3 runtime none"]);
     enc32 = new TextEncoder();
   }
 });
@@ -30043,6 +30059,23 @@ var init_ui_surfaces = __esm({
         Object.freeze({ "id": "changes-undo", "parent": "changes-bar", "slot": "button", "text": "Undo all", "variant": "outline", "action": "changes undo" }),
         Object.freeze({ "id": "changes-keep", "parent": "changes-bar", "slot": "button", "text": "Keep all", "variant": "default", "action": "changes keep" }),
         Object.freeze({ "id": "changes-list", "parent": "changes", "slot": "region", "text": "", "variant": "", "action": "" })
+      ]),
+      AgentsDetailsSurface: Object.freeze([
+        Object.freeze({ "id": "details", "parent": "", "slot": "group", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-env-head", "parent": "details", "slot": "subheading", "text": "Environment", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-env", "parent": "details", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-budget-head", "parent": "details", "slot": "subheading", "text": "Budget", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-budget", "parent": "details", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-connectors-head", "parent": "details", "slot": "subheading", "text": "Connectors", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-connectors", "parent": "details", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-proofs-head", "parent": "details", "slot": "subheading", "text": "Proofs", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-proofs", "parent": "details", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-outputs-head", "parent": "details", "slot": "subheading", "text": "Outputs", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-outputs", "parent": "details", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-changes-head", "parent": "details", "slot": "subheading", "text": "Changes", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-changes", "parent": "details", "slot": "region", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-tasks-head", "parent": "details", "slot": "subheading", "text": "Background tasks", "variant": "", "action": "" }),
+        Object.freeze({ "id": "details-tasks", "parent": "details", "slot": "region", "text": "", "variant": "", "action": "" })
       ]),
       AgentsPanelMenuSurface: Object.freeze([
         Object.freeze({ "id": "menu", "parent": "", "slot": "list", "text": "", "variant": "", "action": "" }),

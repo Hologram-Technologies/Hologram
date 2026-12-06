@@ -21,7 +21,7 @@ import { secrets as secretsOf } from "./agent-secrets.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
-import { aside } from "./agents-aside.mjs";
+import { aside, details } from "./agents-aside.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck } from "./agent-lexlean.mjs";
 import { filesOf } from "./agent-branch.mjs";
@@ -144,7 +144,7 @@ const computerOf = () => (computerMade ??= (async () => {
   const h = await library();
   const { places, catalog } = await machinePlaces({ kappa: KAPPA, base: location.href });
   if (!catalog) throw Object.assign(new Error("this site names no release of machines"), { code: "machine.release" });
-  return openComputer({ store: h.store, places, catalog });
+  return openComputer({ store: h.store, places, catalog, options: { kernels: h.kernels } });
 })().catch((error) => { computerMade = null; throw error; }));
 const computerWatchers = new Set();
 let computerWhy = "";
@@ -784,6 +784,37 @@ const panel = aside({
   onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
 });
 $("aside-toggle").addEventListener("click", () => panel.toggle());
+// The details frame at the chat's right: what this chat runs on and with, each a fact this page holds (agents-aside.mjs).
+// The settings are read again at most every 30 s (they pass the team policy word); the rest is read each time it draws.
+let detailsSettings = { at: 0, value: null };
+let kernelPin = null;
+const detailsFrame = details({
+  root: $("details"),
+  onOpen: (kind) => panel.open(kind),
+  facts: async () => {
+    const h = state.h ?? null;
+    if (h && Date.now() - detailsSettings.at > 30_000) detailsSettings = { at: Date.now(), value: await settingsFor(h, state.open?.id ?? HOME).catch(() => null) };
+    const own = detailsSettings.value;
+    kernelPin ??= fetch("./kernels/kernel.json").then((r) => r.json()).catch(() => null);
+    const pin = await kernelPin;
+    const kernels = pin ? [{ name: "holospace", blake3: pin.blake3, vectors: pin.vectors, words: [] }, ...(pin.onDemand ?? []).map((k) => ({ name: k.name, blake3: k.blake3, vectors: k.vectors, words: k.words }))] : [];
+    const budget = h ? await budgetOf(h).state().catch(() => null) : null;
+    const now = computerNow.state();
+    return {
+      runOn: "This tab", model: state.model ?? "Auto",
+      project: state.open ? { name: state.open.name, where: state.open.id === SELF_ID ? "Hologram itself" : null, label: state.open.label ?? null } : null,
+      changes: state.changes ?? [], working: state.open ? state.working.has(state.open.id) : false, task: state.task ?? null, since: state.since ?? null,
+      computer: { state: now, word: DESK[`computer.${now}`] ?? now },
+      privacy: own?.privacy ?? null, allowed: own?.allowed ?? null,
+      budget, connectors: (own?.mcp ?? []).map((m) => ({ name: m.name, url: m.url, grant: m.grant })), kernels,
+    };
+  },
+});
+const detailsPressed = () => { $("details-toggle").setAttribute("aria-pressed", String(detailsFrame.isOpen())); $("details-toggle").setAttribute("aria-label", detailsFrame.isOpen() ? "Hide the details" : "Show the details"); };
+$("details-toggle").addEventListener("click", () => { detailsFrame.toggle(); try { localStorage.setItem("holospace.details", detailsFrame.isOpen() ? "1" : "0"); } catch { /* storage refused */ } detailsPressed(); });
+// Open as the person left it; open by default on a screen wide enough for it beside the chat.
+detailsFrame.show((() => { try { const kept = localStorage.getItem("holospace.details"); return kept === null ? window.innerWidth >= 1280 : kept === "1"; } catch { return false; } })());
+detailsPressed();
 // The agents (agents-roster.mjs): Q first, then the person's named agents. Each act is the roster word's to decide.
 const agentsList = agentsSide({
   list: $("agents"), card: $("agent-card"),
