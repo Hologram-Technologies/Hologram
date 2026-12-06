@@ -94,3 +94,61 @@ unchanged, so Q, its agents, the Computer tab and the IDE do not know which engi
 
 **Open.** OpenVMM and the Virtualization framework are not yet measured here; step one is the same table as above,
 per OS, against QEMU's numbers. The Windows choice (in-process WHP, or KVM inside WSL2) is decided by that table.
+
+## Built: the machine in hologram-compute (`hologram-hv`, 2026-12-06)
+
+The plan above is built, without QEMU, as a space beside hologram-compute's emulators: the crate `hologram-hv`,
+in hologram-compute PR #193. That crate owns the monitor and the machine's LexLean model. Holospace owns the page's
+side: choosing the engine, the face, and the tests that hold the native face to the tab's.
+
+**Why there.** Its κ unit is the tab emulator's own: 4 KiB pages named by BLAKE3, the same manifest encoding, the
+same device layout and the same 9P server. So one snapshot label can move between the tab and the native machine
+(`docs/hv/snapshot-portability.md` there).
+
+**Measured there** (`docs/hv/MEASURED.md`, same computer, WSL2 with nested KVM, 4 vCPUs, 2 GiB, the pinned Debian):
+
+| | QEMU 10.2.1, q35 | hologram-hv | Target |
+|---|---|---|---|
+| Cold boot to the first command | 4.42 s (to a console shell) | 0.78 s | under 1 s: met |
+| Cold boot to a console login shell | 4.42 s | 3.86 s | under 1 s: missed by 2.9 s (systemd and agetty in the guest) |
+| Wake from a κ snapshot to the first command | none | 0.11 s (warm host cache), 0.74 to 0.91 s (cold) | under 200 ms: met warm, missed cold |
+| Workload first run, and again | 0.47 s, 0.16 s | 0.35 s, 0.17 s | |
+| 256 MB write with fsync | 0.38 s | 1.19 s | missed: 3 times slower (the disk runs on the vCPU thread) |
+| Monitor memory (RSS outside guest RAM) | | 3.9 MB cold, 9 to 12 MB after a wake | under 10 MiB: met cold, over after some wakes |
+| Binary | tens of MB plus firmware | 1.2 MB | |
+
+**A second implementation, as a check.** A separate prototype in Rust (holospace PR #136's history, branch
+`claude/native-machine-kvm`, `desktop/machine`) was built the same day from the same plan and measured with the same
+workload. Its figures, five rounds, medians:
+
+| | QEMU | Prototype |
+|---|---|---|
+| Cold boot to the first command | 4.87 s (to a console shell) | 1.00 s (0.87 s best) |
+| Wake to the first command | | 0.11 s (warm cache; cold not measured) |
+| New machine from a published snapshot, to the first command | | 0.075 s |
+| 256 MB write with fsync | 0.54 s | 1.35 s |
+| Monitor memory | 61.8 MiB | 3.7 MiB |
+
+Two monitors written independently land within a few tenths of a second of each other, and both miss on fsync writes for
+the same reason. The prototype's code moves into hologram-hv where hologram-hv lacks it:
+- a new machine woken from a published snapshot's label, so a first wake is a restore and not a boot;
+- `/workspace` kept mounted across a sleep (9P fids replayed into a fresh server at wake);
+- Landlock confining the vCPU threads to the machine's own files;
+- the Tauri capability generated from the model's window grant.
+
+The two models become one: hologram-hv's (engine, calls per state, lifecycle, egress) with the prototype's window
+grant and its theorems that no window but Hologram's own is allowed a call.
+
+**The page's side** (next, once #108's `shell/machine-app.mjs` is on main). The desktop app's machine plugin answers
+commands named as the tab machine's face (wake, run, type, console, files, sleep), so a caller cannot tell which engine
+runs. `startMachine` uses the plugin when the app is there and the proved engine word says native, and the tab's
+emulator otherwise. A contract test holds the plugin's face to the emulator's, call by call and refusal by refusal.
+A call to a sleeping machine is answered, never refused, as the tab's face does (`using()` in `shell/agent-machine.mjs`
+wakes it first):
+- files while asleep are served without waking, from the snapshot's 9P tree or overlay;
+- run and type while asleep answer "wake first", and the plugin wakes the machine and then makes the call.
+
+Only two refusals reach the page: a window other than Hologram's own, and a call made while the machine is waking or
+sleeping. The merged model proves both: `callGranted` and the window parameter of `callAnswer`, with
+`otherWindowRefused`, `grantOwnWindowOnly` and `grantAgreesWithAnswer`.
+Only Hologram's own window holds the capability.
