@@ -94,12 +94,14 @@ export function sideProjects({ root, choose, forget = () => {}, ageOf = () => ""
     menu.querySelector("button")?.focus({ preventScroll: true });
   }
   // A name asked for in place, where the section's header will be.
+  let naming = false; // while a name is being typed, the region is not drawn again under it
   function askName(where, value, done) {
+    naming = true;
     const input = el("input", { type: "text", class: "side-name", value, "aria-label": "Section name", maxlength: "40", spellcheck: "false" });
     where.replaceWith(input);
     input.focus(); input.select();
     let over = false;
-    const end = (ok) => { if (over) return; over = true; const name = input.value.trim(); if (ok && name) done(name); else draw(view); };
+    const end = (ok) => { if (over) return; over = true; naming = false; const name = input.value.trim(); drawn = ""; if (ok && name) done(name); else draw(view); };
     input.addEventListener("keydown", (event) => { if (event.key === "Enter") end(true); else if (event.key === "Escape") end(false); });
     input.addEventListener("blur", () => end(true));
   }
@@ -154,8 +156,14 @@ export function sideProjects({ root, choose, forget = () => {}, ageOf = () => ""
     return block;
   }
 
+  // Drawn again only when what it shows changed: a redraw under the pointer would take a press from under it.
+  let drawn = "";
   function draw(next) {
     view = { ...view, ...next };
+    if (naming) return;
+    const key = JSON.stringify([view.list.map((p) => [p.id, p.name, p.at, p.changed, (p.chats ?? []).slice(0, 8)]), view.current, [...view.working], [...view.unread], [...view.changes], layout]);
+    if (key === drawn && root.childElementCount) return;
+    drawn = key;
     // Nothing yet, and no section of the person's: the region says nothing, as Claude's does before a first chat.
     if (!view.list.length && layout.sections.length === 1) { root.replaceChildren(); return; }
     const pinned = view.list.filter((p) => layout.pinned.includes(p.id));

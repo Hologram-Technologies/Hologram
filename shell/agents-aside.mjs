@@ -575,7 +575,13 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   if (hold) hold.watch((surface) => { const old = body.querySelector(`.aside-hold[data-hold="${surface}"]`); if (old) old.replaceWith(holdStrip(surface)); });
 
   // ---- tabs --------------------------------------------------------------------------------------------------------
+  // The strip is drawn again only when a tab or the one in front changed: a strip redrawn under the pointer takes the
+  // press from under it (a tab's close button, mid-click). Each button reads its tab when pressed, not when drawn.
+  let stripKey = "";
   function paintStrip() {
+    const key = JSON.stringify([active, tabs.map((t) => [t.id, t.title, t.path ?? null])]);
+    if (key === stripKey) return;
+    stripKey = key;
     strip.replaceChildren(...tabs.map((tab, i) => el("div", { class: `aside-tab${i === active ? " active" : ""}` },
       el("button", { type: "button", role: "tab", "aria-selected": String(i === active), title: tab.path ?? tab.title, text: tab.title, on: { click: () => { active = i; draw(); } } }),
       el("button", { type: "button", class: "x", "aria-label": `Close ${tab.title}`, on: { click: () => close(i) } }, glyph(ICON.close)))));
