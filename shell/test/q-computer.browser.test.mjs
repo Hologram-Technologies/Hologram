@@ -252,7 +252,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           const ls = await Promise.race([c.run("ls -la /workspace/.hs-tasks; ps -eo pid,stat,args | grep -v ']$' | tail -25"), new Promise((r) => setTimeout(() => r("no answer in 20 s"), 20_000))]);
           return { state: status.state, absent: status.lazy?.absent, ls, holder: document.querySelector('.aside-hold[data-hold="machine"]')?.dataset.holder, screen: document.querySelector(".aside-computer .aside-screen")?.textContent.slice(-1500) };
         }).catch((e) => String(e));
-        console.log(`DIAGNOSIS ${JSON.stringify({ prompts: prompts.length, said })}`);
+        console.log(`DIAGNOSIS ${JSON.stringify({ prompts: prompts.length, said, errors: errors.slice(-10) })}`);
         throw error;
       });
       assert.deepEqual(JSON.parse(resultOf(prompts[5], "m4").content).stdout, "after-back\n");

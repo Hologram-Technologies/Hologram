@@ -288,6 +288,8 @@ const inside = (f) => { inEmulator++; try { return f(); } finally { inEmulator--
 function pump() {
   timer = null;
   if (!machine) return;
+  // A slice asked for while the emulator runs (Firefox fires this worker's timers inside a synchronous fetch): later.
+  if (inEmulator) { timer = setTimeout(pump, 1); return; }
   // Idle, ahead of the page's clock, and nothing calls for it: rest until the page's clock gets there.
   // A guest with work runs at full speed, whatever its clock says.
   const early = !wasIdle || performance.now() < busyUntil ? 0 : ahead();
