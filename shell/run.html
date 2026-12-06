@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://registry.uor.foundation; worker-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Hologram</title>
+<link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./electron/run.css">
+</head>
+<body>
+<p id="run-status" data-state="wait">Opening the app</p>
+<div id="layer"></div>
+<nav id="dock"></nav>
+<script type="module" src="./electron/run-page.mjs"></script>
+</body>
+</html>
