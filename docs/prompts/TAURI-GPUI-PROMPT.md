@@ -1,4 +1,4 @@
-# Prompt: every Hologram app a live projection of its LexLean model, in the tab and native (Tauri v2 and GPUI, studied)
+# Prompt: Hologram's model-centric runtime: every experience a live projection of its LexLean model, in the tab and native (Tauri v2 and GPUI studied)
 
 Written 2026-12-06 against `origin/main` at `927db5c7`. This brief is for a later session to execute. It is not an implementation.
 
@@ -13,7 +13,7 @@ Terms used here:
 
 The owner's words: "lexlean is the canonical model from which every Hologram experience is projected."
 
-Every window, surface, decision and native app in Hologram is a projection of a LexLean model. Hologram itself is included. The projection happens in real time in the tab, and is certified in Rust in CI. Nothing a person sees or Hologram decides has another source. Every section below serves this sentence. Where a choice is unclear, choose the one that leaves less outside the model.
+Every window, surface, decision and native app in Hologram is a projection of a LexLean model. Hologram itself is included. The projection happens in real time in the tab, and is certified in Rust in CI. Nothing a person sees or Hologram decides has another source. This is Hologram's model-centric runtime: the model is the running system's only source, causally connected to it (section 4.5), interpreted live and compiled certified. Every section below serves this sentence. Where a choice is unclear, choose the one that leaves less outside the model.
 
 ## 1. Goal
 
