@@ -9584,7 +9584,8 @@ async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [
     address: opened.address,
     sha256: opened.sha256,
     replay: opened.replay,
-    withVectors: (vectors) => Object.freeze({ address: opened.address, sha256: opened.sha256, fingerprint: opened.fingerprint, vectors, ...kernels, keepAnswersIn })
+    // keepAnswersIn is not enumerable: what a page lists of this object is its kernels and their facts.
+    withVectors: (vectors) => Object.freeze(Object.defineProperty({ address: opened.address, sha256: opened.sha256, fingerprint: opened.fingerprint, vectors, ...kernels }, "keepAnswersIn", { value: keepAnswersIn, enumerable: false }))
   });
 }
 

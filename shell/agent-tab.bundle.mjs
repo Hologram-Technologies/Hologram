@@ -13008,7 +13008,8 @@ async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [
     address: opened3.address,
     sha256: opened3.sha256,
     replay: opened3.replay,
-    withVectors: (vectors) => Object.freeze({ address: opened3.address, sha256: opened3.sha256, fingerprint: opened3.fingerprint, vectors, ...kernels, keepAnswersIn })
+    // keepAnswersIn is not enumerable: what a page lists of this object is its kernels and their facts.
+    withVectors: (vectors) => Object.freeze(Object.defineProperty({ address: opened3.address, sha256: opened3.sha256, fingerprint: opened3.fingerprint, vectors, ...kernels }, "keepAnswersIn", { value: keepAnswersIn, enumerable: false }))
   });
 }
 var enc7, dec6, sha2562, refuse8, KEPT_ANSWERS, ANSWER_MEMO, UNKEPT, WORDS, kappa3, pinnedCount, onDemandOf;
@@ -18761,7 +18762,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:9a4fe435acf38e4c79f90a9e4aeb00b906b00e44692b39a2402d0aa1cd95b60a") ? "blake3:9a4fe435acf38e4c79f90a9e4aeb00b906b00e44692b39a2402d0aa1cd95b60a" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:6efa3b8f3a29b706dc228805708d5ad39dbd860f84ed47a6342059b4180fef09") ? "blake3:6efa3b8f3a29b706dc228805708d5ad39dbd860f84ed47a6342059b4180fef09" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
