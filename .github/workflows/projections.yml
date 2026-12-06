@@ -103,7 +103,9 @@ jobs:
           sed -i 's/^child_timeout_ms = .*/child_timeout_ms = 3600000/' lexlean.toml
           lexlean --color never lock
           lexlean --color never check | tee /tmp/check.txt
-          grep -q "semantic $(cd "$GITHUB_WORKSPACE/runtime/app" && lexlean --color never check | sed -n 's/.*semantic \([0-9a-f]*\).*//p')" /tmp/check.txt
+          want=$(cd "$GITHUB_WORKSPACE/runtime/app" && lexlean --color never check | sed -n 's/.*semantic \([0-9a-f]*\).*/\1/p')
+          test -n "$want"
+          grep -q "semantic $want" /tmp/check.txt
           node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock > /tmp/request.json
           cat /tmp/request.json
           lexlean --color never production build --request /tmp/request.json | tee /tmp/production.txt
