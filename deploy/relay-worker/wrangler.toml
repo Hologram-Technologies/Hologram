@@ -1,0 +1,18 @@
+# Hologram's relay as a Cloudflare Worker (worker.mjs) on its own name, relay.gethologram.ai. The custom domain makes
+# its DNS record; nothing else in the gethologram.ai zone changes. Deploy: npx wrangler@4 deploy (from this folder).
+name = "hologram-relay"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "relay.gethologram.ai", custom_domain = true }]
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "TOPICS"
+class_name = "Topic"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Topic"]
+
+[observability]
+enabled = false
