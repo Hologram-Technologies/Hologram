@@ -616,11 +616,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       // A failure is one plain sentence; its technical reason only on hover.
       const why = computer.why?.() ?? "";
       status.replaceChildren(...[el("span", { class: "says", text: word(`computer.${now}`), title: now === "sleeping" ? word("computer.sleeping.note") : null }),
-        now === "asleep" ? el("span", { class: why ? "aside-computer-failed" : "aside-computer-hint", title: why || null, text: word(why ? "computer.failed" : "computer.asleep.hint") }) : null].filter(Boolean));
+        now === "asleep" && why ? el("span", { class: "aside-computer-failed", title: why, text: word("computer.failed") }) : null].filter(Boolean));
       // The person's yes, or taking it back: the tool word's machine class reads it at Q's next step.
-      const give = given === null ? null : el("button", { type: "button", class: given ? "aside-computer-give quiet" : "aside-computer-give", "data-given": String(given), text: word(given ? "computer.revoke" : "computer.give"), on: { click: async () => { await computer.give?.(!given); paintState(); } } });
+      const give = given === null ? null : el("button", { type: "button", class: given ? "aside-computer-give quiet" : "aside-computer-give", "data-given": String(given), text: word(given ? "computer.revoke" : "computer.give"), title: given ? word("computer.revoke.note") : null, on: { click: async () => { await computer.give?.(!given); paintState(); } } });
       meta.dataset.given = String(given);
-      meta.replaceChildren(...[given === false ? null : el("span", { class: "aside-computer-shared", text: word("computer.shared") }),
+      meta.replaceChildren(...[given === false ? null : el("span", { class: "aside-computer-shared", text: word("computer.shared"), title: word("computer.shared.note") }),
         given === null ? null : el("span", { class: "aside-computer-grant", "data-given": String(given) }, el("span", { text: word(given ? "computer.given" : "computer.notgiven") }), give)].filter(Boolean));
       const display = computer.display?.();
       if (display && attachDisplay && shownDisplay !== display) { shownDisplay = display; screen.hidden = false; tab.stopDisplay?.(); tab.stopDisplay = attachDisplay(screen, display).stop; }

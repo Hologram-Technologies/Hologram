@@ -15611,7 +15611,7 @@ var DESK = Object.freeze({
   "budget.full": "Every helper slot is busy. Q waits for one to finish.",
   "budget.idle": "No helper is running.",
   "hold.agent.machine": "Q can use this computer.",
-  "hold.person.machine": "You have control",
+  "hold.person.machine": "You're in control",
   "computer.title": "Computer",
   "computer.card": "Linux in this tab: Debian 13, yours and your agents'",
   "computer.asleep": "Asleep",
@@ -15620,7 +15620,7 @@ var DESK = Object.freeze({
   "computer.sleeping": "Saving\u2026",
   "computer.sleep": "Sleep",
   "computer.wake": "Wake",
-  "computer.shared": "Shared with your agents \xB7 not isolated between them",
+  "computer.shared": "Shared \xB7 not isolated",
   "computer.give": "Allow",
   "computer.given": "Q has access",
   "computer.revoke": "Revoke",
@@ -15635,8 +15635,10 @@ var DESK = Object.freeze({
   "computer.folder": "Q's computer: the machine's own folder, /workspace. Files in a project here are not copied in.",
   "computer.sleeping.note": "Closing the tab now keeps the last save.",
   "computer.asleep.hint": "type to wake",
-  "computer.banner": "Debian GNU/Linux 13 (trixie) x86-64, in this browser tab",
-  "computer.banner.shared": "Shared with your agents. Type to start."
+  "computer.banner": "Debian GNU/Linux 13 (trixie) x86-64",
+  "computer.banner.shared": "Type to start.",
+  "computer.shared.note": "One computer for you and all your agents. It does not isolate them from each other: what each agent may do is its grant.",
+  "computer.revoke.note": "Revoke Q's access to this computer"
 });
 
 // agent-helpers.mjs
