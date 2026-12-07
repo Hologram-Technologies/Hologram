@@ -483,6 +483,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(web.asked.slice(askedAt).filter((address) => address !== "https://upload.wikimedia.org/tide.jpg").sort(), Object.values(asks).sort(), "each source asked once, and nothing else");
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#front .p-block a")].map((a) => a.href)), ["https://en.wikipedia.org/wiki/Tide_pool", "https://en.wikipedia.org/wiki/Tide", "https://example.org/night", "https://news.ycombinator.com/item?id=42"]);
       assert.equal(await page.evaluate(() => document.querySelectorAll("#front b, #front script").length), 0);
+      // The same page as one stream: every thing from every source, the newest first, then those that state no time.
+      await page.click(".p-formats button:nth-child(2)");
+      assert.deepEqual(await page.evaluate(() => [window.names.front.format, ...[...document.querySelectorAll("#front .p-drop .p-head")].map((head) => head.textContent)]), ["stream", "Tide pools at night", "Tide pool", "Tide", "Second story"]);
+      // And as a wall of its media: here the one picture the answers name.
+      await page.click(".p-formats button:nth-child(3)");
+      assert.deepEqual(await page.evaluate(() => [window.names.front.format, document.querySelectorAll("#front .p-brick").length, document.querySelectorAll("#front .p-drop").length]), ["media", 1, 0]);
+      await page.click(".p-formats button:nth-child(1)");
+      assert.equal(await page.evaluate(() => window.names.front.format), "front");
       await page.waitForFunction(() => window.names.front.things === 4, null, { timeout: 30_000 });
       const twin = await page.evaluate(() => window.names.front.linked);
       // Every thing listed is an object with the κ of its data: its schema.org record's structural address.

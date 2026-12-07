@@ -13,7 +13,7 @@ import { ready as hashReady } from "./hash.mjs";
 import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
-import { VIEW_NAMES, pageElement, pageSkeleton, viewElement } from "./views-dom.mjs";
+import { VIEW_NAMES, pageElement, pageSkeleton, viewElement, FORMATS } from "./views-dom.mjs";
 import { embedName, factsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
 import { observer } from "./observe.mjs";
 
@@ -195,6 +195,10 @@ async function addressThings(linked, element, state) {
 
 /** How often, in milliseconds, a page in front asks its live sources again. */
 const LIVE = 60000;
+// The format a page is shown in is the person's choice, kept on this device; the saved page does not hold it.
+const FORMAT = "hologram.names.format";
+const formatNow = () => { try { const kept = localStorage.getItem(FORMAT); return FORMATS.includes(kept) ? kept : "front"; } catch { return "front"; } };
+const setFormat = (format) => { try { localStorage.setItem(FORMAT, format); } catch { /* not kept */ } };
 async function showFront(kappa, record, { started = performance.now(), aside = "", again = true, read = 0, replace = false } = {}) {
   const mine = ++front;
   // Every part's bytes are asked of the store at once: nothing here waits on the network. The store hashes what it
@@ -211,7 +215,8 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   const paint = () => {
     if (mine !== front) return;
     const checked = $("front").querySelector(".p-checked") !== null;
-    const { element, parts, linked } = pageElement(record, blocks, { onEdit: () => editFront(record), onAsk: enter, onOpen: follows, status, kappa });
+    const { element, parts, linked } = pageElement(record, blocks, { onEdit: () => editFront(record), onAsk: enter, onOpen: follows, onFormat: (next) => { setFormat(next); paint(); }, format: formatNow(), status, kappa });
+    state.format = formatNow();
     state.linked = linked;
     addressThings(linked, element, state);
     element.append(observedElement(trace));

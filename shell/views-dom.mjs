@@ -240,7 +240,43 @@ function latest(item) {
  * bytes } with data null for a part this device does not hold. Returns { element, parts } where parts says, per
  * part, whether it was held and shown. `onEdit` and `status` fill the bar's control and the foot's line.
  */
-export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpen = null, status = "", kappa = "" } = {}) {
+/** The formats one page can be shown in: the same parts and the same bytes, arranged another way. */
+export const FORMATS = Object.freeze(["front", "stream", "media"]);
+const FORMAT_NAMES = { front: "Front", stream: "Stream", media: "Media" };
+
+/** One item of the stream: when, from where, what, and its picture or sound when it has one. */
+function drop(item) {
+  const node = el("article", "p-drop");
+  const when = Date.parse(item.time);
+  if (Number.isFinite(when) && Date.now() - when < 3600000) node.classList.add("p-fresh");
+  const meta = el("p", "p-kicker");
+  const time = ago(item.time);
+  if (time) meta.append(el("span", "p-time", time));
+  if (item.source) meta.append(el("span", "", item.source));
+  const text = el("div", "p-drop-text");
+  text.append(meta, headline(item, "h3"));
+  if (item.summary) text.append(el("p", "p-sum", item.summary));
+  const player = listen(item);
+  if (player) text.append(player);
+  node.append(text);
+  const img = picture(item.image, item.title);
+  if (img) { img.className = "p-drop-photo"; img.addEventListener("error", () => img.remove()); node.append(img); }
+  return node;
+}
+
+/** One item of the media wall: its picture at the picture's own shape, with its name and source over the foot. */
+function brick(item) {
+  const node = el("figure", "p-brick");
+  const img = picture(item.image, item.title);
+  img.addEventListener("error", () => node.remove());
+  const caption = el("figcaption");
+  caption.append(headline(item, "h3"));
+  if (item.source) caption.append(el("p", "p-kicker", item.source));
+  node.append(img, caption);
+  return node;
+}
+
+export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpen = null, onFormat = null, format = "front", status = "", kappa = "" } = {}) {
   opening = onOpen;
   const page = el("div", "p");
   const bar = el("header", "p-bar");
@@ -252,6 +288,14 @@ export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpe
   checked.addEventListener("click", () => { page.classList.toggle("p-checked"); checked.setAttribute("aria-pressed", String(page.classList.contains("p-checked"))); });
   // A page with a source that carries posts as of now says so: it is asked again while it is in front.
   if (blocks.some((block) => sourceOf(block.part.name)?.live)) { const live = el("span", "p-live", "Live"); live.title = "Sources that change are asked again each minute while this page is in front"; tools.prepend(live); }
+  // The same page in another format: the front page, one stream of everything newest first, or a wall of its media.
+  if (onFormat) {
+    const pick = el("span", "p-formats");
+    pick.setAttribute("role", "group");
+    pick.setAttribute("aria-label", "Format");
+    for (const one of FORMATS) { const button = el("button", "", FORMAT_NAMES[one]); button.type = "button"; button.setAttribute("aria-pressed", String(one === format)); button.addEventListener("click", () => onFormat(one)); pick.append(button); }
+    tools.append(pick);
+  }
   tools.append(checked);
   if (onEdit) { const edit = el("button", "", "Edit"); edit.type = "button"; edit.addEventListener("click", onEdit); tools.append(edit); }
   bar.append(nav);
@@ -319,6 +363,29 @@ export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpe
   });
   const cols = el("div", "p-cols");
   cols.append(main, rail);
+  if (format === "stream" || format === "media") {
+    page.classList.add(`p-as-${format}`);
+    const every = feeds.flatMap((feed) => feed?.items ?? []);
+    // What is not a list of things (a table of facts) keeps its place at the side; the lists become one.
+    for (const section of [...rail.children]) if (feeds[Number(section.id.slice(2)) - 1]) section.remove();
+    strip.replaceChildren();
+    nav.replaceChildren();
+    if (format === "stream") {
+      // One stream: every thing from every source, the newest first; things that state no time come after, in the order their sources gave them.
+      const timed = every.filter((item) => Number.isFinite(Date.parse(item.time))).sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+      const river = el("div", "p-river");
+      for (const item of [...timed, ...every.filter((item) => !Number.isFinite(Date.parse(item.time)))]) river.append(drop(item));
+      main.replaceChildren(river);
+    } else {
+      const wall = el("div", "p-wall");
+      for (const item of every.filter((item) => shown(item.image))) wall.append(brick(item));
+      const sounds = every.filter((item) => listen(item));
+      const heard = el("ol", "p-latest p-heard");
+      for (const item of sounds) heard.append(latest(item));
+      const rest = every.length - wall.children.length - sounds.filter((item) => !shown(item.image)).length;
+      main.replaceChildren(wall, ...(sounds.length ? [label("Sound"), heard] : []), ...(rest > 0 ? [el("p", "p-kicker", `${rest} more things here have no picture or sound: they are in the Front and Stream formats.`)] : []));
+    }
+  }
   const foot = el("footer", "p-foot", status);
   // The same page for an agent: schema.org JSON-LD, each part by its name and the κ of its bytes (an RFC 6920 ni:
   // address needs SHA-256, which the binding holds; here the κ is given as the identifier it is).

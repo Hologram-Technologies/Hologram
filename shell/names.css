@@ -164,3 +164,31 @@ body.page-mode main { display: none; }
 /* The record of what a page observed: a plain table, small, under "Checked". */
 .p-observed table { width: 100%; margin: .5rem 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .p-observed td { padding: 2px 10px 2px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22rem; }
+
+/* The format control: three plain words, the chosen one marked. */
+.p-formats { display: inline-flex; margin-right: 10px; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.p-formats button { border: 0; border-radius: 0; background: none; padding: 4px 11px; font: inherit; font-size: 12px; color: inherit; opacity: .65; cursor: pointer; }
+.p-formats button[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }
+/* Stream: one column of everything, newest first. */
+.p-as-stream .p-main { max-width: 46rem; }
+.p-drop { display: flex; gap: 18px; align-items: flex-start; padding: 16px 0; border-bottom: 1px solid var(--border); animation: p-arrive .35s ease-out both; }
+.p-drop-text { flex: 1; min-width: 0; }
+.p-drop .p-kicker { display: flex; gap: 10px; margin: 0 0 4px; }
+.p-drop .p-head { margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.p-drop .p-sum { margin: 6px 0 0; }
+.p-drop-photo { width: 128px; height: 96px; object-fit: cover; border-radius: 4px; flex: none; }
+.p-fresh .p-time { color: #e5484d; }
+@keyframes p-arrive { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .p-drop { animation: none; } }
+/* Media: a wall of pictures at their own shapes, then what can be heard. */
+.p-wall { columns: 3 14rem; column-gap: 12px; }
+.p-brick { position: relative; margin: 0 0 12px; break-inside: avoid; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, currentColor 8%, transparent); }
+.p-brick img { display: block; width: 100%; height: auto; }
+.p-brick figcaption { position: absolute; inset: auto 0 0 0; padding: 28px 12px 10px; background: linear-gradient(transparent, rgba(0, 0, 0, .78)); color: #fff; }
+.p-brick .p-head { margin: 0; font-size: .92rem; line-height: 1.2; }
+.p-brick .p-head a { color: inherit; }
+.p-brick .p-kicker { margin: 2px 0 0; color: rgba(255, 255, 255, .75); }
+.p-heard { columns: 2 18rem; column-gap: 24px; padding: 0; }
+.p-heard .p-item { break-inside: avoid; }
+@media (max-width: 640px) { .p-drop-photo { width: 84px; height: 64px; } .p-formats button { padding: 4px 8px; } }
+.p-brick .p-head { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
