@@ -308,3 +308,51 @@ test("through the IDE's calls: share state for the status item, and a project ho
   assert.equal(vfs[1].fs.exists("/workspace/built"), false);
   stop();
 });
+
+// Step 2c's handoff (devices.mjs): a window's model state moves from one of the person's devices to another and back,
+// the same by κ at each end; the relay carries the small signed note, never the state once a direct path is open.
+test("a window moves to the person's other device and back with its state equal by κ, over the direct path and over the relay", async () => {
+  const { windowLinks, stateLabel } = await import("../devices.mjs");
+  for (const RTC of [loop(), null]) {
+    const { sync, stores, stop } = devices({ RTC });
+    await sync[0].start(); await sync[1].start();
+    assert.ok(await until(() => sync.every((s) => s.peers().some((p) => p.path === (RTC ? "direct" : "relay")))));
+    const links = sync.map((s, i) => windowLinks({ identity: ids[i], verify: ids[i].verify, origin: ORIGIN, store: stores[i], sync: s }));
+    const [desktop, phone] = ids.map((id) => id.account().key);
+    const state = { file: "/workspace/app/src/Main.lex.tex", cursor: { line: 42, column: 7 }, scroll: 1280, open: ["Main.lex.tex", "prism.toml"], note: "é ✓ 漢" };
+    const away = await links[0].send({ app: "editor", title: "Main.lex.tex", state, to: phone });
+    assert.equal(away.state, stateLabel(state));
+    assert.ok(await until(() => links[1].list().length === 1), "the phone heard of the window");
+    assert.equal(links[0].list().length, 0, "the device a window left does not list it");
+    const there = await links[1].open(links[1].list()[0].label);
+    assert.equal(there.via, RTC ? "direct" : "relay");
+    assert.deepEqual([there.app, there.title, there.label], ["editor", "Main.lex.tex", away.state]);
+    assert.deepEqual(there.state, state);
+    // Worked on there, then sent back: what returns is the state the phone sent, by its κ, and nothing else.
+    const changed = { ...there.state, cursor: { line: 43, column: 1 } };
+    const back = await links[1].send({ app: there.app, title: there.title, state: changed, to: desktop });
+    assert.ok(await until(() => links[0].list().length === 1), "the desktop heard of it coming back");
+    const home = await links[0].open(links[0].list()[0].label);
+    assert.equal(home.label, back.state);
+    assert.equal(stateLabel(home.state), stateLabel(changed));
+    assert.notEqual(home.label, away.state);
+    stop();
+  }
+});
+
+test("a window sent to another device is not listed or opened here, and what is not a window, or not an app's, is refused by name", async () => {
+  const { windowLinks } = await import("../devices.mjs");
+  const { sync, stores, stop } = devices({ RTC: loop() });
+  await sync[0].start(); await sync[1].start();
+  assert.ok(await direct(sync));
+  const links = sync.map((s, i) => windowLinks({ identity: ids[i], verify: ids[i].verify, origin: ORIGIN, store: stores[i], sync: s }));
+  const enc = new TextEncoder();
+  // Sent to a device that is not this one: the phone does not list it, and cannot open it.
+  const elsewhere = await links[0].send({ app: "editor", state: { a: 1 }, to: "not-this-device" });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(links[1].list().length, 0);
+  await assert.rejects(links[1].open(elsewhere.label), { code: "window.missing" });
+  await assert.rejects(links[1].open(labelOf(enc.encode("not a window"))), { code: "window.missing" });
+  await assert.rejects(links[0].send({ app: "Not An App", state: {} }), { code: "window.app" });
+  stop();
+});
