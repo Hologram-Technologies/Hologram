@@ -132,8 +132,9 @@ const PROBE: &str = r#"(() => {
       const refused = await b.open({ id: "probe-file", url: "file:///" }).then(() => false, (e) => e.code);
       let snap = null;
       for (let i = 0; i < 80; i++) { await new Promise((d) => setTimeout(d, 250)); snap = await b.snapshot({ id: "probe" }).catch((e) => ({ error: e.code + " " + e.message })); if (snap?.yaml && snap.yaml.includes("[ref=e1]")) break; }
+      const clicked = snap?.yaml?.includes("[ref=e1]") ? await b.act({ id: "probe", ref: "e1", act: "click" }).then((r) => r.ok === true || r.code, (e) => e.code) : null;
       const lines = snap?.yaml ? snap.yaml.split(String.fromCharCode(10)) : [];
-      return { url: snap?.url, title: snap?.title, lines: lines.length, refs: lines.filter((l) => l.includes("[ref=e")).length, error: snap?.error, refused, events: [...new Set(events)] };
+      return { url: snap?.url, title: snap?.title, lines: lines.length, refs: lines.filter((l) => l.includes("[ref=e")).length, error: snap?.error, refused, clicked, events: [...new Set(events)] };
     } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
   };
   const look = () => {

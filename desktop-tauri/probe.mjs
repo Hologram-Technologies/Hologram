@@ -44,6 +44,7 @@ if (browse) {
   if (b.error) { console.error(`the Browser: ${b.error}`); process.exit(1); }
   if (!(b.refs > 0)) { console.error(`the Browser opened ${b.url ?? browse} but Q read no element to act on`); process.exit(1); }
   if (b.refused !== "browser.refuse") { console.error(`the Browser was not refused a file: page (${b.refused})`); process.exit(1); }
-  console.log(`the Browser opened ${b.url}, "${b.title}": ${b.lines} lines, ${b.refs} refs; a file: page refused`);
+  if (b.clicked !== true) { console.error(`Q's click on e1 was not done: ${b.clicked}`); process.exit(1); }
+  console.log(`the Browser opened ${b.url}, "${b.title}": ${b.lines} lines, ${b.refs} refs; a file: page refused; Q clicked e1`);
 }
 process.exit(0);
