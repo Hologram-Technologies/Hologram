@@ -35,7 +35,7 @@ pub const COMMANDS: &[&str] = &[
 type Done = Result<Value, Failure>;
 
 /// The backend that sleeps and wakes machines here: a snapshot carries its name, and wakes only on the same one.
-const BACKEND: &str = if cfg!(all(target_os = "linux", target_arch = "x86_64")) { "kvm" } else if cfg!(windows) { "whp" } else { "none" };
+const BACKEND: &str = if cfg!(all(target_os = "linux", target_arch = "x86_64")) { "kvm" } else if cfg!(all(windows, target_arch = "x86_64")) { "whp" } else { "none" };
 
 /// What the core keeps of a machine between starts: its base κ, its last sleep's κ, and the backend that slept it.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -145,9 +145,9 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     let snapshot = wake_from(&record, text(body, "snapshot"), BACKEND)?;
     let dir = folder(app)?;
     // A base the release publishes is opened as the one this app's import made of it (machine_prepare).
-    #[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+    #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
     let opened = crate::machine_base::local_of(&dir, &record.base).unwrap_or_else(|| record.base.clone());
-    #[cfg(not(any(all(target_os = "linux", target_arch = "x86_64"), windows)))]
+    #[cfg(not(all(any(target_os = "linux", windows), target_arch = "x86_64")))]
     let opened = record.base.clone();
     let size = match (number(body, "width"), number(body, "height")) {
         (Some(w), Some(h)) => Some((w as u32, h as u32)),
@@ -230,7 +230,7 @@ pub async fn machine_prepare<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>
     prepare(app, body).await
 }
 
-#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 async fn prepare<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
     let m = crate::machine_base::manifest(body.get("manifest").unwrap_or(&Value::Null))?;
     let dir = folder(&app)?;
@@ -246,7 +246,7 @@ async fn prepare<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
     .map_err(|e| fail("machine.failed", e.to_string()))?
 }
 
-#[cfg(not(any(all(target_os = "linux", target_arch = "x86_64"), windows)))]
+#[cfg(not(all(any(target_os = "linux", windows), target_arch = "x86_64")))]
 async fn prepare<R: Runtime>(_app: AppHandle<R>, _body: Value) -> Done {
     Err(fail("machine.failed", "hologram-hv has no engine on this computer"))
 }
@@ -398,7 +398,7 @@ pub struct Settings {
     pub allow: Vec<String>,
 }
 
-#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod engine {
     use std::time::Duration;
 
@@ -576,7 +576,7 @@ mod engine {
     }
 }
 
-#[cfg(not(any(all(target_os = "linux", target_arch = "x86_64"), windows)))]
+#[cfg(not(all(any(target_os = "linux", windows), target_arch = "x86_64")))]
 mod engine {
     use serde_json::Value;
 

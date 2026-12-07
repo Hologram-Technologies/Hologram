@@ -37,7 +37,7 @@ mod cdp;
 mod links;
 #[cfg(desktop)]
 mod machine;
-#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod machine_base;
 mod release;
 mod window_model;

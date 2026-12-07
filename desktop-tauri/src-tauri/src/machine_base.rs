@@ -215,7 +215,7 @@ fn get(url: &str) -> Result<impl Read, Failure> {
 
 /// Makes the published base `m` ready in `dir` (the machines folder) and gives { base, local, fresh }: `local` is the
 /// base this app's import made, which a wake by `base` opens. Already ready, it answers at once.
-#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, Failure> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let store = dir.join("store");
@@ -274,7 +274,7 @@ pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, F
     Ok(json!({ "base": m.base, "local": local, "fresh": true }))
 }
 
-#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 fn label(s: &str) -> Result<hologram_hv::Snapshot, Failure> {
     hologram_hv::Snapshot::from_bytes(s.as_bytes()).map_err(|_| refused(format!("{s} is not a κ")))
 }
