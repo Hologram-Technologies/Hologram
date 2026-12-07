@@ -3,7 +3,7 @@
   "files": [
     {
       "path": "bootstrap/frame-sync.mjs",
-      "sha256": "863a7c999eaa2410bc1774fabba5c6532fdab327e59949341add5a5822d7cea6"
+      "sha256": "10d9b06c9774698167384859c27bcb00df91d69e2937eedfdfca4e7b61658981"
     },
     {
       "path": "bootstrap/icons.py",
