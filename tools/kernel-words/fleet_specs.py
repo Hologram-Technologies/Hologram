@@ -158,5 +158,35 @@ spec("share", "HK-996", "Whether a workload leaves for another holder",
   ("other recipe used yes", "share")],
  "A workload goes to the person's own devices always, and to another person only with the person's approval and only as a recipe or as a snapshot of a machine built unattended from public images; memory of a machine a person used never goes to another person, approved or not")
 
+# HK-997 join
+spec("join", "HK-997", "Whether a machine joins a cluster",
+ "decide, before a machine is made a node of a cluster, whether it may take the place and the role asked for",
+ [("owner", ["same", "other"], "whether the machine and the cluster are the same person's"),
+  ("image", ["node", "other"], "what the machine was started from: the pinned node image, or anything else"),
+  ("seat", ["free", "taken", "none"], "the place asked for on the cluster's link: free; held by another machine; or not a place the link has"),
+  ("role", ["server", "agent"], "what the machine would be: the cluster's server, or a node that runs its workloads"),
+  ("cluster", ["new", "formed"], "whether the cluster has its server yet")],
+ ["join", "owner", "image", "seat", "role"],
+ [([("owner", "other")], "owner", "a cluster holds only its own person's machines"),
+  ([("image", "other")], "image", "a node is a machine started from the pinned node image"),
+  ([("seat", "taken")], "seat", "two machines never share a place on the link"),
+  ([("seat", "none")], "seat", "a link has only the places the engine gives it"),
+  ([("role", "server"), ("cluster", "formed")], "role", "a cluster has one server"),
+  ([("role", "agent"), ("cluster", "new")], "role", "a node joins a server that exists")],
+ "join", "the person's own machine, from the node image, at a free place, as the first server or as a node of a formed cluster",
+ [("never", [("owner", "other")], "join", "no machine of another person"),
+  ("never", [("image", "other")], "join", "no machine started from anything but the node image"),
+  ("never", [("seat", "taken")], "join", "no machine at a place another holds"),
+  ("never", [("seat", "none")], "join", "no machine at a place the link does not have"),
+  ("never", [("role", "server"), ("cluster", "formed")], "join", "no second server"),
+  ("never", [("role", "agent"), ("cluster", "new")], "join", "no node before the server"),
+  ("always", [("owner", "same"), ("image", "node"), ("seat", "free"), ("role", "server"), ("cluster", "new")], "join", "the first server of the person's own cluster always joins"),
+  ("always", [("owner", "same"), ("image", "node"), ("seat", "free"), ("role", "agent"), ("cluster", "formed")], "join", "a node for a formed cluster always joins"),
+  ("always", [("owner", "other")], "owner", "another person's machine is refused as such, whatever else is wrong")],
+ [("same node free server new", "join"), ("same node free agent formed", "join"), ("other node free agent formed", "owner"),
+  ("same other free agent formed", "image"), ("same node taken agent formed", "seat"), ("same node none agent formed", "seat"),
+  ("same node free server formed", "role"), ("same node free agent new", "role"), ("other other taken server formed", "owner")],
+ "A machine joins a cluster only when both are the same person's, it was started from the pinned node image, and the place it asks for on the cluster's link is free: as the server only when the cluster has none, and as a node only when the cluster has its server.")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

@@ -1,0 +1,148 @@
+// The agent's machine and cluster tools (docs/COMPUTE-KUBERNETES-PHASE-B.md): rows for agent-tools.mjs, each with its
+// effect class, so the agent kernel's tool word decides every call as it does any other tool's.
+//
+// A tool that only reads is class "read". One that starts, stops or changes a machine or a cluster is class
+// "network": a machine has a network of its own, so nothing less than a network grant may make or change one, and a
+// caller with a read or a write grant is refused by the tool word, by name.
+//
+// Nothing here runs a machine. `machines` is the host's driver, given by whoever can run one (Hologram's desktop
+// app, through its machine plugin); where there is none every tool answers `machines.none`. The driver is:
+//   list()                         -> [{ id, state, kind }]
+//   create({ kind: "node", seat }) -> { id, owner, image }   a machine from the pinned node image, on the cluster's
+//                                                           link at `seat`; `image` is the sha256 of its disk
+//   run(id, command, { stdin })    -> { status, out }       a command in the machine, through its agent
+//   remove(id)                     -> true
+//   node()                         -> { owner, image }      the person, and the pinned node image's sha256
+//   record() / keep(record)        the cluster record (cluster.mjs), or null; kept across sessions
+//   token()                        the cluster's token: a secret the driver makes and keeps, never returned by a tool
+// Before a machine becomes a node the fleet kernel's `join` word is asked (cluster.mjs); before a manifest is applied
+// its `workload` word is asked of every container (fleet.mjs). A refusal is the kernel's, by name.
+import { clusterOf, freeSeat, join, leave, nodeCommand, serverOf } from "./cluster.mjs";
+import { workloadLabels } from "./fleet.mjs";
+
+const str = (description) => ({ type: "string", description });
+const obj = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
+
+/** name -> { effect, description, schema }, as agent-tools.mjs's TOOLS. */
+export const MACHINE_TOOLS = Object.freeze({
+  "machine.list": { effect: "read", description: "List the person's Linux machines: each one's id, state and kind.", schema: obj({}, []) },
+  "cluster.status": { effect: "read", description: "The person's Kubernetes cluster: its nodes as recorded, and what the cluster itself reports (kubectl get nodes).", schema: obj({}, []) },
+  "cluster.pods": { effect: "read", description: "The cluster's Pods (kubectl get pods), in one namespace or all.", schema: obj({ namespace: str("a namespace; leave out for all") }, []) },
+  "cluster.create": { effect: "network", description: "Form a Kubernetes cluster (upstream k3s) of the person's own machines: one server and the rest nodes, each a machine started from the pinned node image, all on one link. At most 32 nodes.", schema: obj({ nodes: { type: "integer", minimum: 1, maximum: 32, description: "how many nodes, the server included" } }) },
+  "cluster.add": { effect: "network", description: "Add one node to the cluster: a new machine from the pinned node image, at the lowest free seat.", schema: obj({}, []) },
+  "cluster.remove": { effect: "network", description: "Remove a node from the cluster and its machine: a node that was lost, or one no longer wanted. The server is removed last.", schema: obj({ seat: { type: "integer", minimum: 1, maximum: 32, description: "the node's seat, as cluster.status gives it" } }) },
+  "cluster.apply": { effect: "network", description: "Apply a Kubernetes manifest to the cluster (kubectl apply), given as JSON: one resource or a List. Kinds: Namespace, ConfigMap, Service, PersistentVolumeClaim, Pod, Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob. A container that asks to run privileged, to use the node's disk or namespaces, or to add capabilities is refused.", schema: obj({ manifest: { type: "object", description: "the resource, or a List of resources, as Kubernetes JSON" } }) },
+});
+
+const refuse = (error, message, extra = {}) => ({ error, message, ...extra });
+const NAME = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/;
+/** Where each kind keeps its Pod's spec; a kind not listed here is not applied. */
+const POD_SPEC = Object.freeze({
+  Namespace: null, ConfigMap: null, Service: null, PersistentVolumeClaim: null,
+  Pod: (r) => r.spec,
+  Deployment: (r) => r.spec?.template?.spec, ReplicaSet: (r) => r.spec?.template?.spec, StatefulSet: (r) => r.spec?.template?.spec,
+  DaemonSet: (r) => r.spec?.template?.spec, Job: (r) => r.spec?.template?.spec,
+  CronJob: (r) => r.spec?.jobTemplate?.spec?.template?.spec,
+});
+
+/** The resources of a manifest: itself, or a List's items. Null when it is neither. */
+function resourcesOf(manifest) {
+  const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!object(manifest)) return null;
+  const all = manifest.kind === "List" ? manifest.items : [manifest];
+  return Array.isArray(all) && all.length > 0 && all.length <= 64 && all.every(object) ? all : null;
+}
+
+/**
+ * The machine tools over a driver. `fleet` is fleetKernel(kernels). `run(name, input)` gives the tool's result; a
+ * result with `error` is a refusal or a failure, named.
+ */
+export function machineTools({ fleet, machines = null }) {
+  const none = () => refuse("machines.none", "there is no machine here: machines run in Hologram's desktop app, on this device's own hypervisor");
+  const kubectl = async (record, command, stdin) => {
+    const server = serverOf(record);
+    if (!server) return refuse("cluster.none", "there is no cluster yet: form one with cluster.create");
+    const out = await machines.run(server.id, command, stdin === undefined ? {} : { stdin });
+    return out.status === 0 ? { out: String(out.out) } : refuse("cluster.kubectl", String(out.out).slice(0, 2000), { status: out.status });
+  };
+  /** One more node: the kernel's yes, then the machine, then the node image's own join. */
+  async function addNode(record, role) {
+    const seat = freeSeat(record) ?? 33;
+    const { owner, image } = await machines.node();
+    // Asked before the machine exists, so a refusal makes nothing.
+    await join(fleet, record, { id: `seat-${seat}`, owner, image, role, seat });
+    const made = await machines.create({ kind: "node", seat });
+    const next = await join(fleet, record, { id: made.id, owner: made.owner, image: made.image, role, seat });
+    await machines.keep(next);
+    const started = await machines.run(made.id, nodeCommand(next, seat, await machines.token()).command, {});
+    if (started.status !== 0) return { record: next, failed: refuse("cluster.node", `node-${seat} did not start: ${String(started.out).slice(0, 500)}`, { seat }) };
+    return { record: next };
+  }
+
+  async function run(name, input = {}) {
+    if (!MACHINE_TOOLS[name]) return refuse("unknown", `${name} is not a machine tool`);
+    if (!machines) return none();
+    try {
+      if (name === "machine.list") return (await machines.list()).map(({ id, state, kind }) => ({ id, state, kind }));
+      const record = await machines.record();
+      if (name === "cluster.status") {
+        if (!record) return refuse("cluster.none", "there is no cluster yet: form one with cluster.create");
+        const reported = await kubectl(record, "kubectl get nodes -o wide");
+        return { nodes: record.nodes.map(({ seat, role, name: node, address }) => ({ seat, role, name: node, address })), reported: reported.out ?? reported };
+      }
+      if (name === "cluster.pods") {
+        if (!record) return refuse("cluster.none", "there is no cluster yet: form one with cluster.create");
+        if (input.namespace !== undefined && !NAME.test(String(input.namespace))) return refuse("cluster.namespace", "a namespace is lower-case letters, digits and hyphens");
+        return kubectl(record, input.namespace === undefined ? "kubectl get pods -A -o wide" : `kubectl get pods -n ${input.namespace} -o wide`);
+      }
+      if (name === "cluster.create") {
+        if (record && record.nodes.length > 0) return refuse("cluster.exists", "the person has a cluster: add nodes with cluster.add, or remove its nodes first");
+        const n = input.nodes;
+        if (!Number.isSafeInteger(n) || n < 1 || n > 32) return refuse("cluster.nodes", "a cluster has 1 to 32 nodes");
+        const { owner, image } = await machines.node();
+        let now = clusterOf({ owner, image });
+        for (let i = 0; i < n; i++) {
+          const step = await addNode(now, i === 0 ? "server" : "agent");
+          now = step.record;
+          if (step.failed) return step.failed;
+        }
+        return { nodes: now.nodes.map(({ seat, role, name: node, address }) => ({ seat, role, name: node, address })) };
+      }
+      if (!record || !serverOf(record)) return refuse("cluster.none", "there is no cluster yet: form one with cluster.create");
+      if (name === "cluster.add") {
+        const step = await addNode(record, "agent");
+        return step.failed ?? { added: step.record.nodes.at(-1).name, seat: step.record.nodes.at(-1).seat };
+      }
+      if (name === "cluster.remove") {
+        const node = record.nodes.find((x) => x.seat === input.seat);
+        if (!node) return refuse("cluster.node", `no node holds seat ${input.seat}`);
+        const next = leave(record, node.seat);
+        // The cluster forgets the node first (its Pods are then rescheduled by Kubernetes), then the machine goes.
+        if (node.role !== "server") await kubectl(record, `kubectl delete node ${node.name} --ignore-not-found`);
+        await machines.remove(node.id);
+        await machines.keep(next);
+        return { removed: node.name, seat: node.seat };
+      }
+      if (name === "cluster.apply") {
+        const all = resourcesOf(input.manifest);
+        if (!all) return refuse("cluster.manifest", "a manifest is one Kubernetes resource as JSON, or a List of up to 64");
+        for (const r of all) {
+          if (!Object.hasOwn(POD_SPEC, r.kind)) return refuse("cluster.kind", `${String(r.kind).slice(0, 60)} is not a kind these tools apply`);
+          const pod = POD_SPEC[r.kind]?.(r);
+          if (POD_SPEC[r.kind] === null) continue;
+          const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+          if (!object(pod)) return refuse("cluster.manifest", `this ${r.kind} has no Pod spec`);
+          const lists = [pod.containers, pod.initContainers ?? [], pod.ephemeralContainers ?? []];
+          if (!lists.every(Array.isArray) || pod.containers.length === 0) return refuse("cluster.manifest", `this ${r.kind} has no containers`);
+          for (const c of lists.flat()) await fleet.demand("workload", workloadLabels(pod, c, "none"));
+        }
+        return kubectl(record, "kubectl apply -f -", JSON.stringify(input.manifest));
+      }
+      return refuse("unknown", `${name} is not a machine tool`);
+    } catch (e) {
+      if (typeof e?.code === "string" && (e.code.startsWith("fleet.") || e.code.startsWith("cluster."))) return refuse(e.code, e.message, e.answer ? { answer: e.answer } : {});
+      throw e;
+    }
+  }
+  return Object.freeze({ run });
+}

@@ -1,0 +1,119 @@
+# Compute and Kubernetes, Phase B: what was measured and built
+
+Status: Phase B open, 2026-12-07. Two of its four exit tests are met, one in part, and two are not built. The plan
+is `docs/prompts/COMPUTE-KUBERNETES-PLAN.md`; Phase A's record is `docs/COMPUTE-KUBERNETES-PHASE-A.md`. Every
+number here was read from a run on real machines; nothing is estimated.
+
+| Exit test of Phase B | Result |
+|---|---|
+| Three nodes Ready; one killed; its Pods rescheduled; the times stated | **passed**: three nodes Ready in 25.8 s; a killed node's Pods running on the others 57.5 s later; a replacement node Ready in 11.5 s |
+| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **not built** (see "Not done") |
+| A volume's data survives its Pod moving nodes | **not built**: the engine has no second disk yet |
+| An MCP client with a network grant creates a machine, forms a cluster, applies a Deployment and reads its Pods; with a read grant every changing call is refused by name | **in part**: the tools, their classes and both halves pass over a stand-in driver; no host offers real machines to the tools yet |
+
+Two decisions of the owner changed this phase after the plan was written, both on 2026-12-07.
+
+- **The node image is Alpine.** Hologram's machines boot Alpine, so a node does too: Alpine 3.24, musl, OpenRC.
+  Phase A's numbers were measured on Debian 13 and stay labelled so. A workload that needs glibc runs here in a
+  container image that carries glibc; nothing here claims such a binary runs unchanged on the node itself.
+- **No emulator.** A machine runs on the device's own hypervisor, through Hologram's desktop app. Kubernetes in a
+  browser tab is no longer a target, and nothing in this phase was built for or measured in a tab. Phase A's missed
+  tab test is superseded, not met.
+
+## Measured: one Alpine node (2026-12-07)
+
+KVM under WSL2 on the development PC, 2 processors and 1024 MiB given to the machine, upstream k3s v1.37.3+k3s1
+(the same binary and air-gap images as Phase A, each used only with its SHA-256), Alpine 3.24.4 userspace on the
+pinned Debian 6.12.118 kernel (Alpine's own kernel is not built into this image yet).
+
+| Measured | Alpine 3.24 | Debian 13 (Phase A, lean profile, 1024 MB) |
+|---|---|---|
+| Cold boot to the engine's agent answering | 0.85 and 0.93 s (two boots) | not recorded |
+| k3s started to node Ready | 26.0 s | 12.4 s |
+| CoreDNS Ready (the last system Pod) | 33.6 s | 19.9 s |
+| A Deployment of two Pods Ready | 1.1 s | 1.2 s |
+| A Service answers by name from a Pod | yes | yes |
+| Memory in use with the cluster, a Deployment and a Service | 481 MiB | 643 MB |
+| Root tree before k3s runs | 391 MB | not recorded |
+| Sleep of the running cluster | 12.6 s, 1.17 GB written | in Phase A's record |
+
+The Alpine node took longer to Ready in this one run. It was not run again to find out why, so no cause is claimed.
+Podman 5.8.11 with crun is in the image; Phase A's Podman test was not run again on it.
+
+## Built: a link between machines (hologram-compute PR 207)
+
+Each machine is a process whose one network card ends in its own NAT, so two machines could not reach each other.
+The engine now gives a machine a seat on a link: `hv --link DIR --seat N`. Frames leave the card the machine
+already has, and the engine's model decides, frame by frame, whether one goes to the NAT as before, onto the wire,
+or nowhere. Three words and six theorems, proved by Lean's kernel and projected to Rust:
+
+- a machine with no seat sends every frame to the NAT and hears nothing;
+- a frame goes onto the wire only under the seat's own address, and never when it is for the gateway;
+- a machine hears only what is addressed to it, or an ARP question about the link's subnet;
+- a link has seats 1 to 32.
+
+The wire is one datagram socket per seat in a directory only the owner can write. A seat fixes its address
+(`52:54:00:4c:4b:<seat>`, and `10.0.3.<seat>` by convention), so a frame's destination names where it goes and
+nothing is learned. There is no new device and no change to a machine's layout: existing snapshots wake as before.
+Limits: Linux and macOS only; the wire is read at most every 2 ms.
+
+## Measured: three nodes, one killed, one replaced (2026-12-07)
+
+Four `hv` processes on one link, each 1024 MiB and 2 processors, all woken from the same snapshot of the Alpine node
+image. Node 1 is the k3s server; the others join it with `holo-node`. Flannel routes between nodes with no
+encapsulation (host-gw) over the link. The Deployment's Pods tolerate a lost node for 10 s; Kubernetes' own default
+is 300 s, which would add 290 s to the reschedule time below.
+
+| Measured | Result |
+|---|---|
+| Server node Ready, from its start | 13.7 s |
+| Three nodes Ready, from the server's start (all three started together) | 25.8 s |
+| A Deployment of six Pods Ready, two on each node | 1.7 s |
+| A Pod on node 2 reaches a Pod on node 3, and the Service by name | yes |
+| Node 3's machine killed (`kill -9`): node NotReady | 47.1 s |
+| Six Pods running on nodes 1 and 2, from the kill | 57.5 s |
+| The Service answers after the kill | yes |
+| A fourth machine started as the replacement: Ready as a node | 11.5 s |
+| Scaled to nine Pods | three on each of the three nodes |
+| Server node's memory at the end | 646 MiB of 967 |
+
+One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by default), not the link.
+
+## Built in this repository
+
+- `shell/machine/alpine-node/`: the node image's build (`build.sh`), k3s as an OpenRC service, and `holo-node`, the
+  one command that makes a machine a node: it takes the seat's address on a second interface over the one card,
+  and starts k3s as the server or as an agent of it. The build is not byte-reproducible (it installs Alpine's
+  packages as they are on the day), so no disk hash is pinned in `shell/machine/base.json`.
+- The fleet kernel's seventh word, `join` (HK-997): a machine joins a cluster only when both are the same person's,
+  it was started from the pinned node image, and its seat is free; as the server only when the cluster has none,
+  and as a node only when it has one. 51 of 51 theorems proved, 87 vectors.
+- `shell/cluster.mjs`: the cluster record, `join` (asks the word first), `leave` (a lost node's seat is free for
+  its replacement), and the node's start command. The cluster's token is a secret and is never in the record.
+- `shell/agent-machines.mjs`: seven tools as rows with effect classes, offered only where the host can run a
+  machine. Reading (`machine.list`, `cluster.status`, `cluster.pods`) is class read. Changing (`cluster.create`,
+  `cluster.add`, `cluster.remove`, `cluster.apply`) is class network, so the agent kernel's tool word refuses it
+  to a read or a write grant as `effectBeyondGrant`. `cluster.apply` asks the `workload` word of every container
+  first and applies only a fixed list of kinds.
+
+## Not done
+
+- **Autoscaling, node pools, Spot, a rolling upgrade.** Not designed and not built. They wait on the owner's word
+  on what may be published about them, asked in the session that did this work.
+- **Volumes.** The engine has no second disk, so there is no `attach` word and no volume test. It is one engine
+  change of its own: a new device slot, which changes a machine's layout and so needs care with existing snapshots.
+- **Several machines in one process.** Not built and not needed by anything here: each node is a process.
+- **Real machines behind the tools.** The tools run over a driver the host gives. No host gives one yet: the
+  desktop app's machine plugin and the Windows backend are open change requests of other sessions. Until they land
+  the MCP exit test is met only over a stand-in, and the tools are not in any MCP list.
+- **What a write grant covers for machines.** Not ruled. Every changing tool is class network until it is.
+- **Alpine's own kernel**, a pinned and reproducible Alpine node image, and Phase A's Podman and resume-by-κ tests
+  run again on Alpine.
+- **`profile`'s tab rule.** The word still names the tab's engine. It is shared with the Linux desktop work and is
+  left as it is here.
+
+## Trouble met
+
+- The engine's benchmark waits 80 s for a console login and a Bash workload that the Alpine node image does not
+  have. The machine itself is ready in under a second; the snapshot it takes is good.
+- BusyBox's `ip` has no brief output; only the test's own printing was affected.

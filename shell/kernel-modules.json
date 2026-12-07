@@ -923,7 +923,7 @@
   {
    "name": "fleet",
    "holo": "kernels/holospace-fleet-kernel.holo",
-   "blake3": "blake3:d0c4cc2b117fcf1a13d60e2a74850dd218898aa91abe1797b9dd248841057755",
+   "blake3": "blake3:6055a0af29e97ee60245d66ccc867dbfd78c362224ca04a77cb782fef63aa02f",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -938,8 +938,18 @@
     },
     {
      "name": "HolospaceFleet",
-     "kappa": "blake3:009fb6bd6c23f15e183c7f0b8cbec59577b4670a394d2b333db74f56db069a32",
-     "linked": "blake3:1f23b7fa1fe018917d594578f6aa42e50b311f5e05969189327694aa4e34e3aa"
+     "kappa": "blake3:ffd36899673030ebfa9aee1977ec34fb009f28ac65da88acb0ab50fe0e329f09",
+     "linked": "blake3:cf766bc568a08a8c6926f43c88d5ca3980370060553022f2c4d29405e72ccd22"
+    },
+    {
+     "name": "HolospaceJoin",
+     "kappa": "blake3:27d1d47ab2169a59c9deb0fa73517c044fd6fa3dc891d49f23c2d54040212a5f",
+     "linked": "blake3:9326601535bd452008cae13396aa8ed6262029b3e641e50aed66a4790b0bc9d8"
+    },
+    {
+     "name": "HolospaceJoinProofs",
+     "kappa": "blake3:1a71b07a836e684acd96dd2297ea9119182307ed5e502277b5c2de77a52c888e",
+     "linked": "blake3:3a32188e535e256e8b46f6d6921f2cacfa9e14feb6d71eaf61126d93d2f584f2"
     },
     {
      "name": "HolospaceOutbound",

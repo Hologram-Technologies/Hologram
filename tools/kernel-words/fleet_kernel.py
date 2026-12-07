@@ -8,13 +8,13 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["profile", "outbound", "quota", "pull", "workload", "share"]
+WORDS = ["profile", "outbound", "quota", "pull", "workload", "share", "join"]
 PREFIX = "PrismHolospaceFleetKernel"
 INVALID = "0x696e76616c6964"
 TITLE = "Holospace fleet kernel"
 DESC = ("decide what a holospace's machines and clusters may do: whether a machine of a requested type is admitted, where a "
         "machine's guest may connect, whether one more machine fits, where a container image is fetched from, whether a container is admitted, and "
-        "whether a workload leaves for another holder, one "
+        "whether a workload leaves for another holder, and whether a machine joins a cluster, one "
         "request and one answer each. The other kernels decide the rest.")
 
 def router(ks):
