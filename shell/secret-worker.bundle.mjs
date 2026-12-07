@@ -9470,6 +9470,8 @@ var WORDS = Object.freeze({
   outbound: "outbound",
   quota: "quota",
   pull: "pull",
+  workload: "workload",
+  share: "share",
   voice: "voice",
   turn: "turn",
   relay: "relay",

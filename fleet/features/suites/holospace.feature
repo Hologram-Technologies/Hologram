@@ -32,3 +32,17 @@ Feature: holospace
     When prism-code check proves its 9 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with pull are answered by the fleet kernel, by HolospacePull
+
+  @HK-995 @build
+  Scenario: A container is admitted by default only when it does not ask to run privileged, to mount the node's disk, to join the node's namespaces or to add capabilities; any of those is admitted only when the pinned node image ships that workload or the person granted it by name; each refusal names what was asked
+    Given the model in app/src/HolospaceWorkloadProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with workload are answered by the fleet kernel, by HolospaceWorkload
+
+  @HK-996 @build
+  Scenario: A workload goes to the person's own devices always, and to another person only with the person's approval and only as a recipe or as a snapshot of a machine built unattended from public images; memory of a machine a person used never goes to another person, approved or not
+    Given the model in app/src/HolospaceShareProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with share are answered by the fleet kernel, by HolospaceShare

@@ -14,10 +14,12 @@ export const FIELDS = Object.freeze({
   outbound: ["name", "address", "port", "transport"],
   quota: ["machines", "memory", "storage"],
   pull: ["registry", "digest", "mirror", "route"],
+  workload: ["privileged", "host", "capabilities", "grant"],
+  share: ["to", "holds", "origin", "grant"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -140,6 +142,57 @@ export function pullLabels(ref, { registries, mirrorHas, route }) {
     digest: image.digest ? "pinned" : "floating",
     mirror: image.digest && typeof mirrorHas === "function" && mirrorHas(image.digest) === true ? "has" : "lacks",
     route: how === "direct" || how === "extension" || how === "none" ? how : "?",
+  };
+}
+
+/** The capabilities containerd gives a container by default (its `defaultUnixCaps`); asking for any other is "added". */
+export const DEFAULT_CAPABILITIES = Object.freeze(["CHOWN", "DAC_OVERRIDE", "FSETID", "FOWNER", "MKNOD", "NET_RAW", "SETGID", "SETUID", "SETFCAP", "SETPCAP", "NET_BIND_SERVICE", "SYS_CHROOT", "KILL", "AUDIT_WRITE"]);
+
+/**
+ * workload's labels, for one container of a Pod. `pod` is the Pod's spec as the Kubernetes API gives it and
+ * `container` one entry of its containers, initContainers or ephemeralContainers; `grant` is "none", "system" (the
+ * pinned node image ships this workload) or "person" (the person granted it by name). Read, in the Pod's own
+ * fields: securityContext.privileged; hostNetwork, hostPID, hostIPC and hostPort; a hostPath volume the container
+ * mounts; securityContext.capabilities.add. A spec that is not an object, or a field of the wrong type, is "?".
+ */
+export function workloadLabels(pod, container, grant) {
+  const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const flag = (v) => v === undefined || v === null || typeof v === "boolean";
+  const list = (v) => v === undefined || v === null || Array.isArray(v);
+  const bad = { privileged: "?", host: "?", capabilities: "?", grant: "?" };
+  if (!object(pod) || !object(container)) return bad;
+  const sc = container.securityContext ?? {};
+  const caps = sc.capabilities ?? {};
+  if (!object(sc) || !object(caps) || !flag(sc.privileged) || !list(caps.add) || !list(pod.volumes) || !list(container.volumeMounts) || !list(container.ports)) return bad;
+  if (![pod.hostNetwork, pod.hostPID, pod.hostIPC].every(flag)) return bad;
+  const add = caps.add ?? [];
+  if (!add.every((c) => typeof c === "string")) return bad;
+  const volumes = pod.volumes ?? [];
+  const mounts = container.volumeMounts ?? [];
+  const ports = container.ports ?? [];
+  if (![...volumes, ...mounts, ...ports].every(object)) return bad;
+  const hostPaths = new Set(volumes.filter((v) => v.hostPath !== undefined && v.hostPath !== null).map((v) => v.name));
+  const namespace = pod.hostNetwork === true || pod.hostPID === true || pod.hostIPC === true || ports.some((p) => p.hostPort !== undefined && p.hostPort !== null && p.hostPort !== 0);
+  const plain = (c) => c.toUpperCase().replace(/^CAP_/, "");
+  return {
+    privileged: sc.privileged === true ? "yes" : "no",
+    host: namespace ? "namespace" : mounts.some((m) => hostPaths.has(m.name)) ? "path" : "none",
+    capabilities: add.every((c) => DEFAULT_CAPABILITIES.includes(plain(c))) ? "default" : "added",
+    grant: grant === "none" || grant === "system" || grant === "person" ? grant : "?",
+  };
+}
+
+/**
+ * share's labels. `what` is { to: "self" | "other", holds: "recipe" | "memory", origin: "clean" | "used", approved }.
+ * `origin` is "clean" only when the caller recorded, at the snapshot, that the machine was built unattended from
+ * public images with no Secret and no input from a person; a missing or unknown origin is "used", the safe side.
+ */
+export function shareLabels(what) {
+  return {
+    to: what?.to === "self" || what?.to === "other" ? what.to : "?",
+    holds: what?.holds === "recipe" || what?.holds === "memory" ? what.holds : "?",
+    origin: what?.origin === "clean" ? "clean" : "used",
+    grant: what?.approved === true ? "yes" : "no",
   };
 }
 

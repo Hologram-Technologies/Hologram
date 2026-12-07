@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
-import { GO, addressClass, fleetKernel, imageReference, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels } from "../fleet.mjs";
+import { GO, addressClass, fleetKernel, imageReference, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
 
 const fleet = fleetKernel(kernels);
 const D = `sha256:${"ab".repeat(32)}`;
@@ -94,6 +94,46 @@ test("pull: only a listed registry, only by digest, the mirror first", async () 
   assert.equal(await fleet.ask("pull", pullLabels("not a ref", facts("direct"))), "invalid");
   assert.equal(await fleet.ask("pull", pullLabels(`nginx@${other}`, { registries, mirrorHas: has, route: () => "carrier-pigeon" })), "invalid");
   await assert.rejects(fleet.demand("pull", pullLabels("nginx:latest", facts("direct"))), (e) => e.code === "fleet.pull" && e.answer === "floating" && e.line === "pull listed floating lacks direct");
+});
+
+test("workload: nothing of the node without a grant, and each refusal names what was asked", async () => {
+  const plain = { name: "web", image: "nginx" };
+  const pod = { containers: [plain] };
+  assert.equal(await fleet.demand("workload", workloadLabels(pod, plain, "none")), "admit");
+  assert.equal(await fleet.demand("workload", workloadLabels(pod, { ...plain, securityContext: { privileged: false, capabilities: { add: ["NET_BIND_SERVICE", "cap_chown"], drop: ["ALL"] } } }, "none")), "admit");
+  assert.equal(await fleet.ask("workload", workloadLabels(pod, { ...plain, securityContext: { privileged: true } }, "none")), "privileged");
+  assert.equal(await fleet.ask("workload", workloadLabels({ ...pod, hostNetwork: true }, plain, "none")), "host");
+  assert.equal(await fleet.ask("workload", workloadLabels({ ...pod, hostPID: true }, plain, "none")), "host");
+  assert.equal(await fleet.ask("workload", workloadLabels({ ...pod, hostIPC: true }, plain, "none")), "host");
+  assert.equal(await fleet.ask("workload", workloadLabels(pod, { ...plain, ports: [{ containerPort: 80, hostPort: 80 }] }, "none")), "host");
+  const disk = { ...pod, volumes: [{ name: "d", hostPath: { path: "/var/lib" } }, { name: "e", emptyDir: {} }] };
+  assert.equal(await fleet.ask("workload", workloadLabels(disk, { ...plain, volumeMounts: [{ name: "d", mountPath: "/x" }] }, "none")), "host");
+  assert.equal(await fleet.demand("workload", workloadLabels(disk, { ...plain, volumeMounts: [{ name: "e", mountPath: "/x" }] }, "none")), "admit", "a hostPath volume another container mounts is not this container's");
+  assert.equal(await fleet.ask("workload", workloadLabels(pod, { ...plain, securityContext: { capabilities: { add: ["SYS_ADMIN"] } } }, "none")), "capabilities");
+  assert.equal(await fleet.ask("workload", workloadLabels(pod, { ...plain, securityContext: { capabilities: { add: ["CAP_NET_ADMIN"] } } }, "none")), "capabilities");
+  const all = { ...plain, securityContext: { privileged: true, capabilities: { add: ["SYS_ADMIN"] } }, volumeMounts: [{ name: "d", mountPath: "/x" }] };
+  assert.equal(await fleet.ask("workload", workloadLabels(disk, all, "none")), "privileged");
+  assert.equal(await fleet.demand("workload", workloadLabels(disk, all, "person")), "admit");
+  assert.equal(await fleet.demand("workload", workloadLabels(disk, all, "system")), "admit");
+  await assert.rejects(fleet.demand("workload", workloadLabels(disk, all, "none")), (e) => e.code === "fleet.workload" && e.answer === "privileged" && e.line === "workload yes path added none");
+  for (const [p, c, g] of [[null, plain, "none"], [pod, null, "none"], [pod, plain, "admin"], [pod, plain, undefined], [pod, { ...plain, securityContext: { privileged: "true" } }, "none"], [{ ...pod, hostNetwork: "yes" }, plain, "none"], [pod, { ...plain, securityContext: { capabilities: { add: "SYS_ADMIN" } } }, "none"], [pod, { ...plain, securityContext: { capabilities: { add: [7] } } }, "none"], [{ ...pod, volumes: {} }, plain, "none"], [[], plain, "none"]]) {
+    assert.equal(await fleet.ask("workload", workloadLabels(p, c, g)), "invalid", JSON.stringify([p, c, g]));
+  }
+});
+
+test("share: a person's own devices always; another person only a recipe or a clean snapshot, approved", async () => {
+  assert.equal(await fleet.demand("share", shareLabels({ to: "self", holds: "memory", origin: "used" })), "share");
+  assert.equal(await fleet.demand("share", shareLabels({ to: "self", holds: "recipe" })), "share");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", origin: "used", approved: true })), "private");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", approved: true })), "private", "an origin nobody recorded is used");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", origin: "spotless", approved: true })), "private");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", origin: "clean" })), "grant");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", origin: "clean", approved: "yes" })), "grant", "approval is true, nothing else");
+  assert.equal(await fleet.demand("share", shareLabels({ to: "other", holds: "memory", origin: "clean", approved: true })), "share");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "recipe", origin: "used" })), "grant");
+  assert.equal(await fleet.demand("share", shareLabels({ to: "other", holds: "recipe", origin: "used", approved: true })), "share");
+  for (const bad of [{ to: "everyone", holds: "memory" }, { to: "other", holds: "disk" }, {}, null]) assert.equal(await fleet.ask("share", shareLabels(bad)), "invalid", JSON.stringify(bad));
+  await assert.rejects(fleet.demand("share", shareLabels({ to: "other", holds: "memory", origin: "used", approved: true })), (e) => e.code === "fleet.share" && e.answer === "private");
 });
 
 test("a word that is not the fleet kernel's is refused, and every go answer is an outcome of its word", async () => {

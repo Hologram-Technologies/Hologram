@@ -110,5 +110,53 @@ spec("pull", "HK-994", "Where a container image is fetched from",
   ("listed pinned has none", "mirror")],
  "A container image is fetched only from a listed registry and only by its digest; from the mirror whenever the mirror holds those bytes, else from the registry directly, else through the person's extension, else refused by name; never from an unlisted registry and never by a tag alone")
 
+# HK-995 workload
+spec("workload", "HK-995", "Whether a workload's container is admitted",
+ "decide, before a container is created in a cluster, whether what its image and Pod ask of the node is allowed",
+ [("privileged", ["no", "yes"], "whether the container asks to run privileged"),
+  ("host", ["none", "path", "namespace"], "what of the node it asks for: nothing, a path of the node's disk, or the node's network, process or IPC namespace"),
+  ("capabilities", ["default", "added"], "whether it asks for Linux capabilities beyond the runtime's default set"),
+  ("grant", ["none", "system", "person"], "who allowed it more than the default: nobody; the pinned node image, for the workloads it ships; or the person, for this workload by name")],
+ ["admit", "privileged", "host", "capabilities"],
+ [([("privileged", "yes"), ("grant", "none")], "privileged", "no container runs privileged unless it was granted"),
+  ([("host", "path"), ("grant", "none")], "host", "no container mounts the node's disk unless it was granted"),
+  ([("host", "namespace"), ("grant", "none")], "host", "no container joins the node's namespaces unless it was granted"),
+  ([("capabilities", "added"), ("grant", "none")], "capabilities", "no container adds capabilities unless it was granted")],
+ "admit", "a container that asks for nothing beyond the default, or that was granted what it asks",
+ [("never", [("privileged", "yes"), ("grant", "none")], "admit", "no privileged container without a grant"),
+  ("never", [("host", "path"), ("grant", "none")], "admit", "no mount of the node's disk without a grant"),
+  ("never", [("host", "namespace"), ("grant", "none")], "admit", "no use of the node's namespaces without a grant"),
+  ("never", [("capabilities", "added"), ("grant", "none")], "admit", "no added capability without a grant"),
+  ("always", [("privileged", "no"), ("host", "none"), ("capabilities", "default")], "admit", "a container that asks for nothing beyond the default is always admitted"),
+  ("always", [("grant", "person")], "admit", "what the person granted by name is admitted"),
+  ("always", [("grant", "system")], "admit", "what the pinned node image ships is admitted"),
+  ("always", [("privileged", "yes"), ("grant", "none")], "privileged", "the refusal names privilege first, whatever else is asked")],
+ [("no none default none", "admit"), ("yes none default none", "privileged"), ("no path default none", "host"),
+  ("no namespace default none", "host"), ("no none added none", "capabilities"), ("yes path added none", "privileged"),
+  ("yes path added person", "admit"), ("no path default system", "admit")],
+ "A container is admitted by default only when it does not ask to run privileged, to mount the node's disk, to join the node's namespaces or to add capabilities; any of those is admitted only when the pinned node image ships that workload or the person granted it by name; each refusal names what was asked")
+
+# HK-996 share
+spec("share", "HK-996", "Whether a workload leaves for another holder",
+ "decide, before a workload's snapshot or recipe is sent, whether that holder may have it",
+ [("to", ["self", "other"], "who would hold it: another device of the same person, or another person"),
+  ("holds", ["recipe", "memory"], "what is sent: a recipe (image digests, file tree labels and manifests without Secret values), or a snapshot that holds memory"),
+  ("origin", ["clean", "used"], "the machine the snapshot was taken from: built unattended from public images with no secret and no input from a person, or anything else"),
+  ("grant", ["no", "yes"], "whether the person approved this share")],
+ ["share", "private", "grant"],
+ [([("to", "other"), ("holds", "memory"), ("origin", "used")], "private", "memory of a machine a person used never goes to another person"),
+  ([("to", "other"), ("grant", "no")], "grant", "nothing goes to another person without the person's approval")],
+ "share", "anything to the person's own devices, and to another person a recipe or a clean snapshot the person approved",
+ [("never", [("to", "other"), ("holds", "memory"), ("origin", "used")], "share", "no memory of a used machine to another person, approved or not"),
+  ("never", [("to", "other"), ("grant", "no")], "share", "nothing to another person without approval"),
+  ("always", [("to", "self")], "share", "a person's own devices always receive their workloads"),
+  ("always", [("to", "other"), ("holds", "recipe"), ("grant", "yes")], "share", "an approved recipe is always shared"),
+  ("always", [("to", "other"), ("holds", "memory"), ("origin", "clean"), ("grant", "yes")], "share", "an approved clean snapshot is always shared"),
+  ("always", [("to", "other"), ("holds", "memory"), ("origin", "used")], "private", "the refusal says private, whether or not it was approved")],
+ [("self memory used no", "share"), ("other memory used yes", "private"), ("other memory used no", "private"),
+  ("other memory clean no", "grant"), ("other memory clean yes", "share"), ("other recipe used no", "grant"),
+  ("other recipe used yes", "share")],
+ "A workload goes to the person's own devices always, and to another person only with the person's approval and only as a recipe or as a snapshot of a machine built unattended from public images; memory of a machine a person used never goes to another person, approved or not")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

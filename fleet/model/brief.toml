@@ -46,3 +46,31 @@ defect = "An image asked for by tag alone is fetched from a registry"
 file = "app/src/HolospacePull.lex.tex"
 find = "(if (pullRule2 request) then (pullAnswerFloating)"
 replace = "(if (pullRule2 request) then (pullAnswerRegistry)"
+
+[[defect]]
+guarantee = "HK-995"
+defect = "A privileged container is admitted with no grant"
+file = "app/src/HolospaceWorkload.lex.tex"
+find = "(if (workloadRule1 request) then (workloadAnswerPrivileged)"
+replace = "(if (workloadRule1 request) then (workloadAnswerAdmit)"
+
+[[defect]]
+guarantee = "HK-995"
+defect = "A container mounts the node's disk with no grant"
+file = "app/src/HolospaceWorkload.lex.tex"
+find = "(if (workloadRule2 request) then (workloadAnswerHost)"
+replace = "(if (workloadRule2 request) then (workloadAnswerAdmit)"
+
+[[defect]]
+guarantee = "HK-996"
+defect = "Memory of a machine a person used is shared with another person"
+file = "app/src/HolospaceShare.lex.tex"
+find = "(if (shareRule1 request) then (shareAnswerPrivate)"
+replace = "(if (shareRule1 request) then (shareAnswerShare)"
+
+[[defect]]
+guarantee = "HK-996"
+defect = "A workload goes to another person without approval"
+file = "app/src/HolospaceShare.lex.tex"
+find = "(if (shareRule2 request) then (shareAnswerGrant)"
+replace = "(if (shareRule2 request) then (shareAnswerShare)"

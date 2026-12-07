@@ -8,12 +8,13 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["profile", "outbound", "quota", "pull"]
+WORDS = ["profile", "outbound", "quota", "pull", "workload", "share"]
 PREFIX = "PrismHolospaceFleetKernel"
 INVALID = "0x696e76616c6964"
 TITLE = "Holospace fleet kernel"
 DESC = ("decide what a holospace's machines and clusters may do: whether a machine of a requested type is admitted, where a "
-        "machine's guest may connect, whether one more machine fits, and where a container image is fetched from, one "
+        "machine's guest may connect, whether one more machine fits, where a container image is fetched from, whether a container is admitted, and "
+        "whether a workload leaves for another holder, one "
         "request and one answer each. The other kernels decide the rest.")
 
 def router(ks):
@@ -77,7 +78,7 @@ def main(repo):
     p = net / "prism.toml"
     s = p.read_text(encoding="utf-8")
     s = re.sub(r'^name = ".*"$', 'name = "holospace-fleet-kernel"', s, count=1, flags=re.M)
-    s = re.sub(r'^description = ".*"$', 'description = "The Holospace fleet kernel: what the machines and clusters of a holospace may do (the bounds of a machine, the connections of its guest, the budget for one more machine, where a container image comes from), loaded when a machine is first asked for."', s, count=1, flags=re.M)
+    s = re.sub(r'^description = ".*"$', 'description = "The Holospace fleet kernel: what the machines and clusters of a holospace may do (the bounds of a machine, the connections of its guest, the budget for one more machine, where a container image comes from, what a container may ask of its node, who may hold a workload), loaded when a machine is first asked for."', s, count=1, flags=re.M)
     p.write_bytes(s.encode("utf-8"))
     for name in ["index.html", "app.js"]:
         p = net / "app" / "view" / name

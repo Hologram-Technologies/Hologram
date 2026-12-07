@@ -84,7 +84,7 @@ The LexLean review of 2026-12-06 led to the following, as ruled by the coordinat
 
 ## The fleet kernel: machines and clusters
 
-`fleet/` (made by `npx prism-code@latest init`, trimmed as `voice/` is) holds four rule-table words, HK-991 to HK-994: `profile` (a machine's bounds), `outbound` (where a guest may connect), `quota` (whether one more machine fits) and `pull` (where a container image comes from). `fleet_specs.py` writes their specs after checking every guarantee on every request, and `fleet_kernel.py` assembles the kernel; `check.py --kernel fleet` holds the rendered modules.
+`fleet/` (made by `npx prism-code@latest init`, trimmed as `voice/` is) holds six rule-table words, HK-991 to HK-996: `profile` (a machine's bounds), `outbound` (where a guest may connect), `quota` (whether one more machine fits), `pull` (where a container image comes from), `workload` (what a container may ask of its node) and `share` (who may hold a workload's recipe or snapshot). `fleet_specs.py` writes their specs after checking every guarantee on every request, and `fleet_kernel.py` assembles the kernel; `check.py --kernel fleet` holds the rendered modules.
 
 `profile` and `outbound` are specified in `docs/LINUX-DESKTOP-EXPLORATION.md`. `outbound` is that document's `egress`: the agent kernel's HK-23 already holds the word `egress`, and the shell routes on one flat list of words.
 
