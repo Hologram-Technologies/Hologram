@@ -196,9 +196,24 @@
   {
    "name": "runtime",
    "holo": "kernels/holospace-runtime-kernel.holo",
-   "blake3": "blake3:03f1e493eb7c78925ae6dbb81904fc3f98414b5190de4f35cd9cee7abea675d4",
+   "blake3": "blake3:97285c562851de4ce12b072eccd2e7c47fafe19af8094d905c99245b4c571f5c",
    "spec": "lexlean/semantic-module/2",
    "modules": [
+    {
+     "name": "Architecture",
+     "kappa": "blake3:56843c784292eb99b99dfb5fd67cbd626d5a194827c68f26376ce9519538e05e",
+     "linked": "blake3:541afd793372f66a8e1b3578bd73c1f48c6e3376c9b83e6efb0935089afb1e5c"
+    },
+    {
+     "name": "Design",
+     "kappa": "blake3:124527bebb2fbc4aa59f14eea46709f0cff6a11b5e93688cd9b9820354e3b3a9",
+     "linked": "blake3:8408c4847d8f15f41635af7a0b265c148eabaa770f8cd87e736a1ea42a569f41"
+    },
+    {
+     "name": "Features",
+     "kappa": "blake3:ce73c777e950865c8cb19329ae9a2561fff1cf0a62be37dc7ae685b4a4878b19",
+     "linked": "blake3:ecf97d2e7eb3845e0d932de0c5c339bb9f779630de9fd9d77ff3a368ccba13ef"
+    },
     {
      "name": "Foundation.Bytes",
      "kappa": "blake3:79bcfee5d6f715909f89427df4515fcd4463f2221c07565ff52bc499fbfe43a4",
@@ -358,6 +373,11 @@
      "name": "HolospaceTreeProofs",
      "kappa": "blake3:27d1826eeb79b7b92f0d3277b5ab4e01d49e04e49d0908bf1e630c90618eabcf",
      "linked": "blake3:097eb8c98c2248e1ddaa59c7c14934ea5eca8b08af2cf9ffb114af9a1f9d6ab5"
+    },
+    {
+     "name": "Security",
+     "kappa": "blake3:28bb95d17b2cc293842455685615b02f89e184461690a14719b369c156c0f233",
+     "linked": "blake3:ae3c6f6e910217412a08616df70a12b46fe6e709effd65e0bbba70b2cea6a1fe"
     }
    ]
   },
