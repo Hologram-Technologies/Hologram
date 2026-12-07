@@ -5,9 +5,10 @@
 // that address is on a host this page shows images from (IMAGE_HOSTS, the same hosts names.html's policy lists); an
 // object whose own bytes are an image is shown from those bytes, the ones the store holds under its κ.
 import { feedOf, galleryOf, readerOf, tableOf } from "./views.mjs";
+import { SOURCE_IMAGE_HOSTS, sourceOf } from "./sources.mjs";
 
 /** The hosts an image is shown from. names.html's img-src lists the same; anything else is named, not loaded. */
-export const IMAGE_HOSTS = Object.freeze(["cdn.jsdelivr.net", "huggingface.co", "cdn-thumbnails.huggingface.co"]);
+export const IMAGE_HOSTS = Object.freeze(["cdn.jsdelivr.net", "huggingface.co", "cdn-thumbnails.huggingface.co", ...SOURCE_IMAGE_HOSTS]);
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined && text !== "") node.textContent = text; return node; };
 const hostOf = (address) => { try { return new URL(address).host; } catch { return ""; } };
@@ -148,6 +149,8 @@ function frame(address, alt, className) {
   const box = el("div", `p-frame ${className}`);
   const img = picture(address, alt);
   if (img) box.append(img); else box.classList.add("p-empty");
+  // An image that does not arrive leaves the plain block, never a broken-image mark.
+  if (img) img.addEventListener("error", () => { img.remove(); box.classList.add("p-empty"); });
   return box;
 }
 
@@ -188,7 +191,7 @@ function latest(item) {
  * bytes } with data null for a part this device does not hold. Returns { element, parts } where parts says, per
  * part, whether it was held and shown. `onEdit` and `status` fill the bar's control and the foot's line.
  */
-export function pageElement(record, blocks, { onEdit = null, status = "" } = {}) {
+export function pageElement(record, blocks, { onEdit = null, onAsk = null, status = "", kappa = "" } = {}) {
   const page = el("div", "p");
   const bar = el("header", "p-bar");
   bar.append(el("span", "p-word", record.title || "My page"));
@@ -199,21 +202,34 @@ export function pageElement(record, blocks, { onEdit = null, status = "" } = {})
   checked.addEventListener("click", () => { page.classList.toggle("p-checked"); checked.setAttribute("aria-pressed", String(page.classList.contains("p-checked"))); });
   tools.append(checked);
   if (onEdit) { const edit = el("button", "", "Edit"); edit.type = "button"; edit.addEventListener("click", onEdit); tools.append(edit); }
-  bar.append(nav, tools);
+  bar.append(nav);
+  // The box is on every page: the next word or address is typed where the last one is shown.
+  if (onAsk) {
+    const ask = el("form", "p-ask");
+    const box = el("input");
+    box.type = "search"; box.autocomplete = "off"; box.spellcheck = false; box.value = record.title ?? ""; box.placeholder = "A word or an address";
+    box.setAttribute("aria-label", "A word or an address");
+    ask.addEventListener("submit", (event) => { event.preventDefault(); if (box.value.trim()) onAsk(box.value); });
+    ask.append(box);
+    bar.append(ask);
+  }
+  bar.append(tools);
 
   const feeds = blocks.map((block) => block.data && block.part.view === "feed" ? feedOf(block.data) : null);
-  // The strip: the first four items that have an image this page shows, from the top parts first.
+  // The strip: four items that have an image this page shows, one from each part in turn, the top parts first.
   const order = [...blocks.keys()].sort((a, b) => (blocks[a].part.place === "lead" ? 0 : 1) - (blocks[b].part.place === "lead" ? 0 : 1));
   const used = new Set();
   const tiles = [];
-  for (const index of order) for (const item of feeds[index]?.items ?? []) if (tiles.length < 4 && shown(item.image)) { tiles.push(item); used.add(item); }
+  // The first item of the part that leads is the answer itself: it stays at the head of its column, never in the strip.
+  const pictured = order.map((index) => (feeds[index]?.items ?? []).filter((item, at) => shown(item.image) && !(at === 0 && blocks[index].part.place === "lead")));
+  for (let turn = 0; tiles.length < 4 && pictured.some((items) => items.length > turn); turn++) for (const items of pictured) if (tiles.length < 4 && items[turn]) { tiles.push(items[turn]); used.add(items[turn]); }
   const strip = el("section", "p-strip");
   if (tiles.length >= 2) for (const item of tiles) strip.append(tile(item)); else used.clear();
 
   const main = el("div", "p-main"), rail = el("aside", "p-rail");
   const parts = [];
   blocks.forEach(({ part, data, bytes, kappa = part.kappa, live = false, note = "" }, index) => {
-    const section = el("section", "p-block");
+    const section = el("section", part.place === "lead" ? "p-block p-lead" : "p-block");
     section.id = `p-${index + 1}`;
     section.dataset.kappa = kappa;
     const side = part.place === "side";
@@ -239,8 +255,19 @@ export function pageElement(record, blocks, { onEdit = null, status = "" } = {})
   const cols = el("div", "p-cols");
   cols.append(main, rail);
   const foot = el("footer", "p-foot", status);
-  page.append(bar, strip, cols, foot);
-  return { element: page, parts };
+  // The same page for an agent: schema.org JSON-LD, each part by its name and the κ of its bytes (an RFC 6920 ni:
+  // address needs SHA-256, which the binding holds; here the κ is given as the identifier it is).
+  const linked = {
+    "@context": "https://schema.org", "@type": "CollectionPage", name: record.title || "My page", ...(kappa ? { identifier: kappa } : {}),
+    hasPart: blocks.map(({ part, kappa: label = part.kappa }, index) => ({
+      "@type": feeds[index] ? "ItemList" : "CreativeWork", name: feeds[index]?.title || hostOf(part.name) || part.name, url: part.name, identifier: label,
+      ...(feeds[index] ? { itemListElement: feeds[index].items.map((item, at) => ({ "@type": "ListItem", position: at + 1, item: { "@type": sourceOf(part.name)?.type ?? "CreativeWork", name: item.title, ...(item.link ? { url: item.link } : {}), ...(item.image ? { image: item.image } : {}), ...(item.time ? { datePublished: item.time } : {}) } })) } : {}),
+    })),
+  };
+  const data = el("details", "p-linked");
+  data.append(el("summary", "", "As linked data (schema.org JSON-LD): every thing on this page as an object"), el("output", "", JSON.stringify(linked, null, 1)));
+  page.append(bar, strip, cols, foot, data);
+  return { element: page, parts, linked };
 }
 
 /** A page-shaped placeholder shown while names are being read: the shapes of the content, nothing that moves it later. */

@@ -13,6 +13,7 @@
 // Written plainly, not as a projection of a LexLean model: the names kernel has no word for a view yet.
 
 import { feedOf, galleryOf, imageAddress, imageType } from "./views-feed.mjs";
+import { translate } from "./sources.mjs";
 export { feedOf, galleryOf, imageType };
 
 const dec = new TextDecoder("utf-8", { fatal: false });
@@ -52,7 +53,7 @@ function blocksOf(text) {
  * `nodes` are the records found, a JSON-LD @graph opened into its members. Bytes that are neither JSON nor a page
  * with JSON-LD carry nothing: { value: null, nodes: [] }.
  */
-export function dataOf(bytes) {
+export function dataOf(bytes, name = "") {
   if (!(bytes instanceof Uint8Array) || bytes.length > VIEW_MAXIMUM) return { value: null, nodes: [], text: null, image: null };
   const image = imageType(bytes);
   if (image) return { value: null, nodes: [], text: null, image };
@@ -60,6 +61,9 @@ export function dataOf(bytes) {
   const first = text.trimStart()[0];
   let value = null, roots = [];
   if (first === "{" || first === "[") { try { value = JSON.parse(text); roots = [value]; } catch { value = null; } }
+  // An answer from one of the open sources (sources.mjs) is read as the feed it is, by the name it was fetched under.
+  const read = value !== null && name ? translate(name, value) : null;
+  if (read) { value = read; roots = [read]; }
   // Any other text is searched for JSON-LD blocks only: a block states what it is, so finding one is not a guess.
   if (value === null) roots = blocksOf(text);
   const nodes = [];

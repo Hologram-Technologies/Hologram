@@ -10,10 +10,11 @@ import { onDemandOf, openKernels } from "./kernel.mjs";
 import { bestBacking, labelOf, openStore } from "./store.mjs";
 import { canonical } from "./agent-context.mjs";
 import { ready as hashReady } from "./hash.mjs";
-import { envelopeOf, linkedOf, openNames } from "./names.mjs";
+import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
-import { dataOf, pageOf, readPage, viewsFor } from "./views.mjs";
+import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement } from "./views-dom.mjs";
+import { searchNames, todayNames } from "./sources.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -120,17 +121,36 @@ function editFront(record) {
   $("page").scrollIntoView();
 }
 
-async function showFront(kappa, record, { started = performance.now(), aside = "" } = {}) {
+/** One part of a page as a block to show: its bytes read by its name, in the view chosen for it, or the reason there is none. */
+function blockOf(part, bytes, label, live) {
+  const data = bytes === null ? null : dataOf(bytes, part.name);
+  const fits = data !== null && viewsFor(data).some((entry) => entry.view === part.view);
+  return { part, bytes, kappa: label, live, data: fits ? data : null, note: bytes === null ? "Not kept on this device." : fits ? "" : "These bytes no longer fit the view chosen for them." };
+}
+
+/**
+ * Every thing a page lists is an object addressed by its attributes: its schema.org record (type, name, address,
+ * image, date) is given the κ of the data, the SHA-256 and BLAKE3 of its canonical JSON (RFC 8785), as any JSON
+ * bound here is. Two records with the same attributes have the same address, whichever source listed them.
+ */
+async function addressThings(linked, element, state) {
+  const enc = new TextEncoder();
+  const things = linked.hasPart.flatMap((part) => part.itemListElement ?? []).map((entry) => entry.item);
+  await Promise.all(things.map(async (thing) => {
+    const address = await structured(enc.encode(JSON.stringify({ "@context": "https://schema.org", ...thing })));
+    if (address) thing.identifier = [`sha256:${address.sha256}`, address.kappa];
+  }));
+  state.things = things.length;
+  const shown = element.querySelector(".p-linked output");
+  if (shown) shown.textContent = JSON.stringify(linked, null, 1);
+}
+
+async function showFront(kappa, record, { started = performance.now(), aside = "", again = true, read = 0, replace = false } = {}) {
   const mine = ++front;
   // Every part's bytes are asked of the store at once: nothing here waits on the network. The store hashes what it
   // holds again on the way out: what is shown is the bytes that κ names, or nothing.
   const held = await Promise.all(record.parts.map((part) => opened.store.getBlob(part.kappa)));
   if (mine !== front) return;
-  const blockOf = (part, bytes, label, live) => {
-    const data = bytes === null ? null : dataOf(bytes);
-    const fits = data !== null && viewsFor(data).some((entry) => entry.view === part.view);
-    return { part, bytes, kappa: label, live, data: fits ? data : null, note: bytes === null ? "Not kept on this device." : fits ? "" : "These bytes no longer fit the view chosen for them." };
-  };
   const blocks = record.parts.map((part, index) => blockOf(part, held[index], part.kappa, false));
   const state = { kappa, refreshed: false, movable: 0, reached: 0, changed: 0 };
   window.names.front = state;
@@ -138,18 +158,24 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   const paint = () => {
     if (mine !== front) return;
     const checked = $("front").querySelector(".p-checked") !== null;
-    const { element, parts } = pageElement(record, blocks, { onEdit: () => editFront(record), status });
+    const { element, parts, linked } = pageElement(record, blocks, { onEdit: () => editFront(record), onAsk: enter, status, kappa });
+    state.linked = linked;
+    addressThings(linked, element, state);
     if (checked) element.classList.add("p-checked");
     enterFront(element);
     window.names.view = { ...window.names.view, fit: [{ view: "page", type: "page" }], shown: { view: "page", type: "page" }, parts };
   };
   const ms = Math.round(performance.now() - started);
-  status = `Shown in ${ms} ms from what this device holds, as saved under ${kappa}.${aside ? ` ${aside}` : ""}`;
+  status = read
+    ? `${record.parts.length} of ${read} sources answered in ${ms} ms, each kept on this device under its κ. This page is saved under ${kappa}.${aside ? ` ${aside}` : ""}`
+    : `Shown in ${ms} ms from what this device holds, as saved under ${kappa}.${aside ? ` ${aside}` : ""}`;
   paint();
   window.names.view.ms = ms;
   document.title = record.title || "My page";
-  if (location.hash !== `#${PAGE_HASH}${kappa}`) history.pushState(null, "", `#${PAGE_HASH}${kappa}`);
+  if (location.hash !== `#${PAGE_HASH}${kappa}`) history[replace ? "replaceState" : "pushState"](null, "", `#${PAGE_HASH}${kappa}`);
   at = location.hash;
+  // Just read, a page has nothing newer to ask for.
+  if (!again) { state.refreshed = true; return; }
   // The refresh is not waited for: the page is there already.
   (async () => {
     await Promise.allSettled(record.parts.map(async (part, index) => {
@@ -174,44 +200,93 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   })();
 }
 
-/** Several names at once: each is bound, given the first view that fits and a place by what it is, and the page opens. */
-async function compose(names) {
+/**
+ * Several names at once: each is bound, given the first view that fits and a place by what it is, and the page fills
+ * in as each answers. When all have, the page is saved as one record under its own κ and that becomes its address.
+ * `entries` are { name, place? }; a place given (a source's) is kept, else the first feed leads and the rest go aside.
+ */
+const DEADLINE = 4000;
+async function compose(entries, title = $("page-title").value.trim(), { replace = false } = {}) {
   asked++;
+  const mine = ++front;
   $("go").disabled = true;
   const started = performance.now();
-  front++;
   enterFront(pageSkeleton());
+  document.title = title || "My page";
   say("Reading the names", "wait");
   try {
-    const results = await Promise.allSettled(names.map((name) => opened.names.bind(name)));
-    const parts = [], left = [];
-    let feeds = 0;
-    for (const [index, settled] of results.entries()) {
-      const result = settled.status === "fulfilled" ? settled.value : null;
-      const bytes = result?.binding ? await opened.store.getBlob(result.kappa) : null;
-      const fit = bytes ? viewsFor(dataOf(bytes)) : [];
-      const entry = fit.find((other) => chosen(other.type) === other.view) ?? fit[0];
-      if (!entry) { left.push(names[index]); continue; }
-      if (parts.some((part) => part.kappa === result.kappa)) continue;
-      // The first feed leads and the others go down the side as the latest; an article, a table or images fill the main column.
-      const place = entry.view === "feed" ? (feeds++ === 0 ? "lead" : "side") : "main";
-      parts.push({ kappa: result.kappa, name: result.binding.object.name, view: entry.view, type: entry.type, place });
-    }
-    const record = pageOf(parts, $("page-title").value.trim());
-    if (!record) throw Object.assign(new Error("none of these names leads to something this page has a view for"), { code: "page.empty" });
+    const found = entries.map(() => null), left = [], slow = [];
+    let done = 0;
+    const partsNow = () => {
+      const parts = [];
+      let feeds = 0;
+      for (const [index, entry] of entries.entries()) {
+        const part = found[index];
+        if (!part || parts.some((other) => other.kappa === part.kappa)) continue;
+        // The first feed leads and the others go down the side as the latest; an article, a table or images fill the main column.
+        parts.push({ ...part, place: entry.place ?? (part.view === "feed" ? (feeds++ === 0 ? "lead" : "side") : "main") });
+      }
+      return parts;
+    };
+    // A source that has not answered in time is left out of this page. Its answer is still kept when it comes, so
+    // the same word asked again finds it on this device.
+    const late = (name) => new Promise((_, refuse) => setTimeout(() => refuse(new Error(`${name} did not answer in ${DEADLINE} ms`)), DEADLINE));
+    await Promise.all(entries.map(async (entry, index) => {
+      try {
+        const reading = opened.names.bind(entry.name);
+        reading.catch(() => {});
+        const result = await Promise.race([reading, late(entry.name).catch((error) => { slow.push(reading); throw error; })]);
+        const bytes = result.binding ? await opened.store.getBlob(result.kappa) : null;
+        const fit = bytes ? viewsFor(dataOf(bytes, entry.name)) : [];
+        const view = fit.find((other) => chosen(other.type) === other.view) ?? fit[0];
+        // A feed with nothing in it is left out: an empty section says nothing.
+        if (!view || (view.view === "feed" && feedOf(dataOf(bytes, entry.name))?.items.length === 0)) left.push(entry.name);
+        else found[index] = { kappa: result.kappa, name: result.binding.object.name, view: view.view, type: view.type, bytes };
+      } catch { left.push(entry.name); }
+      done++;
+      // Shown as it arrives: the page is not held back by its slowest source.
+      const parts = partsNow();
+      if (mine !== front || parts.length === 0 || done === entries.length) return;
+      const { element } = pageElement({ title, parts }, parts.map((part) => blockOf(part, part.bytes, part.kappa, true)), { onAsk: enter, status: `${done} of ${entries.length} sources have answered.` });
+      enterFront(element);
+    }));
+    if (mine !== front) return;
+    const parts = partsNow().map(({ bytes: _, ...part }) => part);
+    const record = pageOf(parts, title);
+    if (!record) throw Object.assign(new Error("none of these leads to something this page has a view for"), { code: "page.empty" });
     const bytes = new TextEncoder().encode(canonical(record));
     await opened.store.putBlob(bytes);
     keepDraft(parts);
     window.names.page = { kappa: labelOf(bytes), record };
-    await showFront(labelOf(bytes), record, { started, aside: left.length ? `Left out, with no view or not reached: ${left.join(", ")}.` : "" });
+    const hosts = left.map((name) => { try { return new URL(name).host; } catch { return name; } });
+    await showFront(labelOf(bytes), record, { started, again: false, replace, read: entries.length, aside: left.length ? `Left out, with nothing to show or not reached: ${hosts.join(", ")}.` : "" });
     say("Ready", "good");
     window.names.error = null;
+    // A source that answered after the page was shown joins it: the page is made again from what the device now
+    // holds, in place, with no entry added to the tab's history.
+    const shownAs = front;
+    if (slow.length) Promise.allSettled(slow).then((late) => { if (front === shownAs && late.some((one) => one.status === "fulfilled")) compose(entries, title, { replace: true }); });
   } catch (error) {
+    if (mine !== front) return;
     leaveFront();
     await showRefusal(error);
     say(await line("status-refused"), "bad");
     window.names.error = { code: error?.code ?? null, message: String(error?.message ?? error) };
   } finally { $("go").disabled = false; }
+}
+
+/**
+ * The one way in. A name (an address, a package, a label) is bound and shown with how it was checked; several names
+ * open as one page; anything else is a word, asked of the open sources and shown as one page of what they answer.
+ */
+const isName = (text) => /^[a-z][a-z0-9+.-]*:/i.test(text);
+const today = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; };
+function enter(text) {
+  const tokens = text.trim().split(/[\s,]+/).filter(Boolean);
+  if (tokens.length === 0 || !opened) return;
+  if (tokens.length === 1 && isName(tokens[0])) return bind(tokens[0]);
+  if (tokens.every(isName)) return compose(tokens.map((name) => ({ name })));
+  return compose(searchNames(text), text.trim().replace(/\s+/g, " "));
 }
 
 async function showViews(result, started) {
@@ -229,7 +304,7 @@ async function showViews(result, started) {
   const record = readPage(bytes);
   if (record) return showFront(result.kappa, record, { started });
   leaveFront();
-  const data = dataOf(bytes);
+  const data = dataOf(bytes, result.binding?.object.name ?? "");
   const fit = viewsFor(data);
   window.names.view.fit = fit;
   $("views-title").hidden = false;
@@ -372,13 +447,8 @@ $("page-title").addEventListener("input", () => { try { localStorage.setItem(TIT
 $("page-open").addEventListener("click", () => { const label = $("page-kappa").textContent; if (label && opened) { $("name").value = label; bind(label); } });
 showDraft();
 
-// One name is bound and shown with how it was checked; several, separated by spaces, open as one page.
-$("bind").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const names = $("name").value.trim().split(/[\s,]+/).filter(Boolean);
-  if (names.length === 0 || !opened) return;
-  if (names.length > 1) compose(names); else bind(names[0]);
-});
+$("bind").addEventListener("submit", (event) => { event.preventDefault(); enter($("name").value); });
+$("today").addEventListener("click", () => { if (opened) compose([...todayNames(today()), { name: "https://huggingface.co/api/daily_papers?limit=12", place: "main" }], "Today"); });
 // A pasted list keeps its names apart: a line break in a one-line box would otherwise join them.
 $("name").addEventListener("paste", (event) => {
   const text = event.clipboardData?.getData("text") ?? "";
@@ -411,7 +481,7 @@ async function follow() {
   if (label === null) leaveFront();
   if (!name || !opened) return;
   $("name").value = label ?? name;
-  await bind(label ?? name);
+  await (label === null ? enter(name) : bind(label));
 }
 // Back and forward between entries this page pushed report as popstate; an address typed or linked, as hashchange.
 const moved = () => { if (location.hash === at) return; at = location.hash; follow(); };

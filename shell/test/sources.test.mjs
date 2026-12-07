@@ -1,0 +1,79 @@
+// The open sources (shell/sources.mjs): what a word is asked by, how each answer reads as a feed, and that the page's
+// policy admits exactly their hosts.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
+import { dataOf, feedOf, viewsFor } from "../views.mjs";
+import { IMAGE_HOSTS } from "../views-dom.mjs";
+import { HOSTS } from "../names.mjs";
+import { NAME_MAXIMUM } from "../names-kernel.mjs";
+
+const enc = new TextEncoder();
+const name = (id, word = "moon") => searchNames(word).find((entry) => entry.source === id).name;
+
+test("a word is asked of every source that searches, by an https address on one of its own hosts, short enough to be a name", () => {
+  const asked = searchNames("saturn rings & moons");
+  assert.deepEqual(asked.map((entry) => entry.source), SOURCES.filter((source) => source.search).map((source) => source.id));
+  for (const entry of asked) {
+    const url = new URL(entry.name);
+    assert.equal(url.protocol, "https:");
+    assert.ok(SOURCE_HOSTS.includes(url.host), entry.name);
+    assert.equal(sourceOf(entry.name).id, entry.source);
+    assert.ok(enc.encode(entry.name).length <= NAME_MAXIMUM);
+    assert.ok(entry.name.includes("saturn%20rings%20%26%20moons"), "the word is carried as written, encoded");
+    assert.ok(["lead", "main", "side"].includes(entry.place));
+  }
+  assert.deepEqual(todayNames("2026-12-07").map((entry) => entry.name)[0], "https://en.wikipedia.org/api/rest_v1/feed/featured/2026/12/07");
+});
+
+test("every source host is admitted by the names and by the page's policy, and no other", () => {
+  for (const host of SOURCE_HOSTS) assert.ok(HOSTS.includes(host), host);
+  for (const host of SOURCE_IMAGE_HOSTS) assert.ok(IMAGE_HOSTS.includes(host), host);
+  const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(readFileSync(new URL("../names.html", import.meta.url), "utf8"))[1];
+  const directive = (key) => policy.split(";").map((part) => part.trim().split(/\s+/)).find((part) => part[0] === key).slice(1);
+  assert.deepEqual(directive("connect-src"), ["'self'", ...HOSTS.map((host) => `https://${host}`)]);
+  // Shown from the image hosts; archive.org is there only because Open Library passes a cover on to it.
+  assert.deepEqual(directive("img-src"), ["'self'", "blob:", ...IMAGE_HOSTS.map((host) => `https://${host}`), "https://archive.org", "https://*.us.archive.org"]);
+  const page = readFileSync(new URL("../names.html", import.meta.url), "utf8");
+  for (const host of [...SOURCE_HOSTS, ...SOURCE_IMAGE_HOSTS]) assert.ok(page.includes(host), `the page says ${host} in its own text`);
+});
+
+test("each answer reads as a feed with the members it has, and nothing of its markup", () => {
+  const wiki = translate(name("wikipedia"), { query: { pages: [
+    { index: 2, title: "Moon landing", extract: "A <b>Moon</b> landing.", thumbnail: { source: "https://upload.wikimedia.org/a.jpg" } },
+    { index: 1, title: "Moon", extract: "Earth's satellite." },
+    { index: 3, title: "Moon (disambiguation)", extract: "Other things." },
+  ] } });
+  assert.deepEqual(wiki.items.map((item) => [item.title, item.url, item.image]), [["Moon", "https://en.wikipedia.org/wiki/Moon", ""], ["Moon landing", "https://en.wikipedia.org/wiki/Moon_landing", "https://upload.wikimedia.org/a.jpg"]]);
+  // Through the view: bytes fetched under a source's name are a feed; the same bytes under another name are not.
+  const bytes = enc.encode(JSON.stringify({ query: { pages: [{ index: 1, title: "Moon", extract: "Earth's <i>satellite</i>." }, { index: 2, title: "Tide", extract: "Rise and fall." }] } }));
+  assert.deepEqual(viewsFor(dataOf(bytes, name("wikipedia"))), [{ view: "feed", type: "feed" }]);
+  assert.deepEqual(feedOf(dataOf(bytes, name("wikipedia"))).items[0], { title: "Moon", summary: "Earth's satellite .", image: "", time: "", source: "Wikipedia", link: "https://en.wikipedia.org/wiki/Moon" });
+  assert.deepEqual(viewsFor(dataOf(bytes, "https://cdn.jsdelivr.net/gh/a/b@1/x.json")), []);
+  assert.deepEqual(viewsFor(dataOf(bytes)), []);
+
+  const nasa = translate(name("nasa"), { collection: { items: [{ data: [{ title: "Nearside", description: "D", nasa_id: "PIA 1", date_created: "2009-09-24T18:00:22Z" }], links: [{ href: "https://images-assets.nasa.gov/image/P/P~thumb.jpg", render: "image" }, { href: "https://images-assets.nasa.gov/image/P/P~medium.jpg", render: "image" }] }] } });
+  assert.deepEqual(nasa.items, [{ title: "Nearside", summary: "D", image: "https://images-assets.nasa.gov/image/P/P~medium.jpg", date_published: "2009-09-24T18:00:22Z", url: "https://images.nasa.gov/details/PIA%201" }]);
+  const books = translate(name("openlibrary"), { docs: [{ key: "/works/OL1W", title: "New Moon", author_name: ["A", "B"], first_publish_year: 2006, cover_i: 42 }, { title: "No key" }] });
+  assert.deepEqual(books.items, [{ title: "New Moon", summary: "A, B · 2006", image: "https://covers.openlibrary.org/b/id/42-L.jpg", url: "https://openlibrary.org/works/OL1W" }, { title: "No key", summary: "", image: "", url: "" }]);
+  const commons = translate(name("commons"), { query: { pages: [{ index: 1, title: "File:Full_Moon.jpg", imageinfo: [{ thumburl: "https://upload.wikimedia.org/t.jpg", descriptionurl: "https://commons.wikimedia.org/wiki/File:Full_Moon.jpg" }] }] } });
+  assert.deepEqual(commons.items, [{ title: "Full Moon", image: "https://upload.wikimedia.org/t.jpg", url: "https://commons.wikimedia.org/wiki/File:Full_Moon.jpg" }]);
+  const news = translate(name("hackernews"), { hits: [{ title: "T", points: 5, num_comments: 2, created_at: "2026-12-07T00:00:00Z", objectID: "9" }] });
+  assert.deepEqual(news.items, [{ title: "T", summary: "5 points · 2 comments", date_published: "2026-12-07T00:00:00Z", url: "https://news.ycombinator.com/item?id=9" }]);
+  assert.deepEqual(translate(name("openalex"), { results: [{ title: "P", publication_date: "1974-11-01", doi: "https://doi.org/10.1/x" }] }).items, [{ title: "P", date_published: "1974-11-01", url: "https://doi.org/10.1/x" }]);
+  assert.deepEqual(translate(name("github"), { items: [{ full_name: "a/moon", description: null, pushed_at: "2026-01-01T00:00:00Z", html_url: "https://github.com/a/moon" }] }).items, [{ title: "a/moon", summary: "", date_published: "2026-01-01T00:00:00Z", url: "https://github.com/a/moon" }]);
+  const today = translate(todayNames("2026-12-07")[0].name, { tfa: { titles: { normalized: "Map" }, extract: "A map.", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Map" } } }, news: [{ story: "<i>Something</i> happened.", links: [{ titles: { normalized: "Event" }, extract: "ignored" }] }], image: { title: "File:Pic.jpg", description: { text: "A picture." }, thumbnail: { source: "https://upload.wikimedia.org/p.jpg" }, file_page: "https://commons.wikimedia.org/wiki/File:Pic.jpg" } });
+  assert.deepEqual(today.items.map((item) => [item.title, item.summary]), [["Map", "A map."], ["Event", "<i>Something</i> happened."], ["Pic", "A picture."]]);
+  assert.equal(feedOf({ value: today, nodes: [], text: null }).items[1].summary, "Something happened.");
+});
+
+test("an answer that is not what the source gives reads as an empty feed or nothing, never a guess", () => {
+  assert.equal(translate("https://example.com/w/api.php", { query: {} }), null);
+  assert.equal(translate(name("wikipedia"), [1, 2]), null);
+  assert.equal(translate("not an address", {}), null);
+  for (const source of SOURCES) for (const answer of [{}, { query: 1, collection: "x", docs: {}, hits: null, results: 3, items: "no", news: 5, mostread: [] }]) {
+    const at = source.search ? source.search("x") : source.today("2026-12-07");
+    assert.deepEqual(translate(at, answer).items, [], source.id);
+  }
+});

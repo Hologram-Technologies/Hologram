@@ -18,13 +18,14 @@ import { canonical } from "./agent-context.mjs";
 import { REGISTRY, integrityOf } from "./install.mjs";
 import { namesKernel } from "./names-kernel.mjs";
 import { PROFILE, structureBytes, structureOf } from "./structure.mjs";
+import { SOURCE_HOSTS } from "./sources.mjs";
 
 export const BINDING_SCHEMA = "holospace/binding/1";
 export const STATEMENT_TYPE = "https://in-toto.io/Statement/v1";
 export const PREDICATE_TYPE = "https://gethologram.ai/binding/v1";
 export const PAYLOAD_TYPE = "application/vnd.in-toto+json";
 /** The hosts a name may be fetched from in this phase: exactly those names.html's policy admits. */
-export const HOSTS = Object.freeze(["registry.npmjs.org", "cdn.jsdelivr.net", "huggingface.co"]);
+export const HOSTS = Object.freeze(["registry.npmjs.org", "cdn.jsdelivr.net", "huggingface.co", ...SOURCE_HOSTS]);
 /** The most bytes one name may lead to here: a binding's subject is one blob. */
 export const BYTES_MAXIMUM = 64 * 1024 * 1024;
 /** The largest subject read as JSON for a structural address. */

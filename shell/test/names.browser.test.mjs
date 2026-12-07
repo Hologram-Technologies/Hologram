@@ -27,6 +27,8 @@ import { reloadOffline, restore } from "./offline-reload.mjs";
 import { noting } from "./page-errors.mjs";
 import { ready as hashReady } from "../hash.mjs";
 import { labelOf } from "../store.mjs";
+import { searchNames } from "../sources.mjs";
+import { structured } from "../names.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -99,7 +101,12 @@ const feed = enc.encode(`<?xml version="1.0"?><feed xmlns="http://www.w3.org/200
 <entry><title>Second post</title><summary>Short.</summary></entry></feed>`);
 const IMAGE = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/dot.png";
 const image = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
-const answers = new Map([[CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows], [FEED, feed], [IMAGE, image]]);
+// A word is asked of the open sources: two answer here, the others are not found and are left out.
+const WORD = "tide pools";
+const asks = Object.fromEntries(searchNames(WORD).map((entry) => [entry.source, entry.name]));
+const wikiAnswer = enc.encode(JSON.stringify({ query: { pages: [{ index: 1, title: "Tide pool", extract: "A <b>pool</b> left by the tide.", thumbnail: { source: "https://upload.wikimedia.org/tide.jpg" } }, { index: 2, title: "Tide", extract: "The rise and fall of the sea." }] } }));
+const newsAnswer = enc.encode(JSON.stringify({ hits: [{ title: "Tide pools at night", points: 7, num_comments: 3, created_at: "2026-12-06T00:00:00Z", url: "https://example.org/night" }, { title: "Second story", objectID: "42" }] }));
+const answers = new Map([[asks.wikipedia, wikiAnswer], [asks.hackernews, newsAnswer], [CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows], [FEED, feed], [IMAGE, image]]);
 for (const p of [leftPad, isOdd]) {
   answers.set(`https://registry.npmjs.org/${p.name}`, enc.encode(JSON.stringify(p.packument)));
   answers.set(`https://registry.npmjs.org/${p.name}/${p.version}`, enc.encode(JSON.stringify(p.record)));
@@ -254,7 +261,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(stranger.refused?.code, "name.host", JSON.stringify(stranger));
       assert.match(stranger.refused.text, /Refused name\.host/);
       assert.deepEqual(web.asked, [], "the host was not asked");
-      const noName = await bind(page, "left-pad");
+      // What is written as a name and is not one is refused; a bare word is not a name at all, and is asked as a word (below).
+      const noName = await bind(page, "pkg:left-pad");
       assert.equal(noName.refused?.code, "name.form");
 
       // Step 7: Export gives the binding as an in-toto Statement v1 in a DSSE envelope, as a file.
@@ -442,8 +450,34 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       mineFront = await frontOf();
       const composed = await page.evaluate(() => window.names.page);
       assert.deepEqual([mineFront.mode, mineFront.hash, composed.record.parts.map((part) => [part.kappa, part.view, part.place])], [true, `#page=${composed.kappa}`, [[labelOf(rows), "table", "main"], [labelOf(feed), "feed", "lead"]]]);
-      assert.ok(mineFront.text.includes(`Left out, with no view or not reached: ${DATA_HF}.`), mineFront.text);
+      assert.ok(mineFront.text.includes("Left out, with nothing to show or not reached: huggingface.co."), mineFront.text);
       assert.deepEqual(mineFront.blocks, [2, 0]);
+      // A word, typed in the page's own box, is asked of the open sources and opens as one page of what they answer:
+      // the encyclopedia leads, the news goes down the side, and each answer is kept under its κ. No request but those.
+      const askedAt = web.asked.length;
+      await page.evaluate(() => { window.names.front = null; });
+      await page.fill(".p-ask input", WORD);
+      await page.press(".p-ask input", "Enter");
+      await page.waitForFunction(() => window.names.front?.refreshed === true, null, { timeout: 60_000 });
+      mineFront = await frontOf();
+      const worded = await page.evaluate(() => window.names.page);
+      assert.deepEqual([mineFront.mode, mineFront.title, mineFront.hash, worded.record.title], [true, WORD, `#page=${worded.kappa}`, WORD]);
+      assert.deepEqual(worded.record.parts.map((part) => [part.name, part.kappa, part.view, part.place]), [[asks.wikipedia, labelOf(wikiAnswer), "feed", "lead"], [asks.hackernews, labelOf(newsAnswer), "feed", "side"]]);
+      for (const part of ["Tide pool", "A pool left by the tide.", "The rise and fall of the sea.", "Tide pools at night", "Second story", "2 of 7 sources answered", "images-api.nasa.gov"]) assert.ok(mineFront.text.includes(part), part);
+      // Besides the sources, only the picture an answer names, from an admitted image host, when the browser loads it.
+      assert.deepEqual(web.asked.slice(askedAt).filter((address) => address !== "https://upload.wikimedia.org/tide.jpg").sort(), Object.values(asks).sort(), "each source asked once, and nothing else");
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#front .p-block a")].map((a) => a.href)), ["https://en.wikipedia.org/wiki/Tide_pool", "https://en.wikipedia.org/wiki/Tide", "https://example.org/night", "https://news.ycombinator.com/item?id=42"]);
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#front b, #front script").length), 0);
+      await page.waitForFunction(() => window.names.front.things === 4, null, { timeout: 30_000 });
+      const twin = await page.evaluate(() => window.names.front.linked);
+      // Every thing listed is an object with the κ of its data: its schema.org record's structural address.
+      const thing = twin.hasPart[0].itemListElement[1].item;
+      const { identifier, ...attributes } = thing;
+      assert.deepEqual(attributes, { "@type": "Article", name: "Tide", url: "https://en.wikipedia.org/wiki/Tide" });
+      const expected = await structured(enc.encode(JSON.stringify({ url: "https://en.wikipedia.org/wiki/Tide", name: "Tide", "@type": "Article", "@context": "https://schema.org" })));
+      assert.deepEqual(identifier, [`sha256:${expected.sha256}`, expected.kappa], "the same attributes in another order have the same address");
+      assert.deepEqual([twin["@type"], twin.identifier, twin.hasPart.map((part) => [part["@type"], part.url, part.identifier, part.itemListElement.length])], ["CollectionPage", worded.kappa, [["ItemList", asks.wikipedia, labelOf(wikiAnswer), 2], ["ItemList", asks.hackernews, labelOf(newsAnswer), 2]]]);
+      assert.ok(mineFront.overflow <= 0, `the page does not run past the edge (${mineFront.overflow})`);
       await page.click(".p-tools button:has-text('Edit')");
       await page.click("#page-clear");
       assert.equal(await page.evaluate(() => document.getElementById("page").hidden), true);

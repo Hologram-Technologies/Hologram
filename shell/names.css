@@ -69,6 +69,8 @@ body.page-mode main { display: none; }
 .p-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 1.5rem; min-height: 3.25rem; margin-bottom: 1.5rem; background: var(--background); border-bottom: 1px solid var(--border); }
 .p-word { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%; }
 .p-nav { flex: 1; min-width: 0; display: flex; gap: 1.25rem; overflow-x: auto; white-space: nowrap; font-size: 0.875rem; font-weight: 600; scrollbar-width: none; }
+.p-ask { flex: 0 1 18rem; min-width: 6rem; margin: 0; }
+.p-ask input { width: 100%; padding: 0.375rem 0.75rem; font-size: 0.875rem; border-radius: 999px; }
 .p-tools { display: flex; gap: 0.5rem; }
 .p-tools button { padding: 0.25rem 0.625rem; font-size: 0.8125rem; background: transparent; color: var(--muted-foreground); border: 1px solid var(--border); }
 .p-tools button[aria-pressed="true"] { color: var(--foreground); border-color: var(--foreground); }
@@ -94,6 +96,12 @@ body.page-mode main { display: none; }
 .p-label { margin: 0 0 1rem; padding-top: 0.5rem; border-top: 2px solid var(--foreground); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 .p-story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 1.5rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
 .p-story .p-head { font-size: clamp(1.25rem, 2.2vw, 1.75rem); }
+/* The first story of the part that leads is the answer: its picture across the column, its words below, larger. */
+.p-lead > .p-story:first-of-type { grid-template-columns: minmax(0, 1fr); }
+.p-lead > .p-story:first-of-type .p-story-photo { order: -1; }
+.p-lead > .p-story:first-of-type .p-photo { aspect-ratio: 16 / 9; }
+.p-lead > .p-story:first-of-type .p-head { font-size: clamp(1.75rem, 3.6vw, 2.75rem); }
+.p-lead > .p-story:first-of-type .p-sum { font-size: 1.125rem; }
 .p-sum { margin: 0.625rem 0; font-family: Georgia, "Times New Roman", serif; font-size: 1rem; line-height: 1.5; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .p-credit { margin-top: 0.25rem; text-align: right; }
 /* A story with no image to show is its words, at full width: no grey block stands in for a picture that is not there. */
@@ -107,6 +115,9 @@ body.page-mode main { display: none; }
 /* What stands behind each block, its name and the κ of its bytes, is shown when Checked is pressed. */
 .p-src { display: none; margin-top: 0.75rem; font-family: var(--font-mono); }
 .p-checked .p-src { display: block; }
+.p-linked { display: none; margin-top: 1rem; color: var(--muted-foreground); font-size: 0.75rem; }
+.p-checked .p-linked { display: block; }
+.p-linked output { max-height: 20rem; overflow: auto; font-size: 0.75rem; }
 .p-foot { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 
 .p-skel .p-bar { border-bottom-color: transparent; }
@@ -117,6 +128,6 @@ body.page-mode main { display: none; }
   .p-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .p-story { grid-template-columns: minmax(0, 1fr); }
   .p-story-photo, .p-skel .p-story > .p-frame { order: -1; }
-  .p-nav { display: none; }
-  .p-word { max-width: none; flex: 1; }
+  .p-nav, .p-word { display: none; }
+  .p-ask { flex: 1; }
 }
