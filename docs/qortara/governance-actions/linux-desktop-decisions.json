@@ -1,0 +1,49 @@
+{
+ "schema": "qortara.repository-governance-owner-action/v1",
+ "id": "linux-desktop-decisions",
+ "status": "OWNER_ACCEPTED",
+ "opened": "2026-12-07",
+ "file": "docs/LINUX-DESKTOP-EXPLORATION.md",
+ "acceptance_verified": false,
+ "host_authority_verified": false,
+ "owner_role": "repository owner or authorized administrator",
+ "context": "The exploration listed six open owner decisions. In an agent session on 2026-12-07 the requesting maintainer answered L1 directly (\"Yes, app first\") and the rest by direction (\"proceed with optimal solutions to below; make sure it aligns with prism and lexlean spec\"): the agent was told to choose. GOVERNANCE.md leaves the accountable owner and approval process NOT_ESTABLISHED, so these answers are recorded as proposals the owner directed, not as verified approvals.",
+ "proposed_decisions": [
+  {
+   "id": "L1",
+   "answer": "App first. The Hyper-V-like Linux desktop is delivered by the Tauri app on hologram-hv; gethologram.ai in a plain tab shows the same machine, by the same label, in a lighter form with a link to continue in the app.",
+   "given": "directly by the maintainer"
+  },
+  {
+   "id": "L2",
+   "answer": "The site does not talk to an installed helper on loopback. It offers one link that opens the app on the same machine. Only Hologram's own window may call the machine, as hologram-hv's model proves."
+  },
+  {
+   "id": "L3",
+   "answer": "One Debian 13 disk for both engines: a GNOME session in the app, the shell in a tab with Xfce on request. Ubuntu is not offered until its redistribution rights are confirmed by the owner."
+  },
+  {
+   "id": "L4",
+   "answer": "Windows ships through WSL2 first. Where it is absent the engine word answers the emulator and the app names why. The in-process Windows back end is a later phase."
+  },
+  {
+   "id": "L5",
+   "answer": "Cross-origin isolation is served by headers from Cloudflare, site-wide, with require-corp. No service-worker shim. The single-threaded path stays the baseline; isolation only accelerates.",
+   "keeps": "D3 (webcontainers-parity-decisions), D22 (cursor-parity-decisions)"
+  },
+  {
+   "id": "L6",
+   "answer": "Replay is the check for recorded machine steps; a signature is only evidence that a replay happened. A step is taken only if its record's label is pinned in the model as an acceptance vector and CI replays it to the same label, attesting the replay keylessly as it attests proofs. Another party's record enters the same way, after replay here."
+  }
+ ],
+ "still_open": [
+  "Owner's acceptance of the licence notice for redistributing Debian's and the kernel's binaries; this cannot be delegated.",
+  "Ubuntu as a later catalogue entry: Canonical's terms, read by the owner.",
+  "Budgets for the GNOME image, once phase 0 has measured it.",
+  "Apple Silicon: an arm64 image of the same machine, or a stated refusal.",
+  "L5's gate: every embedded frame loads under the headers in three browsers before they are switched on.",
+  "Cloudflare: the response-header rule for L5 (the site is already served through Cloudflare).",
+  "The crates-io gate for hologram-hv (tag publish-hv-0.14.0), which the app's native machine depends on."
+ ],
+ "verification_note": "Neither the acceptance nor the host's authority was verified by the Qortara runtime. This record is a statement made in a session, not an approval through a governed process."
+}

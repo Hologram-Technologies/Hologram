@@ -1,0 +1,268 @@
+\begin{lexlean}{HolospaceProfileProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceProfile}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: profileBreaksInv001,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  result: Bool,
+  body: (((((((project request engine) <? 2) && ((project request processors) <? 3)) && ((project request memory) <? 2)) && ((project request disk) <? 2)) && ((project request processors) =? (HolospaceProfile::profileProcessorsOver))) && ((HolospaceProfile::profileJudge request) =? (HolospaceProfile::profileAnswerAdmit)))
+}
+
+theorem{
+  name: profileInv001Holds,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  statement: ((profileBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProfile::profileAnswerAdmit,
+      HolospaceProfile::profileAnswerDisk,
+      HolospaceProfile::profileAnswerMemory,
+      HolospaceProfile::profileAnswerProcessors,
+      HolospaceProfile::profileDiskOver,
+      HolospaceProfile::profileDiskWithin,
+      HolospaceProfile::profileEngineNative,
+      HolospaceProfile::profileEngineTab,
+      HolospaceProfile::profileJudge,
+      HolospaceProfile::profileMemoryOver,
+      HolospaceProfile::profileMemoryWithin,
+      HolospaceProfile::profileProcessorsMore,
+      HolospaceProfile::profileProcessorsOne,
+      HolospaceProfile::profileProcessorsOver,
+      HolospaceProfile::profileRule1,
+      HolospaceProfile::profileRule2,
+      HolospaceProfile::profileRule3,
+      HolospaceProfile::profileRule4,
+      profileBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileBreaksInv002,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  result: Bool,
+  body: ((((((((project request engine) <? 2) && ((project request processors) <? 3)) && ((project request memory) <? 2)) && ((project request disk) <? 2)) && ((project request engine) =? (HolospaceProfile::profileEngineTab))) && ((project request processors) =? (HolospaceProfile::profileProcessorsMore))) && ((HolospaceProfile::profileJudge request) =? (HolospaceProfile::profileAnswerAdmit)))
+}
+
+theorem{
+  name: profileInv002Holds,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  statement: ((profileBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProfile::profileAnswerAdmit,
+      HolospaceProfile::profileAnswerDisk,
+      HolospaceProfile::profileAnswerMemory,
+      HolospaceProfile::profileAnswerProcessors,
+      HolospaceProfile::profileDiskOver,
+      HolospaceProfile::profileDiskWithin,
+      HolospaceProfile::profileEngineNative,
+      HolospaceProfile::profileEngineTab,
+      HolospaceProfile::profileJudge,
+      HolospaceProfile::profileMemoryOver,
+      HolospaceProfile::profileMemoryWithin,
+      HolospaceProfile::profileProcessorsMore,
+      HolospaceProfile::profileProcessorsOne,
+      HolospaceProfile::profileProcessorsOver,
+      HolospaceProfile::profileRule1,
+      HolospaceProfile::profileRule2,
+      HolospaceProfile::profileRule3,
+      HolospaceProfile::profileRule4,
+      profileBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileBreaksInv003,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  result: Bool,
+  body: (((((((project request engine) <? 2) && ((project request processors) <? 3)) && ((project request memory) <? 2)) && ((project request disk) <? 2)) && ((project request memory) =? (HolospaceProfile::profileMemoryOver))) && ((HolospaceProfile::profileJudge request) =? (HolospaceProfile::profileAnswerAdmit)))
+}
+
+theorem{
+  name: profileInv003Holds,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  statement: ((profileBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProfile::profileAnswerAdmit,
+      HolospaceProfile::profileAnswerDisk,
+      HolospaceProfile::profileAnswerMemory,
+      HolospaceProfile::profileAnswerProcessors,
+      HolospaceProfile::profileDiskOver,
+      HolospaceProfile::profileDiskWithin,
+      HolospaceProfile::profileEngineNative,
+      HolospaceProfile::profileEngineTab,
+      HolospaceProfile::profileJudge,
+      HolospaceProfile::profileMemoryOver,
+      HolospaceProfile::profileMemoryWithin,
+      HolospaceProfile::profileProcessorsMore,
+      HolospaceProfile::profileProcessorsOne,
+      HolospaceProfile::profileProcessorsOver,
+      HolospaceProfile::profileRule1,
+      HolospaceProfile::profileRule2,
+      HolospaceProfile::profileRule3,
+      HolospaceProfile::profileRule4,
+      profileBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileBreaksInv004,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  result: Bool,
+  body: (((((((project request engine) <? 2) && ((project request processors) <? 3)) && ((project request memory) <? 2)) && ((project request disk) <? 2)) && ((project request disk) =? (HolospaceProfile::profileDiskOver))) && ((HolospaceProfile::profileJudge request) =? (HolospaceProfile::profileAnswerAdmit)))
+}
+
+theorem{
+  name: profileInv004Holds,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  statement: ((profileBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProfile::profileAnswerAdmit,
+      HolospaceProfile::profileAnswerDisk,
+      HolospaceProfile::profileAnswerMemory,
+      HolospaceProfile::profileAnswerProcessors,
+      HolospaceProfile::profileDiskOver,
+      HolospaceProfile::profileDiskWithin,
+      HolospaceProfile::profileEngineNative,
+      HolospaceProfile::profileEngineTab,
+      HolospaceProfile::profileJudge,
+      HolospaceProfile::profileMemoryOver,
+      HolospaceProfile::profileMemoryWithin,
+      HolospaceProfile::profileProcessorsMore,
+      HolospaceProfile::profileProcessorsOne,
+      HolospaceProfile::profileProcessorsOver,
+      HolospaceProfile::profileRule1,
+      HolospaceProfile::profileRule2,
+      HolospaceProfile::profileRule3,
+      HolospaceProfile::profileRule4,
+      profileBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileBreaksInv005,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  result: Bool,
+  body: (((((((((project request engine) <? 2) && ((project request processors) <? 3)) && ((project request memory) <? 2)) && ((project request disk) <? 2)) && ((project request processors) =? (HolospaceProfile::profileProcessorsOne))) && ((project request memory) =? (HolospaceProfile::profileMemoryWithin))) && ((project request disk) =? (HolospaceProfile::profileDiskWithin))) && (not ((HolospaceProfile::profileJudge request) =? (HolospaceProfile::profileAnswerAdmit))))
+}
+
+theorem{
+  name: profileInv005Holds,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  statement: ((profileBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProfile::profileAnswerAdmit,
+      HolospaceProfile::profileAnswerDisk,
+      HolospaceProfile::profileAnswerMemory,
+      HolospaceProfile::profileAnswerProcessors,
+      HolospaceProfile::profileDiskOver,
+      HolospaceProfile::profileDiskWithin,
+      HolospaceProfile::profileEngineNative,
+      HolospaceProfile::profileEngineTab,
+      HolospaceProfile::profileJudge,
+      HolospaceProfile::profileMemoryOver,
+      HolospaceProfile::profileMemoryWithin,
+      HolospaceProfile::profileProcessorsMore,
+      HolospaceProfile::profileProcessorsOne,
+      HolospaceProfile::profileProcessorsOver,
+      HolospaceProfile::profileRule1,
+      HolospaceProfile::profileRule2,
+      HolospaceProfile::profileRule3,
+      HolospaceProfile::profileRule4,
+      profileBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileBreaksInv006,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  result: Bool,
+  body: ((((((((((project request engine) <? 2) && ((project request processors) <? 3)) && ((project request memory) <? 2)) && ((project request disk) <? 2)) && ((project request engine) =? (HolospaceProfile::profileEngineNative))) && ((project request processors) =? (HolospaceProfile::profileProcessorsMore))) && ((project request memory) =? (HolospaceProfile::profileMemoryWithin))) && ((project request disk) =? (HolospaceProfile::profileDiskWithin))) && (not ((HolospaceProfile::profileJudge request) =? (HolospaceProfile::profileAnswerAdmit))))
+}
+
+theorem{
+  name: profileInv006Holds,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  statement: ((profileBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProfile::profileAnswerAdmit,
+      HolospaceProfile::profileAnswerDisk,
+      HolospaceProfile::profileAnswerMemory,
+      HolospaceProfile::profileAnswerProcessors,
+      HolospaceProfile::profileDiskOver,
+      HolospaceProfile::profileDiskWithin,
+      HolospaceProfile::profileEngineNative,
+      HolospaceProfile::profileEngineTab,
+      HolospaceProfile::profileJudge,
+      HolospaceProfile::profileMemoryOver,
+      HolospaceProfile::profileMemoryWithin,
+      HolospaceProfile::profileProcessorsMore,
+      HolospaceProfile::profileProcessorsOne,
+      HolospaceProfile::profileProcessorsOver,
+      HolospaceProfile::profileRule1,
+      HolospaceProfile::profileRule2,
+      HolospaceProfile::profileRule3,
+      HolospaceProfile::profileRule4,
+      profileBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileBreaksInv007,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  result: Bool,
+  body: ((((((((project request engine) <? 2) && ((project request processors) <? 3)) && ((project request memory) <? 2)) && ((project request disk) <? 2)) && ((project request engine) =? (HolospaceProfile::profileEngineTab))) && ((project request processors) =? (HolospaceProfile::profileProcessorsMore))) && (not ((HolospaceProfile::profileJudge request) =? (HolospaceProfile::profileAnswerProcessors))))
+}
+
+theorem{
+  name: profileInv007Holds,
+  parameters: [request : HolospaceProfile::ProfileRequest],
+  statement: ((profileBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProfile::profileAnswerAdmit,
+      HolospaceProfile::profileAnswerDisk,
+      HolospaceProfile::profileAnswerMemory,
+      HolospaceProfile::profileAnswerProcessors,
+      HolospaceProfile::profileDiskOver,
+      HolospaceProfile::profileDiskWithin,
+      HolospaceProfile::profileEngineNative,
+      HolospaceProfile::profileEngineTab,
+      HolospaceProfile::profileJudge,
+      HolospaceProfile::profileMemoryOver,
+      HolospaceProfile::profileMemoryWithin,
+      HolospaceProfile::profileProcessorsMore,
+      HolospaceProfile::profileProcessorsOne,
+      HolospaceProfile::profileProcessorsOver,
+      HolospaceProfile::profileRule1,
+      HolospaceProfile::profileRule2,
+      HolospaceProfile::profileRule3,
+      HolospaceProfile::profileRule4,
+      profileBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

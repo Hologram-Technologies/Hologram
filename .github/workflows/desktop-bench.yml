@@ -1,0 +1,118 @@
+# Hologram's desktop app, Tauri against Electron, on each OS's hosted runner (docs/prompts/TAURI-GPUI-PROMPT.md
+# section 9, step 2a; results in docs/TAURI-GPUI.md). Both apps are built here for the runner's own architecture,
+# unsigned, and each is started 20 times, alternating: installer size, the app's size on disk, start to Hologram's page
+# loaded, and the process tree's memory 8 s later (bench/native/desktop.mjs says how, per OS). The raw runs are the
+# artifact.
+name: desktop-bench
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["bench/native/desktop.mjs", ".github/workflows/desktop-bench.yml"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  RUST_TOOLCHAIN: 1.97.1
+  TAURI_CLI: 2.10.1
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+jobs:
+  bench:
+    name: bench, ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows, runner: windows-latest, tauri: nsis, electron: "--win nsis --x64", tauri_bin: target/release/hologram-desktop.exe, electron_bin: desktop/dist/win-unpacked/Hologram.exe, electron_dir: desktop/dist/win-unpacked }
+          - { os: macos, runner: macos-latest, tauri: dmg, electron: "--mac dmg --arm64", tauri_bin: target/release/hologram-desktop, electron_bin: desktop/dist/mac-arm64/Hologram.app/Contents/MacOS/Hologram, electron_dir: desktop/dist/mac-arm64 }
+          - { os: linux, runner: ubuntu-24.04, tauri: appimage, electron: "--linux AppImage --x64", tauri_bin: target/release/hologram-desktop, electron_bin: desktop/dist/linux-unpacked/hologram-desktop, electron_dir: desktop/dist/linux-unpacked }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # Electron's app left main with the cut-over to Tauri (PR 169); the bench builds it from the last main commit that
+      # has it (PR 163's merge), pinned, so the comparison stays the same one.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 269f9d63917f7eb0a7fc129d3899c57026ddbd10
+          path: electron-src
+          sparse-checkout: desktop
+          persist-credentials: false
+      - name: Electron's app, from that commit
+        run: mv electron-src/desktop desktop && rm -rf electron-src
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Linux's webview, and a display
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
+          # Electron's sandbox needs unprivileged user namespaces, which Ubuntu 24.04 restricts by default.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Restore the Tauri CLI
+        id: cli
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      - name: The Tauri CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
+      - name: Tauri, built
+        working-directory: desktop-tauri/src-tauri
+        run: ~/.tauri-cli/bin/cargo-tauri build --bundles ${{ matrix.tauri }} -- --locked
+      - name: Electron, built
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund
+          npx electron-builder ${{ matrix.electron }} --publish never
+      - name: Sizes
+        run: |
+          tauri_installer=$(find desktop-tauri/src-tauri/target/release/bundle -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
+          electron_installer=$(find desktop/dist -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
+          node -e '
+            const fs = require("fs");
+            const [ti, tb, ei, ed] = process.argv.slice(1);
+            const kb = (p) => fs.statSync(p).size;
+            const du = (d) => fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).reduce((s, e) => s + fs.statSync(require("path").join(e.parentPath ?? e.path, e.name)).size, 0);
+            const sizes = { tauri: { installer: kb(ti), app: kb(tb) }, electron: { installer: kb(ei), app: du(ed) } };
+            fs.writeFileSync("sizes.json", JSON.stringify(sizes, null, 1) + "\n");
+            console.log(sizes);' "$tauri_installer" "desktop-tauri/src-tauri/${{ matrix.tauri_bin }}" "$electron_installer" "${{ matrix.electron_dir }}"
+      - name: Start and memory, 20 runs each, alternating
+        run: |
+          cmd="node bench/native/desktop.mjs desktop-bench.json 20 tauri=desktop-tauri/src-tauri/${{ matrix.tauri_bin }} electron=${{ matrix.electron_bin }}"
+          if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a $cmd; else $cmd; fi
+      - name: Summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            const b = fs.existsSync("desktop-bench.json") ? JSON.parse(fs.readFileSync("desktop-bench.json")) : null;
+            const s = fs.existsSync("sizes.json") ? JSON.parse(fs.readFileSync("sizes.json")) : {};
+            const mb = (n) => (n / 2 ** 20).toFixed(1);
+            const rows = ["tauri", "electron"].map((a) => `| ${a} | ${s[a] ? mb(s[a].installer) : "-"} | ${s[a] ? mb(s[a].app) : "-"} | ${b?.summary[a]?.start_ms.median ?? "-"} / ${b?.summary[a]?.start_ms.p95 ?? "-"} | ${b?.summary[a]?.memory_mb.median ?? "-"} / ${b?.summary[a]?.memory_mb.p95 ?? "-"} | ${b?.summary[a]?.runs ?? 0} |`);
+            const text = [`### ${process.argv[1]} (${b?.machine.runner ?? ""}, ${b?.machine.cpus ?? "?"} CPUs)`, "", "| App | Installer MB | App on disk MB | Start ms, median / p95 | Memory MB, median / p95 | Runs |", "|---|---|---|---|---|---|", ...rows, "", b?.failures.length ? `Failures: ${b.failures.join("; ")}` : ""].join("\n");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n");
+            console.log(text);' "${{ matrix.os }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: desktop-bench-${{ matrix.os }}
+          path: |
+            desktop-bench.json
+            sizes.json
+          if-no-files-found: warn

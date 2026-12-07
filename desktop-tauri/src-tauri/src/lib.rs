@@ -246,6 +246,17 @@ pub fn run() {
                         _ => PermissionResponse::Deny,
                     }
                 })
+                // For the desktop benchmark only (bench/native/desktop.mjs): when HOLOGRAM_BENCH names a file, it is
+                // written once, when the main frame has finished loading, the moment Electron's did-finish-load marks.
+                .on_page_load(|_webview, payload| {
+                    if payload.event() == tauri::webview::PageLoadEvent::Finished {
+                        if let Some(path) = std::env::var_os("HOLOGRAM_BENCH") {
+                            if !std::path::Path::new(&path).exists() {
+                                let _ = std::fs::write(path, "loaded");
+                            }
+                        }
+                    }
+                })
                 .on_new_window(move |url, _features| {
                     if judge(Some(&url), &opening, Kind::NewWindow, None) == Answer::OpenElsewhere {
                         let _ = elsewhere.opener().open_url(url.as_str(), None::<&str>);

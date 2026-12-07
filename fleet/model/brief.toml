@@ -1,0 +1,76 @@
+schema = "prism/brief/1"
+thesis = "A holospace's machines and clusters never pass the device's bounds, never reach a name the person did not list, and never run container bytes other than the ones asked for by digest, each a theorem Lean's kernel proves."
+audience = "The person who runs machines and Kubernetes clusters in their holospace, any agent that asks for one, and anyone who audits what a machine may use, reach or fetch."
+
+# Defects that must be caught (prism-code defects): each guarantee's plausible bug, planted as one exact edit of the
+# rendered model (tools/kernel-words/fleet_kernel.py renders it; a rule's text stays the same when rendered again).
+
+[[defect]]
+guarantee = "HK-991"
+defect = "A machine with more than one processor is admitted in the tab"
+file = "app/src/HolospaceProfile.lex.tex"
+find = "(if (profileRule2 request) then (profileAnswerProcessors)"
+replace = "(if (profileRule2 request) then (profileAnswerAdmit)"
+
+[[defect]]
+guarantee = "HK-992"
+defect = "A guest connects to a name that is not on its list"
+file = "app/src/HolospaceOutbound.lex.tex"
+find = "(if (outboundRule1 request) then (outboundAnswerName)"
+replace = "(if (outboundRule1 request) then (outboundAnswerConnect)"
+
+[[defect]]
+guarantee = "HK-992"
+defect = "A listed name that resolves into a private range is connected"
+file = "app/src/HolospaceOutbound.lex.tex"
+find = "(if (outboundRule2 request) then (outboundAnswerAddress)"
+replace = "(if (outboundRule2 request) then (outboundAnswerConnect)"
+
+[[defect]]
+guarantee = "HK-993"
+defect = "A machine is added past the memory budget"
+file = "app/src/HolospaceQuota.lex.tex"
+find = "(if (quotaRule2 request) then (quotaAnswerMemory)"
+replace = "(if (quotaRule2 request) then (quotaAnswerAdmit)"
+
+[[defect]]
+guarantee = "HK-994"
+defect = "An image from an unlisted registry is served from the mirror"
+file = "app/src/HolospacePull.lex.tex"
+find = "(if (pullRule1 request) then (pullAnswerUnlisted)"
+replace = "(if (pullRule1 request) then (pullAnswerMirror)"
+
+[[defect]]
+guarantee = "HK-994"
+defect = "An image asked for by tag alone is fetched from a registry"
+file = "app/src/HolospacePull.lex.tex"
+find = "(if (pullRule2 request) then (pullAnswerFloating)"
+replace = "(if (pullRule2 request) then (pullAnswerRegistry)"
+
+[[defect]]
+guarantee = "HK-995"
+defect = "A privileged container is admitted with no grant"
+file = "app/src/HolospaceWorkload.lex.tex"
+find = "(if (workloadRule1 request) then (workloadAnswerPrivileged)"
+replace = "(if (workloadRule1 request) then (workloadAnswerAdmit)"
+
+[[defect]]
+guarantee = "HK-995"
+defect = "A container mounts the node's disk with no grant"
+file = "app/src/HolospaceWorkload.lex.tex"
+find = "(if (workloadRule2 request) then (workloadAnswerHost)"
+replace = "(if (workloadRule2 request) then (workloadAnswerAdmit)"
+
+[[defect]]
+guarantee = "HK-996"
+defect = "Memory of a machine a person used is shared with another person"
+file = "app/src/HolospaceShare.lex.tex"
+find = "(if (shareRule1 request) then (shareAnswerPrivate)"
+replace = "(if (shareRule1 request) then (shareAnswerShare)"
+
+[[defect]]
+guarantee = "HK-996"
+defect = "A workload goes to another person without approval"
+file = "app/src/HolospaceShare.lex.tex"
+find = "(if (shareRule2 request) then (shareAnswerGrant)"
+replace = "(if (shareRule2 request) then (shareAnswerShare)"

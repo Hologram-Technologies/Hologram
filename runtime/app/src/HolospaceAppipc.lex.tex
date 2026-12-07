@@ -9,13 +9,17 @@
 \begin{semanticmodule}
 definition{name: appipcChannelDeclared, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appipcChannelUndeclared, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: appipcChannelOtherWindow, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appipcChannelNone, parameters: [], result: Nat, body: 2, executable: true}
+definition{name: appipcChannelUndeclared, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: appipcChannelNone, parameters: [], result: Nat, body: 3, executable: true}
 
 definition{name: appipcAnswerAllow, parameters: [], result: Nat, body: 0, executable: true}
 
 definition{name: appipcAnswerUndeclaredChannel, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: appipcAnswerNotGrantedToWindow, parameters: [], result: Nat, body: 10, executable: true}
 
 structure{
   name: AppipcRequest,
@@ -41,7 +45,7 @@ definition{
   name: appipcParseChannel,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6465636c61726564 : Bool) then (ctor Option.some [Nat] (appipcChannelDeclared)) else (if (prim equal value 0x756e6465636c61726564 : Bool) then (ctor Option.some [Nat] (appipcChannelUndeclared)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appipcChannelNone)) else (ctor Option.none [Nat])))),
+  body: (if (prim equal value 0x6465636c61726564 : Bool) then (ctor Option.some [Nat] (appipcChannelDeclared)) else (if (prim equal value 0x6f7468657257696e646f77 : Bool) then (ctor Option.some [Nat] (appipcChannelOtherWindow)) else (if (prim equal value 0x756e6465636c61726564 : Bool) then (ctor Option.some [Nat] (appipcChannelUndeclared)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appipcChannelNone)) else (ctor Option.none [Nat]))))),
   executable: true
 }
 
@@ -89,10 +93,18 @@ definition{
 }
 
 definition{
+  name: appipcRule2,
+  parameters: [request : AppipcRequest],
+  result: Bool,
+  body: ((project request channel) =? (appipcChannelOtherWindow)),
+  executable: true
+}
+
+definition{
   name: appipcJudge,
   parameters: [request : AppipcRequest],
   result: Nat,
-  body: (if (appipcRule1 request) then (appipcAnswerAllow) else (appipcAnswerUndeclaredChannel)),
+  body: (if (appipcRule1 request) then (appipcAnswerAllow) else (if (appipcRule2 request) then (appipcAnswerNotGrantedToWindow) else (appipcAnswerUndeclaredChannel))),
   executable: true,
   production: {effects: [], targets: [rust-core, rust-std]}
 }

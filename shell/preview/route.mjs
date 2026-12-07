@@ -23,6 +23,8 @@ export function route(pathname) {
       "cache-control": cache,
       "access-control-allow-origin": "*",
       "cross-origin-resource-policy": "cross-origin",
+      // So the relay may be framed by a cross-origin isolated project page (sw.js); it loads only its own files.
+      "cross-origin-embedder-policy": "require-corp",
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
     },
