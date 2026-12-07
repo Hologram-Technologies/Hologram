@@ -40,6 +40,7 @@ jobs:
       tests: ${{ steps.plan.outputs.tests }}
       browsers: ${{ steps.plan.outputs.browsers }}
       kappa: ${{ steps.plan.outputs.kappa }}
+      docs: ${{ steps.plan.outputs.docs }}
     defaults:
       run:
         working-directory: .
@@ -296,8 +297,35 @@ jobs:
   # an artifact named shell-test-pass-<κ hex>: the plan of any later run on the same inputs, a pull request's, main's
   # after a squash or rebase merge, a re-push's, finds it and runs nothing (.github/ci-plan.sh). After
   # UOR-Foundation/lexlean's qualification job.
+  # A pull request that changes documents alone (ci-plan.sh): the one test that reads the whole tree, documents among
+  # them, in the three engines it runs in. Nothing else reads docs/.
+  self-edit:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.docs == 'true' }}
+    name: self-edit, documents only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Keep the pinned toolchain
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: shell/test/.toolchain
+          key: toolchain-${{ hashFiles('shell/toolchain-pin.mjs') }}
+      - name: Install the browsers
+        run: |
+          npm install -g playwright@1.56.1
+          npx playwright install --with-deps chromium firefox webkit
+      - name: The self-edit browser test, on the site as test:browser builds it
+        run: |
+          node frame/build.mjs && node bundle.mjs && node precache.mjs
+          node --test test/self-edit.browser.test.mjs
+
   qualification:
-    needs: [plan, shell, browsers, cold-open, safari]
+    needs: [plan, shell, browsers, cold-open, safari, self-edit]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -314,9 +342,12 @@ jobs:
           BROWSER_JOBS: ${{ needs.browsers.result }}
           COLD: ${{ needs.cold-open.result }}
           SAFARI: ${{ needs.safari.result }}
+          DOCS: ${{ needs.plan.outputs.docs }}
+          SELF_EDIT: ${{ needs.self-edit.result }}
         run: |
           fail=0
           [ "$PLAN" = success ] || { echo "plan: $PLAN"; fail=1; }
+          if [ "$DOCS" = true ]; then [ "$SELF_EDIT" = success ] || { echo "self-edit: $SELF_EDIT"; fail=1; }; fi
           if [ "$TESTS" = true ]; then [ "$SHELL" = success ] || { echo "shell: $SHELL"; fail=1; }; fi
           if [ "$BROWSERS" = true ]; then
             for pair in "browsers:$BROWSER_JOBS" "cold-open:$COLD" "safari:$SAFARI"; do
