@@ -58,7 +58,21 @@ const sameAsBase = (dir) => sourcesOf(dir).every((p) => spawnSync("git", ["diff"
 function resolve() {
   const conflicted = sh("git", ["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
   const mine = conflicted.filter(derived), theirs = conflicted.filter((p) => !derived(p));
+  // This branch's side of kernel.json, read while the merge still holds it.
+  const ourPins = mine.includes("shell/kernels/kernel.json") ? JSON.parse(sh("git", ["show", ":2:shell/kernels/kernel.json"])) : null;
   for (const path of mine) { sh("git", ["checkout", "--theirs", "--", path]); sh("git", ["add", "--", path]); }
+  // The base's kernel.json does not know a kernel this branch added: its entry (where its holo lives, its words) is
+  // carried over from this branch's side, and derive below builds and pins it.
+  if (ourPins) {
+    const json = pins();
+    const added = (ourPins.onDemand ?? []).filter((k) => !json.onDemand.some((t) => t.name === k.name));
+    if (added.length) {
+      json.onDemand.push(...added);
+      writeFileSync(join(ROOT, "shell/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);
+      sh("git", ["add", "--", "shell/kernels/kernel.json"]);
+      console.log(`kernel.json: kept this branch's own kernels: ${added.map((k) => k.name).join(", ")}`);
+    }
+  }
   if (mine.length) console.log(`derived, taken from ${base} to be derived again: ${mine.join(", ")}`);
   if (theirs.length) { console.error(`resolve these sources first, then run this again:\n  ${theirs.join("\n  ")}`); process.exit(2); }
 }
