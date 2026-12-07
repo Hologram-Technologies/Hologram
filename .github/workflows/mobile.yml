@@ -70,6 +70,8 @@ jobs:
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          # Gradle's Rust step runs `cargo tauri`, which cargo finds only on PATH.
+          echo "$HOME/.tauri-cli/bin" >> "$GITHUB_PATH"
           ~/.tauri-cli/bin/cargo-tauri android init --ci
       - name: The APK, for arm64 phones and x86_64 emulators
         run: ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci
