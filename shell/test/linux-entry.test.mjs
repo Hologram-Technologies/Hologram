@@ -1,0 +1,32 @@
+// The front door's way straight into Linux (linux-entry.mjs): what is done for someone who has come in, and what a
+// refusal says.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { entryPlan, MACHINE, manifestHere, progressWords, refusalWords } from "../linux-entry.mjs";
+
+test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
+  assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
+  assert.equal(entryPlan({ bridge: undefined, later: false }), "nothing");
+  assert.equal(entryPlan({ bridge: {}, later: true }), "nothing");
+  assert.equal(MACHINE, "desktop");
+});
+
+test("a refusal is one plain sentence, with the app's reason when it gives one", () => {
+  assert.equal(refusalWords({ code: "machine.busy" }), "Linux is still starting or going to sleep. Try again in a moment.");
+  assert.equal(refusalWords({ code: "machine.grant" }), "This window may not use the Linux machine.");
+  assert.equal(refusalWords({ code: "machine.failed", message: "Windows Hypervisor Platform is off" }), "Linux could not start on this computer: Windows Hypervisor Platform is off");
+  assert.equal(refusalWords(undefined), "Linux could not start on this computer.");
+});
+
+test("the image is the one the release names, whole, and none otherwise", async () => {
+  assert.deepEqual(await manifestHere(async () => ({ ok: true, json: async () => ({ base: "blake3:ab", parts: {} }) })), { base: "blake3:ab", parts: {} });
+  assert.equal(await manifestHere(async () => ({ ok: false })), null);
+  assert.equal(await manifestHere(async () => { throw new Error("offline"); }), null);
+});
+
+test("getting the image says how far it is, in megabytes, and that it happens once", () => {
+  assert.equal(progressWords({ stage: "disk", done: 120e6, total: 305e6 }), "Getting Linux, this once: 120 of 305 MB");
+  assert.equal(progressWords({ stage: "boot", done: 0, total: 0 }), "Getting Linux, this once");
+  assert.equal(progressWords({ stage: "import", done: 0, total: 1 }), "Getting Linux ready. This happens once.");
+  assert.equal(progressWords(), "Starting Linux");
+});
