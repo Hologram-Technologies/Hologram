@@ -19,25 +19,34 @@ const content = {
 const block = (value) => `<html><head><script type="application/ld+json">${JSON.stringify(value)}</script></head><body><p>Page.</p></body></html>`;
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52];
 const ATOM = '<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><entry><title>E</title></entry></feed>';
+const SPARQL = { head: { vars: ["a"] }, results: { bindings: [{ a: { type: "literal", value: "x" } }] } };
+const page = (held) => held === "none" || held === "records" || held === "sparql" ? "<html><body><p>Page.</p></body></html>" : block(content[held]);
 const made = {
-  image: () => bytes(PNG), audio: (held) => bytes("ID3", [3, 0, 0, 0, 0, 0, 0], block(content[held])), video: (held) => bytes([0x1a, 0x45, 0xdf, 0xa3], block(content[held])),
-  json: (held) => bytes(JSON.stringify(content[held])), feed: () => bytes(ATOM),
-  // A page's records are not declared data, so a page "with records" is a page with none; so the model says too.
-  text: (held) => bytes(held === "none" || held === "records" ? "<html><body><p>Page.</p></body></html>" : block(content[held])),
+  image: () => bytes(PNG), audio: () => bytes("ID3", [3, 0, 0, 0, 0, 0, 0], block(article)), video: () => bytes([0x1a, 0x45, 0xdf, 0xa3], block(article)),
+  json: (held) => bytes(JSON.stringify(held === "sparql" ? SPARQL : content[held])), feed: () => bytes(ATOM),
+  // Text: plain words; a page (markup), with a JSON-LD block when it carries structured content; plain words that
+  // carry such a block; and text that is neither plain nor a page (it holds a control byte no text has).
+  text: (held, plain, markup) => markup ? bytes(plain ? "Plain words first. " : "", page(held)) : plain ? bytes("Plain words, no markup, sixteen bytes or more.") : bytes("Words with a control byte", [1], " in them."),
   // Bytes that are no text, with a JSON-LD block inside them: nothing is looked for there.
-  other: (held) => bytes([0xff, 0xfe, 0x00, 0x80], block(content[held])),
+  other: () => bytes([0xff, 0xfe, 0x00, 0x80], block(article)),
 };
 
-test("viewsFor gives every cell of the view rule's model the view the model gives", () => {
-  assert.equal(table.rows.length, 42);
-  for (const row of table.rows) {
-    const first = viewsFor(dataOf(made[row.kind](row.structured)))[0]?.view ?? "none";
-    assert.equal(first, row.view, `${row.kind} holding ${row.structured}`);
-  }
+const rows = table.rows.filter((row) => row.possible_in_code);
+const first = (row) => viewsFor(dataOf(made[row.kind](row.structured, row.plain, row.markup)))[0]?.view ?? "none";
+
+test("viewsFor gives every cell the code can be given the view the model gives, but for the markup rule", () => {
+  assert.deepEqual([table.spec, table.rows.length, rows.length], ["view-rule/table/2", 196, 24]);
+  for (const row of rows.filter((one) => one.agrees)) assert.equal(first(row), row.view, `${row.kind} holding ${row.structured}, plain ${row.plain}, markup ${row.markup}`);
 });
 
-test("where the code is ahead of the model, it is said: plain text is shown as text, a SPARQL result as a table", () => {
-  assert.deepEqual(viewsFor(dataOf(bytes("Plain words, no markup, sixteen bytes or more."))), [{ view: "text", type: "text" }]);
-  assert.deepEqual(viewsFor(dataOf(bytes(JSON.stringify({ head: { vars: ["a"] }, results: { bindings: [] } })))), [{ view: "table", type: "sparql" }]);
-  assert.equal(table.rows.find((row) => row.kind === "text" && row.structured === "none").view, "none");
+test("the model states that publisher markup never selects a view; the code does not meet it, in these eight cells", () => {
+  // The code reads JSON-LD out of a page. The model proves the view must not depend on markup. Whether the code or
+  // the rule changes is the owner's to decide; until then the difference is held here so that it cannot grow unseen.
+  const differ = rows.filter((row) => !row.agrees);
+  assert.deepEqual(differ.map((row) => `${row.structured}/${row.plain ? "plain" : "page"}`), ["article/page", "article/plain", "dataset/page", "dataset/plain", "list/page", "list/plain", "images/page", "images/plain"]);
+  for (const row of differ) {
+    assert.equal(row.kind, "text");
+    assert.equal(first(row), row.code_view, `${row.structured}, plain ${row.plain}`);
+    assert.notEqual(row.code_view, row.view);
+  }
 });

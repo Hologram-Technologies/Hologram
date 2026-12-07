@@ -18,7 +18,8 @@ definition{name: holdsDataset, parameters: [], result: Nat, body: 1}
 definition{name: holdsList, parameters: [], result: Nat, body: 2}
 definition{name: holdsImages, parameters: [], result: Nat, body: 3}
 definition{name: holdsRecords, parameters: [], result: Nat, body: 4}
-definition{name: holdsNone, parameters: [], result: Nat, body: 5}
+definition{name: holdsSparql, parameters: [], result: Nat, body: 5}
+definition{name: holdsNone, parameters: [], result: Nat, body: 6}
 
 definition{name: viewFeed, parameters: [], result: Nat, body: 0}
 definition{name: viewReader, parameters: [], result: Nat, body: 1}
@@ -30,75 +31,127 @@ definition{name: viewNone, parameters: [], result: Nat, body: 6}
 
 definition{
   name: dataView,
-  parameters: [holds : Nat, records : Bool],
+  parameters: [holds : Nat],
   result: Nat,
-  body: (if (holds =? (holdsArticle)) then (viewReader) else (if (holds =? (holdsDataset)) then (viewTable) else (if (holds =? (holdsList)) then (viewFeed) else (if (holds =? (holdsImages)) then (viewGallery) else (if ((holds =? (holdsRecords)) && records) then (viewTable) else (viewNone))))))
+  body: (if (holds =? (holdsArticle)) then (viewReader) else (if (holds =? (holdsDataset)) then (viewTable) else (if (holds =? (holdsList)) then (viewFeed) else (if (holds =? (holdsImages)) then (viewGallery) else (if (holds =? (holdsRecords)) then (viewTable) else (if (holds =? (holdsSparql)) then (viewTable) else (viewNone)))))))
+}
+
+definition{
+  name: textView,
+  parameters: [plain : Nat],
+  result: Nat,
+  body: (if (plain =? 1) then (viewText) else (viewNone))
 }
 
 definition{
   name: viewOf,
-  parameters: [kind : Nat, holds : Nat],
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
   result: Nat,
-  body: (if (kind =? (kindImage)) then (viewGallery) else (if ((kind =? (kindAudio)) || (kind =? (kindVideo))) then (viewPlayer) else (if (kind =? (kindFeed)) then (viewFeed) else (if (kind =? (kindJson)) then (dataView holds true) else (if (kind =? (kindText)) then (dataView holds false) else (viewNone))))))
+  body: (if (kind =? (kindImage)) then (viewGallery) else (if ((kind =? (kindAudio)) || (kind =? (kindVideo))) then (viewPlayer) else (if (kind =? (kindFeed)) then (viewFeed) else (if (kind =? (kindJson)) then (dataView holds) else (if (kind =? (kindText)) then (textView plain) else (viewNone))))))
 }
 
 definition{
   name: breaksUnknownNoView,
-  parameters: [kind : Nat, holds : Nat],
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
   result: Bool,
-  body: (((kindOther) <=? kind) && (not ((viewOf kind holds) =? (viewNone))))
+  body: (((kindOther) <=? kind) && (not ((viewOf kind holds plain markup) =? (viewNone))))
 }
 
 theorem{
   name: unknown_bytes_get_no_view,
-  parameters: [kind : Nat, holds : Nat],
-  statement: ((breaksUnknownNoView kind holds) = false),
-  proof: linear_arithmetic{definitions: [breaksUnknownNoView, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, kindAudio, kindFeed, kindImage, kindJson, kindOther, kindText, kindVideo, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable]},
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
+  statement: ((breaksUnknownNoView kind holds plain markup) = false),
+  proof: linear_arithmetic{definitions: [breaksUnknownNoView, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, holdsSparql, kindAudio, kindFeed, kindImage, kindJson, kindOther, kindText, kindVideo, textView, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable, viewText]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksMediaOnlyPlayer,
-  parameters: [kind : Nat, holds : Nat],
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
   result: Bool,
-  body: (((kind =? (kindAudio)) || (kind =? (kindVideo))) && (not ((viewOf kind holds) =? (viewPlayer))))
+  body: (((kind =? (kindAudio)) || (kind =? (kindVideo))) && (not ((viewOf kind holds plain markup) =? (viewPlayer))))
 }
 
 theorem{
   name: audio_and_video_get_only_player,
-  parameters: [kind : Nat, holds : Nat],
-  statement: ((breaksMediaOnlyPlayer kind holds) = false),
-  proof: linear_arithmetic{definitions: [breaksMediaOnlyPlayer, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, kindAudio, kindFeed, kindImage, kindJson, kindText, kindVideo, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable]},
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
+  statement: ((breaksMediaOnlyPlayer kind holds plain markup) = false),
+  proof: linear_arithmetic{definitions: [breaksMediaOnlyPlayer, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, holdsSparql, kindAudio, kindFeed, kindImage, kindJson, kindText, kindVideo, textView, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable, viewText]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksPlayerOnlyMedia,
-  parameters: [kind : Nat, holds : Nat],
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
   result: Bool,
-  body: (((viewOf kind holds) =? (viewPlayer)) && (not ((kind =? (kindAudio)) || (kind =? (kindVideo)))))
+  body: (((viewOf kind holds plain markup) =? (viewPlayer)) && (not ((kind =? (kindAudio)) || (kind =? (kindVideo)))))
 }
 
 theorem{
   name: player_only_for_audio_and_video,
-  parameters: [kind : Nat, holds : Nat],
-  statement: ((breaksPlayerOnlyMedia kind holds) = false),
-  proof: linear_arithmetic{definitions: [breaksPlayerOnlyMedia, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, kindAudio, kindFeed, kindImage, kindJson, kindText, kindVideo, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable]},
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
+  statement: ((breaksPlayerOnlyMedia kind holds plain markup) = false),
+  proof: linear_arithmetic{definitions: [breaksPlayerOnlyMedia, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, holdsSparql, kindAudio, kindFeed, kindImage, kindJson, kindText, kindVideo, textView, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable, viewText]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: breaksNoDataNoView,
-  parameters: [kind : Nat, holds : Nat],
+  name: breaksJsonNoData,
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
   result: Bool,
-  body: ((((kind =? (kindJson)) || (kind =? (kindText))) && ((holdsNone) <=? holds)) && (not ((viewOf kind holds) =? (viewNone))))
+  body: (((kind =? (kindJson)) && ((holdsNone) <=? holds)) && (not ((viewOf kind holds plain markup) =? (viewNone))))
 }
 
 theorem{
-  name: no_structured_data_no_view,
-  parameters: [kind : Nat, holds : Nat],
-  statement: ((breaksNoDataNoView kind holds) = false),
-  proof: linear_arithmetic{definitions: [breaksNoDataNoView, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsNone, holdsRecords, kindAudio, kindFeed, kindImage, kindJson, kindText, kindVideo, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable]},
+  name: json_without_data_gets_no_view,
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
+  statement: ((breaksJsonNoData kind holds plain markup) = false),
+  proof: linear_arithmetic{definitions: [breaksJsonNoData, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsNone, holdsRecords, holdsSparql, kindAudio, kindFeed, kindImage, kindJson, kindVideo, textView, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable, viewText]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTextNotPlain,
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
+  result: Bool,
+  body: (((kind =? (kindText)) && (not (plain =? 1))) && (not ((viewOf kind holds plain markup) =? (viewNone))))
+}
+
+theorem{
+  name: text_that_is_not_plain_gets_no_view,
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
+  statement: ((breaksTextNotPlain kind holds plain markup) = false),
+  proof: linear_arithmetic{definitions: [breaksTextNotPlain, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, holdsSparql, kindAudio, kindFeed, kindImage, kindJson, kindText, kindVideo, textView, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable, viewText]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTextOnlyPlain,
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
+  result: Bool,
+  body: (((viewOf kind holds plain markup) =? (viewText)) && (not ((kind =? (kindText)) && (plain =? 1))))
+}
+
+theorem{
+  name: text_view_only_for_plain_text,
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat],
+  statement: ((breaksTextOnlyPlain kind holds plain markup) = false),
+  proof: linear_arithmetic{definitions: [breaksTextOnlyPlain, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, holdsSparql, kindAudio, kindFeed, kindImage, kindJson, kindText, kindVideo, textView, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable, viewText]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksMarkupNeutral,
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat, other : Nat],
+  result: Bool,
+  body: (not ((viewOf kind holds plain markup) =? (viewOf kind holds plain other)))
+}
+
+theorem{
+  name: publisher_markup_never_selects_a_view,
+  parameters: [kind : Nat, holds : Nat, plain : Nat, markup : Nat, other : Nat],
+  statement: ((breaksMarkupNeutral kind holds plain markup other) = false),
+  proof: linear_arithmetic{definitions: [breaksMarkupNeutral, dataView, holdsArticle, holdsDataset, holdsImages, holdsList, holdsRecords, holdsSparql, kindAudio, kindFeed, kindImage, kindJson, kindText, kindVideo, textView, viewFeed, viewGallery, viewNone, viewOf, viewPlayer, viewReader, viewTable, viewText]},
   axioms: [Quot.sound, propext]
 }
 
@@ -129,14 +182,14 @@ definition{
   name: dispatch,
   parameters: [request : Bytes],
   result: Bytes,
-  body: (if ((prim length request : Nat) =? 2) then (nameOf (viewOf (codeAt request 0) (codeAt request 1))) else 0x6e6f6e65)
+  body: (if ((prim length request : Nat) =? 4) then (nameOf (viewOf (codeAt request 0) (codeAt request 1) (codeAt request 2) (codeAt request 3))) else 0x6e6f6e65)
 }
 
 definition{
   name: application,
   parameters: [],
   result: Foundation.View.Text.V1.Model::TextApplication,
-  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "viewrule", cargoName := "prism-viewrule", cargoVersion := "0.1.0", cargoDescription := "Which view an object gets, from facts about its bytes.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismViewrule.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3035, response := 0x67616c6c657279}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3135, response := 0x706c61796572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3230, response := 0x706c61796572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3330, response := 0x726561646572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3334, response := 0x7461626c65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3335, response := 0x6e6f6e65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3435, response := 0x66656564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3534, response := 0x6e6f6e65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3532, response := 0x66656564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3633, response := 0x6e6f6e65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7a7a, response := 0x6e6f6e65}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))))))))))), entryRoot := "PrismViewrule.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (64 : UInt32), responseMaximum := (128 : UInt32), guestAllocationMaximum := (256 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "viewrule", heading := "viewrule", inputLabel := "Kind and data, two digits", submitLabel := "Choose", outputLabel := "View", inputError := "Invalid request", responseError := "Invalid response"})})
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "viewrule", cargoName := "prism-viewrule", cargoVersion := "0.2.0", cargoDescription := "Which view an object gets, from facts about its bytes.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismViewrule.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x30363030, response := 0x67616c6c657279}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31363030, response := 0x706c61796572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x32363030, response := 0x706c61796572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x33303030, response := 0x726561646572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x33353030, response := 0x7461626c65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x33363030, response := 0x6e6f6e65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x34363030, response := 0x66656564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x35363130, response := 0x74657874}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x35363031, response := 0x6e6f6e65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x35303031, response := 0x6e6f6e65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x36363130, response := 0x6e6f6e65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7a7a, response := 0x6e6f6e65}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))), entryRoot := "PrismViewrule.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (64 : UInt32), responseMaximum := (128 : UInt32), guestAllocationMaximum := (256 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "viewrule", heading := "viewrule", inputLabel := "Kind, data, plain, markup: four digits", submitLabel := "Choose", outputLabel := "View", inputError := "Invalid request", responseError := "Invalid response"})})
 }
 \end{semanticmodule}
 \end{lexlean}

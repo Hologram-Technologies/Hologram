@@ -1,15 +1,27 @@
 # The view rule, as a LexLean model
 
-`ViewRule.lex.tex` is the rule that says which view an object gets first, from two facts about its bytes: their kind
-(image, audio, video, json, feed, text, other) and the structured content they carry (article, dataset, list, images,
-records, none). It was written and built by the Generator session on 2026-12-07 in a scratch project with
-prism-code 0.11.14: 4 of 4 theorems proved by Lean's kernel, 11 of 11 vectors. `view-table.json` is every one of the
-42 cells, each answered by the built holo (its label is in the file).
+`ViewRule.lex.tex` is the rule that says which view an object gets first, from four facts about its bytes: their kind
+(image, audio, video, json, feed, text, other), the structured content they declare (article, dataset, list, images,
+records, sparql, none), whether they are plain text, and whether they carry a publisher's page markup. This is its
+second version, written and built by the Generator session on 2026-12-07 in a scratch project with prism-code
+0.11.14: 7 of 7 theorems proved by Lean's kernel, 12 of 12 vectors. `view-table.json` is every one of the 196 cells,
+each answered by the built holo (its label is in the file).
 
 It is not built in this repository and has no pin here: `shell/test/view-rule.test.mjs` holds `viewsFor` in
-`shell/views.mjs` to the table, cell by cell, and lists the cells where the code differs and why. The proved
-sentences: unknown bytes get no view; audio and video get only the player; only audio and video get the player;
-JSON or text with no structured data gets no view.
+`shell/views.mjs` to the table for the 24 cells the code can be given.
 
-Where the code is ahead of the model, by the owner's later direction: plain text that is neither markup nor JSON is
-shown as text, and a SPARQL result is a table. The model has neither yet.
+The proved sentences: unknown bytes get no view; audio and video get only the player; only audio and video get the
+player; JSON with no structured data gets no view; text that is not plain gets no view; the text view goes only to
+plain text; publisher markup never selects a view.
+
+## Where the code does not meet the model
+
+Eight cells: text whose markup carries JSON-LD of an article, a dataset, a list or images. The code reads the JSON-LD
+out of the page and gives a reader, a table, a feed or a gallery; the model gives no view, or the text view for plain
+text. The last sentence above is proved of the model, not of the page. The test holds these eight as they are, so the
+difference cannot grow unseen. Whether the code or the rule changes is not decided.
+
+## What the model does not cover
+
+Which bytes count as an image, sound or video is decided by first-byte detection (`imageType`, `mediaType` in
+`shell/views-feed.mjs`). That is hand-written code outside the model: no theorem covers it.
