@@ -79,7 +79,7 @@ WORDS = [
          [("declared", "allow"), ("undeclared", "undeclaredChannel"), ("otherWindow", "notGrantedToWindow")]),
     word("appapi", "HK-990", "Electron app feature a browser cannot give", "refuse by name each Electron or Tauri feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock, native addons, a remote page invoking commands, an app's own native commands, sidecars, SQL, autostart, deep links and the positioner",
          [F("api", APIS, "the feature asked for")],
-         [], "notSupported", "every listed feature is refused by name: no rule is needed, since each would answer as this does, and a judge of one answer has no branch for Lean to split",
+         [(w(api=a), "notSupported", f"{a} cannot be given in a browser") for a in APIS[:8]], "notSupported", "every other listed feature, Tauri's native-only ones, is refused by name as well. They have no rule of their own: LexLean 0.4.3's linear_arithmetic proves a judge of at most twelve branches, and Electron's eight are kept as main certified them",
          [("always", w(api=a), "notSupported", f"{a} is always refused by name, under any grant, the minimal one included") for a in APIS],
          [("tray", "notSupported"), ("nativeAddon", "notSupported")]),
 ]

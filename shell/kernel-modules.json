@@ -196,7 +196,7 @@
   {
    "name": "runtime",
    "holo": "kernels/holospace-runtime-kernel.holo",
-   "blake3": "blake3:00adc83fb3a9a1b6faa9cba037273197411bb4a952390be580fae5c839a6f98c",
+   "blake3": "blake3:03f1e493eb7c78925ae6dbb81904fc3f98414b5190de4f35cd9cee7abea675d4",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -216,13 +216,13 @@
     },
     {
      "name": "HolospaceAppapi",
-     "kappa": "blake3:efdb1dedb3a829ab50b4232244c3577a995fcf3c7e0230f83500b577f1d2ee3f",
-     "linked": "blake3:b259eee4538d5c2fd7f593b0ec99f0938f9c56fa0bcf621c6c020e38d83dea1e"
+     "kappa": "blake3:69126cee5a5d312a6d1af40c46f0c53450b34966576ecfeded3699331051241a",
+     "linked": "blake3:d88edf5a9d40c2154bed5995ae09590c64506126671be7af02ebad736d736a6d"
     },
     {
      "name": "HolospaceAppapiProofs",
-     "kappa": "blake3:a5b030c4c15cff230b91ebd47c7505cff153fff37f287ae5ff7d126aac47ba27",
-     "linked": "blake3:bf469c2ac3935fe1d0ed48053a1db4a89dde6eda5a9853658ee3a29a9bf2af9c"
+     "kappa": "blake3:57ceed231c8ba0b53c25416256c3c4791481d7e62303955b97f869fce9a63840",
+     "linked": "blake3:f939c3dbcacdfb7a50766ac417dc7f511b1525ddaeaba5d87425781dd712d88e"
     },
     {
      "name": "HolospaceAppdialog",
@@ -327,7 +327,7 @@
     {
      "name": "HolospaceRuntime",
      "kappa": "blake3:6f8add81e72a7e896e286852134489d013b41ae392424a9d98bad649dbc4fd4b",
-     "linked": "blake3:f371717ca3bad738f42f943658574a27b63fcd938415a81d9805fcb87fca7566"
+     "linked": "blake3:a81814dc364518587620a50326c58aca286ede453bfd0c5428b59bcc5b3596ef"
     },
     {
      "name": "HolospaceSemver",
