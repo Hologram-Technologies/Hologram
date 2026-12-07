@@ -246,9 +246,8 @@ backed by the machine's real state.
 
 ## Open questions for the owner
 
-1. Is it acceptable that the pictured experience is the app's, and that gethologram.ai in a plain tab shows the
-   same machine in a lighter form with a button to continue natively? The alternative does not exist: a tab cannot
-   reach the processor's virtualisation.
+1. Decided by the owner, 2026-12-07: app first. The pictured experience is the app's; gethologram.ai in a plain
+   tab shows the same machine in a lighter form with a button to continue natively.
 2. May the site talk to an installed Hologram helper on loopback, so that gethologram.ai in an ordinary browser
    gets native speed without opening the app's own window? It is the one way to make the website itself fast, and
    it means the page streams the screen from a local process.
