@@ -8,6 +8,16 @@ is the later text. The brief's sections 0 to 8 stand.
 Each claim below is marked: **built** (in this branch, tested), **proved** (a theorem Lean's kernel proved),
 **planned** (a later phase), or **owner** (a decision that is the owner's).
 
+## 0. The vision, in five sentences
+
+1. Everything on the internet is an object named by what it is: κ for its bytes, a structural address for its data.
+2. Everything known about an object is a binding: a statement with evidence, checked on the device, itself an object.
+3. Every decision about a binding is a LexLean model proved by Lean's kernel; JavaScript only moves bytes.
+4. Every outward form (JSON, JSON-LD in schema.org's terms, in-toto, and in time any format) is a translation of the
+   same object, anchored to the same κ, and is called lossless only when a round trip shows it.
+5. Nothing is replaced: a URL stays a URL with a digest after it, existing hosts serve the bytes, existing
+   vocabularies carry the meaning, and no server of Hologram's or the person's is needed.
+
 ## 1. The idea
 
 One record ties everything together, and it is the record Phase 1 already made: the **binding**.
@@ -104,6 +114,20 @@ Exit test: the nine steps in Chromium, Firefox and WebKit (`shell/test/names.bro
 its table on every request, with a planted defect in each rule caught; the structural address held to the paper's
 cases, the deck's V1 to V4 and uor-addr's published SHA-256 address.
 
+Learned while building, and now part of the plan:
+
+- **schema.org is the schema library.** The linked form uses its types and properties wherever it has them
+  (`MediaObject` with `sha256` and `contentSize`, `SoftwareApplication`, `CreativeWork`), and coins a term only where
+  it has none. Every later phase describes objects in schema.org's types first.
+- **Any device.** The binding logic and all five words run headless in Node, so the same code runs on a cloud or
+  edge host. The page works at a phone's width in emulation; it is not yet tried on a real phone.
+- **The surface as a model: tried, blocked.** The result panel's text was written as a word (`say`). It builds, but
+  nothing about text can be proved on prism-code 0.11.14, so it is not registered and the panel stays hand-written.
+  This is the same limit that stops a proved translator (section 9). It is the first thing to retry when the prover
+  covers Bytes.
+- **An existing package can be wrong.** uor-addr 0.4.0 parts from its own standard on `1` against `1.0`. Reuse is
+  held to a test against the standard, not assumed.
+
 Open in Phase 1: the export is unsigned (Prism ID's signer is private to its module); a reference for `same` can only
 be given through the API, since no host publishes structural addresses yet; revocation has an API and no button.
 
@@ -134,6 +158,14 @@ reuses a named standard, and each decision is a LexLean word.
    written as a LexLean model, so "this record has the required fields" is proved over the facts, with the shape
    named by κ. SHACL itself is exported from the model, not the other way round.
 
+6. **The first translator model.** The JSON reader and the RFC 8785 writer as a LexLean model in `names/`, held on
+   every test case to `shell/structure.mjs`, which it then replaces. Proved round trip when the prover allows; until
+   then tested, and said to be tested.
+7. **The panel as a projection.** Retry `say` once a text-only word can carry evidence (a proof over Bytes, or a
+   contract level whose evidence is acceptance vectors). Then every line a person reads comes from the model.
+8. **A real phone and a headless host.** The nine steps on an iPhone and an Android phone, and the Node path on a
+   host with no browser, each recorded with what failed.
+
 Exit test, added to the brief's: a dataset published by CI on a static host is bound on a second device from a
 mirror that serves other bytes, and `same` answers `match` against the owner's signed reference and `unverifiable`
 against an unsigned one; an AgentFacts record resolved from the NANDA Index is bound, and a changed copy is refused.
@@ -158,8 +190,16 @@ what is missing" is a lookup of that binding before a run.
    an outside service, and nothing here moves value.
 3. **A query face.** The binding graph answered as SPARQL or as plain triple patterns, read-only, from the store on
    the device. No endpoint is run. Whether to ship a SPARQL engine or only triple patterns is decided by its size.
-4. **Vocabulary.** Hologram's terms published as one JSON-LD context and a small OWL/SKOS description, named by κ,
-   aligned to the UOR ontology, schema.org and PROV. Generated from the models.
+4. **Vocabulary.** Hologram's few own terms published as one JSON-LD context and a small OWL/SKOS description, named
+   by κ, each declared against the nearest schema.org, PROV or UOR term. Generated from the models. The aim is that
+   the list of own terms shrinks.
+
+5. **Generated forms.** JSON-LD, the in-toto statement, a schema.org description and a SHACL shape produced from the
+   model by LexLean's Generator, replacing the hand-written `linkedOf` and `statementOf`. Each is held to the
+   hand-written one byte for byte before it replaces it.
+6. **More formats, one at a time.** YAML, TOML, CBOR and the RDF serialisations as reader and writer models, each
+   bound to the same κ with the relation naming the format, each admitted with its round-trip result. A format that
+   loses something is recorded as lossy for that property, by name.
 
 Exit test, added to the brief's: a stock RDF store loads the exported bindings of Phases 1 and 2 and answers "which
 names lead to the same data?" and "what was this derived from?" with the answers the page gives.
