@@ -2,7 +2,7 @@
 // with no structured data gets no view.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { COLUMNS_MAXIMUM, ROWS_MAXIMUM, dataOf, readerOf, tableOf, typesOf, viewsFor } from "../views.mjs";
+import { COLUMNS_MAXIMUM, PAGE_SCHEMA, PARTS_MAXIMUM, ROWS_MAXIMUM, dataOf, pageOf, readPage, readerOf, tableOf, typesOf, viewsFor } from "../views.mjs";
 
 const enc = new TextEncoder();
 const of = (text) => dataOf(enc.encode(text));
@@ -65,4 +65,15 @@ test("content without structured data gets no view: nothing is guessed", () => {
   }
   assert.deepEqual(dataOf(null), { value: null, nodes: [] });
   assert.deepEqual(dataOf(Uint8Array.of(0xff, 0xfe, 0x00)).nodes, []);
+});
+
+test("a page of one's own is a record of parts by κ; anything else is not a page", () => {
+  const part = { kappa: `blake3:${"a".repeat(64)}`, name: "https://example.com/a.json", view: "table", type: "records" };
+  const record = pageOf([{ ...part, extra: "dropped" }, { ...part, kappa: `blake3:${"b".repeat(64)}`, view: "reader", type: "Article" }], "Mine");
+  assert.deepEqual(record, { schema: PAGE_SCHEMA, title: "Mine", parts: [part, { ...part, kappa: `blake3:${"b".repeat(64)}`, view: "reader", type: "Article" }] });
+  assert.deepEqual(readPage(enc.encode(JSON.stringify(record))), record);
+  for (const bad of [[], [{ ...part, kappa: "sha256:abc" }], [{ ...part, view: "script" }], [{ ...part, name: "" }], Array.from({ length: PARTS_MAXIMUM + 1 }, () => part), "parts"]) assert.equal(pageOf(bad), null, JSON.stringify(bad).slice(0, 60));
+  for (const text of ['{"schema":"holospace/page/2","parts":[]}', '{"schema":"holospace/page/1","parts":[{"kappa":"x"}]}', "[]", "not json", JSON.stringify({ ...record, schema: "other" })]) assert.equal(readPage(enc.encode(text)), null, text);
+  // A page record is not itself offered a view of the two: it is opened as a page.
+  assert.deepEqual(viewsFor(of(JSON.stringify(record))), []);
 });

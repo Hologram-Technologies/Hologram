@@ -357,6 +357,29 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const postAgain = await bind(page, ARTICLE);
       view = await viewOf();
       assert.deepEqual([postAgain.result.from, postAgain.result.requests, view.shown?.view], ["store", "0", "reader"]);
+      // A page of one's own: the article in its reader and the records in their table, from two sources, saved as
+      // one record under its own κ and opened again by that κ from what this device holds, with no request.
+      await page.click("#page-add");
+      await bind(page, RECORDS);
+      await page.click("#page-add");
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#page-parts li")].map((li) => li.textContent)), [`${ARTICLE} (Reader, Article)`, `${RECORDS} (Table, records)`]);
+      await page.click("#page-save");
+      await page.waitForFunction(() => !document.getElementById("page-saved").hidden, null, { timeout: 30_000 });
+      const mine = await page.evaluate(() => ({ kappa: document.getElementById("page-kappa").textContent, record: window.names.page.record }));
+      assert.match(mine.kappa, /^blake3:[0-9a-f]{64}$/);
+      assert.deepEqual(mine.record.parts.map((part) => [part.kappa, part.view]), [[labelOf(article), "reader"], [labelOf(rows), "table"]]);
+      const askedBefore = web.asked.length;
+      const opened = await bind(page, mine.kappa);
+      assert.equal(opened.refused, null, JSON.stringify(opened));
+      view = await viewOf();
+      assert.deepEqual([view.shown.view, view.state.parts], ["page", [{ kappa: labelOf(article), held: true, shown: true }, { kappa: labelOf(rows), held: true, shown: true }]]);
+      for (const part of ["Same data, other bytes", "First paragraph.", "alpha", "beta", ARTICLE, RECORDS]) assert.ok(view.shown.text.includes(part), part);
+      assert.equal(web.asked.length, askedBefore, "a saved page opens from the store: no request");
+      assert.deepEqual([view.ran, view.pageTitle], [null, "Names · Hologram"]);
+      await page.click("#page-clear");
+      assert.equal(await page.evaluate(() => document.getElementById("page").hidden), true);
+      await bind(page, ARTICLE);
+
       // "No view" is a choice too, kept for the type; and a record that says nothing of its type gets no view.
       await page.click('#views button[data-view="none"]');
       await bind(page, ARTICLE);

@@ -7,11 +7,12 @@
 // the store is the page's own, on the same backing an install in a project writes its packages to (api.mjs's package
 // cache), so a package installed there is found here.
 import { onDemandOf, openKernels } from "./kernel.mjs";
-import { bestBacking, openStore } from "./store.mjs";
+import { bestBacking, labelOf, openStore } from "./store.mjs";
+import { canonical } from "./agent-context.mjs";
 import { ready as hashReady } from "./hash.mjs";
 import { envelopeOf, linkedOf, openNames } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
-import { dataOf, readerOf, tableOf, viewsFor } from "./views.mjs";
+import { dataOf, pageOf, readPage, readerOf, tableOf, viewsFor } from "./views.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -66,8 +67,7 @@ const chosen = (type) => { try { return localStorage.getItem(CHOICE + type); } c
 const choose = (type, view) => { try { localStorage.setItem(CHOICE + type, view); } catch { /* shown, not kept */ } };
 const el = (tag, text) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node; };
 
-function render(view, data) {
-  const into = $("view");
+function render(view, data, into = $("view")) {
   into.replaceChildren();
   into.dataset.view = view;
   if (view === "reader") {
@@ -91,12 +91,49 @@ function render(view, data) {
   into.hidden = false;
 }
 
+// ---- A page of one's own: the objects added, each with its view, saved as one record with a κ (views.mjs) ----
+const DRAFT = "hologram.names.page.draft";
+const draft = () => { try { const parts = JSON.parse(localStorage.getItem(DRAFT) ?? "[]"); return Array.isArray(parts) ? parts : []; } catch { return []; } };
+const keepDraft = (parts) => { try { localStorage.setItem(DRAFT, JSON.stringify(parts)); } catch { /* shown, not kept */ } showDraft(); };
+function showDraft() {
+  const parts = draft();
+  $("page").hidden = parts.length === 0;
+  $("page-parts").replaceChildren(...parts.map((part) => el("li", `${part.name} (${part.view === "reader" ? "Reader" : "Table"}, ${part.type})`)));
+  $("page-saved").hidden = true;
+}
+
+/** A saved page, opened: each part read from the store by its κ and shown in its view. A part this device does not hold is said so. */
+async function showPage(record) {
+  const into = $("view");
+  into.replaceChildren();
+  into.dataset.view = "page";
+  if (record.title) into.append(el("h3", record.title));
+  const parts = [];
+  for (const part of record.parts) {
+    const section = el("section");
+    section.dataset.kappa = part.kappa;
+    section.append(el("h3", part.name), el("p", `κ of the bytes: ${part.kappa}`));
+    // The store hashes what it holds again on the way out: what is shown is the bytes this κ names, or nothing.
+    const bytes = await opened.store.getBlob(part.kappa);
+    const data = bytes === null ? null : dataOf(bytes);
+    const fits = data !== null && viewsFor(data).some((entry) => entry.view === part.view);
+    if (fits) { const body = el("div"); render(part.view, data, body); section.append(body); }
+    else section.append(el("p", bytes === null ? "Not kept on this device. Bind the name above to fetch it; it belongs here only if its κ is the one shown." : "These bytes no longer fit the view chosen for them."));
+    parts.push({ kappa: part.kappa, held: bytes !== null, shown: fits });
+    into.append(section);
+  }
+  into.hidden = false;
+  window.names.view = { fit: [{ view: "page", type: "page" }], shown: { view: "page", type: "page" }, parts };
+}
+
 async function showViews(result) {
-  for (const id of ["views-title", "views", "view-none", "view"]) $(id).hidden = true;
+  for (const id of ["views-title", "views", "view-none", "view", "page-row"]) $(id).hidden = true;
   $("views").replaceChildren();
   window.names.view = { fit: [], shown: null };
   const bytes = await opened.store.getBlob(result.kappa);
   if (bytes === null || showing !== result) return;
+  const record = readPage(bytes);
+  if (record) { $("views-title").hidden = false; return showPage(record); }
   const data = dataOf(bytes);
   const fit = viewsFor(data);
   window.names.view.fit = fit;
@@ -106,6 +143,9 @@ async function showViews(result) {
     if (kept) choose(entry.type, entry.view);
     render(entry.view, data);
     window.names.view.shown = entry;
+    // A view that is showing can be added to one's own page, under the name it was bound by.
+    $("page-row").hidden = !result.binding;
+    $("page-add").onclick = () => keepDraft([...draft().filter((part) => part.kappa !== result.kappa), { kappa: result.kappa, name: result.binding.object.name, view: entry.view, type: entry.type }]);
   };
   for (const entry of fit) {
     const button = el("button", `${entry.view === "reader" ? "Reader" : "Table"} (${entry.type})`);
@@ -117,7 +157,7 @@ async function showViews(result) {
   const hide = el("button", "No view");
   hide.type = "button";
   hide.dataset.view = "none";
-  hide.addEventListener("click", () => { for (const entry of fit) choose(entry.type, "none"); $("view").hidden = true; window.names.view.shown = null; });
+  hide.addEventListener("click", () => { for (const entry of fit) choose(entry.type, "none"); $("view").hidden = true; $("page-row").hidden = true; window.names.view.shown = null; });
   $("views").append(hide);
   $("views").hidden = false;
   // The view this person chose before for this type is shown again without asking.
@@ -210,6 +250,19 @@ async function bind(text) {
     window.names.error = { code: error?.code ?? null, message: String(error?.message ?? error) };
   } finally { $("go").disabled = false; }
 }
+
+// Save: the page record as canonical JSON, kept in the store under its own κ. Nothing is sent anywhere.
+$("page-save").addEventListener("click", async () => {
+  const record = pageOf(draft());
+  if (!record || !opened) return;
+  const bytes = new TextEncoder().encode(canonical(record));
+  await opened.store.putBlob(bytes);
+  $("page-kappa").textContent = labelOf(bytes);
+  $("page-saved").hidden = false;
+  window.names.page = { kappa: labelOf(bytes), record };
+});
+$("page-clear").addEventListener("click", () => keepDraft([]));
+showDraft();
 
 $("bind").addEventListener("submit", (event) => { event.preventDefault(); const text = $("name").value.trim(); if (text && opened) bind(text); });
 

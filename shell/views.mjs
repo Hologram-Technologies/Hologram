@@ -135,3 +135,29 @@ export function tableOf({ value, nodes }) {
     more: { rows: Math.max(0, source.length - ROWS_MAXIMUM), columns: columns.length - shown.length },
   };
 }
+
+// ---- A page of one's own: several objects, each with the view chosen for it, as one record ----
+// The record lists objects by the κ of their bytes, with the name each was bound under and the view picked. It is
+// canonical JSON, so the record has a κ of its own: kept in the store it reopens from what the device holds, with no
+// network, and whoever is given it can hold every part to its κ. Nothing of the objects is copied into it.
+
+/** The schema a page record names, and the most parts it lists. */
+export const PAGE_SCHEMA = "holospace/page/1";
+export const PARTS_MAXIMUM = 32;
+
+const LABEL = /^blake3:[0-9a-f]{64}$/;
+const soundPart = (part) => isRecord(part) && LABEL.test(part.kappa ?? "") && typeof part.name === "string" && part.name.length > 0 && part.name.length <= 2048
+  && (part.view === "reader" || part.view === "table") && typeof part.type === "string" && part.type.length <= 64;
+
+/** A page record from its parts ({ kappa, name, view, type } each), or null when a part is not one or there are none or too many. */
+export function pageOf(parts, title = "") {
+  if (!Array.isArray(parts) || parts.length === 0 || parts.length > PARTS_MAXIMUM || !parts.every(soundPart) || typeof title !== "string") return null;
+  return { schema: PAGE_SCHEMA, title, parts: parts.map(({ kappa, name, view, type }) => ({ kappa, name, view, type })) };
+}
+
+/** The page record these bytes are, or null: JSON of this schema whose every part is sound. Anything else is not a page. */
+export function readPage(bytes) {
+  const { value } = dataOf(bytes);
+  if (!isRecord(value) || value.schema !== PAGE_SCHEMA) return null;
+  return pageOf(value.parts, value.title);
+}

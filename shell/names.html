@@ -32,11 +32,18 @@
     <p id="views" hidden></p>
     <p id="view-none" hidden>No view fits: this content carries no structured data (schema.org) this page reads.</p>
     <section id="view" hidden></section>
+    <p id="page-row" hidden><button id="page-add" type="button">Add to my page</button></p>
     <h2 id="same-title" hidden>The same data, in other bytes</h2>
     <ul id="same"></ul>
     <details id="linked" hidden><summary>As linked data (JSON-LD, RDF)</summary><output id="linked-text"></output></details>
     <h2 id="bindings-title" hidden>Bound to this label</h2>
     <ul id="bindings"></ul>
+  </section>
+  <section id="page" hidden>
+    <h2>My page</h2>
+    <ol id="page-parts"></ol>
+    <p><button id="page-save" type="button">Save page</button> <button id="page-clear" type="button">Start over</button></p>
+    <p id="page-saved" hidden>Saved on this device. Paste this label in the box to open it: <output id="page-kappa"></output></p>
   </section>
   <p id="offline" hidden>Offline. A name bound before still opens.</p>
 </main>
