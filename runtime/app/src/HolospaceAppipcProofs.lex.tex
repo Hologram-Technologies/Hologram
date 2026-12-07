@@ -10,7 +10,7 @@ definition{
   name: appipcBreaksInv001,
   parameters: [request : HolospaceAppipc::AppipcRequest],
   result: Bool,
-  body: ((((project request channel) <? 3) && ((project request channel) =? (HolospaceAppipc::appipcChannelUndeclared))) && ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow)))
+  body: ((((project request channel) <? 4) && ((project request channel) =? (HolospaceAppipc::appipcChannelUndeclared))) && ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow)))
 }
 
 theorem{
@@ -20,12 +20,15 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       HolospaceAppipc::appipcAnswerAllow,
+      HolospaceAppipc::appipcAnswerNotGrantedToWindow,
       HolospaceAppipc::appipcAnswerUndeclaredChannel,
       HolospaceAppipc::appipcChannelDeclared,
       HolospaceAppipc::appipcChannelNone,
+      HolospaceAppipc::appipcChannelOtherWindow,
       HolospaceAppipc::appipcChannelUndeclared,
       HolospaceAppipc::appipcJudge,
       HolospaceAppipc::appipcRule1,
+      HolospaceAppipc::appipcRule2,
       appipcBreaksInv001
     ]
   },
@@ -36,7 +39,7 @@ definition{
   name: appipcBreaksInv002,
   parameters: [request : HolospaceAppipc::AppipcRequest],
   result: Bool,
-  body: ((((project request channel) <? 3) && ((project request channel) =? (HolospaceAppipc::appipcChannelNone))) && ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow)))
+  body: ((((project request channel) <? 4) && ((project request channel) =? (HolospaceAppipc::appipcChannelNone))) && ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow)))
 }
 
 theorem{
@@ -46,12 +49,15 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       HolospaceAppipc::appipcAnswerAllow,
+      HolospaceAppipc::appipcAnswerNotGrantedToWindow,
       HolospaceAppipc::appipcAnswerUndeclaredChannel,
       HolospaceAppipc::appipcChannelDeclared,
       HolospaceAppipc::appipcChannelNone,
+      HolospaceAppipc::appipcChannelOtherWindow,
       HolospaceAppipc::appipcChannelUndeclared,
       HolospaceAppipc::appipcJudge,
       HolospaceAppipc::appipcRule1,
+      HolospaceAppipc::appipcRule2,
       appipcBreaksInv002
     ]
   },
@@ -62,7 +68,7 @@ definition{
   name: appipcBreaksInv003,
   parameters: [request : HolospaceAppipc::AppipcRequest],
   result: Bool,
-  body: ((((project request channel) <? 3) && ((project request channel) =? (HolospaceAppipc::appipcChannelDeclared))) && (not ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow))))
+  body: ((((project request channel) <? 4) && ((project request channel) =? (HolospaceAppipc::appipcChannelOtherWindow))) && ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow)))
 }
 
 theorem{
@@ -72,13 +78,45 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       HolospaceAppipc::appipcAnswerAllow,
+      HolospaceAppipc::appipcAnswerNotGrantedToWindow,
       HolospaceAppipc::appipcAnswerUndeclaredChannel,
       HolospaceAppipc::appipcChannelDeclared,
       HolospaceAppipc::appipcChannelNone,
+      HolospaceAppipc::appipcChannelOtherWindow,
       HolospaceAppipc::appipcChannelUndeclared,
       HolospaceAppipc::appipcJudge,
       HolospaceAppipc::appipcRule1,
+      HolospaceAppipc::appipcRule2,
       appipcBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appipcBreaksInv004,
+  parameters: [request : HolospaceAppipc::AppipcRequest],
+  result: Bool,
+  body: ((((project request channel) <? 4) && ((project request channel) =? (HolospaceAppipc::appipcChannelDeclared))) && (not ((HolospaceAppipc::appipcJudge request) =? (HolospaceAppipc::appipcAnswerAllow))))
+}
+
+theorem{
+  name: appipcInv004Holds,
+  parameters: [request : HolospaceAppipc::AppipcRequest],
+  statement: ((appipcBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppipc::appipcAnswerAllow,
+      HolospaceAppipc::appipcAnswerNotGrantedToWindow,
+      HolospaceAppipc::appipcAnswerUndeclaredChannel,
+      HolospaceAppipc::appipcChannelDeclared,
+      HolospaceAppipc::appipcChannelNone,
+      HolospaceAppipc::appipcChannelOtherWindow,
+      HolospaceAppipc::appipcChannelUndeclared,
+      HolospaceAppipc::appipcJudge,
+      HolospaceAppipc::appipcRule1,
+      HolospaceAppipc::appipcRule2,
+      appipcBreaksInv004
     ]
   },
   axioms: [Quot.sound, propext]
@@ -110,6 +148,21 @@ theorem{
   name: appipcAgreesUndeclaredChannelHolds,
   parameters: [],
   statement: ((appipcBreaksAgreesUndeclaredChannel) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: appipcBreaksAgreesNotGrantedToWindow,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppipc::appipcAnswerNotGrantedToWindow) =? (HolospaceAppReasons::appReasonNotGrantedToWindow)))
+}
+
+theorem{
+  name: appipcAgreesNotGrantedToWindowHolds,
+  parameters: [],
+  statement: ((appipcBreaksAgreesNotGrantedToWindow) = false),
   proof: decide{},
   axioms: []
 }

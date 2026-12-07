@@ -1,15 +1,16 @@
 # Hologram's desktop app on Tauri v2 (desktop-tauri/, docs/prompts/TAURI-GPUI-PROMPT.md step 2a): its installers, built
 # on each platform and kept as the run's artifacts, with their sizes in the step summary beside the Electron app's
 # (desktop.yml). They are not code-signed: no signing identity is configured (decision T6), so Windows and macOS say so
-# when they are first opened.
+# when they are first opened. Each carries the shell release (desktop-tauri/release.mjs), served by κ, and is opened once
+# on its runner to show that the release's page is the one shown and its script runs (desktop-tauri/probe.mjs).
 name: desktop-tauri
 
 on:
   push:
     branches: [main]
-    paths: ["desktop-tauri/**", "ui/app/src/HologramWindow.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["desktop-tauri/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", ".github/workflows/desktop-tauri.yml"]
   pull_request:
-    paths: ["desktop-tauri/**", "ui/app/src/HologramWindow.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["desktop-tauri/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", ".github/workflows/desktop-tauri.yml"]
   workflow_dispatch:
 
 permissions:
@@ -42,7 +43,17 @@ jobs:
           persist-credentials: false
       - name: The system webview's build libraries (Linux)
         if: matrix.os == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      # The shell the site serves offline (its frame, bundles and precache list, as pages.yml builds them), then the
+      # release: those files in dist/ beside release.json, which names each by κ. The core takes release.json's κ as its
+      # release root (build.rs).
+      - name: The shell release
+        run: |
+          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rust, pinned
         run: |
           rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
@@ -67,6 +78,11 @@ jobs:
         run: cargo test --release --locked
       - name: The installer
         run: ~/.tauri-cli/bin/cargo-tauri build --bundles ${{ matrix.bundles }} -- --locked
+      - name: The release opens and its script runs (the exit test)
+        run: |
+          bin=target/release/hologram-desktop
+          if [ -f "$bin.exe" ]; then bin="$bin.exe"; fi
+          node ../probe.mjs "$bin" 120 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Its size
         run: |
           {

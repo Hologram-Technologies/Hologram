@@ -38,6 +38,7 @@ test("the grant: a package.json block parsed, a missing one minimal, a malformed
   for (const bad of [[], "x", { windows: -1 }, { roots: ["relative"] }, { origins: ["not a url"] }, { dialogs: "yes" }, { files: ["open"] }]) assert.throws(() => grantOf({ hologram: bad }), { code: "ERR_HOLOSPACE_GRANT" }, JSON.stringify(bad));
 });
 
+const TAURI = Object.freeze({ ...FULL, denyRoots: ["/Documents/secret"], windowChannels: { main: ["save"], settings: [] } });
 test("decide gives each answer of the contract", () => {
   const cases = [
     [FULL, 0, { kind: "windowOpen", origin: SELF }, null], [FULL, 2, { kind: "windowOpen", origin: SELF }, "tooManyWindows"], [FULL, 0, { kind: "windowOpen", origin: "https://x.example" }, "undeclaredOrigin"],
@@ -48,6 +49,10 @@ test("decide gives each answer of the contract", () => {
     [FULL, 0, { kind: "shellOpenExternal", url: "https://example.org/" }, null], [MINIMAL_GRANT, 0, { kind: "shellOpenExternal", url: "https://example.org/" }, "externalNotDeclared"],
     [FULL, 0, { kind: "ipc", channel: "save" }, null], [FULL, 0, { kind: "ipc", channel: "other" }, "undeclaredChannel"],
     [FULL, 0, { kind: "exec" }, "notSupported(exec)"], [FULL, 0, null, "notSupported(unknown)"],
+    // A Tauri app's grant (shell/app/tauri-grant.mjs): a denied scope holds before its root, and a channel its
+    // capabilities give another window only is refused to this one.
+    [TAURI, 0, { kind: "fsRead", path: "/Documents/secret/key" }, "deniedRoot"], [TAURI, 0, { kind: "fsRead", path: "/Documents/notes" }, null],
+    [TAURI, 0, { kind: "ipc", channel: "save", window: "settings" }, "notGrantedToWindow"], [TAURI, 0, { kind: "ipc", channel: "save", window: "main" }, null],
   ];
   const reached = new Set();
   for (const [grant, open, request, reason] of cases) {
@@ -102,8 +107,8 @@ test("the host's dispatch is the one table app_specs.py checks, and every word's
   const spec = JSON.parse(await readFile(new URL("./specs/app-dispatch.json", import.meta.url), "utf8"));
   assert.deepEqual(DISPATCH, spec.dispatch, "DISPATCH is app-dispatch.json's");
   assert.deepEqual(MINIMAL_FACTS, spec.minimal, "and so are the minimal grant's labels");
-  assert.equal(WORD_LINES.length, 39, "every request of the seven words' domains");
-  assert.equal(answers.size, 39);
+  assert.equal(WORD_LINES.length, 49, "every request of the seven words' domains");
+  assert.equal(answers.size, 49);
   for (const [line, answer] of answers) assert.ok(answer === "allow" || answer === "notSupported" || Object.hasOwn(REASONS, answer), `${line} -> ${answer}`);
   assert.deepEqual(wordLineOf(factsOf(MINIMAL_GRANT, [], 0, { kind: "windowOpen", origin: SELF })), ["appwindow", "self yes"]);
   assert.deepEqual(wordLineOf(factsOf(MINIMAL_GRANT, ["/a.md"], 0, { kind: "fsWrite", path: "/a.md" })), ["appfile", "write pick"]);

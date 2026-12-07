@@ -1,2 +1,6 @@
 src-tauri/target/
 src-tauri/gen/
+
+# The shell release the core carries (release.mjs writes it in CI); only the folder itself is kept.
+dist/*
+!dist/.gitkeep
