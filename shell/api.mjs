@@ -94,26 +94,52 @@ export async function openPinnedKernels() {
 /** The kernels as kernel.mjs gives them, each `decide(line)` answered by the kernel worker. */
 async function kernelsInWorker() {
   const { scriptURL } = await import("./trusted-types.mjs");
-  let worker;
-  try { worker = new Worker(scriptURL(new URL("./kernel-worker.bundle.mjs", import.meta.url)), { type: "module" }); } catch (error) { throw Object.assign(new Error(`the kernel worker did not start: ${error?.message ?? error}`), { code: "kernel.worker" }); }
-  const waiting = new Map();
+  // One worker, opened as needed. A kernel answers each request on a fresh instance of its guest, and each instance holds
+  // about 10 GiB of the renderer process's address space (about a terabyte for all its threads) until the worker's own
+  // collector takes it, which no other thread can cause. A launch asks a hundred and more new requests at once, so
+  // another worker of the page (a Node process's) could find no address space left for its own WebAssembly ("Out of
+  // memory: Cannot allocate Wasm memory for new instance"). So a worker that has made RECYCLE_AFTER instances is ended
+  // as soon as nothing is waiting on it, which gives all of its address space back at once, and the next new request
+  // opens another on the same pins. Answers already given are kept here (below), so none is asked twice.
+  const RECYCLE_AFTER = 32;
   let next = 0;
-  const opened = await new Promise((resolve, reject) => {
-    worker.onerror = (event) => { event.preventDefault?.(); reject(Object.assign(new Error(`the kernel worker failed: ${event.message ?? "it did not load"}`), { code: "kernel.worker" })); };
-    worker.onmessage = ({ data }) => {
-      if (data.opened) return resolve(data.opened);
-      if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
-      const pending = waiting.get(data.id);
-      if (!pending) return;
-      waiting.delete(data.id);
-      if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code })); else pending.resolve(data.answer);
-    };
-  }).catch((error) => { worker.terminate(); throw error; });
+  const start = () => {
+    let worker;
+    try { worker = new Worker(scriptURL(new URL("./kernel-worker.bundle.mjs", import.meta.url)), { type: "module" }); } catch (error) { throw Object.assign(new Error(`the kernel worker did not start: ${error?.message ?? error}`), { code: "kernel.worker" }); }
+    const one = { worker, waiting: new Map(), made: 0, opened: null };
+    one.opened = new Promise((resolve, reject) => {
+      worker.onerror = (event) => { event.preventDefault?.(); reject(Object.assign(new Error(`the kernel worker failed: ${event.message ?? "it did not load"}`), { code: "kernel.worker" })); };
+      worker.onmessage = ({ data }) => {
+        if (data.opened) return resolve(data.opened);
+        if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
+        const pending = one.waiting.get(data.id);
+        if (!pending) return;
+        one.waiting.delete(data.id);
+        if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code })); else pending.resolve(data.answer);
+        if (one.made >= RECYCLE_AFTER && one.waiting.size === 0) { if (current === one) current = null; worker.terminate(); }
+      };
+    });
+    one.opened.catch(() => worker.terminate());
+    return one;
+  };
+  let current = start();
+  const opened = await current.opened;
   // The worker's kernels are the pinned holos, named by their BLAKE3 labels: a word's answer to a line is fixed by those
   // bytes, so an answer is kept here and a line asked again costs no crossing to the worker (a crossing is 15 ms in
   // some engines' workers). An asking that fails is not kept. Bounded, oldest first.
   const answers = new Map();
-  const askWorker = (kernel, line) => new Promise((resolve, reject) => { const id = (next += 1); waiting.set(id, { resolve, reject }); worker.postMessage({ id, kernel, line }); });
+  const askWorker = async (kernel, line) => {
+    const one = (current ??= start());
+    one.made += 1;
+    const id = (next += 1);
+    const answer = new Promise((resolve, reject) => one.waiting.set(id, { resolve, reject }));
+    try {
+      const again = await one.opened;
+      if (again.address !== opened.address) throw Object.assign(new Error("the kernel worker opened other kernels than the pinned ones"), { code: "kernel.worker" });
+    } catch (error) { one.waiting.delete(id); if (current === one) current = null; throw error; }
+    one.worker.postMessage({ id, kernel, line });
+    return answer;
+  };
   const ask = (kernel, line) => {
     const key = `${kernel}
 ${line = String(line)}`;

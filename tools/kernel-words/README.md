@@ -70,6 +70,8 @@ An Electron app running in a tab (`shell/electron/`) is held to its `hologram` g
 
 They began as one wide word, but its proofs did not finish within 20 minutes. `linear_arithmetic` splits every branch left in the goal, so its work grows with the product of the field sizes. The seven words proved in 6.5 minutes together with the rest of the runtime kernel.
 
+A judge proved by `linear_arithmetic` holds at most twelve rules at LexLean 0.4.3: with thirteen or more, `repeat' split` leaves the nested `if` whole and `omega` refuses every guarantee, though `prism-code check` passes them (found on `appapi`, 2026-12-07, and reproduced in Lean 4.32.2: twelve rules prove, thirteen do not). So `appapi` keeps a rule for each of Electron's eight features and answers Tauri's seven by its default, which is the same answer; each of the fifteen still has its own guarantee.
+
 Their answers come from one closed list, `HolospaceAppReasons.lex.tex`, written by hand. A spec that names it under `reasons` has `kgen.py` code each answer as that list does. `kgen.py` also proves, for each answer, a theorem (`<word>Agrees<Reason>Holds`) that the answer is the list's own code, so a word and the list cannot drift apart. `add_word.py` registers those theorems with the word's ID.
 
 Planted defect, 2026-12-06: `appfile`'s first rule, "when path is escape then pathEscapesRoot", was made to answer `allow` in the rendered model, with the proofs untouched. `npx prism-code@0.11.14 check` in `runtime/` refused it with exit 1, 113 of 114 proved. It named `appfileInv003Holds` ("never when path is escape then allow") as `proof.rejected`, and HK-986 as `contract.theorem-unproved`. Restored, all 114 are proved, and `build` and `verify` replay 965 of 965 vectors.

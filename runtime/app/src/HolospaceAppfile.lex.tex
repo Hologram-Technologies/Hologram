@@ -17,15 +17,19 @@ definition{name: appfilePathPick, parameters: [], result: Nat, body: 1, executab
 
 definition{name: appfilePathEscape, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: appfilePathOutside, parameters: [], result: Nat, body: 3, executable: true}
+definition{name: appfilePathDenied, parameters: [], result: Nat, body: 3, executable: true}
 
-definition{name: appfilePathNone, parameters: [], result: Nat, body: 4, executable: true}
+definition{name: appfilePathOutside, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: appfilePathNone, parameters: [], result: Nat, body: 5, executable: true}
 
 definition{name: appfileAnswerAllow, parameters: [], result: Nat, body: 0, executable: true}
 
 definition{name: appfileAnswerUndeclaredRoot, parameters: [], result: Nat, body: 1, executable: true}
 
 definition{name: appfileAnswerPathEscapesRoot, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: appfileAnswerDeniedRoot, parameters: [], result: Nat, body: 9, executable: true}
 
 structure{
   name: AppfileRequest,
@@ -60,7 +64,7 @@ definition{
   name: appfileParsePath,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x726f6f74 : Bool) then (ctor Option.some [Nat] (appfilePathRoot)) else (if (prim equal value 0x7069636b : Bool) then (ctor Option.some [Nat] (appfilePathPick)) else (if (prim equal value 0x657363617065 : Bool) then (ctor Option.some [Nat] (appfilePathEscape)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (appfilePathOutside)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appfilePathNone)) else (ctor Option.none [Nat])))))),
+  body: (if (prim equal value 0x726f6f74 : Bool) then (ctor Option.some [Nat] (appfilePathRoot)) else (if (prim equal value 0x7069636b : Bool) then (ctor Option.some [Nat] (appfilePathPick)) else (if (prim equal value 0x657363617065 : Bool) then (ctor Option.some [Nat] (appfilePathEscape)) else (if (prim equal value 0x64656e696564 : Bool) then (ctor Option.some [Nat] (appfilePathDenied)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (appfilePathOutside)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appfilePathNone)) else (ctor Option.none [Nat]))))))),
   executable: true
 }
 
@@ -122,12 +126,20 @@ definition{
   name: appfileRule2,
   parameters: [request : AppfileRequest],
   result: Bool,
-  body: ((project request path) =? (appfilePathRoot)),
+  body: ((project request path) =? (appfilePathDenied)),
   executable: true
 }
 
 definition{
   name: appfileRule3,
+  parameters: [request : AppfileRequest],
+  result: Bool,
+  body: ((project request path) =? (appfilePathRoot)),
+  executable: true
+}
+
+definition{
+  name: appfileRule4,
   parameters: [request : AppfileRequest],
   result: Bool,
   body: ((project request path) =? (appfilePathPick)),
@@ -138,7 +150,7 @@ definition{
   name: appfileJudge,
   parameters: [request : AppfileRequest],
   result: Nat,
-  body: (if (appfileRule1 request) then (appfileAnswerPathEscapesRoot) else (if (appfileRule2 request) then (appfileAnswerAllow) else (if (appfileRule3 request) then (appfileAnswerAllow) else (appfileAnswerUndeclaredRoot)))),
+  body: (if (appfileRule1 request) then (appfileAnswerPathEscapesRoot) else (if (appfileRule2 request) then (appfileAnswerDeniedRoot) else (if (appfileRule3 request) then (appfileAnswerAllow) else (if (appfileRule4 request) then (appfileAnswerAllow) else (appfileAnswerUndeclaredRoot))))),
   executable: true,
   production: {effects: [], targets: [rust-core, rust-std]}
 }

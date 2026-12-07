@@ -41,10 +41,23 @@ export function memoizeWasm({ scope = globalThis, known = [], label, share = () 
     stats.compiled += 1;
     return keep(key, await nativeCompile(source));
   }
+  // An instance's memory is address space the whole renderer process shares, and another worker's spent instances
+  // (the kernel worker's, one per request: kernel.mjs) give theirs back only when that worker's own collector runs,
+  // which this worker cannot cause. So "Out of memory: Cannot allocate Wasm memory" is asked again, a little later
+  // each time, before it is the process's failure; any other error is the process's at once.
+  const outOfMemory = (error) => error instanceof RangeError && /out of memory/i.test(String(error.message));
+  async function instantiateNow(module, imports) {
+    for (let wait = 25; ; wait *= 2) {
+      try { return await nativeInstantiate(module, imports); } catch (error) {
+        if (!outOfMemory(error) || wait > 3200) throw error;
+        await new Promise((done) => setTimeout(done, wait));
+      }
+    }
+  }
   async function instantiate(source, imports) {
-    if (source instanceof Native) return nativeInstantiate(source, imports);
+    if (source instanceof Native) return instantiateNow(source, imports);
     const module = await compile(source);
-    return { module, instance: await nativeInstantiate(module, imports) };
+    return { module, instance: await instantiateNow(module, imports) };
   }
   W.Module = Module;
   W.compile = compile;

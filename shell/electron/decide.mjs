@@ -5,7 +5,10 @@
 // below). It follows the contract LexLean proposed:
 //   Request  windowOpen(origin) | dialogOpen | dialogSave | fsRead(path) | fsWrite(path) | netFetch(origin)
 //            | shellOpenExternal(url) | ipc(channel) | notSupported(Api)
-//   Grant    { roots: [Path], origins: [Origin], channels: [Channel], dialogs: Bool, external: Bool, windows: Nat }
+//   Grant    { roots: [Path], origins: [Origin], channels: [Channel], dialogs: Bool, external: Bool, windows: Nat,
+//              denyRoots: [Path], windowChannels: { [window]: [Channel] } | null }
+//            denyRoots and windowChannels come from a Tauri app's capabilities (shell/app/tauri-grant.mjs); an Electron
+//            app's block has neither, so its channels hold for every window and no path is denied.
 //   Answer   allow | refuse(Reason)
 //   Reason   undeclaredRoot | pathEscapesRoot | undeclaredOrigin | undeclaredChannel | dialogsNotDeclared
 //            | externalNotDeclared | tooManyWindows | notSupported(Api)
@@ -35,6 +38,13 @@ export const APIS = Object.freeze({
   menu: "a browser has no native application menu",
   singleInstance: "a tab cannot hold a lock over every other tab and device the app runs in",
   nativeAddon: "a native addon (.node) is machine code for a native Node; nothing native runs here",
+  remoteInvoke: "only an app's own pages may call its commands, never a page from elsewhere",
+  nativeCommand: "an app's own Rust command is machine code; it runs here only rebuilt to WebAssembly",
+  sidecar: "a sidecar is a native program; nothing native runs here",
+  sql: "a native SQL engine is not part of this browser",
+  autostart: "a tab is not started with the computer",
+  deepLink: "a browser does not hand an app its own URL scheme",
+  positioner: "a page does not place windows on the screen",
 });
 
 /** Every reason decide() can refuse with, with what it means. notSupported(api) for each api of APIS. */
@@ -46,11 +56,13 @@ export const REASONS = Object.freeze({
   dialogsNotDeclared: "the app did not declare dialogs",
   externalNotDeclared: "the app did not declare external links",
   tooManyWindows: "the app has as many windows open as it declared",
+  deniedRoot: "the path is under a scope the app's grant denies",
+  notGrantedToWindow: "the channel is granted to other windows of the app, not this one",
   ...Object.fromEntries(Object.entries(APIS).map(([api, why]) => [`notSupported(${api})`, why])),
 });
 
 /** The grant of an app with no `hologram` block. */
-export const MINIMAL_GRANT = Object.freeze({ roots: Object.freeze([]), origins: Object.freeze([SELF]), channels: Object.freeze([]), dialogs: false, external: false, windows: 4 });
+export const MINIMAL_GRANT = Object.freeze({ roots: Object.freeze([]), origins: Object.freeze([SELF]), channels: Object.freeze([]), dialogs: false, external: false, windows: 4, denyRoots: Object.freeze([]), windowChannels: null });
 
 const malformed = (why) => Object.assign(new Error(`the package.json "hologram" block is malformed: ${why}`), { code: "ERR_HOLOSPACE_GRANT" });
 const list = (value, name, check) => {
@@ -120,10 +132,10 @@ export const MINIMAL_FACTS = Object.freeze({ origin: ["self", "undeclared", "non
 export const WORDS = Object.freeze({
   appwindow: [["origin", ["self", "declared", "undeclared", "none"]], ["room", ["yes", "no"]]],
   appdialog: [["op", ["open", "save"]], ["dialogs", ["yes", "no"]]],
-  appfile: [["op", ["read", "write"]], ["path", ["root", "pick", "escape", "outside", "none"]]],
+  appfile: [["op", ["read", "write"]], ["path", ["root", "pick", "escape", "denied", "outside", "none"]]],
   appfetch: [["origin", ["self", "declared", "undeclared", "none"]]],
   appexternal: [["external", ["yes", "no"]]],
-  appipc: [["channel", ["declared", "undeclared", "none"]]],
+  appipc: [["channel", ["declared", "otherWindow", "undeclared", "none"]]],
   appapi: [["api", Object.keys(APIS)]],
 });
 /** Every request of every word: [word, line]. */
@@ -141,11 +153,22 @@ function pathLabel(g, picks, raw) {
   if (raw == null || raw === "") return "none";
   const path = normalisePath(raw);
   if (path === null) return "escape";
+  // A denied scope holds before any root or pick allows (Tauri's deny precedence; the appfile word refuses it first).
+  if ((g.denyRoots ?? []).some((root) => under(path, root))) return "denied";
   if (g.roots.some((root) => under(path, root))) return "root";
   // A pick is that path and nothing under it; a folder is picked only by a folder picker, which gives the folder.
   if ((picks ?? []).some((p) => normalisePath(p) === path || (String(p).endsWith("/") && under(path, p)))) return "pick";
   // Written under a root, but its ".." leaves it: an escape, not a path never declared.
   return g.roots.some((root) => String(raw).startsWith(`${normalisePath(root)}/`)) ? "escape" : "outside";
+}
+
+// A channel the grant declares is this window's when the grant names no windows (an Electron app's) or the window's
+// own capability names it; one granted to other windows only is labelled so, and refused by the appipc word.
+function channelLabel(g, channel, win) {
+  if (channel == null || channel === "") return "none";
+  if (!g.channels.includes(channel)) return "undeclared";
+  if (g.windowChannels == null) return "declared";
+  return (g.windowChannels[win] ?? []).includes(channel) ? "declared" : "otherWindow";
 }
 
 /** The request's labels (the wide table's facts), or null for a request outside the list. */
@@ -160,7 +183,7 @@ export function factsOf(grant, picks, open, request) {
     path: pathLabel(g, picks, request.path),
     dialogs: g.dialogs ? "yes" : "no",
     external: g.external && originOf(request.url) !== null ? "yes" : "no",
-    channel: request.channel == null || request.channel === "" ? "none" : g.channels.includes(request.channel) ? "declared" : "undeclared",
+    channel: channelLabel(g, request.channel, request.window),
   };
 }
 
