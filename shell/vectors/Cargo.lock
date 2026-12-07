@@ -143,7 +143,7 @@ dependencies = [
 [[package]]
 name = "hologram-compute"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram?rev=d63cce2cd245a42eb500909e4fae847bdb637363#d63cce2cd245a42eb500909e4fae847bdb637363"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=d63cce2cd245a42eb500909e4fae847bdb637363#d63cce2cd245a42eb500909e4fae847bdb637363"
 dependencies = [
  "bytemuck",
  "hologram-ops",
@@ -160,7 +160,7 @@ dependencies = [
 [[package]]
 name = "hologram-ops"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram?rev=d63cce2cd245a42eb500909e4fae847bdb637363#d63cce2cd245a42eb500909e4fae847bdb637363"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=d63cce2cd245a42eb500909e4fae847bdb637363#d63cce2cd245a42eb500909e4fae847bdb637363"
 dependencies = [
  "hologram-types",
  "libm",
@@ -171,7 +171,7 @@ dependencies = [
 [[package]]
 name = "hologram-types"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram?rev=d63cce2cd245a42eb500909e4fae847bdb637363#d63cce2cd245a42eb500909e4fae847bdb637363"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=d63cce2cd245a42eb500909e4fae847bdb637363#d63cce2cd245a42eb500909e4fae847bdb637363"
 dependencies = [
  "uor-foundation",
  "uor-foundation-sdk",

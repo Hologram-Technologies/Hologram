@@ -1,6 +1,6 @@
 // Written by vectors/build.mjs from vectors/src/lib.rs; do not edit. The bytes of vectors/vectors.wasm, as base64.
 // Built with rustc 1.98.0-nightly (6bdf43094 2026-06-01), RUSTFLAGS="-C target-feature=+simd128", cargo build --release --target wasm32-unknown-unknown;
-// Hologram-Technologies/hologram at d63cce2cd245a42eb500909e4fae847bdb637363 (Apache-2.0 OR MIT).
+// Hologram-Technologies/hologram-compute at d63cce2cd245a42eb500909e4fae847bdb637363 (Apache-2.0 OR MIT).
 export const LABEL = "blake3:8ac3d4ccddb82c1c635d1452ed5b0d5911af2cfa4381aac23329c468472cd7d8";
 export const SIZE = 12827;
 // The known answer: the best rows of the probe (vectors.mjs PROBE), by the JavaScript reference.
