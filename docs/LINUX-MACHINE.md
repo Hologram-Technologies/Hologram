@@ -105,9 +105,24 @@ Browser (`shell/test/machine-home.browser.test.mjs`, Chromium), by editing the s
   by 4.9 times, and Alpine misses it too by this measure. The earlier 70 s first wake in Firefox was not seen again.
   The memory is the emulator's (the guest's RAM and what it holds of the disk), which this repository pins and does
   not build; it was not reduced here.
-- **The graphical desktop in WebKit.** Started there, its machine drew one frame and stopped after reading 632 MB.
-  The window says so beside its button; nothing refuses it. It is a second machine (Alpine with Xfce, 1 GiB, 1024 by
-  768), far slower than a desktop on the processor.
+- **Be the face of the site.** The owner asked for the machine's own desktop to replace the drawn one. The bar set
+  for that: the desktop visible within about 10 s of a first visit and 3 s of a return visit, a pointer that keeps
+  up, and no browser where it stops after a frame. Measured on the published Alpine Xfce machine (a second machine,
+  1 GiB, 1024 by 768), a local place answering range requests in 40 ms, one run each:
+
+  | | Chromium | Firefox | WebKit |
+  |---|---|---|---|
+  | Desktop drawn after Start, first visit | 3.8 s | 3.6 s | 14.1 s |
+  | Desktop drawn, return visit | 3.2 s | 3.3 s | 12.2 s |
+  | Pointer: first answer to a move | 8.2 s | 8.6 s | 0.5 to 4.9 s |
+  | Pointer: once settled | 0.2 to 0.7 s | 0.5 to 1.0 s | 0.4 to 0.6 s |
+  | Read in the first 20 s | 216 MB | 205 MB | 219 MB |
+  | Meets the bar | no (pointer, return) | no (pointer, return) | no (all three) |
+
+  No browser meets it, so the drawn desktop stays the face and the window says in one line that the full Linux
+  desktop at native speed needs the app. No word for the face was added: with one engine it would have one answer.
+  Typing was not measured. From a place that does not answer range requests, WebKit's desktop drew one frame and
+  stopped after reading 632 MB.
 - **WebKit on Windows under Playwright** closed its page in about half of the runs when a place answered range
   requests; Chromium and Firefox did not, and the cause was not found. Real Safari was not measured.
 - **Keep time while paused.** The guest's clock stops with it and is set again when it runs.

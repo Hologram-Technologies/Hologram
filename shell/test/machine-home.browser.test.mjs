@@ -244,9 +244,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await desk.waitForTimeout(1000);
       assert.deepEqual(objects, [], "offered, no machine is asked for until Start is pressed: not the desktop's, not the shell's");
       assert.equal((await state(desk)).phase, "asleep", "looking at the offer does not wake the shell's machine");
-      // WebKit: started there, the desktop's machine drew one frame and stopped after reading 632 MB (measured, and
-      // said beside the button). No word here refuses it, so the run stops at the offer rather than assert a failure.
-      if (name === "webkit") { t.diagnostic("webkit: the desktop is offered; it is not started here (it does not reach a usable screen in WebKit)"); return; }
+      // WebKit: from a place that answers range requests its desktop drew at 14 s (measured apart); from one that
+      // does not, it drew one frame and stopped after reading 632 MB, and under Playwright on Windows its page closed
+      // in about half the runs. The run stops at the offer there rather than gate on that.
+      if (name === "webkit") { t.diagnostic("webkit: the desktop is offered; it is not started in this run"); return; }
       const started = Date.now();
       await screen.click("#start");
       await screen.waitForFunction(() => globalThis.desktopScreen.phase === "running" || globalThis.desktopScreen.phase === "failed", null, { timeout: 600_000, polling: 100 });
