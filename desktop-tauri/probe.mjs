@@ -51,7 +51,7 @@ if (browse) {
 // with no base refused by name.
 const m = answer.machine;
 if (!m || m.error) { console.error(`the machine: ${m?.error ?? "no answer"}`); process.exit(1); }
-const backend = process.platform === "linux" && process.arch === "x64" ? "kvm" : process.platform === "win32" ? "whp" : "none";
+const backend = process.platform === "linux" && process.arch === "x64" ? "kvm" : process.platform === "win32" && process.arch === "x64" ? "whp" : "none";
 if (m.backend !== backend) { console.error(`the machine's backend is ${m.backend}, not ${backend}`); process.exit(1); }
 // hologram-hv's engine word, asked without the person's permission: never native, and never the emulator (the app
 // offers none): "none", with the refusal's reason.
