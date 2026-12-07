@@ -7,7 +7,38 @@
    "why": "the core opens a web link in the person's own browser; no capability gives the page this plugin"
   }
  },
- "commands": {},
+ "commands": {
+  "browser_open": {
+   "capability": "browser.live-tab"
+  },
+  "browser_navigate": {
+   "capability": "browser.live-tab"
+  },
+  "browser_show": {
+   "capability": "browser.live-tab"
+  },
+  "browser_hide": {
+   "capability": "browser.live-tab"
+  },
+  "browser_back": {
+   "capability": "browser.live-tab"
+  },
+  "browser_forward": {
+   "capability": "browser.live-tab"
+  },
+  "browser_reload": {
+   "capability": "browser.live-tab"
+  },
+  "browser_close": {
+   "capability": "browser.live-tab"
+  },
+  "browser_snapshot": {
+   "capability": "browser.live-tab"
+  },
+  "browser_act": {
+   "capability": "browser.live-tab"
+  }
+ },
  "capabilities": [
   {
    "id": "window.link-elsewhere",
@@ -42,6 +73,18 @@
     "api": "navigator.clipboard.readText",
     "how": "the browser asks the person, or allows it on a gesture",
     "cost": "none: the browser's own form"
+   }
+  },
+  {
+   "id": "browser.live-tab",
+   "capability": "hologram-browser",
+   "app": "a web page live in a Browser tab, one child webview per tab inside Hologram's window, read and driven by Q through a page agent; each request decided by ui/app/src/HologramBrowser.lex.tex (desktop-tauri/src-tauri/src/browser.rs)",
+   "browser": {
+    "form": "module",
+    "module": "web-page.mjs",
+    "export": "webFetch",
+    "how": "with the router extension, the site live in a sandboxed frame of the Browser tab, Q reading it through the extension's in-frame hands; without it, the reader view: the page fetched and drawn by Hologram, which Q reads and acts on (agents-aside.mjs)",
+    "cost": "none with the router extension (the browser's own rendering); without it, no site scripts run: the reader view shows the page's text, links and forms as Hologram draws them"
    }
   },
   {
