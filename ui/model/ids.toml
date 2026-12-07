@@ -52,3 +52,10 @@ level = "build"
 suite = "app"
 statement = "The words of Q's desk hold recovery text for each of the eleven refusals the roster, hold and budget words give"
 theorems = ["AgentDesk.every_refusal_has_its_words"]
+
+[[id]]
+id = "UI-03"
+level = "build"
+suite = "app"
+statement = "Hologram's own window shows only Hologram's pages, sends only web links to the person's browser, and gives a device only to Hologram's page, only the microphone or reading the clipboard"
+theorems = ["HologramWindow.a_new_window_is_never_shown_here", "HologramWindow.a_page_from_elsewhere_gets_no_device", "HologramWindow.no_page_without_an_origin_gets_a_device", "HologramWindow.hologram_s_page_gets_no_other_device", "HologramWindow.a_page_from_elsewhere_is_never_shown_here", "HologramWindow.only_a_web_link_leaves_for_the_person_s_browser"]
