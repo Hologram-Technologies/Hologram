@@ -15,7 +15,7 @@ import { canonical } from "../agent-context.mjs";
 import { install as installer } from "../install.mjs";
 import { home } from "../home.mjs";
 import { FIELDS, GO, NAME_MAXIMUM, lineOf, namesKernel, partsOf } from "../names-kernel.mjs";
-import { BINDING_SCHEMA, FRESH_FOR, HOSTS, LINKED_CONTEXT, PAYLOAD_TYPE, PREDICATE_TYPE, STATEMENT_TYPE, bindingBytes, envelopeOf, linkedOf, ni, openNames, packageName, sound, statementOf, structured } from "../names.mjs";
+import { BINDING_SCHEMA, FRESH_FOR, HOSTS, LINKED_CONTEXT, PAYLOAD_TYPE, PREDICATE_TYPE, STATEMENT_TYPE, bindingBytes, envelopeOf, linkedOf, ni, openNames, packageName, reprDigest, sound, statementOf, structured } from "../names.mjs";
 import { PROFILE, checkStructure, exactDecimal, readExact, structureBytes, structureOf } from "../structure.mjs";
 import { semverResolver } from "../semver.mjs";
 import { pae } from "../signatures.mjs";
@@ -575,6 +575,21 @@ async function twoHosts() {
   w.web.pages.set(CONFIG_B, () => new Response(w.b));
   return w;
 }
+
+test("a host's own Repr-Digest (RFC 9530) is a third source of a byte digest: recorded when it matches, refused when it differs", async () => {
+  const { names, a, web } = await twoHosts();
+  const field = (bytes) => `sha-512=:AAAA:, sha-256=:${Buffer.from(sha("sha256", bytes), "hex").toString("base64")}:`;
+  assert.equal(reprDigest(field(a)), sha("sha256", a));
+  for (const none of [null, "", "sha-512=:AAAA:", "sha-256=abc", "sha-256=:short:"]) assert.equal(reprDigest(none), null, String(none));
+  web.pages.set(CONFIG_A, () => new Response(a, { headers: { "repr-digest": field(a) } }));
+  const said = await names.bind(CONFIG_A);
+  // Still movable: the host says what it sent now, not what the name will mean later.
+  assert.equal(said.answer, "movable");
+  assert.deepEqual(said.binding.evidence.checks, [{ algorithm: "sha256", digest: sha("sha256", a), from: "huggingface.co" }]);
+  web.pages.set(CONFIG_B, () => new Response(a, { headers: { "repr-digest": field(enc.encode("other bytes")) } }));
+  await assert.rejects(names.bind(CONFIG_B), (e) => e.code === "name.mismatch" && e.answer === "mismatch");
+  assert.equal(await names.lookUp(CONFIG_B), null);
+});
 
 test("a name that carries a digest of its data: any bytes of that data are bound as fixed, other data is refused", async () => {
   const { names, a, b, web } = await twoHosts();
