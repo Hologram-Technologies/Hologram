@@ -65,11 +65,41 @@ test("a frame names the tiles that changed, in the look's own bytes, and copies 
   const one = look({ width: 128, height: 128, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 2 }] });
   const display = nativeDisplay({ look: async () => one }, "alpine");
   const frame = await display.frame();
-  assert.deepEqual(frame.tiles, [{ x: 64, y: 64, w: 64, h: 64, offset: 52 + 16 }]);
-  assert.equal(frame.data.buffer, one, "the look's bytes, not a copy");
+  const [{ data, ...tile }] = frame.tiles;
+  assert.deepEqual([frame.tiles.length, tile], [1, { x: 64, y: 64, w: 64, h: 64, offset: 52 + 16 }]);
+  assert.equal(data.buffer, one, "the look's bytes, not a copy");
   assert.equal(frame.bytes, 64 * 64 * 4);
-  assert.equal(frame.data[frame.tiles[0].offset], 2);
+  assert.equal(data[tile.offset], 2);
   assert.equal(frame.pixels, frame.pixels, "the band is made once");
+});
+
+test("where the app pushes looks, a frame hands over what came since the last, the later tile for a place pushed twice", async () => {
+  let push = null, off = 0;
+  const asked = [];
+  const machine = { watch: async (body, onLook) => { asked.push(["watch", body]); push = onLook; return () => { off++; push = null; }; }, look: async (body) => { asked.push(["look", body]); return look({ width: 128, height: 128, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 7 }] }); } };
+  const display = nativeDisplay(machine, "alpine");
+  assert.equal(await display.frame(), null, "nothing pushed yet, and nothing asked for");
+  push(look({ width: 128, height: 128, frames: 1, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 1 }] }));
+  push(look({ width: 128, height: 128, frames: 2, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 2 }, { x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const frame = await display.frame();
+  assert.deepEqual(frame.tiles.map((t) => [t.x, t.y, t.data[t.offset]]), [[64, 64, 2], [0, 0, 3]]);
+  assert.deepEqual([frame.y0, frame.rows, frame.frames], [0, 128, 2]);
+  assert.equal(await display.frame(), null, "handed over once");
+  const again = display.frame({ full: true });
+  await new Promise((r) => setTimeout(r));
+  assert.equal(off, 1, "the whole screen again is a new watch, never a look beside the pushed ones");
+  push(look({ width: 128, height: 128, frames: 3, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 7 }] }));
+  assert.equal(await again, null, "it came after this frame was asked");
+  assert.equal((await display.frame()).tiles[0].data[52 + 16], 7);
+  assert.deepEqual(asked, [["watch", { id: "alpine" }], ["watch", { id: "alpine" }]]);
+  display.stop();
+  assert.equal(off, 2);
+});
+
+test("a refused watch falls back to asking for each look", async () => {
+  const machine = { watch: async () => { throw Object.assign(new Error("no such command"), { code: "machine.call" }); }, look: async () => look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 4 }] }) };
+  const frame = await nativeDisplay(machine, "alpine").frame();
+  assert.equal(frame.tiles[0].data[frame.tiles[0].offset], 4);
 });
 
 test("evdev tuples become the app's input events, the tablet's axes one move, in one call", async () => {

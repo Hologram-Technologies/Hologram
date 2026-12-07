@@ -4,7 +4,7 @@
 // attachDisplay(canvas, display, { onFrame }) with `display` from startMachine (machine-app.mjs); onFrame(frame)
 // is told of each frame drawn ({ width, height, y0, rows, pixels }: the rows that changed, pixels as drawn). A frame
 // may instead name the tiles that changed ({ tiles: [{ x, y, w, h, offset }], data, bytes }, each tile's pixels at its
-// offset in data): then only those tiles are written, and `pixels` is not read here. Gives
+// offset in data, or in the tile's own `data` when it has one): then only those tiles are written, and `pixels` is not read here. Gives
 // { stop(), backend, frames, bytes, requests, bytesPerFrame, canvas }: how it draws ("webgpu" or "2d"), the frames
 // drawn, the bytes of pixels they brought, the frames asked for, and the canvas it draws on now.
 // The canvas takes keys while it has focus; the pointer's place is scaled to the tablet's 0..32767.
@@ -131,7 +131,7 @@ async function gpuDrawer(canvas, lost) {
           group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: texture.createView() }, { binding: 1, resource: blend }, { binding: 2, resource: { buffer: sized } }] });
         }
         if (tiles) {
-          for (const { x, y, w, cw, ch, offset } of tilesWithin(tiles, width, height)) device.queue.writeTexture({ texture, origin: [x, y] }, data, { offset, bytesPerRow: w * 4, rowsPerImage: ch }, [cw, ch]);
+          for (const { x, y, w, cw, ch, offset, data: own } of tilesWithin(tiles, width, height)) device.queue.writeTexture({ texture, origin: [x, y] }, own ?? data, { offset, bytesPerRow: w * 4, rowsPerImage: ch }, [cw, ch]);
         } else device.queue.writeTexture({ texture, origin: [0, y0] }, rest.pixels, { bytesPerRow: width * 4, rowsPerImage: rows }, [width, rows]);
         render();
       },
@@ -152,10 +152,10 @@ function flatDrawer(canvas) {
     draw({ width, y0, rows, tiles, data, ...rest }) {
       // Converted in the buffer handed over: it is this page's now. The canvas cuts a tile past its edge.
       if (tiles) {
-        for (const { x, y, w, h, offset } of tiles) {
-          const at = data.byteOffset + offset;
-          toRgba(new Uint32Array(data.buffer, at, w * h));
-          context.putImageData(new ImageData(new Uint8ClampedArray(data.buffer, at, w * h * 4), w, h), x, y);
+        for (const { x, y, w, h, offset, data: own = data } of tiles) {
+          const at = own.byteOffset + offset;
+          toRgba(new Uint32Array(own.buffer, at, w * h));
+          context.putImageData(new ImageData(new Uint8ClampedArray(own.buffer, at, w * h * 4), w, h), x, y);
         }
         return;
       }

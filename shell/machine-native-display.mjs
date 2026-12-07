@@ -7,7 +7,10 @@
 // be the machine's only viewer: a new one asks for the whole screen first). `frame` hands those tiles on as they came
 // (`tiles`, each with its place in `data`, the look's own bytes, in the guest's layout B, G, R, unused), so drawing
 // writes only what changed and copies nothing more. The tiles are also kept in one copy of the screen here, from which
-// `pixels` gives the band of whole rows they span, as the emulator's display does, made only if it is read. Events are evdev tuples [device, type, code, value]; they are sent to the
+// `pixels` gives the band of whole rows they span, as the emulator's display does, made only if it is read.
+// Where the bridge has `watch`, the app pushes each look as the guest finishes a frame, and `frame` hands over what has
+// come since it was last asked (for a place pushed twice, the later tile); without it, or if it is refused, each
+// `frame` asks for a look as before. Events are evdev tuples [device, type, code, value]; they are sent to the
 // machine as one call per batch: keys and buttons as they are, the tablet's two axes as one move when the batch ends,
 // the wheel in 120ths of a notch.
 
@@ -73,26 +76,59 @@ export function eventsOf(tuples, at = { x: 0, y: 0 }) {
 export function nativeDisplay(machine, id) {
   let screen = new Uint8Array(0), width = 0, height = 0;
   const at = { x: 0, y: 0 };
+  // What has come and not been handed over: the changed tiles by place, the rows they span, the last look's pointer.
+  let tiles = new Map(), top = Infinity, bottom = -1, last = null;
+  const take = (buffer) => {
+    const look = readLook(buffer);
+    if (!look.width) return;
+    if (look.width !== width || look.height !== height) {
+      [width, height] = [look.width, look.height];
+      screen = new Uint8Array(width * height * 4);
+      tiles = new Map();
+      [top, bottom] = [Infinity, -1];
+    }
+    const band = patch(screen, width, look);
+    if (!band) return;
+    for (const tile of look.rects) tiles.set(tile.y * width + tile.x, { ...tile, data: look.pixels });
+    [top, bottom, last] = [Math.min(top, band.y0), Math.max(bottom, band.y0 + band.rows), look];
+  };
+  const give = () => {
+    if (!last) return null;
+    const [y0, count, given, kept, look] = [top, bottom - top, [...tiles.values()], screen, last];
+    [tiles, top, bottom, last] = [new Map(), Infinity, -1, null];
+    const start = y0 * width * 4;
+    let rows = null;
+    return {
+      width, height, y0, rows: count, tiles: given,
+      bytes: given.reduce((n, { w, h }) => n + w * h * 4, 0),
+      get pixels() { return (rows ??= kept.slice(start, start + count * width * 4).buffer); },
+      pointer: look.pointer, frames: look.frames,
+    };
+  };
+  // The app's pushed looks. A watch's first look is the whole screen; `given` says a frame of this watch was handed
+  // over. Pushed and asked-for looks are never mixed: the app keeps one record of what a screen's viewer has, and two
+  // answers in flight could arrive out of order and leave an older tile over a newer one.
+  let unwatch = null, given = false, stopped = false;
+  const watch = () => typeof machine.watch === "function"
+    ? machine.watch({ id }, take).then((off) => { if (stopped) off(); else unwatch = off; return !stopped; }, () => false)
+    : Promise.resolve(false);
+  let watching = watch();
   return {
     backend: "native",
     async frame({ full = false } = {}) {
-      const look = readLook(await machine.look({ id, whole: full }));
-      if (!look.width) return null;
-      if (look.width !== width || look.height !== height) {
-        [width, height] = [look.width, look.height];
-        screen = new Uint8Array(width * height * 4);
+      if (!(await watching)) take(await machine.look({ id, whole: full }));
+      else if (full && given) {
+        // The whole screen again: the watch is begun anew, and its first look is that.
+        unwatch();
+        [unwatch, given, tiles, top, bottom, last] = [null, false, new Map(), Infinity, -1, null];
+        watching = watch();
+        if (!(await watching)) take(await machine.look({ id, whole: true }));
       }
-      const band = patch(screen, width, look);
-      if (!band) return null;
-      const start = band.y0 * width * 4, kept = screen;
-      let rows = null;
-      return {
-        width, height, y0: band.y0, rows: band.rows, tiles: look.rects, data: look.pixels,
-        bytes: look.rects.reduce((n, { w, h }) => n + w * h * 4, 0),
-        get pixels() { return (rows ??= kept.slice(start, start + band.rows * width * 4).buffer); },
-        pointer: look.pointer, frames: look.frames,
-      };
+      const frame = give();
+      if (frame) given = true;
+      return frame;
     },
+    stop() { stopped = true; unwatch?.(); unwatch = null; },
     async send(tuples) {
       const events = eventsOf(tuples, at);
       if (events.length) await machine.input({ id, events });
@@ -139,6 +175,7 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
     unhear?.();
     throw error;
   }
+  const display = nativeDisplay(machine, id);
   const missing = (error) => (error?.code === "machine.call" ? undefined : Promise.reject(error));
   return {
     native: true,
@@ -165,7 +202,7 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
         close: () => listeners.delete(listener),
       };
     },
-    display: nativeDisplay(machine, id),
-    stop: () => { unhear?.(); return machine.sleep({ id }).catch(() => null); },
+    display,
+    stop: () => { unhear?.(); display.stop(); return machine.sleep({ id }).catch(() => null); },
   };
 }
