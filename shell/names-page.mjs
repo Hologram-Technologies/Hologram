@@ -45,10 +45,13 @@ function showBinding(list, { binding, bindingKappa }) {
   item(list, "Name", binding.object.name);
   item(list, "Bound as", binding.evidence.answer);
   for (const check of binding.evidence.checks) item(list, check.from === "name" ? (check.of ? `The name's ${check.algorithm} of the data` : `The name's ${check.algorithm}`) : `Integrity from ${check.from} (${check.algorithm})`, check.digest);
-  item(list, "SHA-256, kept beside the label", binding.subject.sha256);
-  if (binding.subject.structure) item(list, "Structural address (the data, whatever its bytes)", `sha256:${binding.subject.structure.sha256}`);
+  // One κ, of two kinds (the owner, 2026-12-07: "Yes, one κ"): of the bytes as given, and of the data whatever its
+  // bytes. Each names its kind and its hash, and neither is ever compared with the other.
+  item(list, "κ of the bytes (BLAKE3 of the bytes as given)", binding.subject.kappa);
+  item(list, "SHA-256 of the bytes, kept beside it", binding.subject.sha256);
+  if (binding.subject.structure) item(list, "κ of the data (SHA-256 of its canonical JSON, whatever its bytes)", `sha256:${binding.subject.structure.sha256}`);
   if (binding.subject.structure && binding.object.url) item(list, "A name for this data, in whatever bytes a host serves it", `${binding.object.url}#data-sha256-${binding.subject.structure.sha256}`);
-  if (binding.subject.structure?.kappa) item(list, "The data's own label (κ of its canonical text)", binding.subject.structure.kappa);
+  if (binding.subject.structure?.kappa) item(list, "κ of the data (BLAKE3 of the same canonical JSON)", binding.subject.structure.kappa);
   item(list, "Size", `${binding.subject.size} bytes`);
   if (binding.evidence.at) item(list, "Bound at", binding.evidence.at);
   item(list, "Binding", bindingKappa);
