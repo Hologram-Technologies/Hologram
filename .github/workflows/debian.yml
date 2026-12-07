@@ -102,8 +102,11 @@ jobs:
       - name: Debian 13's desktop root
         run: sudo VARIANT=desktop sh machine/debian/root.sh "$RUNNER_TEMP/desktop" && sudo chown -R "$USER" "$RUNNER_TEMP/desktop"
       - name: Boot it, start the desktop, open Firefox
+        # 1 GiB, the RAM the published desktop machine has (base.json's debianDesktop). The pinned emulator aborts when
+        # the guest's RAM and its disk together pass about 2.6 GB: measured, 1024 MiB with a 1536 MiB disk boots, and 1024 with
+        # 1664 or 1536 with 1280 abort before the guest runs ("unreachable" in bootWithInitrdDisplay).
         env:
-          RAM_MIB: "1536"
+          RAM_MIB: "1024"
           DESKTOP: "1"
           NET: "1"
           LIMIT_MIN: "280"

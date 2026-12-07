@@ -1,0 +1,220 @@
+\begin{lexlean}{HolospaceKind}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: kindSchemeLabel, parameters: [], result: Nat, body: 0}
+
+definition{name: kindSchemePackage, parameters: [], result: Nat, body: 1}
+
+definition{name: kindSchemeHttps, parameters: [], result: Nat, body: 2}
+
+definition{name: kindSchemeOther, parameters: [], result: Nat, body: 3}
+
+definition{name: kindBodySound, parameters: [], result: Nat, body: 0}
+
+definition{name: kindBodyMalformed, parameters: [], result: Nat, body: 1}
+
+definition{name: kindFragmentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: kindFragmentSha256, parameters: [], result: Nat, body: 1}
+
+definition{name: kindFragmentSha512, parameters: [], result: Nat, body: 2}
+
+definition{name: kindFragmentMalformed, parameters: [], result: Nat, body: 3}
+
+definition{name: kindAnswerLabel, parameters: [], result: Nat, body: 0}
+
+definition{name: kindAnswerPackage, parameters: [], result: Nat, body: 1}
+
+definition{name: kindAnswerPinned, parameters: [], result: Nat, body: 2}
+
+definition{name: kindAnswerUrl, parameters: [], result: Nat, body: 3}
+
+definition{name: kindAnswerForm, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: KindRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: scheme, type: Nat},
+    {name: body, type: Nat},
+    {name: fragment, type: Nat}
+  ]
+}
+
+definition{
+  name: kindByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindParseScheme,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c6162656c : Bool) then (ctor Option.some [Nat] (kindSchemeLabel)) else (if (prim equal value 0x7061636b616765 : Bool) then (ctor Option.some [Nat] (kindSchemePackage)) else (if (prim equal value 0x6874747073 : Bool) then (ctor Option.some [Nat] (kindSchemeHttps)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (kindSchemeOther)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: kindParseBody,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x736f756e64 : Bool) then (ctor Option.some [Nat] (kindBodySound)) else (if (prim equal value 0x6d616c666f726d6564 : Bool) then (ctor Option.some [Nat] (kindBodyMalformed)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: kindParseFragment,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (kindFragmentNone)) else (if (prim equal value 0x736861323536 : Bool) then (ctor Option.some [Nat] (kindFragmentSha256)) else (if (prim equal value 0x736861353132 : Bool) then (ctor Option.some [Nat] (kindFragmentSha512)) else (if (prim equal value 0x6d616c666f726d6564 : Bool) then (ctor Option.some [Nat] (kindFragmentMalformed)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: kindSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: kindFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (kindByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (kindFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: kindDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option KindRequest),
+  body: (let e : Nat := (kindFieldEnd s start (Foundation.Bytes::byteLength s)); (match (kindParseFragment (kindSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [KindRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [KindRequest] (record KindRequest {scheme := v1, body := v2, fragment := v3})) else (ctor Option.none [KindRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option KindRequest),
+  body: (let e : Nat := (kindFieldEnd s start (Foundation.Bytes::byteLength s)); (match (kindParseBody (kindSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [KindRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (kindDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [KindRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option KindRequest),
+  body: (let e : Nat := (kindFieldEnd s start (Foundation.Bytes::byteLength s)); (match (kindParseScheme (kindSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [KindRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (kindDecodeField2 s (e + 1) v1) else (ctor Option.none [KindRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindRule1,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: ((project request scheme) =? (kindSchemeOther))
+}
+
+definition{
+  name: kindRule2,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: ((project request body) =? (kindBodyMalformed))
+}
+
+definition{
+  name: kindRule3,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: ((project request fragment) =? (kindFragmentMalformed))
+}
+
+definition{
+  name: kindRule4,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: (((project request scheme) =? (kindSchemeLabel)) && ((project request fragment) =? (kindFragmentSha256)))
+}
+
+definition{
+  name: kindRule5,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: (((project request scheme) =? (kindSchemeLabel)) && ((project request fragment) =? (kindFragmentSha512)))
+}
+
+definition{
+  name: kindRule6,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: (((project request scheme) =? (kindSchemeHttps)) && ((project request fragment) =? (kindFragmentSha512)))
+}
+
+definition{
+  name: kindRule7,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: ((project request scheme) =? (kindSchemeLabel))
+}
+
+definition{
+  name: kindRule8,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: ((project request scheme) =? (kindSchemePackage))
+}
+
+definition{
+  name: kindRule9,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: (((project request scheme) =? (kindSchemeHttps)) && ((project request fragment) =? (kindFragmentSha256)))
+}
+
+definition{
+  name: kindJudge,
+  parameters: [request : KindRequest],
+  result: Nat,
+  body: (if (kindRule1 request) then (kindAnswerForm) else (if (kindRule2 request) then (kindAnswerForm) else (if (kindRule3 request) then (kindAnswerForm) else (if (kindRule4 request) then (kindAnswerForm) else (if (kindRule5 request) then (kindAnswerForm) else (if (kindRule6 request) then (kindAnswerForm) else (if (kindRule7 request) then (kindAnswerLabel) else (if (kindRule8 request) then (kindAnswerPackage) else (if (kindRule9 request) then (kindAnswerPinned) else (kindAnswerUrl))))))))))
+}
+
+definition{
+  name: kindEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (kindAnswerLabel)) then 0x6c6162656c else (if (code =? (kindAnswerPackage)) then 0x7061636b616765 else (if (code =? (kindAnswerPinned)) then 0x70696e6e6564 else (if (code =? (kindAnswerUrl)) then 0x75726c else (if (code =? (kindAnswerForm)) then 0x666f726d else 0x696e76616c6964)))))
+}
+
+definition{
+  name: kindDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (kindDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (kindEncodeAnswer (kindJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

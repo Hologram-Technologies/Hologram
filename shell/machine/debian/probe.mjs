@@ -53,7 +53,12 @@ const disk = new Uint8Array(await readFile(join(folder, "disk.img")));
 const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600 systemd.show_status=1`;
 console.log(`kernel ${kernel.length} bytes, initrd ${initrd.length}, disk ${disk.length}, RAM ${ram >> 20} MiB\ncmdline: ${cmdline}`);
 // The display variant takes the RAM size; its bochs display is unused on a serial console.
-const machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, initrd, disk, cmdline, ram);
+let machine;
+try { machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, initrd, disk, cmdline, ram); } catch (error) {
+  // The emulator aborts when the guest's RAM and its disk together are more than it can hold: said here,
+  // not left as a bare "unreachable". Measured with the pinned build: about 2.6 GB of RAM and disk together.
+  throw new Error(`the emulator did not boot ${ram >> 20} MiB of RAM with a ${disk.length >> 20} MiB disk (${(ram + disk.length) >> 20} MiB together; it held 2560 and not 2688): ${error?.message ?? error}`);
+}
 // Debian's kernel finds virtio-mmio devices only in ACPI (it ignores virtio_mmio.device=).
 if (typeof machine.describeDevicesInAcpi === "function") machine.describeDevicesInAcpi();
 else console.log("this emulator cannot describe its devices in ACPI: Debian's kernel will find no disk");
@@ -150,6 +155,14 @@ if (process.env.ASK_FILE) {
 // NET=1: Debian on the page's network: its address by DHCP, then apt from Debian's own archive over HTTP.
 if (process.env.NET) {
   await ask("networkctl --no-pager status eth0 2>/dev/null | grep -E 'State|Address|Gateway' ; ip -br addr", "addr");
+  // A container's veth is left alone: 10-holospace.network matches the card by name, so networkd does not manage a
+  // veth made in the guest (managed, it is taken off its bridge and no Pod or container has a network), and the
+  // card keeps its address.
+  const links = (await ask("ip link add hv0 type veth peer name hv1 && ip link set hv0 up && ip link set hv1 up; sleep 5; SYSTEMD_COLORS=0 networkctl --no-pager --no-legend list; ip link del hv0", "veth")).replace(/\x1b\[[0-9;:?]*[a-zA-Z]/g, "");
+  const setup = (name) => new RegExp(String.raw`^\s*\d+\s+${name}\s+\S+\s+\S+\s+(\S+)`, "m").exec(links)?.[1];
+  for (const name of ["hv0", "hv1"]) if (setup(name) !== "unmanaged") { await save(); throw new Error("networkd's setup of a veth made in the guest (" + name + ") is " + (setup(name) ?? "not listed") + ", not unmanaged"); }
+  if (setup("eth0") !== "configured") { await save(); throw new Error("the machine's card eth0 is " + (setup("eth0") ?? "not listed") + ", not configured"); }
+  console.log("[probe: a veth made in the guest is unmanaged; eth0 is configured]");
   await ask("apt-get update -q 2>&1 | tail -3; echo apt-update-$?; apt-get install -y -q --no-install-recommends hello >/tmp/apt.log 2>&1; echo apt-install-$?; hello", "apt");
   console.log(`
 [probe: network ${JSON.stringify(net?.stats)}]`);

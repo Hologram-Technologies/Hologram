@@ -9,10 +9,10 @@ import test from "node:test";
 const repo = new URL("../../", import.meta.url);
 const read = (path) => readFile(new URL(path, repo), "utf8");
 
-/** What the app reaches the page with, read from its sources: capabilities, commands, plugins. */
-export function appSurface(conf, mainRs) {
+/** What the app reaches the page with, read from its sources (every file of the core, every capability file): capabilities, commands, plugins. */
+export function appSurface(conf, mainRs, capabilityFiles = []) {
   const config = JSON.parse(conf);
-  const capabilities = config.app?.security?.capabilities ?? [];
+  const capabilities = [...(config.app?.security?.capabilities ?? []), ...capabilityFiles.map((text) => JSON.parse(text))];
   const commands = [...mainRs.matchAll(/#\[tauri::command\][\s\S]*?fn\s+(\w+)/g)].map((m) => m[1]);
   const plugins = [...mainRs.matchAll(/\.plugin\(\s*tauri_plugin_(\w+)/g)].map((m) => m[1]);
   return { capabilities, commands, plugins, global: config.app?.withGlobalTauri === true };
@@ -22,7 +22,11 @@ export function appSurface(conf, mainRs) {
 export function parityGaps(list, surface, shell) {
   const gaps = [];
   if (surface.global) gaps.push("withGlobalTauri puts Tauri's API on every page; the page must reach the core only by listed commands");
-  for (const c of surface.capabilities) gaps.push(`capability ${typeof c === "string" ? c : c.identifier} gives the page IPC, and no entry lists its tab form`);
+  for (const c of surface.capabilities) {
+    const id = typeof c === "string" ? c : c.identifier;
+    if (!list.capabilities.some((e) => e.capability === id)) gaps.push(`capability ${id} gives the page IPC, and no entry lists its tab form`);
+  }
+  for (const [name, c] of Object.entries(list.commands)) if (!list.capabilities.some((e) => e.id === c.capability)) gaps.push(`command ${name} names ${c.capability}, which is no entry`);
   for (const name of surface.commands) if (!list.commands[name]) gaps.push(`command ${name} has no tab form or refusal in parity.json`);
   for (const name of surface.plugins) if (!list.plugins[name]) gaps.push(`plugin ${name} is not in parity.json`);
   for (const [name, p] of Object.entries(list.plugins)) if (p.reach !== "core" && !list.capabilities.some((e) => e.id === p.reach)) gaps.push(`plugin ${name} reaches ${p.reach}, which is no entry`);
@@ -54,12 +58,20 @@ async function shellModules() {
 }
 
 const list = JSON.parse(await read("desktop-tauri/parity.json"));
-const surface = appSurface(await read("desktop-tauri/src-tauri/tauri.conf.json"), await read("desktop-tauri/src-tauri/src/main.rs"));
+const core = new URL("desktop-tauri/src-tauri/", repo);
+const rust = (await readdir(new URL("src/", core))).filter((n) => n.endsWith(".rs")).sort();
+const capabilityFiles = (await readdir(new URL("capabilities/", core)).catch(() => [])).filter((n) => n.endsWith(".json")).sort();
+const surface = appSurface(
+  await read("desktop-tauri/src-tauri/tauri.conf.json"),
+  (await Promise.all(rust.map((n) => read(`desktop-tauri/src-tauri/src/${n}`)))).join("\n"),
+  await Promise.all(capabilityFiles.map((n) => read(`desktop-tauri/src-tauri/capabilities/${n}`))),
+);
 const shell = await shellModules();
 
 test("everything the desktop app adds has a form in the tab or a refusal by name, and the shell needs no app", () => {
   assert.deepEqual(parityGaps(list, surface, shell), []);
-  assert.ok(list.capabilities.length >= 4);
+  assert.ok(list.capabilities.length >= 5);
+  assert.ok(surface.commands.includes("browser_snapshot") && surface.capabilities.some((c) => c.identifier === "hologram-browser"), "the Browser's commands and capability are read");
 });
 
 test("planted defects: a command, a capability, a plugin and a Tauri-only module, each unlisted, are caught", () => {

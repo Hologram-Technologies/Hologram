@@ -3,18 +3,21 @@
 // This passes only when the page the window shows is the release's (Hologram's own scheme, not the site) and the agents
 // page drew what its script draws. On Linux the app runs under xvfb-run (no display on the runner).
 //
-//   node desktop-tauri/probe.mjs <the built binary> [seconds]
+// Given a web page too, the release's page then opens it in a Browser tab through `window.hologramBrowser`, shows it,
+// reads it as Q does (a snapshot with at least one ref), and is refused a file: page (src/browser.rs, the Browser judge).
+//
+//   node desktop-tauri/probe.mjs <the built binary> [seconds] [a web page for the Browser]
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const [bin, seconds = "120"] = process.argv.slice(2);
+const [bin, seconds = "120", browse] = process.argv.slice(2);
 if (!bin || !existsSync(bin)) { console.error(`no app at ${bin}`); process.exit(2); }
 const file = join(tmpdir(), `hologram-probe-${process.pid}.json`);
 rmSync(file, { force: true });
 
-const env = { ...process.env, HOLOGRAM_PROBE: file };
+const env = { ...process.env, HOLOGRAM_PROBE: file, ...(browse ? { HOLOGRAM_PROBE_BROWSER: browse } : {}) };
 const [cmd, args] = process.platform === "linux" ? ["xvfb-run", ["-a", bin]] : [bin, []];
 const started = Date.now();
 const app = spawn(cmd, args, { env, stdio: ["ignore", "inherit", "inherit"], detached: process.platform !== "win32" });
@@ -36,4 +39,12 @@ const ours = /^(hologram:\/\/localhost|http:\/\/hologram\.localhost)$/.test(answ
 if (!ours) { console.error(`the page is not the release's: ${answer.origin}`); process.exit(1); }
 if (answer.booted !== true) { console.error("the release's page loaded, but the shell's script did not draw the agents page"); process.exit(1); }
 console.log(`the release opened and its script ran, in ${ms} ms from start`);
+if (browse) {
+  const b = answer.browser ?? { error: "no answer about the Browser" };
+  if (b.error) { console.error(`the Browser: ${b.error}`); process.exit(1); }
+  if (!(b.refs > 0)) { console.error(`the Browser opened ${b.url ?? browse} but Q read no element to act on`); process.exit(1); }
+  if (b.refused !== "browser.refuse") { console.error(`the Browser was not refused a file: page (${b.refused})`); process.exit(1); }
+  if (b.clicked !== true) { console.error(`Q's click on e1 was not done: ${b.clicked}`); process.exit(1); }
+  console.log(`the Browser opened ${b.url}, "${b.title}": ${b.lines} lines, ${b.refs} refs; a file: page refused; Q clicked e1`);
+}
 process.exit(0);
