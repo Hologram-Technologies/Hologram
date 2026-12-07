@@ -10,6 +10,21 @@ const ERROR = "__holospaceWorkerError";
 const LAST = "__holospaceWorkerLast";
 const notProvided = (what) => Object.assign(new Error(`${what} is not provided here`), { code: "ERR_NOT_PROVIDED" });
 
+// Objects marked by worker_threads.markAsUncloneable, here and inside what is posted.
+const uncloneable = new WeakSet();
+let anyUncloneable = false;
+const markUncloneable = uncloneable.add.bind(uncloneable);
+uncloneable.add = (value) => { anyUncloneable = true; return markUncloneable(value); };
+function refuseUncloneable(value, seen = new Set()) {
+  if (!anyUncloneable || value === null || typeof value !== "object" || seen.has(value)) return;
+  if (uncloneable.has(value)) throw new DOMException(`${Object.prototype.toString.call(value)} could not be cloned.`, "DataCloneError");
+  seen.add(value);
+  if (Array.isArray(value)) for (const v of value) refuseUncloneable(v, seen);
+  else if (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null) for (const v of Object.values(value)) refuseUncloneable(v, seen);
+  else if (value instanceof Map) for (const [k, v] of value) { refuseUncloneable(k, seen); refuseUncloneable(v, seen); }
+  else if (value instanceof Set) for (const v of value) refuseUncloneable(v, seen);
+}
+
 export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, process, cwd, worker = null, toPath }) {
   const NativeChannel = globalThis.MessageChannel;
   const wrapped = new WeakMap(); // native port -> Node port
@@ -30,23 +45,33 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
       native.addEventListener("messageerror", (event) => this.emit("messageerror", event.data));
       native.start?.();
     }
+    #closed = false;
     get native() { return this.#native; }
     // Listening for messages keeps the process alive, as Node's ref'd port does.
     on(name, fn) { super.on(name, fn); if (name === "message") this.#listened(1); return this; }
     addListener(name, fn) { return this.on(name, fn); }
     once(name, fn) { const once = (...a) => { this.off(name, once); fn(...a); }; once.listener = fn; return this.on(name, once); }
-    off(name, fn) { const before = this.listenerCount(name); super.off?.(name, fn) ?? super.removeListener(name, fn); if (name === "message" && this.listenerCount(name) < before) this.#listened(-1); return this; }
+    off(name, fn) { const before = this.listenerCount(name); super.removeListener(name, fn); if (name === "message" && this.listenerCount(name) < before) this.#listened(-1); return this; }
     removeListener(name, fn) { return this.off(name, fn); }
     removeAllListeners(name) { const n = name === undefined || name === "message" ? this.listenerCount("message") : 0; super.removeAllListeners(name); if (n) this.#listened(-n); return this; }
     #listened(delta) { this.#listening += delta; if (this.#listening > 0 && this.#refd && !this.#release) this.#release = keepAlive(); if ((this.#listening <= 0 || !this.#refd) && this.#release) { this.#release(); this.#release = null; } }
-    postMessage(value, transfer = []) { const [plain, list] = prepare(value, transfer); this.#native.postMessage(plain, list); }
+    postMessage(value, transfer = []) { refuseUncloneable(value); const [plain, list] = prepare(value, transfer); this.#native.postMessage(plain, list); }
     start() { this.#native.start?.(); }
-    close() { this.#native.close(); if (this.#release) { this.#release(); this.#release = null; } queueMicrotask(() => this.emit("close")); }
+    // Closing either end of a channel closes both, as Node's does: neither keeps the process alive after it.
+    close() {
+      if (this.#closed) return;
+      this.#closed = true;
+      this.#native.close();
+      if (this.#release) { this.#release(); this.#release = null; }
+      this.#listening = 0;
+      queueMicrotask(() => this.emit("close"));
+      this.peer?.close();
+    }
     ref() { this.#refd = true; this.#listened(0); return this; }
     unref() { this.#refd = false; this.#listened(0); return this; }
     hasRef() { return this.#refd && this.#listening > 0; }
   }
-  class MessageChannel { constructor() { const c = new NativeChannel(); this.port1 = new MessagePort(c.port1); this.port2 = new MessagePort(c.port2); } }
+  class MessageChannel { constructor() { const c = new NativeChannel(); this.port1 = new MessagePort(c.port1); this.port2 = new MessagePort(c.port2); this.port1.peer = this.port2; this.port2.peer = this.port1; } }
 
   // Node ports in a value and its transfer list, as the platform's own; and back on arrival.
   function prepare(value, transfer) {
@@ -129,6 +154,8 @@ export function workerThreadsModule({ EventEmitter, spawnChild, keepAlive, proce
     Worker, MessageChannel, MessagePort, BroadcastChannel: globalThis.BroadcastChannel,
     receiveMessageOnPort: () => { throw notProvided("worker_threads.receiveMessageOnPort (it waits)"); },
     markAsUntransferable() {}, isMarkedAsUntransferable: () => false,
+    // An object marked so is refused by postMessage, as Node's serialiser refuses it (undici marks its web objects).
+    markAsUncloneable(value) { if (value !== null && (typeof value === "object" || typeof value === "function")) uncloneable.add(value); },
     moveMessagePortToContext: () => { throw notProvided("worker_threads.moveMessagePortToContext"); },
     getEnvironmentData: () => undefined, setEnvironmentData() {},
     /** For the runtime: an uncaught error of this worker, told to its parent (its 'error' event). */

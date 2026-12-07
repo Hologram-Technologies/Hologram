@@ -20,6 +20,9 @@ import { workerThreadsModule } from "./worker-threads.mjs";
 import { md5Hex, sha512Hex } from "./digests.mjs";
 import { cpSync, cryptoExtras, parseArgs } from "./extras.mjs";
 import { bind as bindContext, current as currentContext, enter as enterContext, leave as leaveContext, whenSettled } from "./async-context.mjs";
+// The engine's crypto, taken when this module loads, before any program runs: a package that replaces globalThis.crypto
+// with one made of node:crypto (esbuild's wasm_exec_node.js: getRandomValues by randomFillSync) must not be asked back.
+const engineCrypto = globalThis.crypto;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -360,7 +363,7 @@ function utilModule() {
     callbackify: (fn) => (...args) => { const cb = args.pop(); fn(...args).then((v) => cb(null, v), (e) => cb(e)); },
     debuglog: () => Object.assign(() => {}, { enabled: false }),
     isArray: Array.isArray, isError: (e) => e instanceof Error, isFunction: (f) => typeof f === "function", isString: (s) => typeof s === "string", isObject: (o) => o !== null && typeof o === "object",
-    types: { isPromise: (p) => p instanceof Promise, isDate: (d) => d instanceof Date, isRegExp: (r) => r instanceof RegExp, isUint8Array: (u) => u instanceof Uint8Array, isAnyArrayBuffer: (b) => b instanceof ArrayBuffer, isTypedArray: (t) => ArrayBuffer.isView(t) && !(t instanceof DataView), isNativeError: (e) => e instanceof Error, isAsyncFunction: (f) => typeof f === "function" && f.constructor?.name === "AsyncFunction", isGeneratorFunction: (f) => typeof f === "function" && /GeneratorFunction/.test(f.constructor?.name ?? "") },
+    types: utilTypes,
     TextEncoder, TextDecoder, parseArgs,
     stripVTControlCharacters: (s) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, ""),
     // As Node 22's: styled only for a stream that is a terminal (validateStream, the default, against process.stdout).
@@ -423,6 +426,32 @@ function osModule() {
   };
 }
 function ttyModule() { return { isatty: () => false, ReadStream: class ReadStream {}, WriteStream: class WriteStream {} }; }
+
+// ---- util.types, as Node's: each asked of the value's own brand (Object.prototype.toString, or a prototype method
+// that refuses any other kind), so a value from another realm (a vm context) answers as one from this one.
+const tagOf = (v) => Object.prototype.toString.call(v).slice(8, -1);
+const brand = (method) => (v) => { if (v === null || typeof v !== "object") return false; try { method.call(v); return true; } catch { return false; } };
+const typedTag = (v) => (ArrayBuffer.isView(v) && !(tagOf(v) === "DataView") ? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag).get.call(v) : undefined);
+const isNumberObject = brand(Number.prototype.valueOf), isStringObject = brand(String.prototype.valueOf), isBooleanObject = brand(Boolean.prototype.valueOf);
+const isBigIntObject = brand(BigInt.prototype.valueOf), isSymbolObject = brand(Symbol.prototype.valueOf);
+const utilTypes = {
+  isPromise: (v) => tagOf(v) === "Promise", isDate: (v) => tagOf(v) === "Date", isRegExp: (v) => tagOf(v) === "RegExp",
+  isMap: (v) => tagOf(v) === "Map", isSet: (v) => tagOf(v) === "Set", isWeakMap: (v) => tagOf(v) === "WeakMap", isWeakSet: (v) => tagOf(v) === "WeakSet",
+  isMapIterator: (v) => tagOf(v) === "Map Iterator", isSetIterator: (v) => tagOf(v) === "Set Iterator",
+  isArgumentsObject: (v) => tagOf(v) === "Arguments", isGeneratorObject: (v) => tagOf(v) === "Generator",
+  isArrayBuffer: (v) => tagOf(v) === "ArrayBuffer", isSharedArrayBuffer: (v) => tagOf(v) === "SharedArrayBuffer",
+  isAnyArrayBuffer: (v) => tagOf(v) === "ArrayBuffer" || tagOf(v) === "SharedArrayBuffer",
+  isArrayBufferView: (v) => ArrayBuffer.isView(v), isDataView: (v) => tagOf(v) === "DataView", isTypedArray: (v) => typedTag(v) !== undefined,
+  ...Object.fromEntries(["Uint8Array", "Uint8ClampedArray", "Uint16Array", "Uint32Array", "Int8Array", "Int16Array", "Int32Array", "Float16Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array"].map((name) => [`is${name}`, (v) => typedTag(v) === name])),
+  isNativeError: (v) => tagOf(v) === "Error" || v instanceof Error,
+  isAsyncFunction: (v) => typeof v === "function" && /^Async/.test(tagOf(v)), isGeneratorFunction: (v) => typeof v === "function" && /GeneratorFunction$/.test(tagOf(v)),
+  isNumberObject, isStringObject, isBooleanObject, isBigIntObject, isSymbolObject,
+  isBoxedPrimitive: (v) => isNumberObject(v) || isStringObject(v) || isBooleanObject(v) || isBigIntObject(v) || isSymbolObject(v),
+  isModuleNamespaceObject: (v) => v !== null && typeof v === "object" && v[Symbol.toStringTag] === "Module" && Object.getPrototypeOf(v) === null,
+  // Not knowable from JavaScript, and never true here: a proxy is not told apart, no external is made, no KeyObject or
+  // CryptoKey comes from node:crypto (its keys are refused by name).
+  isProxy: () => false, isExternal: () => false, isKeyObject: () => false, isCryptoKey: (v) => tagOf(v) === "CryptoKey",
+};
 
 // ---- url ----
 // The legacy url.parse, as Node's: no validation, every part kept as written but the protocol and host lowercased;
@@ -516,19 +545,19 @@ function cryptoModule(buffer) {
   const hashes = { sha256: (b) => sha256HexSync(b), sha512: (b) => sha512Hex(b), blake3: (b) => blake3Hex(b), sha1: (b) => sha1Hex(b), md5: (b) => md5Hex(b) };
   const cryptoApi = {
     // getRandomValues fills at most 65536 bytes a call.
-    randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) crypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
+    randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) engineCrypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
     // Fill a buffer (or a part of it) with random bytes, as Node's; getRandomValues takes at most 65536 a call.
     randomFillSync(view, offset = 0, size) {
       const bytes = new Uint8Array(view.buffer ?? view, view.byteOffset ?? 0, view.byteLength);
       const end = size === undefined ? bytes.length : offset + size;
       if (offset < 0 || end > bytes.length) throw Object.assign(new RangeError(`The value of "offset + size" is out of range. It must be <= ${bytes.length}. Received ${end}`), { code: "ERR_OUT_OF_RANGE" });
-      for (let at = offset; at < end; at += 65536) crypto.getRandomValues(bytes.subarray(at, Math.min(end, at + 65536)));
+      for (let at = offset; at < end; at += 65536) engineCrypto.getRandomValues(bytes.subarray(at, Math.min(end, at + 65536)));
       return view;
     },
     randomFill(view, offset, size, cb) { if (typeof offset === "function") [cb, offset, size] = [offset, 0, undefined]; else if (typeof size === "function") [cb, size] = [size, undefined]; try { cryptoApi.randomFillSync(view, offset, size); queueMicrotask(() => cb(null, view)); } catch (e) { queueMicrotask(() => cb(e)); } },
-    randomUUID: () => crypto.randomUUID(),
-    getRandomValues: (a) => crypto.getRandomValues(a),
-    randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
+    randomUUID: () => engineCrypto.randomUUID(),
+    getRandomValues: (a) => engineCrypto.getRandomValues(a),
+    randomInt(min, max) { if (max === undefined) [min, max] = [0, min]; return min + Math.floor((engineCrypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (max - min)); },
     createHash(name) {
       const algorithm = String(name).toLowerCase();
       if (!hashes[algorithm]) throw Object.assign(new Error(`Digest method not supported here: ${name} (sha256, sha512, sha1, md5 and blake3 are)`), { code: "ERR_CRYPTO_INVALID_DIGEST" });
@@ -544,7 +573,7 @@ function cryptoModule(buffer) {
     getHashes: () => Object.keys(hashes),
     // HMAC over these hashes (block 64 bytes each), timingSafeEqual, and key objects named but refused (extras.mjs).
     ...cryptoExtras({ Buffer: buffer.Buffer, createHash: (name) => cryptoApi.createHash(name), blockSizes: { sha256: 64, sha512: 128, sha1: 64, md5: 64, blake3: 64 } }),
-    webcrypto: globalThis.crypto, subtle: globalThis.crypto?.subtle,
+    webcrypto: engineCrypto, subtle: engineCrypto?.subtle,
   };
   return cryptoApi;
 }
@@ -723,9 +752,13 @@ function asyncHooksModule() {
     static bind(fn) { return bindContext(fn); }
     static snapshot() { const frame = currentContext(); return (fn, ...args) => inside(frame, fn, undefined, args); }
   }
+  let nextAsyncId = 1;
   class AsyncResource {
     #frame = currentContext();
+    #id = ++nextAsyncId;
     constructor(type) { this.type = type; }
+    asyncId() { return this.#id; }
+    triggerAsyncId() { return 1; }
     runInAsyncScope(fn, self, ...args) { return inside(this.#frame, fn, self, args); }
     emitDestroy() { return this; }
     bind(fn, self) { const resource = this; return function (...args) { return resource.runInAsyncScope(fn, self ?? this, ...args); }; }
@@ -748,7 +781,27 @@ export function coreModules(context) {
     let value;
     switch (name) {
       case "path": case "path/posix": value = pathModule(); break;
-      case "events": value = eventsModule(); break;
+      case "events": {
+        value = eventsModule();
+        // An EventEmitter whose listeners run in the async context it was made in, as Node's (Piscina extends it).
+        const EventEmitter = value;
+        let made = null;
+        Object.defineProperty(value, "EventEmitterAsyncResource", { enumerable: true, configurable: true, get() {
+          if (made) return made;
+          const { AsyncResource } = get("async_hooks");
+          made = class EventEmitterAsyncResource extends EventEmitter {
+            #resource;
+            constructor(options = {}) { super(options); this.#resource = new AsyncResource(options.name ?? new.target.name, options); }
+            emit(name, ...args) { return this.#resource.runInAsyncScope(super.emit, this, name, ...args); }
+            emitDestroy() { this.#resource.emitDestroy(); }
+            get asyncResource() { return this.#resource; }
+            get asyncId() { return 1; }
+            get triggerAsyncId() { return 0; }
+          };
+          return made;
+        } });
+        break;
+      }
       case "stream": value = streamModule(get("events")); break;
       case "stream/promises": value = get("stream").promises; break;
       // The engine's own WHATWG streams, as Node's stream/web are the same classes as its globals.

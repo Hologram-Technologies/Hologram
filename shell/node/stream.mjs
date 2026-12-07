@@ -3,6 +3,18 @@
 // backpressure (write answers false past it, then 'drain'), end, finish, close, error and destroy, and async
 // iteration. Held to Node by test/node.test.mjs; what Node's streams do beyond that (cork batching, the legacy
 // 'readable' corner cases, Web stream adapters) is not provided.
+/** Chunks of a byte stream as one: strings joined, bytes concatenated as the first chunk's kind (a Buffer stays one). */
+function joinChunks(chunks) {
+  if (chunks.every((c) => typeof c === "string")) return chunks.join("");
+  const first = chunks[0];
+  if (typeof first?.constructor?.concat === "function") return first.constructor.concat(chunks.map((c) => (typeof c === "string" ? first.constructor.from(c) : c)));
+  const bytes = chunks.map((c) => (typeof c === "string" ? new TextEncoder().encode(c) : c));
+  const out = new Uint8Array(bytes.reduce((n, b) => n + b.length, 0));
+  let at = 0;
+  for (const b of bytes) { out.set(b, at); at += b.length; }
+  return out;
+}
+
 export function streamModule(EventEmitter) {
   const queue = (fn) => queueMicrotask(fn);
   const byteLength = (chunk) => (typeof chunk === "string" ? new TextEncoder().encode(chunk).length : chunk?.length ?? 1);
@@ -115,7 +127,8 @@ export function streamModule(EventEmitter) {
       this.on("error", (e) => { failure = e; wake?.(); });
       while (true) {
         if (failure) throw failure;
-        if (chunks.length) { yield chunks.shift(); continue; }
+        // What has arrived is read at once, as Node's iterator reads it (read() joins a byte stream's buffered chunks).
+        if (chunks.length) { yield this._readableState?.objectMode || chunks.length === 1 ? chunks.shift() : joinChunks(chunks.splice(0)); continue; }
         if (done) return;
         await new Promise((r) => { wake = r; });
         wake = null;
@@ -242,7 +255,10 @@ export function streamModule(EventEmitter) {
       if (typeof options.flush === "function") this._flush = options.flush;
       // A final of the caller's runs first; the transform's own end (flush, then the readable side ended) still follows,
       // as Node's does (React Router's server entry passes one, to clear a timer).
-      if (typeof options.final === "function") { const own = Transform.prototype._final, theirs = options.final; this._final = (cb) => theirs.call(this, (error) => (error ? cb(error) : own.call(this, cb))); }
+      // A subclass's own _final (parse5's RewritingStream, under Angular) is followed by the same end, as Node's
+      // prefinish follows it.
+      const theirs = typeof options.final === "function" ? options.final : this._final !== Transform.prototype._final ? this._final : null;
+      if (theirs) { const own = Transform.prototype._final; this._final = (cb) => theirs.call(this, (error) => (error ? cb(error) : own.call(this, cb))); }
       this._read = () => {};
     }
     _transform() { throw Object.assign(new Error("The _transform() method is not implemented"), { code: "ERR_METHOD_NOT_IMPLEMENTED" }); }
@@ -261,19 +277,43 @@ export function streamModule(EventEmitter) {
     stream.on("close", () => queue(() => done()));
     return () => {};
   }
-  function pipeline(...streams) {
-    const cb = typeof streams[streams.length - 1] === "function" ? streams.pop() : null;
-    if (Array.isArray(streams[0])) streams = streams[0];
-    let failed = false;
-    const fail = (error) => { if (failed) return; failed = true; for (const s of streams) s.destroy?.(); cb?.(error); };
-    for (let i = 0; i < streams.length - 1; i += 1) streams[i].pipe(streams[i + 1]);
-    for (const s of streams) s.on("error", fail);
-    const last = streams[streams.length - 1];
-    finished(last, (error) => { if (error) fail(error); else if (!failed) cb?.(); });
-    return last;
+  // pipeline(source, ...stages, callback), as Node's: a stage is a stream or a function. The first may be a stream, an
+  // iterable or a function giving one; a middle function takes what came before (an async iterable) and gives an
+  // iterable; a last function takes it and gives a promise, whose value is the pipeline's (stream/promises resolves
+  // with it). Any error ends every stream in it.
+  const isStream = (s) => s !== null && typeof s === "object" && typeof s.on === "function" && (typeof s.pipe === "function" || typeof s.write === "function");
+  function pipeline(...stages) {
+    const cb = typeof stages[stages.length - 1] === "function" ? stages.pop() : null;
+    if (stages.length === 1 && Array.isArray(stages[0])) stages = stages[0];
+    const streams = [];
+    let failed = false, settled = false;
+    const end = (error, value) => { if (settled) return; settled = true; cb?.(error ?? undefined, value); };
+    const fail = (error) => { if (failed) return; failed = true; for (const s of streams) s.destroy?.(error); end(error); };
+    const watch = (s) => { if (!streams.includes(s)) { streams.push(s); s.on("error", fail); } return s; };
+    let current = stages[0];
+    if (typeof current === "function") current = current();
+    if (isStream(current)) watch(current);
+    for (let i = 1; i < stages.length; i += 1) {
+      const stage = stages[i], last = i === stages.length - 1;
+      if (isStream(stage)) {
+        const from = isStream(current) ? current : watch(Readable.from(current));
+        from.pipe(watch(stage));
+        current = stage;
+        continue;
+      }
+      const result = stage(current);
+      if (last) {
+        Promise.resolve(result).then((value) => { if (!failed) end(undefined, value); }, fail);
+        return result;
+      }
+      current = result;
+    }
+    if (isStream(current)) finished(current, (error) => (error ? fail(error) : !failed && end()));
+    else Promise.resolve((async () => { for await (const _ of current) { /* drained */ } })()).then(() => !failed && end(), fail);
+    return current;
   }
   const promises = {
-    pipeline: (...streams) => new Promise((resolve, reject) => pipeline(...streams, (error) => (error ? reject(error) : resolve()))),
+    pipeline: (...streams) => new Promise((resolve, reject) => pipeline(...streams, (error, value) => (error ? reject(error) : resolve(value)))),
     finished: (stream) => new Promise((resolve, reject) => finished(stream, (error) => (error ? reject(error) : resolve()))),
   };
   Stream.Readable = Readable; Stream.Writable = Writable; Stream.Duplex = Duplex; Stream.Transform = Transform; Stream.PassThrough = PassThrough;

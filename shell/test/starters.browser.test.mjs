@@ -56,7 +56,8 @@ async function runStarter({ tree, run, paths }) {
     const fetched = [];
     for (const [path, source, flags] of paths) {
       t0 = performance.now();
-      const response = await c.holospace.fetch(server.port, path);
+      // As a browser asks for a page it navigates to: some servers (Qwik's) render only for an HTML request.
+      const response = await c.holospace.fetch(server.port, path, { headers: { accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" } });
       const body = await response.text();
       fetched.push({ path, status: response.status, matched: new RegExp(source, flags).test(body), head: body.slice(0, 1500), ms: performance.now() - t0 });
     }
