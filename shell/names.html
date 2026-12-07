@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self' https://registry.npmjs.org https://cdn.jsdelivr.net https://huggingface.co; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co; connect-src 'self' https://registry.npmjs.org https://cdn.jsdelivr.net https://huggingface.co; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <title>Names · Hologram</title>
 <link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./names.css">
 </head>
 <body>
 <main>
@@ -32,6 +33,7 @@
     <p id="views" hidden></p>
     <p id="view-none" hidden>No view fits: this content carries no structured data (schema.org) this page reads.</p>
     <section id="view" hidden></section>
+    <p id="view-time" hidden></p>
     <p id="page-row" hidden><button id="page-add" type="button">Add to my page</button></p>
     <h2 id="same-title" hidden>The same data, in other bytes</h2>
     <ul id="same"></ul>
@@ -41,9 +43,10 @@
   </section>
   <section id="page" hidden>
     <h2>My page</h2>
+    <p><label for="page-title">Title</label> <input id="page-title" autocomplete="off" placeholder="My page"></p>
     <ol id="page-parts"></ol>
     <p><button id="page-save" type="button">Save page</button> <button id="page-clear" type="button">Start over</button></p>
-    <p id="page-saved" hidden>Saved on this device. Paste this label in the box to open it: <output id="page-kappa"></output></p>
+    <p id="page-saved" hidden>Saved on this device under its own κ: <output id="page-kappa"></output> <button id="page-open" type="button">Open it</button></p>
   </section>
   <p id="offline" hidden>Offline. A name bound before still opens.</p>
 </main>

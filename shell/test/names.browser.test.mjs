@@ -92,7 +92,14 @@ const article = enc.encode(`<!doctype html><html><head><script>window.publisherR
 </head><body><h1>The publisher's layout</h1></body></html>`);
 const RECORDS = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/rows.json";
 const rows = enc.encode('[{"name":"alpha","n":1},{"name":"beta","n":2}]');
-const answers = new Map([[CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows]]);
+// A feed whose entry carries markup and a script, and an image.
+const FEED = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/feed.xml";
+const feed = enc.encode(`<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>The Blog</title>
+<entry><title>First post</title><link rel="alternate" href="https://blog.example/one"/><updated>2026-12-01T10:00:00Z</updated><content type="html">&lt;p&gt;Hello &lt;b&gt;world&lt;/b&gt;&lt;/p&gt;&lt;img src="https://blog.example/p.png" onerror="window.publisherRan = true"&gt;&lt;script&gt;window.publisherRan = true&lt;/script&gt;</content></entry>
+<entry><title>Second post</title><summary>Short.</summary></entry></feed>`);
+const IMAGE = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/dot.png";
+const image = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
+const answers = new Map([[CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows], [FEED, feed], [IMAGE, image]]);
 for (const p of [leftPad, isOdd]) {
   answers.set(`https://registry.npmjs.org/${p.name}`, enc.encode(JSON.stringify(p.packument)));
   answers.set(`https://registry.npmjs.org/${p.name}/${p.version}`, enc.encode(JSON.stringify(p.record)));
@@ -329,61 +336,77 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual([mirror.result.kappa, mirror.result.answer, mirror.binding.object.kind], [labelOf(dataHf), "fixed", "data"]);
       const other = await bind(page, `${DATA_HF}#data-sha256-${"0".repeat(64)}`);
       assert.equal(other.refused?.code, "name.mismatch", JSON.stringify(other));
-      // Views: an article offers the reader, and nothing is shown until the person picks. What is shown is the
-      // record's own title, author, date and text, placed as text: the page's script never ran here.
+      // Views: an article is shown in the reader at once, as a designed page. What is shown is the record's own
+      // title, author, date and text, placed as text: the page's script never ran here.
       const viewOf = () => page.evaluate(() => ({
-        state: window.names.view, title: !document.getElementById("views-title").hidden, none: !document.getElementById("view-none").hidden,
+        state: window.names.view, none: !document.getElementById("view-none").hidden,
         buttons: [...document.querySelectorAll("#views button")].map((b) => b.textContent),
         shown: document.getElementById("view").hidden ? null : { view: document.getElementById("view").dataset.view, text: document.getElementById("view").innerText, cells: [...document.querySelectorAll("#view th, #view td")].map((c) => c.textContent) },
         ran: window.publisherRan ?? null, pageTitle: document.title,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
+      await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith("hologram.names.")) localStorage.removeItem(key); });
       const post = await bind(page, ARTICLE);
       assert.equal(post.refused, null, JSON.stringify(post));
       let view = await viewOf();
-      assert.deepEqual([view.state.fit, view.buttons, view.shown, view.none], [[{ view: "reader", type: "Article" }], ["Reader (Article)", "No view"], null, false]);
-      await page.click('#views button[data-view="reader"]');
-      view = await viewOf();
-      assert.equal(view.shown.view, "reader");
-      for (const part of ["Same data, other bytes", "Ada · 2026-12-07", "First paragraph.", "Second paragraph."]) assert.ok(view.shown.text.includes(part), part);
+      assert.deepEqual([view.state.fit, view.buttons, view.shown.view, view.none], [[{ view: "reader", type: "Article" }], ["Reader", "No view"], "reader", false]);
+      for (const part of ["Same data, other bytes", "First paragraph.", "Second paragraph."]) assert.ok(view.shown.text.includes(part), part);
+      assert.match(view.shown.text, /ADA|Ada/);
       assert.equal(view.shown.text.includes("publisher's layout"), false);
       assert.deepEqual([view.ran, view.pageTitle], [null, "Names · Hologram"]);
-      // A list of records offers the table.
+      assert.equal(typeof view.state.ms, "number");
+      // A list of records is shown as a table; a feed as a feed, with its items' links and no markup of theirs.
       await bind(page, RECORDS);
       view = await viewOf();
-      assert.deepEqual([view.state.fit, view.shown], [[{ view: "table", type: "records" }], null]);
-      await page.click('#views button[data-view="table"]');
-      assert.deepEqual((await viewOf()).shown.cells, ["name", "n", "alpha", "1", "beta", "2"]);
-      // The article again: from the store, no request, and the view chosen for its type is shown without asking.
+      assert.deepEqual([view.state.fit, view.shown.cells], [[{ view: "table", type: "records" }], ["name", "n", "alpha", "1", "beta", "2"]]);
+      await bind(page, FEED);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.shown.view], [[{ view: "feed", type: "feed" }], "feed"]);
+      for (const part of ["The Blog", "First post", "Hello world", "Second post"]) assert.ok(view.shown.text.includes(part), part);
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#view a")].map((a) => [a.href, a.target, a.rel])), [["https://blog.example/one", "_blank", "noopener noreferrer"]]);
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#view script, #view [onerror], #view b").length), 0);
+      assert.ok(view.overflow <= 0, `the page does not run past the edge (${view.overflow})`);
+      // An image is a gallery of itself, shown from the bytes the store holds.
+      await bind(page, IMAGE);
+      view = await viewOf();
+      assert.deepEqual(view.state.fit, [{ view: "gallery", type: "image" }]);
+      assert.match(await page.evaluate(() => document.querySelector("#view img").src), /^blob:/);
+      // "No view" is a choice, kept for the type: the article opened again shows none, from the store, with no request.
+      await bind(page, ARTICLE);
+      await page.click('#views button[data-view="none"]');
       const postAgain = await bind(page, ARTICLE);
       view = await viewOf();
-      assert.deepEqual([postAgain.result.from, postAgain.result.requests, view.shown?.view], ["store", "0", "reader"]);
-      // A page of one's own: the article in its reader and the records in their table, from two sources, saved as
-      // one record under its own κ and opened again by that κ from what this device holds, with no request.
+      assert.deepEqual([postAgain.result.from, postAgain.result.requests, view.shown], ["store", "0", null]);
+      await page.click('#views button[data-view="reader"]');
+      // A page of one's own: the feed across the top, the article in the main column and the records down the side,
+      // from three sources, saved as one record under its own κ and opened by that κ from what this device holds.
+      await bind(page, FEED);
+      await page.click("#page-add");
+      await bind(page, ARTICLE);
       await page.click("#page-add");
       await bind(page, RECORDS);
       await page.click("#page-add");
-      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#page-parts li")].map((li) => li.textContent)), [`${ARTICLE} (Reader, Article)`, `${RECORDS} (Table, records)`]);
+      await page.selectOption(`#page-parts li[data-kappa="${labelOf(rows)}"] select`, "side");
+      await page.fill("#page-title", "The Daily Mine");
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#page-parts li")].map((li) => [li.dataset.kappa, li.querySelector("select").value])), [[labelOf(feed), "lead"], [labelOf(article), "main"], [labelOf(rows), "side"]]);
       await page.click("#page-save");
       await page.waitForFunction(() => !document.getElementById("page-saved").hidden, null, { timeout: 30_000 });
       const mine = await page.evaluate(() => ({ kappa: document.getElementById("page-kappa").textContent, record: window.names.page.record }));
       assert.match(mine.kappa, /^blake3:[0-9a-f]{64}$/);
-      assert.deepEqual(mine.record.parts.map((part) => [part.kappa, part.view]), [[labelOf(article), "reader"], [labelOf(rows), "table"]]);
+      assert.deepEqual([mine.record.title, mine.record.parts.map((part) => [part.kappa, part.view, part.place])], ["The Daily Mine", [[labelOf(feed), "feed", "lead"], [labelOf(article), "reader", "main"], [labelOf(rows), "table", "side"]]]);
       const askedBefore = web.asked.length;
-      const opened = await bind(page, mine.kappa);
-      assert.equal(opened.refused, null, JSON.stringify(opened));
+      const mineOpened = await bind(page, mine.kappa);
+      assert.equal(mineOpened.refused, null, JSON.stringify(mineOpened));
       view = await viewOf();
-      assert.deepEqual([view.shown.view, view.state.parts], ["page", [{ kappa: labelOf(article), held: true, shown: true }, { kappa: labelOf(rows), held: true, shown: true }]]);
-      for (const part of ["Same data, other bytes", "First paragraph.", "alpha", "beta", ARTICLE, RECORDS]) assert.ok(view.shown.text.includes(part), part);
+      assert.deepEqual([view.shown.view, view.state.parts], ["page", [{ kappa: labelOf(feed), held: true, shown: true, place: "lead" }, { kappa: labelOf(article), held: true, shown: true, place: "main" }, { kappa: labelOf(rows), held: true, shown: true, place: "side" }]]);
+      for (const part of ["The Daily Mine", "First post", "Same data, other bytes", "First paragraph.", "alpha", "beta", ARTICLE, RECORDS, FEED]) assert.ok(view.shown.text.includes(part), part);
       assert.equal(web.asked.length, askedBefore, "a saved page opens from the store: no request");
       assert.deepEqual([view.ran, view.pageTitle], [null, "Names · Hologram"]);
+      assert.ok(view.overflow <= 0, `the page does not run past the edge (${view.overflow})`);
+      assert.deepEqual(await page.evaluate(() => ["lead", "main", "side"].map((place) => document.querySelectorAll(`#view .v-place-${place} > .v-part`).length)), [1, 1, 1]);
       await page.click("#page-clear");
       assert.equal(await page.evaluate(() => document.getElementById("page").hidden), true);
-      await bind(page, ARTICLE);
-
-      // "No view" is a choice too, kept for the type; and a record that says nothing of its type gets no view.
-      await page.click('#views button[data-view="none"]');
-      await bind(page, ARTICLE);
-      assert.equal((await viewOf()).shown, null);
+      // A record that says nothing of its type gets no view.
       await bind(page, DATA_HF);
       view = await viewOf();
       assert.deepEqual([view.state.fit, view.none, view.buttons], [[], true, []]);

@@ -1,0 +1,85 @@
+/* The names page's views: an object shown as a page of one's own. Colours and type are shell.css's tokens, so light
+   and dark follow the device as the rest of Hologram does. Nothing here names a publisher's style. */
+
+/* When a view is showing the page is as wide as a web page; the box and the checks stay a readable column. */
+main:has(#view:not([hidden])) { max-width: 72rem; }
+main > h1, main > #status, #bind, #refusal, #ready, #warning, #checked, #export-row, #linked, #page, #offline,
+#result > h2, #same, #bindings, #views, #view-none, #page-row, #view-time { max-width: 40rem; }
+#result > h2 { overflow-wrap: anywhere; }
+
+#views { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+#views button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+#view-time, .v-source, .v-more { color: var(--muted-foreground); font-size: 0.8125rem; }
+
+#view { margin: 1rem 0; padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.5); background: var(--card); overflow: hidden; }
+#view img { display: block; max-width: 100%; height: auto; border-radius: var(--radius); background: var(--muted); }
+#view a { color: inherit; text-decoration: none; }
+#view a:hover { text-decoration: underline; text-decoration-color: var(--brand); text-underline-offset: 0.15em; }
+#view h1, #view h2, #view h3 { font-family: var(--font-display); letter-spacing: var(--tracking-display); line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+#view p { overflow-wrap: anywhere; }
+
+/* Reader: one column of text at a measure a person reads. */
+.v-reader { max-width: 42rem; margin: 0 auto; font-size: 1.125rem; line-height: 1.65; }
+.v-reader img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 1.5rem; }
+.v-reader .v-title { font-size: clamp(1.75rem, 4vw, 2.75rem); margin-bottom: 0.75rem; }
+.v-byline, .v-meta { color: var(--muted-foreground); font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 0.5rem; }
+
+/* Feed: a lead story, then a grid of cards. */
+.v-feed-title { font-size: 1.5rem; padding-bottom: 0.75rem; margin-bottom: 1.25rem !important; border-bottom: 2px solid var(--foreground); }
+.v-card { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.v-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.v-card .v-headline { font-size: 1.125rem; }
+.v-summary { margin: 0.5rem 0 0; color: var(--muted-foreground); font-size: 0.9375rem; line-height: 1.5; }
+.v-lead { padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+.v-lead .v-headline { font-size: clamp(1.5rem, 3.5vw, 2.5rem); }
+.v-lead .v-summary { font-size: 1.0625rem; max-width: 46rem; }
+.v-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1.75rem 1.5rem; }
+.v-cards .v-card { padding-top: 1rem; border-top: 1px solid var(--border); }
+@media (min-width: 56rem) {
+  .v-lead:has(img) { flex-direction: row; align-items: center; gap: 2rem; }
+  .v-lead:has(img) img { flex: 0 0 55%; width: 55%; }
+}
+
+/* Gallery: images in a grid, each at its own shape. */
+.v-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
+.v-gallery figure { margin: 0; }
+.v-gallery img { width: 100%; }
+.v-gallery figcaption, .v-unshown { color: var(--muted-foreground); font-size: 0.8125rem; margin-top: 0.375rem; }
+
+/* Table: scrolls inside itself and never past the page's edge. */
+.v-table { overflow-x: auto; }
+.v-table table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+.v-table caption { text-align: left; font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; margin-bottom: 0.75rem; }
+.v-table th, .v-table td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); max-width: 24rem; overflow-wrap: anywhere; }
+.v-table th { position: sticky; top: 0; background: var(--card); font-weight: 600; border-bottom: 2px solid var(--foreground); white-space: nowrap; }
+.v-table tbody tr:hover { background: var(--muted); }
+
+/* A page of one's own: a masthead, the top row, then main columns with a side column. On a narrow screen, one column. */
+.v-masthead { text-align: center; padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 3px double var(--foreground); }
+.v-masthead h1 { font-size: clamp(2rem, 6vw, 3.5rem); }
+.v-masthead p { margin: 0.5rem 0 0; color: var(--muted-foreground); font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.v-place { display: grid; gap: 2rem; align-content: start; min-width: 0; }
+.v-place:empty { display: none; }
+.v-place-lead { padding-bottom: 2rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.v-body { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 60rem) {
+  .v-body:has(.v-place-side:not(:empty)) { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+  .v-place-side { padding-left: 2rem; border-left: 1px solid var(--border); }
+}
+.v-part { min-width: 0; }
+.v-part + .v-part { padding-top: 2rem; border-top: 1px solid var(--border); }
+.v-source { margin: 0.75rem 0 0; overflow-wrap: anywhere; }
+/* In the side column a feed is a list of headlines, as a "latest" column is. */
+.v-place-side .v-cards { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.v-place-side .v-card img, .v-place-side .v-summary { display: none; }
+.v-place-side .v-lead { flex-direction: column; padding-bottom: 1rem; margin-bottom: 1rem; }
+.v-place-side .v-lead .v-headline { font-size: 1.125rem; }
+.v-place-side .v-feed-title { font-size: 1.125rem; }
+
+#page-parts { padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+#page-parts li span { overflow-wrap: anywhere; }
+#page-parts select, #page-parts button { padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+
+/* On a page a feed shows its top: the lead and three cards across the top, six in the main columns, eight headlines
+   down the side. The whole feed is the object's own view, one click on its name away. */
+.v-place-lead .v-cards > :nth-child(n+4), .v-place-main .v-cards > :nth-child(n+7), .v-place-side .v-cards > :nth-child(n+9) { display: none; }

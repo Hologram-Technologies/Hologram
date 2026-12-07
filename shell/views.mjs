@@ -12,6 +12,9 @@
 //
 // Written plainly, not as a projection of a LexLean model: the names kernel has no word for a view yet.
 
+import { feedOf, galleryOf, imageAddress, imageType } from "./views-feed.mjs";
+export { feedOf, galleryOf, imageType };
+
 const dec = new TextDecoder("utf-8", { fatal: false });
 
 /** The most bytes read for a view. */
@@ -50,7 +53,9 @@ function blocksOf(text) {
  * with JSON-LD carry nothing: { value: null, nodes: [] }.
  */
 export function dataOf(bytes) {
-  if (!(bytes instanceof Uint8Array) || bytes.length > VIEW_MAXIMUM) return { value: null, nodes: [] };
+  if (!(bytes instanceof Uint8Array) || bytes.length > VIEW_MAXIMUM) return { value: null, nodes: [], text: null, image: null };
+  const image = imageType(bytes);
+  if (image) return { value: null, nodes: [], text: null, image };
   const text = dec.decode(bytes).replace(/^﻿/, "");
   const first = text.trimStart()[0];
   let value = null, roots = [];
@@ -65,7 +70,7 @@ export function dataOf(bytes) {
     }
   };
   for (const root of roots) open(root);
-  return { value, nodes };
+  return { value, nodes, text, image: null };
 }
 
 const records = (value) => Array.isArray(value) && value.length > 0 && value.every(isRecord);
@@ -75,13 +80,16 @@ const records = (value) => Array.isArray(value) && value.length > 0 && value.eve
  * article type; a table for a Dataset or ItemList node, and for JSON that is a list of records (type "records").
  * Nothing fits content without structured data: the list is empty, and the page says so.
  */
-export function viewsFor({ value, nodes }) {
+export function viewsFor({ value, nodes, text = null, image = null }) {
   const fit = [];
+  // A feed first: a list of things to read is shown as one. Then the reader, the gallery and the table.
+  if (feedOf({ value, nodes, text })) fit.push({ view: "feed", type: "feed" });
   const article = nodes.find((node) => typesOf(node).some((type) => READER.has(type)));
   if (article) fit.push({ view: "reader", type: typesOf(article).find((type) => READER.has(type)) });
   const tabular = nodes.find((node) => typesOf(node).some((type) => TABLE.has(type)));
   if (tabular) fit.push({ view: "table", type: typesOf(tabular).find((type) => TABLE.has(type)) });
-  else if (records(value)) fit.push({ view: "table", type: "records" });
+  if (galleryOf({ value, nodes, image })) fit.push({ view: "gallery", type: image ? "image" : "images" });
+  if (!tabular && records(value) && !fit.some((entry) => entry.view === "gallery")) fit.push({ view: "table", type: "records" });
   return fit;
 }
 
@@ -107,6 +115,7 @@ export function readerOf({ nodes }) {
     author: textOf(node.author ?? node.creator),
     date: textOf(node.datePublished ?? node.dateCreated ?? node.dateModified),
     text: textOf(node.articleBody ?? node.text ?? node.description ?? node.abstract),
+    image: imageAddress(node.image ?? node.thumbnailUrl),
   };
 }
 
@@ -145,14 +154,17 @@ export function tableOf({ value, nodes }) {
 export const PAGE_SCHEMA = "holospace/page/1";
 export const PARTS_MAXIMUM = 32;
 
+/** The views there are, and the places a part can take on a page: across the top, in the main columns, or down the side. */
+export const VIEWS = Object.freeze(["feed", "reader", "gallery", "table"]);
+export const PLACES = Object.freeze(["lead", "main", "side"]);
 const LABEL = /^blake3:[0-9a-f]{64}$/;
 const soundPart = (part) => isRecord(part) && LABEL.test(part.kappa ?? "") && typeof part.name === "string" && part.name.length > 0 && part.name.length <= 2048
-  && (part.view === "reader" || part.view === "table") && typeof part.type === "string" && part.type.length <= 64;
+  && VIEWS.includes(part.view) && typeof part.type === "string" && part.type.length <= 64 && (part.place === undefined || PLACES.includes(part.place));
 
 /** A page record from its parts ({ kappa, name, view, type } each), or null when a part is not one or there are none or too many. */
 export function pageOf(parts, title = "") {
   if (!Array.isArray(parts) || parts.length === 0 || parts.length > PARTS_MAXIMUM || !parts.every(soundPart) || typeof title !== "string") return null;
-  return { schema: PAGE_SCHEMA, title, parts: parts.map(({ kappa, name, view, type }) => ({ kappa, name, view, type })) };
+  return { schema: PAGE_SCHEMA, title, parts: parts.map(({ kappa, name, view, type, place }) => ({ kappa, name, view, type, place: place ?? "main" })) };
 }
 
 /** The page record these bytes are, or null: JSON of this schema whose every part is sound. Anything else is not a page. */
