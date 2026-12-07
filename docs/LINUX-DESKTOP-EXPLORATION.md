@@ -257,8 +257,8 @@ verified approvals, because `GOVERNANCE.md` leaves the approval process not esta
 | L2 | May the site talk to an installed helper on loopback? | No. The site offers one link that opens the app on the same machine; the app's window shows the same site | `hologram-hv`'s model proves only Hologram's own window may call the machine (`otherWindowRefused`, `grantOwnWindowOnly`). A loopback door would weaken a proved guarantee to add a second path to what the app already gives. Revisit only with a measured need |
 | L3 | Which default image? | One Debian 13 disk for both engines. In the app it opens a GNOME session; in a tab it opens at the shell, with Xfce on request. Ubuntu is not offered until its redistribution rights are confirmed | Debian's image is already built byte for byte from a dated archive (`shell/machine/debian/root.sh`), so its label can be pinned (R6). One disk keeps one κ for hand-over; blocks are fetched only when read, so the tab never downloads GNOME. holo-linux already leaves out systems whose rights are unsettled (its PR #4) |
 | L4 | Windows through WSL2 first, or wait? | WSL2 first. Where it is absent the `engine` word answers the emulator, and the app says why by name. The in-process Windows back end follows as its own phase | It is the only native path measured on Windows today (`docs/hv/MEASURED.md`). A named answer of the word is not a stub (R4). To measure: the screen crosses from WSL2 to the app's window over a local socket |
-| L5 | Cross-origin isolation: shim or Cloudflare headers? | Headers from Cloudflare, site-wide, `require-corp`. No service-worker shim. The single-threaded path stays the baseline and isolation only accelerates | gethologram.ai already serves a Cloudflare Worker at `/mcp*` (`.github/workflows/mcp-server.yml`), so the zone can send headers. A shim reloads the first visit, fails in Firefox private windows and adds a second code path. `require-corp` because Safari lacks `credentialless`. Keeps D3 and D22 (isolation optional) and the `blocking` word (HK-17), which already prefers Atomics when isolated. Gate before switching on: every embedded frame, the editor's separately hosted site first, loads under the headers in three browsers |
-| L6 | Who vouches for recorded machine steps? | Nobody is trusted; replay is the check. A step is taken only if its record's label is pinned in the model as an acceptance vector, and CI replays it and fails on a different label. Another party's record enters the same way, after replay here. The app may replay a step natively to check it on the person's own computer | This is R2: a claim built and validated here stays distinct from an imported one, and an imported one is reproduced before it is used. It matches the shell's rule that who signed is shown, never required |
+| L5 | Cross-origin isolation: shim or Cloudflare headers? | Headers from Cloudflare, site-wide, `require-corp`. No service-worker shim. The single-threaded path stays the baseline and isolation only accelerates | gethologram.ai is already served through Cloudflare in front of GitHub Pages (checked 2026-12-07: `Server: cloudflare` with GitHub's request id on the root), so a response-header rule there sends the headers. Setting it is the owner's action in Cloudflare. A shim reloads the first visit, fails in Firefox private windows and adds a second code path. `require-corp` because Safari lacks `credentialless`. Keeps D3 and D22 (isolation optional) and the `blocking` word (HK-17), which already prefers Atomics when isolated. Gate before switching on: every embedded frame, the editor's separately hosted site first, loads under the headers in three browsers |
+| L6 | Who vouches for recorded machine steps? | Replay is the check; a signature is only evidence that a replay happened. CI attests each replay keylessly, as it attests proofs (Sigstore, Prism's attestation format), and the record travels through kappa-registry. A step is taken only if its record's label is pinned in the model as an acceptance vector, and CI replays it and fails on a different label. Another party's record enters the same way, after replay here. The app may replay a step natively to check it on the person's own computer | This is R2: a claim built and validated here stays distinct from an imported one, and an imported one is reproduced before it is used. It matches the shell's rule that who signed is shown, never required |
 
 ### How this follows the Prism and LexLean rules
 
@@ -280,6 +280,65 @@ The rules are `AGENTS.md`'s R1 to R6 and its required workflow.
   archive of one date. No floating version reaches a shipped machine.
 - A gate counts only after a planted defect fails it. Each phase's exit test names one.
 
+## Better than a local install, and where it cannot be
+
+Added 2026-12-07 after the owner asked for "the same or even faster and better experience as a local Linux", and
+after reading the Phase 3 hand-over. A virtual machine cannot beat the same processor running bare; hardware
+virtualisation costs a few percent. It can beat a local install on everything around the processor, and that is
+where κ addressing pays.
+
+| | Local Linux install | Hologram's machine in the app | Basis |
+|---|---|---|---|
+| Getting it | Download an ISO, partition, install: tens of minutes | Open. Pieces arrive by label as they are touched | lazy pieces, `shell/machine-pieces.mjs`; same store in `hologram-hv` |
+| Start | Boot: 10 to 40 s | Wake: 0.05 to 0.11 s warm, under 1 s cold | `docs/hv/MEASURED.md`; hand-over (53 ms) |
+| A second machine | Another install | 0.075 s from a published label | `docs/NATIVE-MACHINE.md` |
+| Undo | Reinstall, or a snapshot tool the person sets up | Every sleep is a label; go back to any of them | named snapshots |
+| Installing software | Download and unpack each time | A recorded step arrives as pieces; nothing runs | the `step` word; unbuilt |
+| Same machine on another device | Not possible | The same label, the person's changed pieces sealed to their account | PR #108's stored pieces |
+| Policy | Whatever was configured | Egress, grants and windows decided by proved words, certified Rust in the app | `hologram-hv`'s model; #133 |
+| Raw processor speed | 100% | A few percent under, on every core | hardware virtualisation |
+| Disk writes with fsync | 100% | 3 times slower today | `docs/hv/MEASURED.md`: 1.19 s against 0.38 s |
+| Graphics | The real GPU | Software rendering on real cores: fine for a desktop, not for games or model training | the owner's own picture ("llvmpipe") |
+
+What "making the most of the person's computer" needs in `hologram-hv`, none of it built:
+
+- Every core as a processor of the guest, and RAM sized by the `profile` word, with unused guest memory handed
+  back to the host (free page reporting), so an idle desktop costs little.
+- The disk on its own thread. This removes the one place the native machine is slower than QEMU.
+- A screen at the monitor's own size, scale and refresh rate, presented by the app with wgpu, only changed regions
+  crossing. The hand-over's budget is 120 Hz on every surface; the screen path must hold it.
+- A person's own folder shared into the guest, by grant.
+- Later, and only if measured to matter: the real GPU inside the guest (virtio-gpu's native modes). It is the
+  largest single piece of work here and is not needed for the pictured desktop.
+
+## Insights applied from the Phase 3 hand-over
+
+- **Words are generated, not hand-written.** A rule-table word goes spec (`shell/test/specs/<word>.json`), then
+  `tools/kernel-words/kgen.py` (model and proofs), `cover_word.py` (vectors), `prism-code build`, pin, and
+  `tools/derive.mjs` for derived files. `engine`, `profile`, `session`, `egress`, `surface` and `step` are rule
+  tables and take that path. Pinned today: prism-code 0.11.14, LexLean 0.4.3, language 1.2; these words are written
+  for that pin and move with it.
+- **The window is a projection of its model.** The Tauri session is projecting the desktop core's judges from a UI
+  model (`HologramWindow.lex.tex`). The machine's window, its screen size and its input grant belong in that model,
+  and the window shows its model and κ, "checked" then "certified", like every other surface.
+- **Policy in the app is certified Rust.** #133 turned the `app` words into certified Rust. The monitor's policy
+  (`hvEngine`, `hvGrant`, `hvCall`, `hvEgress`) should reach the app the same way, not as a hand-written copy.
+- **The app's commands are already named**: `plugin:machine|wake, run, type, console, read_file, write_file, sleep,
+  stop`, refusals `machine.*`. The screen and SSH add `look`, `input` and `forward`; each needs its registered
+  refusal.
+- **Compute once, look up forever is already a pattern here** (the answer memo of #137, CI keyed by κ). The `step`
+  record is the same idea applied to a whole machine, attested the same way.
+- **The emulator compiled for the processor is not a fast path.** Its fast path runs 50 M instructions a second
+  natively against 54 M in Chromium's compiler tier (hologram-compute PR #167, #182). So on Windows the choice is
+  hardware virtualisation through WSL2 or nothing better than the tab. This confirms L4.
+- **Isolation has a second customer.** Angular's worker pool and the multi-threaded Wasm tier both wait on it, so
+  L5 pays twice. The hand-over warns it affects third-party embeds and the router extension; both are in L5's gate.
+- **WebGPU is for presenting, not for single calls** (about 3 ms per submit; Wasm SIMD with workers won). The
+  tab's screen already uses it only to present, one submit a frame. No guest work should be moved to the GPU.
+- **Known costs to carry.** `hologram-hv` must be published to crates.io before the app may depend on it (R6: no
+  path or Git dependency); that waits at the owner's `crates-io` gate. Tauri's memory on Windows was not below
+  Electron's in the first reading.
+
 ## Still open
 
 1. The licence notice for redistributing Debian's and the kernel's binaries with source offers; this cannot be
@@ -287,3 +346,5 @@ The rules are `AGENTS.md`'s R1 to R6 and its required workflow.
 2. Ubuntu as a later catalogue entry: needs Canonical's terms read by the owner.
 3. Budgets for the GNOME image, once phase 0 has measured it.
 4. Apple Silicon: an arm64 image of the same machine, or a stated refusal.
+5. Cloudflare: the response-header rule for L5, and the token permission the hand-over lists for `/mcp`.
+6. The `crates-io` gate for `hologram-hv` (tag `publish-hv-0.14.0`), which the app's native machine depends on.
