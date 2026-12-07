@@ -34,6 +34,10 @@ That last sentence sets three bars this brief holds throughout:
 - **Managing.** Kubernetes itself asks for machines, drains them and gives them up, through upstream's own interfaces (section 6.8). Hologram's words admit or refuse each request.
 - **Natively in Hologram.** The machines, the cluster and the console are Hologram's own, in the tab, with no outside service.
 
+Later the same day: "make the most of Hologram native Tauri to deliver local machine like experience", and "make the most of lexlean and prism sdk to deliver this capability; `npx prism-code@latest init`."
+
+So the desktop app is not a fallback. It is where the experience is as fast as a local machine, and the tab is the same thing by the same κ wherever there is only a browser (sections 6.12 and 6.13).
+
 The experience the owner pasted is Google's Compute Engine with its Kubernetes service:
 - Linux virtual machines whose type, processor count, memory and disk a person chooses, regular or Spot (cheaper machines the platform may take back).
 - A cluster whose nodes are those machines. Each node carries a Linux system, `kubelet`, a container runtime, network and storage drivers, and monitoring and logging agents.
@@ -120,6 +124,9 @@ A Prism app whose proved kernel answers `holospace.machine` with the machine's l
 - **The store.** `shell/store.mjs` is laid out as a kappa-registry: blobs by κ, large objects as OCI image manifests whose digests are κ labels, and every read hashed again.
 - **The page side of the native machine.** PR #143 (open, based on #108's branch, not `main`): `shell/machine-native.mjs` gives the tab machine's face over the desktop app's `machine` plugin (`wake`, `run`, `type`, `console`, `files`, `sleep`, `stop`, `engine`). PR #136 (merged) added `docs/NATIVE-MACHINE.md`. The plugin itself is not on `main`: `desktop-tauri/src-tauri/src/main.rs` names it as step 2d.
 - **Cross-origin isolation.** Decision D22 in `docs/CURSOR-PARITY.md` keeps it opt-in per holospace. The session that commissioned this brief reports the owner approved it for gethologram.ai on 2026-12-07. `VERIFY` that a governance action records it before depending on it.
+- **The desktop app today.** `desktop-tauri/` on `main` (Tauri 2.13.0, exact versions): one window on gethologram.ai, locked to that origin, with `capabilities: []`, so the page can call nothing in the core. Its README lists as not yet there: the core's commands, the bundled shell served by κ, the Browser pane and the native machine. `docs/TAURI-GPUI.md`: a 3.4 MB binary against Electron's 358 MB runtime; on Windows its memory was not lower in the first reading (313 MB against 244 MB).
+- **The Linux desktop exploration.** PR #148 (open, docs only), `docs/LINUX-DESKTOP-EXPLORATION.md`: one machine by κ on two engines, the app first. It found that `hologram-hv` has no display device and no port forwarding yet, and that the live site is not cross-origin isolated. Its decisions L1 to L6 bind this work where they overlap (section 13).
+- **The toolchain.** prism-code is pinned at 0.11.14, carrying LexLean 0.4.3, language 1.2 (the Phase 3 hand-over, `VERIFY` in `shell/vendor/prism-code`). `main` has a ruleset requiring the `qualification` check.
 - **Node in the tab.** `shell/node/*.mjs`, behind a WebContainers-compatible API (`docs/WEBCONTAINERS-PARITY.md`).
 
 ### 4.5 Kubernetes, from this brief's knowledge, not read today
@@ -300,7 +307,7 @@ Machine commands on the desktop stay under the one grant (PR #145) and `hologram
 - The conformance run (Phase 5).
 - A cluster that keeps running with the browser closed, while the app is open.
 
-It adds no second design. The node image, the cluster record, the words and the console are the same. Measure the same table on both engines.
+It adds no second design. The node image, the cluster record, the words and the console are the same. Measure the same table on both engines. Section 6.12 says how the app is built to feel like a local machine.
 
 ### 6.10 Making the most of κ and hologram-compute
 
@@ -326,7 +333,7 @@ Engine changes this work needs from hologram-compute, as requests to its owners 
 The owner's words: "make sure it aligns with prism and lexlean specs." This section is binding. It was written from `AGENTS.md`, the Prism skill's `SKILL.md` and its two references (LexLean 1.2 as a Prism app uses it; the template contract), `tools/kernel-words/README.md`, `docs/KERNEL-WORDS.md`, the layout of `net/`, and `crates/hologram-hv/model/` in hologram-compute.
 
 **The kernel is a Prism app of its own.**
-- `fleet/` is a template contract 2 workspace, started with `npx prism-code init` at the prism-code version this repository pins, laid out as `net/` is: `prism.toml`, `app/lexlean.toml`, `app/lexlean.lock`, `app/src/*.lex.tex`, `model/ids.toml`, `model/authorities.toml`, `model/ledger.toml`, `features/suites/`, `template.lock`.
+- `fleet/` is a template contract 2 workspace, started with `npx prism-code@latest init fleet` (6.13), laid out as `net/` is: `prism.toml`, `app/lexlean.toml`, `app/lexlean.lock`, `app/src/*.lex.tex`, `model/ids.toml`, `model/authorities.toml`, `model/ledger.toml`, `features/suites/`, `template.lock`.
 - `prism.toml` stays deny by default with an empty capability set. A kernel that only decides needs no grant.
 - It is opened on demand and pinned in `shell/kernels/kernel.json` by `node tools/derive.mjs`, never by hand. IDs continue the repository's `HK-` register; take the next free numbers from the registers, not from this brief.
 - Use the LexLean project spec the pinned prism-code accepts. Every kernel here is `lexlean/project/1` on LexLean 0.4.3; `hologram-hv`'s model is `lexlean/project/2`. Do not mix them in one workspace, and do not move this repository to project/2 inside this work (decision T4 of the Tauri brief).
@@ -369,7 +376,82 @@ The owner's words: "make sure it aligns with prism and lexlean specs." This sect
 
 **The console is model data.** Its surfaces are LexLean modules under `ui/app/src/` drawn by `shell/surface-render.mjs`. No surface holds a rule, and no markup is written by hand.
 
-**The gate.** In `fleet/`: `prism-code check` after every edit, then `build` (which writes `CONFORMANCE.md`; never edit it), then `verify`, then a planted defect per word in `model/brief.toml` caught by `prism-code defects`. Use the repository's pinned prism-code, not `@latest`. Say "proved" only for what Lean's kernel proved and "tested" for what vectors and tests cover.
+**The gate.** In `fleet/`: `prism-code check` after every edit, then `build` (which writes `CONFORMANCE.md`; never edit it), then `verify`, then a planted defect per word in `model/brief.toml` caught by `prism-code defects`. After `init`, use the repository's pinned prism-code (6.13). Say "proved" only for what Lean's kernel proved and "tested" for what vectors and tests cover.
+
+### 6.12 The desktop app: a local machine
+
+The owner's words: "make the most of Hologram native Tauri to deliver local machine like experience." The Linux desktop exploration's first decision is the same: the app first (L1).
+
+**What the app gives that a tab cannot.**
+
+| A local machine has | In the app | State |
+|---|---|---|
+| The processor's own speed | `hologram-hv` on the computer's hypervisor: cold boot 0.78 s, wake 0.11 s, workloads at QEMU's speed | built for KVM on Linux and in WSL2 |
+| Several processors, RAM over 4 GiB | the hypervisor's, chosen in the machine type | built natively; `shape` admits it |
+| Real sockets | a guest's pulls leave through the policy proxy: listed names, ports 80 and 443, no private address. No CORS limit, so any listed registry works | built (`hvEgress4`, `hvEgress6`, `hvListed`) |
+| Your own tools | the cluster's API and SSH on a loopback port, so the person's own `kubectl`, `ssh` and editors work unmodified (K5) | new: `hologram-hv` has no port forward yet; the Linux desktop work needs the same device |
+| A disk | the κ store on the file system (`hologram-store`), overlays per machine, no browser quota | built |
+| It keeps running | the cluster runs while the app is open, with the window closed to the tray | new; a decision (K13) |
+| It opens offline | the shell bundled and checked by κ; machines and images from the local store | the bundle is step 2a of the Tauri brief, not yet there |
+| Tiny footprint | a 3.4 MB core; 3.9 MB of monitor per machine at cold boot | measured |
+
+**How it is built, with nothing invented twice.**
+- **One face.** A cluster is driven through the same `cluster.mjs`, the same record and the same words on both engines. Natively each machine is the `machine` plugin's (`wake`, `run`, `type`, `console`, `files`, `sleep`, `stop`, `engine`), as PR #143 has it. The plugin gains only what a cluster needs: more than one machine at once, a switch between their network cards, a second disk, and a forwarded port.
+- **A cluster needs no screen.** Nodes are headless. The display device the Linux desktop work must add to `hologram-hv` is not on this work's path, so the native cluster can land before it.
+- **The words run as certified Rust in the core.** The fleet words are `rust-core` crates linked into the Tauri core (`native/projections/`), asked before any effect. Tauri's own capability check is the second lock, and the capability file is generated from the model's grant, never written by hand (the Tauri brief, 6.7).
+- **Only Hologram's own window may ask.** `hologram-hv`'s model proves it (`otherWindowRefused`, `grantOwnWindowOnly`). The site does not talk to the app over a loopback door (decision L2 of the Linux desktop exploration). The forwarded API and SSH ports are a different thing: a guest's own service offered to the person's own tools, decided by `expose`, and they carry no machine command.
+- **Who calls the hypervisor.** Today the app shows a remote page with no IPC. A page that may start machines must be the bundled shell, checked by κ, not whatever the network served. This work depends on that step of the Tauri brief and must not grant IPC to the remote origin to get ahead of it.
+- **Windows.** WSL2 first (decision L4): the engine runs on KVM inside WSL2, and the core reaches it over a local socket. Where WSL2 is absent the `engine` word answers the emulator, by name. The owner's own computer is Windows, so this path is the one to measure first.
+- **macOS.** Apple Silicon has no x86 virtualisation. The cluster needs an arm64 node image (k3s and most public images have one, `VERIFY`), or a refusal by name. A cluster's architecture is part of its record, and a cluster does not move between architectures.
+- **The tab and the app are one cluster.** "Continue in the app" opens the same record by its label. RAM and disk names are already shared; processor state needs the translator (4.2). Until it exists, a hand-over sleeps the cluster in the tab and boots its disks natively, which the person sees as a restart of the nodes, and the brief says so.
+- **A kubeconfig is the person's file.** The app writes it only where the person chose in a dialog (`appdialog`, `appfile`), never silently into their home folder.
+
+**Native budgets**, to be measured on the owner's computer through WSL2 and on one Linux computer:
+
+| What | Target |
+|---|---|
+| App opened to the console showing the last cluster | under 500 ms |
+| A three-node cluster woken, to `kubectl get nodes` Ready from the person's own terminal | under 1 s warm |
+| The same cluster booted from cold, kernel to Ready | under 30 s |
+| `kubectl apply` to Pod running, image in the store | under 3 s |
+| `kubectl get pods` from the person's own terminal | under 100 ms |
+| App and monitors, apart from guest RAM | under 400 MB on Windows, stated beside Electron's reading |
+| Processor at rest, three nodes | under 5% of one core |
+
+**Native first, tab the same.** Each phase's exit test is passed on the native engine first, where a run takes seconds, and then held in the tab by the same test. A phase is not done until both have run and the difference between them is written down.
+
+### 6.13 Making the most of LexLean and the Prism SDK
+
+The owner's words: "make the most of lexlean and prism sdk to deliver this capability; `npx prism-code@latest init`."
+
+**Start the Prism way.** The `fleet` kernel begins with the owner's command, `npx prism-code@latest init fleet`, which writes the canonical template and fetches nothing else. If the template it writes needs a newer prism-code or LexLean than the repository pins (0.11.14 and 0.4.3), stop and list it for the owner: moving the pin is its own PR through `tools/derive.mjs`, and a template is never edited down by hand. After `init`, every `check`, `build` and `verify` uses the repository's pinned version, so CI and the session agree.
+
+**Every SDK command has a job here.** Nothing below is hand-written if a command writes it.
+
+| Need | Prism SDK or LexLean | Use |
+|---|---|---|
+| The decisions | LexLean 1.2 models, `prism-code check` | the fleet words, proved by Lean's kernel on every edit |
+| The app | `prism-code build`, `verify` | the kernel's holo, its `CONFORMANCE.md`, vectors replayed on a fresh instance |
+| The grant | `prism-code manifest` | `prism.toml` stays deny by default; the lint passes before anything else |
+| Bindings for the shell | `prism-code generate --lang js` | the typed client `cluster.mjs` calls; no hand-written request line |
+| Bindings for the Tauri core | `prism-code generate --lang rust` | the trait and typed client the plugin is written against |
+| Certified decisions natively | `lexlean production build`, `rust-core` | the words as crates in the core, with certificates Lean checks |
+| The same decisions in the tab | the kernel's guest, opened by κ | one model, two projections, held equal by a differential gate |
+| Planted defects | `prism-code defects`, `model/brief.toml` | one per word, each caught by name |
+| A cluster's history | `prism-code record`, `replay` | every decision a cluster asked is a recording; a new build of the kernel replays it and must not diverge, or the build fails with the `prism/replay/v1` statement |
+| Trust in what CI built | `prism-code attest`, `verify-attestation` | keyless statements on the kernel, the node image's app and published cluster records |
+| Shipping and fetching | `prism-code push`, `pull` | holos travel as OCI manifests, the same shape kappa-registry and the image mirror use, and are written only after they verify |
+| Judging before running | `prism-code verify <holo>`, `inspect` | a node image's app or a shared cluster's app is judged before a machine starts |
+| The model, readable | `prism-code publish-model` | the fleet model published beside its holo, so anyone can read why a request was refused |
+| Authoring | `prism-code dev`; the LexLean MCP tools where the session has them | the check and replay loop while writing words |
+| The console | LexLean surfaces under `ui/app/src/`, the live projection (`shell/projection.mjs`, `VERIFY` it is on `main`) | an edit to a console surface shows in place, as Hologram's other surfaces do |
+| Later, faster | LexLean 0.5 `serve`; LexLean writing WebAssembly directly (its PR 654, `VERIFY`) | adopt when a version can be pinned; not a dependency of this work |
+
+**Proof-based computation, applied to a cluster.**
+- A decision is asked once: the answer is kept under the κ of the kernel's guest and the request.
+- A boot is done once: the snapshot is kept under the κ of its inputs (6.7).
+- A step is run once: where execution is deterministic, (machine κ, command) gives (output, machine κ'), and a recorded step may stand in for running it, as the Linux desktop exploration's `step` word decides (its decision L6: replay is the check, CI attests it). Installing the distribution into the node image is the first such step. Use that word; do not model a second one.
+- A proof is checked once: prism-code's proof store and the keyless attestations of the Tauri brief (6.8) carry over unchanged.
 
 ## 7. Architecture
 
@@ -402,7 +484,7 @@ Every arrow carries bytes. Every decision is a word. Upstream Kubernetes is insi
 
 ## 8. Phases
 
-Each phase is a few PRs, merged only when every check is green. Each states what it proves and what it leaves out. A phase's exit test is run on the tab engine in Chromium, Firefox and WebKit, and on the native engine where one is available, unless it says otherwise.
+Each phase is a few PRs, merged only when every check is green. Each states what it proves and what it leaves out. A phase's exit test is passed first on the native engine (the desktop app, or the `hv` binary until the app's `machine` plugin lands), then on the tab engine in Chromium, Firefox and WebKit, unless it says otherwise (6.12).
 
 ### Phase 0: measure, and choose
 
@@ -546,7 +628,7 @@ Names follow decision K10 and are final once registered in `fleet/model/ids.toml
 
 - Read `AGENTS.md`, `GOVERNANCE.md`, `SECURITY.md` and `ARCHITECTURE_INDEX.md` first. Run the Qortara checks they name before protected work. Do not edit `.qortara/` by hand, and do not claim owner approval. Record any NOT_ESTABLISHED policy as an open owner action and continue only work that does not depend on it.
 - R1 to R6 apply in full. The model is the single source. A capability begins as a registered ID and a scenario. Nothing is stubbed or hidden behind a flag. Every refusal is registered with a rejecting scenario and a refused vector. Shipped outputs use only locked production dependencies.
-- **Merge only when every check is green.** Re-run a flaky check; never merge past a red one.
+- **Merge only when every check is green.** Re-run a flaky check; never merge past a red one. `main` requires the `qualification` check.
 - **Derived files only through `node tools/derive.mjs`**: kernel holos, their pins in `shell/kernels/kernel.json`, `CONFORMANCE.md`, `shell/kernel-modules.json` and the committed bundles. In a stopped merge, `--resolve`.
 - **Kernel words only through `tools/kernel-words`** (`kgen.py`, `add_word.py`, `check.py`). Read its README first. No decision in a JavaScript table.
 - **Tests hold behaviour to the real thing.** A test of Kubernetes runs real Kubernetes. A test of the native face is a contract against the tab's, as `shell/test/machine-native.test.mjs` is. Every gate is evidence only after a planted defect shows it can fail; record the defect, the failing command, the diagnostic and the restored result.
@@ -579,16 +661,27 @@ Still proposals, not among the ten:
 | ID | Decision | Proposed |
 |---|---|---|
 | K9 | Clusters shared between people | Not in this work |
+| K13 | May a cluster keep running in the desktop app with its window closed, and may the app start with the computer? | Running in the tray: yes, shown in the tray. Starting with the computer: no, unless the person turns it on |
 | K12 | Always portable machines (movable both ways between engines, slower natively), or portable only when asked | Portable only when asked |
 
 ## 13. Coordination
 
-- **hologram-compute.** The engine changes listed at the end of 6.10. Its SMP plan, its `hologram-hv` sessions and the portable-profile translator are theirs.
-- **holo-linux.** Where a machine's own decisions are modelled. Ask whether the node image's record and the `shape` word belong there or here.
-- **The Tauri sessions.** The `machine` plugin is step 2d of `docs/prompts/TAURI-GPUI-PROMPT.md`. PR #143 is the page's side and is based on #108's branch.
+Messages were sent to the first three on 2026-12-07 with what this brief assumes of each. Their replies, if any, are not in this brief; ask again before relying on an assumption.
+
+- **"Linux desktop"** (PR #148, `docs/LINUX-DESKTOP-EXPLORATION.md`). The two works share one machine and must not model it twice:
+  - its `engine`, `profile`, `lifecycle`, `egress` and `step` words are the authority for what they decide; `fleet` adds only what a cluster needs. `shape` admits a machine type a person asked for; `profile` picks one from the device. Agree which word owns the bounds, and hold the other to it;
+  - its decisions apply here: app first (L1); no loopback door from the site (L2); one Debian 13 disk, of which the node image is a variant built by the same `root.sh` (L3); WSL2 first on Windows (L4); isolation by Cloudflare headers with `require-corp` (L5, the same as K11); recorded steps checked by replay (L6);
+  - both need a forwarded loopback port in `hologram-hv` (its SSH, this brief's API). Build one device;
+  - it needs a display device and this work does not, so neither blocks the other.
+- **"Linux kernel in LexLean"** (session name `kernel-lexlean`). Ask what it models of the guest kernel and whether any of it (cgroups, namespaces, netfilter, the features `kubelet` needs) can state, as a checked fact, that a node image's kernel has what upstream requires. If so, `join` takes that fact from its model instead of a test.
+- **"Hologram"**, the coordinating session. It holds the owner's decisions across these works, the rename, and the order in which PRs #143, #144, #145, #147 and #148 land.
+- **The LexLean coordinator.** Its notes (`lexlean-rust-facts-for-vmm.md` in the shared notes folder) say: decision words with enums and fixed-width fields fit `rust-core`; anything with strings or lists needs `rust-std`; avoid large `Nat` literals (issue 694); pin 0.4.6 only with the project/2 migration. Ask it before any pin move.
+- **hologram-compute.** The engine changes listed at the end of 6.10, and natively: several machines in one process, a switch between their cards, a forwarded port, a second disk. The `crates-io` publish of `hologram-hv` waits on the owner.
+- **holo-linux.** Where a machine's own decisions are modelled. Ask whether the node image's record belongs there or here.
+- **The Tauri sessions.** The `machine` plugin is step 2d of `docs/prompts/TAURI-GPUI-PROMPT.md`, and the bundled shell is step 2a. PR #143 is the page's side and is based on #108's branch.
 - **The one-grant work** (PR #145). The machine and cluster commands take their grant from it.
 - **The net kernel's owners.** Frames between devices use `serve` and `flow`. Ask before adding a stream kind.
-- **The repository rename.** The repository is being renamed to Hologram. Use relative paths and let `gh` follow the redirect.
+- **The repository rename.** Use relative paths and let `gh` follow the redirect.
 
 ## 14. Done
 
@@ -616,3 +709,7 @@ The work is done when:
 - The next free `HK-` numbers, and whether `kgen.py` can render every rule-table word proposed here without change.
 - That LexLean issue 694 and the 0.5 `to_int` rule still stand at the LexLean the repository pins when this is executed.
 - That Cluster Autoscaler's external provider and Cluster API's types can be used unchanged.
+- What `npx prism-code@latest init` writes today, and whether the repository's pinned prism-code reads it. It was not run: this session was told not to install or build.
+- The native budgets in 6.12. None is measured for a cluster; the machine figures are `hologram-hv`'s own.
+- That an arm64 node image is feasible for macOS, and how the Tauri core reaches an engine inside WSL2.
+- The Phase 3 hand-over's figures (a 53 ms wake, prism-code 0.11.14) where this brief repeats them; `docs/hv/MEASURED.md` says 0.11 s.
