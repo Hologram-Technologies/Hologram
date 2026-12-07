@@ -1,0 +1,61 @@
+{
+ "schema": "holospace/tauri-parity/1",
+ "rule": "The desktop app is the same Hologram as gethologram.ai. Nothing in Hologram requires the app: everything the app adds has a form in a plain browser tab, or the tab refuses it by name. shell/test/tauri-parity.test.mjs and tauri-parity.browser.test.mjs hold this list to the app and to the page.",
+ "plugins": {
+  "opener": {
+   "reach": "core",
+   "why": "the core opens a web link in the person's own browser; no capability gives the page this plugin"
+  }
+ },
+ "commands": {},
+ "capabilities": [
+  {
+   "id": "window.link-elsewhere",
+   "app": "a web link to another origin, or a page's request for a new window, opens in the person's own browser (ui/app/src/HologramWindow.lex.tex)",
+   "browser": {
+    "form": "api",
+    "api": "window.open",
+    "how": "the tab is the person's own browser: the link opens in it"
+   }
+  },
+  {
+   "id": "device.microphone",
+   "app": "Hologram's page may use the microphone; no other page may (HologramWindow.deviceAnswer)",
+   "browser": {
+    "form": "api",
+    "api": "navigator.mediaDevices.getUserMedia",
+    "how": "the browser asks the person, as for any site; a browser that gives a page no microphone is refused by name, voice.microphone (voice-audio.mjs openMicrophone)",
+    "refusal": "voice.microphone",
+    "refusedBy": {
+     "module": "voice-audio.mjs",
+     "export": "openMicrophone"
+    }
+   }
+  },
+  {
+   "id": "device.clipboard-read",
+   "app": "Hologram's page may read the clipboard; no other page may (HologramWindow.deviceAnswer)",
+   "browser": {
+    "form": "api",
+    "api": "navigator.clipboard.readText",
+    "how": "the browser asks the person, or allows it on a gesture"
+   }
+  },
+  {
+   "id": "machine",
+   "status": "planned, step 2d (the machine plugin over hologram-hv)",
+   "app": "Hologram's Linux machine on the host's hypervisor, through the core's machine plugin, held by Hologram's own window only",
+   "browser": {
+    "form": "module",
+    "module": "machine-app.mjs",
+    "export": "startMachine",
+    "how": "the same machine in the tab's emulator, by the same label"
+   }
+  }
+ ],
+ "hostModules": {
+  "machine-native.mjs": {
+   "fallback": "nativeMachine() gives null outside the app or when the plugin does not answer native, and the tab's emulator runs (Hologram-Technologies/holospace#143)"
+  }
+ }
+}
