@@ -63,8 +63,8 @@ These are the honest limits. Section 10 gives each its evidence and what would f
    - **Instant reopening.** A cluster already booted is a κ. Opening it is a resume, not a boot. This can be well under a second (section 6.7).
    - **Hardware speed on the desktop app.** `hologram-hv` runs the same pinned Linux in 0.78 s from cold and 0.11 s from a snapshot, at the processor's own speed.
    - **Correct but slow in the tab**, with the machine's clock following its own work so that no Kubernetes timeout fires only because the engine is slow (section 6.6).
-   - **A control plane outside the guests**, running in the tab at the browser's own speed, if it can be built from unmodified source (section 6.5). This is the most promising route to a fast tab and is unproven.
-2. **"Unmodified `kubectl`" on the person's own computer cannot reach a cluster in a tab.** A page cannot listen on a port. Unmodified `kubectl` runs inside a machine or in Hologram's terminal. The desktop app can offer a local port, as an owner decision (K5).
+   - **A control plane outside the guests**, running in the tab at the browser's own speed, if it can be built from unmodified source (section 6.5). This is the most promising route to a fast tab and is unproven. The owner allows it under conditions (decision K2).
+2. **"Unmodified `kubectl`" on the person's own computer cannot reach a cluster in a tab.** A page cannot listen on a port. Unmodified `kubectl` runs inside a machine or in Hologram's terminal. The desktop app offers a local port, off by default (decision K5).
 3. **"Unmodified container images" means `linux/amd64` images built for the baseline x86-64 processor.** The tab's processor advertises the x86-64 baseline only (`VERIFY` the current list in `x64.rs`). An image whose binaries need AVX, or the x86-64-v2 level some distributions now require, stops with an illegal instruction. ARM images do not run.
 4. **Pulling from any registry is not possible from a page.** A page's `fetch` obeys CORS (the browser's rule on which sites a page may read). A registry that does not allow the page's origin cannot be read without the router extension or a mirror (section 6.3).
 5. **CNCF conformance cannot be shown in the tab at today's speed.** The conformance suite takes one to two hours on hardware (`VERIFY`). It is shown on the native engine, running the same machine bytes, and the tab is held to the native result on a stated subset (section 8, Phase 5).
@@ -228,6 +228,15 @@ The page reaches the API server through the engine's port forward (`net.rs` `Ing
 
 Measure A first. If A's idle load exceeds the engine (section 10, limit 1), spike B for two days and record the result either way. Never ship a control plane that is not upstream's code.
 
+Decision K2 allows B only under all of these:
+- A was measured and cannot keep its leases in the tab. On the native engine the control plane is always A.
+- The source is upstream's at the pinned tag, with no patch. Anything the build must supply (a network, a clock, a file system) is supplied from outside the source tree, and the build is reproducible in CI and pinned by κ and SHA-256.
+- The same API tests pass against B as against A on the native engine, and B's results are held equal to A's.
+- Nodes are untouched: real kernel, unmodified `kubelet` and containerd.
+- The screen says "control plane built from upstream source" wherever a machine would say its engine.
+
+If B does not build or fails those tests, it is recorded as not done, and the tab's cluster is A at the clock rate decision K4 accepts.
+
 **The datastore.** For one control-plane machine, SQLite through kine (k3s's default) is the lightest and snapshots with the machine. etcd is needed only for several control-plane machines, which a tab does not need. Measure both idle loads; do not assume.
 
 ### 6.6 Whose clock does the cluster keep?
@@ -256,7 +265,7 @@ Hold every snapshot to its label on read, as the store does today. A snapshot th
 
 ### 6.8 The words
 
-Proposed words, in a new on-demand kernel (name it by what it decides, for example `compute`). Each is registered through `tools/kernel-words` with an ID, a scenario, theorems, vectors and a planted defect. The names are proposals; the model is the authority once written.
+The words live in a new on-demand kernel, `fleet` (decision K10): it decides machines, pools and clusters. Each is registered through `tools/kernel-words` with an ID, a scenario, theorems, vectors and a planted defect. The model is the authority once written.
 
 | Word | Decides | Refusals, each by name |
 |---|---|---|
@@ -312,6 +321,56 @@ One table, so nothing is built twice. `VERIFY` each API at the commit pinned.
 
 Engine changes this work needs from hologram-compute, as requests to its owners and not as work done here: raw frames out of the network card; a second disk; the processor count in a machine type; the guest-time rate as a setting of a machine; a bound on clock skew between machines; a portable-profile translator.
 
+### 6.11 Aligned with Prism and LexLean
+
+The owner's words: "make sure it aligns with prism and lexlean specs." This section is binding. It was written from `AGENTS.md`, the Prism skill's `SKILL.md` and its two references (LexLean 1.2 as a Prism app uses it; the template contract), `tools/kernel-words/README.md`, `docs/KERNEL-WORDS.md`, the layout of `net/`, and `crates/hologram-hv/model/` in hologram-compute.
+
+**The kernel is a Prism app of its own.**
+- `fleet/` is a template contract 2 workspace, started with `npx prism-code init` at the prism-code version this repository pins, laid out as `net/` is: `prism.toml`, `app/lexlean.toml`, `app/lexlean.lock`, `app/src/*.lex.tex`, `model/ids.toml`, `model/authorities.toml`, `model/ledger.toml`, `features/suites/`, `template.lock`.
+- `prism.toml` stays deny by default with an empty capability set. A kernel that only decides needs no grant.
+- It is opened on demand and pinned in `shell/kernels/kernel.json` by `node tools/derive.mjs`, never by hand. IDs continue the repository's `HK-` register; take the next free numbers from the registers, not from this brief.
+- Use the LexLean project spec the pinned prism-code accepts. Every kernel here is `lexlean/project/1` on LexLean 0.4.3; `hologram-hv`'s model is `lexlean/project/2`. Do not mix them in one workspace, and do not move this repository to project/2 inside this work (decision T4 of the Tauri brief).
+
+**The model is LexLean 1.2 and nothing else.**
+- The vocabulary is closed: `Nat`, `Int`, `Bool`, `Bytes`, `Option`, `List`; records; total functions; choices as `Nat` constants. A form that is not on the reference card is refused, so read the card before the first edit.
+- Inputs are bounded and matches are total. A guarantee about every request states its bound inside the `breaks…` definition.
+- Each guarantee is a `breaks…` definition and a theorem that it is `false`, with `axioms: [Quot.sound, propext]`. Only `linear_arithmetic`, `decide`, `reflexivity` and `simplify` proofs are proved here; any other kind is reported not proved.
+- No `sorry`, no undeclared axiom, no placeholder, no flag (R4).
+
+**Two kinds of word, each written the repository's way.**
+- **Rule tables**: `shape`, `quota`, `join`, `attach`, `pull`, `expose`. Each starts as `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`): fields, values, outcomes, ordered rules, the default, and the guarantees. `kgen.py` renders the model and its proofs; `add_word.py` adds the route, vectors, `ids.toml` row and scenario; `cover_word.py` keeps the vectors to a covering set (LexLean reads at most 1,024 nesting levels); `check.py` holds the rendering byte for byte.
+- **State machines**: `pool`, `scale`, `reclaim`. Their guarantees are about a sequence of acts, so each is an invariant: one theorem for the initial state and one per action, as `hold` and `budget` are in the agent kernel (`holospace/kernel-machine/1`).
+- Test boundaries in every ordered table (zero, the greatest, one either side of a threshold), so an earlier rule never shadows a later one.
+- The shell's tests hold the built kernel to a reference written again by hand, over every request where the space is finite.
+
+**Numbers the proofs and projections can carry.**
+- Sizes are in MiB and counts are small naturals: 4 GiB is 4096, not 4,294,967,296. A production root with a `Nat` literal of 16,777,216 or more can exhaust memory in certification (LexLean issue 694).
+- No `to_int` of a `Nat` in a production root (refused on LexLean 0.5).
+- Labels, names and versions reach a word as facts the host computed (equal or not, listed or not, newer or not), never as strings the word parses, as the net kernel's request lines do.
+
+**Claim tiers stay apart (R2).**
+- **Built**: what the words guarantee. Each `build` row names its theorems as `Module.name`.
+- **Imported** (`some-true`): everything about Kubernetes. Its version-skew policy, its timings, what conformance means. Each is a row in `model/authorities.toml` citing upstream's document at the pinned version, with the IDs that are evidence for it. `pool`'s skew rule proves that the word follows the numbers it was given; that those numbers are upstream's policy is cited, not proved.
+- **Open**: every speed, memory and size figure in section 9. Measured, never asserted, never moved to another tier to pass a gate.
+
+**Refusals (R5).** Each refusal in 6.8 and 9.3 is a row with `failure` (the exact answer) and `negative`, a scenario tagged `@rejects`, and an acceptance vector answered with exactly that text. A word whose registered refusal no vector answers is not written.
+
+**One source per decision (R1).**
+- `hologram-hv`'s model already decides the engine, the window grant, a call's answer per state and native egress. Those are not modelled again here. The page asks them through the plugin, as PR #143 does.
+- Where the tab and the native engine need the same rule (a guest's reach, `reach` here and `hvEgress4`/`hvEgress6` there), agree with hologram-hv's owners on one model with two projections. Until then, a test holds the two equal on every request and the difference is listed as an open claim.
+
+**Certified projections.** The fleet words are production roots (`executable: true`, `production: {targets: [rust-core]}`), projected by `lexlean production build` and never edited, as `hologram-hv-policy` carries its words and as the `app` words are being re-pinned (PR #144, `native/projections/`). The tab runs the kernel's guest; the desktop core links the certified crate. A differential gate holds the two equal on every vector.
+
+**Machines and clusters are named the Prism way.**
+- A node image is named by an app that answers `holospace.machine` with `machine blake3:<label>`, with that answer as an acceptance vector, as holo-linux does. The app's own label then pins the whole machine.
+- A published cluster is named the same way by a fixed request answered with its record's label (`holospace/cluster/1`).
+- A holo is judged before it runs (`prism-code verify`), and one that is refused is not run.
+- Published snapshots carry build provenance signed without a key in CI, as `pages.yml` signs the kernels', and are named by both SHA-256 and BLAKE3.
+
+**The console is model data.** Its surfaces are LexLean modules under `ui/app/src/` drawn by `shell/surface-render.mjs`. No surface holds a rule, and no markup is written by hand.
+
+**The gate.** In `fleet/`: `prism-code check` after every edit, then `build` (which writes `CONFORMANCE.md`; never edit it), then `verify`, then a planted defect per word in `model/brief.toml` caught by `prism-code defects`. Use the repository's pinned prism-code, not `@latest`. Say "proved" only for what Lean's kernel proved and "tested" for what vectors and tests cover.
+
 ## 7. Architecture
 
 ```
@@ -319,7 +378,7 @@ Engine changes this work needs from hologram-compute, as requests to its owners 
  +--------------------------------------------------------------------------+
  | console (surfaces from LexLean models)      terminal: kubectl in a machine|
  |        |  asks                                     |                      |
- |  compute kernel (words: shape quota pool scale reclaim join attach pull)  |
+ |  fleet kernel (words: shape quota pool scale reclaim join attach pull)    |
  |  net kernel (reach serve flow)      lifecycle kernel      app words/grant |
  |        |  allows                                                          |
  |  host: cluster record (κ) -- store (OPFS, κ) -- image mirror / fetch      |
@@ -359,7 +418,7 @@ Nothing changes behaviour.
 - **Proves:** whether the plan can hold in the tab, and at what speed.
 - **Leaves out:** every feature.
 
-This brief's expectation, to be confirmed or overturned: k3s, because it is one binary with the smallest stated agent, keeps its state in SQLite, joins agents over one port and ships an image bundle for machines with no network. k0s is the second candidate. kubeadm is the reference to compare against, not the one to ship.
+Decision K1: k3s, because it is one binary with the smallest stated agent, keeps its state in SQLite, joins agents over one port and ships an image bundle for machines with no network. k0s is the second candidate. kubeadm is the reference to compare against, not the one to ship. If Phase 0 falsifies k3s, k0s takes its place and the reason is recorded.
 
 ### Phase 1: one node, one Pod
 
@@ -408,7 +467,7 @@ This brief's expectation, to be confirmed or overturned: k3s, because it is one 
 - Move a cluster from the tab to the desktop app by its label, if the translator of 4.2 exists by then.
 - **Exit test:** the native run passes with upstream's own tooling and the logs are committed; the tab subset matches; every number in section 9 is filled.
 - **Proves:** that the Kubernetes in Hologram is the real one, by upstream's own measure.
-- **Leaves out:** a submission to CNCF, which is the owner's decision (K3).
+- **Leaves out:** a submission to CNCF (decision K3).
 
 ## 9. Fast and secure, as numbers and tests
 
@@ -447,20 +506,20 @@ How measurement is done: Playwright's Chromium, Firefox and WebKit, as the exist
 
 ### 9.3 Threats, each with its refusal
 
-Names are proposals until registered.
+Names follow decision K10 and are final once registered in `fleet/model/ids.toml`.
 
 | Threat | What stops it | Refusal |
 |---|---|---|
 | A snapshot, pack or layer altered in storage or in flight | re-hash on read; containerd's own digest check | `machine.altered` (exists) |
 | A page other than Hologram's commanding machines | the grant | `machine.grant` (exists) |
 | A guest reaching the person's own network | `reach`; the NAT answers only what the page allows | `net.reach` |
-| A guest pulling from an unlisted registry, or sending the person's cookies | `pull`; fetch without credentials (`router-extension.mjs`) | `compute.pull` |
-| A machine type that exhausts the tab | `shape`, `quota` | `compute.shape`, `compute.quota` |
-| A node joining a cluster it does not belong to | `join` | `compute.join` |
-| A foreign machine on a cluster's switch | the switch admits only machines the cluster record names | `compute.switch` |
+| A guest pulling from an unlisted registry, or sending the person's cookies | `pull`; fetch without credentials (`router-extension.mjs`) | `fleet.pull` |
+| A machine type that exhausts the tab | `shape`, `quota` | `fleet.shape`, `fleet.quota` |
+| A node joining a cluster it does not belong to | `join` | `fleet.join` |
+| A foreign machine on a cluster's switch | the switch admits only machines the cluster record names | `fleet.switch` |
 | A peer device that is not the person's | the net kernel's `peer` | `net.peer` (exists) |
-| A Service exposed beyond the person | `expose` | `compute.expose` |
-| A pool upgrade that breaks version skew | `pool` | `compute.pool` |
+| A Service exposed beyond the person | `expose` | `fleet.expose` |
+| A pool upgrade that breaks version skew | `pool` | `fleet.pool` |
 | A published cluster image carrying a secret | the build's check | the build fails |
 | The page reading a guest's registry password, since TLS ends in the page | stated on screen; the page stores none; the agent never enters one | none: an honest limit |
 | A container escaping to the node | upstream's namespaces, cgroups and seccomp; then the machine; then the tab | none needed at the platform |
@@ -498,21 +557,28 @@ Names are proposals until registered.
 - Branch first; never commit to `main`. End every commit and PR with the attribution lines the session is given.
 - Owner decisions are listed as questions (section 12), never assumed.
 
-## 12. Decisions for the owner
+## 12. Decisions
+
+On 2026-12-07 the owner was given ten questions and answered: "proceed with optimal [answers] to below; make sure it aligns with prism and lexlean specs." The answers below are therefore delegated choices, made by the session that wrote this brief, with the reason for each. The executing session records them through Qortara's governance actions (`docs/qortara/governance-actions/`), quoting those words. This brief is not itself the approval, and the owner may overturn any of them.
+
+| ID | Question | Decided (delegated, 2026-12-07) | Why |
+|---|---|---|---|
+| K1 | Which distribution | **k3s**, pinned by version and SHA-256, if Phase 0 confirms it; k0s if not | One binary, the smallest stated agent, SQLite for one server, one port to join, an image bundle for machines with no network. Fewest instructions to emulate |
+| K2 | May the control plane run outside the machines, built from upstream source? | **Yes, only if a machine cannot carry it in the tab**, and only under the conditions in 6.5 | It is the one route to a fast tab. Unmodified source keeps it real; the conditions keep it honest |
+| K3 | A conformance run, or a CNCF submission? | **The run, with its logs committed. No submission in this work** | The run is the evidence. A submission binds the owner to CNCF's terms and marks, which only the owner can sign. Say "passes upstream's conformance suite", never "Certified Kubernetes" |
+| K4 | Is correct but slower than wall time acceptable in the tab? | **Yes**, with the engine and its speed always on screen, and every figure given in guest and wall time | Correctness is the bar a real cluster cannot give up; speed has the native engine |
+| K5 | A local port for the person's own `kubectl` in the desktop app? | **Yes: off by default, loopback only, Hologram's own window only, decided by `expose`** | It is what makes unmodified `kubectl` on the person's computer true. Loopback and the grant keep it private |
+| K6 | What Spot means with no bill | **A machine never persisted, first reclaimed under pressure, given upstream's shutdown notice so Pods drain, and counted as nothing against the storage budget** | It keeps Spot's real trade: cheaper, and it can vanish |
+| K7 | Who publishes the image mirror, and what it carries | **Hologram's CI, to this repository's own κ store, mirrored into kappa-registry. It carries the distribution's own system images and a few small demonstration images, each pinned by digest with its licence and source recorded.** Everything else is pulled direct or through the extension | No credential, no new host, and licences that allow redistribution are kept, as `machine/catalog.mjs` already requires a source and a licence |
+| K8 | May one cluster span the person's devices? | **Yes, the same Prism ID only**, as the last step of Phase 2 | The net kernel already joins a person's devices; another person's device is a different trust question |
+| K10 | The name | **"Machines" and "Clusters"** as the two things a person sees in Hologram; the kernel is **`fleet`**; refusals are `fleet.*`. The word "compute" stays hologram-compute's | Plain names for what they are, and no collision with the engine's repository. Cheap to change before Phase 1 registers its IDs |
+| K11 | Cross-origin isolation for gethologram.ai | **Adopt it, with `require-corp`, keeping the single-threaded path working everywhere.** Record it as a governance action first. Nothing in Phases 1 to 4 may require it | `require-corp` is the one value all three engines accept (the SMP plan). It unlocks parallel processors later without stranding a browser now |
+
+Still proposals, not among the ten:
 
 | ID | Decision | Proposed |
 |---|---|---|
-| K1 | Which distribution | k3s, if Phase 0 confirms it is the lightest that passes; k0s second |
-| K2 | May the control plane run outside the guests, rebuilt from unmodified source to WebAssembly (6.5, option B), if a machine cannot carry it? | Yes, labelled on screen as "built from upstream source", with nodes unchanged |
-| K3 | Is a passing conformance run on the native engine enough, or is a CNCF certification submission wanted? | The run and its logs first; submission is a separate decision with its own terms (`VERIFY` them) |
-| K4 | Is a cluster that is correct but several times slower than wall time acceptable in the tab, with the native engine for speed? | Yes, with the engine and its speed always shown |
-| K5 | May the desktop app offer the cluster's API on a local port for the person's own `kubectl`? | Yes, off by default, decided by `expose` |
-| K6 | What Spot means with no bill | A machine never persisted and first reclaimed under pressure |
-| K7 | Who publishes the image mirror, and which images it carries | Hologram's CI, to its own κ store, only images whose licences allow redistribution; kappa-registry mirrors it |
-| K8 | May one cluster span a person's devices over the relay's signalling? | Yes, same person only, in Phase 2's last step |
 | K9 | Clusters shared between people | Not in this work |
-| K10 | The product's name. "Compute" collides with the hologram-compute repository | The owner names it |
-| K11 | Cross-origin isolation for gethologram.ai, reported approved 2026-12-07 | Record it as a governance action before parallel processors depend on it |
 | K12 | Always portable machines (movable both ways between engines, slower natively), or portable only when asked | Portable only when asked |
 
 ## 13. Coordination
@@ -547,3 +613,6 @@ The work is done when:
 - The macOS backend of `hologram-hv`.
 - That the owner's approval of cross-origin isolation is recorded in the repository.
 - PR #108's content. Only #136, #143 and #145 were read.
+- The next free `HK-` numbers, and whether `kgen.py` can render every rule-table word proposed here without change.
+- That LexLean issue 694 and the 0.5 `to_int` rule still stand at the LexLean the repository pins when this is executed.
+- That Cluster Autoscaler's external provider and Cluster API's types can be used unchanged.
