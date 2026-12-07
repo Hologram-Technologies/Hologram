@@ -1,6 +1,6 @@
 [package]
 name = "hologram-desktop"
-version = "0.1.0"
+version = "0.3.0"
 description = "Hologram as a desktop app on Tauri v2: the site in a window of its own (docs/prompts/TAURI-GPUI-PROMPT.md, step 2a)."
 edition = "2021"
 publish = false
