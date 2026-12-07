@@ -14,7 +14,7 @@ import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement, FORMATS } from "./views-dom.mjs";
-import { domainNames, embedName, factsName, ipfsName, searchNames, sourceOf, todayNames, unwrap, weatherName } from "./sources.mjs";
+import { domainNames, editsName, embedName, factsName, ipfsName, searchNames, sourceOf, todayNames, unwrap, weatherName } from "./sources.mjs";
 import { fileOf } from "./ipfs.mjs";
 import { observer } from "./observe.mjs";
 import { holdAfter, standing } from "./freshness.mjs";
@@ -365,6 +365,9 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
         // The thing the top answer is about, when the answer names it by its Wikidata entity: its facts are asked too.
         const facts = entry.source === "wikipedia" && found[index] ? factsName(feedOf(dataOf(bytes, entry.name))?.items[0]?.same) : null;
         if (facts) { entries.push({ name: facts, place: "side", first: true }); found.push(null); more.push(read(entries.at(-1), entries.length - 1)); }
+        // The article the top answer is: its latest edits are asked too, and again each minute.
+        const edits = entry.source === "wikipedia" && found[index] ? editsName(feedOf(dataOf(bytes, entry.name))?.items[0]?.link) : null;
+        if (edits) { entries.push({ name: edits, place: "side" }); found.push(null); more.push(read(entries.at(-1), entries.length - 1)); }
         // A town the word names: its weather as of now is asked too.
         let weather = null;
         try { weather = entry.source === "places" && found[index] ? weatherName(entry.name, JSON.parse(new TextDecoder().decode(bytes))) : null; } catch { weather = null; }

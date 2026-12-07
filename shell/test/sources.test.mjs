@@ -4,7 +4,7 @@ import { PLACES } from "../views.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, domainNames, embedName, weatherName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
+import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, domainNames, editsName, embedName, weatherName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
 import { dataOf, feedOf, tableOf, viewsFor } from "../views.mjs";
 import { IMAGE_HOSTS } from "../views-dom.mjs";
 import { HOSTS } from "../names.mjs";
@@ -153,8 +153,10 @@ test("a blog post reads as a feed item, with none of its markup", () => {
 
 test("a domain typed alone is asked of the name system over HTTPS; its records read as feeds that say how long each may be kept", () => {
   const asked = domainNames(" Example.COM. ");
-  assert.deepEqual(asked.map((part) => part.name.replace("https://dns.google/resolve?name=", "")), ["example.com&type=A", "example.com&type=AAAA", "example.com&type=NS", "example.com&type=MX", "example.com&type=TXT", "_dnslink.example.com&type=TXT"]);
-  for (const part of asked) assert.equal(sourceOf(part.name)?.id, "dns");
+  assert.deepEqual(asked.map((part) => part.name.replace("https://dns.google/resolve?name=", "")), ["https://public-api.wordpress.com/rest/v1.1/sites/example.com/posts?number=6&fields=title,URL,date,excerpt", "example.com&type=A", "example.com&type=AAAA", "example.com&type=NS", "example.com&type=MX", "example.com&type=TXT", "_dnslink.example.com&type=TXT"]);
+  assert.deepEqual(asked.map((part) => sourceOf(part.name)?.id), ["site", "dns", "dns", "dns", "dns", "dns", "dns"]);
+  assert.deepEqual(translate(asked[0].name, { posts: [{ title: "It Bears &amp; Repeating", excerpt: "<p>About loops.</p>", date: "2026-12-07T16:41:52-04:00", URL: "https://example.com/a" }] }).items, [{ title: "It Bears & Repeating", summary: "About loops.", date_published: "2026-12-07T16:41:52-04:00", url: "https://example.com/a" }]);
+  asked.shift();
   // A word, an address, a single label, a label that starts with a hyphen and a name too long are no domain.
   for (const no of ["harbor", "https://example.com", "localhost", "-a.com", "a b.com", "exa_mple.com", `${"a".repeat(64)}.com`, "1.2.3.4", null]) assert.equal(domainNames(no), null, String(no));
   const mail = translate(asked[3].name, { Status: 0, AD: true, Question: [{ name: "example.com.", type: 15 }], Answer: [{ name: "example.com.", type: 15, TTL: 300, data: "10 mail.example.com." }, { type: 99, data: "odd" }, { type: 15 }] });
@@ -198,4 +200,18 @@ test("the weather is asked only for a town the word names: 50,000 people or more
   assert.ok(weatherName(place("zurich"), { results: [{ name: "Zürich", latitude: 47.37, longitude: 8.55, population: 341730 }] }));
   const read = translate(weather, { timezone: "Europe/Lisbon", current: { time: "2026-12-07T21:45", temperature_2m: 12.7, apparent_temperature: 10.8, weather_code: 0, wind_speed_10m: 8.1 }, daily: { time: ["2026-12-07", "2026-12-08"], weather_code: [0, 61], temperature_2m_max: [16.6, 17.3], temperature_2m_min: [9.2, 10.4] } });
   assert.deepEqual(read.items, [{ title: "13 °C, clear sky", summary: "feels like 11 °C · wind 8 km/h · as of 21:45 there" }, { title: "9 to 17 °C, clear sky", summary: "Monday 7 December" }, { title: "10 to 17 °C, light rain", summary: "Tuesday 8 December" }]);
+});
+
+test("podcasts, radio stations and an article's latest edits read as feeds; each name is its own source's", () => {
+  const name = (id) => searchNames("coral reef").find((entry) => entry.source === id).name;
+  assert.deepEqual([sourceOf(name("music")).id, sourceOf(name("podcasts")).id, sourceOf(name("wikipedia")).id], ["music", "podcasts", "wikipedia"]);
+  const shows = translate(name("podcasts"), { results: [{ collectionName: "Coral Reef Ecosystem Podcast", artistName: "Noelle Hoepner", primaryGenreName: "Science", trackCount: 12, artworkUrl100: "https://is1-ssl.mzstatic.com/a.jpg", releaseDate: "2020-01-01T00:00:00Z", collectionViewUrl: "https://podcasts.apple.com/us/podcast/id1" }] });
+  assert.deepEqual(shows.items, [{ title: "Coral Reef Ecosystem Podcast", summary: "Noelle Hoepner · Science · 12 episodes", image: "https://is1-ssl.mzstatic.com/a.jpg", date_published: "2020-01-01T00:00:00Z", url: "https://podcasts.apple.com/us/podcast/id1" }]);
+  const stations = translate(name("radio"), [{ name: "  101 SMOOTH JAZZ ", country: "The United States", tags: "easy listening,jazz,smooth jazz,more", homepage: "http://101smoothjazz.com/" }, { name: "Reef FM", homepage: "https://reef.example/" }]);
+  assert.deepEqual(stations.items, [{ title: "101 SMOOTH JAZZ", summary: "The United States · easy listening, jazz, smooth jazz", url: "" }, { title: "Reef FM", summary: "", url: "https://reef.example/" }]);
+  const edits = editsName("https://en.wikipedia.org/wiki/Coral_reef");
+  assert.equal(edits, "https://en.wikipedia.org/w/api.php?action=query&prop=revisions&titles=Coral_reef&rvprop=ids%7Ctimestamp%7Cuser%7Ccomment%7Csize&rvlimit=5&format=json&formatversion=2&origin=*");
+  assert.deepEqual([sourceOf(edits).id, sourceOf(edits).live, editsName("https://example.com/wiki/X"), editsName(null)], ["edits", true, null, null]);
+  const read = translate(edits, { query: { pages: [{ title: "Coral reef", revisions: [{ revid: 7, user: "Nardog", timestamp: "2026-12-01T21:42:02Z", size: 225795, comment: "Move 1 url per [[WP:URLREQ#x|the request]] and [[Reef]]" }, { revid: 6, user: "A", timestamp: "2026-11-30T00:00:00Z", comment: "" }] }] } });
+  assert.deepEqual(read.items, [{ title: "Move 1 url per the request and Reef", summary: "Nardog · 225,795 bytes after", date_published: "2026-12-01T21:42:02Z", url: "https://en.wikipedia.org/w/index.php?title=Coral_reef&diff=7" }, { title: "An edit with no note", summary: "A", date_published: "2026-11-30T00:00:00Z", url: "https://en.wikipedia.org/w/index.php?title=Coral_reef&diff=6" }]);
 });

@@ -40,7 +40,7 @@ export const SOURCES = Object.freeze([
   {
     id: "wikipedia", type: "Article", title: "Wikipedia", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org"],
     search: (word) => `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(word)}&gsrlimit=4&prop=pageimages%7Cextracts%7Cdescription%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&exlimit=4&format=json&formatversion=2&origin=*`,
-    reads: (url) => url.host === "en.wikipedia.org" && url.pathname === "/w/api.php",
+    reads: (url) => url.host === "en.wikipedia.org" && url.pathname === "/w/api.php" && url.searchParams.get("prop") !== "revisions",
     // A page that only lists other pages of the same name is not a thing to read about.
     read: (value) => feed("Wikipedia", arr(rec(value.query).pages).filter((page) => !/\(disambiguation\)$/.test(text(page.title))).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map(wikiPage)),
   },
@@ -182,11 +182,53 @@ export const SOURCES = Object.freeze([
     // preview its publisher offers, played by the device's own player. The whole song is at its page, not here.
     id: "music", type: "MusicRecording", title: "Music", place: "side", hosts: ["itunes.apple.com"], images: ["is1-ssl.mzstatic.com"], media: ["audio-ssl.itunes.apple.com"],
     search: (word) => `https://itunes.apple.com/search?term=${q(word)}&media=music&entity=song&limit=5`,
-    reads: (url) => url.host === "itunes.apple.com" && url.pathname === "/search",
+    reads: (url) => url.host === "itunes.apple.com" && url.pathname === "/search" && url.searchParams.get("media") !== "podcast",
     read: (value) => feed("Music", arr(value.results).map(rec).map((song) => ({
       title: text(song.trackName), summary: [text(song.artistName), text(song.collectionName)].filter(Boolean).join(" · "), image: text(song.artworkUrl100),
       date_published: text(song.releaseDate), url: text(song.trackViewUrl), ...(text(song.previewUrl) ? { attachments: [{ url: text(song.previewUrl), mime_type: "audio/mp4" }] } : {}),
     }))),
+  },
+  {
+    // Shows people make to be listened to: podcasts by name, from the same catalogue (a show's page is linked; its
+    // episodes are sound on hosts of the show's own choosing, which this page does not play from).
+    id: "podcasts", type: "PodcastSeries", title: "Podcasts", place: "side", hosts: ["itunes.apple.com"], images: ["is1-ssl.mzstatic.com"],
+    search: (word) => `https://itunes.apple.com/search?term=${q(word)}&media=podcast&entity=podcast&limit=4`,
+    reads: (url) => url.host === "itunes.apple.com" && url.pathname === "/search" && url.searchParams.get("media") === "podcast",
+    read: (value) => feed("Podcasts", arr(value.results).map(rec).map((show) => ({
+      title: text(show.collectionName), summary: [text(show.artistName), text(show.primaryGenreName), Number.isInteger(show.trackCount) ? `${show.trackCount} episodes` : ""].filter(Boolean).join(" · "),
+      image: text(show.artworkUrl100), date_published: text(show.releaseDate), url: text(show.collectionViewUrl),
+    }))),
+  },
+  {
+    // Radio stations by name, from the community's open directory (Radio Browser). A station is listed with its own
+    // site; its stream is on a host of its own, which this page does not play from.
+    id: "radio", type: "RadioStation", title: "Radio stations", place: "side", list: true, hosts: ["all.api.radio-browser.info"], images: [],
+    search: (word) => `https://all.api.radio-browser.info/json/stations/search?name=${q(word)}&limit=4&hidebroken=true&order=clickcount&reverse=true`,
+    reads: (url) => url.host === "all.api.radio-browser.info" && url.pathname === "/json/stations/search",
+    read: (value) => feed("Radio stations", arr(value).map(rec).map((station) => ({
+      title: clip(plain(station.name), 120), summary: [text(station.country), text(station.tags).split(",").slice(0, 3).join(", ")].filter(Boolean).join(" · "),
+      url: /^https:\/\//.test(text(station.homepage)) ? text(station.homepage) : "",
+    }))),
+  },
+  {
+    // The encyclopedia as it is being written: the latest edits to one article, newest first (MediaWiki's API).
+    // Asked for the article a word's first answer is, and asked again each minute like any source that moves.
+    id: "edits", type: "UpdateAction", title: "Edits (Wikipedia)", place: "side", live: true, hosts: ["en.wikipedia.org"], images: [],
+    reads: (url) => url.host === "en.wikipedia.org" && url.pathname === "/w/api.php" && url.searchParams.get("prop") === "revisions",
+    read: (value) => {
+      const page = rec(arr(rec(value.query).pages)[0]);
+      return feed("Edits (Wikipedia)", arr(page.revisions).map(rec).map((edit) => ({
+        title: clip(plain(text(edit.comment).replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")) || "An edit with no note", 160), summary: [text(edit.user), Number.isInteger(edit.size) ? `${edit.size.toLocaleString("en")} bytes after` : ""].filter(Boolean).join(" · "),
+        date_published: text(edit.timestamp), url: Number.isInteger(edit.revid) && text(page.title) ? `https://en.wikipedia.org/w/index.php?title=${q(text(page.title).replace(/ /g, "_"))}&diff=${edit.revid}` : "",
+      })));
+    },
+  },
+  {
+    // What a site itself published, newest first, for a site WordPress.com hosts or that lets it answer for it
+    // (the same public API the blog search uses). Most sites do neither, and then this is left out.
+    id: "site", type: "Blog", title: "Latest from the site", place: "lead", live: true, hosts: ["public-api.wordpress.com"], images: [],
+    reads: (url) => url.host === "public-api.wordpress.com" && /^\/rest\/v1\.1\/sites\/[^/]+\/posts$/.test(url.pathname),
+    read: (value) => feed("Latest from the site", arr(value.posts).map(rec).map((post) => ({ title: clip(plain(post.title), 200), summary: clip(plain(post.excerpt)), date_published: text(post.date), url: /^https:\/\//.test(text(post.URL)) ? text(post.URL) : "" }))),
   },
   {
     // A YouTube video or a post on X is closed to a search from a page, but each answers oEmbed (the open standard for
@@ -335,14 +377,20 @@ const ASKED = [["A", "lead"], ["AAAA", "lead"], ["NS", "side"], ["MX", "side"], 
 /** A domain as typed: labels of letters, digits and hyphens, at least two, the last one letters; 253 characters at most. */
 const DOMAIN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 /**
- * The names a domain typed alone is asked by: its addresses, name servers, mail servers and text records, and the
+ * The names a domain typed alone is asked by: what the site itself published (where WordPress.com can say), its addresses, name servers, mail servers and text records, and the
  * text record under _dnslink (DNSLink), or null for anything that is not a domain.
  */
 export function domainNames(typed) {
   const domain = typeof typed === "string" ? typed.trim().toLowerCase().replace(/\.$/, "") : "";
   if (!DOMAIN.test(domain)) return null;
   const name = (host, type) => `https://dns.google/resolve?name=${q(host)}&type=${type}`;
-  return [...ASKED.map(([type, place]) => ({ name: name(domain, type), place, source: "dns" })), { name: name(`_dnslink.${domain}`, "TXT"), place: "main", source: "dns" }];
+  return [{ name: `https://public-api.wordpress.com/rest/v1.1/sites/${q(domain)}/posts?number=6&fields=title,URL,date,excerpt`, place: "lead", source: "site" }, ...ASKED.map(([type, place]) => ({ name: name(domain, type), place, source: "dns" })), { name: name(`_dnslink.${domain}`, "TXT"), place: "main", source: "dns" }];
+}
+
+/** The name the latest edits to an encyclopedia article are asked by, from the article's address; null for anything else. */
+export function editsName(article) {
+  const title = /^https:\/\/en\.wikipedia\.org\/wiki\/([^?#]+)$/.exec(article ?? "")?.[1];
+  return title ? `https://en.wikipedia.org/w/api.php?action=query&prop=revisions&titles=${title}&rvprop=ids%7Ctimestamp%7Cuser%7Ccomment%7Csize&rvlimit=5&format=json&formatversion=2&origin=*` : null;
 }
 
 /** The properties a thing's facts are asked by, in Wikidata's own identifiers: what it is, when, where, by whom. */

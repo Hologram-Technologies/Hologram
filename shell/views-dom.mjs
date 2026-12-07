@@ -375,6 +375,19 @@ export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpe
         door.href = `#${encodeURIComponent(value)}`;
         cell.replaceChildren(door);
       }
+      // What a thing is said to be in several ways (instance of: a city, a capital, …) is one row with every value,
+      // not the same label down the column.
+      if (sourceOf(part.name)?.id === "wikidata") {
+        const rows = new Map();
+        for (const row of [...shownAs.querySelectorAll("tbody tr")]) {
+          const [said, value] = row.children;
+          if (!said || !value) continue;
+          const first = rows.get(said.textContent.trim());
+          if (!first) { rows.set(said.textContent.trim(), value); continue; }
+          first.append(", ", ...value.childNodes);
+          row.remove();
+        }
+      }
       section.append(shownAs);
     }
     // What stands behind the block: its name, the κ of the bytes shown, and whether they are the saved ones or newer.
