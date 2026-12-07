@@ -1,0 +1,65 @@
+{
+ "schema": "holospace/tauri-parity/1",
+ "rule": "The browser is the first-class path: the desktop app is the same Hologram made faster, never a requirement. Everything the app adds has a form in a plain browser tab, or the tab refuses it by name, and where the tab's form is slower, `cost` says by how much. shell/test/tauri-parity.test.mjs and tauri-parity.browser.test.mjs hold this list to the app and to the page.",
+ "plugins": {
+  "opener": {
+   "reach": "core",
+   "why": "the core opens a web link in the person's own browser; no capability gives the page this plugin"
+  }
+ },
+ "commands": {},
+ "capabilities": [
+  {
+   "id": "window.link-elsewhere",
+   "app": "a web link to another origin, or a page's request for a new window, opens in the person's own browser (ui/app/src/HologramWindow.lex.tex)",
+   "browser": {
+    "form": "api",
+    "api": "window.open",
+    "how": "the tab is the person's own browser: the link opens in it",
+    "cost": "none: the browser's own form"
+   }
+  },
+  {
+   "id": "device.microphone",
+   "app": "Hologram's page may use the microphone; no other page may (HologramWindow.deviceAnswer)",
+   "browser": {
+    "form": "api",
+    "api": "navigator.mediaDevices.getUserMedia",
+    "how": "the browser asks the person, as for any site; a browser that gives a page no microphone is refused by name, voice.microphone (voice-audio.mjs openMicrophone)",
+    "refusal": "voice.microphone",
+    "refusedBy": {
+     "module": "voice-audio.mjs",
+     "export": "openMicrophone"
+    },
+    "cost": "none: the browser's own form"
+   }
+  },
+  {
+   "id": "device.clipboard-read",
+   "app": "Hologram's page may read the clipboard; no other page may (HologramWindow.deviceAnswer)",
+   "browser": {
+    "form": "api",
+    "api": "navigator.clipboard.readText",
+    "how": "the browser asks the person, or allows it on a gesture",
+    "cost": "none: the browser's own form"
+   }
+  },
+  {
+   "id": "machine",
+   "status": "planned, step 2d (the machine plugin over hologram-hv)",
+   "app": "Hologram's Linux machine on the host's hypervisor, through the core's machine plugin, held by Hologram's own window only",
+   "browser": {
+    "form": "module",
+    "module": "machine-app.mjs",
+    "export": "startMachine",
+    "how": "the same machine in the tab's emulator, by the same label",
+    "cost": "much slower in the tab: Debian 13 boots to a shell in 39 s in the tab against 4.35 s under a native hypervisor (QEMU+KVM in WSL2), and the tab's reference workload runs 217 to 289 times slower (docs/prompts/TAURI-GPUI-PROMPT.md step 1a, from docs/NATIVE-MACHINE.md). The app's own numbers come with step 2d."
+   }
+  }
+ ],
+ "hostModules": {
+  "machine-native.mjs": {
+   "fallback": "nativeMachine() gives null outside the app or when the plugin does not answer native, and the tab's emulator runs (Hologram-Technologies/holospace#143)"
+  }
+ }
+}

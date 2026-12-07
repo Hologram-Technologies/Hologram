@@ -3,8 +3,8 @@
  "blake3": "blake3:7a0fd9a8df6732dd84fde0a69b9b49e4f3a453e56bad0f031b7556a4af676358",
  "sha256": "sha256:0d8605c18aa8f53e86f20358de9154f9e846bdb6bce4a06a441e5ff644ce8c4a",
  "vectors": 93,
- "source": "https://hologram-technologies.github.io/holospace/app.holo",
- "repository": "https://github.com/Hologram-Technologies/holospace",
+ "source": "https://gethologram.ai/app.holo",
+ "repository": "https://github.com/Hologram-Technologies/Hologram",
  "commit": "8ac139c",
  "onDemand": [
   {
@@ -23,7 +23,7 @@
    "blake3": "blake3:a9d43959a53e2aa07f5c602ffcac01553478843792cbb20ba591badab4bd7549",
    "sha256": "sha256:01cfd25f43e785b2f5f9ee3283a8a7476a6df804713752c77cff3694abe4d6fa",
    "vectors": 144,
-   "source": "https://hologram-technologies.github.io/holospace/work/app.holo"
+   "source": "https://gethologram.ai/work/app.holo"
   },
   {
    "name": "runtime",
@@ -47,7 +47,7 @@
    "blake3": "blake3:7cf99fe3d34f8d995f996bbe3d31ee3242e6560db749ffe70f4e9ea2d33ccb19",
    "sha256": "sha256:95426757140d1f7846601d3e753322a3d45056e6161198728d826aa17834221e",
    "vectors": 981,
-   "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
+   "source": "https://gethologram.ai/runtime/app.holo"
   },
   {
    "name": "agent",
@@ -93,7 +93,7 @@
    "blake3": "blake3:7f81659dc2acba8a15d069dc9be2b26fd0d8237199e4bfdc9318a2ece25fc4cf",
    "sha256": "sha256:dd9bc9effa97c7f4e72e4b13302df6cc0a3af9a01b12f60b21963b5a19de0b67",
    "vectors": 558,
-   "source": "https://hologram-technologies.github.io/holospace/agent/app.holo"
+   "source": "https://gethologram.ai/agent/app.holo"
   },
   {
    "name": "voice",
@@ -111,7 +111,7 @@
    "blake3": "blake3:70858f594b5377cbdfb8cda9a9470d4b0ff160e2534efc79c0997fd56706b499",
    "sha256": "sha256:91e665d20504c596d238e10afac3d40642ee8ad0bf0560a22b523f4a19314b7a",
    "vectors": 98,
-   "source": "https://hologram-technologies.github.io/holospace/voice/app.holo"
+   "source": "https://gethologram.ai/voice/app.holo"
   },
   {
    "name": "net",
@@ -126,7 +126,7 @@
    "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
    "sha256": "sha256:85ddb01c13a88b1d312a8a8bbbdbe36ecade829a767506d0c1135d0eb99432c1",
    "vectors": 81,
-   "source": "https://hologram-technologies.github.io/holospace/net/app.holo"
+   "source": "https://gethologram.ai/net/app.holo"
   },
   {
    "name": "fleet",
@@ -142,7 +142,7 @@
    "blake3": "blake3:d0c4cc2b117fcf1a13d60e2a74850dd218898aa91abe1797b9dd248841057755",
    "sha256": "sha256:b81c4cb7da9246d282afda82ae80c643dc67f6bb33f7488fe61db9589456693e",
    "vectors": 70,
-   "source": "https://hologram-technologies.github.io/holospace/fleet/app.holo"
+   "source": "https://gethologram.ai/fleet/app.holo"
   }
  ]
 }
