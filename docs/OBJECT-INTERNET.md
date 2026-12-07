@@ -178,7 +178,32 @@ module wherever the two were compared, with one exception: it gives `{"a":1}` an
 the paper and the deck's own V1 case give one. That is worth reporting to its owners (**owner**). Once it agrees, the
 exact reader here should give way to it.
 
-## 9. Open, for the owner
+## 9. LexLean as the translator
+
+The owner's words, 2026-12-07: "lexlean can eventually be the lossless universal translator for the entire open
+internet, anchored in k addressed objects".
+
+What that means here, stated so it can be tested. A format is a pair of functions between bytes and a value: read and
+write. A translation is lossless when writing what was read gives back the same value, and when two byte forms of one
+value are written as the same canonical bytes. The κ of the canonical bytes is then the anchor: every format a value
+can be written in is a binding from that κ, with the relation naming the format.
+
+| Step | State |
+|---|---|
+| One value, several byte forms, one address | **built** for JSON (the structural address), in JavaScript, tested |
+| One record, several outward forms (canonical JSON, in-toto, JSON-LD) | **built**, each written by hand in JavaScript, tested |
+| The read and write functions as a LexLean model | **planned**: the `name` parser shows a byte reader can be a model today |
+| A proved round trip (write of read is the same value) | **blocked**: prism-code 0.11.14 cannot put a theorem that reaches Bytes equality to Lean's kernel |
+| Outward forms generated from the model, none hand-written | **planned**: waits on LexLean 0.5's Generator and a prism-code that carries it |
+
+The order to do it in: JSON canonicalisation first (it is the one already built and tested, so the model can be held
+to it); then JSON-LD and the in-toto statement as generated forms of the binding; then other formats one at a time
+(YAML, TOML, CBOR, RDF serialisations), each admitted only with its round-trip test and, once the prover allows, its
+theorem. A format that cannot round-trip (it drops comments, order or number spelling that matter to someone) is
+recorded as lossy for that property, by name, and never called lossless. Asked of the LexLean session on 2026-12-07;
+its answer decides the first step.
+
+## 10. Open, for the owner
 
 1. The profile name `holospace/structure/1`. The paper asks for a named profile; if UOR publishes one, use theirs.
 2. The predicate and vocabulary IRI `https://gethologram.ai/binding/v1`.
